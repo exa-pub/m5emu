@@ -1,0 +1,251 @@
+//! I2S of the classic ESP32 (soc/i2s_reg.h) as the audio drivers use it: master transmit to a
+//! DAC or amplifier and master receive from a microphone (I2S or PDM, which the hardware's own
+//! filter turns into PCM), both through the controller's built-in DMA — linked lists of
+//! descriptors (`size:12 length:12 _:6 eof:1 owner:1`, buffer, next) that the bus walks in
+//! guest memory at the pace of the programmed sample clock.
+//!
+//! Transmitted samples are collected as 16-bit PCM (`pcm`, with `sample_rate` and `channels`);
+//! received ones are taken from `mic`, which the host fills. LCD / camera parallel modes and
+//! the built-in DAC / ADC routing are not modelled.
+use esp_periph::{Device, RegRam, WriteEffect};
+use std::collections::VecDeque;
+
+pub const INT_IN_DONE: u32 = 1 << 8;
+pub const INT_IN_SUC_EOF: u32 = 1 << 9;
+pub const INT_OUT_DONE: u32 = 1 << 11;
+pub const INT_OUT_EOF: u32 = 1 << 12;
+pub const INT_IN_DSCR_EMPTY: u32 = 1 << 15;
+pub const INT_OUT_TOTAL_EOF: u32 = 1 << 16;
+const CONF_TX_START: u32 = 1 << 4;
+const CONF_RX_START: u32 = 1 << 5;
+const LINK_STOP: u32 = 1 << 28;
+const LINK_START: u32 = 1 << 29;
+const LINK_RESTART: u32 = 1 << 30;
+
+pub struct I2s {
+    pub index: u8,
+    pub ram: RegRam,
+    pub int_raw: u32,
+    pub int_ena: u32,
+    /// descriptor the transmitter reads next (0 = chain ended or not started), bytes of it already sent
+    pub tx_desc: u32, pub tx_pos: u32, tx_started: bool,
+    /// descriptor the receiver fills next, bytes of it already written
+    pub rx_desc: u32, pub rx_pos: u32, rx_started: bool,
+    /// fractional bytes owed to each direction (bytes × CPU_HZ)
+    tx_acc: u64, rx_acc: u64,
+    /// what went out: interleaved 16-bit PCM
+    pub pcm: Vec<i16>,
+    pub frames_out: u64,
+    pub frames_in: u64,
+    /// what comes in: mono 16-bit samples at `mic_rate`, from the host
+    pub mic: VecDeque<i16>,
+    pub mic_rate: u32,
+    mic_phase: f64, mic_last: i16,
+    pub log: bool,
+}
+
+impl I2s {
+    pub fn new(index: u8) -> Self {
+        let mut ram = RegRam::new();
+        ram.write(0x08, 0x0000_0300);                      // CONF
+        ram.write(0x20, 0x0000_1820);                      // FIFO_CONF
+        ram.write(0x24, 64);                               // RXEOF_NUM
+        ram.write(0xac, 0x0000_0002 | (1 << 20));          // CLKM_CONF
+        ram.write(0xb0, 0x0041_0186);                      // SAMPLE_RATE_CONF: 16 bits, BCK divider 6
+        ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
+        ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
+        I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0,
+              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic: VecDeque::new(), mic_rate: 16_000, mic_phase: 0.0, mic_last: 0, log: false }
+    }
+    pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
+    fn conf(&self) -> u32 { self.ram.read(0x08) }
+    pub fn tx_running(&self) -> bool { self.conf() & CONF_TX_START != 0 && self.tx_started && self.tx_desc != 0 }
+    pub fn rx_running(&self) -> bool { self.conf() & CONF_RX_START != 0 && self.rx_started && self.rx_desc != 0 }
+
+    /// The master clock after CLKM: 160 MHz (PLL / 2) divided by N + b / a.
+    fn clkm_hz(&self) -> f64 {
+        let c = self.ram.read(0xac);
+        let (n, b, a) = ((c & 0xff).max(2) as f64, ((c >> 8) & 0x3f) as f64, ((c >> 14) & 0x3f) as f64);
+        160_000_000.0 / (n + if a > 0.0 { b / a } else { 0.0 })
+    }
+    fn pdm_conf(&self) -> u32 { self.ram.read(0xb4) }
+    /// Frames per second on the transmit side: BCK / (bits per channel × 2), or the PDM sample rate.
+    pub fn tx_rate(&self) -> u32 {
+        let s = self.ram.read(0xb0);
+        if self.pdm_conf() & 1 != 0 { return (self.ram.read(0xb8) & 0x3ff) * 100; }
+        let (div, bits) = ((s & 0x3f).max(1) as f64, ((s >> 12) & 0x3f).max(8) as f64);
+        (self.clkm_hz() / div / (bits * 2.0)).round() as u32
+    }
+    /// Frames per second on the receive side; a PDM microphone is decimated by 64 (128 with the 16× sinc stage).
+    pub fn rx_rate(&self) -> u32 {
+        let s = self.ram.read(0xb0);
+        let div = ((s >> 6) & 0x3f).max(1) as f64;
+        let bck = self.clkm_hz() / div;
+        if self.pdm_conf() & 2 != 0 { return (bck / if self.pdm_conf() & (1 << 24) != 0 { 128.0 } else { 64.0 }).round() as u32; }
+        let bits = ((s >> 18) & 0x3f).max(8) as f64;
+        (bck / (bits * 2.0)).round() as u32
+    }
+    /// (bytes per sample word in memory, channels per frame in memory) for a FIFO mode:
+    /// 0 = 16-bit dual, 1 = 16-bit single, 2 = 32-bit dual, 3 = 32-bit single.
+    fn layout(mode: u32) -> (u32, u32) { match mode & 3 { 0 => (2, 2), 1 => (2, 1), 2 => (4, 2), _ => (4, 1) } }
+    pub fn tx_layout(&self) -> (u32, u32) { Self::layout(self.ram.read(0x20) >> 13) }
+    pub fn rx_layout(&self) -> (u32, u32) { Self::layout(self.ram.read(0x20) >> 16) }
+    pub fn tx_frame_bytes(&self) -> u32 { let (b, c) = self.tx_layout(); b * c }
+    pub fn rx_frame_bytes(&self) -> u32 { let (b, c) = self.rx_layout(); b * c }
+
+    /// Bytes the transmitter consumes for `cycles` CPU cycles of time.
+    pub fn tx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
+        if !self.tx_running() { self.tx_acc = 0; return 0; }
+        self.tx_acc += cycles * self.tx_rate() as u64 * self.tx_frame_bytes() as u64;
+        let n = self.tx_acc / cpu_hz;
+        self.tx_acc %= cpu_hz;
+        // whole frames only; the remainder is carried
+        let fb = self.tx_frame_bytes() as u64;
+        self.tx_acc += (n % fb) * cpu_hz;
+        (n - n % fb) as u32
+    }
+    pub fn rx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
+        if !self.rx_running() { self.rx_acc = 0; return 0; }
+        self.rx_acc += cycles * self.rx_rate() as u64 * self.rx_frame_bytes() as u64;
+        let n = self.rx_acc / cpu_hz;
+        self.rx_acc %= cpu_hz;
+        let fb = self.rx_frame_bytes() as u64;
+        self.rx_acc += (n % fb) * cpu_hz;
+        (n - n % fb) as u32
+    }
+
+    /// Bytes that left the transmitter, as the DMA buffers held them: collect them as PCM.
+    pub fn sent(&mut self, data: &[u8]) {
+        let (word, channels) = self.tx_layout();
+        let frame = (word * channels) as usize;
+        for f in data.chunks_exact(frame) {
+            for c in 0..channels as usize {
+                let w = &f[c * word as usize..(c + 1) * word as usize];
+                // 32-bit words carry the sample in their upper half
+                self.pcm.push(if word == 2 { i16::from_le_bytes([w[0], w[1]]) } else { i16::from_le_bytes([w[2], w[3]]) });
+            }
+            self.frames_out += 1;
+        }
+    }
+    /// Channels per frame in `pcm`.
+    pub fn channels(&self) -> u32 { self.tx_layout().1 }
+
+    /// `bytes` of receive data in the layout the FIFO mode asks for, from the microphone
+    /// queue resampled to the receive rate (silence when the host supplies nothing).
+    pub fn receive(&mut self, bytes: u32) -> Vec<u8> {
+        let (word, channels) = self.rx_layout();
+        let frame = word * channels;
+        let step = self.mic_rate as f64 / self.rx_rate().max(1) as f64;
+        let mut out = Vec::with_capacity(bytes as usize);
+        for _ in 0..bytes / frame {
+            self.mic_phase += step;
+            while self.mic_phase >= 1.0 { self.mic_phase -= 1.0; if let Some(s) = self.mic.pop_front() { self.mic_last = s; } else { self.mic_last = (self.mic_last as i32 * 7 / 8) as i16; } }
+            let s = self.mic_last.to_le_bytes();
+            for _ in 0..channels { if word == 2 { out.extend_from_slice(&s); } else { out.extend_from_slice(&[0, 0, s[0], s[1]]); } }
+            self.frames_in += 1;
+        }
+        out
+    }
+    /// Samples from the host microphone. The queue holds about a quarter of a second; older audio is dropped.
+    pub fn mic_input(&mut self, rate: u32, samples: &[i16]) {
+        if rate != self.mic_rate { self.mic.clear(); self.mic_rate = rate.max(1); }
+        self.mic.extend(samples.iter().copied());
+        let cap = (self.mic_rate / 4).max(1024) as usize;
+        while self.mic.len() > cap { self.mic.pop_front(); }
+    }
+
+    pub fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x0c => self.int_raw,
+            0x10 => self.int_raw & self.int_ena,
+            0x14 => self.int_ena,
+            0xbc => 1,                                      // STATE: transmitter idle
+            0xfc => 0x0150_3040 | 0x0000_0000,
+            _ => self.ram.read(off),
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) {
+        if self.log { eprintln!("[i2s{}] {:#04x} <- {:#010x}", self.index, off, v); }
+        match off {
+            0x08 => {
+                // reset bits are pulses: writing 1 resets, the driver writes 0 afterwards
+                if v & 1 != 0 { self.tx_acc = 0; }
+                if v & 2 != 0 { self.rx_acc = 0; }
+                self.ram.write(off, v);
+            }
+            0x14 => self.int_ena = v,
+            0x18 => self.int_raw &= !v,
+            0x30 => {
+                if v & LINK_STOP != 0 { self.tx_started = false; }
+                if v & (LINK_START | LINK_RESTART) != 0 { self.tx_started = true; self.tx_desc = crate::periph::DMA_ADDR_BASE | (v & 0xf_ffff); self.tx_pos = 0; }
+                self.ram.write(off, v & 0xf_ffff);
+            }
+            0x34 => {
+                if v & LINK_STOP != 0 { self.rx_started = false; }
+                if v & (LINK_START | LINK_RESTART) != 0 { self.rx_started = true; self.rx_desc = crate::periph::DMA_ADDR_BASE | (v & 0xf_ffff); self.rx_pos = 0; }
+                self.ram.write(off, v & 0xf_ffff);
+            }
+            0x60 => {
+                // LC_CONF: IN_RST (0) / OUT_RST (1) reset the DMA state machines
+                if v & 1 != 0 { self.rx_started = false; self.rx_desc = 0; self.rx_pos = 0; }
+                if v & 2 != 0 { self.tx_started = false; self.tx_desc = 0; self.tx_pos = 0; }
+                self.ram.write(off, v);
+            }
+            _ => self.ram.write(off, v),
+        }
+    }
+}
+
+impl Device for I2s {
+    fn read(&mut self, off: u32) -> u32 { I2s::read(self, off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { I2s::write(self, off, v); WriteEffect::NONE }
+    fn irq_sources(&self) -> u64 { self.irq() as u64 }
+    fn debug(&mut self, on: bool) { self.log = on; }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rates_follow_the_dividers_for_pcm_and_pdm() {
+        let mut i = I2s::new(0);
+        // 44.1 kHz stereo 16-bit: 160 MHz / (14 + 10/58) / 8 / 32
+        i.write(0xac, 14 | (10 << 8) | (58 << 14) | (1 << 20));
+        i.write(0xb0, 8 | (8 << 6) | (16 << 12) | (16 << 18));
+        assert_eq!(i.tx_rate(), 44_100);
+        // PDM receive at 16 kHz: BCK = 16 kHz × 64
+        i.write(0xb4, 0x2);
+        i.write(0xac, 39 | (1 << 8) | (16 << 14) | (1 << 20));
+        i.write(0xb0, 4 | (4 << 6) | (16 << 12) | (16 << 18));
+        assert!((i.rx_rate() as i32 - 16_000).abs() < 20, "{}", i.rx_rate());
+    }
+
+    #[test]
+    fn transmit_pace_and_capture() {
+        let mut i = I2s::new(0);
+        i.write(0xac, 14 | (10 << 8) | (58 << 14) | (1 << 20));
+        i.write(0xb0, 8 | (8 << 6) | (16 << 12) | (16 << 18));
+        i.write(0x20, 0x1820);                              // 16-bit dual
+        assert_eq!(i.tx_due(240_000_000, 240_000_000), 0, "not started");
+        i.write(0x30, LINK_START | 0xb_0000);
+        i.write(0x08, CONF_TX_START);
+        assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4);
+        i.sent(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
+        assert_eq!((i.pcm.as_slice(), i.frames_out, i.channels()), (&[0x1234, -2, i16::MIN, i16::MAX][..], 2, 2));
+    }
+
+    #[test]
+    fn the_microphone_is_resampled_into_the_receive_layout() {
+        let mut i = I2s::new(0);
+        i.write(0xb4, 0x2);
+        i.write(0xac, 39 | (1 << 8) | (16 << 14) | (1 << 20));
+        i.write(0xb0, 4 | (4 << 6) | (16 << 12) | (16 << 18));
+        i.write(0x20, 0x1820 | (1 << 16));                  // receive 16-bit single
+        i.mic_input(32_000, &[100; 64]);
+        let d = i.receive(16);
+        assert_eq!(d.len(), 16);
+        assert!(d.chunks(2).all(|s| i16::from_le_bytes([s[0], s[1]]) == 100));
+        assert!(i.mic.len() <= 64 - 14, "two host samples per frame at twice the rate");
+    }
+}

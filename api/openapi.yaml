@@ -1,0 +1,621 @@
+openapi: 3.1.0
+info:
+  title: m5emu
+  summary: Control of a running emulator over HTTP
+  description: |
+    Everything the web page does is a message of one protocol; this API accepts the same
+    messages over HTTP and exposes the emulator's state, the device's description and its
+    display. The emulator also serves this document at `/api/openapi.yaml`.
+
+    Commands are queued and applied by the emulator at its next input poll (within a few
+    milliseconds of emulated time). `POST` endpoints therefore answer `{"ok":true}` as soon as
+    the message is accepted: a command the device does not understand is reported in the
+    emulator's log, not in the HTTP response. Read `/api/state` to see the effect.
+
+    There is no authentication. Requests carrying an `Origin` header are accepted only from a
+    page served by the emulator itself.
+
+    The page uses a WebSocket on the same port (`ws://host:port/`) for what does not fit
+    request and response: console output, display frames, audio, microphone input. That
+    protocol is described at the top of `third_party/esp-soc/src/machine/web.rs`.
+  version: "1"
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://127.0.0.1:8080
+    description: A local emulator on its default port
+tags:
+  - name: read
+    description: What the emulator and the device are doing
+  - name: control
+    description: Input to the device and control of the run
+  - name: storage
+    description: Flash and the storage card
+
+paths:
+  /api/state:
+    get:
+      tags: [read]
+      operationId: getState
+      summary: The state of the run and of the device
+      description: The latest state message, refreshed about ten times a second.
+      responses:
+        "200":
+          description: The state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/State" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+
+  /api/device:
+    get:
+      tags: [read]
+      operationId: getDevice
+      summary: What device is emulated
+      description: >
+        The device's description of itself: the chip, the parts it has, its keys and where
+        everything is on its face. It does not change while the emulator runs.
+      responses:
+        "200":
+          description: The description
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hello" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+
+  /api/screenshot.bmp:
+    get:
+      tags: [read]
+      operationId: getScreenshot
+      summary: The display as a picture
+      description: What the glass shows now (black while the display is off or asleep), 24-bit BMP.
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/bmp:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "503":
+          description: Nothing has been drawn since the emulator started
+          content:
+            text/plain:
+              schema: { type: string }
+
+  /api/command:
+    post:
+      tags: [control]
+      operationId: postCommand
+      summary: Send one message to the emulator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Command" }
+            examples:
+              touch:
+                summary: Put a finger on the screen
+                value: { t: touch, x: 160, y: 120, down: 1 }
+              release:
+                summary: Lift it
+                value: { t: touch, x: 160, y: 120, down: 0 }
+              key:
+                summary: Press key A
+                value: { t: board, cmd: { t: key, name: A, down: true } }
+              battery:
+                summary: Set the battery to 15 %
+                value: { t: board, cmd: { t: battery, level: 15 } }
+              serial:
+                summary: Type a line into the console
+                value: { t: serial, line: "print(1)" }
+              wifi:
+                summary: Change the access point the device sees
+                value: { t: wifi, ssid: home, psk: secret-password, channel: 1, internet: true }
+              pause:
+                summary: Suspend execution
+                value: { t: run, action: pause }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
+  /api/firmware:
+    post:
+      tags: [storage]
+      operationId: postFirmware
+      summary: Write an image to the flash and restart the device
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          description: >
+            Flash offset of the image, decimal or hexadecimal with `0x`. Without it the
+            emulator places the image by its kind: a merged image at 0, an application
+            image at the application partition.
+          schema: { type: string, pattern: "^(0x[0-9a-fA-F]+|[0-9]+)$" }
+          example: "0x10000"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 67108864 }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
+  /api/sd:
+    post:
+      tags: [storage]
+      operationId: postCard
+      summary: Insert a storage card with this image
+      description: A raw card image of at least 1 MiB. Devices without a card slot report an error in the log.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 67108864 }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
+components:
+  responses:
+    Accepted:
+      description: The message was queued
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: { type: boolean, const: true }
+    ForeignOrigin:
+      description: The request names an `Origin` other than the emulator's own page
+      content:
+        text/plain:
+          schema: { type: string }
+    TooLarge:
+      description: The body is larger than 64 MiB
+      content:
+        text/plain:
+          schema: { type: string }
+
+  schemas:
+    Flag:
+      description: A boolean; 0 / 1 and "true" / "1" are accepted as well.
+      oneOf:
+        - { type: boolean }
+        - { type: integer, enum: [0, 1] }
+
+    Command:
+      description: One message of the protocol; `t` names its kind.
+      oneOf:
+        - $ref: "#/components/schemas/TouchCommand"
+        - $ref: "#/components/schemas/SerialCommand"
+        - $ref: "#/components/schemas/KeyboardCommand"
+        - $ref: "#/components/schemas/ResetCommand"
+        - $ref: "#/components/schemas/RunCommand"
+        - $ref: "#/components/schemas/GpioCommand"
+        - $ref: "#/components/schemas/AdcCommand"
+        - $ref: "#/components/schemas/WifiCommand"
+        - $ref: "#/components/schemas/BoardCommand"
+      discriminator:
+        propertyName: t
+        mapping:
+          touch: "#/components/schemas/TouchCommand"
+          serial: "#/components/schemas/SerialCommand"
+          key: "#/components/schemas/KeyboardCommand"
+          reset: "#/components/schemas/ResetCommand"
+          run: "#/components/schemas/RunCommand"
+          gpio: "#/components/schemas/GpioCommand"
+          adc: "#/components/schemas/AdcCommand"
+          wifi: "#/components/schemas/WifiCommand"
+          board: "#/components/schemas/BoardCommand"
+
+    TouchCommand:
+      description: The first finger on the touch panel, in the panel's own coordinates (see `look.touch` of the device).
+      type: object
+      required: [t, x, y, down]
+      properties:
+        t: { const: touch }
+        x: { type: integer, minimum: 0 }
+        y: { type: integer, minimum: 0 }
+        down: { $ref: "#/components/schemas/Flag" }
+
+    SerialCommand:
+      description: A line, with a newline added, into a UART's receiver.
+      type: object
+      required: [t, line]
+      properties:
+        t: { const: serial }
+        line: { type: string }
+        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+
+    KeyboardCommand:
+      description: Bytes into a UART's receiver exactly as given, with nothing added (a terminal).
+      type: object
+      required: [t, data]
+      properties:
+        t: { const: key }
+        data: { type: string }
+        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+
+    ResetCommand:
+      description: The device's reset button. Resumes a paused run.
+      type: object
+      required: [t]
+      properties:
+        t: { const: reset }
+
+    RunCommand:
+      type: object
+      required: [t, action]
+      properties:
+        t: { const: run }
+        action: { type: string, enum: [pause, resume] }
+
+    GpioCommand:
+      description: Drive a pin from outside to a level, or stop driving it.
+      type: object
+      required: [t, pin]
+      properties:
+        t: { const: gpio }
+        pin: { type: integer, minimum: 0, maximum: 39 }
+        level: { $ref: "#/components/schemas/Flag" }
+        release: { $ref: "#/components/schemas/Flag" }
+
+    AdcCommand:
+      description: The raw 12-bit value an ADC input reads.
+      type: object
+      required: [t, pin, raw]
+      properties:
+        t: { const: adc }
+        pin: { type: integer, minimum: 0, maximum: 39, description: An ADC-capable pin (ADC1 is GPIO 32 to 39). }
+        raw: { type: integer, minimum: 0, maximum: 4095 }
+
+    WifiCommand:
+      description: Replace the access point the device sees.
+      type: object
+      required: [t, ssid]
+      properties:
+        t: { const: wifi }
+        ssid: { type: string, maxLength: 32 }
+        psk:
+          type: string
+          description: WPA2 passphrase of 8 to 63 characters; empty or absent makes the network open.
+        channel: { type: integer, minimum: 1, maximum: 13, default: 6 }
+        internet:
+          $ref: "#/components/schemas/Flag"
+          description: Relay outbound TCP and UDP to the host's network.
+
+    BoardCommand:
+      description: A message for the device's own parts. Parts a device lacks are refused (see the log).
+      type: object
+      required: [t, cmd]
+      properties:
+        t: { const: board }
+        cmd:
+          oneOf:
+            - $ref: "#/components/schemas/PowerCommand"
+            - $ref: "#/components/schemas/BatteryCommand"
+            - $ref: "#/components/schemas/PushKeyCommand"
+            - $ref: "#/components/schemas/MotionCommand"
+            - $ref: "#/components/schemas/FingerCommand"
+            - $ref: "#/components/schemas/ClockCommand"
+            - $ref: "#/components/schemas/CardCommand"
+            - $ref: "#/components/schemas/PanelCommand"
+          discriminator:
+            propertyName: t
+            mapping:
+              power: "#/components/schemas/PowerCommand"
+              battery: "#/components/schemas/BatteryCommand"
+              key: "#/components/schemas/PushKeyCommand"
+              imu: "#/components/schemas/MotionCommand"
+              touch: "#/components/schemas/FingerCommand"
+              rtc: "#/components/schemas/ClockCommand"
+              sd: "#/components/schemas/CardCommand"
+              lcd: "#/components/schemas/PanelCommand"
+
+    PowerCommand:
+      description: What feeds the device from outside.
+      type: object
+      required: [t]
+      properties:
+        t: { const: power }
+        usb: { $ref: "#/components/schemas/Flag" }
+        bus5v:
+          $ref: "#/components/schemas/Flag"
+          description: 5 V fed into the expansion connector.
+
+    BatteryCommand:
+      type: object
+      required: [t]
+      properties:
+        t: { const: battery }
+        present: { $ref: "#/components/schemas/Flag" }
+        level: { type: number, minimum: 0, maximum: 100, description: State of charge, per cent. }
+        temperature: { type: number, description: Degrees Celsius. }
+
+    PushKeyCommand:
+      description: >
+        A key by its id from `look.keys` of the device, or `power` for the power chip's key.
+        Send `down: true`, then `down: false`; how long it is held is the time between the two.
+      type: object
+      required: [t, name, down]
+      properties:
+        t: { const: key }
+        name: { type: string, examples: [A, B, C, power] }
+        down: { $ref: "#/components/schemas/Flag" }
+
+    MotionCommand:
+      description: What the motion sensor measures.
+      type: object
+      required: [t]
+      properties:
+        t: { const: imu }
+        accel: { $ref: "#/components/schemas/Vector", description: "Acceleration, g. At rest face up: [0, 0, 1]." }
+        gyro: { $ref: "#/components/schemas/Vector", description: "Rotation rate, degrees per second." }
+        temperature: { type: number }
+
+    FingerCommand:
+      description: A finger by number, for a second touch point (finger 0 is also the plain `touch` message).
+      type: object
+      required: [t, x, y, down]
+      properties:
+        t: { const: touch }
+        id: { type: integer, enum: [0, 1], default: 0 }
+        x: { type: integer, minimum: 0 }
+        y: { type: integer, minimum: 0 }
+        down: { $ref: "#/components/schemas/Flag" }
+
+    ClockCommand:
+      description: Set the real-time clock chip.
+      type: object
+      required: [t, unix]
+      properties:
+        t: { const: rtc }
+        unix: { type: integer, description: Seconds since 1970-01-01 UTC. }
+
+    CardCommand:
+      description: Eject the storage card, or insert a blank FAT16 one or an image file on the emulator's machine.
+      type: object
+      required: [t, action]
+      properties:
+        t: { const: sd }
+        action: { type: string, enum: [eject, insert] }
+        megabytes: { type: integer, minimum: 8, maximum: 2000, default: 64 }
+        path: { type: string, description: An image file as the emulator sees it (inside its container). }
+        read_only: { $ref: "#/components/schemas/Flag" }
+
+    PanelCommand:
+      description: Which display controller the device carries, for devices built with more than one.
+      type: object
+      required: [t, variant]
+      properties:
+        t: { const: lcd }
+        variant: { type: string, description: "One of `panels` of the device.", examples: [ILI9342E] }
+
+    Vector:
+      type: array
+      items: { type: number }
+      minItems: 3
+      maxItems: 3
+
+    State:
+      type: object
+      required: [t, time, insns, running, powered, speed, reboots, frames, gpio_in, board, wifi]
+      properties:
+        t: { const: state }
+        time: { type: number, description: Emulated seconds since the emulator started. }
+        insns: { type: integer, description: Instructions executed. }
+        running: { type: boolean, description: False while paused. }
+        powered: { type: boolean, description: False while the device is switched off. }
+        speed:
+          type: [number, "null"]
+          description: Emulated seconds per second of real time over the last second; null before the first second.
+        behind: { type: number, description: Seconds the run lags behind real time. }
+        reboots: { type: integer }
+        reset_cause: { type: integer, description: The chip's reset cause code of the last reset. }
+        frames: { type: integer, description: Display refreshes started by the firmware. }
+        gpio_in: { type: string, description: The pins' input levels as a hexadecimal number, bit n = GPIO n. }
+        clients: { type: integer, description: Pages connected. }
+        board: { $ref: "#/components/schemas/BoardState" }
+        wifi: { $ref: "#/components/schemas/WifiState" }
+
+    BoardState:
+      description: The device's parts. Members for parts the device lacks are absent.
+      type: object
+      required: [revision, backlight, outputs]
+      properties:
+        revision: { type: string, description: The device's id. }
+        backlight: { type: number, minimum: 0, maximum: 1 }
+        outputs:
+          type: object
+          description: What else the device shows or does, by name, 0 to 1 — `led`, `vibration`, `speaker`.
+          additionalProperties: { type: number }
+        power:
+          type: object
+          properties:
+            chip: { type: string, examples: [AXP192] }
+            "on": { type: boolean }
+            usb: { type: boolean }
+            bus5v: { type: boolean }
+            ext5v: { type: boolean, description: The power chip's own 5 V output is on. }
+            load_ma: { type: number }
+        battery:
+          type: object
+          properties:
+            present: { type: boolean }
+            level: { type: number, description: Per cent. }
+            mv: { type: number }
+            charging: { type: boolean }
+            charge_ma: { type: number }
+            discharge_ma: { type: number }
+        lcd:
+          type: object
+          properties:
+            variant: { type: string }
+            supplied: { type: boolean }
+            reset: { type: boolean }
+            "on": { type: boolean }
+            sleeping: { type: boolean }
+            frames: { type: integer }
+        touch:
+          type: array
+          description: Fingers on the panel.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              x: { type: integer }
+              y: { type: integer }
+        keys:
+          type: object
+          description: Push keys by id; true while pressed.
+          additionalProperties: { type: boolean }
+        sd:
+          type: object
+          properties:
+            present: { type: boolean }
+            bytes: { type: integer }
+            reads: { type: integer, description: Blocks read. }
+            writes: { type: integer, description: Blocks written. }
+        rtc: { type: integer, description: The clock chip's time, seconds since 1970-01-01 UTC. }
+        imu:
+          type: object
+          properties:
+            accel: { $ref: "#/components/schemas/Vector" }
+            gyro: { $ref: "#/components/schemas/Vector" }
+        leds:
+          type: object
+          description: Addressable LED strips by id; one [red, green, blue] per LED.
+          additionalProperties:
+            type: array
+            items:
+              type: array
+              items: { type: integer, minimum: 0, maximum: 255 }
+              minItems: 3
+              maxItems: 3
+
+    WifiState:
+      type: object
+      required: [ssid]
+      properties:
+        ssid: { type: [string, "null"], description: The access point's name; null when there is none. }
+        channel: { type: integer }
+        secured: { type: boolean }
+        internet: { type: boolean }
+        report: { type: string, description: Counters of the access point and of the network behind it, as text. }
+
+    Hello:
+      type: object
+      required: [board, chip, lcd, version, device]
+      properties:
+        t: { const: hello }
+        board: { type: string, description: The device's id. }
+        chip: { type: string, examples: [ESP32] }
+        lcd:
+          type: array
+          description: Display width and height in pixels.
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+        version: { type: string, description: The emulator's version. }
+        device:
+          oneOf:
+            - $ref: "#/components/schemas/Device"
+            - { type: "null" }
+
+    Device:
+      type: object
+      required: [id, title, summary, chip, look, parts, panels, expansion]
+      properties:
+        id: { type: string, examples: [core2-v1.3] }
+        title: { type: string }
+        summary: { type: string, description: What is on the board, in one line. }
+        chip:
+          type: object
+          properties:
+            package: { type: string }
+            flash_mb: { type: integer }
+            psram_mb: { type: integer }
+        parts:
+          type: array
+          description: What the device has and the page offers controls for.
+          items: { type: string, enum: [power, battery, imu, rtc, sd, touch, speaker, mic, leds, wifi] }
+        panels:
+          type: array
+          description: Display controller variants the device was built with; the first is the default.
+          items: { type: string }
+        expansion:
+          type: array
+          description: Pins brought out to the expansion connectors, as [GPIO, name].
+          items:
+            type: array
+            prefixItems: [{ type: integer }, { type: string }]
+            minItems: 2
+            maxItems: 2
+        look:
+          type: object
+          description: The face of the device. Lengths are millimetres from the top left corner of the body.
+          properties:
+            width: { type: number }
+            height: { type: number }
+            corner: { type: number, description: Corner radius. }
+            color: { type: string }
+            screen: { $ref: "#/components/schemas/Rect" }
+            pixels:
+              type: array
+              items: { type: integer }
+              minItems: 2
+              maxItems: 2
+            touch:
+              description: >
+                Size of the touch panel in its own coordinates, or null without one. It starts at
+                the screen's top left corner at the same scale and may reach beyond the pixels.
+              oneOf:
+                - { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+                - { type: "null" }
+            keys:
+              type: array
+              items:
+                type: object
+                required: [id, label, kind, at]
+                properties:
+                  id: { type: string }
+                  label: { type: string }
+                  kind:
+                    type: string
+                    enum: [push, touch]
+                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel.
+                  at: { $ref: "#/components/schemas/Rect" }
+                  touch:
+                    type: array
+                    description: Where to touch for a `touch` key, panel coordinates.
+                    items: { type: integer }
+                    minItems: 2
+                    maxItems: 2
+            lamps:
+              type: array
+              items:
+                type: object
+                properties:
+                  source: { type: string, description: "An entry of `outputs`, or `strip:<id>:<n>` for an LED of a strip." }
+                  at: { $ref: "#/components/schemas/Rect" }
+                  color: { type: string }
+            label: { type: string }
+            label_at:
+              type: array
+              items: { type: number }
+              minItems: 2
+              maxItems: 2
+
+    Rect:
+      description: x, y, width, height.
+      type: array
+      items: { type: number }
+      minItems: 4
+      maxItems: 4

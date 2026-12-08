@@ -1,0 +1,172 @@
+//! Timer group of the classic ESP32: two 64-bit general timers and the LAC timer on APB with
+//! prescaler and alarm, the watchdog's registers, and the RTC clock calibration the startup code
+//! polls. ESP-IDF's `esp_timer` runs on TIMG0's LAC timer, FreeRTOS's run-time statistics and
+//! most user code on T0 / T1.
+//!
+//! Layout (soc/timer_group_reg.h): T0 at 0x00, T1 at 0x24, WDT at 0x48, RTCCALICFG at 0x68,
+//! LACT at 0x70, INT_ENA / RAW / ST / CLR at 0x98..0xa4 with bits T0, T1, WDT, LACT.
+use emu_core::ClockDomain;
+use esp_periph::{Device, RegRam, WriteEffect, RTC_SLOW_HZ, XTAL_HZ};
+
+#[derive(Default, Clone, Copy)]
+pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u64, pub load: u64, prescale_acc: u64 }
+
+impl Timer {
+    fn divider(&self) -> u64 { let d = ((self.config >> 13) & 0xffff) as u64; match d { 0 => 65536, 1 => 2, d => d } }
+    fn enabled(&self) -> bool { self.config & (1 << 31) != 0 }
+    fn increasing(&self) -> bool { self.config & (1 << 30) != 0 }
+    fn alarm_enabled(&self) -> bool { self.config & (1 << 10) != 0 }
+    /// Advance by `apb` ticks; true when the alarm was reached.
+    fn tick(&mut self, apb: u64) -> bool {
+        if !self.enabled() { return false; }
+        let div = self.divider();
+        self.prescale_acc += apb;
+        let mut steps = self.prescale_acc / div;
+        self.prescale_acc %= div;
+        if steps == 0 { return false; }
+        let (inc, alarm) = (self.increasing(), self.alarm);
+        let gap = |c: u64| if inc { alarm.checked_sub(c) } else { c.checked_sub(alarm) }.filter(|&d| d > 0);
+        let mut fired = false;
+        if self.alarm_enabled() {
+            if let Some(d) = gap(self.count).filter(|&d| d <= steps) {
+                fired = true;
+                steps -= d;
+                // autoreload restarts from `load`; either way the remaining steps count on, and
+                // ALARM_EN clears when the alarm fires (the driver re-arms it), so there is no second crossing
+                self.count = if self.config & (1 << 29) != 0 { self.load } else { self.alarm };
+                self.config &= !(1 << 10);
+            }
+        }
+        self.count = if inc { self.count.wrapping_add(steps) } else { self.count.wrapping_sub(steps) };
+        fired
+    }
+    /// APB ticks until the alarm, if it is armed and ahead.
+    fn until_alarm(&self) -> Option<u64> {
+        if !self.enabled() || !self.alarm_enabled() { return None; }
+        let steps = if self.increasing() { self.alarm.checked_sub(self.count)? } else { self.count.checked_sub(self.alarm)? };
+        if steps == 0 { return None; }
+        Some((steps.saturating_mul(self.divider())).saturating_sub(self.prescale_acc))
+    }
+    fn read(&self, o: u32) -> u32 {
+        match o { 0x00 => self.config, 0x04 => self.latch as u32, 0x08 => (self.latch >> 32) as u32, 0x10 => self.alarm as u32, 0x14 => (self.alarm >> 32) as u32,
+                  0x18 => self.load as u32, 0x1c => (self.load >> 32) as u32, _ => 0 }
+    }
+    fn write(&mut self, o: u32, v: u32) {
+        match o {
+            0x00 => self.config = v,
+            0x04 => self.latch = (self.latch & !0xffff_ffff) | v as u64,
+            0x08 => self.latch = (self.latch & 0xffff_ffff) | ((v as u64) << 32),
+            0x0c => self.latch = self.count,                                  // UPDATE: latch the counter for reading
+            0x10 => self.alarm = (self.alarm & !0xffff_ffff) | v as u64,
+            0x14 => self.alarm = (self.alarm & 0xffff_ffff) | ((v as u64) << 32),
+            0x18 => self.load = (self.load & !0xffff_ffff) | v as u64,
+            0x1c => self.load = (self.load & 0xffff_ffff) | ((v as u64) << 32),
+            0x20 => { self.count = self.load; self.prescale_acc = 0; }        // LOAD
+            _ => {}
+        }
+    }
+}
+
+pub struct TimerGroup {
+    ram: RegRam,
+    /// T0, T1, LACT
+    pub t: [Timer; 3],
+    pub int_raw: u32,
+    pub int_ena: u32,
+}
+
+impl Default for TimerGroup { fn default() -> Self { Self::new() } }
+
+impl TimerGroup {
+    pub fn new() -> Self {
+        let mut g = TimerGroup { ram: RegRam::new(), t: [Timer::default(); 3], int_raw: 0, int_ena: 0 };
+        for t in &mut g.t { t.config = 0x6000_2000; }                         // increasing, autoreload, divider 1
+        g.ram.write(0x64, 0x50d8_3aa1);                                       // WDTWPROTECT: locked
+        g
+    }
+    fn slot(off: u32) -> Option<(usize, u32)> {
+        match off { 0x00..=0x20 => Some((0, off)), 0x24..=0x44 => Some((1, off - 0x24)), 0x70 => Some((2, 0)), 0x78..=0x94 => Some((2, off - 0x74)), _ => None }
+    }
+    pub fn read(&mut self, off: u32) -> u32 {
+        if let Some((i, o)) = Self::slot(off) { return self.t[i].read(o); }
+        match off {
+            // RTCCALICFG: the measurement is ready as soon as it is started
+            0x68 => self.ram.read(off) | (1 << 15),
+            // RTCCALICFG1: XTAL cycles counted over RTC_CALI_MAX periods of the clock RTC_CALI_CLK_SEL
+            // picks: the RTC slow clock, the 8.5 MHz oscillator / 256, or the 32.768 kHz crystal
+            0x6c => {
+                let cfg = self.ram.read(0x68);
+                let hz = match (cfg >> 13) & 3 { 1 => 8_500_000 / 256, 2 => 32_768, _ => RTC_SLOW_HZ };
+                ((((cfg >> 16) & 0x7fff) as u64 * XTAL_HZ / hz) as u32) << 7
+            }
+            0x98 => self.int_ena, 0x9c => self.int_raw, 0xa0 => self.int_raw & self.int_ena,
+            0xf8 => 0x1604_290,
+            _ => self.ram.read(off),
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) {
+        if let Some((i, o)) = Self::slot(off) { self.t[i].write(o, v); return; }
+        match off {
+            0x98 => self.int_ena = v,
+            0xa4 => self.int_raw &= !v,
+            _ => self.ram.write(off, v),
+        }
+    }
+    pub fn tick(&mut self, apb: u64) {
+        for (i, bit) in [(0usize, 0u32), (1, 1), (2, 3)] {
+            if self.t[i].tick(apb) { self.int_raw |= 1 << bit; }
+        }
+    }
+}
+
+impl Device for TimerGroup {
+    fn read(&mut self, off: u32) -> u32 { TimerGroup::read(self, off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { TimerGroup::write(self, off, v); WriteEffect::NONE }
+    /// Sources in table order: T0, T1, WDT, LACT.
+    fn irq_sources(&self) -> u64 { (self.int_raw & self.int_ena & 0xf) as u64 }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Apb) }
+    fn tick(&mut self, apb: u64) { TimerGroup::tick(self, apb) }
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { self.t.iter().filter_map(Timer::until_alarm).min() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lac_timer_counts_latches_and_raises_its_level_interrupt() {
+        let mut g = TimerGroup::new();
+        g.write(0x70, (1 << 31) | (1 << 30) | (40 << 13));                    // enable, count up, 80 MHz / 40 = 2 MHz
+        g.tick(80_000);
+        g.write(0x80, 1);
+        assert_eq!(g.read(0x78), 2000, "1 ms at 2 MHz");
+        g.write(0x84, 3000); g.write(0x88, 0);
+        g.write(0x70, (1 << 31) | (1 << 30) | (40 << 13) | (1 << 10) | (1 << 11));
+        g.write(0x98, 1 << 3);
+        assert_eq!(Device::next_deadline(&g), Some(1000 * 40));
+        g.tick(39_999);
+        assert_eq!(g.irq_sources(), 0);
+        g.tick(1);
+        assert_eq!(g.irq_sources(), 1 << 3);
+        assert_eq!(g.read(0x70) & (1 << 10), 0, "alarm enable cleared by the hardware");
+        g.write(0xa4, 1 << 3);
+        assert_eq!(g.irq_sources(), 0);
+        g.write(0x80, 1);
+        assert_eq!(g.read(0x78), 3000, "no autoreload: counting continues from the alarm value");
+    }
+
+    #[test]
+    fn t0_reloads_and_the_calibration_reports_the_slow_clock() {
+        let mut g = TimerGroup::new();
+        g.write(0x18, 100); g.write(0x20, 1);
+        g.write(0x10, 110);
+        g.write(0x00, (1 << 31) | (1 << 30) | (1 << 29) | (2 << 13) | (1 << 10));
+        g.tick(2 * 25);
+        g.write(0x0c, 1);
+        assert_eq!((g.read(0x04), g.int_raw & 1), (115, 1), "ten steps to the alarm, reload, fifteen more");
+        g.write(0x68, (1 << 31) | (100 << 16));
+        assert_ne!(g.read(0x68) & (1 << 15), 0);
+        assert_eq!(g.read(0x6c) >> 7, (100 * XTAL_HZ / RTC_SLOW_HZ) as u32);
+    }
+}

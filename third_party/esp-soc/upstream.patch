@@ -1,0 +1,827 @@
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/Cargo.toml b/esp-soc/Cargo.toml
+--- a/esp-soc/Cargo.toml	2026-12-08 15:00:01.226839525 +0000
++++ b/esp-soc/Cargo.toml	2026-12-08 19:12:53.021429924 +0000
+@@ -6,8 +6,8 @@
+ description = "The machine around an Espressif SoC: scheduler, device time, console, scripts, web push, loaders, boards — generic over the chip"
+ 
+ [dependencies]
+-emu-core = { path = "../emu-core" }
+-esp-periph = { path = "../esp-periph" }
++emu-core.workspace = true
++esp-periph.workspace = true
+ 
+ [features]
+ wasm-cpu-profile = []
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/board.rs b/esp-soc/src/board.rs
+--- a/esp-soc/src/board.rs	2026-12-08 15:00:01.227839595 +0000
++++ b/esp-soc/src/board.rs	2026-12-08 19:20:33.519862301 +0000
+@@ -22,6 +22,25 @@
+     pub cs: u64,
+ }
+ 
++/// One transaction of a general-purpose SPI master as it appears on the wires, phase by phase:
++/// command and address, dummy clocks, then data. Bit strings are packed MSB first.
++#[derive(Clone, Copy, Debug)]
++pub struct SpiTransfer<'a> {
++    pub host: u8,
++    pub pins: SpiPins,
++    /// command and address phases
++    pub pre: &'a [u8],
++    pub pre_bits: usize,
++    /// clocks with nothing driven by the master, between the address and the data
++    pub dummy_bits: usize,
++    /// the data the master shifts out
++    pub tx: &'a [u8],
++    pub tx_bits: usize,
++    /// bits the master samples: during `tx` when `full_duplex`, after it otherwise
++    pub rx_bits: usize,
++    pub full_duplex: bool,
++}
++
+ /// What a board does with the SoC's pin-level activity.
+ pub trait BoardModel {
+     fn name(&self) -> &'static str;
+@@ -52,6 +71,36 @@
+     fn spi_transfer_pins(&mut self, host: u8, _pins: SpiPins, tx: &[u8], rx_len: usize) -> Vec<u8> {
+         self.spi_transfer(host, tx, rx_len)
+     }
++    /// A complete transaction with its phases, for boards whose devices care about dummy
++    /// clocks, bit counts or duplex (a display that is read back, an SD card). The default
++    /// flattens it into the byte-level callback.
++    fn spi_exchange(&mut self, t: &SpiTransfer) -> Vec<u8> {
++        let mut tx = t.pre[..t.pre_bits.div_ceil(8).min(t.pre.len())].to_vec();
++        tx.extend_from_slice(&t.tx[..t.tx_bits.div_ceil(8).min(t.tx.len())]);
++        self.spi_transfer_pins(t.host, t.pins, &tx, t.rx_bits.div_ceil(8))
++    }
++    /// A control message from the host (web UI, API) for what only this board has: its power
++    /// supply, sensors, storage. The message is an object with a `t` member naming the action.
++    fn host_command(&mut self, _cmd: &crate::json::Json) -> Result<(), String> { Err("this board takes no commands".into()) }
++    /// A binary payload from the host for the board (`kind` says what: a storage card image).
++    fn host_blob(&mut self, kind: &str, _data: Vec<u8>) -> Result<(), String> { Err(format!("this board takes no {kind}")) }
++    /// A binary payload for the host (`kind` as above), if the board has one.
++    fn host_blob_get(&mut self, _kind: &str) -> Option<Vec<u8>> { None }
++    /// What the device is, for the host to draw and to lay its controls out: a JSON object
++    /// (size and colour of the body, where the screen and the keys are, which parts it has).
++    /// Sent once, when a page connects. Empty when the board does not describe itself.
++    fn host_info(&self) -> String { String::new() }
++    /// A pin that carries a PWM signal now carries another one, or none: (frequency in Hz,
++    /// fraction of the period the pin is high).
++    fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
++    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM or the
++    /// DAC) rather than from a digital audio interface. The chip model turns what it drives
++    /// there into audio samples.
++    fn speaker_pin(&self) -> Option<u8> { None }
++    /// Board state for the host: the members of a JSON object, without the braces.
++    fn host_state(&self) -> String { String::new() }
++    /// False while the board's supply is off and the chip is not running.
++    fn powered(&self) -> bool { true }
+     /// Opt in to UART route decoding and receive polling. Cached by `attach_board_devices`.
+     fn uses_uart_pins(&self) -> bool { false }
+     /// A completed UART byte, with the routing and baud at the FIFO write. Console output is
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/lib.rs b/esp-soc/src/lib.rs
+--- a/esp-soc/src/lib.rs	2026-12-08 15:00:01.227839595 +0000
++++ b/esp-soc/src/lib.rs	2026-12-08 19:23:07.913235078 +0000
+@@ -3,6 +3,8 @@
+ //! `Machine<S>`, which owns the scheduler, device time, console, action scripts, the web UI
+ //! protocol, real-time pacing, the image loaders and the board model. `devices` holds the
+ //! chip-neutral models a board is built from.
++// m5emu: the rewritten web layer leaves some upstream bookkeeping fields unused
++#![allow(dead_code)]
+ pub mod ble;
+ pub mod board;
+ mod console;
+@@ -27,9 +29,9 @@
+ pub mod web;
+ pub mod wifi;
+ 
+-pub use board::{Board, BoardModel, NoBoard};
++pub use board::{Board, BoardModel, NoBoard, SpiTransfer};
+ pub use debug::DebugFlags;
+ pub use load::LoadKind;
+-pub use machine::{Console, Debug, Machine, Realtime, Script, ScriptAction};
++pub use machine::{Console, Debug, Host, HostRequest, Machine, Realtime, Script, ScriptAction};
+ pub use observe::{Ctx, Observer, Wants};
+ pub use soc::{CoreState, GpioState, RunUntil, Soc, SocBus, Stop};
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/machine/web.rs b/esp-soc/src/machine/web.rs
+--- a/esp-soc/src/machine/web.rs	2026-12-08 15:00:01.227839595 +0000
++++ b/esp-soc/src/machine/web.rs	2026-12-08 21:04:30.255134942 +0000
+@@ -1,11 +1,35 @@
+-//! Browser input validation and publication of machine state.
++//! The web protocol: what the machine publishes to connected pages and what it accepts from
++//! them. Everything a page can do is a message here, so the same JSON works over the
++//! WebSocket and through `POST /api/command`.
++//!
++//! Machine → page, text frames:
++//!   {"t":"hello","board":NAME,"lcd":[w,h],"version":V,"device":{...}}   on connect; `device` is the board's description of itself (`BoardModel::host_info`)
++//!   {"t":"serial","src":"uart0","data":TEXT}                     console output
++//!   {"t":"state",...}                                            about ten times a second (wall clock)
++//!   {"t":"log","msg":TEXT,"at":MS}                               the emulator's own messages (wall clock, ms since the epoch)
++//! binary frames, first byte is the type:
++//!   1  display: w u16le, h u16le, RGB565 little-endian pixels
++//!   2  audio:   rate u32le, channels u8, interleaved i16le samples
++//!   8  reply to "get": id u32le, the bytes asked for
++//!
++//! Page → machine, text frames:
++//!   {"t":"touch","x":X,"y":Y,"down":0|1}        first finger, panel coordinates
++//!   {"t":"key","src":"uart0","data":TEXT}        bytes into a UART, as typed
++//!   {"t":"serial","line":TEXT}                   a line plus newline into UART0
++//!   {"t":"reset"}                                the board's reset button
++//!   {"t":"board","cmd":{...}}                    anything the board model takes (power, sensors, card)
++//!   {"t":"gpio","pin":N,"level":0|1} / {"t":"gpio","pin":N,"release":1}
++//!   {"t":"adc","pin":N,"raw":0..4095}
++//!   {"t":"wifi","ssid":S,"psk":P,"channel":N,"internet":true}
++//!   {"t":"run","action":"pause"|"resume"}
++//!   {"t":"get","what":"sd"|"flash","id":N}
++//! binary frames:
++//!   3  microphone: rate u32le, mono i16le samples
++//!   6  flash image: offset u32le (0xffffffff = place by kind), the image; the board restarts
++//!   7  storage card image
+ use super::*;
+-use crate::web::{frame, json_escape};
+-
+-/// `[[r,g,b],…]` for the web protocol.
+-fn leds_json(leds: &[[u8; 3]]) -> String {
+-    leds.iter().map(|c| format!("[{},{},{}]", c[0], c[1], c[2])).collect::<Vec<_>>().join(",")
+-}
++use crate::json::{parse_json, Json};
++use crate::web::{frame, json_escape, WebServer};
+ 
+ fn display_message(width: u32, height: u32, pixels: &[u16]) -> Vec<u8> {
+     let mut message = Vec::with_capacity(5 + pixels.len() * 2);
+@@ -14,89 +38,118 @@
+     message
+ }
+ 
+-fn camera_message(rgb: &[u8]) -> Vec<u8> {
+-    let mut message = Vec::with_capacity(5 + rgb.len());
+-    message.extend_from_slice(&[4, 64, 1, 240, 0]); // 320 by 240 preview, little-endian u16
+-    message.extend_from_slice(rgb);
+-    message
++fn serial_message(src: &str, data: &[u8]) -> String {
++    format!("{{\"t\":\"serial\",\"src\":\"{}\",\"data\":\"{}\"}}", src, json_escape(&String::from_utf8_lossy(data)))
+ }
+ 
++fn flag(j: &Json, key: &str) -> Option<bool> {
++    match j.get(key)? { Json::Bool(b) => Some(*b), Json::Int(i) => Some(*i != 0), Json::Str(s) => Some(s == "1" || s == "true"), _ => None }
++}
++
++/// Minimum wall time between display frames sent to pages.
++const DISPLAY_INTERVAL: std::time::Duration = std::time::Duration::from_millis(25);
++/// State messages per second of wall time.
++const STATE_HZ: u64 = 10;
++/// Emulator log lines kept for pages that connect later.
++const LOG_HISTORY: usize = 200;
++
+ impl<S: Soc> Machine<S> {
+-    // ------------------------------------------------------------------ web UI
+-    /// Send display / audio / ring updates to the browser (called ~50x per emulated second).
++    /// A line for the UI's emulator log (also printed).
++    pub fn host_log(&mut self, msg: impl Into<String>) {
++        let msg = msg.into();
++        eprintln!("[emu] {msg}");
++        self.host.log_history.push_back((crate::host::unix_time_ms(), msg.clone()));
++        if self.host.log_history.len() > LOG_HISTORY { self.host.log_history.pop_front(); }
++        self.host.log.push(msg);
++        if self.host.log.len() > 500 { self.host.log.drain(..250); }
++    }
++
++    fn hello_message(&self) -> String {
++        let board = self.bus.board_ref();
++        let (w, h) = board.display().map_or((0, 0), |d| (d.0, d.1));
++        let info = board.host_info();
++        format!("{{\"t\":\"hello\",\"board\":\"{}\",\"chip\":\"{}\",\"lcd\":[{},{}],\"version\":\"{}\",\"device\":{}}}", board.name(), S::NAME, w, h,
++                self.host.version, if info.is_empty() { "null" } else { &info })
++    }
++
++    fn state_message(&self) -> String {
++        let board = self.bus.board_ref();
++        let speed = self.rt.speed.map_or_else(|| "null".to_string(), |s| format!("{:.3}", s));
++        format!(concat!("{{\"t\":\"state\",\"time\":{:.3},\"insns\":{},\"running\":{},\"powered\":{},\"speed\":{},\"behind\":{:.2},\"reboots\":{},\"reset_cause\":{},",
++                        "\"frames\":{},\"gpio_in\":\"{:x}\",\"clients\":{},\"board\":{{{}}},\"wifi\":{{{}}}}}"),
++                self.seconds(), self.insns(), !self.host.paused, self.host.powered, speed, self.rt.behind, self.reboots, self.bus.reset_cause(),
++                board.display_frames(), self.bus.gpio_input(), self.web.as_ref().map_or(0, |w| w.clients()), board.host_state(), self.bus.wifi_state())
++    }
++
++    /// Publish console, display, audio and state. Called on the display cadence while the
++    /// machine runs and from `host_idle` while it does not.
+     pub(super) fn web_push(&mut self) {
+-        if self.rt.log {
+-            let now = std::time::Instant::now();
+-            let (i0, i1) = (self.cores[0].insn_count(), self.cores.get(1).map_or(0, |c| c.insn_count()));
+-            if let Some(last) = self.rt.log_last {
+-                let dt = now.duration_since(last).as_secs_f64() * 1e3;
+-                if dt > 40.0 {
+-                    let (p0, p1) = (self.cores[0].pc(), self.cores.get(1).map_or(0, |c| c.pc()));
+-                    eprintln!("[rt] t={:.2}s window took {:.0} ms: core0 {} insns (pc {:08x} {}), core1 {} insns (pc {:08x} {})", self.seconds(), dt,
+-                              i0 - self.rt.log_insns.0, p0, self.sym(p0), i1 - self.rt.log_insns.1, p1, self.sym(p1));
+-                }
+-            }
+-            self.rt.log_last = Some(now); self.rt.log_insns = (i0, i1);
+-        }
+         let Some(w) = self.web.clone() else { return };
++        // the board's supply is the board's business; the front-end stops and restarts the chip
++        let powered = self.bus.board_ref().powered();
++        if powered != self.host.powered {
++            self.host.powered = powered;
++            self.host.requests.push(HostRequest::Power(powered));
++            self.max_cycles = 0;
++        }
++        // console
+         self.drain_console();
+-        let board = self.bus.board_ref();
+-        let ver = board.display_version();
+-        // Prefer one quiet push interval for pixel streams, but never defer a changed frame
+-        // twice: continuous drawing must remain visible. This is a UI snapshot, not scanout.
+-        let changed = ver != self.ws.px_sent;
+-        let due = changed && (!board.display_quiet_push() || ver == self.ws.px_pending || self.ws.px_deferred);
+-        self.ws.px_pending = ver;
+-        self.ws.px_deferred = changed && !due;
+-        if due {
+-            if let Some((w_, h_, px, _)) = board.display() {
+-                self.ws.px_sent = ver;
+-                w.send_binary(&display_message(w_, h_, &px));
+-            }
++        if self.ws.uart0_sent > self.console.uart0.len() { self.ws.uart0_sent = 0; }
++        if self.console.uart0.len() > self.ws.uart0_sent {
++            w.send_text(&serial_message("uart0", &self.console.uart0[self.ws.uart0_sent..]));
++            self.ws.uart0_sent = self.console.uart0.len();
+         }
+-        let board = self.bus.board_ref();
+-        if self.ws.cam_pushed != self.bus.camera_frames() / 20 || !self.ws.cam_sent {
+-            if let Some(rgb) = board.camera_preview(320, 240) {
+-                w.send_binary(&camera_message(&rgb)); self.ws.cam_sent = true;
+-            }
+-            self.ws.cam_pushed = self.bus.camera_frames() / 20;
+-        }
+-        let (pcm, rate) = self.bus.audio();
+-        if pcm.len() > self.ws.audio_sent {
+-            let chunk = &pcm[self.ws.audio_sent..];
+-            let mut b = vec![2u8];
+-            b.extend_from_slice(&rate.to_le_bytes());
+-            for s in chunk { b.extend_from_slice(&s.to_le_bytes()); }
+-            w.send_binary(&b);
+-            self.ws.audio_sent = pcm.len();
++        // display: when it changed, at most one frame per interval of wall time
++        let now = std::time::Instant::now();
++        let version = self.bus.board_ref().display_version();
++        if version != self.ws.px_sent && self.host.display_pushed_at.is_none_or(|at| now.duration_since(at) >= DISPLAY_INTERVAL) {
++            if let Some((w_, h_, px, _)) = self.bus.board_ref().display() {
++                let message = display_message(w_, h_, &px);
++                w.send_binary(&message);
++                w.set_frame(message);
++                self.ws.px_sent = version;
++                self.host.display_pushed_at = Some(now);
++            }
+         }
+-        let board = self.bus.board_ref();
+-        let grids: Vec<(&'static str, Vec<[u8; 3]>, u64)> =
+-            board.led_grids().into_iter().map(|(id, leds, updates)| (id, leds.to_vec(), updates)).collect();
+-        self.ws.grid_updates.resize(grids.len(), u64::MAX);
+-        for (i, (id, leds, updates)) in grids.iter().enumerate() {
+-            if self.ws.grid_updates[i] == *updates { continue; }
+-            self.ws.grid_updates[i] = *updates;
+-            w.send_text(&format!("{{\"t\":\"grid\",\"id\":\"{}\",\"leds\":[{}]}}", id, leds_json(leds)));
++        // audio
++        match self.bus.take_audio() {
++            Some((pcm, rate, channels)) => {
++                if !pcm.is_empty() && w.clients() > 0 {
++                    let mut b = Vec::with_capacity(6 + pcm.len() * 2);
++                    b.push(2u8); b.extend_from_slice(&rate.to_le_bytes()); b.push(channels);
++                    for s in &pcm { b.extend_from_slice(&s.to_le_bytes()); }
++                    w.send_binary(&b);
++                }
++            }
++            None => {
++                let (pcm, rate) = self.bus.audio();
++                if pcm.len() > self.ws.audio_sent {
++                    let mut b = vec![2u8]; b.extend_from_slice(&rate.to_le_bytes()); b.push(1);
++                    for s in &pcm[self.ws.audio_sent..] { b.extend_from_slice(&s.to_le_bytes()); }
++                    w.send_binary(&b);
++                    self.ws.audio_sent = pcm.len();
++                }
++            }
+         }
+-        let board = self.bus.board_ref();
+-        if let Some((leds, updates)) = board.leds() { if updates != self.ws.ring_updates {
+-            self.ws.ring_updates = updates;
+-            w.send_text(&format!("{{\"t\":\"ring\",\"leds\":[{}]}}", leds_json(leds)));
+-        } }
+-        // snapshot for late-joining clients: backlog, frame, ring
+-        if w.needs_hello() {
+-            let mut hello: Vec<Vec<u8>> = Vec::new();
+-            hello.push(frame(1, format!("{{\"t\":\"serial\",\"src\":\"uart0\",\"data\":\"{}\"}}", json_escape(&String::from_utf8_lossy(&self.console.uart0))).as_bytes()));
+-            hello.push(frame(1, format!("{{\"t\":\"serial\",\"src\":\"usb\",\"data\":\"{}\"}}", json_escape(&String::from_utf8_lossy(&self.console.usb))).as_bytes()));
+-            hello.push(frame(1, format!("{{\"t\":\"board\",\"name\":\"{}\"}}", board.name()).as_bytes()));
+-            if let Some((w_, h_, px, _)) = board.display() { hello.push(frame(2, &display_message(w_, h_, &px))); }
+-            if let Some(rgb) = board.camera_preview(320, 240) { hello.push(frame(2, &camera_message(&rgb))); }
+-            if let Some((leds, _)) = board.leds() { hello.push(frame(1, format!("{{\"t\":\"ring\",\"leds\":[{}]}}", leds_json(leds)).as_bytes())); }
+-            for (id, leds, _) in board.led_grids() { hello.push(frame(1, format!("{{\"t\":\"grid\",\"id\":\"{}\",\"leds\":[{}]}}", id, leds_json(leds)).as_bytes())); }
++        for msg in std::mem::take(&mut self.host.log) { w.send_text(&format!("{{\"t\":\"log\",\"msg\":\"{}\",\"at\":{}}}", json_escape(&msg), crate::host::unix_time_ms())); }
++        // state, on the wall clock
++        let tick = (crate::host::unix_time_ms() * STATE_HZ) / 1000;
++        if tick != self.host.state_pushed {
++            self.host.state_pushed = tick;
++            let state = self.state_message();
++            w.send_text(&state);
++            // what a page joining later starts from
++            let info = self.hello_message();
++            let mut hello = vec![frame(1, info.as_bytes())];
++            w.set_info(info);
++            let backlog = &self.console.uart0[self.console.uart0.len().saturating_sub(64 * 1024)..];
++            hello.push(frame(1, serial_message("uart0", backlog).as_bytes()));
++            for (at, msg) in &self.host.log_history { hello.push(frame(1, format!("{{\"t\":\"log\",\"msg\":\"{}\",\"at\":{at}}}", json_escape(msg)).as_bytes())); }
++            if let Some((w_, h_, px, _)) = self.bus.board_ref().display() { hello.push(frame(2, &display_message(w_, h_, &px))); }
++            hello.push(frame(1, state.as_bytes()));
+             w.set_hello(hello);
++            w.set_state(state);
+         }
+-        w.send_text(&format!("{{\"t\":\"stat\",\"time\":{:.2},\"insns\":{},\"frames\":{},\"behind\":{:.2},\"resyncs\":{},\"speed\":{},\"cam\":{},\"gpio_in\":\"{:x}\"}}", self.seconds(), self.insns(), board.display_frames(), self.rt.behind, self.rt.resyncs, self.rt.speed.map_or_else(|| "null".to_string(), |s| format!("{:.3}", s)), self.bus.camera_frames(), self.bus.gpio_input()));
+     }
+ 
+     pub(super) fn poll_camera_input(&mut self) {
+@@ -108,60 +161,106 @@
+         }
+     }
+ 
+-    // Host input is accepted at run boundaries without advancing device time. The periodic
+-    // poll remains necessary for native callers that run continuously rather than in slices.
++    /// Serve the host while execution is suspended (paused, powered off): input is accepted
++    /// and state is published, time stands still.
++    pub fn host_idle(&mut self) {
++        self.web_poll_input();
++        self.web_push();
++    }
++
++    fn reply_blob(w: &WebServer, id: u32, data: &[u8]) {
++        let mut b = Vec::with_capacity(5 + data.len());
++        b.push(8u8); b.extend_from_slice(&id.to_le_bytes()); b.extend_from_slice(data);
++        w.send_binary(&b);
++    }
++
++    // Host input is accepted at run boundaries without advancing device time.
+     pub(super) fn web_poll_input(&mut self) {
+         self.poll_camera_input();
+         let Some(w) = self.web.clone() else { return };
+-        use crate::json::{parse_json, Json};
+         for b in w.poll_incoming_bin() {
+-            // type 3: camera picture from the browser — [3][w u16 le][h u16 le][RGBA...]
+-            if b.len() >= 5 && b[0] == 3 {
+-                let wd = u16::from_le_bytes([b[1], b[2]]) as u32;
+-                let ht = u16::from_le_bytes([b[3], b[4]]) as u32;
+-                if let Some(picture) = crate::picture::Picture::from_rgba(wd, ht, &b[5..]) {
+-                    if let Err(error) = self.bus.board().set_camera_picture(picture) {
+-                        w.send_text(&format!("{{\"t\":\"camera-error\",\"message\":\"{error}\"}}"));
+-                    }
++            match b.first() {
++                Some(3) if b.len() >= 5 => {
++                    let rate = u32::from_le_bytes([b[1], b[2], b[3], b[4]]);
++                    let samples: Vec<i16> = b[5..].chunks_exact(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
++                    self.bus.mic_input(rate, &samples);
+                 }
++                Some(6) if b.len() > 5 => {
++                    let offset = u32::from_le_bytes([b[1], b[2], b[3], b[4]]);
++                    self.host.requests.push(HostRequest::Flash { offset: (offset != u32::MAX).then_some(offset), data: b[5..].to_vec() });
++                    self.max_cycles = 0;
++                }
++                Some(7) => match self.bus.board().host_blob("sd", b[1..].to_vec()) {
++                    Ok(()) => self.host_log(format!("storage card image loaded: {} bytes", b.len() - 1)),
++                    Err(e) => self.host_log(format!("storage card: {e}")),
++                },
++                _ => {}
+             }
+         }
+         for m in w.poll_incoming() {
+-            let Ok(message) = parse_json(&m) else { continue };
+-            let field = |key| message.get(key).and_then(Json::scalar_text);
+-            let t = field("t").unwrap_or_default();
+-            match t.as_str() {
+-                "btn" => { let pin: u8 = field("pin").and_then(|x| x.parse().ok()).unwrap_or(0); let v = field("v").unwrap_or_default() == "1";
+-                           self.bus.gpio_set_input(pin, !v); *self.bus.irq_dirty() = true; }
+-                "knobpress" => { let v = field("v").unwrap_or_default() == "1"; if let Some(sw) = self.bus.board_ref().named_pin("sw") { self.bus.gpio_set_input(sw, !v); *self.bus.irq_dirty() = true; } }
+-                "knob" => {
+-                    // Bound each browser message to about one second of encoder motion.
+-                    let d = field("d").and_then(|x| x.parse::<i32>().ok()).unwrap_or(1).clamp(-64, 64);
+-                    let Some((clk, dt)) = self.bus.board_ref().encoder() else { continue };
+-                    let step = S::CPU_HZ / 500;   // 2 ms per phase
+-                    let mut tc = (self.bus.cycles() + step).max(self.script.knob_next);   // queue detents back to back, never overlapping
+-                    for _ in 0..d.unsigned_abs() { for (pn, l) in Self::quadrature(clk, dt, d > 0) { self.script.events.push((tc, ScriptAction::Gpio(pn, l))); tc += step; } tc += step * 4; }
+-                    self.script.knob_next = tc;
+-                    // Keep already consumed events before the cursor; pending events at the
+-                    // current horizon have not necessarily run when input arrives at run entry.
+-                    self.script.events[self.script.pos..].sort_by_key(|e| e.0);
++            let Ok(message) = parse_json(&m) else { self.host_log(format!("unparseable message: {}", m.chars().take(80).collect::<String>())); continue };
++            let text = |key: &str| message.get(key).and_then(Json::scalar_text);
++            let number = |key: &str| message.get(key).and_then(Json::as_i64);
++            match text("t").unwrap_or_default().as_str() {
++                "touch" => {
++                    let (x, y) = (number("x").unwrap_or(0).clamp(0, 0xffff) as u16, number("y").unwrap_or(0).clamp(0, 0xffff) as u16);
++                    self.bus.touch_input(x, y, flag(&message, "down").unwrap_or(false));
+                 }
+                 // a line with its newline, or `key`: bytes exactly as typed (a terminal on the console)
+                 "serial" | "key" => {
+-                    let data = if t == "key" { field("data").unwrap_or_default() } else { format!("{}\n", field("line").unwrap_or_default()) };
+-                    match field("src").as_deref() {
+-                        Some("uart0") => self.bus.uart_input(0, data.as_bytes()),
++                    let data = if message.get("data").is_some() { text("data").unwrap_or_default() } else { format!("{}\n", text("line").unwrap_or_default()) };
++                    match text("src").as_deref() {
+                         Some("uart1") => self.bus.uart_input(1, data.as_bytes()),
+-                        _ => self.bus.serial_input(data.as_bytes()),
++                        Some("uart2") => self.bus.uart_input(2, data.as_bytes()),
++                        _ => self.bus.uart_input(0, data.as_bytes()),
+                     }
+                 }
+-                // the page's Restart on a native run: the board's reset button
+-                "reset" if self.web_restart => { self.button_reset = true; self.bus.request_reset(esp_periph::RST_POWERON); *self.bus.irq_dirty() = true; }
+-                "touch" => { let x: u16 = field("x").and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = field("y").and_then(|v| v.parse().ok()).unwrap_or(0);
+-                             let down = field("down").unwrap_or_default() == "1"; self.bus.touch_input(x, y, down); }
+-                _ => {}
++                "reset" => {
++                    self.button_reset = true;
++                    self.bus.request_reset(esp_periph::RST_POWERON);
++                    *self.bus.irq_dirty() = true;
++                    if self.host.paused { self.host.requests.push(HostRequest::Resume); }
++                }
++                "board" => match message.get("cmd") {
++                    Some(cmd) => { if let Err(e) = self.bus.board().host_command(cmd) { self.host_log(format!("board: {e}")); } *self.bus.irq_dirty() = true; }
++                    None => self.host_log("board message without cmd"),
++                },
++                "gpio" => {
++                    let pin = number("pin").unwrap_or(-1);
++                    if !(0..64).contains(&pin) { continue; }
++                    if flag(&message, "release").unwrap_or(false) { self.bus.gpio_release_input(pin as u8); }
++                    else { self.bus.gpio_set_input(pin as u8, flag(&message, "level").unwrap_or(false)); }
++                    *self.bus.irq_dirty() = true;
++                }
++                "adc" => {
++                    let (pin, raw) = (number("pin").unwrap_or(-1), number("raw").unwrap_or(-1));
++                    if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { self.host_log(format!("adc: pin {pin} raw {raw} not accepted")); }
++                }
++                "wifi" => {
++                    let mut cfg = crate::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None };
++                    if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
++                        if psk.len() < 8 || psk.len() > 63 { self.host_log("wifi: a WPA2 passphrase has 8 to 63 characters"); continue; }
++                        cfg.psk = Some(psk);
++                    }
++                    let nat = flag(&message, "internet").unwrap_or(true).then(|| crate::nat::Nat::new(false));
++                    let summary = format!("wifi: access point \"{}\" on channel {}, {}, {}", cfg.ssid, cfg.channel, if cfg.psk.is_some() { "WPA2-PSK" } else { "open" }, if nat.is_some() { "internet through the host" } else { "isolated" });
++                    match self.bus.attach_wifi(cfg, nat) { Ok(()) => self.host_log(summary), Err(e) => self.host_log(format!("wifi: {e}")) }
++                }
++                "run" => match text("action").as_deref() {
++                    Some("pause") => { self.host.requests.push(HostRequest::Pause); self.max_cycles = 0; }
++                    Some("resume") => self.host.requests.push(HostRequest::Resume),
++                    other => self.host_log(format!("run: unknown action {:?}", other.unwrap_or(""))),
++                },
++                "get" => {
++                    let id = number("id").unwrap_or(0) as u32;
++                    match text("what").as_deref() {
++                        Some("flash") => Self::reply_blob(&w, id, self.bus.flash_image()),
++                        Some(kind) => match self.bus.board().host_blob_get(kind) { Some(data) => Self::reply_blob(&w, id, &data), None => self.host_log(format!("get: nothing called {kind:?}")) },
++                        None => {}
++                    }
++                }
++                other => self.host_log(format!("unknown message type {other:?}")),
+             }
+         }
+     }
+-
+ }
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/machine.rs b/esp-soc/src/machine.rs
+--- a/esp-soc/src/machine.rs	2026-12-08 15:00:01.227839595 +0000
++++ b/esp-soc/src/machine.rs	2026-12-08 19:28:54.033137842 +0000
+@@ -57,9 +57,40 @@
+ }
+ 
+ struct WebState { last_push_cycles: u64, /// EX170: `CPU_HZ / display_push_hz()` as of the last evaluation (0 = not evaluated yet); boards are fixed once booted.
+-    push_interval: u64, audio_sent: usize, ring_updates: u64, grid_updates: Vec<u64>, px_pending: u64, px_sent: u64, px_deferred: bool, cam_pushed: u64, cam_sent: bool }
++    push_interval: u64, audio_sent: usize, uart0_sent: usize, ring_updates: u64, grid_updates: Vec<u64>, px_pending: u64, px_sent: u64, px_deferred: bool, cam_pushed: u64, cam_sent: bool }
++
++/// What the host asked for that the machine cannot do inside a scheduling round: the front-end
++/// that owns the run loop takes these when `run` returns `Stop::Halted`.
++#[derive(Clone, Debug, PartialEq)]
++pub enum HostRequest {
++    /// stop executing until `Resume`
++    Pause,
++    Resume,
++    /// new flash contents: at `offset`, or wherever the image's kind says when `None`; then power-cycle
++    Flash { offset: Option<u32>, data: Vec<u8> },
++    /// the board's supply went away or came back
++    Power(bool),
++}
++
++/// Host-side state of a run driven from the web UI or the HTTP API.
++#[derive(Default)]
++pub struct Host {
++    pub requests: Vec<HostRequest>,
++    /// the emulator's version, for the page
++    pub version: &'static str,
++    /// lines for the UI's emulator log, not yet sent
++    pub log: Vec<String>,
++    /// the last of them with the wall-clock time each was written (ms since the epoch): what a page joining later is shown
++    pub log_history: std::collections::VecDeque<(u64, String)>,
++    /// execution is suspended (paused or powered off): only `host_idle` runs
++    pub paused: bool,
++    pub powered: bool,
++    state_pushed: u64,
++    display_pushed_at: Option<std::time::Instant>,
++}
+ 
+ pub struct Machine<S: Soc> {
++    pub host: Host,
+     pub mac: [u8; 6],
+     pub reboots: u64,
+     /// function stubs: at this pc (a function entry), return `value` immediately
+@@ -146,7 +177,7 @@
+ impl<S: Soc> Machine<S> {
+     pub fn new(mac: [u8; 6], bus: S::Bus) -> Self {
+         Machine {
+-            web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
++            host: Host { powered: true, ..Default::default() }, web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
+             cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
+             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8],
+             bus, symbols: BTreeMap::new(),
+@@ -155,7 +186,7 @@
+             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
+             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None }, max_cycles: u64::MAX,
+             console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false },
+-            camera_input: None, web: None, ws: WebState { last_push_cycles: 0, push_interval: 0, audio_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
++            camera_input: None, web: None, ws: WebState { last_push_cycles: 0, push_interval: 0, audio_sent: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
+             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
+             debug_rom: false, cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
+         }
+@@ -1127,7 +1158,7 @@
+                 "gpio" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?; let l = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Gpio(pn, l))); }
+                 "poke" => { let mut p = rest.split_whitespace(); let a = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; let v = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; ev.push((c, ScriptAction::Poke(a, v))); }
+                 "touch" => { let mut p = rest.split_whitespace(); let x: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let d = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Touch(x, y, d))); }
+-                "serial" => ev.push((c, ScriptAction::Serial(format!("{}\n", rest)))),
++                "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
+                 // adc <gpio> <volts>: constant voltage on an analog pad
+                 "adc" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
+                            let v: f32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;
+@@ -1139,7 +1170,7 @@
+                                let text = std::fs::read_to_string(f).map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
+                                let samples: Vec<f32> = text.split(|ch: char| ch == ',' || ch.is_whitespace()).filter(|s| !s.is_empty()).map(|s| s.parse::<f32>()).collect::<Result<_, _>>().map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
+                                ev.push((c, ScriptAction::Analog(pn, esp_periph::AnalogSource::Wave { samples: std::sync::Arc::new(samples), rate_hz: rate, start_cycles: c }))); }
+-                "uart0" | "uart1" => ev.push((c, ScriptAction::Uart(if cmd == "uart0" { 0 } else { 1 }, format!("{}\n", rest)))),
++                "uart0" | "uart1" => ev.push((c, ScriptAction::Uart(if cmd == "uart0" { 0 } else { 1 }, format!("{}\r\n", rest)))),
+                 "knob" => {
+                     let mut p = rest.split_whitespace(); let dir = p.next().unwrap_or("cw"); let n: usize = p.next().map(|x| x.parse().unwrap_or(1)).unwrap_or(1);
+                     let (clk, dt) = board.encoder().ok_or_else(|| format!("line {}: this board has no encoder", ln + 1))?;
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/soc.rs b/esp-soc/src/soc.rs
+--- a/esp-soc/src/soc.rs	2026-12-08 15:00:01.228839665 +0000
++++ b/esp-soc/src/soc.rs	2026-12-08 15:50:21.198834605 +0000
+@@ -173,6 +173,15 @@
+     fn board_ref(&self) -> &dyn BoardModel;
+     /// Captured audio so far (left channel) and its sample rate.
+     fn audio(&self) -> (&[i16], u32);
++    /// Hand over the audio captured since the last call: interleaved samples, sample rate,
++    /// channels. `None` on chips that only keep the cumulative capture of `audio`.
++    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { None }
++    /// Mono samples from the host's microphone at `rate`, for whatever the board has listening.
++    fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
++    /// The flash array, for the host to save.
++    fn flash_image(&self) -> &[u8] { &[] }
++    /// WiFi state for the host UI: the members of a JSON object, without the braces.
++    fn wifi_state(&self) -> String { String::new() }
+     fn camera_frames(&self) -> u64 { 0 }
+     /// Peripheral source numbers routed to CPU interrupt `line` of `core` (for the end-of-run report).
+     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize>;
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/src/web.rs b/esp-soc/src/web.rs
+--- a/esp-soc/src/web.rs	2026-12-08 15:00:01.228839665 +0000
++++ b/esp-soc/src/web.rs	2026-12-08 21:04:30.254134881 +0000
+@@ -27,8 +27,21 @@
+     pub incoming_bin: VecDeque<Vec<u8>>,
+     pub web_dir: String,
+     pub hello: Vec<Vec<u8>>,     // frames sent to every new client (board description etc.)
++    /// files served from memory when `web_dir` is empty or does not have them: (path, bytes)
++    pub assets: &'static [(&'static str, &'static [u8])],
++    /// accept pages from other hosts (the listener is not on loopback): same-origin only
++    pub allow_remote: bool,
++    /// the latest state message, for `GET /api/state`
++    pub state: String,
++    /// what the machine is (the hello message), for `GET /api/device`
++    pub info: String,
++    /// the latest display message (type 1), for `GET /api/screenshot.bmp`
++    pub frame: Vec<u8>,
+ }
+ 
++/// Pages served when nothing else is configured: none.
++const NO_ASSETS: &[(&str, &[u8])] = &[];
++
+ #[derive(Clone)]
+ pub struct WebServer { pub shared: Arc<Mutex<Shared>>, pub port: u16 }
+ 
+@@ -75,10 +88,16 @@
+ }
+ 
+ impl WebServer {
+-    pub fn start(port: u16, web_dir: String) -> std::io::Result<WebServer> {
+-        let listener = TcpListener::bind(("127.0.0.1", port))?;
++    pub fn start(port: u16, web_dir: String) -> std::io::Result<WebServer> { Self::start_on("127.0.0.1", port, web_dir, NO_ASSETS) }
++    /// Listen on `addr`:`port`. Files come from `web_dir` when it is set and has them, from
++    /// `assets` otherwise. A listener that is not on loopback accepts pages from other hosts,
++    /// as long as they were served by this server.
++    pub fn start_on(addr: &str, port: u16, web_dir: String, assets: &'static [(&'static str, &'static [u8])]) -> std::io::Result<WebServer> {
++        let listener = TcpListener::bind((addr, port))?;
+         let port = listener.local_addr()?.port();
+-        let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new() }));
++        let allow_remote = !listener.local_addr()?.ip().is_loopback();
++        let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new(),
++                                                  assets, allow_remote, state: String::new(), info: String::new(), frame: Vec::new() }));
+         let s2 = shared.clone();
+         std::thread::spawn(move || {
+             for stream in listener.incoming().flatten() {
+@@ -91,7 +110,8 @@
+     /// A server with no sockets: everything sent is queued for whoever drains `take_outbox`
+     /// (the wasm glue), and input arrives through `push_incoming*`. Same protocol, no transport.
+     pub fn queued() -> WebServer {
+-        WebServer { shared: Arc::new(Mutex::new(Shared { queue: true, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir: String::new(), hello: Vec::new() })), port: 0 }
++        WebServer { shared: Arc::new(Mutex::new(Shared { queue: true, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir: String::new(), hello: Vec::new(),
++                                                         assets: NO_ASSETS, allow_remote: false, state: String::new(), info: String::new(), frame: Vec::new() })), port: 0 }
+     }
+     pub fn send_text(&self, s: &str) { self.emit(1, s.as_bytes()); }
+     pub fn send_binary(&self, d: &[u8]) { self.emit(2, d); }
+@@ -107,12 +127,11 @@
+     /// Queue mode: take everything sent since the last call, as (1 = text, 2 = binary) messages.
+     pub fn take_outbox(&self) -> Vec<(u8, Vec<u8>)> { self.shared.lock().unwrap().outbox.drain(..).collect() }
+     pub fn push_incoming(&self, s: String) { self.shared.lock().unwrap().incoming.push_back(s); }
+-    pub fn push_incoming_bin(&self, d: Vec<u8>) {
+-        let mut sh = self.shared.lock().unwrap();
+-        if d.first() == Some(&3) { sh.incoming_bin.retain(|old| old.first() != Some(&3)); }
+-        if sh.incoming_bin.len() < 4 { sh.incoming_bin.push_back(d); }
+-    }
++    pub fn push_incoming_bin(&self, d: Vec<u8>) { queue_binary(&mut self.shared.lock().unwrap(), d); }
+     pub fn set_hello(&self, frames: Vec<Vec<u8>>) { self.shared.lock().unwrap().hello = frames; }
++    pub fn set_state(&self, state: String) { self.shared.lock().unwrap().state = state; }
++    pub fn set_info(&self, info: String) { let mut sh = self.shared.lock().unwrap(); if sh.info != info { sh.info = info; } }
++    pub fn set_frame(&self, frame: Vec<u8>) { self.shared.lock().unwrap().frame = frame; }
+     /// Only socket clients replay a late-join snapshot; queued consumers use the live outbox.
+     pub fn needs_hello(&self) -> bool { !self.shared.lock().unwrap().queue }
+     pub fn poll_incoming(&self) -> Vec<String> { let mut sh = self.shared.lock().unwrap(); sh.incoming.drain(..).collect() }
+@@ -120,6 +139,62 @@
+     pub fn clients(&self) -> usize { self.shared.lock().unwrap().clients.len() }
+ }
+ 
++/// Queue a binary message from a page. Microphone audio (type 3) is a stream: it is bounded
++/// and the oldest chunk goes when the machine is not keeping up. Uploads are never dropped
++/// while there is room for a handful of them.
++fn queue_binary(sh: &mut Shared, d: Vec<u8>) {
++    if d.first() == Some(&3) {
++        while sh.incoming_bin.iter().filter(|m| m.first() == Some(&3)).count() >= 32 {
++            let Some(i) = sh.incoming_bin.iter().position(|m| m.first() == Some(&3)) else { break };
++            sh.incoming_bin.remove(i);
++        }
++        sh.incoming_bin.push_back(d);
++    } else if sh.incoming_bin.iter().filter(|m| m.first() != Some(&3)).count() < 8 {
++        sh.incoming_bin.push_back(d);
++    }
++}
++
++/// A page from another host may connect when it was served by this server: its Origin names
++/// the same host and port the request was addressed to.
++fn same_origin(head: &str) -> bool {
++    let Some(origin) = header(head, "Origin") else { return true; };
++    let Some(host) = header(head, "Host") else { return false; };
++    origin.strip_prefix("http://").or_else(|| origin.strip_prefix("https://")) == Some(host)
++}
++
++/// The display message `[1][w][h][RGB565...]` as a 24-bit BMP.
++fn bmp_from_frame(frame: &[u8]) -> Option<Vec<u8>> {
++    if frame.len() < 5 || frame[0] != 1 { return None; }
++    let (w, h) = (u16::from_le_bytes([frame[1], frame[2]]) as usize, u16::from_le_bytes([frame[3], frame[4]]) as usize);
++    let px = frame.get(5..5 + w * h * 2)?;
++    let row = (w * 3 + 3) & !3;
++    let mut out = Vec::with_capacity(54 + row * h);
++    out.extend_from_slice(b"BM");
++    out.extend_from_slice(&((54 + row * h) as u32).to_le_bytes());
++    out.extend_from_slice(&[0; 4]);
++    out.extend_from_slice(&54u32.to_le_bytes());
++    out.extend_from_slice(&40u32.to_le_bytes());
++    out.extend_from_slice(&(w as i32).to_le_bytes());
++    out.extend_from_slice(&(-(h as i32)).to_le_bytes());          // top-down
++    out.extend_from_slice(&1u16.to_le_bytes());
++    out.extend_from_slice(&24u16.to_le_bytes());
++    out.extend_from_slice(&[0; 24]);
++    for y in 0..h {
++        for x in 0..w {
++            let p = u16::from_le_bytes([px[(y * w + x) * 2], px[(y * w + x) * 2 + 1]]);
++            let (r, g, b) = ((p >> 11) as u8, (p >> 5) as u8 & 0x3f, p as u8 & 0x1f);
++            out.extend_from_slice(&[(b << 3) | (b >> 2), (g << 2) | (g >> 4), (r << 3) | (r >> 2)]);
++        }
++        out.resize(out.len() + row - w * 3, 0);
++    }
++    Some(out)
++}
++
++/// The value of query parameter `name` in a request target.
++fn query<'a>(target: &'a str, name: &str) -> Option<&'a str> {
++    target.split_once('?')?.1.split('&').find_map(|kv| { let (k, v) = kv.split_once('=').unwrap_or((kv, "")); (k == name).then_some(v) })
++}
++
+ /// The value of HTTP header `name` in a request head. Header names are case-insensitive
+ /// (RFC 9110): browsers send `Sec-WebSocket-Key`, while Node's WebSocket and others lowercase it.
+ fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+@@ -162,7 +237,8 @@
+         Some("css") => "text/css", Some("json") => "application/json",
+         Some("wasm") => "application/wasm", Some("png") => "image/png",
+         Some("webp") => "image/webp", Some("svg") => "image/svg+xml",
+-        Some("txt") => "text/plain; charset=utf-8", _ => "application/octet-stream",
++        Some("txt") => "text/plain; charset=utf-8", Some("yaml") | Some("yml") => "application/yaml",
++        _ => "application/octet-stream",
+     }
+ }
+ 
+@@ -181,18 +257,58 @@
+     let head_end = req.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
+     let text = String::from_utf8_lossy(&req[..head_end]);
+     let key = header(&text, "Sec-WebSocket-Key").map(str::to_string);
++    let allow_remote = shared.lock().unwrap().allow_remote;
++    let trusted = if allow_remote { same_origin(&text) } else { stream.local_addr().is_ok_and(|addr| local_origin(&text, addr.port())) };
+     let Some(key) = key else {
+-        // plain HTTP: serve a file
+-        let path = text.split_whitespace().nth(1).unwrap_or("/").split('?').next().unwrap_or("/");
+-        let path = if path == "/" { "/run.html" } else { path };
+-        let web_dir = shared.lock().unwrap().web_dir.clone();
+-        let body = static_file(&web_dir, path);
++        let method = text.split_whitespace().next().unwrap_or("GET").to_string();
++        let target = text.split_whitespace().nth(1).unwrap_or("/").to_string();
++        let path = target.split('?').next().unwrap_or("/");
++        if let Some(api) = path.strip_prefix("/api/") {
++            // the HTTP face of the protocol: the same messages a page sends over its socket
++            if !trusted { let _ = http_response(&mut stream, "403 Forbidden", "text/plain", b"foreign Origin denied"); return; }
++            let length = header(&text, "Content-Length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
++            if length > 64 << 20 { let _ = http_response(&mut stream, "413 Content Too Large", "text/plain", b"too large"); return; }
++            let mut body = req[head_end..].to_vec();
++            while body.len() < length {
++                match stream.read(&mut buf) { Ok(0) | Err(_) => return, Ok(n) => body.extend_from_slice(&buf[..n]) }
++            }
++            body.truncate(length);
++            let ok = |stream: &mut TcpStream| { let _ = http_response(stream, "200 OK", "application/json", b"{\"ok\":true}"); };
++            match (method.as_str(), api) {
++                ("GET", "device") => { let info = shared.lock().unwrap().info.clone(); let _ = http_response(&mut stream, "200 OK", "application/json", info.as_bytes()); }
++                ("GET", "state") => { let state = shared.lock().unwrap().state.clone(); let _ = http_response(&mut stream, "200 OK", "application/json", state.as_bytes()); }
++                ("GET", "screenshot.bmp") => match bmp_from_frame(&shared.lock().unwrap().frame) {
++                    Some(bmp) => { let _ = http_response(&mut stream, "200 OK", "image/bmp", &bmp); }
++                    None => { let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"no frame yet"); }
++                },
++                ("POST", "command") => { shared.lock().unwrap().incoming.push_back(String::from_utf8_lossy(&body).to_string()); ok(&mut stream); }
++                // POST /api/firmware[?offset=0x10000]: the body is the image
++                ("POST", "firmware") => {
++                    let offset = query(&target, "offset").and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), if v.starts_with("0x") { 16 } else { 10 }).ok()).unwrap_or(u32::MAX);
++                    let mut m = vec![6u8]; m.extend_from_slice(&offset.to_le_bytes()); m.extend_from_slice(&body);
++                    queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
++                }
++                ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream); }
++                // documents that describe the API (its OpenAPI file) are served from the embedded assets
++                ("GET", _) if shared.lock().unwrap().assets.iter().any(|(name, _)| *name == path) => {
++                    let body = shared.lock().unwrap().assets.iter().find(|(name, _)| *name == path).map(|(_, bytes)| bytes.to_vec()).unwrap_or_default();
++                    let _ = http_response(&mut stream, "200 OK", content_type(path), &body);
++                }
++                _ => { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"no such endpoint"); }
++            }
++            return;
++        }
++        // plain HTTP: serve a file, from the directory if there is one, else from memory
++        let path = if path == "/" { "/index.html" } else { path };
++        let (web_dir, assets) = { let sh = shared.lock().unwrap(); (sh.web_dir.clone(), sh.assets) };
++        let from_dir = if web_dir.is_empty() { None } else { static_file(&web_dir, path).or_else(|| if path == "/index.html" { static_file(&web_dir, "/run.html") } else { None }) };
++        let body = from_dir.or_else(|| assets.iter().find(|(name, _)| *name == path).map(|(_, bytes)| bytes.to_vec()));
+         let ctype = content_type(path);
+         let (status, body, ctype) = match body { Some(b) => ("200 OK", b, ctype), None => ("404 Not Found", b"not found".to_vec(), "text/plain") };
+         let _ = http_response(&mut stream, status, ctype, &body);
+         return;
+     };
+-    if !stream.local_addr().is_ok_and(|addr| local_origin(&text, addr.port())) {
++    if !trusted {
+         let _ = http_response(&mut stream, "403 Forbidden", "text/plain", b"foreign Origin denied");
+         return;
+     }
+@@ -222,14 +338,14 @@
+         if len == 126 { let Some(e) = read_exact(2) else { break }; len = u16::from_be_bytes([e[0], e[1]]) as u64; }
+         else if len == 127 { let Some(e) = read_exact(8) else { break }; len = u64::from_be_bytes(e.try_into().unwrap()); }
+         let mask = if masked { let Some(m) = read_exact(4) else { break }; m } else { vec![0; 4] };
+-        if len > 8 << 20 { break; }
++        if len > 64 << 20 { break; }
+         let Some(mut data) = read_exact(len as usize) else { break };
+         if masked { for (i, b) in data.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
+         match op {
+             8 => break,
+             9 => { if tx.send(frame(10, &data)).is_err() { break; } }
+             1 => { shared.lock().unwrap().incoming.push_back(String::from_utf8_lossy(&data).to_string()); }
+-            2 => { let mut sh = shared.lock().unwrap(); if sh.incoming_bin.len() < 4 { sh.incoming_bin.push_back(data); } }
++            2 => queue_binary(&mut shared.lock().unwrap(), data),
+             _ => {}
+         }
+     }
+diff -ruN -x target -x README.md -x LICENSE -x upstream.patch a/esp-soc/tests/parsers.rs b/esp-soc/tests/parsers.rs
+--- a/esp-soc/tests/parsers.rs	2026-12-08 15:00:01.228839665 +0000
++++ b/esp-soc/tests/parsers.rs	2026-12-08 16:32:28.058885916 +0000
+@@ -189,7 +189,8 @@
+ #[test]
+ fn committed_images_and_their_truncations() {
+     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+-    let app = std::fs::read(root.join("web/wasm/fw/public/hello_world.bin")).unwrap();
++    // the image is a fixture of the upstream repository; without it there is nothing to cut up
++    let Ok(app) = std::fs::read(root.join("web/wasm/fw/public/hello_world.bin")) else { return };
+     assert!(image::parse(&app).is_ok());
+     let cuts: Vec<Vec<u8>> = (0..app.len().min(4096)).step_by(37).map(|n| app[..n].to_vec()).collect();
+     no_panic("image::parse (truncated)", &|d| image::parse(d).is_ok(), &cuts);

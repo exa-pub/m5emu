@@ -1,0 +1,350 @@
+//! m5emu — an M5Stack Core2 that runs unmodified firmware and is operated from a web page.
+//!
+//!     m5emu firmware.bin                      # then open http://127.0.0.1:8080
+//!
+//! The firmware is a flash image as M5Burner or `esptool merge_bin` produces it (bootloader at
+//! 0x1000, partition table at 0x8000), a bare application image (booted directly), or several
+//! `OFFSET:FILE` pairs. Everything else — the display, touch, the power key, battery and USB,
+//! the IMU, the SD card, sound in and out, the WiFi access point the board sees — is on the page.
+use esp32::{Esp32, Machine};
+use esp_soc::{HostRequest, Soc, SocBus, Stop};
+use std::time::Duration;
+
+/// The web UI, compiled in so the binary is all there is to start.
+const ASSETS: &[(&str, &[u8])] = &[
+    ("/index.html", include_bytes!("../../../web/index.html")),
+    ("/app.js", include_bytes!("../../../web/app.js")),
+    ("/style.css", include_bytes!("../../../web/style.css")),
+    ("/api/openapi.yaml", include_bytes!("../../../api/openapi.yaml")),
+];
+
+mod devices;
+
+/// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
+const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
+
+/// The mask ROM built into the binary (`embed-rom` feature).
+#[cfg(feature = "embed-rom")]
+const EMBEDDED_ROM: Option<&[u8]> = Some(include_bytes!(env!("M5EMU_ROM_FILE")));
+#[cfg(not(feature = "embed-rom"))]
+const EMBEDDED_ROM: Option<&[u8]> = None;
+
+const USAGE: &str = "\
+usage: m5emu [options] [FIRMWARE | OFFSET:FILE ...]
+
+  FIRMWARE              flash image (merged, starts at offset 0) or application image
+  OFFSET:FILE           raw data for the flash at OFFSET, e.g. 0x1000:bootloader.bin
+
+options:
+  --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all
+  --rom PATH            mask ROM ELF (esp32_rev300_rom.elf) or the directory holding it
+  --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
+  --no-web              run without the web UI
+  --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N] (default ssid=M5EMU,psk=m5emu-wifi)
+  --no-wifi             no access point
+  --no-internet         keep the emulated network closed: no NAT to the host's network
+  --sd FILE             microSD card image (default: a blank 64 MB FAT16 card); --no-sd for an empty slot
+  --flash FILE          keep the flash contents in FILE across runs (created when missing)
+  --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
+  --mac XX:XX:XX:XX:XX:XX   factory MAC address in the eFuses
+  --elf FILE            symbols for traces and reports
+  --seconds N           stop after N seconds of emulated time
+  --fast                run as fast as the host allows instead of in real time (the network then lags)
+  --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
+  --debug AREAS         comma-separated areas that print what they do (wifi, spi, i2c, net, rtc ...)
+  --log-periph          report the first access to every register nothing models
+  --web-dir DIR         serve the UI from DIR instead of the built-in copy
+  --list-devices        print the devices and exit
+  --version             print the version and exit
+  --dump-regs           print the CPU registers of both cores at exit
+  --disasm ADDR[,N]     disassemble N instructions at ADDR when the run ends (with --seconds 0: right after loading)
+";
+
+#[derive(Default)]
+struct Options {
+    board: String,
+    rom: Option<String>,
+    port: u16,
+    listen: String,
+    web: bool,
+    wifi: Option<String>,
+    internet: bool,
+    sd: Option<String>,
+    no_sd: bool,
+    flash_file: Option<String>,
+    lcd: Option<String>,
+    mac: [u8; 6],
+    elf: Option<String>,
+    seconds: Option<f64>,
+    fast: bool,
+    script: Option<String>,
+    screenshot: Option<String>,
+    debug: Option<String>,
+    log_periph: bool,
+    web_dir: String,
+    disasm: Option<(u32, usize)>,
+    dump_regs: bool,
+    images: Vec<(Option<u32>, String)>,
+}
+
+fn parse_number(s: &str) -> Option<u32> {
+    match s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) { Some(hex) => u32::from_str_radix(hex, 16).ok(), None => s.parse().ok() }
+}
+
+fn parse_args() -> Result<Options, String> {
+    let mut o = Options { board: "core2-v1.3".into(), port: 8080, listen: "127.0.0.1".into(), web: true, wifi: Some("ssid=M5EMU,psk=m5emu-wifi".into()), internet: true,
+                          mac: [0x24, 0x0a, 0xc4, 0x4d, 0x35, 0x01], ..Default::default() };
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
+        match a.as_str() {
+            "-h" | "--help" => { print!("{USAGE}"); std::process::exit(0); }
+            "--version" | "-V" => { println!("m5emu {VERSION}"); std::process::exit(0); }
+            "--list-devices" | "--list-boards" => { print!("{}", devices::list()); std::process::exit(0); }
+            "--device" | "--board" => o.board = value("--device")?,
+            "--rom" => o.rom = Some(value("--rom")?),
+            "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,
+            "--listen" => o.listen = value("--listen")?,
+            "--no-web" => o.web = false,
+            "--wifi" => o.wifi = Some(value("--wifi")?),
+            "--no-wifi" => o.wifi = None,
+            "--no-internet" => o.internet = false,
+            "--sd" => o.sd = Some(value("--sd")?),
+            "--no-sd" => o.no_sd = true,
+            "--flash" => o.flash_file = Some(value("--flash")?),
+            "--lcd" => o.lcd = Some(value("--lcd")?),
+            "--mac" => {
+                let v = value("--mac")?;
+                let bytes: Vec<u8> = v.split(':').filter_map(|b| u8::from_str_radix(b, 16).ok()).collect();
+                o.mac = bytes.try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
+            }
+            "--elf" => o.elf = Some(value("--elf")?),
+            "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
+            "--fast" => o.fast = true,
+            "--script" => o.script = Some(value("--script")?),
+            "--screenshot" => o.screenshot = Some(value("--screenshot")?),
+            "--debug" => o.debug = Some(value("--debug")?),
+            "--log-periph" => o.log_periph = true,
+            "--dump-regs" => o.dump_regs = true,
+            "--web-dir" => o.web_dir = value("--web-dir")?,
+            "--disasm" => {
+                let v = value("--disasm")?;
+                let (addr, n) = v.split_once(',').unwrap_or((&v, "32"));
+                o.disasm = Some((parse_number(addr).ok_or("--disasm needs an address")?, n.parse().map_err(|_| "--disasm: bad count")?));
+            }
+            flag if flag.starts_with("--") => return Err(format!("unknown option {flag}")),
+            image => match image.split_once(':').and_then(|(off, file)| parse_number(off).map(|off| (off, file))) {
+                Some((off, file)) => o.images.push((Some(off), file.to_string())),
+                None => o.images.push((None, image.to_string())),
+            },
+        }
+    }
+    Ok(o)
+}
+
+/// The mask ROM: where the option says, where the environment says, next to the working
+/// directory, next to the executable, or where ESP-IDF's tools put it.
+fn find_rom(option: Option<&str>) -> Result<Vec<u8>, String> {
+    let name = Esp32::ROM_ELF;
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    let mut add = |p: std::path::PathBuf| { if p.is_dir() { candidates.push(p.join(name)); } else { candidates.push(p); } };
+    if let Some(p) = option { add(p.into()); }
+    if let Ok(p) = std::env::var("M5EMU_ROM") { add(p.into()); }
+    // a ROM named explicitly comes before the one built in; the places searched come after it
+    for c in &candidates { if let Ok(bytes) = std::fs::read(c) { eprintln!("[emu] mask ROM: {}", c.display()); return Ok(bytes); } }
+    if let Some(rom) = EMBEDDED_ROM { return Ok(rom.to_vec()); }
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    let mut add = |p: std::path::PathBuf| { if p.is_dir() { candidates.push(p.join(name)); } else { candidates.push(p); } };
+    for dir in ["rom", "."] { add(dir.into()); }
+    if let Ok(exe) = std::env::current_exe() { for up in exe.ancestors().skip(1).take(4) { candidates.push(up.join("rom").join(name)); } }
+    if let Ok(home) = std::env::var("HOME") {
+        if let Ok(entries) = std::fs::read_dir(format!("{home}/.espressif/tools/esp-rom-elfs")) {
+            let mut dirs: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+            dirs.sort(); dirs.reverse();
+            for d in dirs { candidates.push(d.join(name)); }
+        }
+    }
+    for c in &candidates { if let Ok(bytes) = std::fs::read(c) { eprintln!("[emu] mask ROM: {}", c.display()); return Ok(bytes); } }
+    Err(format!("the ESP32 mask ROM ({name}) was not found.\nIt is published by Espressif in github.com/espressif/esp-rom-elfs; run scripts/fetch-rom.sh, or point --rom at the file."))
+}
+
+/// How the chip comes up after a reset.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Boot {
+    /// from the reset vector: mask ROM, second-stage bootloader, application
+    Rom,
+    /// the application image at this flash offset, entered as the bootloader would
+    App(usize),
+    /// nothing bootable in flash
+    Empty,
+}
+
+/// What kind of image this is, by its contents: a whole flash image has a bootloader at
+/// 0x1000 and a partition table at 0x8000; anything else that starts with the image magic is
+/// an application.
+fn default_offset(data: &[u8]) -> Result<u32, String> {
+    let merged = data.len() > 0x8002 && data[0x1000] == 0xe9 && data[0x8000..0x8002] == [0xaa, 0x50];
+    if merged { Ok(0) } else if data.first() == Some(&0xe9) { Ok(0x1_0000) } else { Err("not an ESP32 flash image or application image (no image magic at 0 or 0x1000)".into()) }
+}
+
+fn write_image(m: &mut Machine, offset: Option<u32>, data: &[u8]) -> Result<u32, String> {
+    let offset = match offset { Some(o) => o, None => default_offset(data)? };
+    m.write_flash(offset as usize, data).map_err(|e| format!("{e} ({} bytes at {:#x})", data.len(), offset))?;
+    Ok(offset)
+}
+
+/// Decide how to boot from what is in flash now.
+fn boot_mode(m: &Machine) -> Boot {
+    let flash = m.bus.flash_image();
+    if flash.get(0x1000) == Some(&0xe9) { Boot::Rom }
+    else if flash.get(0x1_0000) == Some(&0xe9) { Boot::App(0x1_0000) }
+    else { Boot::Empty }
+}
+
+/// Bring the chip up after a reset has put the cores at the reset vector.
+fn enter(m: &mut Machine, boot: Boot) {
+    match boot {
+        Boot::Rom => {}
+        Boot::App(offset) => match m.boot_app(offset) {
+            Ok(entry) => m.host_log(format!("application at {offset:#x} entered directly at {entry:#010x} (no bootloader in flash)")),
+            Err(e) => { m.host_log(format!("cannot start the application at {offset:#x}: {e}")); m.host.paused = true; }
+        },
+        Boot::Empty => { m.host_log("the flash holds no firmware: drop an image on the page or pass one on the command line"); m.host.paused = true; }
+    }
+}
+
+fn save_flash(m: &Machine, path: &str) {
+    if let Err(e) = std::fs::write(path, m.bus.flash_image()) { eprintln!("[emu] {path}: {e}"); }
+}
+
+fn run() -> Result<(), String> {
+    let o = parse_args()?;
+    if let Some(areas) = &o.debug { std::env::set_var("ESP_EMU_DEBUG", areas); }
+    let rom = find_rom(o.rom.as_deref())?;
+    let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
+    let board = (device.build)();
+    let (chip, has_card) = (board.info.chip, board.info.parts.contains(&"sd"));
+    let mut m = esp32::machine_with(o.mac, esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package: chip.package.efuse_code() });
+    m.bus.set_board(Box::new(board));
+    m.host.version = VERSION;
+    m.load_rom(&rom)?;
+    if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
+    m.bus.misc().log_unknown = o.log_periph;
+
+    // flash: what was saved, then what was given
+    if let Some(path) = &o.flash_file {
+        match std::fs::read(path) {
+            Ok(saved) => { let n = saved.len().min(m.bus.flash_image().len()); m.write_flash(0, &saved[..n])?; eprintln!("[emu] flash contents from {path}"); }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("[emu] {path} will be created with the flash contents"),
+            Err(e) => return Err(format!("{path}: {e}")),
+        }
+    }
+    for (offset, path) in &o.images {
+        let data = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+        let at = write_image(&mut m, *offset, &data).map_err(|e| format!("{path}: {e}"))?;
+        m.host_log(format!("{path}: {} bytes at {at:#x}", data.len()));
+    }
+
+    // what is in the slot and on the glass
+    let board_command = |m: &mut Machine, json: String| -> Result<(), String> {
+        let cmd = esp_soc::json::parse_json(&json)?;
+        m.bus.board().host_command(&cmd)
+    };
+    if !has_card { if o.no_sd || o.sd.is_some() { return Err(format!("{} has no card slot", device.id)); } }
+    else if o.no_sd { board_command(&mut m, "{\"t\":\"sd\",\"action\":\"eject\"}".into())?; }
+    else if let Some(path) = &o.sd { board_command(&mut m, format!("{{\"t\":\"sd\",\"action\":\"insert\",\"path\":\"{}\"}}", esp_soc::web::json_escape(path)))?; }
+    if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
+
+    if let Some(spec) = &o.wifi {
+        let cfg = esp_soc::wifi::ApConfig::parse(spec)?;
+        m.host_log(format!("WiFi access point \"{}\"{} on channel {}{}", cfg.ssid, cfg.psk.as_ref().map_or(" (open)".to_string(), |p| format!(", password \"{p}\"")), cfg.channel,
+                  if o.internet { ", with access to the host's network" } else { ", isolated" }));
+        let net_log = esp_soc::DebugFlags::from_env().has("net");
+        m.bus.attach_wifi(cfg, o.internet.then(|| esp_soc::nat::Nat::new(net_log)))?;
+    }
+
+    // without a run, map the application so that code in the flash windows can be disassembled
+    if let (Some((addr, n)), Some(0.0)) = (o.disasm, o.seconds) {
+        if !(0x4000_0000..0x400c_2000).contains(&addr) { let _ = m.boot_app(0x1_0000); }
+        print!("{}", m.disasm(addr, n));
+        return Ok(());
+    }
+    if let Some(path) = &o.script { m.load_script(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?)?; }
+    if o.web {
+        let server = esp_soc::web::WebServer::start_on(&o.listen, o.port, o.web_dir.clone(), ASSETS).map_err(|e| format!("cannot listen on {}:{}: {e}", o.listen, o.port))?;
+        eprintln!("[emu] web UI: http://{}:{}/", if o.listen == "0.0.0.0" { "localhost" } else { &o.listen }, server.port);
+        m.web = Some(server);
+        m.web_restart = true;
+    }
+    m.rt.enabled = !o.fast;
+    let limit = o.seconds.map_or(u64::MAX, |s| (s * Esp32::CPU_HZ as f64) as u64);
+
+    let mut boot = boot_mode(&m);
+    m.boot_rom();
+    enter(&mut m, boot);
+    let mut saved_at = std::time::Instant::now();
+    loop {
+        if !m.host.paused && m.host.powered {
+            m.max_cycles = limit;
+            match m.run(u64::MAX) {
+                Stop::SwReset => {
+                    let button = m.take_button_reset();
+                    let cause = m.reboot();
+                    m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
+                    enter(&mut m, boot);
+                }
+                Stop::Halted | Stop::MaxInsns => {}
+                Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
+                other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
+            }
+        } else {
+            m.host_idle();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // what the page asked for between rounds
+        for request in std::mem::take(&mut m.host.requests) {
+            match request {
+                HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
+                HostRequest::Resume => { m.host.paused = false; }
+                HostRequest::Power(false) => m.host_log("the board switched off"),
+                HostRequest::Power(true) => {
+                    // a cold start: the chip comes out of power-on reset
+                    m.bus.request_reset(esp32::periph::RST_POWERON);
+                    m.reboot();
+                    m.host.paused = false;
+                    m.host_log("the board switched on");
+                    enter(&mut m, boot);
+                }
+                HostRequest::Flash { offset, data } => match write_image(&mut m, offset, &data) {
+                    Ok(at) => {
+                        m.host_log(format!("{} bytes written to flash at {at:#x}; restarting", data.len()));
+                        boot = boot_mode(&m);
+                        m.bus.request_reset(esp32::periph::RST_POWERON);
+                        m.reboot();
+                        m.host.paused = false;
+                        enter(&mut m, boot);
+                    }
+                    Err(e) => m.host_log(format!("flash image rejected: {e}")),
+                },
+            }
+        }
+        if m.bus.cycles() >= limit { break; }
+        // with nobody to resume it, a stopped machine is the end of the run
+        if !o.web && (m.host.paused || !m.host.powered) { break; }
+        if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(&m, path); saved_at = std::time::Instant::now(); } }
+    }
+
+    m.drain_console();
+    if let Some(path) = &o.flash_file { save_flash(&m, path); }
+    if let Some(path) = &o.screenshot { m.write_tft_png(path, 1).map_err(|e| format!("{path}: {e}"))?; }
+    if o.dump_regs { eprintln!("{}", m.dump_regs()); }
+    if let Some((addr, n)) = o.disasm { print!("{}", m.disasm(addr, n)); }
+    let report = m.bus.report();
+    eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
+    if !report.is_empty() { eprintln!("{report}"); }
+    Ok(())
+}
+
+fn main() {
+    if let Err(e) = run() { eprintln!("m5emu: {e}"); std::process::exit(1); }
+}

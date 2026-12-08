@@ -1,0 +1,12 @@
+[package]
+name = "esp32"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The classic ESP32 (two Xtensa LX6 cores) as an esp-soc chip: memory map, cache MMU, DPORT, and its generation of peripherals"
+
+[dependencies]
+emu-core.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true
+xtensa-lx7.workspace = true

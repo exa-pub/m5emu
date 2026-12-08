@@ -1,1 +1,105 @@
-# m5stack-emulator
+# m5emu
+
+An emulator of ESP32 boards — M5Stack Core2, Basic, Gray, M5GO, Fire, M5StickC. It runs
+**unmodified firmware** on the real ESP32 mask ROM and shows the device in a web page: screen,
+touch, keys, power, sensors, WiFi with internet access, sound, microphone, storage.
+
+## Run
+
+A Core2 with UIFlow2, from nothing:
+
+```sh
+mkdir m5emu && cd m5emu
+curl -fL -o uiflow2-core2.bin https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin
+docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu /fw/uiflow2-core2.bin
+```
+
+Open <http://127.0.0.1:8080>. `-v "$PWD":/fw` makes the current directory visible to the emulator
+as `/fw`; Ctrl-C stops it.
+
+An M5StickC Plus — another device needs `--device`, and `--flash` keeps what the firmware writes
+(settings, files) in `flash.img` between runs:
+
+```sh
+mkdir m5emu-stick && cd m5emu-stick
+curl -fL -o uiflow2-stickcplus.bin https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickcplus-v2.5.5-20261118.bin
+docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu --device stickc-plus --flash /fw/flash.img /fw/uiflow2-stickcplus.bin
+```
+
+Without a firmware argument the emulator starts with an empty flash: drop a firmware file on the
+page. `docker run --rm ghcr.io/exa-pub/m5emu --help` prints every option, `--list-devices` the devices.
+
+The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
+machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
+to pages on localhost or HTTPS.
+
+## Firmware
+
+Pass a merged flash image (what M5Burner downloads and `esptool merge_bin` produces), an
+application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pairs such as
+`0x1000:bootloader.bin 0x8000:partitions.bin 0x10000:app.bin`.
+
+| What | Where |
+| --- | --- |
+| UIFlow2 | <https://github.com/m5stack/uiflow-micropython/releases> — one merged `.bin` per board |
+| Factory tests, UIFlow1, demos | [M5Burner](https://docs.m5stack.com/en/uiflow/m5burner/intro) downloads plain `.bin` images |
+| MicroPython | <https://micropython.org/download/ESP32_GENERIC/> — pass it as `0x1000:ESP32_GENERIC-….bin` |
+| Your own project | PlatformIO `.pio/build/<env>/`, ESP-IDF `build/`, Arduino IDE *Export Compiled Binary* |
+
+## Devices
+
+| `--device` | Device | On the board | Runs |
+| --- | --- | --- | --- |
+| `core2-v1.3` (default) | Core2 v1.3 | AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone | factory test, UIFlow2, MicroPython with WiFi and HTTPS |
+| `core2-v1.1` | Core2 v1.1 | AXP2101 + INA3221, MPU6886 | UIFlow2 |
+| `core2-v1.0` | Core2 v1.0 | AXP192, MPU6886 | not tried |
+| `core-basic` | Basic | IP5306, ILI9342C, microSD, three keys, speaker on the DAC | UIFlow2, factory test |
+| `core-gray` | Gray | Basic + MPU6886 | not tried |
+| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 (upside down, see below) |
+| `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
+| `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
+| `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
+
+"Runs" lists the unmodified firmware that boots to its user interface.
+
+## What is emulated
+
+| Part | Model |
+| --- | --- |
+| CPU and memory | 2 × Xtensa LX6, mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
+| System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
+| Buses | UART0-2, SPI0-3 with DMA, I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
+| PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
+| Crypto | SHA, AES, RSA accelerators |
+| WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
+| Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
+| Chips | AXP192, AXP2101, IP5306, INA3221, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
+| Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
+
+Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
+microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device.
+
+Known discrepancies:
+
+- Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
+- UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
+  shows it the right way up. The cause is not known.
+- Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
+- Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
+  instructions per second than the real chip.
+
+## Scripting
+
+Everything the page does is also available over HTTP. The API is described in
+[api/openapi.yaml](api/openapi.yaml), which a running emulator also serves at `/api/openapi.yaml`.
+
+```sh
+curl http://127.0.0.1:8080/api/state
+curl http://127.0.0.1:8080/api/device
+curl -o screen.bmp http://127.0.0.1:8080/api/screenshot.bmp
+curl -d '{"t":"touch","x":160,"y":120,"down":1}' http://127.0.0.1:8080/api/command
+curl -d '{"t":"board","cmd":{"t":"key","name":"power","down":true}}' http://127.0.0.1:8080/api/command
+curl --data-binary @firmware.bin http://127.0.0.1:8080/api/firmware
+```
+
+Development and releases: [CONTRIBUTING.md](CONTRIBUTING.md). Licences: [THIRD_PARTY.md](THIRD_PARTY.md).

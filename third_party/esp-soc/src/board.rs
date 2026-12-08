@@ -1,0 +1,182 @@
+//! Boards around the SoC. The SoC model emits generic events (GPIO edges, RMT symbol streams,
+//! SPI bytes, LCD frames, camera requests); a `BoardModel` interprets them as the devices wired to
+//! the pins and offers what the UI and the scripts need back.
+use esp_periph::i2c::I2cDevice;
+
+pub type VirtualCycle = u64;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BoardEdge {
+    pub cycle: VirtualCycle,
+    pub pin: u8,
+    pub level: bool,
+}
+
+/// Physical routes for a single-lane SPI transaction. Output masks allow mirrored routes.
+/// `cs` contains asserted active-low hardware selects and low, enabled software GPIO selects.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SpiPins {
+    pub sclk: u64,
+    pub mosi: u64,
+    pub miso: Option<u8>,
+    pub cs: u64,
+}
+
+/// One transaction of a general-purpose SPI master as it appears on the wires, phase by phase:
+/// command and address, dummy clocks, then data. Bit strings are packed MSB first.
+#[derive(Clone, Copy, Debug)]
+pub struct SpiTransfer<'a> {
+    pub host: u8,
+    pub pins: SpiPins,
+    /// command and address phases
+    pub pre: &'a [u8],
+    pub pre_bits: usize,
+    /// clocks with nothing driven by the master, between the address and the data
+    pub dummy_bits: usize,
+    /// the data the master shifts out
+    pub tx: &'a [u8],
+    pub tx_bits: usize,
+    /// bits the master samples: during `tx` when `full_duplex`, after it otherwise
+    pub rx_bits: usize,
+    pub full_duplex: bool,
+}
+
+/// What a board does with the SoC's pin-level activity.
+pub trait BoardModel {
+    fn name(&self) -> &'static str;
+    /// GPIO output level changes, in order.
+    fn gpio_changes(&mut self, _changes: &[(u8, bool)]) {}
+    /// Output changes at the SoC bus cycle. The drive masks also expose output-enable
+    /// transitions (including releasing a low pin), needed by open-drain pulse protocols.
+    /// Called immediately after a GPIO output/enable write on chips with pin transport.
+    fn gpio_output_at(&mut self, _cycle: VirtualCycle, changes: &[(u8, bool)], _enabled: u64, _output: u64) {
+        if !changes.is_empty() { self.gpio_changes(changes); }
+    }
+    /// A completed RMT transmission, decoded to bits by the peripheral model, with the pin the
+    /// GPIO matrix has that channel routed to. Drivers that take a fresh channel per refresh
+    /// (the Arduino NeoPixel one does) make the channel meaningless; the pin names the strip.
+    fn rmt_frame(&mut self, _pin: u8, _bits: &[bool]) {}
+    /// Bytes a GP-SPI master (`host` = 2 or 3) shifted out on MOSI.
+    fn spi_tx(&mut self, _host: u8, _data: &[u8]) {}
+    /// One complete GP-SPI transaction. The default preserves transmit-only boards and models an
+    /// unattached MISO line.
+    fn spi_transfer(&mut self, host: u8, tx: &[u8], rx_len: usize) -> Vec<u8> {
+        self.spi_tx(host, tx);
+        vec![0xff; rx_len]
+    }
+    /// Opt in to physical SPI routes. Fixed boards avoid route decoding.
+    fn uses_spi_pins(&self) -> bool { false }
+    /// Pin-aware boards select their devices using these routes and return MISO bytes.
+    /// The default preserves the controller-based callback.
+    fn spi_transfer_pins(&mut self, host: u8, _pins: SpiPins, tx: &[u8], rx_len: usize) -> Vec<u8> {
+        self.spi_transfer(host, tx, rx_len)
+    }
+    /// A complete transaction with its phases, for boards whose devices care about dummy
+    /// clocks, bit counts or duplex (a display that is read back, an SD card). The default
+    /// flattens it into the byte-level callback.
+    fn spi_exchange(&mut self, t: &SpiTransfer) -> Vec<u8> {
+        let mut tx = t.pre[..t.pre_bits.div_ceil(8).min(t.pre.len())].to_vec();
+        tx.extend_from_slice(&t.tx[..t.tx_bits.div_ceil(8).min(t.tx.len())]);
+        self.spi_transfer_pins(t.host, t.pins, &tx, t.rx_bits.div_ceil(8))
+    }
+    /// A control message from the host (web UI, API) for what only this board has: its power
+    /// supply, sensors, storage. The message is an object with a `t` member naming the action.
+    fn host_command(&mut self, _cmd: &crate::json::Json) -> Result<(), String> { Err("this board takes no commands".into()) }
+    /// A binary payload from the host for the board (`kind` says what: a storage card image).
+    fn host_blob(&mut self, kind: &str, _data: Vec<u8>) -> Result<(), String> { Err(format!("this board takes no {kind}")) }
+    /// A binary payload for the host (`kind` as above), if the board has one.
+    fn host_blob_get(&mut self, _kind: &str) -> Option<Vec<u8>> { None }
+    /// What the device is, for the host to draw and to lay its controls out: a JSON object
+    /// (size and colour of the body, where the screen and the keys are, which parts it has).
+    /// Sent once, when a page connects. Empty when the board does not describe itself.
+    fn host_info(&self) -> String { String::new() }
+    /// A pin that carries a PWM signal now carries another one, or none: (frequency in Hz,
+    /// fraction of the period the pin is high).
+    fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
+    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM or the
+    /// DAC) rather than from a digital audio interface. The chip model turns what it drives
+    /// there into audio samples.
+    fn speaker_pin(&self) -> Option<u8> { None }
+    /// Board state for the host: the members of a JSON object, without the braces.
+    fn host_state(&self) -> String { String::new() }
+    /// False while the board's supply is off and the chip is not running.
+    fn powered(&self) -> bool { true }
+    /// Opt in to UART route decoding and receive polling. Cached by `attach_board_devices`.
+    fn uses_uart_pins(&self) -> bool { false }
+    /// A completed UART byte, with the routing and baud at the FIFO write. Console output is
+    /// independent. Inverted signals and bit-level serial timing are not modelled here.
+    fn uart_tx(&mut self, _cycle: VirtualCycle, _route: crate::uart::UartRoute, _byte: u8) {}
+    /// Completed device-to-chip bytes to deliver at the next device tick. Pin numbers name
+    /// chip GPIOs. The callback receives the current bus cycle for pacing. Unrouted input is dropped; a baud mismatch raises UART FRM_ERR.
+    fn uart_rx(&mut self, _cycle: VirtualCycle) -> Vec<crate::uart::UartInput> { Vec::new() }
+    fn gpio_events(&self) -> u64 { 0 }
+    /// Devices on the I2C buses: (bus, 7-bit address, device).
+    fn i2c_devices(&mut self) -> Vec<(u8, u8, Box<dyn I2cDevice>)> { Vec::new() }
+    /// Give the board's camera a picture to look at (RGB888).
+    fn set_camera_picture(&mut self, _p: crate::picture::Picture) -> Result<(), &'static str> { Err("no camera on this board") }
+    /// Next camera frame as the sensor would put it on the DVP bus (YUYV), with its size. None = no camera / nothing to show.
+    fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> { None }
+    /// Small RGB preview of what the camera is looking at (for the UI), if a picture is loaded.
+    fn camera_preview(&self, _w: u32, _h: u32) -> Option<Vec<u8>> { None }
+    /// A complete frame from the LCD_CAM RGB interface (RGB565 little-endian, `w`x`h`).
+    fn lcd_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
+    /// The board's display for the UI/PNG: (width, height, RGB565 pixels, change counter).
+    fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> { None }
+    /// Completed display frames (for the UI's statistics line).
+    fn display_frames(&self) -> u64 { 0 }
+    /// Cheap change counter of the display (`display().3` without building the frame).
+    fn display_version(&self) -> u64 { 0 }
+    /// Prefer waiting one push interval for a quiet pixel stream. The UI still publishes on
+    /// the next opportunity during continuous changes so animation cannot starve.
+    fn display_quiet_push(&self) -> bool { false }
+    /// Page pushes (display, audio, input poll) per emulated second. A panel that is drawn on
+    /// interactively wants more than the default; one that rescans a large frame does not.
+    fn display_push_hz(&self) -> u64 { 50 }
+    /// Opt in to interactive host publication before execution. Returns false if unsupported.
+    fn set_smooth_display(&mut self, _on: bool) -> bool { false }
+    /// Select a scripted IMU motion (0 = still) before execution. Returns false if unsupported.
+    fn set_imu_motion(&mut self, _mode: u32) -> bool { false }
+    /// The scripted IMU motion selected by `set_imu_motion` (0 when unsupported).
+    fn imu_motion(&self) -> u32 { 0 }
+    /// Raw display memory for a debug PNG: (pixels, columns, rows).
+    fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { None }
+    /// LED ring / strip: colours and a change counter.
+    fn leds(&self) -> Option<(&[[u8; 3]], u64)> { None }
+    /// Addressable LED modules besides `leds()`, each with the port it sits in and a change
+    /// counter: (id, colours, updates). The UI draws one square grid per entry.
+    fn led_grids(&self) -> Vec<(&'static str, &[[u8; 3]], u64)> { Vec::new() }
+    /// Touch input from the UI (panel coordinates).
+    fn touch(&mut self, _x: u16, _y: u16, _down: bool) {}
+    /// Touch input observed at a specific bus horizon. Untimed boards use the ordinary input path.
+    fn touch_at(&mut self, _cycle: VirtualCycle, x: u16, y: u16, down: bool) { self.touch(x, y, down); }
+    /// Current board-driven GPIO input levels, used to reconnect a persistent board after reset.
+    fn input_levels(&self) -> Vec<(u8, bool)> { Vec::new() }
+    /// Whether GPIO edge polling is needed. Cached by `attach_board_devices`.
+    fn uses_gpio_edges(&self) -> bool { true }
+    /// Use instruction-sized, unmodeled quanta for GPIO pulse decoding, overriding timing models.
+    fn uses_gpio_waveform(&self) -> bool { false }
+    /// Earliest autonomous transition strictly after the board's current cycle.
+    fn next_deadline(&self) -> Option<VirtualCycle> { None }
+    /// Advance monotonically through every board transition due by `cycle`.
+    fn advance_to(&mut self, _cycle: VirtualCycle) {}
+    /// Host GPIO drives to release after advancing the board.
+    fn released_inputs(&mut self) -> Vec<u8> { Vec::new() }
+    /// GPIO edges due by the last advance, including synchronous output responses.
+    /// GPIO reads drain these even without elapsed cycles; retain future edges until due.
+    fn take_edges(&mut self) -> Vec<BoardEdge> { Vec::new() }
+    /// A pin by the name scripts and the UI use (`btn1`, `sw`, ...).
+    fn named_pin(&self, _name: &str) -> Option<u8> { None }
+    /// The rotary encoder's (CLK, DT) pins, if there is one.
+    fn encoder(&self) -> Option<(u8, u8)> { None }
+    /// Lines for the end-of-run report.
+    fn report(&self) -> String { String::new() }
+}
+
+pub type Board = Box<dyn BoardModel>;
+
+/// A bare module: nothing on the pins, console only.
+pub struct NoBoard;
+impl BoardModel for NoBoard {
+    fn name(&self) -> &'static str { "none" }
+    fn uses_gpio_edges(&self) -> bool { false }
+}

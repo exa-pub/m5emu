@@ -1,0 +1,11 @@
+[package]
+name = "board-kit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "What boards are assembled with: buses that carry chips on named pins, buttons, LED strips, the host protocol of a device and its description for the web page"
+
+[dependencies]
+esp-periph.workspace = true
+esp-soc.workspace = true
+chips.workspace = true
