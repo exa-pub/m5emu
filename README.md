@@ -4,6 +4,8 @@ An emulator of ESP32 boards — M5Stack Core2, Basic, Gray, M5GO, Fire, M5StickC
 **unmodified firmware** on the real ESP32 mask ROM and shows the device in a web page: screen,
 touch, keys, power, sensors, WiFi with internet access, sound, microphone, storage.
 
+![The emulator's page: an M5Stack Core2 running its factory firmware, with the sensors panel open](docs/screenshot.png)
+
 ## Run
 
 A Core2 with UIFlow2, from nothing:
