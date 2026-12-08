@@ -12,6 +12,10 @@ info:
     the message is accepted: a command the device does not understand is reported in the
     emulator's log, not in the HTTP response. Read `/api/state` to see the effect.
 
+    A press — the first finger on the touch panel, or a key — lasts at least 60 ms of the
+    device's time: a release that arrives sooner is applied when that time has passed, so that
+    a quick click is not lost on firmware that polls its inputs.
+
     There is no authentication. Requests carrying an `Origin` header are accepted only from a
     page served by the emulator itself.
 

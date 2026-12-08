@@ -6,6 +6,7 @@
 //! The machine around it (scheduler, device time, loaders, console) is `esp_soc::Machine`; the
 //! CPU core is the `xtensa-lx7` crate in its LX6 configuration.
 pub mod bus;
+pub mod cache;
 pub mod crypto;
 pub mod frc;
 pub mod i2c;

@@ -50,6 +50,8 @@ options:
   --elf FILE            symbols for traces and reports
   --seconds N           stop after N seconds of emulated time
   --fast                run as fast as the host allows instead of in real time (the network then lags)
+  --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
+                        ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
   --debug AREAS         comma-separated areas that print what they do (wifi, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
@@ -77,6 +79,7 @@ struct Options {
     elf: Option<String>,
     seconds: Option<f64>,
     fast: bool,
+    ideal_timing: bool,
     script: Option<String>,
     screenshot: Option<String>,
     debug: Option<String>,
@@ -121,6 +124,7 @@ fn parse_args() -> Result<Options, String> {
             "--elf" => o.elf = Some(value("--elf")?),
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
+            "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
             "--debug" => o.debug = Some(value("--debug")?),
@@ -227,6 +231,13 @@ fn run() -> Result<(), String> {
     let mut m = esp32::machine_with(o.mac, esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package: chip.package.efuse_code() });
     m.bus.set_board(Box::new(board));
     m.host.version = VERSION;
+    if !o.ideal_timing {
+        // The machine's approximate timing: one cycle per instruction plus what the CPU core
+        // charges for control flow and what the bus charges for misses of the external-memory cache.
+        m.set_approximate_jit_timing(1, 64)?;
+        for core in &mut m.cores { core.price_control = true; }
+        m.bus.ext_cache = Some(esp32::cache::ExtCache::new());
+    }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
     m.bus.misc().log_unknown = o.log_periph;
@@ -290,6 +301,7 @@ fn run() -> Result<(), String> {
                 Stop::SwReset => {
                     let button = m.take_button_reset();
                     let cause = m.reboot();
+                    if !o.ideal_timing { for core in &mut m.cores { core.price_control = true; } }
                     m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
                     enter(&mut m, boot);
                 }

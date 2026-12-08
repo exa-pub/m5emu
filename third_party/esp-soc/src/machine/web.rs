@@ -48,6 +48,21 @@ fn flag(j: &Json, key: &str) -> Option<bool> {
 
 /// Minimum wall time between display frames sent to pages.
 const DISPLAY_INTERVAL: std::time::Duration = std::time::Duration::from_millis(25);
+/// The shortest a touch or a key press lasts, in milliseconds of emulated time.
+const MIN_PRESS_MS: u64 = 60;
+/// What a message presses or releases, if it does: the touch panel's first finger or a key by name.
+fn press_of(message: &Json) -> Option<(String, bool)> {
+    match message.get("t").and_then(Json::as_str)? {
+        "touch" => Some(("touch".to_string(), flag(message, "down").unwrap_or(false))),
+        "board" => {
+            let cmd = message.get("cmd")?;
+            if cmd.get("t").and_then(Json::as_str)? != "key" { return None; }
+            Some((format!("key:{}", cmd.get("name").and_then(Json::as_str).unwrap_or_default()), flag(cmd, "down").unwrap_or(false)))
+        }
+        _ => None,
+    }
+}
+
 /// State messages per second of wall time.
 const STATE_HZ: u64 = 10;
 /// Emulator log lines kept for pages that connect later.
@@ -197,8 +212,25 @@ impl<S: Soc> Machine<S> {
                 _ => {}
             }
         }
-        for m in w.poll_incoming() {
+        // releases that were held back until their press had lasted long enough, then what has arrived
+        let now = self.bus.cycles();
+        let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.ws.held).into_iter().partition(|(at, _)| *at <= now);
+        self.ws.held = later;
+        let mut messages: Vec<String> = due.into_iter().map(|(_, m)| m).collect();
+        messages.extend(w.poll_incoming());
+        for m in messages {
             let Ok(message) = parse_json(&m) else { self.host_log(format!("unparseable message: {}", m.chars().take(80).collect::<String>())); continue };
+            // A press lasts at least MIN_PRESS_MS of the device's time. A mouse click is shorter than a
+            // finger's tap, and when the emulator runs slower than real time it shrinks further in
+            // device time, to where firmware that polls its inputs never sees it.
+            if let Some((what, down)) = press_of(&message) {
+                if down { self.ws.pressed.entry(what).or_insert(now); }
+                else if let Some(at) = self.ws.pressed.get(&what).copied() {
+                    let earliest = at + S::CPU_HZ * MIN_PRESS_MS / 1000;
+                    if now < earliest { self.ws.held.push((earliest, m.clone())); continue; }
+                    self.ws.pressed.remove(&what);
+                }
+            }
             let text = |key: &str| message.get(key).and_then(Json::scalar_text);
             let number = |key: &str| message.get(key).and_then(Json::as_i64);
             match text("t").unwrap_or_default().as_str() {

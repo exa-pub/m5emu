@@ -45,6 +45,7 @@ impl Wiring for StickWiring {
         Rails { powered: p.powered, panel_power: p.ldo3_mv() >= 2500, panel_reset: lines.driven(PIN_LCD_RESET) == Some(false), backlight,
                 outputs: vec![("led", 1.0 - lines.average(PIN_LED, 1.0))], ..Rails::default() }
     }
+    fn watched_pins(&self) -> u64 { (1 << PIN_LCD_RESET) | (1 << PIN_LED) }
     fn load_ma(&self, r: &Rails) -> f64 { 45.0 + 25.0 * r.backlight }
 }
 

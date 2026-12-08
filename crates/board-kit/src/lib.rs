@@ -31,6 +31,8 @@ pub fn shared<T>(value: T) -> Shared<T> { Arc::new(Mutex::new(value)) }
 
 /// CPU cycles per second of the clock board time is counted in.
 pub const CYCLES_PER_SECOND: u64 = 240_000_000;
+/// How often the parts that keep time are advanced.
+const SLOW_PARTS_STEP_NS: u64 = 1_000_000;
 fn ns(cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / CYCLES_PER_SECOND as u128) as u64 }
 
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
@@ -78,6 +80,10 @@ pub trait Wiring {
     fn load_ma(&self, rails: &Rails) -> f64 { 70.0 + 85.0 * rails.backlight }
     /// Called as time passes (`now` in ns), for parts only this device has.
     fn advance(&mut self, _now: u64, _rails: &Rails) {}
+    /// The SoC pins whose level or PWM signal `rails` and `inputs` depend on, as a mask. Changes
+    /// of other pins do not ask the wiring again — which matters, because firmware toggles pins
+    /// millions of times a second when it bit-bangs a bus.
+    fn watched_pins(&self) -> u64 { u64::MAX }
     /// Levels the board puts on input pins besides what the shared parts drive. `panel` is the
     /// display fitted, for boards where it can be told by a pin.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::panel::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
@@ -113,6 +119,10 @@ pub struct Board {
     state_version: u64,
     gpio_events: u64,
     spi_transfers: u64,
+    /// pins the wiring looks at
+    watched: u64,
+    /// board time (ns) the slow parts — power chip, clock, sensors — were last advanced to
+    advanced_ns: u64,
 }
 
 fn flag(j: &Json, key: &str) -> Option<bool> {
@@ -127,7 +137,7 @@ impl Board {
     pub fn new(info: DeviceInfo, wiring: impl Wiring + 'static) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0 }
+                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -145,7 +155,7 @@ impl Board {
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// Assembled: bring the parts in line with the wiring's power-on state.
-    pub fn ready(mut self) -> Self { self.refresh(); self }
+    pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins(); self.refresh(); self }
 
     // ---------------------------------------------------------------- parts
     pub fn panel(&self) -> Option<&Panel> { self.spi.iter().find_map(|b| b.panel_ref()) }
@@ -210,7 +220,7 @@ impl BoardModel for Board {
     /// part — a reset line, a backlight enable — are seen.
     fn gpio_output_at(&mut self, cycle: u64, changes: &[(u8, bool)], enabled: u64, output: u64) {
         self.cycle = self.cycle.max(cycle);
-        let lines_changed = (enabled, output) != (self.lines.out_enable, self.lines.out_level);
+        let lines_changed = ((enabled ^ self.lines.out_enable) | (output ^ self.lines.out_level)) & self.watched != 0;
         self.lines.out_enable = enabled; self.lines.out_level = output;
         if self.rails.powered {
             let released = |pin: u8| !(enabled & (1u64 << pin) != 0 && output & (1u64 << pin) == 0);
@@ -273,6 +283,13 @@ impl BoardModel for Board {
     fn advance_to(&mut self, cycle: u64) {
         self.cycle = self.cycle.max(cycle);
         let now = ns(self.cycle);
+        // batteries, clocks and sensors do not need more than a millisecond of resolution, and this
+        // is called every time the SoC model catches its devices up
+        // ... but what a chip drives after firmware talked to it (a rail, a reset line, an interrupt) follows at once
+        let mut talked = false;
+        for bus in &self.i2c { talked |= bus.take_touched(); }
+        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
+        self.advanced_ns = now.max(1);
         if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
         self.refresh();
         if let Some(c) = &self.rtc { c.lock().unwrap().advance(now); }

@@ -98,6 +98,10 @@ pub struct SocBus {
     board_edges: bool,
     /// (output enable of pins in plain GPIO mode, output latch) as last shown to the board
     gpio_drive: (u64, u64),
+    /// the model of the cache in front of flash and PSRAM, when memory timing is on
+    pub ext_cache: Option<crate::cache::ExtCache>,
+    /// cycles the CPU stalled on that cache since the machine last collected them
+    timing_penalty: u32,
     /// the PWM signal each pin carries, as last told to the board
     pwm: [Option<(f64, f64)>; 40],
     /// the board's speaker pin, and the sound made on it
@@ -114,7 +118,7 @@ impl SocBus {
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
-            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
             audio_keep: 48_000 * 2 * 60,
         };
         b.set_flash_jedec();
@@ -173,6 +177,23 @@ impl SocBus {
     fn buf_mut(&mut self, src: u8) -> &mut Vec<u8> {
         match src { SRC_DRAM => &mut self.dram, SRC_IRAM => &mut self.iram, SRC_ROM0 => &mut self.rom0, SRC_FLASH => &mut self.flash, SRC_PSRAM => &mut self.psram,
                     SRC_ROM1 => &mut self.rom1, SRC_RTC_FAST => &mut self.rtc_fast, _ => &mut self.rtc_slow }
+    }
+
+    /// `lookup` for a load or store of the CPU: an access to flash or PSRAM goes through the
+    /// cache model, and what it costs is collected for the machine.
+    #[inline(always)]
+    fn lookup_priced(&mut self, addr: u32, write: bool) -> Option<TlbEntry> {
+        let e = self.lookup(addr)?;
+        if (e.src == SRC_FLASH as u32 || e.src == SRC_PSRAM as u32) && self.ext_cache.is_some() { self.price_external(&e, addr, write); }
+        Some(e)
+    }
+    #[cold]
+    #[inline(never)]
+    fn price_external(&mut self, e: &TlbEntry, addr: u32, write: bool) {
+        let (ctrl, clock) = (self.periph.spi[0].regs.read(0x08), self.periph.spi[0].regs.read(0x18));
+        let Some(cache) = &mut self.ext_cache else { return };
+        let cost = cache.access(e.src == SRC_PSRAM as u32, e.off + (addr - e.lo), write, || crate::cache::Prices::from_registers(ctrl, clock));
+        self.timing_penalty = self.timing_penalty.saturating_add(cost);
     }
 
     #[inline(always)]
@@ -627,14 +648,14 @@ impl SocBus {
 impl Bus for SocBus {
     fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
         if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 3) * 8)) as u8); }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, false) {
             Some(e) => Ok(self.buf(e.src as u8)[e.off as usize + (addr - e.lo) as usize]),
             None => self.fault(addr, false, Fault::Unmapped),
         }
     }
     fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
         if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 2) * 8)) as u16); }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, false) {
             Some(e) if e.hi - addr >= 2 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
             Some(_) => Ok(u16::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?])),
             None => self.fault(addr, false, Fault::Unmapped),
@@ -645,7 +666,7 @@ impl Bus for SocBus {
             if p & 3 != 0 { return self.fault(addr, false, Fault::Misaligned); }
             return Ok(self.periph_read(p));
         }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, false) {
             Some(e) if e.hi - addr >= 4 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u32::from_le_bytes(self.buf(e.src as u8)[o..o + 4].try_into().unwrap())) }
             Some(_) => Ok(u32::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?, self.read8(addr + 2)?, self.read8(addr + 3)?])),
             None => self.fault(addr, false, Fault::Unmapped),
@@ -659,7 +680,7 @@ impl Bus for SocBus {
             self.periph_write(a, (old & !(0xff << shift)) | ((v as u32) << shift));
             return Ok(());
         }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, true) {
             Some(e) if e.writable != 0 => { let rel = (addr - e.lo) as usize; self.buf_mut(e.src as u8)[e.off as usize + rel] = v; if e.code != 0 { self.bump(e.vbase, rel, 1); } Ok(()) }
             _ => self.fault(addr, true, Fault::Prohibited),
         }
@@ -671,7 +692,7 @@ impl Bus for SocBus {
             self.periph_write(a, (old & !(0xffff << shift)) | ((v as u32) << shift));
             return Ok(());
         }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, true) {
             Some(e) if e.writable != 0 && e.hi - addr >= 2 => {
                 let rel = (addr - e.lo) as usize; let o = e.off as usize + rel;
                 self.buf_mut(e.src as u8)[o..o + 2].copy_from_slice(&v.to_le_bytes());
@@ -688,7 +709,7 @@ impl Bus for SocBus {
             self.periph_write(p, v);
             return Ok(());
         }
-        match self.lookup(addr) {
+        match self.lookup_priced(addr, true) {
             Some(e) if e.writable != 0 && e.hi - addr >= 4 => {
                 let rel = (addr - e.lo) as usize; let o = e.off as usize + rel;
                 self.buf_mut(e.src as u8)[o..o + 4].copy_from_slice(&v.to_le_bytes());
@@ -718,6 +739,7 @@ impl Bus for SocBus {
     fn note_pc(&mut self, pc: u32) { self.periph.misc.cur_pc = pc; }
     #[inline(always)]
     fn block_break(&self) -> bool { self.irq_dirty }
+    fn take_timing_penalty(&mut self) -> u32 { std::mem::take(&mut self.timing_penalty) }
     fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }
     fn read_bulk(&mut self, addr: u32, out: &mut [u8]) -> bool {
         if Self::periph_addr(addr).is_some() { return false; }

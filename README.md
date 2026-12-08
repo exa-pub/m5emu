@@ -68,6 +68,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | --- | --- |
 | CPU and memory | 2 × Xtensa LX6, mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
+| Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI0-3 with DMA, I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
@@ -85,6 +86,10 @@ Known discrepancies:
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
 - Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
+- Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
+  and read mode the firmware programs, instruction fetch from flash is treated as always cached,
+  and both CPUs share one cache model. `--timing ideal` switches all of it off (one cycle per
+  instruction, all memory equally fast).
 - Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
   instructions per second than the real chip.
 

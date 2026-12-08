@@ -19,6 +19,11 @@ m5emu --log-periph …                  # the first access to each register noth
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
 
+Timing is the machine's approximate mode: the upstream CPU core prices control flow, and
+`crates/esp32/src/cache.rs` prices loads and stores to flash and PSRAM. Every run ends with a
+line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
+when firmware behaves differently than expected.
+
 ## Where things go
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device is described in

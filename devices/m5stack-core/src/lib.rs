@@ -47,6 +47,7 @@ impl Wiring for CoreWiring {
     fn rails(&self, lines: &Lines) -> Rails {
         Rails { panel_reset: lines.driven(PIN_LCD_RESET) == Some(false), backlight: lines.average(PIN_BACKLIGHT, 0.0), ..Rails::default() }
     }
+    fn watched_pins(&self) -> u64 { (1 << PIN_LCD_RESET) | (1 << PIN_BACKLIGHT) }
     /// The IPS panel's own pull-up holds the reset line high while the SoC does not drive it;
     /// with the older glass the line floats low. Display drivers sample that to tell the two apart.
     fn inputs(&self, _: &Rails, panel: Option<&chips::panel::PanelSpec>) -> Vec<(u8, bool)> { vec![(PIN_LCD_RESET, panel.is_none_or(|p| p.ips))] }

@@ -146,6 +146,7 @@ impl esp_soc::SocBus for SocBus {
     fn reboot(&mut self, mac: [u8; 6]) -> u32 {
         self.flush_ticks();
         let cause = self.periph.rtc.reset_cause;
+        if let Some(c) = &mut self.ext_cache { c.reset(); }
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
         p.wifi.link = old.wifi.link.surviving_reboot();
@@ -210,6 +211,11 @@ impl esp_soc::SocBus for SocBus {
         for i in &p.i2s { if i.frames_out + i.frames_in > 0 { s += &format!("[emu] i2s{}: {} frames out at {} Hz, {} frames in at {} Hz\n", i.index, i.frames_out, i.tx_rate(), i.frames_in, i.rx_rate()); } }
         for spi in &p.spi { if spi.transfers > 0 { s += &format!("[emu] spi{}: {} transactions\n", spi.index, spi.transfers); } }
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
+        if let Some(c) = &self.ext_cache {
+            let st = c.stats;
+            s += &format!("[emu] flash / PSRAM cache: {} hits, {} flash misses, {} PSRAM misses, {} write-backs; the CPUs stalled {:.3} s on it\n",
+                          st.hits, st.flash_misses, st.psram_misses, st.writebacks, st.cycles as f64 / 240e6);
+        }
         if let Some(pin) = self.speaker_pin { s += &format!("[emu] speaker on GPIO{pin}: {} samples of pin audio ({:.2} s)\n", self.pin_audio.samples, self.pin_audio.samples as f64 / crate::pinaudio::RATE as f64); }
         { let w = p.wifi.link.report(); if !w.is_empty() { s += &w; s += "\n"; } }
         if p.aes.blocks + p.sha.blocks + p.rsa.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", p.aes.blocks, p.sha.blocks, p.rsa.ops); }

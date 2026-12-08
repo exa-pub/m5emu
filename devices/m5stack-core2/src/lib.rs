@@ -63,6 +63,7 @@ impl Wiring for Axp192Wiring {
         Rails { powered: p.powered, panel_power: supplied, card_power: supplied, panel_reset: reset, touch_reset: reset, backlight: backlight(p.dcdc3_mv()),
                 outputs: vec![("led", p.gpio_low_fraction(1)), ("vibration", motor(p.ldo3_mv())), ("speaker", (p.powered && p.gpio_out(2) != Some(false)) as u8 as f64)] }
     }
+    fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, r: &Rails) -> f64 {
         let boost = self.pmic.lock().unwrap().exten();
         75.0 + if r.backlight > 0.0 { 15.0 + 70.0 * r.backlight } else { 0.0 } + output(r, "vibration").ceil() * 80.0 + output(r, "speaker") * 8.0 + if boost { 10.0 } else { 0.0 }
@@ -77,6 +78,7 @@ impl Wiring for Axp2101Wiring {
         Rails { powered: p.powered, panel_power: supplied, card_power: supplied, panel_reset: reset, touch_reset: reset, backlight: backlight(p.ldo_mv(Ldo::Bldo1)),
                 outputs: vec![("led", p.powered as u8 as f64), ("vibration", motor(p.ldo_mv(Ldo::Dldo1))), ("speaker", p.ldo_on(Ldo::Aldo3) as u8 as f64)] }
     }
+    fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, r: &Rails) -> f64 { 75.0 + if r.backlight > 0.0 { 15.0 + 70.0 * r.backlight } else { 0.0 } + output(r, "vibration").ceil() * 80.0 + output(r, "speaker") * 8.0 }
     /// The INA3221 watches the cell on its first channel and the 5 V input on its second.
     fn advance(&mut self, _now: u64, _rails: &Rails) {
