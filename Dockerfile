@@ -10,13 +10,15 @@
 # `--build-arg SOURCE=prebuilt` takes dist/m5emu-linux-<arch> from the build context instead.
 ARG SOURCE=build
 
-FROM rust:1-alpine AS build
-RUN apk add --no-cache musl-dev gcc curl git
+FROM rust:1-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
 ARG M5EMU_VERSION
 RUN sh scripts/fetch-rom.sh rom
-RUN CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --release --locked -p m5emu --features embed-rom \
+# glibc linked in statically, so that the binary runs in the empty image below
+RUN RUSTFLAGS="-C target-feature=+crt-static" CARGO_PROFILE_RELEASE_STRIP=symbols \
+    cargo build --release --locked -p m5emu --features embed-rom \
  && mkdir /out && cp target/release/m5emu /out/m5emu
 
 FROM scratch AS prebuilt

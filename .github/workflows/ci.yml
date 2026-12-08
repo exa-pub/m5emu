@@ -87,15 +87,15 @@ jobs:
       - name: Test
         run: cargo test --release --workspace --locked
 
-  # Release binaries with the mask ROM built in: static (musl) on Linux, native on macOS.
+  # Release binaries with the mask ROM built in: statically linked on Linux, native on macOS.
   dist:
     needs: version
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-amd64, runner: ubuntu-latest, target: x86_64-unknown-linux-musl }
-          - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { name: linux-amd64, runner: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
           - { name: darwin-amd64, runner: macos-latest, target: x86_64-apple-darwin }
           - { name: darwin-arm64, runner: macos-latest, target: aarch64-apple-darwin }
     runs-on: ${{ matrix.runner }}
@@ -108,10 +108,6 @@ jobs:
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add ${{ matrix.target }}
 
-      - name: musl toolchain
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
-
       - name: Mask ROM
         run: sh scripts/fetch-rom.sh rom
 
@@ -119,6 +115,10 @@ jobs:
         env:
           M5EMU_VERSION: ${{ needs.version.outputs.version }}
           CARGO_PROFILE_RELEASE_STRIP: symbols
+          # glibc linked in statically: one file that runs on any Linux and in an empty container.
+          # (Not musl: its build measured about 15 % slower, and the arm64 one failed in CI —
+          # most likely the CPU core's JIT needing a libgcc routine that toolchain does not link.)
+          RUSTFLAGS: ${{ runner.os == 'Linux' && '-C target-feature=+crt-static' || '' }}
         run: cargo build --release --locked -p m5emu --features embed-rom --target ${{ matrix.target }}
 
       - name: Package
