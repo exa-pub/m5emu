@@ -1,0 +1,21 @@
+[package]
+name = "m5emu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+description = "Emulator of ESP32 development boards: runs unmodified firmware, controlled from a web page"
+
+[dependencies]
+emu-core.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true
+esp32.workspace = true
+board-kit.workspace = true
+m5stack-core2.workspace = true
+m5stack-core.workspace = true
+m5stack-stickc.workspace = true
+
+[features]
+# put the mask ROM into the binary (see build.rs)
+embed-rom = []

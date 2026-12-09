@@ -1,0 +1,848 @@
+//! Classic ESP32 memory map and the device plumbing behind it.
+//!
+//! | range                     | what                                                        |
+//! | ------------------------- | ----------------------------------------------------------- |
+//! | 0x3F40_0000..0x3F80_0000  | flash, data bus (MMU entries 0..63, 64 KiB pages)           |
+//! | 0x3F80_0000..0x3FC0_0000  | PSRAM (MMU entries 1152.., 32 KiB pages)                    |
+//! | 0x3FF0_0000..0x3FF8_0000  | peripherals (also at 0x6000_0000 = 0x3FF4_0000)             |
+//! | 0x3FF8_0000..0x3FF8_2000  | RTC fast memory, data bus                                   |
+//! | 0x3FF9_0000..0x3FFA_0000  | mask ROM 1: the top 64 KiB of the mask ROM, on the data bus |
+//! | 0x3FFA_E000..0x4000_0000  | internal SRAM 2 and 1 (data)                                |
+//! | 0x4000_0000..0x4007_0000  | mask ROM 0 (448 KiB with the part ROM 1 aliases)            |
+//! | 0x4007_0000..0x400C_0000  | internal SRAM 0 and the instruction side of SRAM 1          |
+//! | 0x400C_0000..0x400C_2000  | RTC fast memory, instruction bus                            |
+//! | 0x400C_2000..0x40C0_0000  | flash, instruction bus (MMU entries 64.. from 0x4000_0000)  |
+//! | 0x5000_0000..0x5000_2000  | RTC slow memory                                             |
+//!
+//! Each CPU has its own MMU table (0x3FF1_0000 PRO, 0x3FF1_2000 APP); firmware keeps them in
+//! step, and the PRO table is the one consulted. Cache enable bits are not modelled: a mapped
+//! page reads from the flash array directly.
+//!
+//! Device time is lazy, as in the other chips of `esp-soc`: CPU cycles accumulate and reach
+//! the device models when a timer is due, a register is touched, or a backstop expires.
+use crate::periph::{Peripherals, CPU_HZ, DMA_ADDR_BASE, PERIPH_BASE, PERIPH_END};
+use crate::{i2s, periph};
+use emu_core::bus::{tlb_index, Bus, FastMem, Fault, TlbEntry, PREV_PAGE_BYTES, TLB_ENTRIES};
+use esp_periph::{DirtyMem, WriteEffect};
+use esp_soc::board::{Board, SpiPins, SpiTransfer};
+
+pub const DROM_LOW: u32 = 0x3F40_0000;
+pub const DROM_HIGH: u32 = 0x3F80_0000;
+pub const EXTRAM_LOW: u32 = 0x3F80_0000;
+pub const EXTRAM_HIGH: u32 = 0x3FC0_0000;
+pub const RTC_FAST_D: u32 = 0x3FF8_0000;
+pub const ROM1_LOW: u32 = 0x3FF9_0000;
+pub const ROM1_HIGH: u32 = 0x3FFA_0000;
+pub const DRAM_LOW: u32 = 0x3FFA_E000;
+pub const DRAM_HIGH: u32 = 0x4000_0000;
+pub const ROM0_LOW: u32 = 0x4000_0000;
+pub const ROM0_HIGH: u32 = 0x4007_0000;
+/// ROM 1 is the last 64 KiB of the same mask ROM, seen from the data bus.
+pub const ROM1_IN_ROM0: u32 = 0x6_0000;
+pub const IRAM_LOW: u32 = 0x4007_0000;
+pub const IRAM_HIGH: u32 = 0x400C_0000;
+pub const RTC_FAST_I: u32 = 0x400C_0000;
+pub const IROM_LOW: u32 = 0x400C_2000;
+pub const IROM_HIGH: u32 = 0x40C0_0000;
+pub const RTC_SLOW_LOW: u32 = 0x5000_0000;
+pub const RTC_SIZE: u32 = 0x2000;
+pub const AHB_LOW: u32 = 0x6000_0000;
+pub const AHB_HIGH: u32 = 0x6004_0000;
+pub const MMU_TABLE: u32 = 0x3FF1_0000;
+pub const MMU_ENTRIES: usize = 2048;
+pub const MMU_INVALID: u32 = 0x100;
+/// First MMU entry of the PSRAM window.
+pub const MMU_PSRAM_FIRST: usize = 1152;
+pub const FLASH_PAGE: u32 = 0x1_0000;
+pub const PSRAM_PAGE: u32 = 0x8000;
+
+/// Buffer identifiers for resolved addresses. Flash and PSRAM are adjacent: a remap bumps both.
+pub const SRC_DRAM: u8 = 0; pub const SRC_IRAM: u8 = 1; pub const SRC_ROM0: u8 = 2; pub const SRC_FLASH: u8 = 3;
+pub const SRC_PSRAM: u8 = 4; pub const SRC_ROM1: u8 = 5; pub const SRC_RTC_FAST: u8 = 6; pub const SRC_RTC_SLOW: u8 = 7;
+
+const VPAGE_SHIFT: usize = emu_core::bus::VPAGE_SHIFT as usize;
+const VPAGE_MASK: usize = (1 << VPAGE_SHIFT) - 1;
+/// Longest time device work may be put off while something paces itself on device time.
+const MAX_TICK_DEFER: u32 = 256;
+/// The same while every device is quiet.
+const QUIET_TICK_DEFER: u32 = 32768;
+
+pub struct SocBus {
+    pub dram: Vec<u8>,
+    pub iram: Vec<u8>,
+    pub rom0: Vec<u8>,
+    /// unused: ROM 1 lives in `rom0`; the slot keeps the buffer numbering
+    pub rom1: Vec<u8>,
+    pub rtc_fast: Vec<u8>,
+    pub rtc_slow: Vec<u8>,
+    pub flash: Vec<u8>,
+    pub psram: Vec<u8>,
+    /// cache MMU tables, PRO then APP
+    pub mmu: [Vec<u32>; 2],
+    pub periph: Peripherals,
+    pub board: Board,
+    pub cycles: u64,
+    pub last_fault: Option<(u32, bool)>,
+    /// set by anything that may have moved an interrupt line: the CPU's inputs are re-derived before the next instruction
+    pub irq_dirty: bool,
+    pub gpio_events: Option<Vec<(u64, u8, bool)>>,
+    pub debug: esp_soc::DebugFlags,
+    tlb: Vec<TlbEntry>,
+    /// one version counter per 256 bytes of every buffer, for the CPU's decode and block caches
+    page_ver: Vec<u32>,
+    ver_base: [u32; 8],
+    /// per 64 KiB of version index space: some decoded code depends on a page in it
+    code_blk: Vec<u8>,
+    tick_pending: u32,
+    tick_budget: u32,
+    board_edges: bool,
+    /// (output enable of pins in plain GPIO mode, output latch) as last shown to the board
+    gpio_drive: (u64, u64),
+    /// the model of the cache in front of flash and PSRAM, when memory timing is on
+    pub ext_cache: Option<crate::cache::ExtCache>,
+    /// cycles the CPU stalled on that cache since the machine last collected them
+    timing_penalty: u32,
+    /// the PWM signal each pin carries, as last told to the board
+    pwm: [Option<(f64, f64)>; 40],
+    /// the board's speaker pin, and the sound made on it
+    pub speaker_pin: Option<u8>,
+    pub pin_audio: crate::pinaudio::PinAudio,
+    /// audio the host has not collected yet is bounded to this many samples
+    pub audio_keep: usize,
+}
+
+impl SocBus {
+    pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
+        let mut b = SocBus {
+            dram: vec![0; (DRAM_HIGH - DRAM_LOW) as usize], iram: vec![0; (IRAM_HIGH - IRAM_LOW) as usize], rom0: vec![0; (ROM0_HIGH - ROM0_LOW) as usize],
+            rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
+            flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
+            audio_keep: 48_000 * 2 * 60,
+        };
+        b.set_flash_jedec();
+        b.rebuild_page_table();
+        b
+    }
+
+    /// The flash chip's JEDEC capacity byte follows the array size.
+    pub(crate) fn set_flash_jedec(&mut self) {
+        let cap = self.flash.len().max(1).trailing_zeros() as u8;
+        self.periph.spi[0].jedec[2] = cap; self.periph.spi[1].jedec[2] = cap;
+    }
+
+    /// Put a board on the pins: its I2C devices, the levels it drives.
+    pub fn set_board(&mut self, board: Board) {
+        self.board = board;
+        for bus in &mut self.periph.i2c { bus.clear_devices(); }
+        self.attach_board_devices();
+    }
+    pub fn attach_board_devices(&mut self) {
+        self.board_edges = self.board.uses_gpio_edges();
+        self.speaker_pin = self.board.speaker_pin();
+        for (bus, address, device) in self.board.i2c_devices() {
+            if let Some(i2c) = self.periph.i2c.get_mut(bus as usize) { i2c.attach(address, device); }
+        }
+        for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.g.set_input(pin, level); }
+        self.refresh_tick_budget();
+    }
+
+    /// Size the version table to the buffers. Call after replacing `flash` or `psram`.
+    pub fn rebuild_page_table(&mut self) {
+        let sizes = [self.dram.len(), self.iram.len(), self.rom0.len(), self.flash.len(), self.psram.len(), self.rom1.len(), self.rtc_fast.len(), self.rtc_slow.len()];
+        let mut base = 0u32;
+        for (i, n) in sizes.iter().enumerate() { self.ver_base[i] = base; base += ((n + VPAGE_MASK) >> VPAGE_SHIFT) as u32; }
+        self.page_ver = vec![0; base as usize + 1];
+        self.code_blk.resize((self.page_ver.len() >> 8) + 2, 0);
+        self.invalidate_tlb();
+    }
+
+    #[inline(always)]
+    fn blk_watched(&self, p: u32) -> bool { self.code_blk.get((p >> 8) as usize).copied().unwrap_or(1) != 0 }
+
+    /// Forget every cached mapping; whatever was decoded through the flash or PSRAM windows is stale.
+    pub fn invalidate_tlb(&mut self) {
+        for e in self.tlb.iter_mut() { *e = TlbEntry::EMPTY; }
+        let (a, b) = (self.ver_base[SRC_FLASH as usize] as usize, self.ver_base[SRC_ROM1 as usize] as usize);
+        for v in &mut self.page_ver[a..b] { *v = v.wrapping_add(1); }
+    }
+
+    #[inline(always)]
+    fn buf(&self, src: u8) -> &Vec<u8> {
+        match src { SRC_DRAM => &self.dram, SRC_IRAM => &self.iram, SRC_ROM0 => &self.rom0, SRC_FLASH => &self.flash, SRC_PSRAM => &self.psram,
+                    SRC_ROM1 => &self.rom1, SRC_RTC_FAST => &self.rtc_fast, _ => &self.rtc_slow }
+    }
+    #[inline(always)]
+    fn buf_mut(&mut self, src: u8) -> &mut Vec<u8> {
+        match src { SRC_DRAM => &mut self.dram, SRC_IRAM => &mut self.iram, SRC_ROM0 => &mut self.rom0, SRC_FLASH => &mut self.flash, SRC_PSRAM => &mut self.psram,
+                    SRC_ROM1 => &mut self.rom1, SRC_RTC_FAST => &mut self.rtc_fast, _ => &mut self.rtc_slow }
+    }
+
+    /// `lookup` for a load or store of the CPU: an access to flash or PSRAM goes through the
+    /// cache model, and what it costs is collected for the machine.
+    #[inline(always)]
+    fn lookup_priced(&mut self, addr: u32, write: bool) -> Option<TlbEntry> {
+        let e = self.lookup(addr)?;
+        if (e.src == SRC_FLASH as u32 || e.src == SRC_PSRAM as u32) && self.ext_cache.is_some() { self.price_external(&e, addr, write); }
+        Some(e)
+    }
+    #[cold]
+    #[inline(never)]
+    fn price_external(&mut self, e: &TlbEntry, addr: u32, write: bool) {
+        let (ctrl, clock) = (self.periph.spi[0].regs.read(0x08), self.periph.spi[0].regs.read(0x18));
+        let Some(cache) = &mut self.ext_cache else { return };
+        let cost = cache.access(e.src == SRC_PSRAM as u32, e.off + (addr - e.lo), write, || crate::cache::Prices::from_registers(ctrl, clock));
+        self.timing_penalty = self.timing_penalty.saturating_add(cost);
+    }
+
+    #[inline(always)]
+    fn lookup(&mut self, addr: u32) -> Option<TlbEntry> {
+        let e = self.tlb[tlb_index(addr)];
+        if addr >= e.lo && addr < e.hi { Some(e) } else { self.tlb_fill(addr) }
+    }
+
+    /// Walk the address map for the 64 KiB page holding `addr` and remember the mapping.
+    fn tlb_fill(&mut self, addr: u32) -> Option<TlbEntry> {
+        let page = addr & !0xffff;
+        let entry = |lo: u32, hi: u32, off: u32, src: u8, w: bool| TlbEntry { lo, hi, base: std::ptr::null_mut(), off, vbase: 0, src: src as u32, writable: w as u16, code: 1,
+                                                                                #[cfg(target_arch = "wasm32")] span: 0 };
+        // a fixed region [lo, hi) backed by `src` from offset 0, clipped to this 64 KiB page
+        let region = |lo: u32, hi: u32, src: u8, w: bool| { let lo_ = page.max(lo); let hi_ = page.saturating_add(0x1_0000).min(hi); entry(lo_, hi_, lo_ - lo, src, w) };
+        let mut e = match addr {
+            DRAM_LOW..=0x3FFF_FFFF => region(DRAM_LOW, DRAM_HIGH, SRC_DRAM, true),
+            ROM0_LOW..=0x4006_FFFF => region(ROM0_LOW, ROM0_HIGH, SRC_ROM0, false),
+            IRAM_LOW..=0x400B_FFFF => region(IRAM_LOW, IRAM_HIGH, SRC_IRAM, true),
+            ROM1_LOW..=0x3FF9_FFFF => { let mut e = region(ROM1_LOW, ROM1_HIGH, SRC_ROM0, false); e.off += ROM1_IN_ROM0; e }
+            RTC_FAST_D..=0x3FF8_1FFF => region(RTC_FAST_D, RTC_FAST_D + RTC_SIZE, SRC_RTC_FAST, true),
+            RTC_FAST_I..=0x400C_1FFF => region(RTC_FAST_I, RTC_FAST_I + RTC_SIZE, SRC_RTC_FAST, true),
+            RTC_SLOW_LOW..=0x5000_1FFF => region(RTC_SLOW_LOW, RTC_SLOW_LOW + RTC_SIZE, SRC_RTC_SLOW, true),
+            DROM_LOW..=0x3F7F_FFFF | IROM_LOW..=0x40BF_FFFF => {
+                let index = if addr < DROM_HIGH { ((addr - DROM_LOW) >> 16) as usize } else { 64 + ((addr - ROM0_LOW) >> 16) as usize };
+                let m = self.mmu[0][index];
+                if m & MMU_INVALID != 0 { return None; }
+                let off = (m & 0xff) * FLASH_PAGE;
+                if (off + FLASH_PAGE) as usize > self.flash.len() { return None; }
+                // the page that starts at 0x400C_0000 begins with RTC fast memory
+                let lo = page.max(if addr >= IROM_LOW { IROM_LOW } else { DROM_LOW });
+                entry(lo, page + 0x1_0000, off + (lo - page), SRC_FLASH, false)
+            }
+            EXTRAM_LOW..=0x3FBF_FFFF => {
+                let lo = addr & !(PSRAM_PAGE - 1);
+                let m = self.mmu[0][MMU_PSRAM_FIRST + ((addr - EXTRAM_LOW) / PSRAM_PAGE) as usize];
+                if m & MMU_INVALID != 0 { return None; }
+                let off = (m & 0xff) * PSRAM_PAGE;
+                if (off + PSRAM_PAGE) as usize > self.psram.len() { return None; }
+                entry(lo, lo + PSRAM_PAGE, off, SRC_PSRAM, true)
+            }
+            _ => return None,
+        };
+        e.vbase = self.ver_base[e.src as usize] + (e.off as usize >> VPAGE_SHIFT) as u32;
+        e.code = (self.blk_watched(e.vbase) || self.blk_watched(e.vbase + ((e.hi - e.lo - 1) >> VPAGE_SHIFT))) as u16;
+        let off = e.off as usize;
+        e.base = self.buf_mut(e.src as u8).as_mut_ptr().wrapping_add(off);
+        let e = e.with_span();
+        self.tlb[tlb_index(addr)] = e;
+        Some(e)
+    }
+
+    /// `len` bytes at `off` of the page group starting at `vbase` changed (a guest store
+    /// through a mapping that decoded code depends on).
+    #[inline(always)]
+    fn bump(&mut self, vbase: u32, off: usize, len: usize) {
+        let p = vbase as usize + (off >> VPAGE_SHIFT);
+        self.page_ver[p] = self.page_ver[p].wrapping_add(1);
+        let last = vbase as usize + ((off + len - 1) >> VPAGE_SHIFT);
+        if last != p { self.page_ver[last] = self.page_ver[last].wrapping_add(1); }
+        if off & VPAGE_MASK < PREV_PAGE_BYTES as usize && p > 0 { self.page_ver[p - 1] = self.page_ver[p - 1].wrapping_add(1); }
+    }
+    fn watch_code_page(&mut self, vidx: u32) {
+        let mut changed = false;
+        for p in [vidx.saturating_sub(1), vidx, vidx.saturating_add(1)] {
+            if let Some(f) = self.code_blk.get_mut((p >> 8) as usize) { if *f == 0 { *f = 1; changed = true; } }
+        }
+        if changed { for e in self.tlb.iter_mut() { *e = TlbEntry::EMPTY; } }
+    }
+    /// Record a write done behind the CPU's back (loaders, the flash controller, DMA).
+    pub fn note_written(&mut self, src: u8, off: usize, len: usize) {
+        if len == 0 { return; }
+        let vbase = self.ver_base[src as usize] as usize;
+        let (first, last) = (off >> VPAGE_SHIFT, (off + len - 1) >> VPAGE_SHIFT);
+        for p in first..=last { if let Some(v) = self.page_ver.get_mut(vbase + p) { *v = v.wrapping_add(1); } }
+        if off & VPAGE_MASK < PREV_PAGE_BYTES as usize && first > 0 { let i = vbase + first - 1; self.page_ver[i] = self.page_ver[i].wrapping_add(1); }
+    }
+
+    pub fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> {
+        let mut done = 0usize;
+        while done < data.len() {
+            let a = addr.wrapping_add(done as u32);
+            let Some(e) = self.lookup(a) else { return Err(format!("load: address {:#010x} not mapped", a)) };
+            let n = ((e.hi - a) as usize).min(data.len() - done);
+            let o = e.off as usize + (a - e.lo) as usize;
+            self.buf_mut(e.src as u8)[o..o + n].copy_from_slice(&data[done..done + n]);
+            self.note_written(e.src as u8, o, n);
+            done += n;
+        }
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- guest memory for DMA
+    /// `len` bytes of guest memory at `addr`, zero where nothing is mapped.
+    pub fn guest_read(&mut self, addr: u32, len: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(len);
+        while out.len() < len {
+            let a = addr.wrapping_add(out.len() as u32);
+            match self.lookup(a) {
+                Some(e) => { let n = ((e.hi - a) as usize).min(len - out.len()); let o = e.off as usize + (a - e.lo) as usize; out.extend_from_slice(&self.buf(e.src as u8)[o..o + n]); }
+                None => out.push(0),
+            }
+        }
+        out
+    }
+    /// Store `data` at `addr`; bytes with nowhere writable to go are dropped.
+    pub fn guest_write(&mut self, addr: u32, data: &[u8]) {
+        let mut done = 0usize;
+        while done < data.len() {
+            let a = addr.wrapping_add(done as u32);
+            match self.lookup(a) {
+                Some(e) if e.writable != 0 => {
+                    let n = ((e.hi - a) as usize).min(data.len() - done);
+                    let o = e.off as usize + (a - e.lo) as usize;
+                    self.buf_mut(e.src as u8)[o..o + n].copy_from_slice(&data[done..done + n]);
+                    self.note_written(e.src as u8, o, n);
+                    done += n;
+                }
+                _ => done += 1,
+            }
+        }
+    }
+    fn word(&mut self, addr: u32) -> u32 { self.read32(addr).unwrap_or(0) }
+    /// The bytes a chain of DMA descriptors (`size:12 length:12 _:6 eof:1 owner:1`, buffer,
+    /// next) holds, up to `limit`.
+    pub fn dma_gather(&mut self, mut desc: u32, limit: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(limit);
+        for _ in 0..4096 {
+            if desc == 0 || out.len() >= limit { break; }
+            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let n = (((dw0 >> 12) & 0xfff) as usize).min(limit - out.len());
+            out.extend(self.guest_read(buf, n));
+            if dw0 & (1 << 30) != 0 { break; }
+            desc = next;
+        }
+        out
+    }
+    /// Fill a chain of receive descriptors with `data`: each takes up to its size, records the
+    /// length, is handed back to software (owner cleared), and the last one carries EOF.
+    pub fn dma_scatter(&mut self, mut desc: u32, data: &[u8]) {
+        let mut done = 0usize;
+        for _ in 0..4096 {
+            if desc == 0 || done >= data.len() { break; }
+            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let n = ((dw0 & 0xfff) as usize).min(data.len() - done);
+            self.guest_write(buf, &data[done..done + n]);
+            done += n;
+            let last = done >= data.len() || next == 0;
+            let _ = self.write32(desc, (dw0 & 0xfff) | ((n as u32) << 12) | if last { 1 << 30 } else { 0 });
+            desc = next;
+        }
+    }
+
+    // ---------------------------------------------------------------- peripherals
+    #[inline]
+    fn periph_addr(addr: u32) -> Option<u32> {
+        if (PERIPH_BASE..PERIPH_END).contains(&addr) { Some(addr) }
+        else if (AHB_LOW..AHB_HIGH).contains(&addr) { Some(addr - AHB_LOW + 0x3FF4_0000) }
+        else { None }
+    }
+
+    fn deliver_board_inputs(&mut self) {
+        self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.g, &mut self.gpio_events, self.cycles);
+    }
+    /// Tell the board which pins carry which PWM signal, when that changed.
+    fn deliver_pwm(&mut self) {
+        for pin in 0..40u8 {
+            let sel = self.periph.gpio.g.func_out_sel[pin as usize];
+            let enabled = self.periph.gpio.g.enable & (1u64 << pin) != 0 || sel & (1 << 10) != 0;
+            let mut signal = if enabled { self.periph.ledc.output(sel & 0x1ff) } else { None };
+            if sel & (1 << 9) != 0 { signal = signal.map(|(hz, duty)| (hz, 1.0 - duty)); }
+            // the motor-control PWM unit (its model applies the matrix inversion itself)
+            if signal.is_none() && enabled { signal = self.periph.mcpwm[0].output(&self.periph.gpio.g, pin).map(|(hz, duty)| (hz, duty as f64 / 65535.0)); }
+            if signal != self.pwm[pin as usize] {
+                self.pwm[pin as usize] = signal;
+                self.board.pwm_changed(pin, signal);
+                if self.speaker_pin == Some(pin) { let now = self.cycles; self.pin_audio.pwm(now, signal); }
+            }
+        }
+    }
+    /// Hand finished RMT transmissions to the board as bits: a pulse pair is a one when its
+    /// high part is the longer (the encoding of the addressable LEDs).
+    fn deliver_rmt(&mut self) {
+        for (channel, pulses) in std::mem::take(&mut self.periph.rmt.done) {
+            let Some(pin) = self.periph.gpio.pin_for_signal(periph::SIG_RMT_OUT0 + channel as u32) else { continue };
+            let mut bits = Vec::with_capacity(pulses.len() / 2);
+            let mut high: Option<u16> = None;
+            for (level, duration) in pulses {
+                match (level, high) {
+                    (true, _) => high = Some(duration),
+                    (false, Some(h)) => { bits.push(h > duration); high = None; }
+                    (false, None) => {}
+                }
+            }
+            if !bits.is_empty() { self.board.rmt_frame(pin, &bits); }
+        }
+    }
+    fn deliver_gpio_outputs(&mut self) {
+        // what the pads are driven to as plain GPIOs: a pin handed to a peripheral signal is not
+        let g = &self.periph.gpio.g;
+        let mut plain = 0u64;
+        for pin in 0..40 { if g.func_out_sel[pin] & 0x1ff == periph::SIG_GPIO { plain |= 1 << pin; } }
+        let drive = (g.enable & plain, g.out);
+        if g.changes.is_empty() && drive == self.gpio_drive { return; }
+        self.gpio_drive = drive;
+        let changes = std::mem::take(&mut self.periph.gpio.g.changes);
+        if let Some(events) = &mut self.gpio_events { for &(pin, level) in &changes { events.push((self.cycles, pin, level)); } }
+        self.board.gpio_output_at(self.cycles, &changes, drive.0, drive.1);
+        // what the board answers at once (a slave's data line following the clock) is visible to the next read
+        if self.board_edges { self.deliver_board_inputs(); }
+    }
+
+    fn periph_read(&mut self, addr: u32) -> u32 {
+        if (MMU_TABLE..MMU_TABLE + 2 * MMU_ENTRIES as u32 * 4).contains(&addr) {
+            let i = ((addr - MMU_TABLE) >> 2) as usize;
+            return self.mmu[i / MMU_ENTRIES][i % MMU_ENTRIES];
+        }
+        self.flush_ticks();                                 // registers show exact time
+        if self.board_edges && matches!(addr & !3, 0x3FF4_403C | 0x3FF4_4040) { self.deliver_board_inputs(); self.refresh_tick_budget(); }
+        self.periph.read32(addr)
+    }
+
+    fn periph_write(&mut self, addr: u32, v: u32) {
+        if (MMU_TABLE..MMU_TABLE + 2 * MMU_ENTRIES as u32 * 4).contains(&addr) {
+            let i = ((addr - MMU_TABLE) >> 2) as usize;
+            let slot = &mut self.mmu[i / MMU_ENTRIES][i % MMU_ENTRIES];
+            if *slot != v & 0x1ff { *slot = v & 0x1ff; if i < MMU_ENTRIES { self.invalidate_tlb(); } }
+            return;
+        }
+        self.flush_ticks();
+        let a = addr & !3;
+        let old_input = self.periph.gpio.g.input;
+        let fx = self.periph.write32(a, v);
+        if (a - PERIPH_BASE) >> 12 == 0x44 || !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
+        match ((a - PERIPH_BASE) >> 12, (a - PERIPH_BASE) & 0xfff) {
+            (0x59 | 0x5e, _) | (0x44, 0x530..=0x5cc) => self.deliver_pwm(),
+            // RTC_IO_PAD_DAC1 / PAD_DAC2: the DACs on GPIO 25 and 26 (XPD_DAC bit 18, the value in 19..26)
+            (0x48, off @ (0x484 | 0x488)) if self.speaker_pin == Some(if off == 0x484 { 25 } else { 26 }) => {
+                let v = self.periph.read32(a);
+                let now = self.cycles;
+                self.pin_audio.dac(now, (v & (1 << 18) != 0).then_some((v >> 19) as u8));
+            }
+            _ => {}
+        }
+        if fx.contains(WriteEffect::SPI_EXEC) {
+            match (a - PERIPH_BASE) >> 12 { 0x43 => self.spi_memory(0), 0x42 => self.spi_memory(1), 0x64 => self.spi_transfer(2), 0x65 => self.spi_transfer(3), _ => {} }
+        }
+        // GPIO output writes are frequent and move an interrupt line only through an armed input
+        if (0x3FF4_4004..=0x3FF4_4018).contains(&a) {
+            self.irq_dirty |= (old_input ^ self.periph.gpio.g.input) & self.periph.gpio.g.int_ena_pins != 0;
+        } else {
+            self.irq_dirty = true;
+        }
+        self.refresh_tick_budget();
+    }
+
+    fn spi_memory(&mut self, i: usize) {
+        self.periph.spi[i].execute_memory(&mut self.flash, &mut self.psram);
+        for (m, off, len) in std::mem::take(&mut self.periph.spi[i].dirty) {
+            self.note_written(match m { DirtyMem::Flash => SRC_FLASH, DirtyMem::Psram => SRC_PSRAM }, off, len);
+        }
+    }
+
+    /// Chip selects asserted for a transaction of general-purpose host `i`: the controller's
+    /// own CS lines wherever the matrix (or the pad's native function) puts them, and every
+    /// pin software holds low as a plain output.
+    fn spi_pins(&self, i: usize, cs: [bool; 3]) -> SpiPins {
+        let (signals, native): ([u32; 3], u8) = if i == 2 { ([periph::SIG_HSPICS0, periph::SIG_HSPICS1, 62], 15) } else { ([periph::SIG_VSPICS0, 69, 70], 5) };
+        let mut mask = 0u64;
+        for n in 0..3 {
+            if !cs[n] { continue; }
+            if let Some(pin) = self.periph.gpio.pin_for_signal(signals[n]) { mask |= 1 << pin; }
+        }
+        // CS0 on its dedicated pad: IO_MUX function 1
+        let native_off = if i == 2 { 0x3c } else { 0x6c };
+        if cs[0] && (self.periph.io_mux.read(native_off) >> 12) & 7 == 1 { mask |= 1 << native; }
+        for pin in 0..40u8 { if self.periph.gpio.driven_low(pin) { mask |= 1 << pin; } }
+        SpiPins { sclk: 0, mosi: 0, miso: None, cs: mask }
+    }
+
+    fn spi_transfer(&mut self, i: usize) {
+        let Some(t) = self.periph.spi[i].take_transfer() else { return };
+        let tx = match t.tx_dma { Some(desc) => self.dma_gather(desc, t.tx_bits.div_ceil(8)), None => t.tx.clone() };
+        if self.periph.spi[i].log { if let Some(desc) = t.tx_dma { eprintln!("[spi{i}] dma out from {desc:#010x}: {} bytes, {} non-zero, {:02x?}", tx.len(), tx.iter().filter(|&&b| b != 0).count(), &tx[..tx.len().min(8)]); } }
+        let pins = self.spi_pins(i, t.cs);
+        let rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
+                                                         rx_bits: t.rx_bits, full_duplex: t.full_duplex });
+        if let Some(desc) = t.rx_dma { self.dma_scatter(desc, &rx); }
+        self.periph.spi[i].finish_transfer(&t, &rx);
+    }
+
+    // ---------------------------------------------------------------- I2S DMA
+    fn i2s_step(&mut self, cycles: u64) {
+        for i in 0..2 {
+            let due = self.periph.i2s[i].tx_due(cycles, CPU_HZ);
+            if due > 0 { self.i2s_transmit(i, due); }
+            let due = self.periph.i2s[i].rx_due(cycles, CPU_HZ);
+            if due > 0 { self.i2s_receive(i, due); }
+        }
+    }
+    fn i2s_transmit(&mut self, i: usize, mut bytes: u32) {
+        for _ in 0..64 {
+            let desc = self.periph.i2s[i].tx_desc;
+            if bytes == 0 || desc == 0 { break; }
+            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (len, pos) = ((dw0 >> 12) & 0xfff, self.periph.i2s[i].tx_pos);
+            let n = bytes.min(len.saturating_sub(pos));
+            if n > 0 { let data = self.guest_read(buf + pos, n as usize); self.periph.i2s[i].sent(&data); }
+            bytes -= n;
+            let dev = &mut self.periph.i2s[i];
+            dev.tx_pos += n;
+            if dev.tx_pos >= len {
+                // this descriptor is done: OUT_DONE, and OUT_EOF with its address if it is marked
+                dev.int_raw |= i2s::INT_OUT_DONE;
+                if dw0 & (1 << 30) != 0 { dev.int_raw |= i2s::INT_OUT_EOF; dev.ram.write(0x38, desc); }
+                dev.tx_pos = 0;
+                dev.tx_desc = next;
+                if next == 0 { dev.int_raw |= i2s::INT_OUT_TOTAL_EOF; }
+                self.irq_dirty = true;
+            }
+        }
+        let dev = &mut self.periph.i2s[i];
+        if dev.pcm.len() > self.audio_keep { let excess = dev.pcm.len() - self.audio_keep; dev.pcm.drain(..excess); }
+    }
+    fn i2s_receive(&mut self, i: usize, mut bytes: u32) {
+        for _ in 0..64 {
+            let desc = self.periph.i2s[i].rx_desc;
+            if bytes == 0 || desc == 0 { break; }
+            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (size, pos) = (dw0 & 0xfff, self.periph.i2s[i].rx_pos);
+            let n = bytes.min(size.saturating_sub(pos));
+            if n > 0 { let data = self.periph.i2s[i].receive(n); self.guest_write(buf + pos, &data); }
+            bytes -= n;
+            let full = pos + n >= size;
+            if full { let _ = self.write32(desc, size | (size << 12) | (1 << 30)); }
+            let dev = &mut self.periph.i2s[i];
+            dev.rx_pos += n;
+            if full {
+                dev.int_raw |= i2s::INT_IN_DONE | i2s::INT_IN_SUC_EOF;
+                dev.ram.write(0x3c, desc);
+                dev.rx_pos = 0;
+                dev.rx_desc = next;
+                if next == 0 { dev.int_raw |= i2s::INT_IN_DSCR_EMPTY; }
+                self.irq_dirty = true;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- WiFi
+    fn now_us(&self) -> u64 { self.cycles / (CPU_HZ / 1_000_000) }
+
+    /// Transmit: fetch the queued frames from their descriptors, put them on the air, complete them.
+    fn wifi_tx_step(&mut self) {
+        for (slot, desc) in std::mem::take(&mut self.periph.wifi.tx_pending) {
+            let (dw0, pkt) = (self.word(desc), self.word(desc + 4));
+            let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
+            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, esp_soc::wifi::describe(&frame)); }
+            self.periph.wifi.tx_done(slot);
+            self.irq_dirty = true;
+            let now_us = self.now_us();
+            self.periph.wifi.link.station_tx(&frame, now_us);
+        }
+    }
+    /// The air: what the access point and the network behind it send lands in the receive ring.
+    fn wifi_air_step(&mut self) {
+        let now_us = self.now_us();
+        if self.periph.wifi.link.nothing_due(now_us) { return; }
+        let busy = { let d = self.periph.wifi.link.last_rx_desc(); d != 0 && self.word(d) & esp_soc::wifi::RX_DESC_HAS_DATA != 0 };
+        if let Some(frame) = self.periph.wifi.link.next_rx(now_us, busy) { self.wifi_rx_deliver(&frame, now_us); }
+    }
+    /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
+    /// the frame, its FCS; then the receive events.
+    fn wifi_rx_deliver(&mut self, frame: &[u8], now_us: u64) {
+        let desc = self.periph.wifi.rx_next;
+        if desc == 0 { self.periph.wifi.link.drop_rx(); return; }
+        let desc = desc | DMA_ADDR_BASE;
+        let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+        let total = 28 + frame.len() + 4;
+        if dw0 & (1 << 31) == 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { self.periph.wifi.link.drop_rx(); return; }
+        let (chan, log) = match self.periph.wifi.link.ap() { Some(ap) => (ap.cfg.channel as u32, ap.log), None => (1, false) };
+        let sig_len = (frame.len() + 4) as u32 & 0xfff;
+        // word 0: rssi, rate, legacy length, and the address-filter results (slots 0 and 1 of 0x040.. / 0x000..)
+        let dest: [u8; 6] = frame.get(4..10).and_then(|s| s.try_into().ok()).unwrap_or([0xff; 6]);
+        let bssid: [u8; 6] = frame.get(16..22).and_then(|s| s.try_into().ok()).unwrap_or([0xff; 6]);
+        let accepts = |addr: [u8; 6], own: [u8; 6]| addr == own || addr[0] & 1 != 0;
+        // the driver reports the raw value minus 96: 56 is -40 dBm; rate code 0x0b is 1 Mbit/s
+        let mut w0 = 56u32 | (0x0b << 8) | (sig_len << 16);
+        if accepts(dest, self.periph.wifi.mac_addr(0)) { w0 |= 1 << 28; }
+        if accepts(dest, self.periph.wifi.mac_addr(1)) { w0 |= 1 << 29; }
+        if accepts(bssid, self.periph.wifi.mac_addr(0)) { w0 |= 1 << 30; }
+        if accepts(bssid, self.periph.wifi.mac_addr(1)) { w0 |= 1 << 31; }
+        let w2 = 0xa0u32 | (chan << 16);                                                  // noise floor -96 dBm
+        let w6 = sig_len | (sig_len << 12);                                               // rx_state 0: no error
+        let mut b = Vec::with_capacity(total);
+        for w in [w0, 0, w2, now_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
+        b.extend_from_slice(frame);
+        b.extend_from_slice(&esp_soc::wifi::fcs(frame).to_le_bytes());
+        self.guest_write(buf, &b);
+        // length recorded; has_data and owner both set, as the hardware leaves them
+        let _ = self.write32(desc, (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31));
+        let w = &mut self.periph.wifi;
+        w.rx_last = (desc & 0xf_ffff) | (1 << 24);
+        w.rx_next = next & 0xf_ffff;
+        w.link.rx_delivered(desc);
+        w.events |= 0x0100_0024;
+        if log { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, esp_soc::wifi::describe(frame)); }
+        self.irq_dirty = true;
+    }
+
+    // ---------------------------------------------------------------- device time
+    fn cadence_active(&self) -> bool {
+        let p = &self.periph;
+        p.i2s.iter().any(|i| i.tx_running() || i.rx_running())
+            || p.wifi.link.ap().is_some() || p.wifi.link.net().is_some() || !p.wifi.tx_pending.is_empty()
+            || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
+    }
+    /// How long device work may now be deferred: until the next timer alarm, the board's next
+    /// event, or the backstop.
+    pub fn refresh_tick_budget(&mut self) {
+        let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
+        let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        if let Some(deadline) = self.board.next_deadline() {
+            let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
+            budget = budget.min(until as u32);
+        }
+        self.tick_budget = budget;
+    }
+    pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
+    /// Deliver the deferred cycles to the device models now.
+    pub fn flush_ticks(&mut self) {
+        let c = std::mem::take(&mut self.tick_pending);
+        if c == 0 { return; }
+        self.tick_impl(c);
+        self.refresh_tick_budget();
+    }
+    fn tick_impl(&mut self, cycles: u32) {
+        self.irq_dirty |= self.periph.tick(cycles as u64);
+        if !self.periph.rmt.done.is_empty() { self.deliver_rmt(); }
+        self.periph.gpio.g.input_changes.clear();
+        if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
+        self.i2s_step(cycles as u64);
+        if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if self.periph.wifi.link.ap().is_some() { self.wifi_air_step(); }
+        if self.periph.wifi.link.net().is_some() { let now_us = self.now_us(); self.periph.wifi.link.net_step(now_us); }
+        if !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
+    }
+
+    // ---------------------------------------------------------------- accessors
+    fn fault<T>(&mut self, addr: u32, write: bool, f: Fault) -> Result<T, Fault> { self.last_fault = Some((addr, write)); Err(f) }
+}
+
+impl Bus for SocBus {
+    fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
+        if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 3) * 8)) as u8); }
+        match self.lookup_priced(addr, false) {
+            Some(e) => Ok(self.buf(e.src as u8)[e.off as usize + (addr - e.lo) as usize]),
+            None => self.fault(addr, false, Fault::Unmapped),
+        }
+    }
+    fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
+        if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 2) * 8)) as u16); }
+        match self.lookup_priced(addr, false) {
+            Some(e) if e.hi - addr >= 2 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
+            Some(_) => Ok(u16::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?])),
+            None => self.fault(addr, false, Fault::Unmapped),
+        }
+    }
+    fn read32(&mut self, addr: u32) -> Result<u32, Fault> {
+        if let Some(p) = Self::periph_addr(addr) {
+            if p & 3 != 0 { return self.fault(addr, false, Fault::Misaligned); }
+            return Ok(self.periph_read(p));
+        }
+        match self.lookup_priced(addr, false) {
+            Some(e) if e.hi - addr >= 4 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u32::from_le_bytes(self.buf(e.src as u8)[o..o + 4].try_into().unwrap())) }
+            Some(_) => Ok(u32::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?, self.read8(addr + 2)?, self.read8(addr + 3)?])),
+            None => self.fault(addr, false, Fault::Unmapped),
+        }
+    }
+    fn write8(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
+        if let Some(p) = Self::periph_addr(addr) {
+            // a byte store into a register: the rest of the word keeps what it reads as
+            let (a, shift) = (p & !3, (p & 3) * 8);
+            let old = self.periph_read(a);
+            self.periph_write(a, (old & !(0xff << shift)) | ((v as u32) << shift));
+            return Ok(());
+        }
+        match self.lookup_priced(addr, true) {
+            Some(e) if e.writable != 0 => { let rel = (addr - e.lo) as usize; self.buf_mut(e.src as u8)[e.off as usize + rel] = v; if e.code != 0 { self.bump(e.vbase, rel, 1); } Ok(()) }
+            _ => self.fault(addr, true, Fault::Prohibited),
+        }
+    }
+    fn write16(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
+        if let Some(p) = Self::periph_addr(addr) {
+            let (a, shift) = (p & !3, (p & 2) * 8);
+            let old = self.periph_read(a);
+            self.periph_write(a, (old & !(0xffff << shift)) | ((v as u32) << shift));
+            return Ok(());
+        }
+        match self.lookup_priced(addr, true) {
+            Some(e) if e.writable != 0 && e.hi - addr >= 2 => {
+                let rel = (addr - e.lo) as usize; let o = e.off as usize + rel;
+                self.buf_mut(e.src as u8)[o..o + 2].copy_from_slice(&v.to_le_bytes());
+                if e.code != 0 { self.bump(e.vbase, rel, 2); }
+                Ok(())
+            }
+            Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); self.write8(addr, b[0])?; self.write8(addr + 1, b[1]) }
+            _ => self.fault(addr, true, Fault::Prohibited),
+        }
+    }
+    fn write32(&mut self, addr: u32, v: u32) -> Result<(), Fault> {
+        if let Some(p) = Self::periph_addr(addr) {
+            if p & 3 != 0 { return self.fault(addr, true, Fault::Misaligned); }
+            self.periph_write(p, v);
+            return Ok(());
+        }
+        match self.lookup_priced(addr, true) {
+            Some(e) if e.writable != 0 && e.hi - addr >= 4 => {
+                let rel = (addr - e.lo) as usize; let o = e.off as usize + rel;
+                self.buf_mut(e.src as u8)[o..o + 4].copy_from_slice(&v.to_le_bytes());
+                if e.code != 0 { self.bump(e.vbase, rel, 4); }
+                Ok(())
+            }
+            Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); for i in 0..4 { self.write8(addr + i, b[i as usize])?; } Ok(()) }
+            _ => self.fault(addr, true, Fault::Prohibited),
+        }
+    }
+    fn fetch(&mut self, pc: u32) -> Result<[u8; 4], Fault> {
+        let Some(e) = self.lookup(pc) else { return self.fault(pc, false, Fault::Unmapped) };
+        let o = e.off as usize + (pc - e.lo) as usize;
+        let b = self.buf(e.src as u8);
+        if let Some(w) = b.get(o..o + 4) { return Ok(w.try_into().unwrap()); }
+        let mut r = [0u8; 4];
+        for (i, byte) in r.iter_mut().enumerate() { if let Some(x) = b.get(o + i) { *byte = *x; } }
+        Ok(r)
+    }
+    #[inline(always)]
+    fn page_versions(&self) -> &[u32] { &self.page_ver }
+    fn code_page(&mut self, pc: u32) -> u32 {
+        match self.lookup(pc) { Some(e) => e.vbase + ((pc - e.lo) >> VPAGE_SHIFT), None => self.page_ver.len() as u32 - 1 }
+    }
+    fn note_code_page(&mut self, vidx: u32) { self.watch_code_page(vidx); }
+    #[inline(always)]
+    fn note_pc(&mut self, pc: u32) { self.periph.misc.cur_pc = pc; }
+    #[inline(always)]
+    fn block_break(&self) -> bool { self.irq_dirty }
+    fn take_timing_penalty(&mut self) -> u32 { std::mem::take(&mut self.timing_penalty) }
+    fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }
+    fn read_bulk(&mut self, addr: u32, out: &mut [u8]) -> bool {
+        if Self::periph_addr(addr).is_some() { return false; }
+        let Some(e) = self.lookup(addr) else { return false };
+        if u64::from(addr) + out.len() as u64 > u64::from(e.hi) { return false; }
+        let o = e.off as usize + (addr - e.lo) as usize;
+        match self.buf(e.src as u8).get(o..o + out.len()) { Some(bytes) => { out.copy_from_slice(bytes); true } None => false }
+    }
+    /// Time passes: returns 1 when interrupt inputs may have changed.
+    fn tick(&mut self, cycles: u32) -> u32 {
+        self.cycles += cycles as u64;
+        self.tick_pending += cycles;
+        if self.tick_pending < self.tick_budget { return 0; }
+        self.flush_ticks();
+        u32::from(self.irq_dirty)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bus() -> SocBus { SocBus::new(4 << 20, 4 << 20, [0x24, 0x0a, 0xc4, 0, 0, 1]) }
+
+    #[test]
+    fn internal_memories_are_where_the_map_says() {
+        let mut b = bus();
+        b.write32(0x3FFB_0000, 0x1234_5678).unwrap();
+        assert_eq!(b.read32(0x3FFB_0000), Ok(0x1234_5678));
+        b.write32(0x4008_0000, 0xaabb_ccdd).unwrap();
+        assert_eq!(b.read16(0x4008_0002), Ok(0xaabb));
+        // RTC fast memory is one array on both buses
+        b.write8(0x3FF8_0010, 0x5a).unwrap();
+        assert_eq!(b.read8(0x400C_0010), Ok(0x5a));
+        assert_eq!(b.write32(0x4000_0000, 0), Err(Fault::Prohibited), "mask ROM");
+        b.load_bytes(0x4000_0400, &[1, 2, 3, 4]).unwrap();
+        assert_eq!(b.fetch(0x4000_0400), Ok([1, 2, 3, 4]));
+        assert_eq!(b.read32(0x3F40_0000), Err(Fault::Unmapped), "nothing mapped yet");
+    }
+
+    #[test]
+    fn the_mmu_maps_flash_and_psram_pages() {
+        let mut b = bus();
+        b.flash[0x1_0000 + 0x20] = 0x77;
+        b.write32(MMU_TABLE, 1).unwrap();                                   // DROM page 0 -> flash page 1
+        assert_eq!(b.read8(0x3F40_0020), Ok(0x77));
+        b.flash[0x2_0000 + 0x100] = 0x99;
+        b.write32(MMU_TABLE + 4 * (64 + 13), 2).unwrap();                   // 0x400D_0000 -> flash page 2
+        assert_eq!(b.fetch(0x400D_0100).unwrap()[0], 0x99);
+        assert_eq!(b.write8(0x3F40_0020, 0), Err(Fault::Prohibited), "flash is read-only through the cache");
+        b.write32(MMU_TABLE + 4 * MMU_PSRAM_FIRST as u32, 3).unwrap();      // first 32 KiB of the window -> PSRAM page 3
+        b.write32(0x3F80_0004, 0xcafe_f00d).unwrap();
+        assert_eq!(u32::from_le_bytes(b.psram[3 * 0x8000 + 4..3 * 0x8000 + 8].try_into().unwrap()), 0xcafe_f00d);
+        assert_eq!(b.read32(0x3F80_8000), Err(Fault::Unmapped), "the next page is not mapped");
+        // remapping takes effect at once
+        b.write32(MMU_TABLE, 2).unwrap();
+        assert_eq!(b.read8(0x3F40_0100), Ok(0x99));
+        assert_eq!(b.read32(MMU_TABLE), Ok(2));
+    }
+
+    #[test]
+    fn peripherals_answer_on_both_buses_and_bytes_work() {
+        let mut b = bus();
+        b.write32(0x6000_0000, b'A' as u32).unwrap();                       // UART0 FIFO through the AHB alias
+        b.write8(0x3FF4_0000, b'B').unwrap();
+        assert_eq!(b.periph.uart[0].u.tx_out, b"AB");
+        assert_eq!(b.read32(0x3FF5_A00C).unwrap() >> 15 & 1, 1);
+        assert_eq!(b.read8(0x3FF5_A005), Ok(0), "second byte of the MAC word");
+    }
+
+    #[test]
+    fn dma_chains_are_gathered_and_scattered() {
+        let mut b = bus();
+        let (d0, d1, buf0, buf1) = (0x3FFB_1000u32, 0x3FFB_100cu32, 0x3FFB_2000u32, 0x3FFB_3000u32);
+        b.guest_write(buf0, &[1, 2, 3]);
+        b.guest_write(buf1, &[4, 5]);
+        for (d, len, buf, next, eof) in [(d0, 3u32, buf0, d1, 0u32), (d1, 2, buf1, 0, 1)] {
+            b.write32(d, 64 | (len << 12) | (eof << 30) | (1 << 31)).unwrap();
+            b.write32(d + 4, buf).unwrap();
+            b.write32(d + 8, next).unwrap();
+        }
+        assert_eq!(b.dma_gather(d0, 100), [1, 2, 3, 4, 5]);
+        b.write32(d0, 4 | (1 << 31)).unwrap();                              // receive: 4 bytes of room, then d1
+        b.write32(d1, 4 | (1 << 31)).unwrap();
+        b.dma_scatter(d0, &[9, 8, 7, 6, 5]);
+        assert_eq!(b.guest_read(buf0, 4), [9, 8, 7, 6]);
+        assert_eq!(b.guest_read(buf1, 1), [5]);
+        assert_eq!((b.read32(d0).unwrap(), b.read32(d1).unwrap()), (4 | (4 << 12), 4 | (1 << 12) | (1 << 30)));
+    }
+
+    #[test]
+    fn a_timer_alarm_reaches_the_interrupt_lines_on_time() {
+        let mut b = bus();
+        b.write32(0x3FF0_0104 + 4 * 14, 9).unwrap();                        // TG0_T0 -> CPU interrupt 9 on the PRO CPU
+        b.write32(0x3FF5_F010, 1000).unwrap();                              // alarm at 1000 ticks
+        b.write32(0x3FF5_F098, 1).unwrap();
+        b.write32(0x3FF5_F000, (1 << 31) | (1 << 30) | (2 << 13) | (1 << 10)).unwrap();
+        b.irq_dirty = false;
+        let mut fired_at = None;
+        for step in 0..2000u64 {
+            if b.tick(8) != 0 { b.periph.lines_dirty(); if b.periph.cpu_lines_both().0 & (1 << 9) != 0 { fired_at = Some((step + 1) * 8); break; } b.irq_dirty = false; }
+        }
+        let at = fired_at.expect("the alarm fired");
+        assert!((6000..=6000 + 16).contains(&at), "1000 ticks × divider 2 × 3 CPU cycles, got {at}");
+    }
+}

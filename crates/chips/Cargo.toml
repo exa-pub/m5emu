@@ -1,0 +1,9 @@
+[package]
+name = "chips"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Models of the chips found on ESP32 development boards: power management, clocks, motion sensors, touch and display controllers, storage cards. None of them knows which board it is on"
+
+[dependencies]
+esp-periph.workspace = true

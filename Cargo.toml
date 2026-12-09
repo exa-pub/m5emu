@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/esp32",
+    "crates/chips",
+    "crates/board-kit",
+    "crates/m5emu",
+    "devices/m5stack-core2",
+    "devices/m5stack-core",
+    "devices/m5stack-stickc",
+    "third_party/esp-soc",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+# The emulator core this project builds on: github.com/joakimeriksson/esp32sim-dev (MIT), pinned
+# to one commit. emu-core (bus, clocks), xtensa-lx7 (the CPU, with its LX6 mode) and esp-periph
+# (the peripheral IP Espressif chips share) are used as published there. esp-soc (the machine
+# around a chip: scheduler, board interface, web server) is the same commit plus our changes,
+# kept in third_party/esp-soc with the diff next to it.
+emu-core   = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
+xtensa-lx7 = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
+esp-periph = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
+esp-soc    = { path = "third_party/esp-soc" }
+# ours
+esp32      = { path = "crates/esp32" }
+chips      = { path = "crates/chips" }
+board-kit  = { path = "crates/board-kit" }
+m5stack-core2 = { path = "devices/m5stack-core2" }
+m5stack-core = { path = "devices/m5stack-core" }
+m5stack-stickc = { path = "devices/m5stack-stickc" }
+
+[profile.release]
+opt-level = 3
+debug = 1
+lto = "fat"
+codegen-units = 1
+
+# Tests of the emulator run guest code: unoptimised they take minutes.
+[profile.dev]
+opt-level = 2
+
+[profile.test]
+opt-level = 2

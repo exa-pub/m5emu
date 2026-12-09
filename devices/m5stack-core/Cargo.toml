@@ -1,0 +1,12 @@
+[package]
+name = "m5stack-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "M5Stack Basic, Gray, M5GO and Fire"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

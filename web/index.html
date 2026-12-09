@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 device emulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">emulator</h1>
+  <div class="chips">
+    <span class="chip" id="chip-link">connecting…</span>
+    <span class="chip" id="chip-run">—</span>
+    <span class="chip" id="chip-time">0.0 s</span>
+    <span class="chip" id="chip-speed">—</span>
+    <span class="chip" id="chip-wifi">WiFi —</span>
+  </div>
+  <div class="actions">
+    <button id="btn-pause" title="Suspend or continue execution">Pause</button>
+    <button id="btn-reset" title="The reset button on the bottom edge">Reset</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage" id="stage">
+    <div class="device-wrap" id="tilt">
+      <!-- built by app.js from the description the emulator sends: body, screen, keys, lamps -->
+      <div class="device" id="device">
+        <div class="bezel" id="bezel"></div>
+        <div class="glass" id="glass">
+          <canvas id="lcd" width="320" height="240"></canvas>
+          <div class="off-label" id="off-label">off</div>
+        </div>
+      </div>
+    </div>
+    <div class="stage-info" id="stage-info"></div>
+    <p class="hint" id="stage-hint">Drop a firmware image anywhere on the page to flash it.</p>
+  </section>
+
+  <section class="panels">
+    <nav id="tabs">
+      <button data-tab="console" class="on">Console</button>
+      <button data-tab="power">Power</button>
+      <button data-tab="sensors">Sensors</button>
+      <button data-tab="wifi">WiFi</button>
+      <button data-tab="audio">Audio</button>
+      <button data-tab="storage">Storage</button>
+      <button data-tab="gpio">GPIO</button>
+      <button data-tab="log">Log</button>
+    </nav>
+
+    <div class="panel on" id="tab-console">
+      <pre id="term" tabindex="0" title="Click and type: keys go to UART0"></pre>
+      <form id="line-form" class="row">
+        <input id="line" placeholder="line to send to UART0 (Enter)" autocomplete="off" spellcheck="false">
+        <select id="eol" title="Line ending"><option value="\r\n">CR LF</option><option value="\r">CR</option><option value="\n">LF</option></select>
+        <button>Send</button>
+        <button type="button" id="term-clear">Clear</button>
+      </form>
+    </div>
+
+    <div class="panel" id="tab-power">
+      <h2>Supply</h2>
+      <label class="check"><input type="checkbox" id="pw-usb"> USB connected (5 V)</label>
+      <label class="check"><input type="checkbox" id="pw-bus"> 5 V fed into the expansion connector</label>
+      <label class="check"><input type="checkbox" id="pw-batt"> Battery fitted</label>
+      <label class="slider">Battery level <input type="range" id="pw-level" min="0" max="100" step="1"> <output id="pw-level-out">—</output></label>
+      <h2 id="pw-title">Power chip</h2>
+      <table class="kv" id="pw-table"></table>
+      <p class="hint">The power key is on the device drawing. What a click, a double click or a long press does is up to the board's power chip.</p>
+    </div>
+
+    <div class="panel" id="tab-sensors">
+      <div id="part-imu">
+      <h2>Orientation (accelerometer)</h2>
+      <label class="slider">Pitch <input type="range" id="imu-pitch" min="-180" max="180" value="0"> <output id="imu-pitch-out">0°</output></label>
+      <label class="slider">Roll <input type="range" id="imu-roll" min="-180" max="180" value="0"> <output id="imu-roll-out">0°</output></label>
+      <div class="row"><button id="imu-flat">Lay flat</button><button id="imu-shake">Shake</button>
+        <label class="check"><input type="checkbox" id="imu-device"> follow this device's motion sensors</label></div>
+      <h2>Rotation rate (gyroscope, °/s)</h2>
+      <label class="slider">X <input type="range" id="gyro-x" min="-500" max="500" value="0"> <output id="gyro-x-out">0</output></label>
+      <label class="slider">Y <input type="range" id="gyro-y" min="-500" max="500" value="0"> <output id="gyro-y-out">0</output></label>
+      <label class="slider">Z <input type="range" id="gyro-z" min="-500" max="500" value="0"> <output id="gyro-z-out">0</output></label>
+      <table class="kv" id="imu-table"></table>
+      </div>
+      <div id="part-rtc">
+      <h2>Real-time clock</h2>
+      <div class="row"><span id="rtc-now">—</span><button id="rtc-sync">Set to this computer's time</button></div>
+      </div>
+      <p class="hint" id="sensors-none" hidden>This device has no motion sensor and no clock chip.</p>
+    </div>
+
+    <div class="panel" id="tab-wifi">
+      <h2>Access point the board sees</h2>
+      <label class="field">SSID <input id="wifi-ssid" value="M5EMU" maxlength="32"></label>
+      <label class="field">Password <input id="wifi-psk" value="m5emu-wifi" maxlength="63" placeholder="empty = open network"></label>
+      <label class="field">Channel <input id="wifi-chan" type="number" min="1" max="13" value="6"></label>
+      <label class="check"><input type="checkbox" id="wifi-inet" checked> Give the board access to this computer's network (NAT)</label>
+      <div class="row"><button id="wifi-apply">Apply</button></div>
+      <h2>Status</h2>
+      <pre class="report" id="wifi-report">—</pre>
+      <p class="hint">The station gets 10.0.2.15 by DHCP; the gateway is 10.0.2.2 and the resolver 10.0.2.3. Outbound TCP and UDP are relayed through the host.</p>
+    </div>
+
+    <div class="panel" id="tab-audio">
+      <div id="part-speaker">
+      <h2>Speaker</h2>
+      <div class="row"><button id="spk-enable">Enable sound</button>
+        <label class="slider inline">Volume <input type="range" id="spk-volume" min="0" max="100" value="70"></label></div>
+      <div class="meter"><i id="spk-meter"></i></div>
+      <div class="row small"><span id="spk-info">no audio yet</span></div>
+      </div>
+      <div id="part-mic">
+      <h2>Microphone</h2>
+      <div class="row"><button id="mic-enable">Use this computer's microphone</button><button id="mic-tone">Test tone 1 kHz</button><button id="mic-stop" disabled>Stop</button></div>
+      <div class="meter"><i id="mic-meter"></i></div>
+      <div class="row small"><span id="mic-info">silent</span></div>
+      <p class="hint">Browsers only hand out the microphone to pages on localhost or HTTPS.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="tab-storage">
+      <h2>Firmware</h2>
+      <div class="row"><input type="file" id="fw-file"><label class="field inline">offset <input id="fw-offset" placeholder="auto" size="8"></label><button id="fw-flash">Flash and restart</button></div>
+      <div class="row"><button id="flash-save">Download flash contents</button></div>
+      <div id="part-sd">
+      <h2>microSD card</h2>
+      <table class="kv" id="sd-table"></table>
+      <div class="row"><button id="sd-eject">Eject</button><button id="sd-blank">Insert blank 64 MB (FAT16)</button></div>
+      <div class="row"><input type="file" id="sd-file"><button id="sd-load">Insert image</button><button id="sd-save">Download card image</button></div>
+      </div>
+      <h2>Display</h2>
+      <div class="row"><button id="shot">Save screenshot</button>
+        <label class="field inline" id="lcd-variant-field">controller <select id="lcd-variant"></select></label></div>
+    </div>
+
+    <div class="panel" id="tab-gpio">
+      <h2>Expansion pins</h2>
+      <table class="grid" id="gpio-table"><thead><tr><th>Pin</th><th>Function</th><th>Level</th><th>Drive from outside</th></tr></thead><tbody></tbody></table>
+      <h2>ADC inputs (12-bit raw)</h2>
+      <div id="adc-sliders"></div>
+    </div>
+
+    <div class="panel" id="tab-log">
+      <pre class="report" id="log"></pre>
+    </div>
+  </section>
+</main>
+<div id="drop">Drop to flash</div>
+<script src="app.js"></script>
+</body>
+</html>
