@@ -88,6 +88,9 @@ Known discrepancies:
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
 - Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
+- A CPU core leaves reset with its FPU enabled (CPENABLE = 1). This is inferred from firmware built
+  on esp-hal, which uses the FPU registers in every interrupt without enabling it and runs on the
+  chip; the register's reset value was not read off hardware.
 - Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
   and read mode the firmware programs, instruction fetch from flash is treated as always cached,
   and both CPUs share one cache model. `--timing ideal` switches all of it off (one cycle per
