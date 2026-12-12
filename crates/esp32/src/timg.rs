@@ -25,10 +25,14 @@ impl Timer {
         self.prescale_acc %= div;
         if steps == 0 { return false; }
         let (inc, alarm) = (self.increasing(), self.alarm);
-        let gap = |c: u64| if inc { alarm.checked_sub(c) } else { c.checked_sub(alarm) }.filter(|&d| d > 0);
+        // An alarm enabled when the counter has already reached (or passed) its value fires at
+        // once: "If an alarm value is set and the timer has already reached this value, the alarm
+        // is triggered immediately" (ESP-IDF timer documentation for this chip). esp-rtos arms a
+        // wake-up that is already due exactly so: counter reloaded to 0, alarm 0.
+        let gap = |c: u64| if inc { alarm.saturating_sub(c) } else { c.saturating_sub(alarm) };
         let mut fired = false;
         if self.alarm_enabled() {
-            if let Some(d) = gap(self.count).filter(|&d| d <= steps) {
+            if let Some(d) = Some(gap(self.count)).filter(|&d| d <= steps) {
                 fired = true;
                 steps -= d;
                 // autoreload restarts from `load`; either way the remaining steps count on, and
@@ -43,9 +47,9 @@ impl Timer {
     /// APB ticks until the alarm, if it is armed and ahead.
     fn until_alarm(&self) -> Option<u64> {
         if !self.enabled() || !self.alarm_enabled() { return None; }
-        let steps = if self.increasing() { self.alarm.checked_sub(self.count)? } else { self.count.checked_sub(self.alarm)? };
-        if steps == 0 { return None; }
-        Some((steps.saturating_mul(self.divider())).saturating_sub(self.prescale_acc))
+        // reached or passed already: due at the next step of the prescaler
+        let steps = if self.increasing() { self.alarm.saturating_sub(self.count) } else { self.count.saturating_sub(self.alarm) }.max(1);
+        Some((steps.saturating_mul(self.divider())).saturating_sub(self.prescale_acc).max(1))
     }
     fn read(&self, o: u32) -> u32 {
         match o { 0x00 => self.config, 0x04 => self.latch as u32, 0x08 => (self.latch >> 32) as u32, 0x10 => self.alarm as u32, 0x14 => (self.alarm >> 32) as u32,
@@ -122,8 +126,15 @@ impl TimerGroup {
 impl Device for TimerGroup {
     fn read(&mut self, off: u32) -> u32 { TimerGroup::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { TimerGroup::write(self, off, v); WriteEffect::NONE }
-    /// Sources in table order: T0, T1, WDT, LACT.
-    fn irq_sources(&self) -> u64 { (self.int_raw & self.int_ena & 0xf) as u64 }
+    /// Sources in table order: T0, T1, WDT, LACT. A timer's level interrupt is switched by
+    /// LEVEL_INT_EN in its own CONFIG register and reaches the interrupt matrix whether or not its
+    /// INT_ENA bit is set: esp-hal never writes INT_ENA on this chip ("the int_ena register is
+    /// ineffective - interrupts fire even without int_ena enabling them") and its timers work on
+    /// silicon. ESP-IDF sets both, so either condition raises the line here.
+    fn irq_sources(&self) -> u64 {
+        let level = |i: usize, bit: u32| if self.t[i].config & (1 << 11) != 0 { 1u32 << bit } else { 0 };
+        (self.int_raw & (self.int_ena | level(0, 0) | level(1, 1) | level(2, 3)) & 0xf) as u64
+    }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Apb) }
     fn tick(&mut self, apb: u64) { TimerGroup::tick(self, apb) }
     fn has_deadline(&self) -> bool { true }
@@ -154,6 +165,31 @@ mod tests {
         assert_eq!(g.irq_sources(), 0);
         g.write(0x80, 1);
         assert_eq!(g.read(0x78), 3000, "no autoreload: counting continues from the alarm value");
+    }
+
+    #[test]
+    fn an_alarm_armed_at_or_behind_the_counter_fires_at_once_and_level_int_en_is_enough() {
+        // esp-rtos / esp-hal: counter reloaded to 0, alarm 0, LEVEL_INT_EN but no INT_ENA
+        let mut g = TimerGroup::new();
+        g.write(0x18, 0); g.write(0x1c, 0); g.write(0x20, 1);
+        g.write(0x10, 0); g.write(0x14, 0);
+        g.write(0x00, (1 << 31) | (1 << 30) | (2 << 13) | (1 << 11) | (1 << 10));
+        assert!(Device::next_deadline(&g).is_some(), "the alarm is a deadline although no step is left to it");
+        g.tick(2);
+        assert_eq!(g.irq_sources(), 1, "fired on the first step, and reached the matrix without INT_ENA");
+        assert_eq!(g.read(0x00) & (1 << 10), 0);
+        g.write(0xa4, 1);
+        // the counter runs on; an alarm value now behind it fires as soon as it is enabled
+        g.tick(2 * 500);
+        g.write(0x10, 100);
+        g.write(0x00, (1 << 31) | (1 << 30) | (2 << 13) | (1 << 11) | (1 << 10));
+        g.tick(2);
+        assert_eq!(g.irq_sources(), 1);
+        // without LEVEL_INT_EN and without INT_ENA the raw bit stays inside the block
+        g.write(0xa4, 1);
+        g.write(0x00, (1 << 31) | (1 << 30) | (2 << 13) | (1 << 10));
+        g.tick(2);
+        assert_eq!((g.int_raw & 1, g.irq_sources()), (1, 0));
     }
 
     #[test]

@@ -48,10 +48,17 @@ impl Soc for Esp32 {
     const IDLE_CHUNK: u64 = 64 * 8;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_start"];
     fn new_core(i: usize) -> Cpu { new_cpu(i) }
-    fn reset_core(c: &mut Cpu, i: usize) { Cpu::reset(c); c.lx6 = true; if i == 1 { c.prid = 0xABAB; } }
+    /// CPENABLE leaves reset with the FPU (coprocessor 0) enabled. This is inferred, not read
+    /// off a chip: neither the mask ROM nor the second-stage bootloader writes the register, and
+    /// firmware built on esp-hal (whose interrupt entry saves FCR, FSR and f0..f15 without ever
+    /// enabling the coprocessor) runs on the real chip. With 0 here its first interrupt ends in
+    /// an endless "coprocessor 0 disabled" double exception. ESP-IDF cannot tell the difference:
+    /// FreeRTOS writes CPENABLE itself.
+    fn reset_core(c: &mut Cpu, i: usize) { Cpu::reset(c); c.lx6 = true; c.cpenable = 1; if i == 1 { c.prid = 0xABAB; } }
     fn boot_core(c: &mut Cpu, entry: u32) {
         Cpu::reset(c);
         c.lx6 = true;
+        c.cpenable = 1;
         c.pc = entry;
         c.ps = ps::WOE | ps::UM;          // windows enabled, user vector; INTLEVEL 0
         c.vecbase = 0x4000_0000;

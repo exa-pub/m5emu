@@ -128,11 +128,23 @@ impl Default for Gpio32 { fn default() -> Self { Self::new() } }
 
 impl Gpio32 {
     pub fn new() -> Self { let mut g = Gpio::new(); g.strap = 0x13; g.input_select = 0x80; Gpio32 { g, pin_cfg: [0; 40] } }
+    /// The status word as the chip shows it: the latched edges, and every pin whose level
+    /// interrupt type (4 = low, 5 = high) matches its input now. The shared model raises the
+    /// interrupt for such a pin without a status bit; a handler that looks its pin up in STATUS
+    /// or PCPU_INT (esp-hal's does) would never find it and never silence it.
+    fn status(&self) -> u64 {
+        let mut s = self.g.status;
+        for pin in 0..40u8 {
+            let typ = (self.g.pin[pin as usize] >> 7) & 7;
+            if (typ == 4 && !self.g.level(pin)) || (typ == 5 && self.g.level(pin)) { s |= 1 << pin; }
+        }
+        s
+    }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
+            0x044 | 0x060 | 0x068 => self.status() as u32,                    // STATUS, ACPU_INT, PCPU_INT
+            0x050 | 0x074 | 0x07c => (self.status() >> 32) as u32,            // STATUS1, ACPU_INT1, PCPU_INT1
             0x000..=0x058 => self.g.read(off),
-            0x060 | 0x068 => self.g.status as u32,                            // ACPU_INT, PCPU_INT
-            0x074 | 0x07c => (self.g.status >> 32) as u32,                    // ACPU_INT1, PCPU_INT1
             0x088..=0x124 => self.pin_cfg[((off - 0x88) / 4) as usize],
             0x130..=0x52c => self.g.read(0x154 + (off - 0x130)),
             0x530..=0x5cc => self.g.read(0x554 + (off - 0x530)),
@@ -419,7 +431,10 @@ impl WifiMac {
     pub fn read(&mut self, off: u32) -> u32 {
         let v = match off {
             0x084 => self.ram.read(off) & !1,
-            0x088 => self.rx_base & 0xf_ffff, 0x08c => self.rx_next & 0xf_ffff, 0x090 => self.rx_last,
+            // RX_DESCR_NEXT reads 0x3FF0_0000 when the list has run out (rx_next 0): the WiFi
+            // library's `wDev_AppendRxBlocks` compares it with exactly that value to see that it
+            // has to restart the list itself (docs/wifi-driver-reverse.md §2 of m5grokbot)
+            0x088 => self.rx_base & 0xf_ffff, 0x08c => DMA_ADDR_BASE | (self.rx_next & 0xf_ffff), 0x090 => self.rx_last,
             0xc48 => self.events,
             0xd24 => self.ram.read(off) | 1,                // hal_init: the driver sets bit 1 and waits for bit 0
             0xc00 => (self.now_cycles / 240) as u32,          // the MAC's microsecond clock: timeouts of the older WiFi library are counted on it
@@ -439,7 +454,11 @@ impl WifiMac {
                 if self.rx_next == 0 { self.rx_next = self.rx_base; }
                 self.ram.write(off, v);
             }
-            0x084 => { if v & 1 != 0 && self.rx_next == 0 { self.rx_next = self.rx_base; } self.ram.write(off, v & !1); }
+            // a reload does not restart a list that has run out: the driver does that by writing
+            // the base (`wDev_AppendRxBlocks`: reload, then RX_DESCR_NEXT == 0x3FF0_0000 →
+            // `hal_mac_rx_set_base(last.next)`). Restarting at the old base here made the MAC
+            // write into a descriptor software still held.
+            0x084 => { self.ram.write(off, v & !1); }
             0xc4c => self.events &= !v,
             0xcbc => self.txq_error &= !v,
             0xcc4 => self.txq_complete &= !v,
@@ -704,6 +723,23 @@ mod tests {
         p.write32(0x3FF4_4530 + 4 * 21, SIG_I2CEXT1_SDA);
         assert_eq!(p.gpio.pin_for_signal(SIG_I2CEXT1_SDA), Some(21));
         assert_eq!(io_mux_pin(0x44), Some(0));
+    }
+
+    #[test]
+    fn a_level_interrupt_shows_in_the_status_words_while_the_level_lasts() {
+        let mut p = Peripherals::new([0; 6]);
+        p.gpio.g.set_input(39, true);
+        p.write32(0x3FF4_4088 + 4 * 39, (1 << 15) | (4 << 7));                // GPIO39: low level, PRO CPU
+        assert_eq!(p.read32(0x3FF4_407C) & (1 << 7), 0);
+        p.gpio.g.set_input(39, false);
+        assert!(p.gpio.g.irq());
+        assert_ne!(p.read32(0x3FF4_407C) & (1 << 7), 0, "PCPU_INT1 names the pin that interrupts");
+        assert_ne!(p.read32(0x3FF4_4050) & (1 << 7), 0, "and so does STATUS1");
+        p.write32(0x3FF4_4058, 1 << 7);                                       // STATUS1_W1TC cannot clear a level that lasts
+        assert_ne!(p.read32(0x3FF4_407C) & (1 << 7), 0);
+        p.write32(0x3FF4_4088 + 4 * 39, 0);                                   // the handler disables the pin's interrupt
+        assert!(!p.gpio.g.irq());
+        assert_eq!(p.read32(0x3FF4_407C) & (1 << 7), 0);
     }
 
     #[test]

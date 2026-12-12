@@ -512,7 +512,12 @@ impl SocBus {
                 dev.tx_pos = 0;
                 dev.tx_desc = next;
                 if next == 0 { dev.int_raw |= i2s::INT_OUT_TOTAL_EOF; }
+                // LC_CONF.OUT_AUTO_WRBACK: the controller writes the descriptor back with its owner
+                // bit cleared, which is how a driver that refills a running chain (esp-hal's
+                // stream buffer) learns that the buffer is its own again
+                let wrback = dev.ram.read(0x60) & (1 << 6) != 0;
                 self.irq_dirty = true;
+                if wrback { let _ = self.write32(desc, dw0 & !(1 << 31)); }
             }
         }
         let dev = &mut self.periph.i2s[i];
@@ -561,7 +566,12 @@ impl SocBus {
     fn wifi_air_step(&mut self) {
         let now_us = self.now_us();
         if self.periph.wifi.link.nothing_due(now_us) { return; }
-        let busy = { let d = self.periph.wifi.link.last_rx_desc(); d != 0 && self.word(d) & esp_soc::wifi::RX_DESC_HAS_DATA != 0 };
+        // The ESP32's MAC takes a frame whenever its list has a descriptor left; with none it does
+        // not acknowledge, and the access point tries again later (`next_rx` waits, then gives
+        // the frame up). It does not wait for software to recycle the last descriptor it filled:
+        // a driver that keeps frames in their descriptors (m5grokbot's own receive ring) and the
+        // WiFi library's copy-and-recycle both see what the hardware does.
+        let busy = self.periph.wifi.rx_next == 0;
         if let Some(frame) = self.periph.wifi.link.next_rx(now_us, busy) { self.wifi_rx_deliver(&frame, now_us); }
     }
     /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
@@ -828,6 +838,31 @@ mod tests {
         assert_eq!(b.guest_read(buf0, 4), [9, 8, 7, 6]);
         assert_eq!(b.guest_read(buf1, 1), [5]);
         assert_eq!((b.read32(d0).unwrap(), b.read32(d1).unwrap()), (4 | (4 << 12), 4 | (1 << 12) | (1 << 30)));
+    }
+
+    #[test]
+    fn i2s_hands_a_sent_descriptor_back_when_auto_write_back_is_on() {
+        let mut b = bus();
+        let (d0, d1, buf) = (0x3FFB_1000u32, 0x3FFB_100cu32, 0x3FFB_2000u32);
+        for (d, next) in [(d0, d1), (d1, 0)] {
+            b.write32(d, 64 | (64 << 12) | (1 << 30) | (1 << 31)).unwrap();
+            b.write32(d + 4, buf).unwrap();
+            b.write32(d + 8, next).unwrap();
+        }
+        const I2S1: u32 = 0x3FF6_D000;
+        b.write32(I2S1 + 0xac, 39 | (1 << 8) | (16 << 14)).unwrap();        // 160 MHz / (39 + 1/16)
+        b.write32(I2S1 + 0xb0, 4 | (16 << 12)).unwrap();                    // BCK = / 4, 16 bits: 32 kHz frames
+        b.write32(I2S1 + 0x30, (d0 & 0xf_ffff) | (1 << 29)).unwrap();       // OUT_LINK: address, start
+        assert_eq!(b.read32(I2S1 + 0xbc).unwrap() & 1, 1, "idle before TX_START");
+        b.write32(I2S1 + 0x08, 1 << 4).unwrap();                            // TX_START
+        assert_eq!(b.read32(I2S1 + 0xbc).unwrap() & 1, 0, "TX_IDLE clears while there is data to send");
+        b.i2s_transmit(1, 64);
+        assert_ne!(b.read32(d0).unwrap() & (1 << 31), 0, "without OUT_AUTO_WRBACK the descriptor is left alone");
+        b.write32(I2S1 + 0x60, 1 << 6).unwrap();
+        b.i2s_transmit(1, 64);
+        assert_eq!(b.read32(d1).unwrap(), 64 | (64 << 12) | (1 << 30), "owner cleared, the rest kept");
+        assert_ne!(b.periph.i2s[1].int_raw & i2s::INT_OUT_TOTAL_EOF, 0);
+        assert_eq!(b.read32(I2S1 + 0xbc).unwrap() & 1, 1, "and is back when the chain has been sent");
     }
 
     #[test]
