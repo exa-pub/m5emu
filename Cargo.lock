@@ -315,6 +315,7 @@ dependencies = [
  "nologo",
  "nulllab",
  "raspiaudio",
+ "rymcu",
  "spotpear",
  "waveshare",
  "wireless_tag",
@@ -421,6 +422,16 @@ name = "riscv-rv32"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+]
+
+[[package]]
+name = "rymcu"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

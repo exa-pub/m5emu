@@ -27,6 +27,7 @@ pub fn all() -> Vec<Device> {
     v.extend(diy::devices());
     v.extend(du::devices());
     v.extend(lckfb::devices());
+    v.extend(rymcu::devices());
     v
 }
 

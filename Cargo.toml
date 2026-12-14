@@ -39,6 +39,7 @@ members = [
     "devices/diy",
     "devices/du",
     "devices/lckfb",
+    "devices/rymcu",
 ]
 
 [workspace.package]
@@ -93,6 +94,7 @@ doit       = { path = "devices/doit" }
 diy        = { path = "devices/diy" }
 du         = { path = "devices/du" }
 lckfb      = { path = "devices/lckfb" }
+rymcu      = { path = "devices/rymcu" }
 
 [profile.release]
 opt-level = 3
