@@ -30,11 +30,13 @@ and each one is listed in the README's known discrepancies when it ships.
   `next_event_us` instead of polling the air every 256 cycles. Proof: UIFlow2 reports the
   configured RSSI on Core2 and CoreS3 (`w.status('rssi')`, which is `esp_wifi_sta_get_ap_info`);
   emulation got faster, not slower (5.6 s against 9.0 s user for 20 s of UIFlow2 on Core2 with
-  the REPL network script), because WiFi no longer forces the short tick. Not reached: an
-  ESP32-like TCP download rate. A 1 MB download from a host server in the UIFlow2 REPL runs at
-  1.6 Mbit/s (1.0 before): the NAT relay keeps 5840 bytes in flight and probes a zero window
-  every 300 ms, and MicroPython reads slowly; that is step 3's bulk source, not the air. The S3,
-  C3 and C6 still complete transmissions at once.
+  the REPL network script), because WiFi no longer forces the short tick. The NAT relay no longer
+  limits a download: it advertises 64 KiB and an MSS of 1460, fills the guest's window, fast-
+  retransmits on three duplicate ACKs and probes a shut window as Linux does instead of pushing a
+  byte into it. A 3 MB TCP download from a host server in the UIFlow2 REPL (`readinto` a fixed
+  buffer) runs at 22 Mbit/s, in the range Espressif gives for the ESP32 ([iperf][idf-perf]),
+  against 1.0 Mbit/s before step 1; recorded and replayed, it repeats exactly. The S3, C3 and
+  C6 still complete transmissions at once.
 - **Step 2** (built): the access point advertises HT and WMM, starts a block-ack agreement for
   TID 0 on the first QoS data (ADDBA request, window 64; the ESP32's library answers 6) and
   declines the station's own (status 37: its A-MPDU transmit path is not modelled). QoS data waits

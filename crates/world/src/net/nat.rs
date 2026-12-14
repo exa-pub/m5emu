@@ -2,7 +2,12 @@
 //!
 //! TCP uses bounded buffers in both directions. SYN, data and FIN share one retransmission queue,
 //! so a dropped virtual-air frame cannot discard acknowledged guest bytes or strand a handshake.
-//! This is a small relay, without window scaling, SACK or congestion control.
+//! This is a small relay, without window scaling, SACK or congestion control, but it behaves like a
+//! host's TCP where that limits throughput: it advertises a 64 KiB window and an MSS of 1460, fills
+//! whatever window the guest advertises in segments of the guest's MSS, retransmits on three
+//! duplicate ACKs (RFC 5681 3.2) as well as on its timer, and probes a zero window the way Linux
+//! does (`tcp_send_probe0`: an ACK one byte behind, on a backed-off persist timer) instead of
+//! pushing a byte into it.
 //!
 //! Every result of the host's sockets passes through the [`Boundary`], which can record it or
 //! play a recording back instead (`--record`, `--replay`). The sockets are read only in `poll`,
@@ -16,9 +21,18 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use crate::net::boundary::{Boundary, HostTcp, HostUdp};
 use crate::net::packet::{ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
-const MSS: usize = 1400;
-const WINDOW: u16 = 5840;
+/// The largest segment the relay sends, and the MSS it announces: an Ethernet path's 1460.
+const MSS: usize = 1460;
+/// The MSS of a guest that announces none (RFC 9293 3.7.1).
+const DEFAULT_MSS: usize = 536;
+/// The receive window the relay advertises: the largest without window scaling.
+const WINDOW: u16 = 65_535;
 const RETRANSMIT_US: u64 = 300_000;
+/// The first zero-window probe, then doubling up to 64 times it: Linux's TCP_RTO_MIN (200 ms) and
+/// TCP_RTO_MAX backoff of the persist timer.
+const PERSIST_US: u64 = 200_000;
+/// Duplicate ACKs that trigger a fast retransmit (RFC 5681).
+const DUP_ACKS: u8 = 3;
 const IDLE_CLOSE_US: u64 = 120_000_000;
 const TIME_WAIT_US: u64 = 30_000_000;
 const MAX_FLOWS: usize = 64;
@@ -29,6 +43,20 @@ const SYN: u8 = 0x02;
 const RST: u8 = 0x04;
 const ACK: u8 = 0x10;
 const PSH: u8 = 0x08;
+
+/// The MSS option of a SYN's options, or the default when it has none.
+fn guest_mss(options: &[u8]) -> usize {
+    let mut i = 0;
+    while i < options.len() {
+        match options[i] {
+            0 => break,
+            1 => i += 1,
+            2 if i + 4 <= options.len() && options[i + 1] == 4 => return u16::from_be_bytes([options[i + 2], options[i + 3]]).max(64) as usize,
+            _ => { let l = *options.get(i + 1).unwrap_or(&0) as usize; if l < 2 { break; } i += l; }
+        }
+    }
+    DEFAULT_MSS
+}
 
 fn ip(a: &[u8; 4]) -> Ipv4Addr { Ipv4Addr::from(*a) }
 fn address(a: &[u8; 4], port: u16) -> SocketAddr { SocketAddr::new(IpAddr::V4(ip(a)), port) }
@@ -83,9 +111,15 @@ struct Tcp {
     our_seq: u32,
     guest_seq: u32,
     guest_window: u16,
+    /// the guest's MSS: the most the relay puts in one segment
+    mss: usize,
     to_host: VecDeque<u8>,
     unacked: VecDeque<Sent>,
     last_activity_us: u64,
+    /// duplicate ACKs in a row, and the zero-window persist timer with its backoff
+    dup_acks: u8,
+    persist_at_us: Option<u64>,
+    persist_backoff: u32,
 }
 
 impl Tcp {
@@ -121,14 +155,17 @@ impl Tcp {
     }
 
     fn segment(&self, flags: u8, data: &[u8], seq: u32) -> Vec<u8> {
-        let mut seg = Vec::with_capacity(20 + data.len());
+        let mut seg = Vec::with_capacity(24 + data.len());
         seg.extend_from_slice(&self.dst_port.to_be_bytes());
         seg.extend_from_slice(&self.guest_port.to_be_bytes());
         seg.extend_from_slice(&seq.to_be_bytes());
         seg.extend_from_slice(&self.guest_seq.to_be_bytes());
-        seg.extend_from_slice(&[0x50, flags]);
+        // a SYN carries the MSS option
+        let syn = flags & SYN != 0;
+        seg.extend_from_slice(&[if syn { 0x60 } else { 0x50 }, flags]);
         seg.extend_from_slice(&(WINDOW - self.to_host.len() as u16).to_be_bytes());
         seg.extend_from_slice(&[0; 4]);
+        if syn { seg.extend_from_slice(&[2, 4]); seg.extend_from_slice(&(MSS as u16).to_be_bytes()); }
         seg.extend_from_slice(data);
         let check = transport_checksum(&self.dst_ip, &self.guest_ip, 6, &seg);
         seg[16..18].copy_from_slice(&check.to_be_bytes());
@@ -146,9 +183,24 @@ impl Tcp {
     fn retransmit(&mut self, now_us: u64) -> Option<Vec<u8>> {
         let sent = self.unacked.front_mut()?;
         if now_us.wrapping_sub(sent.at_us) < RETRANSMIT_US { return None; }
+        Some(self.resend_first(now_us))
+    }
+    /// The oldest unacknowledged segment again, its timer restarted.
+    fn resend_first(&mut self, now_us: u64) -> Vec<u8> {
+        let sent = self.unacked.front_mut().expect("a segment in flight");
         sent.at_us = now_us;
         let sent = self.unacked.front().unwrap();
-        Some(self.segment(sent.flags, &sent.data, sent.seq))
+        self.segment(sent.flags, &sent.data, sent.seq)
+    }
+    /// At a zero window with nothing in flight, an ACK one byte behind makes the guest repeat its
+    /// window; the timer backs off while the window stays shut.
+    fn persist(&mut self, now_us: u64) -> Option<Vec<u8>> {
+        if self.guest_window != 0 || !self.unacked.is_empty() || self.host_closed { self.persist_at_us = None; self.persist_backoff = 0; return None; }
+        let at = *self.persist_at_us.get_or_insert(now_us + PERSIST_US);
+        if now_us < at { return None; }
+        self.persist_backoff = (self.persist_backoff + 1).min(6);
+        self.persist_at_us = Some(now_us + (PERSIST_US << self.persist_backoff));
+        Some(self.segment(ACK, &[], self.our_seq.wrapping_sub(1)))
     }
 
     fn closed(&self) -> bool {
@@ -272,8 +324,8 @@ impl Nat {
             self.isn = self.isn.wrapping_add(0x10000);
             self.tcp.push(Tcp { id, guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
                 transport: Transport::Connecting(pending), guest_write: GuestWrite::Open, host_closed: false,
-                our_seq: self.isn, guest_seq: seq.wrapping_add(1), guest_window: window,
-                to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: now_us });
+                our_seq: self.isn, guest_seq: seq.wrapping_add(1), guest_window: window, mss: guest_mss(&seg[20..off]).min(MSS),
+                to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: now_us, dup_acks: 0, persist_at_us: None, persist_backoff: 0 });
             if self.log { eprintln!("[nat] TCP {}:{} -> {}:{} connecting", ip(gip), sport, ip(dip), dport); }
             return Vec::new();
         }
@@ -288,13 +340,21 @@ impl Nat {
             return if c.handshake_pending() { vec![c.segment(SYN | ACK, &[], c.unacked[0].seq)] } else { Vec::new() };
         }
         if !matches!(c.transport, Transport::Connected(_)) { return Vec::new(); }
-        if flags & ACK != 0 { c.acknowledge(ack); c.guest_window = window; }
-        if c.handshake_pending() { return Vec::new(); }
+        let mut out = Vec::new();
+        if flags & ACK != 0 {
+            let duplicate = data.is_empty() && flags & FIN == 0 && window == c.guest_window && c.unacked.front().is_some_and(|s| s.seq == ack);
+            c.acknowledge(ack); c.guest_window = window;
+            if duplicate {
+                c.dup_acks = c.dup_acks.saturating_add(1);
+                if c.dup_acks == DUP_ACKS { out.push(c.resend_first(now_us)); }
+            } else { c.dup_acks = 0; }
+        }
+        if c.handshake_pending() { return out; }
         if !data.is_empty() || flags & FIN != 0 {
             c.accept(seq, data, flags & FIN != 0);
-            return vec![c.segment(ACK, &[], c.our_seq)];
+            out.push(c.segment(ACK, &[], c.our_seq));
         }
-        Vec::new()
+        out
     }
 
     /// Pump a bounded amount of host traffic, then retransmit and expire flows.
@@ -342,14 +402,13 @@ impl Nat {
                     c.guest_write = GuestWrite::Closed;
                 }
                 if c.to_host.len() < queued { out.push(c.segment(ACK, &[], c.our_seq)); } // reopen the receive window
-                // One byte at a zero window becomes a persist probe. The same retransmission
-                // queue retries it, recovering even when the guest's window-update ACK is lost.
-                let send_window = usize::from(c.guest_window.clamp(1, WINDOW));
+                // fill the guest's window; a shut one is probed by `persist`
+                let send_window = usize::from(c.guest_window);
                 while !c.host_closed && c.in_flight() < send_window {
                     let room = send_window - c.in_flight();
                     let mut buf = [0; MSS];
                     let Transport::Connected(sock) = &mut c.transport else { break };
-                    match self.boundary.tcp(c.id, now_us, sock).read(&mut buf[..room.min(MSS)]) {
+                    match self.boundary.tcp(c.id, now_us, sock).read(&mut buf[..room.min(c.mss)]) {
                         Ok(0) => { c.host_closed = true; out.push(c.send(FIN | ACK, Vec::new(), now_us)); }
                         Ok(n) => {
                             if self.log { eprintln!("[nat] TCP {}:{} -> guest {} bytes (seq {})", ip(&c.dst_ip), c.dst_port, n, c.our_seq); }
@@ -364,6 +423,7 @@ impl Nat {
                 }
             }
             if let Some(frame) = c.retransmit(now_us) { out.push(frame); }
+            if matches!(c.transport, Transport::Connected(_)) && !c.handshake_pending() { if let Some(frame) = c.persist(now_us) { out.push(frame); } }
         }
         for flow in &mut self.udp {
             let mut buf = [0; 2048];

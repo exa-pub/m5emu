@@ -6,7 +6,8 @@ fn flow() -> Tcp {
         dst_ip: [127, 0, 0, 1], dst_port: 80, transport: Transport::Closed,
         guest_write: GuestWrite::Open, host_closed: false,
         our_seq: 100, guest_seq: 200, guest_window: WINDOW,
-        to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: 0 }
+        mss: MSS, to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: 0,
+        dup_acks: 0, persist_at_us: None, persist_backoff: 0 }
 }
 
 fn segment(seq: u32, ack: u32, flags: u8, data: &[u8]) -> Vec<u8> {
@@ -165,33 +166,63 @@ fn dropped_syn_ack_is_resent_on_timer_and_duplicate_syn() {
 }
 
 #[test]
-fn host_reads_stop_at_the_unacknowledged_window() {
+fn host_reads_fill_the_guests_window_and_stop_there() {
     let (socket, mut host) = socket_pair();
     host.write_all(&vec![7; WINDOW as usize * 2]).unwrap();
     let mut c = flow(); c.transport = Transport::Connected(Some(socket));
     let mut nat = Nat::new(false); nat.tcp.push(c);
-    let frames = poll_ready(&mut nat, 0);
+    let mut frames = poll_ready(&mut nat, 0);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    while nat.tcp[0].in_flight() < WINDOW as usize && std::time::Instant::now() < deadline { frames.extend(nat.poll(0)); }
     assert_eq!(frames.iter().map(|frame| frame.len() - 54).sum::<usize>(), WINDOW as usize);
-    assert_eq!(nat.tcp[0].in_flight(), WINDOW as usize);
+    assert!(frames.iter().all(|f| f.len() - 54 <= MSS), "segments of the guest's MSS");
     assert!(nat.poll(1).is_empty());
     assert_eq!(nat.tcp[0].in_flight(), WINDOW as usize);
 }
 
 #[test]
-fn zero_window_probe_recovers_a_lost_window_update() {
+fn a_zero_window_is_probed_behind_the_window_not_with_data() {
     let (socket, mut host) = socket_pair();
     host.write_all(b"hello").unwrap();
     let mut c = flow(); c.transport = Transport::Connected(Some(socket)); c.guest_window = 0;
     let mut nat = Nat::new(false); nat.tcp.push(c);
-    let probe = poll_ready(&mut nat, 0);
+    assert!(nat.poll(0).is_empty(), "nothing goes into a shut window");
+    assert!(nat.poll(PERSIST_US - 1).is_empty());
+    let probe = nat.poll(PERSIST_US);
     assert_eq!(probe.len(), 1);
-    assert_eq!(&probe[0][54..], b"h");
-    assert_eq!(nat.poll(RETRANSMIT_US), probe);
-    // The repeated byte reaches the reopened window even though its window update was lost.
-    nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 101, ACK, &[]), RETRANSMIT_US + 1);
-    let rest = poll_ready(&mut nat, RETRANSMIT_US + 2);
-    assert_eq!(rest.len(), 1);
-    assert_eq!(&rest[0][54..], b"ello");
+    assert_eq!(probe[0].len(), 54, "no payload");
+    assert_eq!(u32::from_be_bytes(probe[0][38..42].try_into().unwrap()), 99, "one byte behind the next sequence number");
+    assert!(nat.poll(PERSIST_US * 2).is_empty(), "the persist timer backs off");
+    // the guest's window update opens it: the data goes at the next poll
+    nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 100, ACK, &[]), PERSIST_US * 2 + 1);
+    let data = poll_ready(&mut nat, PERSIST_US * 2 + 2);
+    assert_eq!(&data[0][54..], b"hello");
+}
+
+#[test]
+fn three_duplicate_acks_resend_the_oldest_segment_at_once() {
+    let mut c = flow();
+    let mut nat = Nat::new(false);
+    c.transport = Transport::Connected(None);
+    let first = c.send(PSH | ACK, vec![1; 100], 0);
+    c.send(PSH | ACK, vec![2; 100], 0);
+    c.send(PSH | ACK, vec![3; 100], 0);
+    nat.tcp.push(c);
+    let dup = || segment(200, 100, ACK, &[]);
+    assert!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 10).is_empty());
+    assert!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 11).is_empty());
+    assert_eq!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 12), vec![first], "fast retransmit");
+}
+
+#[test]
+fn the_syn_ack_announces_an_mss_and_the_guests_mss_bounds_segments() {
+    assert_eq!(guest_mss(&[2, 4, 0x05, 0xb4]), 1460);
+    assert_eq!(guest_mss(&[1, 1, 2, 4, 0x02, 0x18]), 536);
+    assert_eq!(guest_mss(&[]), DEFAULT_MSS);
+    let mut c = flow();
+    let syn_ack = c.send(SYN | ACK, Vec::new(), 0);
+    assert_eq!(syn_ack[14 + 20 + 12] >> 4, 6, "a 24-byte header");
+    assert_eq!(&syn_ack[14 + 40..14 + 44], &[2, 4, 0x05, 0xb4]);
 }
 
 #[test]
