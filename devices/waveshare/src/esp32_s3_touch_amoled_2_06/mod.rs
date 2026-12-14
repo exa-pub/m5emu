@@ -5,7 +5,7 @@
 //!
 //! | GPIO | wired to                       | GPIO | wired to                            |
 //! | ---- | ------------------------------ | ---- | ----------------------------------- |
-//! | 0    | BOOT key (low = pressed)       | 13   | AMOLED TE (not modelled)            |
+//! | 0    | BOOT key (low = pressed)       | 13   | AMOLED TE                            |
 //! | 1, 2, 3, 17 | microSD MOSI, SCK, MISO, CS | 14, 15 | I2C SCL, SDA                  |
 //! | 4..7 | AMOLED QSPI data 0..3          | 16, 41, 45 | I2S MCLK, BCLK, LRCK          |
 //! | 8    | AMOLED reset (low = reset)     | 18   | motor (high = on, through Q1)       |
@@ -20,7 +20,7 @@
 //! AXP2101: DCDC1 = VCC3V3, ALDO1 = A3V3 (the ES7210's supply), ALDO2 pulls the AMOLED's
 //! DSI_PWR_EN high (the panel's own supply), ALDO3 = the motor's supply; xiaozhi switches ALDO1
 //! and ALDO2 on. The PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO10 rise.
-//! Not modelled: the TE output and the SD card in SDMMC mode.
+//! Not modelled: the SD card in SDMMC mode.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, NO_PIN};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
@@ -39,6 +39,7 @@ pub const PIN_TOUCH_RESET: u8 = 9;
 pub const PIN_PWR_KEY: u8 = 10;
 pub const PIN_LCD_SCLK: u8 = 11;
 pub const PIN_LCD_CS: u8 = 12;
+pub const PIN_LCD_TE: u8 = 13;
 pub const PIN_I2C_SCL: u8 = 14;
 pub const PIN_I2C_SDA: u8 = 15;
 pub const PIN_SD_CS: u8 = 17;
@@ -87,7 +88,7 @@ pub fn board() -> Board {
     let touch = shared(chips::touch::ft3168::new());
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x6b, &imu).chip(0x51, &rtc)
         .chip(chips::audio::es8311::address(false), &codec).chip(0x40, &adc).chip(chips::touch::ft3168::ADDRESS, &touch);
-    let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(CO5300_410X502, PIN_LCD_CS, NO_PIN);
+    let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(CO5300_410X502, PIN_LCD_CS, NO_PIN).te(PIN_LCD_TE);
     let sd = SpiBus::new(2, 1, Some(3)).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     Board::new(family().device("esp32-s3-touch-amoled-2.06"), Amoled206Wiring { pmic: pmic.clone(), pa: pa.clone(), rtc: rtc.clone() })
         .with_pmic(&pmic).with_imu(&imu).with_rtc(&rtc)

@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_rlcd_4_2` downloads it into
-# firmware/waveshare/esp32_s3_rlcd_4_2/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_rlcd_4_2/; the fields are described in devices/README.md. xiaozhi runs in m5emu to
+# Wi-Fi configuration; the factory image stalls in the Bluetooth controller after clearing the glass.
 
 [[firmware]]
 name = "ESP32-S3-RLCD-4.2_FactoryOnly_20261208"

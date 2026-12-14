@@ -107,13 +107,16 @@ HP_SYS_CLKRST strobes and PLL calibration, LP_SYS/LP_CLKRST/LP_TIMER/LP_WDT (res
 software reset, core 1's boot address, RTC time), eFuse chip revision and PSRAM capacity, the
 flash and PSRAM MSPI (commands, the HEX PSRAM's mode registers, both MMUs, the uncached aliases),
 the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer, timer groups,
-GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master.
+GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
+and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTOS which
+coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
+reserved word with the value LR loaded, as QEMU does).
 
-v3 silicon (`--device esp32-p4x-function-ev-board`, the `p4x` build on the rev300 ROM): the ROM
-prints `ESP-ROM:esp32p4-eco5-20250430` and loads the bootloader, which resets the chip
-(`bootloader_reset`, a load failure; its log is compiled out) and does so again after every
-boot. Not followed yet: the v3 register set (`register/hw_ver3`) differs from v1's, and the v3
-ROM uses blocks v1 lacks (the LP TRNG at 0x5012_6000 for its stack guard).
+v3 silicon (`--device esp32-p4x-function-ev-board`, the `p4x` build on the rev300 ROM, eFuses
+v3.1): the ROM prints `ESP-ROM:esp32p4-eco5-20250430`, the bootloader loads the app (its header
+accepts v3.1..v3.99 only), and the app gets further than on v1: ESP-Hosted's pools fit in the 420 KB
+RETENT_RAM, its SDIO tasks start on the SDMMC host (nothing answers in slot 1 yet), `app_main`
+runs, and the board's display bring-up waits for the MIPI-DSI PHY.
 
 PIE (`riscv-rv32/src/pie.rs`): every instruction of both versions decodes and disassembles from
 Espressif's own opcode tables (`scripts/piegen.py` turns binutils' `riscv-opc.c` into
@@ -123,8 +126,9 @@ unaligned-load pair and the register moves execute as the TRM's Operation sectio
 say. The FFT, complex-multiply, compare and the remaining families stop the machine with their
 name.
 
-Missing, in the order the firmware needs it: SDIO host and the C6 behind it, the remaining PIE
-families, MIPI-DSI and the panels, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
+Missing, in the order the firmware needs it: MIPI-DSI and the panel, the C6 behind the SDIO slot, the remaining PIE
+families, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
+The register differences of v3 (`register/hw_ver3`) have not been needed so far.
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

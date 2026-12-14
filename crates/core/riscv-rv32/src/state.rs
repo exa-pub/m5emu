@@ -31,6 +31,8 @@ pub mod csr {
     /// and the state register whose STATE field 0 turns the unit off.
     /// The PIE unit's state (0 off, 1 initial, 2 clean, 3 dirty), ESP-IDF `csr_pie.h`.
     pub const PIE_STATE: u32 = 0x7F2;
+    /// Why an instruction was illegal (`EXT_ILL_CSR` of ESP-IDF `riscv/vectors.S`).
+    pub const EXT_ILL: u32 = 0x7F0;
     pub const MHWLOOP0_START: u32 = 0x7C6; pub const MHWLOOP1_COUNT: u32 = 0x7CB; pub const MHWLOOP_STATE: u32 = 0x7F1;
 }
 
@@ -95,8 +97,8 @@ pub struct Cpu {
     pub irq: Option<u32>,
     /// which ISA `misa` reports: IMC on the C3, IMAC on the C6 (execution accepts A on both)
     pub misa: u32,
-    /// the address an `lr.w` reserved, until the next `sc.w`
-    pub reservation: Option<u32>,
+    /// the address an `lr.w` reserved and the value it loaded, until the next `sc.w`
+    pub reservation: Option<(u32, u32)>,
     /// pcs the machine intercepts (stubs, probes), as a bloom over `emu_core::pc_bit`: `run` stops there
     pub boundary_bloom: u64,
     /// CSRs we do not model: read back what was written, like the SoC's unknown registers
@@ -130,6 +132,9 @@ pub struct Cpu {
     /// turn it off (0) as FreeRTOS does per task, and any use makes it dirty
     pub pie: Option<(crate::pie::PieVersion, Box<crate::pie::PieState>)>,
     pub pie_state: u32,
+    /// `EXT_ILL` (0x7F0): why the last illegal instruction trapped (`exec::EXT_ILL_*`), on cores
+    /// with coprocessors (those with a PIE)
+    pub ext_ill: u32,
 }
 
 impl Default for Cpu {
@@ -143,7 +148,7 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -207,6 +212,7 @@ impl Cpu {
             MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (n - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
             MHWLOOP_STATE => self.hwlp_state,
             PIE_STATE if self.pie.is_some() => self.pie_state,
+            EXT_ILL if self.pie.is_some() => self.ext_ill,
             MIE => self.mie,
             MTVEC => self.mtvec,
             MSCRATCH => self.mscratch,
@@ -245,6 +251,7 @@ impl Cpu {
             }
             MHWLOOP_STATE => self.hwlp_state = v & 7,
             PIE_STATE if self.pie.is_some() => self.pie_state = v & 3,
+            EXT_ILL if self.pie.is_some() => self.ext_ill = v & 0xf,
             MTVEC => self.mtvec = v,
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,

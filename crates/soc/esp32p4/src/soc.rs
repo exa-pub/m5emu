@@ -15,9 +15,10 @@ pub type P4X = P4Chip<true>;
 pub type Machine<const V3: bool = false> = esp_soc::Machine<P4Chip<V3>>;
 
 /// A bare P4 with `flash_size` bytes of flash and `psram_size` of PSRAM; the eFuses report v1.0
-/// or v3.0.
+/// or v3.1 (ESP-IDF's default minimum for v3 builds is `ESP32P4_REV_MIN_301`, and the P4X
+/// bootloaders refuse v3.0: their headers say 301..399).
 pub fn machine<const V3: bool>(mac: [u8; 6], flash_size: usize, psram_size: usize) -> Machine<V3> {
-    let rev = if V3 { (3, 0) } else { (1, 0) };
+    let rev = if V3 { (3, 1) } else { (1, 0) };
     let mut m = esp_soc::Machine::new(mac, SocBus::new(flash_size, psram_size, mac, rev));
     m.set_debug(&esp_soc::DebugFlags::from_env());
     m
