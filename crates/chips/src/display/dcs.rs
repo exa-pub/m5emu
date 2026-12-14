@@ -318,11 +318,18 @@ impl Panel {
         let sp = &self.spec;
         if self.sleeping || !self.on { return vec![0; sp.width * sp.height]; }
         let flip = self.inverted != sp.ips;
+        // Display Function Control (B6h) of the parts that have its scan bits: SS (second
+        // parameter, bit 5) drives the sources S960..S1, GS (bit 6) the gates in reverse, so the
+        // glass shows the RAM mirrored (ST7796S datasheet B6h)
+        let (ss, gs) = match self.ext.get(&0xb6).and_then(|p| p.get(1)) { Some(&b) if sp.dfc_scan => (b & 0x20 != 0, b & 0x40 != 0), _ => (false, false) };
         let mut out = Vec::with_capacity(sp.width * sp.height);
         for row in sp.y_offset..(sp.y_offset + sp.height).min(sp.mem_height) {
-            let start = row * sp.mem_width + sp.x_offset;
-            let line = &self.gram[start..start + sp.width.min(sp.mem_width - sp.x_offset)];
-            if flip { out.extend(line.iter().map(|p| !p)); } else { out.extend_from_slice(line); }
+            let row = if gs { sp.mem_height - 1 - row } else { row };
+            let n = sp.width.min(sp.mem_width - sp.x_offset);
+            let line: Vec<u16> = if ss {
+                (sp.x_offset..sp.x_offset + n).map(|c| self.gram[row * sp.mem_width + sp.mem_width - 1 - c]).collect()
+            } else { self.gram[row * sp.mem_width + sp.x_offset..row * sp.mem_width + sp.x_offset + n].to_vec() };
+            if flip { out.extend(line.iter().map(|p| !p)); } else { out.extend_from_slice(&line); }
         }
         out.resize(sp.width * sp.height, 0);
         if sp.swap_xy { out = (0..sp.width).flat_map(|x| (0..sp.height).map(move |y| (x, y))).map(|(x, y)| out[y * sp.width + x]).collect(); }

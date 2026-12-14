@@ -1,0 +1,48 @@
+# LILYGO T-Display-S3-Pro MVSR LoRa. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "LILYGO"
+name = "T-Display-S3-Pro MVSR LoRa"
+docs = ["https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora", "https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro"]
+
+[common]
+parts = ["power", "battery", "rtc", "light", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7796U-222x480"]
+expansion = [[43, "TX"], [44, "RX"]]
+passive = ["MAX98357A", "MP34DT05-A", "LR1121", "RT9080"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The front, portrait: the 2.33" glass (about 24.9 x 53.7 mm for 222 x 480 pixels) on a black
+# board; BOOT at the lower left edge, the keys on GPIO 12 and 16 at the upper and lower right,
+# reset at the upper left (LilyGO's button table). Sizes estimated, no drawing published.
+[common.look]
+width = 31.0
+height = 66.0
+corner = 3.0
+color = "#18191b"
+screen = [3.05, 6.0, 24.9, 53.7]
+pixels = [222, 480]
+touch = [222, 480]
+label = "LILYGO"
+label_at = [15.5, 63.0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [-1.0, 50.0, 1.2, 5.0] },
+  { id = "key1", label = "12", kind = "push", at = [30.8, 12.0, 1.2, 5.0] },
+  { id = "key2", label = "16", kind = "push", at = [30.8, 50.0, 1.2, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [11.5, 66.0, 8.0, 1.2] },
+]
+
+[[device]]
+id = "t-display-s3-pro-mvsrlora"
+aliases = ["lilygo-t-display-s3-pro-mvsrlora", "t-display-s3-pro-lr1121"]
+title = "LILYGO T-Display-S3-Pro MVSR LoRa"
+summary = "ESP32-S3, ST7796U 222x480, CST226SE, SY6970, PCF85063A, LTR-553, MAX98357A, PDM microphone, microSD"
+components = ["st7796", "cst226se", "sy6970", "pcf85063a", "ltr553", "mp34dt05_a", "sdcard"]

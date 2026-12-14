@@ -83,6 +83,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `esp32-s3-lcd-ev-board`, `-v1.4` | ESP32-S3-LCD-EV-Board with sub board 2 (main board v1.5, v1.4) | ESP32-S3, GC9503CV 480 × 480 RGB panel configured through a TCA9554, FT5x06, ES8311 + NS4150, ES7210 | LVGL demos, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
+| `t-display-s3-pro-mvsrlora` | LILYGO T-Display-S3-Pro MVSR LoRa | ESP32-S3, ST7796U 222 × 480, CST226SE, SY6970, PCF85063A, LTR-553, MAX98357A, PDM microphone, microSD | factory test, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
 | `jc4827w543`, `jc4827w543n` | Guition JC4827W543 (capacitive, no touch) | ESP32-S3, NV3041A 480 × 272 on QSPI, GT911, NS4168, microSD | stock LVGL demo, xiaozhi |
 | `spotpear-tv` | Spotpear ESP32-S3 3.5" LCD TV | ESP32-S3, ST7796S 480 × 320 (landscape), GT911, ES8311, ES7210, OV5640 | factory xiaozhi build |
