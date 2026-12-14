@@ -699,16 +699,26 @@ impl SocBus {
             let now_us = self.now_us();
             let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
             // the slot completes when the exchange is over: backoff, the frame, SIFS, the ACK
-            self.periph.wifi.tx_completing.push((out.done_at_us, slot));
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
         }
     }
     /// Complete the transmissions whose exchange is over.
     fn wifi_tx_complete(&mut self) {
         let now_us = self.now_us();
-        let w = &mut self.periph.wifi;
         let mut i = 0;
-        while i < w.tx_completing.len() {
-            if w.tx_completing[i].0 <= now_us { let (_, slot) = w.tx_completing.remove(i); w.tx_done(slot); self.irq_dirty = true; } else { i += 1; }
+        while i < self.periph.wifi.tx_completing.len() {
+            if self.periph.wifi.tx_completing[i].0 <= now_us {
+                let (_, slot, acked) = self.periph.wifi.tx_completing.remove(i);
+                // The outcome the library reads for the slot (`hal_mac_get_txq_pmd`: the word at
+                // 0x3FF7_4270 - 0x3C × slot; bits 15:12 are the status `lmacProcessTxComplete`
+                // dispatches on: 0 success, 1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK timeout;
+                // bit 24 marks bits 23:16 as valid, else the library takes 127). Read off the
+                // WiFi library's `lmac.o` (esp-wifi-sys 0.3.0); the ACK's RSSI byte is left invalid.
+                let pmd = 0x270 - 0x3c * slot as u32;
+                self.periph.phya.ram.write(pmd, if acked { 0 } else { 5 << 12 });
+                self.periph.wifi.tx_done(slot);
+                self.irq_dirty = true;
+            } else { i += 1; }
         }
     }
     /// The air: what the access point and the network behind it send lands in the receive ring.

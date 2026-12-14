@@ -145,10 +145,10 @@ Known discrepancies:
   measured access point.
 - WiFi radio medium (`world` commands): the receiver's noise figure, the wall materials, the
   adjacent-channel rejection, the shape of the error curve around each rate's sensitivity and
-  the station's 7 transmit tries are guesses; both ends send at 20 dBm. A station far from the
-  access point stops hearing it, but the firmware is not told that its own frames go
-  unacknowledged and does not notice the missing beacons: it stays associated (no beacon
-  timeout), because the MAC's transmit error bits and beacon-loss detection are not modelled.
+  the station's 7 transmit tries are guesses; both ends send at 20 dBm. Out of range, the ESP32
+  learns that its frames go unacknowledged and drops the connection after its beacon timeout
+  (reason 200); the S3, C3, C6 and C5 are still told every transmission succeeded, so they stay
+  associated.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.

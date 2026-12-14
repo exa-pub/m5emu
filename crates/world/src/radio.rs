@@ -20,8 +20,8 @@
 //!   minimum receiver sensitivity (IEEE 802.11-2020 15.4.6.6: DSSS -80 dBm; 16.3.8.2: CCK -76;
 //!   table 17-18: OFDM 6 Mbit/s -82 to 54 Mbit/s -65; table 19-23: HT MCS 0 -82 to MCS 7 -64) over the
 //!   noise the standard assumes (-101 dBm + 10 dB noise figure + 5 dB implementation margin).
-//!   Around it the PER falls along a logistic curve 2 dB wide from 90 % to 10 % (the shape is a
-//!   **guess** for AWGN waterfalls) and scales with length: PER(L) = 1 - (1 - PER(4096))^(L/4096).
+//!   A frame is lost by its bits: PER(L) = 1 - (1 - BER)^(8L), the BER set to give that 10 % and
+//!   changing two decades per dB around it (**guess** for coded waterfalls).
 //! - **RSSI** = transmit power (20 dBm, **guess** for both ends) - path loss, rounded to dBm.
 
 use crate::air::Phy;
@@ -106,13 +106,17 @@ pub fn snr_10pct_db(phy: Phy) -> f64 {
     sens + 86.0
 }
 
-/// The probability that a `bytes`-long MPDU is lost at `snr_db`.
+/// The bit error rate after decoding at `snr_db`: the one that loses 10 % of 4096-byte frames at
+/// the rate's threshold, falling two decades per dB above it and rising as much below, up to
+/// 1/2 (the slope is a **guess** for coded waterfalls).
+pub fn ber(phy: Phy, snr_db: f64) -> f64 {
+    let at_threshold = -(0.9f64.ln()) / (4096.0 * 8.0);
+    (at_threshold * 10f64.powf(2.0 * (snr_10pct_db(phy) - snr_db))).min(0.5)
+}
+
+/// The probability that a `bytes`-long MPDU is lost at `snr_db`: 1 - (1 - BER)^bits.
 pub fn per(phy: Phy, snr_db: f64, bytes: usize) -> f64 {
-    // logistic: 90 % to 10 % over 2 dB; 10 % at the threshold for 4096 bytes
-    let k = 2.0 * 9f64.ln() / 2.0;
-    let mid = snr_10pct_db(phy) - 9f64.ln() / k;
-    let p4096 = 1.0 / (1.0 + (k * (snr_db - mid)).exp());
-    1.0 - (1.0 - p4096).powf(bytes as f64 / 4096.0)
+    1.0 - (1.0 - ber(phy, snr_db)).powf(8.0 * bytes as f64)
 }
 
 impl Medium {
@@ -198,9 +202,10 @@ mod tests {
     #[test]
     fn per_crosses_10_percent_at_the_standards_sensitivity_and_grows_with_length() {
         let mcs7 = Phy::Ht { mcs: 7, sgi: false, bw40: false };
-        assert!((per(mcs7, snr_10pct_db(mcs7), 4096) - 0.1).abs() < 1e-9);
-        assert!(per(mcs7, snr_10pct_db(mcs7) + 1.0, 4096) < 0.05);
-        assert!((per(mcs7, snr_10pct_db(mcs7) - 2.0, 4096) - 0.9).abs() < 1e-9, "90 % two dB below");
+        assert!((per(mcs7, snr_10pct_db(mcs7), 4096) - 0.1).abs() < 1e-4);
+        assert!(per(mcs7, snr_10pct_db(mcs7) + 1.0, 4096) < 0.002);
+        assert!(per(mcs7, snr_10pct_db(mcs7) - 1.0, 4096) > 0.99);
+        assert!(per(mcs7, snr_10pct_db(mcs7) - 3.0, 100) > 0.99, "short frames too, well below the threshold");
         assert!(per(mcs7, 20.0, 100) < per(mcs7, 20.0, 1500));
         assert!(snr_10pct_db(Phy::Dsss { rate_100kbps: 10, short_preamble: false }) < snr_10pct_db(mcs7));
     }

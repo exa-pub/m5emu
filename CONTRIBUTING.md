@@ -39,6 +39,7 @@ m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG
                                       # CPU clock); `mmio` prints every register access, `camera` each VSYNC and where the frame went
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
+M5EMU_TRACE_FN='send_ap_probe$,cnx_' m5emu --elf app.elf …   # print each call of these functions
 ```
 
 A script's `serial` (a line) and `key` (bytes, with `\r`, `\n`, `\xNN` escapes) type into the
