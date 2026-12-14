@@ -468,6 +468,8 @@ impl SocBus {
             }
             _ => {}
         }
+        // a transmission the MAC was just given starts contending now
+        if (a - PERIPH_BASE) >> 12 == 0x73 && !self.periph.wifi.tx_pending.is_empty() { self.refresh_tick_budget(); }
         if fx.contains(WriteEffect::SPI_EXEC) {
             match (a - PERIPH_BASE) >> 12 { 0x43 => self.spi_memory(0), 0x42 => self.spi_memory(1), 0x64 => self.spi_transfer(2), 0x65 => self.spi_transfer(3), _ => {} }
         }
@@ -694,54 +696,85 @@ impl SocBus {
             let (dw0, pkt) = (self.word(desc), self.word(desc + 4));
             let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
-            self.periph.wifi.tx_done(slot);
-            self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            // the slot completes when the exchange is over: backoff, the frame, SIFS, the ACK
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot));
+        }
+    }
+    /// Complete the transmissions whose exchange is over.
+    fn wifi_tx_complete(&mut self) {
+        let now_us = self.now_us();
+        let w = &mut self.periph.wifi;
+        let mut i = 0;
+        while i < w.tx_completing.len() {
+            if w.tx_completing[i].0 <= now_us { let (_, slot) = w.tx_completing.remove(i); w.tx_done(slot); self.irq_dirty = true; } else { i += 1; }
         }
     }
     /// The air: what the access point and the network behind it send lands in the receive ring.
     fn wifi_air_step(&mut self) {
         let now_us = self.now_us();
         if self.periph.wifi.air.next_event_us().is_none_or(|t| now_us < t) { return; }
-        // The ESP32's MAC takes a frame whenever its list has a descriptor left; with none it does
-        // not acknowledge, and the access point tries again later (`Station::next_rx` waits, then
-        // gives the frame up). It does not wait for software to recycle the last descriptor it
-        // filled: a driver that keeps frames in their descriptors (m5grokbot's own receive ring)
-        // and the WiFi library's copy-and-recycle both see what the hardware does.
-        let rx = RxView { free_descriptors: u32::from(self.periph.wifi.rx_next != 0), free_bytes: 0 };
+        // The ESP32's MAC takes frames while its list has descriptors left: it writes as many MPDUs
+        // of a PPDU as fit and acknowledges those (a partial block-ack, a **guess**); with none
+        // left it does not acknowledge, and the access point tries again. It does not wait for
+        // software to recycle the last descriptor it filled: a driver that keeps frames in their
+        // descriptors (m5grokbot's own receive ring) and the WiFi library's copy-and-recycle both
+        // see what the hardware does. The air looks at the ring only when a PPDU is due.
+        let (free_descriptors, free_bytes) = self.wifi_rx_capacity();
+        let rx = RxView { free_descriptors, free_bytes, paced: false };
         let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
         let mut accepted = 0u64;
         for (i, frame) in ppdu.mpdus.iter().enumerate() {
-            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+            let meta = RxMeta { ampdu: ppdu.meta.ampdu.map(|(n, _)| (n, i as u8)), ..ppdu.meta };
+            // the hardware fills descriptors in order: after the first that cannot take a subframe,
+            // none can
+            if !self.wifi_rx_deliver(frame, &meta) { break; }
+            accepted |= 1 << i;
         }
         self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
+    /// The descriptors the MAC may fill, from where it writes next: hardware-owned (bit 31), empty
+    /// (`has_data`, bit 30, clear), following `next` until it is 0; at most 64. And their bytes.
+    fn wifi_rx_capacity(&mut self) -> (u32, u32) {
+        let (mut n, mut bytes, mut d) = (0u32, 0u32, self.periph.wifi.rx_next);
+        while d != 0 && n < 64 {
+            let a = d | DMA_ADDR_BASE;
+            let dw0 = self.word(a);
+            if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 { break; }
+            n += 1; bytes += dw0 & 0xfff;
+            d = self.word(a + 8) & 0xf_ffff;
+        }
+        (n, bytes)
+    }
     /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
     /// the frame, its FCS; then the receive events. False when no descriptor could take it.
-    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta, now_us: u64) -> bool {
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
         let desc = self.periph.wifi.rx_next;
         if desc == 0 { return false; }
         let desc = desc | DMA_ADDR_BASE;
         let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
         let total = 28 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
+        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let sig_len = (frame.len() + 4) as u32 & 0xfff;
         // word 0: rssi, rate, legacy length, and the address-filter results (slots 0 and 1 of 0x040.. / 0x000..)
         let dest: [u8; 6] = frame.get(4..10).and_then(|s| s.try_into().ok()).unwrap_or([0xff; 6]);
         let bssid: [u8; 6] = frame.get(16..22).and_then(|s| s.try_into().ok()).unwrap_or([0xff; 6]);
         let accepts = |addr: [u8; 6], own: [u8; 6]| addr == own || addr[0] & 1 != 0;
-        // the driver reports the raw value minus 96: 56 is -40 dBm; rate code 0x0b is 1 Mbit/s
-        let mut w0 = 56u32 | (0x0b << 8) | (sig_len << 16);
+        // RSSI: the driver reports the raw value minus 96 (56 reads as -40 dBm in
+        // `esp_wifi_sta_get_ap_info`); the rate, HT fields and aggregation as `wifi_pkt_rx_ctrl_t`
+        let (phy0, w1) = esp_soc::rx_ctrl::phy_words(meta.phy, meta.ampdu);
+        let mut w0 = (meta.rssi_dbm as i32 + 96).clamp(0, 255) as u32 | phy0 | (sig_len << 16);
         if accepts(dest, self.periph.wifi.mac_addr(0)) { w0 |= 1 << 28; }
         if accepts(dest, self.periph.wifi.mac_addr(1)) { w0 |= 1 << 29; }
         if accepts(bssid, self.periph.wifi.mac_addr(0)) { w0 |= 1 << 30; }
         if accepts(bssid, self.periph.wifi.mac_addr(1)) { w0 |= 1 << 31; }
-        let w2 = 0xa0u32 | (chan << 16);                                                  // noise floor -96 dBm
+        let ampdu_cnt = meta.ampdu.map_or(0, |(n, _)| n as u32);
+        let w2 = (meta.noise_dbm as u8 as u32) | (ampdu_cnt << 8) | (chan << 16) | ((meta.secondary as u32) << 20);   // noise floor (signed dBm)
         let w6 = sig_len | (sig_len << 12);                                               // rx_state 0: no error
         let mut b = Vec::with_capacity(total);
-        for w in [w0, 0, w2, now_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
+        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
         b.extend_from_slice(frame);
         b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
         self.guest_write(buf, &b);
@@ -760,7 +793,7 @@ impl SocBus {
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
         p.i2s.iter().any(|i| i.tx_running() || i.rx_running() || i.camera_mode())
-            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
+            || !p.wifi.tx_pending.is_empty() || !p.wifi.tx_completing.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
     /// How long device work may now be deferred: until the next timer alarm, the board's next
@@ -768,6 +801,12 @@ impl SocBus {
     pub fn refresh_tick_budget(&mut self) {
         let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        // the air names its next event (a PPDU's end, a beacon, the network's poll): no need to
+        // look before it; once it is due, look every MAX_TICK_DEFER cycles as long as it stays due
+        if let Some(t) = self.periph.wifi.air.next_event_us() {
+            let until = u64::from(self.tick_pending).saturating_add((t * (CPU_HZ / 1_000_000)).saturating_sub(self.cycles));
+            budget = budget.min(until.clamp(u64::from(MAX_TICK_DEFER), u64::from(cap)) as u32);
+        }
         if let Some(deadline) = self.board.next_deadline() {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
             budget = budget.min(until as u32);
@@ -796,8 +835,12 @@ impl SocBus {
         if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
         self.i2s_step(cycles as u64);
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
-        if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
-        if self.periph.wifi.air.net().is_some() { let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
+        if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
+        let now_us = self.now_us();
+        if self.periph.wifi.air.next_event_us().is_some_and(|t| now_us >= t) {
+            if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
+            if self.periph.wifi.air.net().is_some() { self.periph.wifi.air.advance_to(now_us); }
+        }
         if !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
     }
 
