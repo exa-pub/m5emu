@@ -2,7 +2,7 @@
 //! reports `HAL_MAC_ESP32AX_752MP`, the C6's `ESP32AX_761`, and the C5 image drives the same
 //! `hal_init` handshake at +0xDDC, so the C6's register map is taken over, a guess beyond what
 //! the boot exercises). Frames move between the guest's descriptors in HP SRAM and the world's
-//! air (`world::wifi::Station`), as on the C6: TX complete at once, RX one frame in flight,
+//! air (`world::wifi::Station`), as on the C6: TX complete when the exchange on the air is over, RX one frame in flight,
 //! behind the C6's 92-byte receive control header.
 use crate::bus::SocBus;
 use riscv_rv32::bus::Bus;
@@ -13,6 +13,7 @@ impl SocBus {
 
     pub(crate) fn wifi_step(&mut self) {
         if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() {
             self.wifi_air_step();
             let now_us = self.now_us();
@@ -31,9 +32,19 @@ impl SocBus {
             let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
             if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
             let mac = &mut self.periph.wifi_mac;
-            mac.tx_done(queue);
-            mac.air.station_tx(&frame, TxVector::default(), now_us);
-            self.irq_dirty = true;
+            let out = mac.air.station_tx(&frame, TxVector::default(), now_us);
+            // the queue completes when its exchange (contention, airtime, SIFS, ACK) is over
+            mac.tx_completing.push((out.done_at_us, queue));
+        }
+    }
+
+    /// Complete the transmissions whose exchange is over.
+    fn wifi_tx_complete(&mut self) {
+        let now_us = self.now_us();
+        let w = &mut self.periph.wifi_mac;
+        let mut i = 0;
+        while i < w.tx_completing.len() {
+            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
         }
     }
 
