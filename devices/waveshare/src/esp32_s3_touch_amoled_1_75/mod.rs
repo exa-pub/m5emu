@@ -8,7 +8,7 @@
 //! | GPIO | wired to                       | GPIO | wired to                            |
 //! | ---- | ------------------------------ | ---- | ----------------------------------- |
 //! | 0    | BOOT key (low = pressed)       | 12, 38 | AMOLED CS, SCLK                   |
-//! | 4..7 | AMOLED QSPI data 0..3          | 13   | AMOLED TE (not modelled)            |
+//! | 4..7 | AMOLED QSPI data 0..3          | 13   | AMOLED TE                            |
 //! | 8    | I2S data out to the ES8311     | 10   | I2S data in from the ES7210         |
 //! | 9, 45 | I2S BCLK, LRCK                | 11   | CST9217 INT                         |
 //! | 14, 15 | I2C SCL, SDA                 | 46   | NS4150B CTRL (high = on)            |
@@ -26,8 +26,8 @@
 //! mirrored in both axes) and xiaozhi-esp32's board
 //! (`main/boards/waveshare/esp32-s3-touch-amoled-1.75/config.h`, `esp32-s3-touch-amoled-1.75.cc`).
 //! The AMOLED's brightness is its own WRDISBV register; the panel and the codecs hang on the
-//! AXP2101's DCDC1 3.3 V rail. Not modelled: the TE output, the battery's fuel gauge beyond the
-//! AXP2101's, the GNSS module, the SD card in SDMMC mode.
+//! AXP2101's DCDC1 3.3 V rail. Not modelled: the battery's fuel gauge beyond the AXP2101's, the
+//! GNSS module, the SD card in SDMMC mode.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, TouchMount, Wiring, NO_PIN};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
@@ -47,6 +47,7 @@ pub const PIN_I2S_OUT: u8 = 8;
 pub const PIN_I2S_IN: u8 = 10;
 pub const PIN_TOUCH_INT: u8 = 11;
 pub const PIN_LCD_CS: u8 = 12;
+pub const PIN_LCD_TE: u8 = 13;
 pub const PIN_I2C_SCL: u8 = 14;
 pub const PIN_I2C_SDA: u8 = 15;
 pub const PIN_LCD_SCLK: u8 = 38;
@@ -118,7 +119,7 @@ fn build(model: Model) -> Board {
     // ES8311 CE low (0x18), ES7210 0x40, QMI8658 SA0 high (0x6B), CST9217 0x5A
     let mut i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x6b, &imu).chip(chips::audio::es8311::address(false), &codec)
         .chip(0x40, &adc).chip(chips::touch::cst9217::ADDRESS, &touch);
-    let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(CO5300_466X466, PIN_LCD_CS, NO_PIN);
+    let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(CO5300_466X466, PIN_LCD_CS, NO_PIN).te(PIN_LCD_TE);
     let mut io = None;
     let mut sd = None;
     if model == Model::Amoled175 {

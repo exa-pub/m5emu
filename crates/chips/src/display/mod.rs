@@ -187,8 +187,24 @@ pub trait Display: Send {
     fn rgb_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
     /// The level of the BUSY output, for controllers that have one.
     fn busy(&self) -> Option<bool> { None }
+    /// The tearing-effect output is on (TEON, 35h, until TEOFF, 34h) and the panel scans:
+    /// a board with the TE line wired pulses it once a frame (`te_level`).
+    fn tearing(&self) -> bool { false }
     /// Time passes (`now` in ns since power-on): refreshes in progress finish.
     fn advance(&mut self, _now_ns: u64) {}
+}
+
+/// How long a frame of the panel's own scan takes, and how long TE stays high in it (the
+/// vertical blanking), ns: 60 Hz and 1 ms. Guesses: the drivers checked only wait for an edge.
+pub const TE_FRAME_NS: u64 = 16_666_667;
+pub const TE_PULSE_NS: u64 = 1_000_000;
+/// The TE line of a panel whose output is on, at `now_ns`: high in the first `TE_PULSE_NS` of
+/// every frame.
+pub fn te_level(now_ns: u64) -> bool { now_ns % TE_FRAME_NS < TE_PULSE_NS }
+/// When the TE line next changes after `now_ns`.
+pub fn te_next_edge(now_ns: u64) -> u64 {
+    let phase = now_ns % TE_FRAME_NS;
+    now_ns - phase + if phase < TE_PULSE_NS { TE_PULSE_NS } else { TE_FRAME_NS }
 }
 
 /// A model for `spec`, by its controller.
