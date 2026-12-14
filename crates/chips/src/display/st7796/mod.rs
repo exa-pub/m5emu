@@ -5,7 +5,9 @@
 //! The RDDID answer is not known from the sources checked: it reads 00h (a guess).
 use super::PanelSpec;
 
-pub const ST7796: PanelSpec = PanelSpec::dcs("ST7796", 320, 480, [0x00, 0x00, 0x00]);
+/// Its Display Function Control (B6h) mirrors the scan: Arduino_GFX's init sends 80h 22h 3Bh
+/// (SS set) and draws with MADCTL.MX clear, esp_lcd's sends 80h 02h 3Bh and mirrors with MX.
+pub const ST7796: PanelSpec = PanelSpec { dfc_scan: true, ..PanelSpec::dcs("ST7796", 320, 480, [0x00, 0x00, 0x00]) };
 /// 222 × 480 of the RAM from column 49, BGR IPS glass: the LILYGO T-Display-S3-Pro's driver
 /// sets that gap, mirrors X and inverts (xiaozhi lilygo/t-display-s3-pro-mvsrlora/
 /// lilygo-t-display-s3-pro-mvsrlora.cc L195-203); mirrored, columns 49..270 are still the ones shown.
@@ -29,5 +31,21 @@ mod tests {
         let f = p.frame();
         assert_eq!((f[5 * 320 + 319], f[5 * 320 + 318]), (0xf800, 0x001f), "BGR set on RGB glass swaps red and blue");
         assert!(!p.sleeping && p.on);
+    }
+
+    /// Arduino_GFX's B6h (SS set) with MADCTL.MX clear shows what esp_lcd's B6h (SS clear) with
+    /// MX set shows: the two drivers' pictures agree on the T-Display-S3-Pro's glass.
+    #[test]
+    fn display_function_control_mirrors_the_sources() {
+        use crate::display::test_util::*;
+        let draw = |b6: u8, madctl: u8| {
+            let mut p = Panel::new(ST7796);
+            for (c, d) in [(0x11u8, &[][..]), (0x29, &[]), (0x3a, &[0x55]), (0xb6, &[0x80, b6, 0x3b]), (0x36, &[madctl])] { cmd(&mut p, c, d); }
+            draw_bitmap(&mut p, Wire::Spi4, (0, 0), (0, 1), (0, 1), &[0xf8, 0x00]);
+            p.frame()
+        };
+        let (gfx, idf) = (draw(0x22, 0x00), draw(0x02, 0x40));
+        assert_eq!(gfx[319], 0xf800);
+        assert_eq!(gfx, idf);
     }
 }
