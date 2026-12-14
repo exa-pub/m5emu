@@ -2,11 +2,13 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
+pub mod sp_dev;
 pub mod box_2;
 
 /// Every Kevin device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(box_2::devices());
+    v.extend(sp_dev::devices());
     v
 }
