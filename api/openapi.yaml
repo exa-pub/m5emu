@@ -369,6 +369,7 @@ components:
             - $ref: "#/components/schemas/CardCommand"
             - $ref: "#/components/schemas/PanelCommand"
             - $ref: "#/components/schemas/CameraCommand"
+            - $ref: "#/components/schemas/EncoderCommand"
           discriminator:
             propertyName: t
             mapping:
@@ -384,6 +385,7 @@ components:
               sd: "#/components/schemas/CardCommand"
               lcd: "#/components/schemas/PanelCommand"
               camera: "#/components/schemas/CameraCommand"
+              encoder: "#/components/schemas/EncoderCommand"
 
     PowerCommand:
       description: What feeds the device from outside.
@@ -417,6 +419,18 @@ components:
         t: { const: key }
         name: { type: string, examples: [A, B, C, power] }
         down: { $ref: "#/components/schemas/Flag" }
+
+    EncoderCommand:
+      description: >
+        Turn a rotary encoder, by its id from `look.keys` (a key of kind `encoder`), by a number of
+        detents: clockwise when positive. Each detent is a full quadrature cycle on its two pins,
+        played 2 ms a phase; turns sent while one plays are queued.
+      type: object
+      required: [t, name, steps]
+      properties:
+        t: { const: encoder }
+        name: { type: string, examples: [dial] }
+        steps: { type: integer, examples: [1, -1] }
 
     MotionCommand:
       description: What the motion sensor measures.
@@ -789,8 +803,8 @@ components:
                   label: { type: string }
                   kind:
                     type: string
-                    enum: [push, touch]
-                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel, touched at `touch` or, without it, a key of the touch controller that takes the key command.
+                    enum: [push, touch, encoder]
+                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel, touched at `touch` or, without it, a key of the touch controller that takes the key command; an `encoder` is a knob or wheel that takes the encoder command.
                   at: { $ref: "#/components/schemas/Rect" }
                   touch:
                     type: array
