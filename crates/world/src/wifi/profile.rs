@@ -49,6 +49,9 @@ pub struct Profile {
     /// packets the access point queues for one station and TID; more are dropped
     pub queue_limit: usize,
     pub aqm: Aqm,
+    /// 802.11k neighbour reports and 802.11v BSS transition management (hostapd.conf
+    /// `rrm_neighbor_report`, `bss_transition`), as enterprise access points run them
+    pub roaming: bool,
 }
 
 const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000 };
@@ -59,7 +62,7 @@ pub const OPENWRT_ATH9K: Profile = Profile {
     rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30,
     ampdu_max_us: 4000,
     // fq's 8192 packets are shared by all stations; with one station they are its own
-    queue_limit: 8192, aqm: MAC80211_CODEL,
+    queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false,
 };
 
 /// OpenWrt with an mt7915: mac80211's queues, the firmware's rate control.
@@ -76,11 +79,11 @@ pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, ampdu_max_us: 4000,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 },
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false,
 };
 
-/// An enterprise access point. Guesses all, like the consumer one but DTIM 1.
-pub const ENTERPRISE: Profile = Profile { name: "enterprise", ..CONSUMER_BROADCOM };
+/// An enterprise access point: like the consumer one (guesses), with 802.11k/v.
+pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, ..CONSUMER_BROADCOM };
 
 /// The access point MicroStation measured on, whose model is unknown: taken to be ath9k.
 pub const BENCH: Profile = Profile { name: "bench", ..OPENWRT_ATH9K };

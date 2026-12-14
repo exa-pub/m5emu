@@ -42,6 +42,7 @@ pub struct Track { from: Pos, to: Pos, t0_us: u64, speed: f64 }
 
 impl Track {
     pub fn at(p: Pos) -> Self { Track { from: p, to: p, t0_us: 0, speed: 0.0 } }
+    pub const fn at_origin() -> Self { let p = Pos { x: 0.0, y: 0.0, floor: 0 }; Track { from: p, to: p, t0_us: 0, speed: 0.0 } }
     pub fn pos(&self, now_us: u64) -> Pos {
         let d = self.from.dist(&self.to);
         if d == 0.0 || self.speed <= 0.0 { return self.to; }
@@ -79,7 +80,6 @@ pub const TX_POWER_DBM: f64 = 20.0;
 pub const CCA_DBM: f64 = -82.0;
 
 pub struct Medium {
-    pub ap: Track,
     pub device: Track,
     pub walls: Vec<Wall>,
     pub model: PathLoss,
@@ -126,11 +126,12 @@ impl Medium {
         // log-normal shadowing, σ 5 dB: Box-Muller from two uniform draws
         let (u1, u2) = ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64, (rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64);
         let shadowing_db = 5.0 * (-2.0 * u1.max(1e-12).ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
-        Medium { ap: Track::at(Pos::new(0.0, 0.0)), device: Track::at(Pos::new(distance, 0.0)), walls: Vec::new(), model: PathLoss::Tgax,
+        Medium { device: Track::at(Pos::new(distance, 0.0)), walls: Vec::new(), model: PathLoss::Tgax,
                  interferers: Vec::new(), shadowing_db, rng }
     }
-    pub fn path_loss_db(&self, now_us: u64) -> f64 {
-        let (a, b) = (self.ap.pos(now_us), self.device.pos(now_us));
+    /// The path loss between an access point at `ap` and the device.
+    pub fn path_loss_db(&self, ap: &Track, now_us: u64) -> f64 {
+        let (a, b) = (ap.pos(now_us), self.device.pos(now_us));
         let d = a.dist(&b).max(0.1);
         let floors = (a.floor - b.floor).unsigned_abs() as f64;
         let base = match self.model {
@@ -141,7 +142,7 @@ impl Medium {
         let walls: f64 = self.walls.iter().filter(|w| crosses(&a, &b, &w.a, &w.b)).map(|w| w.loss_db).sum();
         base + walls + self.shadowing_db
     }
-    pub fn rssi_dbm(&self, now_us: u64) -> f64 { TX_POWER_DBM - self.path_loss_db(now_us) }
+    pub fn rssi_dbm(&self, ap: &Track, now_us: u64) -> f64 { TX_POWER_DBM - self.path_loss_db(ap, now_us) }
     /// Noise plus the interference on `channel` at `now_us`, in dBm.
     pub fn noise_dbm(&self, channel: u8, now_us: u64) -> f64 {
         let mut mw = 10f64.powf(THERMAL_NOISE_DBM / 10.0);
@@ -162,14 +163,13 @@ impl Medium {
             .filter(|i| (i.from_us..i.until_us).contains(&now_us) && i.power_dbm - Self::rejection_db(channel, i.channel) >= CCA_DBM)
             .map(|i| i.until_us).max()
     }
-    pub fn snr_db(&self, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(now_us) - self.noise_dbm(channel, now_us) }
+    pub fn snr_db(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(ap, now_us) - self.noise_dbm(channel, now_us) }
     /// Whether one MPDU of `bytes` at `phy` arrives: a draw from the seeded stream against its PER.
-    pub fn arrives(&mut self, phy: Phy, channel: u8, bytes: usize, now_us: u64) -> bool {
-        let p = per(phy, self.snr_db(channel, now_us), bytes);
+    pub fn arrives(&mut self, ap: &Track, phy: Phy, channel: u8, bytes: usize, now_us: u64) -> bool {
+        let p = per(phy, self.snr_db(ap, channel, now_us), bytes);
         (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 >= p
     }
-    /// The positions now, for the host.
-    pub fn positions(&self, now_us: u64) -> (Pos, Pos) { (self.ap.pos(now_us), self.device.pos(now_us)) }
+
 }
 
 #[cfg(test)]
@@ -177,17 +177,18 @@ mod tests {
     use super::*;
 
     fn medium(d: f64) -> Medium { let mut m = Medium::new(d, SplitMix64::new(1)); m.shadowing_db = 0.0; m }
+    const AP: Track = Track::at_origin();
 
     #[test]
     fn tgax_path_loss_is_dual_slope_and_walls_add() {
         let mut m = medium(5.0);
-        assert!((m.path_loss_db(0) - (40.05 + 20.0 * 5f64.log10())).abs() < 1e-9);
+        assert!((m.path_loss_db(&AP, 0) - (40.05 + 20.0 * 5f64.log10())).abs() < 1e-9);
         m.device = Track::at(Pos::new(50.0, 0.0));
-        assert!((m.path_loss_db(0) - (40.05 + 20.0 * 5f64.log10() + 35.0)).abs() < 1e-9, "35 dB a decade beyond 5 m");
-        let before = m.path_loss_db(0);
+        assert!((m.path_loss_db(&AP, 0) - (40.05 + 20.0 * 5f64.log10() + 35.0)).abs() < 1e-9, "35 dB a decade beyond 5 m");
+        let before = m.path_loss_db(&AP, 0);
         m.walls.push(Wall { a: Pos::new(10.0, -5.0), b: Pos::new(10.0, 5.0), loss_db: 15.0 });
         m.walls.push(Wall { a: Pos::new(60.0, -5.0), b: Pos::new(60.0, 5.0), loss_db: 15.0 });
-        assert!((m.path_loss_db(0) - before - 15.0).abs() < 1e-9, "only the wall in between counts");
+        assert!((m.path_loss_db(&AP, 0) - before - 15.0).abs() < 1e-9, "only the wall in between counts");
     }
 
     #[test]
