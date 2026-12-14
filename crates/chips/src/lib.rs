@@ -10,6 +10,7 @@
 pub mod audio;
 pub mod camera;
 pub mod display;
+pub mod dsp;
 pub mod io_expander;
 pub mod led;
 pub mod motion;
