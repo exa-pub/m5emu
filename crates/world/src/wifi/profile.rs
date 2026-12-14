@@ -52,6 +52,10 @@ pub struct Profile {
     /// 802.11k neighbour reports and 802.11v BSS transition management (hostapd.conf
     /// `rrm_neighbor_report`, `bss_transition`), as enterprise access points run them
     pub roaming: bool,
+    /// 802.11r fast BSS transition with FT-PSK (hostapd.conf `wpa_key_mgmt=WPA-PSK FT-PSK`,
+    /// `ft_over_ds=0`, `ft_psk_generate_local=1`): every access point of the SSID derives the keys
+    /// from the passphrase itself
+    pub fast_transition: bool,
 }
 
 const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000 };
@@ -62,7 +66,7 @@ pub const OPENWRT_ATH9K: Profile = Profile {
     rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30,
     ampdu_max_us: 4000,
     // fq's 8192 packets are shared by all stations; with one station they are its own
-    queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false,
+    queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false,
 };
 
 /// OpenWrt with an mt7915: mac80211's queues, the firmware's rate control.
@@ -79,11 +83,11 @@ pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, ampdu_max_us: 4000,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false,
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
 };
 
-/// An enterprise access point: like the consumer one (guesses), with 802.11k/v.
-pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, ..CONSUMER_BROADCOM };
+/// An enterprise access point: like the consumer one (guesses), with 802.11k/v/r.
+pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fast_transition: true, ..CONSUMER_BROADCOM };
 
 /// The Keenetic Giga (Hero) KN-1011, the router MicroStation's measurements were made on: an
 /// MT7621A with one MT7915DAN (plus MT7975DN) serving 2.4 and 5 GHz (Keenetic's specification
@@ -105,7 +109,7 @@ pub const KEENETIC_KN1011: Profile = Profile {
     name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, ampdu_max_us: 5300,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false,
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
 };
 
 /// The access point MicroStation measured on: the Keenetic KN-1011.
