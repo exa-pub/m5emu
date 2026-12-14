@@ -10,13 +10,13 @@
 //!   r14d = lend − block start (so the loop-end test compares with an immediate).
 //! The frame holds the helper table at [rsp], the write-version counters at [rsp+8] and the
 //! initial budget at [rsp+16]. Guest register `n` lives at `ar[(r13d + n) & 63]`.
-use super::x64asm::{mem, mem_idx, Alu, Asm, Cond, Label, Mem, Reg, Shift, R10, R11, R12, R13, R14, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP};
+use super::x64asm::{bus_helpers::*, mem, mem_idx, tlb_layout, Alu, Asm, Cond, Label, Mem, Reg, Shift, R10, R11, R12, R13, R14, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP};
+pub use super::x64asm::CodeCache;
 use crate::block::BlockInsn;
-use crate::bus::{Bus, FastMem, MruTags, TlbEntry, TLB_ENTRIES, TLB_INDEX_SHIFT, TLB_XOR_SHIFT, VPAGE_SHIFT};
+use crate::bus::{Bus, FastMem, MruTags, TlbEntry};
 use crate::decode::Op;
 use crate::exec::{exec_insn, Trap};
 use crate::state::{exc, ps, Cpu};
-use std::ffi::{c_int, c_void};
 
 pub const AVAILABLE: bool = true;
 /// For the profiler (feature `profile`): each compiled block's code as (start, body, tail, end)
@@ -30,54 +30,6 @@ pub const PRICES: bool = true;
 pub const PRICES_FETCH: bool = true;
 pub const NONE: u32 = u32::MAX;
 
-// ------------------------------------------------------------------ executable memory
-extern "C" {
-    fn mmap(addr: *mut c_void, len: usize, prot: c_int, flags: c_int, fd: c_int, off: i64) -> *mut c_void;
-    fn munmap(addr: *mut c_void, len: usize) -> c_int;
-}
-
-pub struct CodeCache { base: *mut u8, size: usize, used: usize }
-// SAFETY: Moving the cache transfers ownership of its process-local mapping. Access to the
-// mapping remains synchronized through the cache.
-unsafe impl Send for CodeCache {}
-// SAFETY: Shared access cannot mutate the mapping; code is written only through `&mut self`.
-unsafe impl Sync for CodeCache {}
-
-impl CodeCache {
-    pub fn new(size: usize) -> Option<CodeCache> {
-        // SAFETY: A null address lets the kernel choose the mapping; the arguments borrow no
-        // memory, and failure is checked before the pointer is stored. PROT_READ|WRITE|EXEC,
-        // MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE: pages are committed only as code is written.
-        let p = unsafe { mmap(std::ptr::null_mut(), size, 7, 0x02 | 0x20 | 0x4000, -1, 0) };
-        if p as isize == -1 || p.is_null() { return None; }
-        Some(CodeCache { base: p as *mut u8, size, used: 0 })
-    }
-    pub fn remaining(&self) -> usize { self.size - self.used }
-    pub fn used(&self) -> usize { self.used }
-    pub fn reset(&mut self) { self.used = 0; }
-    /// Append machine code; returns its byte offset in the cache.
-    fn write(&mut self, bytes: &[u8]) -> Option<u32> {
-        // keep entry points 16-byte aligned
-        let off = (self.used + 15) & !15;
-        if off + bytes.len() > self.size { return None; }
-        // SAFETY: The bounds check keeps the destination inside the owned mapping, the source is
-        // a distinct slice, and the exclusive borrow prevents concurrent writes. x86 keeps
-        // instruction fetch coherent with stores, so no cache maintenance is needed.
-        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.base.add(off), bytes.len()); }
-        self.used = off + bytes.len();
-        Some(off as u32)
-    }
-    /// Copy the executable address without retaining a reference to this cache.
-    pub fn entry_point(&self, off: u32) -> *const u8 { self.base.wrapping_add(off as usize) }
-}
-impl Drop for CodeCache {
-    fn drop(&mut self) {
-        // SAFETY: the mapping is owned by this cache and no code from it can run any more: running
-        // code borrows the cache's owner exclusively.
-        unsafe { munmap(self.base as *mut c_void, self.size); }
-    }
-}
-
 // ------------------------------------------------------------------ helpers called from generated code
 /// Function pointers the generated code calls; field order is the offset table below.
 #[repr(C)]
@@ -86,38 +38,8 @@ const H_READ8: i32 = 0; const H_READ16: i32 = 8; const H_READ32: i32 = 16;
 const H_WRITE8: i32 = 24; const H_WRITE16: i32 = 32; const H_WRITE32: i32 = 40;
 const H_EXEC: i32 = 48; const H_RAISE_MEM: i32 = 56; const H_OVERFLOW: i32 = 64; const H_PIE: i32 = 72; const H_STRADDLE: i32 = 80; const H_FETCH: i32 = 88;
 
-/// Loads return the value in the low word, bit 32 = fault, bit 33 = the bus wants the block to end,
-/// bit 34 = the bus needs the machine before another block runs (`Bus::chain_allowed`).
-macro_rules! read_helper {
-    ($name:ident, $f:ident) => {
-        extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, pc: u32) -> u64 {
-            // SAFETY: Compiled blocks pass the exclusive bus pointer supplied to `run`, and the
-            // helper returns before generated code resumes.
-            let bus = unsafe { &mut *bus };
-            emu_core::prof!(H_READ);
-            bus.note_pc(pc);
-            match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33 | (!bus.chain_allowed() as u64) << 34, Err(_) => 1 << 32 }
-        }
-    };
-}
-read_helper!(h_read8, read8);
-read_helper!(h_read16, read16);
-read_helper!(h_read32, read32);
-/// Stores return bit 0 = fault, bit 1 = block must end, bit 2 = no chaining (as bit 34 of a load).
-macro_rules! write_helper {
-    ($name:ident, $f:ident, $t:ty) => {
-        extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
-            // SAFETY: as for the read helpers.
-            let bus = unsafe { &mut *bus };
-            emu_core::prof!(H_WRITE);
-            bus.note_pc(pc);
-            match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2, Err(_) => 1 }
-        }
-    };
-}
-write_helper!(h_write8, write8, u8);
-write_helper!(h_write16, write16, u16);
-write_helper!(h_write32, write32, u32);
+// Loads and stores: `emu_core::jit_x64::bus_helpers` (bit 32/0 a fault, 33/1 the block must end,
+// 34/2 no chaining).
 /// Run one instruction through the interpreter, priced as the block interpreter prices it.
 /// Bit 0 = trap (stored in `cpu.jit_trap`), bit 1 = block must end, bit 2 = no chaining.
 extern "C" fn h_exec<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, pc: u32) -> u32 {
@@ -271,19 +193,9 @@ const OFF_BLOOM: i32 = std::mem::offset_of!(Cpu, boundary_bloom) as i32;
 const OFF_CUT_EI: i32 = std::mem::offset_of!(Cpu, blocks.cut_ei) as i32;
 const OFF_CUT_K: i32 = std::mem::offset_of!(Cpu, blocks.cut_k) as i32;
 
-const TLB_LO: i32 = std::mem::offset_of!(TlbEntry, lo) as i32;
-const TLB_HI: i32 = std::mem::offset_of!(TlbEntry, hi) as i32;
-const TLB_BASE: i32 = std::mem::offset_of!(TlbEntry, base) as i32;
-const TLB_VBASE: i32 = std::mem::offset_of!(TlbEntry, vbase) as i32;
-const TLB_WRITABLE: i32 = std::mem::offset_of!(TlbEntry, writable) as i32;
-const TLB_SRC: i32 = std::mem::offset_of!(TlbEntry, src) as i32;
-const TLB_OFF: i32 = std::mem::offset_of!(TlbEntry, off) as i32;
-const TLB_SHIFT: u8 = std::mem::size_of::<TlbEntry>().trailing_zeros() as u8;
-const _: () = {
-    assert!(std::mem::size_of::<TlbEntry>().is_power_of_two());
-    assert!(TLB_ENTRIES.is_power_of_two());
-    assert!(VPAGE_SHIFT <= 12);
-};
+const TLB_BASE: i32 = tlb_layout::BASE;
+const TLB_SRC: i32 = tlb_layout::SRC;
+const TLB_OFF: i32 = tlb_layout::OFF;
 
 const CPU: Reg = RBX; const BUS: Reg = R15; const TLB: Reg = RBP; const LEFT: Reg = R12; const WB4: Reg = R13; const LOFF: Reg = R14;
 /// The index scratch register of guest-register accesses; nothing else may hold a value across one.
@@ -405,23 +317,7 @@ impl<'a> Gen<'a> {
     /// which it then counts, exactly as the bus would.
     fn tlb_probe(&mut self, size: u32, priced: u32, tags: Option<MruTags>, write: bool, slow: Label) {
         let a = &mut self.a;
-        a.mov(RAX, RSI); a.shift_imm(Shift::Shr, RAX, TLB_INDEX_SHIFT as u8);
-        a.mov(RCX, RSI); a.shift_imm(Shift::Shr, RCX, TLB_XOR_SHIFT as u8);
-        a.alu(Alu::Xor, RAX, RCX); a.alu_imm(Alu::And, RAX, TLB_ENTRIES as i32 - 1);
-        a.shift_imm(Shift::Shl, RAX, TLB_SHIFT); a.alu_x(Alu::Add, RAX, TLB);
-        a.alu_load(Alu::Cmp, RSI, mem(RAX, TLB_LO)); a.jcc(Cond::B, slow);
-        a.load(R8, mem(RAX, TLB_HI)); a.alu(Alu::Cmp, RSI, R8); a.jcc(Cond::Ae, slow);
-        // subtract only after ordering the endpoints: addr + size could wrap at 4 GiB
-        a.alu(Alu::Sub, R8, RSI); a.alu_imm(Alu::Cmp, R8, size as i32); a.jcc(Cond::B, slow);
-        a.mov(R8, RSI); a.alu_load(Alu::Sub, R8, mem(RAX, TLB_LO));
-        if write {
-            a.cmp16_mem_imm(mem(RAX, TLB_WRITABLE), 0); a.jcc(Cond::E, slow);
-            // stay on the fast path only when the write-version bump touches one page and not
-            // its first three bytes (an instruction may straddle into it)
-            let page = (1u32 << VPAGE_SHIFT) - 1;
-            a.mov(RCX, R8); a.alu_imm(Alu::And, RCX, page as i32); a.alu_imm(Alu::Sub, RCX, emu_core::bus::PREV_PAGE_BYTES as i32);
-            a.alu_imm(Alu::Cmp, RCX, (page + 1 - emu_core::bus::PREV_PAGE_BYTES - size) as i32); a.jcc(Cond::A, slow);
-        }
+        super::x64asm::tlb_probe(a, TLB, size, write, slow);
         if priced != 0 {
             // the bus prices CPU accesses to these sources (the flash/PSRAM cache model)
             a.load(RCX, mem(RAX, TLB_SRC)); a.alu_imm(Alu::Cmp, RCX, 31); a.jcc(Cond::A, slow);
@@ -699,8 +595,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     let m = mem_idx(R9, R8, 1, 0);
                     match i.op { S8i => g.a.store8(m, RDX), S16i => g.a.store16(m, RDX), _ => g.a.store(m, RDX) }
                     // unconditional version bump, as the AArch64 backend does
-                    g.a.load(RCX, mem(RAX, TLB_VBASE)); g.a.shift_imm(Shift::Shr, R8, VPAGE_SHIFT as u8); g.a.alu(Alu::Add, RCX, R8);
-                    g.a.load_x(R9, mem(RSP, F_PVER)); g.a.inc_mem(mem_idx(R9, RCX, 4, 0));
+                    g.a.load_x(R9, mem(RSP, F_PVER)); super::x64asm::bump_version(&mut g.a, R9);
                     g.a.alu(Alu::Xor, FLAG, FLAG);
                     g.a.jmp(done);
                 } else { g.a.jmp(slow); }
@@ -903,13 +798,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
         g.a.mov(LEFT, R8);
         g.a.bind(no_cap);
         // the block at that pc, compiled, chainable (not a CCOUNT reader)
-        g.a.mov(RCX, RAX); g.a.shift_imm(Shift::Shr, RCX, 1); g.a.mov(R8, RAX); g.a.shift_imm(Shift::Shr, R8, 16);
-        g.a.alu(Alu::Xor, RCX, R8); g.a.alu_imm(Alu::And, RCX, crate::block::entry_layout::MASK as i32);
-        g.a.shift_imm_x(Shift::Shl, RCX, crate::block::entry_layout::SHIFT); g.a.alu_load_x(Alu::Add, RCX, mem(RDX, CTX_ENTRIES));
-        g.a.alu_load(Alu::Cmp, RAX, mem(RCX, crate::block::entry_layout::PC)); g.a.jcc(Cond::Ne, out);
-        g.a.load8u(R8, mem(RCX, crate::block::entry_layout::CHAIN)); g.a.test(R8, R8); g.a.jcc(Cond::E, out);
-        g.a.load(R8, mem(RCX, crate::block::entry_layout::CODE)); g.a.alu_imm(Alu::Cmp, R8, NONE as i32); g.a.jcc(Cond::E, out);
-        g.a.alu_load_x(Alu::Add, R8, mem(RDX, CTX_CODE)); g.a.jmp_reg(R8);
+        super::x64asm::chain_lookup(&mut g.a, RDX, CTX_ENTRIES, CTX_CODE, emu_core::blocks::Hash::Xor(crate::block::ENTRY_MASK), out);
         g.a.bind(out); g.a.mov_imm(RAX, EXIT_LEFT); g.a.jmp(exit);
     }
 
@@ -930,7 +819,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
     debug_assert!(bytes.len() <= MAX_BLOCK_CODE);
     let at = cc.write(&bytes);
     #[cfg(feature = "profile")]
-    if let Some(off) = at { let b = cc.base as usize + off as usize; LAYOUT.lock().unwrap().push((b, b + body_at, b + tail_at, b + bytes.len(), ops)); }
+    if let Some(off) = at { let b = cc.base() + off as usize; LAYOUT.lock().unwrap().push((b, b + body_at, b + tail_at, b + bytes.len(), ops)); }
     at.map(|off| off + CHAIN_ENTRY as u32)
 }
 

@@ -379,7 +379,7 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
             // its own MAC: a guess, the main chip's with the top bit of the last byte flipped
             let mut mac = o.mac;
             mac[5] ^= 0x80;
-            let (cp, card) = coproc::build(&w, &fw, o.rom.as_deref(), mac, &clock, wifi.take())?;
+            let (cp, card) = coproc::build(&w, &fw, o.rom.as_deref(), mac, &clock, wifi.take(), !o.no_jit)?;
             C::attach_coprocessor(&mut m, cp, card, &w)?;
             m.host_log(format!("co-processor {} on SD slot {} (enable on GPIO {}): {path}", w.soc, w.sdio_slot, w.enable_pin));
         }

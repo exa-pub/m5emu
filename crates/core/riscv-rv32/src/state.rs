@@ -139,6 +139,13 @@ pub struct Cpu {
     pub ext_ill: u32,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,
+    /// decoded and compiled blocks (`block.rs`); not architectural, kept across a reset
+    pub blocks: crate::block::BlockCache,
+    /// the trap a helper of compiled code took, for `block::run` to return
+    pub jit_trap: Option<emu_core::Trap>,
+    /// the pc of the last instruction compiled code ran, which the interpreter would have shown
+    /// the bus last (`Bus::note_pc`)
+    pub last_pc: u32,
 }
 
 impl Default for Cpu {
@@ -153,6 +160,7 @@ impl Cpu {
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
             clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0, mintstatus_p4v1: false,
+            blocks: crate::block::BlockCache::new(), jit_trap: None, last_pc: 0,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -189,8 +197,11 @@ impl Cpu {
         let (hartid, reset_pc) = (self.hartid, self.reset_pc);
         let pie = self.pie.as_ref().map(|(v, _)| (*v, Box::default()));
         let p4v1 = self.mintstatus_p4v1;
+        let mut blocks = std::mem::take(&mut self.blocks);
+        blocks.forget_resume();
         // (the F registers come out of reset undefined; zero is as good as any)
         *self = Cpu::new();
+        self.blocks = blocks;
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;

@@ -2,9 +2,11 @@
 //! `Bus` (memory + the hooks generated code needs), `Core` (what a machine drives), `Trap`
 //! (why a step stopped), `ClockTree` (derived peripheral clocks), and the AArch64 and x86-64
 //! encoders any JIT can emit through. No dependencies, no chip knowledge.
+pub mod blocks;
 pub mod bus;
 pub mod clock;
 pub mod core;
+pub mod pagemap;
 #[cfg(feature = "profile")]
 pub mod prof;
 /// Marks the rest of the enclosing scope as a phase of `prof` when the calling crate's
