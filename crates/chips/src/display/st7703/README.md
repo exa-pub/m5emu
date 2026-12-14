@@ -4,17 +4,18 @@ Sitronix display controller, MIPI-DSI.
 
 ## For the model
 
-- MIPI-DSI panel driver.
+- Vendor commands are unlocked with SETEXTC `B9 F1 12 83` ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7703/esp_lcd_st7703.c#L137), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/panel/panel-sitronix-st7703.c#L39)); 720x1280 DPI timing in esp-iot-solution.
 - m5emu: not modelled.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- [ST7703 datasheet (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/ST7703DA-H3_DS_V0.01_20200819.pdf)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
 
 ## Reference drivers
 
-- [esp-iot-solution: lcd/esp_lcd_st7703](https://github.com/espressif/esp-iot-solution/tree/master/components/display/lcd/esp_lcd_st7703)
-- [linux: panel/panel-sitronix-st7703.c](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/panel/panel-sitronix-st7703.c)
+- [esp-iot-solution: esp_lcd_st7703](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7703)
+- [linux: panel-sitronix-st7703.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/panel/panel-sitronix-st7703.c)
 
 ## Devices using it (2 families, 2 variants)
 

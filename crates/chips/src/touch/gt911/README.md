@@ -1,10 +1,12 @@
 # GT911
 
-Goodix touch controller, I2C, I2C address 0x5D or 0x14 (chosen by the INT level at reset).
+Goodix touch controller, I2C.
 
 ## For the model
 
-- 16-bit register addresses. Product ID "911" at 0x8140, status at 0x814E (bit 7 = data ready, firmware writes 0 to clear), points from 0x814F; config block 0x8047-0x80FF with checksum.
+- I2C 0x5D, or 0x14 as backup ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911/include/esp_lcd_touch_gt911.h#L42)); the address is latched from INT during reset: INT high gives 0x14 ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L787)).
+- 16-bit registers: product ID "911" at 0x8140, status at 0x814E (bit 7 = buffer ready, host writes 0 to clear), 8-byte points from 0x814F, keys at 0x8093 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911/esp_lcd_touch_gt911.c#L24), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.h#L53)).
+- Config: 186 bytes from 0x8047 with an 8-bit checksum ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L39)), so it ends at 0x8100 (checksum 0x80FF, "config fresh" 0x8100).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,10 +16,9 @@ Goodix touch controller, I2C, I2C address 0x5D or 0x14 (chosen by the INT level 
 
 ## Reference drivers
 
-- [esp-bsp: lcd_touch/esp_lcd_touch_gt911](https://github.com/espressif/esp-bsp/tree/master/components/lcd_touch/esp_lcd_touch_gt911)
-- [linux: touchscreen/goodix.c](https://github.com/torvalds/linux/blob/master/drivers/input/touchscreen/goodix.c)
-- [SensorLib: src/TouchDrvGT911.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/TouchDrvGT911.hpp)
-- [LovyanGFX: touch/Touch_GT911.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/touch/Touch_GT911.hpp)
+- [esp-bsp: esp_lcd_touch_gt911](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911)
+- [linux: goodix.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c)
+- [SensorLib: TouchDrvGT911.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvGT911.cpp)
 
 ## Devices using it (17 families, 17 variants)
 

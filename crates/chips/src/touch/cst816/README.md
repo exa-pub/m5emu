@@ -1,10 +1,13 @@
 # CST816
 
-Hynitron touch controller, I2C, I2C address 0x15.
+Hynitron touch controller, I2C.
 
 ## For the model
 
-- Gesture at 0x01, finger count at 0x02, X/Y from 0x03; chip ID at 0xA7 (0xB4 CST816S, 0xB5 CST816T, 0xB6 CST816D). Sleeps after a while and answers again only after a touch or reset.
+- I2C 0x15 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_cst816s/include/esp_lcd_touch_cst816s.h#L39), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.hpp#L36)).
+- Gesture at 0x01 ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/hynitron-cst816x.c#L18); codes 0x01-0x04 slide, 0x0C long press), finger count at 0x02 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_cst816s/esp_lcd_touch_cst816s.c#L22)), X high/low at 0x03/0x04, Y at 0x05/0x06 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.hpp#L103)). Single touch.
+- Chip ID at 0xA7: 0xB4 CST816S, 0xB5 CST816T, 0xB6 CST816D, 0xB7 CST820, 0x20 CST716 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.hpp#L111)); firmware version at 0xA9; 0xFE disables auto-sleep, 0xE5 sleeps.
+- Auto-sleep is real: SensorLib notes some CST816T return all 0xFF after auto-sleep is turned off ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.cpp#L45)). Asleep it can stop acknowledging its address: xiaozhi resets a CST820B before probing for that reason ([xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L18)); that a touch wakes it is unverified.
 - m5emu: not modelled.
 
 ## Datasheets
@@ -15,10 +18,9 @@ Hynitron touch controller, I2C, I2C address 0x15.
 
 ## Reference drivers
 
-- [esp-bsp: lcd_touch/esp_lcd_touch_cst816s](https://github.com/espressif/esp-bsp/tree/master/components/lcd_touch/esp_lcd_touch_cst816s)
-- [linux: touchscreen/hynitron-cst816x.c](https://github.com/torvalds/linux/blob/master/drivers/input/touchscreen/hynitron-cst816x.c)
-- [SensorLib: src/TouchDrvCSTXXX.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/TouchDrvCSTXXX.hpp)
-- [LovyanGFX: touch/Touch_CSTxxx.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/touch/Touch_CSTxxx.hpp)
+- [esp-bsp: esp_lcd_touch_cst816s](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_cst816s)
+- [SensorLib: TouchDrvCST816.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.cpp)
+- [linux: hynitron-cst816x.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/hynitron-cst816x.c)
 
 ## Devices using it (19 families, 23 variants)
 

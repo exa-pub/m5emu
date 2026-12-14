@@ -1,10 +1,11 @@
 # ILI9341
 
-Ilitek display controller, SPI, SPI (LCD) / I2C (OLED).
+Ilitek display controller, SPI.
 
 ## For the model
 
-- SPI TFT controller, 240x320. MIPI DCS command set: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A.
+- MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
+- 240x320 frame memory ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ILI9341.hpp#L32)). Extra ID registers 0xDA-0xDD ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_ILI9341.h#L65)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,10 +15,9 @@ Ilitek display controller, SPI, SPI (LCD) / I2C (OLED).
 
 ## Reference drivers
 
-- [esp-bsp: lcd/esp_lcd_ili9341](https://github.com/espressif/esp-bsp/tree/master/components/lcd/esp_lcd_ili9341)
-- [Arduino_GFX: display/Arduino_ILI9341.cpp](https://github.com/moononournation/Arduino_GFX/blob/master/src/display/Arduino_ILI9341.cpp)
-- [LovyanGFX: panel/Panel_ILI9341.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/panel/Panel_ILI9341.hpp)
-- [linux: tiny/ili9341.c](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/tiny/ili9341.c)
+- [esp-bsp: esp_lcd_ili9341](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_ili9341)
+- [LovyanGFX: Panel_ILI9341.hpp](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ILI9341.hpp)
+- [linux: ili9341.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/tiny/ili9341.c)
 
 ## Devices using it (6 families, 6 variants)
 

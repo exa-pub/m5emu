@@ -1,10 +1,12 @@
 # ST7789
 
-Sitronix display controller, SPI, 8080, SPI (LCD) / I2C (OLED).
+Sitronix display controller, SPI or 8080.
 
 ## For the model
 
-- SPI (or 8080) TFT controller, 240x320 frame memory; smaller panels sit at an offset in it. MIPI DCS command set: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A; RDDID 0x04. m5emu: a PanelSpec in the panel model (ST7789V2 135x240).
+- MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
+- 240x320 frame memory ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ST7789.hpp#L32)); smaller panels sit at an offset, e.g. StickC Plus 135x240 at 52/40, inverted ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp#L47)).
+- RDDID values from M5GFX board detection (first byte read in the low byte): ST7789V2 low byte 0x81 or 0x85, compared under mask 0xFB ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/esp32_d0wdq6.inl#L266)). m5emu: a PanelSpec (ST7789V2 135x240).
 
 ## Datasheets
 
@@ -14,11 +16,9 @@ Sitronix display controller, SPI, 8080, SPI (LCD) / I2C (OLED).
 
 ## Reference drivers
 
-- [esp-idf: src/esp_lcd_panel_st7789.c](https://github.com/espressif/esp-idf/blob/master/components/esp_lcd/src/esp_lcd_panel_st7789.c)
-- [Arduino_GFX: display/Arduino_ST7789.cpp](https://github.com/moononournation/Arduino_GFX/blob/master/src/display/Arduino_ST7789.cpp)
-- [LovyanGFX: panel/Panel_ST7789.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/panel/Panel_ST7789.hpp)
-- [linux: panel/panel-sitronix-st7789v.c](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/panel/panel-sitronix-st7789v.c)
-- [linux: fbtft/fb_st7789v.c](https://github.com/torvalds/linux/blob/master/drivers/staging/fbtft/fb_st7789v.c)
+- [esp-idf: esp_lcd_panel_st7789.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/src/esp_lcd_panel_st7789.c)
+- [LovyanGFX: Panel_ST7789.hpp](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ST7789.hpp)
+- [linux: panel-sitronix-st7789v.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/panel/panel-sitronix-st7789v.c)
 
 ## Devices using it (54 families, 57 variants)
 
