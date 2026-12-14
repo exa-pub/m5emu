@@ -34,5 +34,10 @@ mod tests {
         esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x08, 0x55, table, false);
         draw_bitmap(&mut p, Wire::Spi4, (0, 0), (0, 1), (319, 320), &[0xf8, 0x00]);
         assert_eq!(p.frame()[319 * 240], 0xf800);
+        // a glass with its gate lines reversed shows RAM row 319 at the top
+        let mut p = Panel::new(PanelSpec { rows_reversed: true, ..ILI9341 });
+        esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x08, 0x55, table, false);
+        draw_bitmap(&mut p, Wire::Spi4, (0, 0), (0, 1), (319, 320), &[0xf8, 0x00]);
+        assert_eq!(p.frame()[0], 0xf800);
     }
 }
