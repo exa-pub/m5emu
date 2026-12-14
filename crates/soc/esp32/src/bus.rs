@@ -759,8 +759,9 @@ impl SocBus {
     // ---------------------------------------------------------------- device time
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
-        p.i2s.iter().any(|i| i.tx_running() || i.rx_running() || i.camera_mode())
-            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
+        // I2S streams and the air are paced by their own deadlines (`event_deadline`)
+        p.i2s.iter().any(|i| i.camera_mode())
+            || !p.wifi.tx_pending.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
     /// How long device work may now be deferred: until the next timer alarm, the board's next
@@ -772,9 +773,41 @@ impl SocBus {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
             budget = budget.min(until as u32);
         }
+        if let Some(until) = self.event_deadline() { budget = budget.min(until.clamp(1, u64::from(cap)) as u32); }
         self.tick_budget = budget;
     }
     pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
+    /// Cycles from the last delivery of device time until the next thing an I2S stream or the air
+    /// does by itself: a DMA
+    /// descriptor that fills or empties (its interrupt), a frame the access point sends, a poll
+    /// of the host's sockets. Device time is delivered exactly then rather than on a fixed
+    /// cadence; in between, these models change nothing a register shows.
+    fn event_deadline(&mut self) -> Option<u64> {
+        let mut until: Option<u64> = None;
+        let mut at = |c: u64| until = Some(until.map_or(c, |u| u.min(c)));
+        for i in 0..2 {
+            let (tx, txp, rx, rxp) = (self.periph.i2s[i].tx_desc, self.periph.i2s[i].tx_pos, self.periph.i2s[i].rx_desc, self.periph.i2s[i].rx_pos);
+            if tx != 0 {
+                let len = (self.dma_word(tx) >> 12) & 0xfff;
+                if let Some(c) = self.periph.i2s[i].tx_cycles_until(len.saturating_sub(txp), CPU_HZ) { at(c); }
+            }
+            if rx != 0 {
+                let size = self.dma_word(rx) & 0xfff;
+                if let Some(c) = self.periph.i2s[i].rx_cycles_until(size.saturating_sub(rxp), CPU_HZ) { at(c); }
+            }
+        }
+        let per_us = CPU_HZ / 1_000_000;
+        let delivered = self.cycles - u64::from(self.tick_pending);
+        let us_to_cycles = |us: u64| (us * per_us).saturating_sub(delivered).max(1);
+        if self.periph.wifi.air.has_ap() { if let Some(e) = self.periph.wifi.air.next_event_us() { at(us_to_cycles(e)); } }
+        if let Some(e) = self.periph.wifi.air.next_advance_us() { at(us_to_cycles(e)); }
+        until
+    }
+    /// A word of guest memory as DMA reads it: no cache pricing, 0 where nothing is mapped.
+    fn dma_word(&mut self, addr: u32) -> u32 {
+        let mut b = [0u8; 4];
+        if self.read_bulk(addr, &mut b) { u32::from_le_bytes(b) } else { 0 }
+    }
     /// Deliver the deferred cycles to the device models now.
     /// Follow the CPU clock the registers select (`Peripherals::cpu_hz`).
     pub fn refresh_cpu_clock(&mut self) {

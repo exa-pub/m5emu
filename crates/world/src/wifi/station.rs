@@ -84,6 +84,12 @@ impl Station {
     pub fn logs_frames(&self) -> bool { self.ap.as_ref().is_some_and(|ap| ap.log) }
     #[inline]
     pub fn net(&self) -> Option<&VirtualNet> { self.net.as_ref() }
+    /// The emulated µs at which `advance_to` next has work: at once while frames for the network
+    /// wait, else the next poll of the host's sockets; None in relay mode or without a network.
+    pub fn next_advance_us(&self) -> Option<u64> {
+        if self.relay || self.net.is_none() { return None; }
+        Some(if self.eth_tx.is_empty() { self.net_polled_us.wrapping_add(NET_POLL_US) } else { 0 })
+    }
     pub fn net_mut(&mut self) -> Option<&mut VirtualNet> { self.net.as_mut() }
     pub fn relay(&self) -> bool { self.relay }
     /// Ethernet frames the station sent that the network or the relay has not taken yet.
