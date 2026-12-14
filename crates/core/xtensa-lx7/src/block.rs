@@ -36,24 +36,14 @@ pub struct BlockInsn { pub insn: Insn, pub max_ar: u8, /// EX141: a static trans
  pub straddle: bool, /// Backend entry: native byte offset or WASM instruction index
  pub off: u32 }
 
-// `chain` and `bridge` are read only by the WASM run wrapper (`chain_target`, `bridge_target`).
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-#[derive(Clone, Copy)]
-struct Entry { pc: u32, start: u32, n: u16, /// EX168 s6: the first instruction needs no exact block-boundary state (fits the padding)
- chain: bool, /** EX171 bridge class of a block without code (0: never) */ #[cfg(target_arch = "wasm32")] bridge: u8, vidx: [u32; 2], ver: [u32; 2], code: u32 }
-const _: () = assert!(std::mem::size_of::<Entry>() == 32);
-/// Where generated code finds an entry's fields (block linking, `jit::x64`).
+// The entry table is `emu_core::blocks`: `chain` is EX168 s6's "the first instruction needs no
+// exact block-boundary state", and `aux` holds EX171's bridge class of a block without code
+// (0: never), which only the WASM run wrapper reads (`chain_target`, `bridge_target`).
+use emu_core::blocks::Entry;
+const _: () = assert!(crate::jit::NONE == emu_core::blocks::NONE);
+/// The entry table's index mask, for generated code (block linking, `jit::x64`).
 #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
-pub(crate) mod entry_layout {
-    use super::{Entry, ENTRIES};
-    pub const PC: i32 = std::mem::offset_of!(Entry, pc) as i32;
-    pub const CHAIN: i32 = std::mem::offset_of!(Entry, chain) as i32;
-    pub const CODE: i32 = std::mem::offset_of!(Entry, code) as i32;
-    pub const SHIFT: u8 = std::mem::size_of::<Entry>().trailing_zeros() as u8;
-    pub const MASK: u32 = ENTRIES as u32 - 1;
-    const _: () = assert!(std::mem::size_of::<Entry>().is_power_of_two());
-}
-impl Entry { const EMPTY: Entry = Entry { pc: 1, start: 0, n: 0, chain: false, #[cfg(target_arch = "wasm32")] bridge: 0, vidx: [0; 2], ver: [0; 2], code: crate::jit::NONE }; }
+pub(crate) const ENTRY_MASK: u32 = ENTRIES as u32 - 1;
 
 #[cfg(not(target_arch = "wasm32"))] const ENTRIES: usize = 1 << 17;
 #[cfg(target_arch = "wasm32")] const ENTRIES: usize = 1 << 15;
@@ -216,7 +206,7 @@ impl BlockCache {
     #[inline(always)]
     pub(crate) fn bridge_target(&self, pc: u32, pv: &[u32], room: u32) -> Option<(u32, u32)> {
         let e = &self.entries[Self::index(pc)];
-        (e.pc == pc && e.chain && e.bridge.wrapping_sub(1) < BRIDGE_CLASS && e.n as u32 <= room && Self::valid(e, pv)).then_some((e.start, e.n as u32))
+        (e.pc == pc && e.chain && e.aux.wrapping_sub(1) < BRIDGE_CLASS && e.n as u32 <= room && Self::valid(e, pv)).then_some((e.start, e.n as u32))
     }
     /// alias-s1: a region copy cut at `pc`, `k` instructions into the chunk headed at `head`, resumes
     /// in the head's decoded block, whose instruction `k` it is (same bytes: `find_block` checks the
@@ -232,7 +222,7 @@ impl BlockCache {
         let start = self.arena.len() as u32;
         self.arena.extend_from_slice(ops);
         let e = Entry { pc, start, n: ops.len() as u16, chain: !must_start_block(&ops[0].insn),
-            bridge: bridge_block_class(ops), ..Entry::EMPTY };
+            aux: bridge_block_class(ops), ..Entry::EMPTY };
         self.entries[Self::index(pc)] = e;
         assert_eq!(self.bridge_target(pc, &[0], ops.len() as u32), Some((start, ops.len() as u32)));
         assert!(self.bridge_target(pc, &[0], ops.len() as u32 - 1).is_none());
@@ -245,11 +235,9 @@ impl BlockCache {
     pub(crate) fn test_code(&self) -> &crate::jit::CodeCache { self.code.as_ref().unwrap() }
     pub fn jit_active(&self) -> bool { self.jit_enabled && self.code.is_some() }
     #[inline(always)]
-    fn index(pc: u32) -> usize { ((pc >> 1) ^ (pc >> 16)) as usize & (ENTRIES - 1) }
+    fn index(pc: u32) -> usize { emu_core::blocks::index(pc, ENTRIES - 1) }
     #[inline(always)]
-    fn valid(e: &Entry, pv: &[u32]) -> bool {
-        pv.get(e.vidx[0] as usize).copied().unwrap_or(0) == e.ver[0] && pv.get(e.vidx[1] as usize).copied().unwrap_or(0) == e.ver[1]
-    }
+    fn valid(e: &Entry, pv: &[u32]) -> bool { e.valid(pv) }
 }
 
 impl Default for BlockCache { fn default() -> Self { Self::new() } }
@@ -426,7 +414,9 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
     // EX171: a block the emitter refused may still be interpretable inside a wrapper chain.
     #[cfg(target_arch = "wasm32")]
     let bridge = if code == crate::jit::NONE { bridge_block_class(&cpu.blocks.arena[start as usize..start as usize + n as usize]) } else { 0 };
-    cpu.blocks.entries[ei] = Entry { pc: pc0, start, n, chain, #[cfg(target_arch = "wasm32")] bridge, vidx: [vidx0, vidx1], ver, code };
+    #[cfg(not(target_arch = "wasm32"))]
+    let bridge = 0;
+    cpu.blocks.entries[ei] = Entry { pc: pc0, start, n, chain, aux: bridge, vidx: [vidx0, vidx1], ver, code };
     cpu.blocks.builds += 1;
     Some((ei as u32, start, n))
 }
@@ -913,7 +903,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
     // next block starts right here, under a freshly derived deadline, as the next dispatch would.
     #[cfg(target_arch = "wasm32")]
     if BRIDGE_INTERP && trap.is_none() && k == end && done < room && !cpu.price_control && !cpu.blocks.observed
-        && cpu.blocks.entries[ei as usize].bridge.wrapping_sub(1) < BRIDGE_CLASS
+        && cpu.blocks.entries[ei as usize].aux.wrapping_sub(1) < BRIDGE_CLASS
         && k - done == cpu.blocks.entries[ei as usize].start
         // like EX153, a dispatch at a probed PC stays one block long
         && !bus.block_break() && cpu.boundary_bloom & (pc_bit(cpu.pc) | pc_bit(cpu.blocks.entries[ei as usize].pc)) == 0

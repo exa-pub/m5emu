@@ -316,6 +316,7 @@ dependencies = [
  "nologo",
  "nulllab",
  "raspiaudio",
+ "riscv-rv32",
  "rymcu",
  "seeed",
  "spotpear",

@@ -30,7 +30,7 @@ pub struct Label(pub usize);
 pub enum Alu { Add = 0, Or = 1, And = 4, Sub = 5, Xor = 6, Cmp = 7 }
 /// Shift group 2: the /digit of C1/D3.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Shift { Shl = 4, Shr = 5, Sar = 7 }
+pub enum Shift { Rol = 0, Ror = 1, Shl = 4, Shr = 5, Sar = 7 }
 
 pub struct Asm {
     pub code: Vec<u8>,
@@ -178,6 +178,26 @@ impl Asm {
     pub fn imul1(&mut self, r: Reg) { self.op_rr(false, &[0xf7], 5, r); }
     /// `imul dst, src` (low 32 bits)
     pub fn imul(&mut self, dst: Reg, src: Reg) { self.op_rr(false, &[0x0f, 0xaf], dst, src); }
+    /// `imul dst, src, imm32` (low 32 bits)
+    pub fn imul_imm(&mut self, dst: Reg, src: Reg, imm: i32) { self.op_rr(false, &[0x69], dst, src); self.d(imm as u32); }
+    /// `imul dst64, src64` (low 64 bits)
+    pub fn imul_x(&mut self, dst: Reg, src: Reg) { self.op_rr(true, &[0x0f, 0xaf], dst, src); }
+    /// `movsxd dst64, src32`
+    pub fn movsxd(&mut self, dst: Reg, src: Reg) { self.op_rr(true, &[0x63], dst, src); }
+    /// `div r32`: EAX = EDX:EAX / r, EDX = remainder, unsigned
+    pub fn div(&mut self, r: Reg) { self.op_rr(false, &[0xf7], 6, r); }
+    /// `idiv r32`: signed
+    pub fn idiv(&mut self, r: Reg) { self.op_rr(false, &[0xf7], 7, r); }
+    /// `cdq`: EDX = the sign of EAX
+    pub fn cdq(&mut self) { self.b(0x99); }
+    /// `bswap r32`
+    pub fn bswap(&mut self, r: Reg) { self.rex(false, 0, 0, r, false); self.b(0x0f); self.b(0xc8 + (r & 7)); }
+    /// `bsf dst, src`: index of the lowest set bit; ZF when src is zero (dst then undefined)
+    pub fn bsf(&mut self, dst: Reg, src: Reg) { self.op_rr(false, &[0x0f, 0xbc], dst, src); }
+    /// `movsx r32, byte [m]`
+    pub fn load8s(&mut self, dst: Reg, m: Mem) { self.op_mem(false, &[0x0f, 0xbe], dst, m); }
+    /// `movsx r32, r8` (AL..BL only)
+    pub fn sext8(&mut self, dst: Reg, src: Reg) { debug_assert!(src < 4); self.op_rr(false, &[0x0f, 0xbe], dst, src); }
     pub fn shift_imm(&mut self, op: Shift, r: Reg, n: u8) {
         if n == 1 { self.op_rr(false, &[0xd1], op as u8, r); } else { self.op_rr(false, &[0xc1], op as u8, r); self.b(n); }
     }
@@ -219,6 +239,171 @@ impl Asm {
     pub fn nop(&mut self) { self.b(0x90); }
     pub fn push(&mut self, r: Reg) { self.rex(false, 0, 0, r, false); self.b(0x50 + (r & 7)); }
     pub fn pop(&mut self, r: Reg) { self.rex(false, 0, 0, r, false); self.b(0x58 + (r & 7)); }
+}
+
+// ------------------------------------------------------------------ executable memory
+extern "C" {
+    fn mmap(addr: *mut std::ffi::c_void, len: usize, prot: std::ffi::c_int, flags: std::ffi::c_int, fd: std::ffi::c_int, off: i64) -> *mut std::ffi::c_void;
+    fn munmap(addr: *mut std::ffi::c_void, len: usize) -> std::ffi::c_int;
+}
+
+/// Executable memory for compiled blocks, appended to until the owner resets it.
+pub struct CodeCache { base: *mut u8, size: usize, used: usize }
+// SAFETY: Moving the cache transfers ownership of its process-local mapping. Access to the
+// mapping remains synchronized through the cache.
+unsafe impl Send for CodeCache {}
+// SAFETY: Shared access cannot mutate the mapping; code is written only through `&mut self`.
+unsafe impl Sync for CodeCache {}
+
+impl CodeCache {
+    /// `size` bytes of address space, or `None` when the host refuses executable memory.
+    pub fn new(size: usize) -> Option<CodeCache> {
+        // SAFETY: A null address lets the kernel choose the mapping; the arguments borrow no
+        // memory, and failure is checked before the pointer is stored. PROT_READ|WRITE|EXEC,
+        // MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE: pages are committed only as code is written.
+        let p = unsafe { mmap(std::ptr::null_mut(), size, 7, 0x02 | 0x20 | 0x4000, -1, 0) };
+        if p as isize == -1 || p.is_null() { return None; }
+        Some(CodeCache { base: p as *mut u8, size, used: 0 })
+    }
+    pub fn remaining(&self) -> usize { self.size - self.used }
+    pub fn used(&self) -> usize { self.used }
+    pub fn reset(&mut self) { self.used = 0; }
+    /// The host address of the cache's first byte (for profilers).
+    pub fn base(&self) -> usize { self.base as usize }
+    /// Append machine code; returns its byte offset in the cache.
+    pub fn write(&mut self, bytes: &[u8]) -> Option<u32> {
+        // keep entry points 16-byte aligned
+        let off = (self.used + 15) & !15;
+        if off + bytes.len() > self.size { return None; }
+        // SAFETY: The bounds check keeps the destination inside the owned mapping, the source is
+        // a distinct slice, and the exclusive borrow prevents concurrent writes. x86 keeps
+        // instruction fetch coherent with stores, so no cache maintenance is needed.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.base.add(off), bytes.len()); }
+        self.used = off + bytes.len();
+        Some(off as u32)
+    }
+    /// Copy the executable address without retaining a reference to this cache.
+    pub fn entry_point(&self, off: u32) -> *const u8 { self.base.wrapping_add(off as usize) }
+}
+impl Drop for CodeCache {
+    fn drop(&mut self) {
+        // SAFETY: the mapping is owned by this cache and no code from it can run any more: running
+        // code borrows the cache's owner exclusively.
+        unsafe { munmap(self.base as *mut std::ffi::c_void, self.size); }
+    }
+}
+
+// ------------------------------------------------------------------ shared by the backends
+/// Byte offsets of `TlbEntry` fields, for generated probes.
+pub mod tlb_layout {
+    use crate::bus::TlbEntry;
+    pub const LO: i32 = std::mem::offset_of!(TlbEntry, lo) as i32;
+    pub const HI: i32 = std::mem::offset_of!(TlbEntry, hi) as i32;
+    pub const BASE: i32 = std::mem::offset_of!(TlbEntry, base) as i32;
+    pub const VBASE: i32 = std::mem::offset_of!(TlbEntry, vbase) as i32;
+    pub const WRITABLE: i32 = std::mem::offset_of!(TlbEntry, writable) as i32;
+    pub const SRC: i32 = std::mem::offset_of!(TlbEntry, src) as i32;
+    pub const OFF: i32 = std::mem::offset_of!(TlbEntry, off) as i32;
+    /// log2 of the entry size
+    pub const SHIFT: u8 = std::mem::size_of::<TlbEntry>().trailing_zeros() as u8;
+    const _: () = assert!(std::mem::size_of::<TlbEntry>().is_power_of_two());
+    const _: () = assert!(crate::bus::TLB_ENTRIES.is_power_of_two() && crate::bus::VPAGE_SHIFT <= 12);
+}
+
+/// Probe the software TLB at `tlb` for `size` bytes at ESI. On a hit RAX = the entry and R8 =
+/// the offset of the access in it; otherwise it jumps to `slow`. A store (`write`) also needs a
+/// writable mapping and a version bump that touches one page and not the first
+/// `PREV_PAGE_BYTES` of it (an instruction may straddle into them), which `bump_version` then
+/// does. Uses RCX; keeps ESI and EDX. The caller loads the host base (`tlb_layout::BASE`).
+pub fn tlb_probe(a: &mut Asm, tlb: Reg, size: u32, write: bool, slow: Label) {
+    use crate::bus::{PREV_PAGE_BYTES, TLB_ENTRIES, TLB_INDEX_SHIFT, TLB_XOR_SHIFT, VPAGE_SHIFT};
+    a.mov(RAX, RSI); a.shift_imm(Shift::Shr, RAX, TLB_INDEX_SHIFT as u8);
+    a.mov(RCX, RSI); a.shift_imm(Shift::Shr, RCX, TLB_XOR_SHIFT as u8);
+    a.alu(Alu::Xor, RAX, RCX); a.alu_imm(Alu::And, RAX, TLB_ENTRIES as i32 - 1);
+    a.shift_imm(Shift::Shl, RAX, tlb_layout::SHIFT); a.alu_x(Alu::Add, RAX, tlb);
+    a.alu_load(Alu::Cmp, RSI, mem(RAX, tlb_layout::LO)); a.jcc(Cond::B, slow);
+    a.load(R8, mem(RAX, tlb_layout::HI)); a.alu(Alu::Cmp, RSI, R8); a.jcc(Cond::Ae, slow);
+    // subtract only after ordering the endpoints: addr + size could wrap at 4 GiB
+    a.alu(Alu::Sub, R8, RSI); a.alu_imm(Alu::Cmp, R8, size as i32); a.jcc(Cond::B, slow);
+    a.mov(R8, RSI); a.alu_load(Alu::Sub, R8, mem(RAX, tlb_layout::LO));
+    if write {
+        a.cmp16_mem_imm(mem(RAX, tlb_layout::WRITABLE), 0); a.jcc(Cond::E, slow);
+        let page = (1u32 << VPAGE_SHIFT) - 1;
+        a.mov(RCX, R8); a.alu_imm(Alu::And, RCX, page as i32); a.alu_imm(Alu::Sub, RCX, PREV_PAGE_BYTES as i32);
+        a.alu_imm(Alu::Cmp, RCX, (page + 1 - PREV_PAGE_BYTES - size) as i32); a.jcc(Cond::A, slow);
+    }
+}
+
+/// After a store through `tlb_probe`: move the version of the page written (RAX = the entry,
+/// R8 = the offset, which this consumes; `pver` holds the version counters). Leaves the page's
+/// version index in RCX.
+pub fn bump_version(a: &mut Asm, pver: Reg) {
+    a.load(RCX, mem(RAX, tlb_layout::VBASE)); a.shift_imm(Shift::Shr, R8, crate::bus::VPAGE_SHIFT as u8); a.alu(Alu::Add, RCX, R8);
+    a.inc_mem(mem_idx(pver, RCX, 4, 0));
+}
+
+/// Block linking: find the block at the pc in EAX in the entry table (`emu_core::blocks`) whose
+/// address is at `[ctx + entries]`, indexed by `hash`, and jump to its chain entry, the code
+/// cache address at `[ctx + code]` plus its code offset, if it has code and may be entered from
+/// another block; otherwise jump to `out`. Uses RCX and R8; keeps RAX and `ctx`.
+pub fn chain_lookup(a: &mut Asm, ctx: Reg, entries: i32, code: i32, hash: crate::blocks::Hash, out: Label) {
+    use crate::blocks::{layout, Hash, NONE, MUL};
+    match hash {
+        Hash::Xor(mask) => {
+            a.mov(RCX, RAX); a.shift_imm(Shift::Shr, RCX, 1); a.mov(R8, RAX); a.shift_imm(Shift::Shr, R8, 16);
+            a.alu(Alu::Xor, RCX, R8); a.alu_imm(Alu::And, RCX, mask as i32);
+        }
+        Hash::Mul(bits) => {
+            a.mov(RCX, RAX); a.shift_imm(Shift::Shr, RCX, 1); a.imul_imm(RCX, RCX, MUL as i32); a.shift_imm(Shift::Shr, RCX, (32 - bits) as u8);
+        }
+    }
+    a.shift_imm_x(Shift::Shl, RCX, layout::SHIFT); a.alu_load_x(Alu::Add, RCX, mem(ctx, entries));
+    a.alu_load(Alu::Cmp, RAX, mem(RCX, layout::PC)); a.jcc(Cond::Ne, out);
+    a.load8u(R8, mem(RCX, layout::CHAIN)); a.test(R8, R8); a.jcc(Cond::E, out);
+    a.load(R8, mem(RCX, layout::CODE)); a.alu_imm(Alu::Cmp, R8, NONE as i32); a.jcc(Cond::E, out);
+    a.alu_load_x(Alu::Add, R8, mem(ctx, code)); a.jmp_reg(R8);
+}
+
+/// The bus accesses of generated code, for any core: `extern "C"` functions over a concrete bus.
+/// A load returns the value in bits 31..0, bit 32 a fault, bit 33 "the bus wants the block to
+/// end" (`Bus::block_break`), bit 34 "the bus needs the machine before another block runs"
+/// (`!Bus::chain_allowed`). A store returns bit 0 a fault, bits 1 and 2 as bits 33 and 34.
+pub mod bus_helpers {
+    use crate::bus::Bus;
+    macro_rules! read_helper {
+        ($name:ident, $f:ident) => {
+            /// # Safety
+            /// `bus` must be the exclusive pointer to a live bus of type `B` that generated code
+            /// was given, for the duration of the call.
+            pub unsafe extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, pc: u32) -> u64 {
+                // SAFETY: generated code passes the exclusive bus pointer its caller supplied, and
+                // the helper returns before generated code resumes.
+                let bus = unsafe { &mut *bus };
+                crate::prof!(H_READ);
+                bus.note_pc(pc);
+                match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33 | (!bus.chain_allowed() as u64) << 34, Err(_) => 1 << 32 }
+            }
+        };
+    }
+    read_helper!(h_read8, read8);
+    read_helper!(h_read16, read16);
+    read_helper!(h_read32, read32);
+    macro_rules! write_helper {
+        ($name:ident, $f:ident, $t:ty) => {
+            /// # Safety
+            /// As for the loads.
+            pub unsafe extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
+                // SAFETY: as for the loads.
+                let bus = unsafe { &mut *bus };
+                crate::prof!(H_WRITE);
+                bus.note_pc(pc);
+                match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2, Err(_) => 1 }
+            }
+        };
+    }
+    write_helper!(h_write8, write8, u8);
+    write_helper!(h_write16, write16, u16);
+    write_helper!(h_write32, write32, u32);
 }
 
 #[cfg(test)]
@@ -298,6 +483,26 @@ mod tests {
         t!("shrq %cl, %rax", |a| a.shift_cl_x(Shift::Shr, RAX));
         t!("sarl %cl, %r9d", |a| a.shift_cl(Shift::Sar, R9));
         t!("bsrl %ecx, %edx", |a| a.bsr(RDX, RCX));
+        t!("bsfl %r9d, %eax", |a| a.bsf(RAX, R9));
+        t!("bsfl %ecx, %r10d", |a| a.bsf(R10, RCX));
+        t!("imulq %rcx, %rax", |a| a.imul_x(RAX, RCX));
+        t!("imull $0x9e3779b1, %ecx, %ecx", |a| a.imul_imm(RCX, RCX, 0x9e37_79b1u32 as i32));
+        t!("imull $0x12345, %r9d, %eax", |a| a.imul_imm(RAX, R9, 0x12345));
+        t!("imulq %r9, %r8", |a| a.imul_x(R8, R9));
+        t!("movslq %ecx, %rax", |a| a.movsxd(RAX, RCX));
+        t!("movslq %r10d, %r9", |a| a.movsxd(R9, R10));
+        t!("divl %ecx", |a| a.div(RCX));
+        t!("idivl %r9d", |a| a.idiv(R9));
+        t!("cltd", |a| a.cdq());
+        t!("bswapl %eax", |a| a.bswap(RAX));
+        t!("bswapl %r11d", |a| a.bswap(R11));
+        t!("movsbl (%r9,%r8,1), %ecx", |a| a.load8s(RCX, mem_idx(R9, R8, 1, 0)));
+        t!("movsbl %dl, %eax", |a| a.sext8(RAX, RDX));
+        t!("roll $7, %ecx", |a| a.shift_imm(Shift::Rol, RCX, 7));
+        t!("rorl $13, %r9d", |a| a.shift_imm(Shift::Ror, R9, 13));
+        t!("roll %cl, %eax", |a| a.shift_cl(Shift::Rol, RAX));
+        t!("rorl %cl, %r10d", |a| a.shift_cl(Shift::Ror, R10));
+        t!("sete %al", |a| a.setcc(Cond::E, RAX));
         t!("btl %edx, %ecx", |a| a.bt(RCX, RDX));
         t!("btl %r9d, %r8d", |a| a.bt(R8, R9));
         t!("btl $13, %r11d", |a| a.bt_imm(R11, 13));

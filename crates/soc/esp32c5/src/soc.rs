@@ -90,6 +90,7 @@ impl esp_soc::SocBus for SocBus {
                     if idx >= MMU_ENTRIES { return Err("segment beyond the cache window".into()); }
                     self.mmu[idx] = MMU_VALID | ((first_page + i) & 0x1ff);
                 }
+                self.mmu_changed();
             } else {
                 let data = self.flash[start..end].to_vec();
                 SocBus::load_bytes(self, s.load_addr, &data)?;
@@ -119,6 +120,7 @@ impl esp_soc::SocBus for SocBus {
         self.mmu = [0; MMU_ENTRIES];
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
+        self.mmu_changed();
         self.attach_board_devices();
         cause
     }
@@ -147,10 +149,12 @@ impl esp_soc::SocBus for SocBus {
     }
     fn set_flash_size(&mut self, bytes: usize) {
         self.flash = vec![0xff; bytes];
+        self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.0.jedec[2] = cap; self.periph.spi0.0.jedec[2] = cap;
     }
     fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
         self.psram = vec![0; bytes];
+        self.memory_resized();
         let sys2 = self.periph.efuse.0.read(0x4c);      // EFUSE_RD_MAC_SYS2: PSRAM_CAP [21:19]
         self.periph.efuse.0.write(0x4c, (sys2 & !(7 << 19)) | crate::bus::psram_cap(bytes) << 19);
         Ok(())

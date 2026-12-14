@@ -105,6 +105,7 @@ impl esp_soc::SocBus for SocBus {
                     let idx = (((s.load_addr - FLASH_LOW) >> shift) + i) as usize;
                     self.mmu[idx] = MMU_VALID | ((first_page + i) & 0x1ff);
                 }
+                self.mmu_changed();
             } else {
                 let data = self.flash[start..end].to_vec();
                 SocBus::load_bytes(self, s.load_addr, &data)?;
@@ -114,7 +115,7 @@ impl esp_soc::SocBus for SocBus {
     }
     /// Digital peripherals re-created; SRAM, the LP domain and the efuses kept.
     fn reboot(&mut self, mac: [u8; 6]) -> u32 {
-        if let Some((off, original)) = self.ble.original_flash.take() { self.flash[off..off + original.len()].copy_from_slice(&original); }
+        if let Some((off, original)) = self.ble.original_flash.take() { self.flash[off..off + original.len()].copy_from_slice(&original); self.flash_written(off, original.len()); }
         self.ble.reset();
         let cause = self.periph.lpsys.reset_cause;
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
@@ -140,6 +141,7 @@ impl esp_soc::SocBus for SocBus {
         self.mmu = [0; MMU_ENTRIES];
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
+        self.mmu_changed();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
@@ -174,6 +176,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn set_flash_size(&mut self, bytes: usize) {
         self.flash = vec![0xff; bytes];
+        self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.0.jedec[2] = cap; self.periph.spi0.0.jedec[2] = cap;
     }
     fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
