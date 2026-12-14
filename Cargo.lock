@@ -33,6 +33,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "diy"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "doit"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "du"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "emu-core"
 version = "0.1.0"
 
@@ -225,6 +255,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lckfb"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -246,6 +286,9 @@ version = "0.1.0"
 dependencies = [
  "board-kit",
  "dfrobot",
+ "diy",
+ "doit",
+ "du",
  "emu-core",
  "esp-periph",
  "esp-soc",
@@ -262,6 +305,7 @@ dependencies = [
  "guition",
  "kevin",
  "lceda",
+ "lckfb",
  "libc",
  "lilygo",
  "m5stack",
@@ -271,12 +315,15 @@ dependencies = [
  "nologo",
  "nulllab",
  "raspiaudio",
+ "rymcu",
  "seeed",
  "spotpear",
  "waveshare",
  "wireless_tag",
  "world",
+ "xorigin",
  "xtensa-lx7",
+ "yunliao",
 ]
 
 [[package]]
@@ -378,6 +425,16 @@ name = "riscv-rv32"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+]
+
+[[package]]
+name = "rymcu"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
@@ -547,10 +604,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "xorigin"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "xtensa-lx7"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+]
+
+[[package]]
+name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

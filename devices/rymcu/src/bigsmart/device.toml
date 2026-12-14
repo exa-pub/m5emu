@@ -1,0 +1,51 @@
+# RYMCU BigSmart. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "RYMCU"
+name = "BigSmart"
+docs = ["https://github.com/rymcu/BigSmart-Open"]
+
+[[device]]
+id = "rymcu-bigsmart"
+aliases = ["bigsmart"]
+title = "RYMCU BigSmart"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7789 320x240 2.8\", GT911 touch, ES8311 + NS4150B, ES7210 with two microphones, GC0308 camera, QMI8658, PCA9557, BOOT and user keys"
+parts = ["imu", "touch", "speaker", "mic", "camera", "wifi"]
+panels = ["ST7789-320x240-BigSmart"]
+components = ["st7789", "gt911", "es8311", "ns4150b", "es7210", "gc0308", "qmi8658", "pca9557", "tp4057"]
+passive = ["WS2812B", "STC8G1K08A"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The parametric enclosure's front (RYMCU's v6 renders: 106.0 x 86.0 mm body): the 2.8" glass
+# (57.6 x 43.2 mm active) with a 2.43 mm bezel on the left and 6.92 mm on the right of its
+# frame, the keys below it; USB-C and the microSD slot on the left side, the camera and the
+# speaker on the back. Places along the edges are estimates.
+[device.look]
+width = 106.0
+height = 86.0
+corner = 8.0
+color = "#e7e3da"
+screen = [20.0, 12.0, 57.6, 43.2]
+cover = [17.6, 9.6, 66.9, 48.0]
+cover_corner = 2.0
+pixels = [320, 240]
+touch = [320, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [36.0, 68.0, 8.0, 5.0] },
+  { id = "user", label = "KEY", kind = "push", at = [62.0, 68.0, 8.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-0.6, 30.0, 0.6, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 48.0, 0.6, 12.0] },
+]
+holes = [
+  { kind = "mic", at = [8.0, 70.0, 1.2, 1.2], label = "microphone" },
+  { kind = "mic", at = [96.8, 70.0, 1.2, 1.2], label = "microphone" },
+]

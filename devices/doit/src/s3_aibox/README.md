@@ -2,7 +2,13 @@
 
 ESP32-S3 board without a display; audio: unnamed.
 
-Research records: `doit-s3-aibox` (fit partial). Not emulated yet.
+Research records: `doit-s3-aibox` (fit partial). Emulated as `--device doit-s3-aibox` ([mod.rs](mod.rs), [device.toml](device.toml)): the PDM
+microphone, the I2S amplifier, the common-anode LED and the three keys. Proven with xiaozhi
+v2.6.0 (`doit-s3-aibox`): it boots into Wi-Fi configuration and plays its prompt; the talk key
+starts the audio test.
+
+Known discrepancies: microphone and amplifier are unnamed generic parts; what GPIO 48 (driven
+high at start) switches is unknown; the looks are guesses (no photo or drawing).
 
 ## Summary
 
@@ -24,7 +30,7 @@ Research records: `doit-s3-aibox` (fit partial). Not emulated yet.
 - product: https://github.com/78/xiaozhi-esp32/pull/309
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/doit-s3-aibox)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BUTTON3 GPIO10 (wake/interrupt, also BOOT_BUTTON_GPIO in code); BUTTON1 GPIO15 volume up; BUTTON2 GPIO9 volume down
 

@@ -85,6 +85,8 @@ pub struct Sdmmc {
     /// a poll demand asks the IDMAC to look at its descriptors again
     resume: bool,
     transfer: Option<Transfer>,
+    /// each slot's DAT1 as last sampled (low: the card interrupts)
+    dat1_low: [bool; 2],
     debug: bool,
 }
 
@@ -92,7 +94,7 @@ impl Default for Sdmmc { fn default() -> Self { Self::new() } }
 
 impl Sdmmc {
     pub fn new() -> Self {
-        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], pending: false, resume: false, transfer: None, debug: false };
+        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
         s.reset_regs();
         s
     }
@@ -122,15 +124,21 @@ impl Sdmmc {
 
     fn mintsts(&self) -> u32 { if self.r(CTRL) & CTRL_INT_ENABLE != 0 { self.rintsts & self.r(INTMASK) } else { 0 } }
 
-    /// Sample the cards' SDIO interrupt lines (level: the status bit comes back while the card
-    /// holds DAT1 low).
+    /// Sample the cards' SDIO interrupt lines. The status bit is set on the falling edge of DAT1
+    /// only, not while the card holds it low (ESP-IDF `sdmmc_host_io_int_wait`: "SDIO interrupts
+    /// are negedge sensitive ones"), which is why the driver reads the pad before it waits.
     pub fn poll_cards(&mut self) -> bool {
         let before = self.rintsts;
         for (i, c) in self.cards.iter().enumerate() {
-            if c.as_ref().is_some_and(|c| c.irq()) { self.rintsts |= INT_SDIO0 << i; }
+            let low = c.as_ref().is_some_and(|c| c.irq());
+            if low && !self.dat1_low[i] { self.rintsts |= INT_SDIO0 << i; }
+            self.dat1_low[i] = low;
         }
         self.rintsts != before
     }
+
+    /// The interrupt line of the card in `slot`, if there is a card.
+    pub fn card_irq(&self, slot: usize) -> Option<bool> { self.cards.get(slot)?.as_ref().map(|c| c.irq()) }
 
     /// Execute the command written last, with its data through the IDMAC.
     pub fn run(&mut self, mem: &mut dyn DmaMemory) {
@@ -296,6 +304,35 @@ mod tests {
     fn desc(ram: &mut Ram, at: u32, buf: u32, len: u32, last: bool, next: u32) {
         let des0 = (1u32 << 31) | (1 << 4) | if last { 1 << 2 } else { 0 };
         for (i, w) in [des0, len, buf, next].iter().enumerate() { ram.0[at as usize + 4 * i..at as usize + 4 * i + 4].copy_from_slice(&w.to_le_bytes()); }
+    }
+
+    /// A card whose interrupt line the test drives.
+    struct Irq(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl SdCard for Irq {
+        fn command(&mut self, _: u8, _: u32) -> Option<Response> { None }
+        fn read_data(&mut self, len: usize) -> Vec<u8> { vec![0; len] }
+        fn write_data(&mut self, _: &[u8]) {}
+        fn irq(&self) -> bool { self.0.load(std::sync::atomic::Ordering::Relaxed) }
+    }
+
+    #[test]
+    fn the_sdio_interrupt_is_taken_on_the_falling_edge_of_dat1() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let line = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let mut h = Sdmmc::new();
+        h.cards[1] = Some(Box::new(Irq(line.clone())));
+        assert!(!h.poll_cards());
+        line.store(true, Relaxed);
+        assert!(h.poll_cards());
+        assert_eq!(h.read(RINTSTS) & (INT_SDIO0 << 1), INT_SDIO0 << 1);
+        assert_eq!(h.card_irq(1), Some(true));
+        h.write(RINTSTS, INT_SDIO0 << 1);
+        assert!(!h.poll_cards(), "held low: no new status");
+        line.store(false, Relaxed);
+        h.poll_cards();
+        line.store(true, Relaxed);
+        assert!(h.poll_cards(), "a new falling edge");
+        assert_eq!(h.card_irq(0), None);
     }
 
     #[test]

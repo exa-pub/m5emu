@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 128x128 TFT LCD (ST7789 in xiaozhi; ST7735 in the community ESPHome trace (unresolved), SPI) display; audio: ES8311.
 
-Research records: `xorigin-aipi-lite` (fit ideal). Not emulated yet.
+Research records: `xorigin-aipi-lite` (fit ideal). Emulated as `--device aipi-lite` ([mod.rs](mod.rs), [device.toml](device.toml)): the 128 x 128
+panel, the ES8311 with its amplifier enable, the WS2812, the talk and power keys, the charger's
+status on GPIO 8. Proven with xiaozhi v2.6.0 (`xorigin-aipi-lite`): it boots to the Wi-Fi
+configuration screen and plays its prompt; the talk key starts the audio test.
+
+Known discrepancies: the panel's controller is unresolved (ST7789 in xiaozhi, ST7735 in a
+community trace) and is modelled as a DCS controller with 128 x 128 of RAM, BGR, mounted as
+xiaozhi's swap and mirror need; the board is taken to be on USB and charging (GPIO 8 high; the
+latch on GPIO 10 does not switch it off); the battery ADC is not modelled; the BOOT key under
+the cover is not drawn; the size is estimated.
 
 ## Summary
 

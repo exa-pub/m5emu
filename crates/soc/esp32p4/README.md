@@ -139,7 +139,7 @@ unaligned-load pair and the register moves execute as the TRM's Operation sectio
 say. The FFT, complex-multiply, compare and the remaining families stop the machine with their
 name.
 
-Missing, in the order the firmware needs it: the rotation buffer above, the C6 behind the SDIO slot, the remaining PIE
+Missing, in the order the firmware needs it: the rotation buffer above, the remaining PIE
 families, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
 The register differences of v3 (`register/hw_ver3`) have not been needed so far.
 
@@ -148,12 +148,21 @@ ESP32-C6 running `esp_hosted-3.0.10.bin`: the panel is identified (ST7703 by its
 initialised, LVGL and the GT911 start, SPIFFS mounts from above 16 MB, the C6 reaches ESP-Hosted's
 SDIO slave, and the P4's host side completes card init, opens the data path and negotiates the
 protocol with it (versions 3.0.10 on both); audio starts on I2S1 through the AHB DMA with the
-ES8311 and ES7210, and the Brookesia UI draws its loading screen through MIPI-DSI up to
-"Finishing setup" (the SD card slot is empty and the Ethernet MAC is not modelled).
+ES8311 and ES7210, and the Brookesia UI loads to its home screen (the SD card slot is empty and
+the Ethernet MAC is not modelled). Through Settings → WLAN (touch input from a `--script`) the
+C6 scans, the access point is chosen and its passphrase typed on the on-screen keyboard, and the
+C6 associates, the P4 gets its address by DHCP over ESP-Hosted and syncs its clock by SNTP
+through the NAT.
 
-Co-processor pairings: the 4B's (P4 host and C6 slave both ESP-Hosted 3.0.10) completes the
-handshake and RPCs such as `esp_wifi_init`; the host then stops issuing requests after its Wi-Fi
-auto-init (not understood yet). Wireless-Tag's WTP4C5MP07S (P4 factory image, C5 network adapter)
+The stall the UI had at "Finishing setup" was the SDIO interrupt pad: ESP-IDF reads the GPIO
+that carries the slot's DAT1 before it waits for a card interrupt
+(`sdmmc_host_io_int_wait`), and that pad read low, so ESP-Hosted's `sdio_read` task (priority
+22, core 0) went round its loop without end and starved `app_main`. The pad now follows the
+card: high (the board's pull-up) unless the card interrupts. The host's SDIO interrupt status
+is set on DAT1's falling edge, as on silicon.
+
+Co-processor pairings: the 4B's (P4 host and C6 slave both ESP-Hosted 3.0.10) runs Wi-Fi end to
+end. Wireless-Tag's WTP4C5MP07S (P4 factory image, C5 network adapter)
 waits for the C5, which stops in BT init. The Function EV board's xiaozhi (host 2.13.1) has no
 matching published slave image (Espressif publishes the slave as source only), so it is not paired.
 

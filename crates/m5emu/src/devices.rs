@@ -24,6 +24,13 @@ pub fn all() -> Vec<Device> {
     v.extend(movecall::devices());
     v.extend(magiclick::devices());
     v.extend(kevin::devices());
+    v.extend(doit::devices());
+    v.extend(diy::devices());
+    v.extend(du::devices());
+    v.extend(lckfb::devices());
+    v.extend(rymcu::devices());
+    v.extend(xorigin::devices());
+    v.extend(yunliao::devices());
     v
 }
 

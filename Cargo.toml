@@ -36,6 +36,13 @@ members = [
     "devices/movecall",
     "devices/magiclick",
     "devices/kevin",
+    "devices/doit",
+    "devices/diy",
+    "devices/du",
+    "devices/lckfb",
+    "devices/rymcu",
+    "devices/xorigin",
+    "devices/yunliao",
 ]
 
 [workspace.package]
@@ -87,6 +94,13 @@ lceda      = { path = "devices/lceda" }
 movecall   = { path = "devices/movecall" }
 magiclick  = { path = "devices/magiclick" }
 kevin      = { path = "devices/kevin" }
+doit       = { path = "devices/doit" }
+diy        = { path = "devices/diy" }
+du         = { path = "devices/du" }
+lckfb      = { path = "devices/lckfb" }
+rymcu      = { path = "devices/rymcu" }
+xorigin    = { path = "devices/xorigin" }
+yunliao    = { path = "devices/yunliao" }
 
 [profile.release]
 opt-level = 3

@@ -65,6 +65,8 @@ pub struct Bus {
     pub in_reset: bool,
 }
 
+fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect::<Vec<_>>().join(" ") }
+
 /// Both ends hold this.
 pub type Link = Arc<Mutex<Bus>>;
 
@@ -177,7 +179,9 @@ impl SdCard for HostCard {
         let Some((false, func, addr, _)) = self.data.take() else { return vec![0; len] };
         let mut b = self.link.lock().unwrap();
         if func == 1 && addr < 0x400 {
-            return (0..len as u32).map(|i| (b.host_reg((addr + i) & 0x3ff) >> (((addr + i) & 3) * 8)) as u8).collect();
+            let out: Vec<u8> = (0..len as u32).map(|i| (b.host_reg((addr + i) & 0x3ff) >> (((addr + i) & 3) * 8)) as u8).collect();
+            if self.debug { eprintln!("[sdio] host read registers at {:#x}: {}", addr, hex(&out)); }
+            return out;
         }
         if func == 0 {
             return (0..len).map(|i| b.cccr.get(addr as usize + i).copied().unwrap_or(0xff)).collect();
@@ -194,6 +198,7 @@ impl SdCard for HostCard {
         let Some((true, func, addr, _)) = self.data.take() else { return };
         let mut b = self.link.lock().unwrap();
         if func == 1 && addr < 0x400 {
+            if self.debug { eprintln!("[sdio] host wrote registers at {:#x}: {}", addr, hex(data)); }
             for (i, &v) in data.iter().enumerate() { b.host_reg_write_byte((addr + i as u32) & 0x3ff, v); }
             return;
         }
@@ -201,7 +206,7 @@ impl SdCard for HostCard {
         b.partial.extend_from_slice(data);
         if addr + data.len() as u32 >= CMD53_END {
             let p = std::mem::take(&mut b.partial);
-            if self.debug { eprintln!("[sdio] host wrote a packet of {} bytes", p.len()); }
+            if self.debug { eprintln!("[sdio] host wrote a packet of {} bytes: {}", p.len(), hex(&p[..p.len().min(96)])); }
             b.to_slave.push_back(p);
         }
     }
@@ -326,9 +331,9 @@ impl SdioSlave {
             at = next;
         }
         let mut b = self.link.lock().unwrap();
-        b.to_host.extend(bytes);
+        b.to_host.extend(bytes.iter().copied());
         b.host_int_raw |= HOST_RX_NEW_PACKET;
-        if self.debug { eprintln!("[sdio] slave queued a send ({} bytes waiting)", b.to_host.len()); }
+        if self.debug { eprintln!("[sdio] slave queued a send ({} bytes waiting): {}", b.to_host.len(), hex(&bytes[..bytes.len().min(96)])); }
     }
 
     fn reset_send(&mut self) {

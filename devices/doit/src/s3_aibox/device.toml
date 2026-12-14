@@ -1,0 +1,44 @@
+# DOIT S3 AIBox. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "DOIT"
+name = "S3 AIBox (四博智联 AI 陪伴盒子)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/doit-s3-aibox"]
+
+[[device]]
+id = "doit-s3-aibox"
+aliases = ["doit-aibox"]
+title = "DOIT S3 AIBox"
+summary = "ESP32-S3, no display, PDM microphone, I2S amplifier, common-anode LED, three keys"
+parts = ["speaker", "mic", "wifi"]
+components = ["pdm_mic", "i2s_amp"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A small companion box seen from the front: the speaker grille, the LED above it, the three keys
+# (BUTTON1 +, BUTTON3 talk, BUTTON2 -) on the top. Nothing about the enclosure is published:
+# size, colour and places are guesses; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 50.0
+height = 50.0
+corner = 8.0
+color = "#f3efe6"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "vol+", label = "+", kind = "push", at = [12.0, -1.2, 6.0, 1.2] },
+  { id = "talk", label = "talk", kind = "push", at = [22.0, -1.2, 6.0, 1.2] },
+  { id = "vol-", label = "-", kind = "push", at = [32.0, -1.2, 6.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.5, 50.0, 9.0, 0.6] },
+]
+lamps = [{ source = "led", at = [24.0, 8.0, 2.0, 2.0], color = "#4ade80" }]
+holes = [
+  { kind = "speaker", at = [13.0, 18.0, 24.0, 24.0], label = "speaker" },
+]
