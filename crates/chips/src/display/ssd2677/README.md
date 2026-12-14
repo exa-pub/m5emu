@@ -1,15 +1,19 @@
 # SSD2677
 
-Solomon Systech display controller, SPI.
+Solomon Systech e-paper controller, SPI.
 
 ## For the model
 
-- E-paper controller over SPI with a BUSY pin; firmware writes a frame to RAM, then triggers a refresh and waits on BUSY.
+- No driver found in the code checked; command set and resolution unverified.
 - m5emu: not modelled.
 
 ## Datasheets
 
 - No official datasheet from the maker linked yet.
+
+## Reference drivers
+
+- None found yet.
 
 ## Devices using it (1 families, 1 variants)
 

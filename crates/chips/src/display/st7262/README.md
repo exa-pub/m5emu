@@ -1,10 +1,10 @@
 # ST7262
 
-Sitronix display controller, RGB.
+Sitronix RGB panel driver.
 
 ## For the model
 
-- RGB panel driver; the ESP32-S3 streams pixels from PSRAM through its LCD_CAM RGB interface.
+- No command interface used by the boards' firmware: the ESP32-S3 streams pixels from PSRAM through the generic RGB panel driver ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/rgb/esp_lcd_panel_rgb.c)). (Absence of a register interface unverified.)
 - m5emu: not modelled.
 
 ## Datasheets
@@ -15,7 +15,7 @@ Sitronix display controller, RGB.
 
 ## Reference drivers
 
-- [esp-idf: rgb/esp_lcd_panel_rgb.c](https://github.com/espressif/esp-idf/blob/master/components/esp_lcd/rgb/esp_lcd_panel_rgb.c)
+- [esp-idf: esp_lcd_panel_rgb.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/rgb/esp_lcd_panel_rgb.c)
 
 ## Devices using it (4 families, 4 variants)
 

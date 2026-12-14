@@ -1,23 +1,24 @@
 # SPD2010
 
-Solomon Systech display controller, QSPI, touch on I2C at 0x53.
-
-Also listed in the research as: SPD2010 (integrated touch) (touch controller).
+Solomon Systech display controller with integrated touch, QSPI.
 
 ## For the model
 
-- QSPI display controller with integrated touch.
+- QSPI framing: each transfer starts with a 32-bit word `opcode<<24 | cmd<<8`; opcode 0x02 writes a command, 0x32 writes pixels on four lines, 0x0B reads ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_spd2010/esp_lcd_spd2010.c#L23)).
+- Vendor pages selected with `FF 20 10 xx` ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_spd2010/esp_lcd_spd2010.c#L27)). 412x412 per Arduino_GFX ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_SPD2010.h#L6)).
+- Touch on I2C 0x53 ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_spd2010/include/esp_lcd_touch_spd2010.h#L31)).
 - m5emu: not modelled.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- [SPD2010 datasheet 0.50 (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/SPD2010_L-WEA2010_0.50.pdf)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
 
 ## Reference drivers
 
-- [esp-iot-solution: lcd/esp_lcd_spd2010](https://github.com/espressif/esp-iot-solution/tree/master/components/display/lcd/esp_lcd_spd2010)
-- [esp-iot-solution: lcd_touch/esp_lcd_touch_spd2010](https://github.com/espressif/esp-iot-solution/tree/master/components/display/lcd_touch/esp_lcd_touch_spd2010)
-- [Arduino_GFX: display/Arduino_SPD2010.cpp](https://github.com/moononournation/Arduino_GFX/blob/master/src/display/Arduino_SPD2010.cpp)
+- [esp-iot-solution: esp_lcd_spd2010](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_spd2010)
+- [esp-iot-solution: esp_lcd_touch_spd2010](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_spd2010)
+- [Arduino_GFX: Arduino_SPD2010.cpp](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_SPD2010.cpp)
 
 ## Devices using it (2 families, 2 variants)
 

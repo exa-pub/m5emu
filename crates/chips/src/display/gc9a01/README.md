@@ -1,10 +1,12 @@
 # GC9A01
 
-GalaxyCore display controller, SPI, SPI (LCD) / I2C (OLED).
+GalaxyCore display controller, SPI.
 
 ## For the model
 
-- SPI TFT controller for 240x240 round panels. MIPI DCS command set: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A.
+- MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
+- 240x240 round panels ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_GC9A01.hpp#L78)); the M5Dial runs it inverted ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L780)).
+- RDDID values from M5GFX board detection (first byte read in the low byte): 0x019A00 under mask 0xFFFFFF on the M5Dial ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L792)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,9 +16,9 @@ GalaxyCore display controller, SPI, SPI (LCD) / I2C (OLED).
 
 ## Reference drivers
 
-- [esp-bsp: lcd/esp_lcd_gc9a01](https://github.com/espressif/esp-bsp/tree/master/components/lcd/esp_lcd_gc9a01)
-- [Arduino_GFX: display/Arduino_GC9A01.cpp](https://github.com/moononournation/Arduino_GFX/blob/master/src/display/Arduino_GC9A01.cpp)
-- [LovyanGFX: panel/Panel_GC9A01.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/panel/Panel_GC9A01.hpp)
+- [esp-bsp: esp_lcd_gc9a01](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_gc9a01)
+- [LovyanGFX: Panel_GC9A01.hpp](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_GC9A01.hpp)
+- [Arduino_GFX: Arduino_GC9A01.cpp](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_GC9A01.cpp)
 
 ## Devices using it (7 families, 7 variants)
 
