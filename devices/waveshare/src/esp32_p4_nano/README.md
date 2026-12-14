@@ -1,0 +1,44 @@
+# Waveshare ESP32-P4-Nano
+
+ESP32-P4 board without a display; audio: ES8311 + NS4150B.
+
+Research records: `waveshare-esp32-p4-nano` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-P4NRW32X, 2 cores at 360 MHz; 16 MB flash, 32 MB in-package (stacked) PSRAM PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor). Waveshare names the chip ESP32-P4NRW32 (4B/86 Panel docs) or ESP32-P4NRW32X (newer docs); xiaozhi ships separate esp32-p4 (CONFIG_ESP32P4_REV_MIN_100, rev < v3) and esp32-p4x builds, so both silicon revisions are in circulation. 32 MB PSRAM is stacked in the package. Flash GD25Q128ESIG (16 MB). 2 HP cores + 1 LP core.
+- Display: none
+- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+
+Other parts: GD25Q128ESIG (16 MB QSPI NOR flash); IP101GRI (10/100 Ethernet PHY, RMII); CH343P (USB-UART bridge)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-p4-nano.htm
+- wiki: https://docs.waveshare.com/ESP32-P4-NANO
+- wiki: https://www.waveshare.com/wiki/ESP32-P4-NANO
+- schematic: https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-NANO-schematic.pdf
+- firmware: [Waveshare ESP32-P4-Platform (shared P4 demos)](https://github.com/waveshareteam/ESP32-P4-Platform)
+- firmware: [Waveshare ESP-IDF BSP esp32_p4_nano](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/bsp/esp32_p4_nano)
+- firmware: [Waveshare demo archive](https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-Nano.zip)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-p4-nano)
+- sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-NANO/Resources-And-Documents)
+
+## Looks (from the research only)
+
+- inputs: BOOT button (GPIO35); RESET button
+- battery: none (rechargeable RTC backup battery header on the P4 VBAT)
+- ports and extras: Co-processor module ESP32-C6-MINI-1-N4 (4 MB flash, PCB antenna); USB 2.0 HS OTG Type-A; TF card (SDIO 3.0); 2x13 GPIO headers
+
+## Confidence
+
+high - Schematic read as text: ES8311 (U10), one mic, NS4150B, IP101GRI, ESP32-C6-MINI-1-N4, GD25Q128ESIG confirmed. Silicon revision on current stock not verified (docs say P4NRW32X). Mic part unlabelled.

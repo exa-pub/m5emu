@@ -1,0 +1,68 @@
+# Waveshare ESP32-S3-Touch-LCD-3.5 / 3.5B
+
+ESP32-S3 board with a 3.5" 320x480 IPS LCD (ST7796, SPI) display; audio: ES8311 + NS4150B; camera: OV5640 (in the -C kit with case); OV2640 also supported. 2 variants below.
+
+Research records: `waveshare-esp32-s3-touch-lcd-3.5--3-5-st7789`, `waveshare-esp32-s3-touch-lcd-3.5--3-5b-axs15231b` (fit ideal). Not emulated yet.
+
+## Common to all variants
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+- Camera: OV5640 (in the -C kit with case); OV2640 also supported
+
+## Variants
+
+### 3.5 (ST7789)
+
+- Display: 3.5" 320x480 IPS LCD (ST7796, SPI); touch FT6336
+
+### 3.5B (AXS15231B)
+
+- Display: 3.5" 320x480 IPS LCD (AXS15231B, QSPI); touch AXS15231B (integrated)
+
+## Parts
+
+| Function | Part | Bus | Only on |
+| --- | --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |  |
+| display | [ST7796](../../../../crates/chips/src/display/st7796) | SPI | 3.5 |
+| touch | [FT6336](../../../../crates/chips/src/touch/ft6336u) | I2C | 3.5 |
+| camera | [OV5640](../../../../crates/chips/src/camera/ov5640) | DVP |  |
+| camera (alt) | [OV2640](../../../../crates/chips/src/camera/ov2640) | DVP |  |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |  |
+| ioexp | [TCA9554](../../../../crates/chips/src/io_expander/tca9554) | I2C |  |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |  |
+| imu | [QMI8658](../../../../crates/chips/src/motion/qmi8658) | I2C |  |
+| display | [AXS15231B](../../../../crates/chips/src/display/axs15231b) | QSPI | 3.5B |
+| touch | [AXS15231B (integrated touch)](../../../../crates/chips/src/display/axs15231b) |  | 3.5B |
+
+Other parts: W25Q128JVSIQ (V1) / XM25QH128DHIQT (V2) (16 MB SPI flash); DVP camera connector (24-pin 0.5 mm) (camera interface); TF card slot (storage)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-s3-touch-lcd-3.5.htm
+- product: https://www.waveshare.com/esp32-s3-touch-lcd-3.5b.htm
+- wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5
+- wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5/ESP32-S3-Touch-LCD-3.5-Schematic.pdf
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5/ESP32-S3-Touch-LCD-3.5_Rev2.0.pdf
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5B/ESP32-S3-Touch-LCD-3.5B-Schematic.pdf
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5B/ESP32-S3-Touch-LCD-3.5B_V2.0.pdf
+- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.5)
+- firmware: [ESPHome (RealDeco, community; which 3.5 variant unverified)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/Waveshare-3.5.yaml)
+- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.5b)
+
+## Looks (from the research only)
+
+- 3.5 (ST7789): inputs: BOOT button; PWR button (AXP2101 PWRON); RESET button; capacitive touch; IMU QMI8658 (QST)
+- 3.5 (ST7789): battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 RTC battery header
+- 3.5B (AXS15231B): inputs: BOOT button; PWR button (AXP2101 PWRON); RESET button; capacitive touch; IMU QMI8658 (QST)
+- 3.5B (AXS15231B): battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 RTC battery header
+
+## Confidence
+
+3.5 (ST7789): high - V1 and Rev2.0 schematics read. Real controller is ST7796 (Waveshare spec table and product page); xiaozhi drives it with the esp_lcd ST7789 driver plus ST7796 init commands, hence the census ST7789 hint. Touch FT6336 (FocalTech) on the panel FPC; xiaozhi uses the ft5x06 driver. V2 vs V1: TF card detect, 4-layer PCB, AXP2101 power section optimized, battery reverse protection + LED, RF tuning, PWR detect pull-up, ESD/EMC filtering; same firmware. Mic part unlabeled.; 3.5B (AXS15231B): high - V1 and V2.0 schematics read. 3.5B is a different product from 3.5: QSPI AXS15231B with integrated touch instead of SPI ST7796 + FT6336; same audio, PMIC and camera. New vs old version: camera AVDD 4.7 ohm resistor, PWR detect 100k pull-up, AO3400 backlight MOSFET, ferrite/filter footprints, VBUS common-mode choke, 4-layer PCB, RF tuning; same firmware. Mic part unlabeled.

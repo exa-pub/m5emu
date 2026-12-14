@@ -1,0 +1,33 @@
+# Kevin C3
+
+ESP32-C3 board without a display; audio: ES8311.
+
+Research records: `kevin-c3` (fit poor). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-C3, 1 cores at 160 MHz; flash size unknown, no PSRAM
+- Display: none
+- Audio: ES8311; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+
+Other parts: 8x addressable RGB LED ring (data GPIO5, controllable over MCP tools)
+
+## Links
+
+- firmware: [xiaozhi board kevin/c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/c3)
+- sources: [xiaozhi-esp32: c3/kevin_c3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/kevin_c3_board.cc), [xiaozhi-esp32: c3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/config.json)
+
+## Looks (from the research only)
+
+- inputs: BOOT button GPIO6
+
+## Confidence
+
+low - Board code only; no vendor page found. Flash only implied (>=16 MB) by the xiaozhi C3 default partition table; mic, amp, power unknown.

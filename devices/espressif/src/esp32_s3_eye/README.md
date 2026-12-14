@@ -1,0 +1,43 @@
+# ESP32-S3-EYE
+
+ESP32-S3 board with a 1.3" 240x240 TFT LCD (ST7789, SPI) display; audio: unnamed; camera: OV2640.
+
+Research records: `espressif-esp32-s3-eye` (fit partial). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1 with ESP32-S3R8 and 8 MB flash, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
+- Display: 1.3" 240x240 TFT LCD (ST7789, SPI)
+- Audio: unnamed; mics: 1 x MSM261S4030H0R; duplex half, echo reference none
+- Camera: OV2640
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S |
+| display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
+| camera | [OV2640](../../../../crates/chips/src/camera/ov2640) | DVP |
+| power | [ME4054B](../../../../crates/chips/src/power/me4054b) | none |
+| imu | [QMA7981](../../../../crates/chips/src/motion/qma7981) | I2C |
+
+Other parts: microSD slot (storage)
+
+## Links
+
+- product: https://www.espressif.com/en/products/devkits/esp-s3-eye/overview
+- wiki: https://github.com/espressif/esp-who/blob/master/docs/en/get-started/ESP32-S3-EYE_Getting_Started_Guide.md
+- schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-EYE-MB_20211201_V2.2.pdf
+- schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-EYE_SUB_V1.1_20210913.pdf
+- firmware: [ESP-WHO default firmware](https://github.com/espressif/esp-who/tree/master/default_bin/esp32-s3-eye)
+- firmware: [esp-bsp esp32_s3_eye](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_eye)
+
+## Looks (from the research only)
+
+- inputs: button: six function buttons incl. RST; imu: QMA7981 (QST) - 3-axis accelerometer
+- battery: optional Li-ion via solder points
+
+## Confidence
+
+high - Memory, camera, accelerometer, charger from the getting-started guide; mic part from schematic. Display controller ST7789 from esp-bsp (guide says only '1.3-inch LCD'). Backlight control not checked. Duplex set to 'half' only because there is no output path.

@@ -1,0 +1,51 @@
+# M5Stack AtomS3R + Echo Pyramid
+
+ESP32-S3 board with a 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI) display; audio: ES8311 + ES7210 + AW87559.
+
+Research records: `m5stack-atoms3r-echo-pyramid` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
+- Display: 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI)
+- Audio: ES8311 + ES7210 + AW87559; mics: 1 x LMA3729T381-OY3S; duplex full, echo reference board-loopback
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [AW87559](../../../../crates/chips/src/audio/aw87559) | I2C + analog |
+| mic | [LMA3729T381-OY3S](../../../../crates/chips/src/audio/lma3729t381_oy3s) | analog |
+| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display (alt) | [GC9107](../../../../crates/chips/src/display/gc9107) | SPI |
+| ioexp | [STM32G030 (co-processor)](../../../../crates/chips/src/io_expander/stm32g030) | I2C |
+| touch | [PT2042AD4](../../../../crates/chips/src/touch/pt2042ad4) | I2C |
+| imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
+
+Other parts: Si5351A-B-GTR (clock generator @0x60, audio MCLK); WS2812C-2020 (RGB LED bars (product page: 28 LEDs, 2 channels)); CH213K (power-path part U7 (function not verified)); LP5562 (AtomS3R RGB + backlight driver)
+
+## Links
+
+- product: https://docs.m5stack.com/en/atom/Echo_Pyramid
+- product: https://docs.m5stack.com/en/core/AtomS3R
+- schematic: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1214/sche_ECHOPyramid.pdf
+- schematic: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/680/Sch_M5_AtomS3R_V1B_v0.4.1.pdf
+- datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1214/DS_AW87559_EN_V1.4.pdf
+- datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1214/Si5351-B.pdf
+- datasheet: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/K128%20CoreS3/ES7210.PDF
+- firmware: [xiaozhi m5stack/atoms3r-echo-pyramid](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/atoms3r-echo-pyramid)
+- firmware: [M5Stack ESPHome voice satellite (official)](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/atoms3r-voice-pyramid-satellite.factory.yaml)
+- firmware: [M5Stack ESPHome base package](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-pyramid-satellite.yaml)
+- firmware: [M5Echo-Pyramid Arduino library](https://github.com/m5stack/M5Echo-Pyramid)
+- sources: [shop.m5stack.com](https://shop.m5stack.com/products/echo-pyramid-smart-speaker-base-without-m5atom), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_LinkMems-LMA3729T381-OY3S_C7587897.html)
+
+## Looks (from the research only)
+
+- inputs: touch: PT2042AD4 x2 (via STM32G030F6P6 @0x1A) - 4 capacitive touch points, two slider zones (one per side); button: AtomS3R screen button (G41); imu: BMI270 (Bosch Sensortec) - in the AtomS3R; ir: AtomS3R IR transmitter
+
+## Confidence
+
+high - Audio chain confirmed on schematic (ES8311, ES7210, AW87559, Si5351A, STM32G030, loopback DAC_P/N to AEC_P/N to ES7210 MIC3). Mic count: the schematic has AMIC1 and AMIC2 nets but M5's ESPHome YAML says only MIC1 (acoustic) and MIC3 (reference) are populated, so count=1 from that comment. Mic part from the product page (written 0Y3S there; LCSC lists LinkMems LMA3729T381-OY3S). The M5 ESPHome Pyramid YAML also declares a PI4IOE5V6408 at 0x43 commented 'Echo Base GPIO expander': not on the Pyramid schematic, likely a copy-over. PT2042AD4 maker unknown. Amp wattage unknown (speaker 5 W @ 3 ohm per README).

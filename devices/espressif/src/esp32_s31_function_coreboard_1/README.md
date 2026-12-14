@@ -1,0 +1,39 @@
+# Espressif ESP32-S31-Function-CoreBoard-1
+
+ESP32-S31 board without a display; audio: ES8311 + NS4150B.
+
+Research records: `espressif-esp32-s31-function-coreboard-1` (fit partial). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S31, in ESP32-S31-WROOM-3-N16R16V, 2 cores at 320 MHz; 16 MB flash, 16 MB octal PSRAM
+- Display: none
+- Audio: ES8311 + NS4150B; mics: 1 x analog electret; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S31](../../../../crates/chips/src/soc/esp32_s31) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+
+Other parts: YT8531DC (Gigabit Ethernet PHY); CP2102N-A02-GQFN28 (USB-UART bridge); WS2812 (RGB LED GPIO60); TPS2051C (USB power switch)
+
+## Links
+
+- wiki: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-function-coreboard-1/user_guide.html
+- schematic: https://dl.espressif.com/schematics/esp32-s31-function-coreboard-1-schematics.pdf
+- datasheet: https://documentation.espressif.com/esp32-s31-wroom-3_datasheet_en.pdf
+- firmware: [xiaozhi board espressif/esp32-s31-function-coreboard-1 (preview, IDF >=6.1)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s31-function-coreboard-1)
+- firmware: [ESP Board Manager](https://components.espressif.com/components/espressif/esp_board_manager)
+- sources: [esp-dev-kits: esp32-s31-function-coreboard-1/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s31-function-coreboard-1/user_guide.rst), [documentation.espressif.com](https://documentation.espressif.com/esp32-s31_datasheet_en.pdf)
+
+## Looks (from the research only)
+
+- inputs: button: BOOT GPIO61, RESET
+- battery: none (USB 5 V)
+
+## Confidence
+
+high - Parts from official guide and schematic. Exact module ordering code inferred from guide (16 MB flash / 16 MB PSRAM) + WROOM-3 datasheet table (only N16R16V matches). Mic capsule part and price unknown.

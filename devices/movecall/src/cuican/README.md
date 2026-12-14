@@ -1,0 +1,38 @@
+# Movecall CuiCan (璀璨 AI 吊坠)
+
+ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311 + AW8010AFCR.
+
+Research records: `movecall-cuican-esp32s3` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
+- Display: 1.28" 240x240 TFT LCD (GC9A01, SPI)
+- Audio: ES8311 + AW8010AFCR; mics: 1 x AP2718AT; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| amp | [AW8010](../../../../crates/chips/src/audio/aw8010) | analog (GPIO enable) |
+| mic | [AP2718AT](../../../../crates/chips/src/audio/ap2718at) | analog |
+| display | [GC9A01](../../../../crates/chips/src/display/gc9a01) | SPI |
+
+Other parts: status LED (GPIO21 (xiaozhi SingleLed); vendor page says one white indicator)
+
+## Links
+
+- product: https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y
+- firmware: [xiaozhi board movecall/cuican-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/cuican-esp32s3)
+- sources: [xiaozhi-esp32: cuican-esp32s3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/config.json), [xiaozhi-esp32: cuican-esp32s3/movecall_cuican_esp32s3.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/movecall_cuican_esp32s3.cc), [blog.csdn.net](https://blog.csdn.net/klandor2008/article/details/146719686)
+
+## Looks (from the research only)
+
+- inputs: BOOT button GPIO0 (click toggles chat); side button (per vendor page; not in code)
+- battery: 1S Li-ion, 401725 150 mAh in BOM (text says 120 mAh)
+
+## Confidence
+
+high - OSHWHub project page names module, display, codec, mic, amp, speaker, battery; flash 8 MB also set by CONFIG_ESPTOOLPY_FLASHSIZE_8MB. Pendant is double-sided with two 1.28in GC9A01 screens but the code drives one panel (wiring of the second, e.g. shared bus, not verified). Mic maker and charger part unknown.

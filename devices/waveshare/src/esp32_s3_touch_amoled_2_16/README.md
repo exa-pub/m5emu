@@ -1,0 +1,47 @@
+# Waveshare ESP32-S3-Touch-AMOLED-2.16
+
+ESP32-S3 board with a 2.16" 480x480 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
+
+Research records: `waveshare-esp32-s3-touch-amoled-2.16` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Display: 2.16" 480x480 AMOLED (CO5300, QSPI); touch CST9220 (Hynitron)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [CO5300](../../../../crates/chips/src/display/co5300) | QSPI |
+| touch | [CST9220](../../../../crates/chips/src/touch/cst9220) | I2C |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
+| imu | [QMI8658](../../../../crates/chips/src/motion/qmi8658) | I2C |
+
+Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (SD over SPI)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm
+- wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.16/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf
+- firmware: [Waveshare demos (Arduino/ESP-IDF)](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16)
+- firmware: [ESP-IDF BSP waveshare/esp32_s3_touch_amoled_2_16](https://components.espressif.com/components/waveshare/esp32_s3_touch_amoled_2_16)
+- firmware: [esp-brookesia board](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/waveshare)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-2.16)
+
+## Looks (from the research only)
+
+- inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); user button KEY3 (GPIO18); capacitive touch; IMU QMI8658A (QST)
+- battery: MX1.25 2-pin 3.7 V Li-po header (GH1.25 on schematic); optional 1000 mAh battery
+- ports and extras: chip antenna, IPEX1 external antenna by resistor change
+
+## Confidence
+
+high - Schematic read (U1 ESP32-S3R8, U2 XM25QH128DHIQT, U4 PCF85063ATL, U5 QMI8658A, U6 ES8311, U7 ES7210, U8 NS4150B). Touch CST9220 per docs/product page; xiaozhi uses the cst9217 driver. No TCA9554 on the schematic although xiaozhi code initialises one. Display 480x480 with rounded corners (xiaozhi DISPLAY_CORNER_INSET 48). Mic and speaker parts unlabeled.

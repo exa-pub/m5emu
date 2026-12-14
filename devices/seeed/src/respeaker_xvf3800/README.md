@@ -1,0 +1,43 @@
+# Seeed reSpeaker XVF3800 4-Mic Array + XIAO ESP32-S3 (incl. reSpeaker Flex)
+
+ESP32-S3 board without a display; audio: TLV320AIC3104.
+
+Research records: `seeed-xiao-esp32s3-respeaker-xvf3800` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R8, in Seeed XIAO ESP32-S3, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
+- Display: none
+- Audio: TLV320AIC3104; mics: 4 x PDM; duplex full, echo reference dsp
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [TLV320AIC3104](../../../../crates/chips/src/audio/tlv320aic3104) | I2C + I2S |
+| mic | [PDM mic (part not named)](../../../../crates/chips/src/audio/pdm_mic) | PDM |
+| dsp | [XVF3800](../../../../crates/chips/src/dsp/xvf3800) | I2S + I2C |
+
+Other parts: WS2812 x12 (LED ring driven by the XVF3800 (power on X0D33)); amplifier (enable X0D31, active low) (speaker amp, part not named)
+
+## Links
+
+- wiki: https://wiki.seeedstudio.com/respeaker_xvf3800_xiao_getting_started/
+- wiki: https://wiki.seeedstudio.com/respeaker_xvf3800_xiao_i2s/
+- wiki: https://wiki.seeedstudio.com/respeaker_flex_xiao_introduction/
+- datasheet: https://www.xmos.com/documentation/XM-014888-PC/pdf/xvf3800_user_guide_v3.2.1.pdf
+- firmware: [Seeed XVF3800 ESPHome Assistant](https://github.com/respeaker/reSpeaker_XVF3800_ESPHome_Assistant)
+- firmware: [Seeed XVF3800 XMOS firmwares](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/tree/master/xmos_firmwares)
+- firmware: [xiaozhi seeed/xiao-esp32s3-respeaker-xvf3800](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/seeed/xiao-esp32s3-respeaker-xvf3800)
+- firmware: [formatBCE ESPHome integration (xvf3800 packages)](https://github.com/formatBCE/Respeaker-ESPHome-integration)
+- sources: [respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY), [reSpeaker_XVF3800_ESPHome_Assistant: respeaker_xvf3800_assistant.yaml](https://github.com/respeaker/reSpeaker_XVF3800_ESPHome_Assistant/blob/main/respeaker_xvf3800_assistant.yaml), [hackster.io](https://www.hackster.io/news/seeed-studio-taps-xmos-xvf3800-for-a-new-ai-powered-respeaker-microphone-array-512d822b3962), [cnx-software.com](https://www.cnx-software.com/2025/07/29/respeaker-xmos-xvf3800-4-mic-array-board-features-esp32-s3-module-works-over-usb/)
+
+## Looks (from the research only)
+
+- inputs: mute button (XMOS X1D09; mute handled in the DSP); reset button; XIAO BOOT (GPIO0); DoA / beam direction over I2C
+- ports and extras: XVF3800 USB-C (UAC 2.0 with USB firmware, DFU)
+
+## Confidence
+
+medium - No schematic published. Unknown: mic part/maker (Seeed: 4 PDM MEMS), amplifier part, speaker impedance. DAC fed by the XVF3800 is from the generic XMOS INT-Device description, not a board schematic. Census variant also covers the reSpeaker Flex Circular (48 kHz profile), whose hardware differs (split boards).

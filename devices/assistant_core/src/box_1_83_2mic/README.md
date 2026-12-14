@@ -1,0 +1,47 @@
+# OEM 1.83" 2-mic box (Assistant Core / Vietnam 1st / RealDeco Xingzhi Cube 1.83 2-mic)
+
+ESP32-S3 board with a 1.83" 284x240 TFT LCD (NV3030B, SPI) display; audio: ES8311 + ES7210 + NS4150.
+
+Research records: `fork-assistantcore-1.83-2mic` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3 N16R8 (per assistant-core config.h comment), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. RealDeco YAML: flash_size 16MB, psram mode octal 80 MHz; assistant-core config.h comment: 'MCU: ESP32-S3 (N16R8)'. TienHuyIoT fork config.json inherits xiaozhi defaults (16 MB, octal). Module vs bare chip not confirmed.
+- Display: 1.83" 284x240 TFT LCD (NV3030B, SPI)
+- Display options: 284x240 TFT (NV3030B-class (esp_lcd NV3023 driver), SPI)
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified)
+- Note: Same pins, panel offset and ES8311+ES7210 in all three (group 5); OEM unconfirmed. Group 4 notes that a codec-less TienHuyIoT build also uses the "1.83 cube" name.
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [NV3030B](../../../../crates/chips/src/display/nv3030b) | SPI |
+| display (alt) | [NV3023](../../../../crates/chips/src/display/nv3023) |  |
+
+## Links
+
+- product: https://assistantcore.com
+- product: https://docs.assistantcore.com/devices/supported-boards
+- product: https://www.facebook.com/XiaozhiAI.IoTVietnam
+- firmware: [Assistant Core xiaozhi fork (board assistantcore-1.83-2mic)](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic)
+- firmware: [RealDeco ESPHome: Xingzhi Cube 1.83 2-mic (same pin map)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Xingzhi/xingzhi-cube-1.83-2mic.yaml)
+- firmware: [Vietnam xiaozhi fork: xiaozhi-ai-iot-vietnam-1st](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st)
+- firmware: [Web flasher](https://tienhuyiot.github.io/esp_web_flasher/)
+- firmware: [TienHuyIoT fork board xingzhi-cube-1.83tft-wifi (no upstream folder)](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xingzhi-cube-1.83tft-wifi)
+- firmware: [RealDeco ESPHome YAML xingzhi-cube-1.83-2mic](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Xingzhi)
+- firmware: [assistant-core fork board assistantcore-1.83-2mic](https://github.com/assistant-core/xiaozhi-esp32/tree/main/main/boards/assistantcore-1.83-2mic)
+- sources: [xiaozhi-esp32: assistantcore-1.83-2mic/config.h](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic/config.h), [xiaozhi-esp32: assistantcore-1.83-2mic/assistantcore_board.cc](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic/assistantcore_board.cc), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/config.h), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/xiaozhi-ai-iot-vietnam-1st.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/xiaozhi-ai-iot-vietnam-1st.cc), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/config.json](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/config.json)
+
+## Looks (from the research only)
+
+- inputs: BOOT button GPIO0; Volume up GPIO39; Volume down GPIO40
+- battery: LiPo (ADC on GPIO17 via 100k/100k divider)
+
+## Confidence
+
+medium - From the vendor's own board code (config.h comments name N16R8, ES8311 + ES7210 + NS4150, NV3030B). The same pin map (audio, display, buttons, 284x240 offset 36) appears in RealDeco's 'Xingzhi Cube 1.83 2-mic' ESPHome YAML and the Vietnam fork's 'xiaozhi-ai-iot-vietnam-1st', so it is one OEM box sold under several names; the OEM is not confirmed. No schematic, BOM, price or listing found; mic part, amp wattage, speaker and charger unknown. NV3030B maker not verified.

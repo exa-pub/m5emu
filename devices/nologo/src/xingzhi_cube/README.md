@@ -1,0 +1,71 @@
+# Nologo Xingzhi Cube (无名科技星智)
+
+ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357A (MAX98357AEWL+T, WLP-9). 3 variants below.
+
+Research records: `nologo-xingzhi-cube--1-54-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-85-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-96-oled-wi-fi-4g-builds` (fit good). Not emulated yet.
+
+## Common to all variants
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (in-package) PSRAM. Vendor schematic of the Xingzhi AI base board (title block 2025-02-08) shows a bare ESP32-S3R8 (QFN56) plus external 16 MB W25Q128JVSIQ NOR flash; the shop lists the product as 'ESP32S3N16R8'. config.json has empty sdkconfig_append (xiaozhi defaults: 16 MB flash, octal PSRAM).
+- Audio: MAX98357A (MAX98357AEWL+T, WLP-9); mics: 1 x INMP441; duplex full, echo reference software-only
+
+## Variants
+
+### 1.54" TFT (Wi-Fi / 4G builds)
+
+- Display: 1.54" 240x240 TFT LCD (ST7789, SPI)
+- Note: Same base board with or without the ML307 module.
+
+### 0.85" TFT (Wi-Fi / 4G builds)
+
+- Display: 0.85" 128x128 TFT LCD (NV3023, SPI)
+- Note: Same board with or without the ML307 module.
+
+### 0.96" OLED (Wi-Fi / 4G builds)
+
+- Display: 0.96" 128x64 OLED (SSD1306, I2C)
+- Note: Same base board with or without the ML307 module.
+
+## Parts
+
+| Function | Part | Bus | Only on |
+| --- | --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |  |
+| mic | [INMP441](../../../../crates/chips/src/audio/inmp441) | I2S |  |
+| display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI | 1.54" TFT |
+| power | [ME4055](../../../../crates/chips/src/power/me4055) | none |  |
+| modem | [ML307](../../../../crates/chips/src/radio/ml307) | UART (AT) |  |
+| sensor (alt) | [AHT30](../../../../crates/chips/src/sensor/aht30) | I2C |  |
+| display | [NV3023](../../../../crates/chips/src/display/nv3023) | SPI | 0.85" TFT |
+| display | [SSD1306](../../../../crates/chips/src/display/ssd1306) | I2C | 0.96" OLED |
+
+
+## Links
+
+- product: https://www.nologo.tech/product/esp32/esp32s3/esp32s3ai/esp32s3ai.html
+- product: https://www.nologo.tech/product/esp32/esp32s3/esp32s3xiazohi_0.85/
+- schematic: https://www.nologo.tech/assets/img/esp32/esp32s3ai/9.png
+- schematic: https://ziliao.nologo.tech/%E6%97%A0%E5%90%8D%E7%A7%91%E6%8A%80Nologo%E8%B5%84%E6%96%99/ESP32%E5%BC%80%E5%8F%91%E6%9D%BF/ESP32S3%E6%98%9F%E6%99%BAAI/%E5%8E%9F%E7%90%86%E5%9B%BE
+- pinout: https://www.nologo.tech/assets/img/esp32/esp32s3ai/12.png
+- firmware: [xiaozhi board nologo/xingzhi-cube-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-ml307)
+- firmware: [Nologo xingzhi-ai firmware and 3D case files](https://github.com/NologoTech/xingzhi-ai)
+- firmware: [xiaozhi board nologo/xingzhi-cube-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-wifi)
+- firmware: [RealDeco ESPHome YAML xingzhi-cube-1.54](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Xingzhi)
+- firmware: [xiaozhi board nologo/xingzhi-cube-0.85tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-ml307)
+- firmware: [xiaozhi board nologo/xingzhi-cube-0.85tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-wifi)
+- firmware: [xiaozhi board nologo/xingzhi-cube-0.96oled-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-ml307)
+- firmware: [xiaozhi board nologo/xingzhi-cube-0.96oled-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-wifi)
+
+## Looks (from the research only)
+
+- 1.54" TFT (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); volume+ (GPIO40); volume- (GPIO39); power key (latch circuit)
+- 1.54" TFT (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
+- 0.85" TFT (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); power key (latch circuit)
+- 0.85" TFT (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
+- 0.96" OLED (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); volume+ (GPIO40); volume- (GPIO39); power key (latch circuit)
+- 0.96" OLED (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
+
+## Confidence
+
+1.54" TFT (Wi-Fi / 4G builds): high - Vendor schematic (Xingzhi AI base board, 2025-02-08) and pinout table match the cube config.h pin for pin (mic 4/5/6, amp 7/15/16, TFT 8/9/10/13/14/18, OLED I2C 41/42, vol 39/40, 4G UART 11/12, BAT ADC 17, RGB 48); they confirm ESP32-S3R8, 16 MB flash, INMP441, MAX98357A, ME4055. Unverified: speaker rating, battery capacity, LCD/OLED panel makers, the exact power-switch IC. RealDeco ESPHome YAML names the panel ST7789V (240x240, inverted colours). DualNetworkBoard (Wi-Fi or ML307).; 0.85" TFT (Wi-Fi / 4G builds): ...

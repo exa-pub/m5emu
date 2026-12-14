@@ -1,0 +1,38 @@
+# XOrigin AiPi-Lite
+
+ESP32-S3 board with a 128x128 TFT LCD (ST7789 in xiaozhi; ST7735 in the community ESPHome trace (unresolved), SPI) display; audio: ES8311.
+
+Research records: `xorigin-aipi-lite` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-WROOM (exact variant not stated), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Display: 128x128 TFT LCD (ST7789 in xiaozhi; ST7735 in the community ESPHome trace (unresolved), SPI)
+- Audio: ES8311; mics: 1 x analog; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
+| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+
+Other parts: WS2812 (RGB LED GPIO46 (per ESPHome trace))
+
+## Links
+
+- product: https://aipi.com/products/x-origin-aipi
+- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xorigin/aipi-lite)
+- firmware: [ESPHome template (community)](https://github.com/sticks918/AIPI-Lite-ESPHome)
+- sources: [Heretikio/aipi-lite-selfhost](https://github.com/Heretikio/aipi-lite-selfhost), [github.com](https://github.com/78/xiaozhi-esp32/pull/1330), [amazon.com](https://www.amazon.com/AIPI-Lite-Customizable-Character-Real-Time-Interactive/dp/B0FQNNVV36)
+
+## Looks (from the research only)
+
+- inputs: right button GPIO42; left/power button GPIO1 (wake/sleep); BOOT button under the cover
+- battery: Li-ion (ADC1 CH1, charge-detect GPIO8), capacity unknown; power latch GPIO10
+
+## Confidence
+
+medium - Pins from xiaozhi and an independent ESPHome trace agree; 16 MB flash / 8 MB octal PSRAM from a community self-host project (not a vendor sheet). Display controller conflicts (ST7789 vs ST7735), size, battery and amp unknown. Factory nvs at 0x9000 holds device credentials: back it up before flashing.

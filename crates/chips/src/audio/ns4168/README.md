@@ -1,0 +1,17 @@
+# NS4168
+
+Nsiway amplifier, I2S.
+
+## For the model
+
+- I2S input class-D amplifier with no control bus: a model is an I2S TX sink (m5emu plays the Core2 NS4168 this way).
+
+## Datasheets
+
+- [Nsiway-NS4168.pdf](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/main/Docs/Nsiway-NS4168.pdf) (github.com copy, from the research)
+- [NS4168_CN_datasheet.pdf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/NS4168_CN_datasheet.pdf) (m5stack.oss-cn-shenzhen.aliyuncs.com copy, from the research)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
+
+## Devices using it (6 families, 6 variants)
+
+[m5stack/atom_echo](../../../../../devices/m5stack/src/atom_echo), [m5stack/cardputer](../../../../../devices/m5stack/src/cardputer), [m5stack/core2](../../../../../devices/m5stack/src/core2), [dfrobot/unihiker_k10](../../../../../devices/dfrobot/src/unihiker_k10), [alientek/atk_dnesp32s3_box](../../../../../devices/alientek/src/atk_dnesp32s3_box) (option), [guition/jc4827w543](../../../../../devices/guition/src/jc4827w543)

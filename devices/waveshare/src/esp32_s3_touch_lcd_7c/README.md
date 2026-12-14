@@ -1,0 +1,47 @@
+# Waveshare ESP32-S3-Touch-LCD-7C
+
+ESP32-S3 board with a 7.0" 800x480 IPS LCD (ST7262, RGB) display; audio: ES8389 + ES7210 + NS4150B (x2, left/right).
+
+Research records: `waveshare-esp32-s3-touch-lcd-7c` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R16V, in ESP32-S3-WROOM-2-N32R16V, 2 cores at 240 MHz; 32 MB flash, 16 MB octal PSRAM
+- Display: 7.0" 800x480 IPS LCD (ST7262, RGB); touch GT911
+- Audio: ES8389 + ES7210 + NS4150B (x2, left/right); mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8389](../../../../crates/chips/src/audio/es8389) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [ST7262](../../../../crates/chips/src/display/st7262) | RGB |
+| touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| power | [ETA6098](../../../../crates/chips/src/power/eta6098) | none |
+| power | [BQ27220](../../../../crates/chips/src/power/bq27220) | I2C |
+| ioexp | [CH32V006 (Waveshare expander firmware)](../../../../crates/chips/src/io_expander/ch32v006) | I2C |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
+
+Other parts: SN74LVC1G08DBVR (AND gate: PA enable vs headphone detect); TF card slot (storage)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-s3-touch-lcd-7c-box.htm
+- wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-7C-BOX
+- schematic: https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/schematic/ESP32-S3-Touch-LCD-7C-schematic.pdf
+- datasheet: https://files.waveshare.com/wiki/common/ES8389_DS.pdf
+- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-7c)
+
+## Looks (from the research only)
+
+- inputs: BOOT button; RESET button; capacitive touch (5-point)
+- battery: PH2.0 2-pin Li-po header; RTC coin-cell holder
+- ports and extras: 7-36 V wide-voltage input, wide-voltage IO screw terminal
+
+## Confidence
+
+high - Schematic read (text). Product page found: ESP32-S3-Touch-LCD-7C-BOX. SoC chip inside the WROOM-2-N32R16V module inferred from the module name (32 MB octal flash, 16 MB octal PSRAM, 1.8 V). ST7262/GT911 from Waveshare spec table and resources. ES8389 ADC use and headset-mic routing unverified; mic part unlabeled; speaker spec not given; no IMU.

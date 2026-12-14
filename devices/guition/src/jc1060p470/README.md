@@ -1,0 +1,48 @@
+# Guition JC1060P470 (7" ESP32-P4)
+
+ESP32-P4 board with a 7.0" 1024x600 IPS LCD (JD9165, MIPI-DSI) display; audio: ES8311 + NS4150.
+
+Research records: `guition-jc1060p470` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-P4 (QFN104 bare chip; ESP32-P4NRW32 per Electronics-Lab, 32 MB in-package PSRAM), 2 cores at 400 MHz; 16 MB flash, 32 MB hex (in-package, ESPHome psram mode: hex) PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor)
+- Display: 7.0" 1024x600 IPS LCD (JD9165, MIPI-DSI); touch GT911 (Goodix)
+- Audio: ES8311 + NS4150; mics: 1 x MSM381A3729H9CP; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
+| display | [JD9165](../../../../crates/chips/src/display/jd9165) | MIPI-DSI |
+| touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| power | [IP5306](../../../../crates/chips/src/power/ip5306) | I2C or none |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| rtc | [RX8025T](../../../../crates/chips/src/rtc/rx8025t) | I2C |
+
+Other parts: W25Q128 (16 MB SPI NOR flash); CH340C (USB-UART); WS2812 (1 RGB LED); microSD (TF) slot (storage, 4-bit SDMMC)
+
+## Links
+
+- product: https://www.cnx-software.com/2025/05/06/7-inch-esp32-p4-wireless-touchscreen-display-supports-guition-designer-for-lvgl-arduino-and-esp-idf-programming/
+- wiki: https://spotpear.com/wiki/ESP32-P4-Display-7inch-TouchScreen-JC1060P470C.html
+- schematic: https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-P4-7inch/Schematic.rar
+- datasheet: https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-P4-7inch/Driver_IC_Data_Sheet.rar
+- firmware: [Guition vendor package JC1060P470C_I_W (demos, drivers, schematic)](http://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip)
+- firmware: [ESPHome mipi_dsi model JC1060P470 / JC1060P470-V2](https://github.com/esphome/esphome/blob/dev/esphome/components/mipi_dsi/models/guition.py)
+- firmware: [RealDeco xiaozhi-esphome hardware pack (under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/guition_7.0_hw.yaml)
+- firmware: [jtenniswood esphome-media-player device](https://github.com/jtenniswood/esphome-media-player/tree/main/devices/guition-esp32-p4-jc1060p470)
+- sources: [cdn.static.spotpear.cn](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-P4-7inch/Schematic.rar (sheets saved: ai.tmp/devices/details/src/group-3/guition-jc1060p470/schematic-7_CODEC.png, schematic-1_PWR.png)), [electronics-lab.com](https://www.electronics-lab.com/esp32-display-module-comes-with-7-inch-ips-screen-capacitive-touch-and-arduino-support/), [esphome-media-player: device/device.yaml](https://github.com/jtenniswood/esphome-media-player/blob/main/devices/guition-esp32-p4-jc1060p470/device/device.yaml)
+
+## Looks (from the research only)
+
+- inputs: BOOT button (SW3 to BOOTMODE/GPIO35 per schematic); RESET button (CHIP_PU); capacitive touch; SW1 battery/boost key on IP5306
+- battery: 2-pin Li-ion connector (BAT+/BAT-); voltage on GPIO52 via 68k/100k divider (schematic) - RealDeco reads GPIO53
+
+## Confidence
+
+medium - Audio, power, RTC, flash and C6 from the schematic Spotpear distributes for JC1060P470C (sheet watermark 'Kevincoooool'); not cross-checked against Guition's own zip (served as HTML, not fetched). PSRAM 32 MB from Spotpear/Electronics-Lab and ESPHome hex mode. Mic DIN pin conflict between schematic (GPIO11) and RealDeco YAML (GPIO48). NS4150 watts, speaker spec, panel maker and C6 module part not confirmed from primary source. Controller maker (Jadard for JD9165) from part-family knowledge, not a fetched datasheet.

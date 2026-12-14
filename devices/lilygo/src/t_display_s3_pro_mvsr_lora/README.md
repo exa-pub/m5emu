@@ -1,0 +1,48 @@
+# LILYGO T-Display-S3-Pro MVSR LoRa
+
+ESP32-S3 board with a 2.33" 222x480 IPS LCD (ST7796U, SPI) display; audio: MAX98357A; camera: yes, sensor unnamed.
+
+Research records: `lilygo-t-display-s3-pro-mvsrlora` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (T-Display-S3-Pro product table) PSRAM
+- Display: 2.33" 222x480 IPS LCD (ST7796U, SPI); touch CST226SE (Hynitron)
+- Audio: MAX98357A; mics: 1 x MP34DT05-A (MVSRLora V1.1; V1.0 used MSM261S4030H0R I2S); duplex full, echo reference software-only
+- Camera: yes, sensor unnamed
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
+| mic | [MP34DT05-A](../../../../crates/chips/src/audio/mp34dt05_a) | PDM |
+| mic (alt) | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S |
+| display | [ST7796](../../../../crates/chips/src/display/st7796) | SPI |
+| touch | [CST226SE](../../../../crates/chips/src/touch/cst226se) | I2C |
+| power | [SY6970](../../../../crates/chips/src/power/sy6970) | I2C |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
+| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr_553als) | I2C |
+
+Other parts: microSD slot (SD card (shared SPI))
+
+## Links
+
+- product: https://lilygo.cc/products/t-display-s3-pro-lr1121
+- product: https://lilygo.cc/products/t-display-s3-pro
+- wiki: https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora
+- wiki: https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro
+- schematic: https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro/tree/master/schematic
+- firmware: [MVSRLora examples + Original_Test binary](https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora)
+- firmware: [xiaozhi board lilygo/t-display-s3-pro-mvsrlora (also a _NO_BATTERY build option)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-display-s3-pro-mvsrlora)
+
+## Looks (from the research only)
+
+- inputs: BOOT (GPIO0), GPIO12, GPIO16 buttons; capacitive touch (CST226SE); vibration motor (PWM)
+- battery: 2000 mAh (shop listing 'T-Display S3 Pro LR1121')
+- ports and extras: LoRa LR1121 (Semtech) in HPD16E module, sub-GHz + 2.4 GHz
+
+## Confidence
+
+medium - Backplate parts from the MVSRLora README; mainboard parts from the T-Display-S3-Pro README. The retail product name ('T-Display S3 Pro LR1121') matching MVSRLora is inferred from its description (LoRa + speaker + mic + RTC + motor). PSRAM octal vs README Arduino setting 'QSPI PSRAM' conflict. Camera presence and speaker rating unknown.

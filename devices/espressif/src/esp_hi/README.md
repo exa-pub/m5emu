@@ -1,0 +1,40 @@
+# Espressif ESP-HI
+
+ESP32-C3 board with a 0.96" 160x80 TFT LCD (ST7735 (per xiaozhi init table; not on a published schematic), SPI) display; audio: NS4150B.
+
+Research records: `espressif-esp-hi` (fit poor). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-C3, in ESP32-C3-MINI-1-N4, 1 cores at 160 MHz; 4 MB flash, no PSRAM
+- Display: 0.96" 160x80 TFT LCD (ST7735 (per xiaozhi init table; not on a published schematic), SPI)
+- Audio: NS4150B; mics: 1 x GMI4015P-2C-42DB; duplex full, echo reference software-only
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| mic | [GMI4015P-2C-42DB](../../../../crates/chips/src/audio/gmi4015p_2c_42db) | analog |
+| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| power | [TP5000](../../../../crates/chips/src/power/tp5000) | none |
+
+Other parts: LMV321IDBVR (mic preamp); WS2812B-4020 (RGB LEDs (x4)); SG92R servo (4 leg servos (robot dog base))
+
+## Links
+
+- product: https://oshwhub.com/esp-college/esp-hi
+- schematic: https://www.pcbway.com/project/shareproject/ESP_HI_Integrating_Xiaozhi_AI_into_a_Robot_Dog_3410577d.html
+- firmware: [xiaozhi board espressif/esp-hi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-hi)
+- firmware: [ESP Friends source (gitee)](https://gitee.com/esp-friends)
+- firmware: [esp_friends_boards (ESP Board Manager) esp_hi](https://components.espressif.com/components/espressif/esp_friends_boards)
+
+## Looks (from the research only)
+
+- inputs: button: BOOT GPIO9, MOVE_WAKE GPIO0, AUDIO_WAKE GPIO1; sensor: mercury tilt switch - shake detection; not fitted by default since V1.1
+- battery: LiPo 702040 500 mAh (in dog base)
+
+## Confidence
+
+medium - Module, amp, mic, LDO, charger from PCBWay mirror BOM and oshwhub text; schematic only as PNG (not read). Display controller is inferred from the xiaozhi init table (named st7735 but driven via esp_lcd_ili9341; config.h says LCD_TYPE_ST7789_SERIAL) - census hint ILI9341 is the driver name, not the chip. Mic maker unknown.

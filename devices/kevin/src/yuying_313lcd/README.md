@@ -1,0 +1,41 @@
+# Kevin Yuying 3.13-inch LCD (鱼鹰科技)
+
+ESP32-S3 board with a 3.13" 376x960 TFT LCD (GC9503V (OSPTEK panel docs say GC9503CV), RGB) display; audio: ES8311.
+
+Research records: `kevin-yuying-313lcd` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Display: 3.13" 376x960 TFT LCD (GC9503V (OSPTEK panel docs say GC9503CV), RGB)
+- Audio: ES8311; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| display | [GC9503](../../../../crates/chips/src/display/gc9503) | RGB |
+| power | [ET9742](../../../../crates/chips/src/power/et9742) | none |
+
+Other parts: CH343P (USB-UART, up to 6 Mbps, auto-download); I2C sensor connector (expansion)
+
+## Links
+
+- product: https://spotpear.cn/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-3.13-inch-LCD/ESP32-S3-AI-3.13inch-LCD-EN.html
+- wiki: https://github.com/osptek/devkit-313_voice_lcd
+- schematic: https://github.com/osptek/devkit-313_voice_lcd/blob/main/docs/ESP32-S3-313LCD_%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97_2025.01.22.pdf
+- datasheet: https://github.com/osptek/display-tft-3.13inch-376x960
+- firmware: [xiaozhi board kevin/yuying-313lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/yuying-313lcd)
+- firmware: [Kevincoooool xiaozhi branch yuying_3.13_lcd (gitee)](https://gitee.com/Kevincoooool/xiaozhi-esp32/tree/yuying_3.13_lcd)
+- sources: [xiaozhi-esp32: yuying-313lcd/kevin_yuying_313lcd.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/yuying-313lcd/kevin_yuying_313lcd.cc)
+
+## Looks (from the research only)
+
+- inputs: BOOT button GPIO0 (hold to talk); reset button; power switch
+- battery: 1S 3.7 V Li-ion on MX1.25 (not included)
+
+## Confidence
+
+high - OSPTEK devkit README (board ESP32-TPCB313) gives module, flash/PSRAM, GC9503V RGB display, ES8311, analog mic, on-board amp, ET9742, CH343P and full pinout matching the xiaozhi config. Amp part, mic part and speaker spec not named; vendor guide PDF (with schematic) not machine-readable here.

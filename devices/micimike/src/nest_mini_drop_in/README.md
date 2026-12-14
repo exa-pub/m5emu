@@ -1,0 +1,38 @@
+# MiciMike Nest Mini drop-in PCB
+
+ESP32-S3 board without a display; audio: TAS5805M (mono PBTL).
+
+Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R8 (main) + ESP32-P4 (audio co-processor) + optional ESP32-C6FH8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (in-package, S3) PSRAM
+- Display: none
+- Audio: TAS5805M (mono PBTL); mics: 3 x T3902 (MMICT390200012); duplex full, echo reference dsp
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| amp | [TAS5805M](../../../../crates/chips/src/audio/tas5805m) | I2C + I2S |
+| mic | [T3902](../../../../crates/chips/src/audio/t3902) | PDM |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| touch | [MPR121](../../../../crates/chips/src/touch/mpr121) | I2C |
+
+Other parts: ESP32-P4 + W25Q128 (audio processor with 16 MB flash); SK6805-EC20 x4 + SK6812D-EC3210R x2 (RGB LEDs via SN74AHCT1G125); W25Q128 (S3 flash 16 MB)
+
+## Links
+
+- wiki: https://github.com/iMike78/nest-mini-drop-in-pcb/blob/main/README.md
+- schematic: https://github.com/iMike78/nest-mini-drop-in-pcb/blob/main/nest-mini-v2-drop-in-pcb.kicad_sch
+- firmware: [MiciMike repo (ESPHome MiciMike.yaml, targets an older revision)](https://github.com/iMike78/nest-mini-drop-in-pcb)
+
+## Looks (from the research only)
+
+- inputs: MPR121 capacitive touch on the original touch surface; original mute slide switch (also cuts mic LDO in hardware)
+- ports and extras: Full variant: ESP32-C6 802.15.4 Thread/Zigbee; Johanson 2450AT18A100E chip antennas
+
+## Confidence
+
+low - Design-stage hardware; facts are from the README of rev 3 (KiCad 10) and change between revisions. Unknown: P4 PSRAM, sample rates, actual AEC firmware. Census lists a single variant; rev 2 (XU316) differs.

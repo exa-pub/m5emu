@@ -1,0 +1,39 @@
+# Espressif ESP-Spot (C5; Kconfig also lists Spot-S3)
+
+ESP32-C5 board without a display; audio: ES8311 + NS4150B.
+
+Research records: `espressif-esp-spot` (fit poor). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-C5, in ESP32-C5-WROOM-1-N8R8, 1 cores at 240 MHz; 8 MB flash, 8 MB quad PSRAM
+- Display: none
+- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-C5](../../../../crates/chips/src/soc/esp32_c5) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| mic | [ZTS6216](../../../../crates/chips/src/audio/zts6216) | analog |
+| imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
+
+Other parts: WS2812 (RGB status LED)
+
+## Links
+
+- product: https://oshwhub.com/esp-college/esp-spot
+- firmware: [xiaozhi board espressif/esp-spot (build esp-spot-c5)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-spot)
+- firmware: [esp_friends_boards esp32_c5_spot](https://components.espressif.com/components/espressif/esp_friends_boards)
+- sources: [docs.espressif.com](https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp32_c5_spot.html), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_ZILLTEK-ZTS6216_C481302.html)
+
+## Looks (from the research only)
+
+- inputs: button: KEY (C5 GPIO5) and BOOT (C5 GPIO28); imu: BMI270 (Bosch Sensortec) - INT C5 GPIO3; a 3-axis magnetometer is mentioned without part number; touch: ESP32-S3 touch pads (Espressif) - S3 build only (5 touch channels); ESP32-C5 has no touch sensor
+- battery: LiPo 3.7 V 300 mAh (702025)
+
+## Confidence
+
+medium - Census variant name 'Spot-S3' is a mislabel: config.json builds only esp-spot-c5 (legacy name esp-spot); this entry describes the C5 build. Hardware exists in both S3 (ESP32-S3-WROOM-1-N16R8) and C5 versions; V1.3 merges both on one board. C5 module code from the xiaozhi README (C5-WROOM-1-N8R8), flash 8 MB from config.json. Parts from oshwhub text/BOM; schematic not read. Charger/power ICs, magnetometer part unknown. 'Dual ES8311' in the board-manager doc is one ES8311 declared as ADC and DAC devices.

@@ -1,0 +1,54 @@
+# Waveshare ESP32-S3-CAM
+
+ESP32-S3 board without a display; audio: ES8311 + ES7210 + NS4150B; camera: OV5640 / OV3660 / GC2145 / GC0308 (per SKU).
+
+Research records: `waveshare-esp32-s3-cam` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. Flash XM25QH128DHIQT (16 MB).
+- Display: none
+- Display options: 1.83" 240x284 (ST7789, SPI); 2.0" 240x320 (ST7789, SPI); 2.8" 240x320 (ST7789, SPI); 3.5" 320x480 (ST7796, SPI)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Camera: OV5640 / OV3660 / GC2145 / GC0308 (per SKU)
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display (alt) | [ST7789](../../../../crates/chips/src/display/st7789) |  |
+| display (alt) | [ST7796](../../../../crates/chips/src/display/st7796) |  |
+| camera | [OV5640](../../../../crates/chips/src/camera/ov5640) | DVP |
+| camera (alt) | [OV3660](../../../../crates/chips/src/camera/ov3660) | DVP |
+| camera (alt) | [GC2145](../../../../crates/chips/src/camera/gc2145) | DVP |
+| camera (alt) | [GC0308](../../../../crates/chips/src/camera/gc0308) | DVP |
+| power | [ETA6098](../../../../crates/chips/src/power/eta6098) | none |
+| ioexp | [CH32V003 (Waveshare expander firmware)](../../../../crates/chips/src/io_expander/ch32v003) | I2C |
+
+Other parts: XM25QH128DHIQT (16 MB SPI flash)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-s3-cam-ov5640.htm
+- product: https://www.waveshare.net/shop/ESP32-S3-CAM-OV5640.htm
+- wiki: https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-CAM-OVxxxx/ESP32-S3-CAM-OVxxxx_Rev1.1.pdf
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-CAM-OVxxxx/ESP32-S3-CAM-XXXX-schematic.pdf
+- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx)
+- firmware: [Waveshare ESP-IDF BSP esp32_s3_cam_ovxxxx](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/bsp/esp32_s3_cam_ovxxxx)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-cam)
+- sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx/Resources-And-Documents)
+
+## Looks (from the research only)
+
+- inputs: BOOT button (GPIO0); PWR button (needs EXIO5 BAT_EN); touch of an attached LCD (TP_INT GPIO9)
+- battery: MX1.25 2-pin 3.7 V Li-po header
+- ports and extras: ceramic antenna + IPEX (resistor select); TF card (SDMMC 1-bit); SH1.0 I2C and UART headers; USB-C (no USB-UART bridge on the schematic, so ESP32-S3 native USB)
+
+## Confidence
+
+high - Rev1.1 schematic read as text: ESP32-S3R8, ES8311, ES7210 with OUTP/OUTN -> MIC3 loopback, two mics, NS4150B, CH32V003F4U6, ETA6098. V1 vs V1.1 differ only in RF/camera/charging details per docs. Display parts are add-on LCDs, not part of this board.

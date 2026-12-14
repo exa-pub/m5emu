@@ -1,0 +1,66 @@
+# Waveshare ESP32-C6-Touch-AMOLED-1.8
+
+ESP32-C6 board with a 1.8" 368x448 AMOLED (CO5300, QSPI) display; audio: ES8311 + NS4150B. 2 variants below.
+
+Research records: `waveshare-esp32-c6-touch-amoled-1.8--v2-co5300`, `waveshare-esp32-c6-touch-amoled-1.8--v1-sh8601` (fit poor). Not emulated yet.
+
+## Common to all variants
+
+- SoC: ESP32-C6, 1 cores at 160 MHz; 16 MB flash, no PSRAM
+- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+
+## Variants
+
+### V2 (CO5300)
+
+- Display: 1.8" 368x448 AMOLED (CO5300, QSPI); touch CST820 (Hynitron)
+
+### V1 (SH8601)
+
+- Display: 1.8" 368x448 AMOLED (SH8601, QSPI); touch FT3168 / FT6146 (FocalTech, FT5x06 family)
+
+## Parts
+
+| Function | Part | Bus | Only on |
+| --- | --- | --- | --- |
+| soc | [ESP32-C6](../../../../crates/chips/src/soc/esp32_c6) |  |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |  |
+| display | [CO5300](../../../../crates/chips/src/display/co5300) | QSPI | V2 |
+| touch | [CST820](../../../../crates/chips/src/touch/cst820) | I2C | V2 |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |  |
+| ioexp | [TCA9554](../../../../crates/chips/src/io_expander/tca9554) | I2C |  |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |  |
+| touch (alt) | [CST816](../../../../crates/chips/src/touch/cst816) | I2C | V2 |
+| imu | [QMI8658](../../../../crates/chips/src/motion/qmi8658) | I2C |  |
+| display | [SH8601](../../../../crates/chips/src/display/sh8601) | QSPI | V1 |
+| touch | [FT3168](../../../../crates/chips/src/touch/ft3168) | I2C | V1 |
+| touch (alt) | [FT6146](../../../../crates/chips/src/touch/ft6146) | I2C | V1 |
+| touch (alt) | [FT5x06](../../../../crates/chips/src/touch/ft5x06) | I2C | V1 |
+
+Other parts: XM25QH128DHIQT (16 MB SPI flash)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-c6-touch-amoled-1.8.htm
+- wiki: https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8
+- schematic: https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-Schematic.pdf
+- schematic: https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-schematic.pdf.pdf
+- firmware: [Waveshare demos (ESP-IDF; Arduino V1 and V2 sets)](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8)
+- firmware: [ESP-IDF BSP waveshare/esp32_c6_touch_amoled_1_8 (detects V1/V2 by touch address)](https://components.espressif.com/components/waveshare/esp32_c6_touch_amoled_1_8)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-amoled-1.8-v2)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-amoled-1.8)
+- sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/Resources-And-Documents), [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/FAQ)
+
+## Looks (from the research only)
+
+- V2 (CO5300): inputs: BOOT button (GPIO9); PWR button (AXP2101 PWRON); capacitive touch CST820 (I2C 0x15; driven by the CST816S driver); IMU QMI8658 (QST)
+- V2 (CO5300): battery: MX1.25 2-pin 3.7 V Li-po header
+- V2 (CO5300): ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)
+- V1 (SH8601): inputs: BOOT button (GPIO9); PWR button (AXP2101 PWRON); capacitive touch FT3168/FT6146 (I2C 0x38); IMU QMI8658A (QST)
+- V1 (SH8601): battery: MX1.25 2-pin 3.7 V Li-po header
+- V1 (SH8601): ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)
+
+## Confidence
+
+V2 (CO5300): high - Wiki hardware-version table: V1 = SH8601 + FT3168/FT6146, V2 = CO5300 + CST820, V3 = CO5300 + CST820. V1 and V2 share the same board (Rev1.1 schematic, same pins); only the panel module (display + touch IC) differs. Tell them apart in software by the touch address (V2 0x15, V1 0x38); no physical marking documented. V3 (PCB silkscreen V1.2) has a reworked AXP2101 and button circuit and changed pins (V3 schematic: SD shares GPIO0-2 with QSPI, SD CS GPIO6, IMU INT GPIO10/11, TP_INT GPIO15, LCD_TE GPIO18, PA_CTRL on EXIO7); xiaozhi has no separate V3 config. Schematic read: U9 ES8311, U10 NS4150B, AXP2101, U1 TCA9554PWR, U6 PCF85063ATL, U5 QMI8658, U3 XM25QH128DHIQT. Mic part unlabeled.; V1 (SH8601): high - Same board as V2 (Rev1.1 schematic read, U5 QMI8658A); V1 differs only in the panel module: SH8601 display IC and FT3168/FT6146 touch (wiki, README). Panel ICs are on the FPC, not on the schematic. Mic part unlabeled.

@@ -1,0 +1,54 @@
+# M5Stack CoreS3
+
+ESP32-S3 board with a 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI) display; audio: ES7210 + AW88298; camera: GC0308.
+
+Research records: `m5stack-core-s3` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
+- Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI); touch FT6336U (FocalTech)
+- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Camera: GC0308
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [AW88298](../../../../crates/chips/src/audio/aw88298) | I2C + I2S |
+| mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
+| display | [ILI9342C](../../../../crates/chips/src/display/ili9342c) | SPI |
+| touch | [FT6336](../../../../crates/chips/src/touch/ft6336u) | I2C |
+| camera | [GC0308](../../../../crates/chips/src/camera/gc0308) | DVP |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |
+| ioexp | [AW9523B](../../../../crates/chips/src/io_expander/aw9523b) | I2C |
+| rtc | [BM8563](../../../../crates/chips/src/rtc/bm8563) | I2C |
+| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr_553als) | I2C |
+| imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
+| imu | [BMM150](../../../../crates/chips/src/motion/bmm150) | I2C |
+
+Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI))
+
+## Links
+
+- product: https://docs.m5stack.com/en/core/CoreS3
+- schematic: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/490/Sch_M5_CoreS3_v1.0.pdf
+- datasheet: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/K128%20CoreS3/ES7210.PDF
+- datasheet: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/K128%20CoreS3/AW88298.PDF
+- datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/644/ILI9342E.pdf
+- firmware: [xiaozhi m5stack/core-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/core-s3)
+- firmware: [esp-bsp m5stack_core_s3](https://github.com/espressif/esp-bsp/tree/master/bsp/m5stack_core_s3)
+- firmware: [M5Stack ESPHome voice satellite (cores3.factory.yaml)](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/cores3.factory.yaml)
+- firmware: [M5Unified / M5GFX (board_M5StackCoreS3)](https://github.com/m5stack/M5Unified)
+- sources: [esphome-yaml: common/cores3-satellite-base.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/cores3-satellite-base.yaml), [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cores3-esp32s3-iotdevelopment-kit)
+
+## Looks (from the research only)
+
+- inputs: touch: FT6336U (FocalTech) - capacitive touch panel; imu: BMI270 (Bosch Sensortec) - 6-axis; imu: BMM150 (Bosch Sensortec) - 3-axis magnetometer; sensor: LTR-553ALS-WA (Lite-On) - proximity and ambient light; button: power and reset buttons; no user button
+- battery: 500 mAh Li-ion (internal)
+
+## Confidence
+
+high - All key parts on the v1.0 schematic (ES7210, AW88298, 2x MSM381A3729H9BPC, AXP2101, AW9523B, BM8563, BMM150, W25Q128) and the AEC loop (AW88298 out -> ES7210 MIC3). Speaker impedance not stated; display panel maker unknown. Census hint ILI9341 is wrong: ILI9342C/E.

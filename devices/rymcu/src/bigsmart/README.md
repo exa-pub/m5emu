@@ -1,0 +1,50 @@
+# RYMCU BigSmart
+
+ESP32-S3 board with a 2.8" 320x240 TFT LCD (ST7789, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308.
+
+Research records: `rymcu-bigsmart` (fit ideal). Not emulated yet.
+
+Related: Pinout follows the LCKFB SZPI ESP32-S3 layout (group 5).
+
+## Summary
+
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (N16R8) PSRAM
+- Display: 2.8" 320x240 TFT LCD (ST7789, SPI); touch GT911 (I2C 0x5D)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog; duplex full, echo reference board-loopback
+- Camera: GC0308
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
+| touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| camera | [GC0308](../../../../crates/chips/src/camera/gc0308) | DVP |
+| power | [TP4057](../../../../crates/chips/src/power/tp4057) | none |
+| ioexp | [PCA9557](../../../../crates/chips/src/io_expander/pca9557) | I2C |
+| imu | [QMI8658](../../../../crates/chips/src/motion/qmi8658) | I2C |
+
+Other parts: WS2812B (RGB LED GPIO43 (shared with UART0 TX))
+
+## Links
+
+- product: https://github.com/rymcu/BigSmart-Open
+- schematic: https://github.com/rymcu/BigSmart-Open/blob/main/hardware/mainboard/rymcu-bigsmart-mainboard-v4.0.pdf
+- schematic: https://github.com/rymcu/BigSmart-Open/blob/main/hardware/mics-keys/rymcu-bigsmart-mics-keys-v4.0.pdf
+- pinout: https://github.com/rymcu/BigSmart-Open/blob/main/docs/en/hardware.md
+- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/rymcu/bigsmart)
+- firmware: [BigSmart-Open firmware](https://github.com/rymcu/BigSmart-Open/tree/main/firmware)
+- sources: [BigSmart-Open: en/product-brief.md](https://github.com/rymcu/BigSmart-Open/blob/main/docs/en/product-brief.md)
+
+## Looks (from the research only)
+
+- inputs: BOOT GPIO0; custom button GPIO10; power key via STC8G1K08A MCU (hold ~3 s); GT911 touch; QMI8658 6-axis IMU
+- battery: 3.7 V Li-ion (PH2.0); ADC GPIO11 via 10k/10k divider; charging state GPIO3 (low = charging)
+
+## Confidence
+
+high - Open schematic (mainboard V4.0) and vendor hardware doc match the code. Mic part (on the mics-keys board, not read), speaker rating and price unknown. Pinout is the same as the LCKFB SZPI (立创实战派) ESP32-S3 layout.
