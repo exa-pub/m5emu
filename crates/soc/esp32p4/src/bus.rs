@@ -153,6 +153,8 @@ impl SocBus {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }
                 if self.periph.sdmmc.pending() { self.run_sdmmc(); }
+                if self.periph.dsi.out.is_some() { self.send_dsi(); }
+                if self.periph.dma2d.pending() { self.run_dma2d(); }
                 if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
             }
         }
@@ -173,6 +175,35 @@ impl SocBus {
         host.run(self);
         self.periph.sdmmc = host;
         self.irq_dirty = true;
+    }
+
+    /// A packet the DSI host sent: to the panel, and its answer back into the read FIFO.
+    fn send_dsi(&mut self) {
+        let Some((dt, data)) = self.periph.dsi.out.take() else { return };
+        if dt & 0x3f == 0x37 { self.periph.dsi.max_return = (data[0] as usize | (data[1] as usize) << 8).max(1); return; }
+        let answer = self.board.dsi_packet(dt, &data, self.periph.dsi.max_return);
+        if matches!(dt & 0x3f, 0x04 | 0x14 | 0x24 | 0x06) { self.periph.dsi.respond(&answer); }
+    }
+
+    fn run_dma2d(&mut self) {
+        let mut d = std::mem::take(&mut self.periph.dma2d);
+        d.run(self);
+        self.periph.dma2d = d;
+        self.irq_dirty = true;
+    }
+
+    /// The AXI DMA's frame transfers; a finished one is the picture the DSI bridge sends.
+    fn advance_gdma(&mut self, cycles: u64) {
+        if self.periph.gdma.next_deadline().is_none() { return; }
+        let mut g = std::mem::replace(&mut self.periph.gdma, crate::dsi::DwGdma::new(0));
+        let frame = g.advance(cycles, self);
+        self.periph.gdma = g;
+        let Some(frame) = frame else { return };
+        self.irq_dirty = true;
+        let (w, h) = self.periph.dsi.video_size();
+        // RGB565 is what the bridge takes from ESP-IDF's DPI panel here; other formats are not
+        // passed on (not modelled)
+        if w > 0 && h > 0 && frame.len() >= (w * h * 2) as usize { self.board.lcd_frame(w, h, &frame[..(w * h * 2) as usize]); }
     }
 
     fn run_spi(&mut self) {
@@ -213,6 +244,7 @@ impl SocBus {
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
+        self.advance_gdma(cycles as u64);
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }

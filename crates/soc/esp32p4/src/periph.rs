@@ -23,7 +23,10 @@ pub const TCP_END: u32 = 0x3FF2_0000;
 /// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`).
 pub mod src {
     pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
-    pub const SDIO_HOST: usize = 23; pub const SPI2: usize = 25; pub const UART0: usize = 31; pub const UART1: usize = 32; pub const I2C0: usize = 44;
+    pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24;
+    /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0)
+    pub const DMA2D_IN0: usize = 104;
+    pub const SPI2: usize = 25; pub const UART0: usize = 31; pub const UART1: usize = 32; pub const I2C0: usize = 44;
     pub const TG0_T0: usize = 46; pub const TG1_T0: usize = 49;
     pub const SYSTIMER_T0: usize = 53; pub const SYSTIMER_T1: usize = 54; pub const SYSTIMER_T2: usize = 55;
     pub const GPIO: usize = 74;
@@ -197,6 +200,10 @@ pub struct Peripherals {
     pub clic: [Clic; 2],
     /// the SD/MMC host (slot 1 is wired to the Wi-Fi co-processor on most boards)
     pub sdmmc: esp_periph::sdmmc::Sdmmc,
+    /// the MIPI-DSI host and bridge, the AXI DMA that feeds it frames, the 2D-DMA (`dsi.rs`)
+    pub dsi: crate::dsi::Dsi,
+    pub gdma: crate::dsi::DwGdma,
+    pub dma2d: crate::dsi::Dma2d,
     pub cache: Cache,
     pub tcp: RegRam,
     pub misc: Misc,
@@ -206,7 +213,10 @@ pub struct Peripherals {
 }
 
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 22), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2400), (ClockDomain::Cpu, 1)];
+    0x81 "DMAC" (gdma) => [src::GDMA];
     0x83 "SDMMC" (sdmmc) => [src::SDIO_HOST];
+    0x88 "DMA2D" (dma2d) => [src::DMA2D_IN0, src::DMA2D_IN0 + 1, src::DMA2D_IN0 + 2, src::DMA2D_IN0 + 3, src::DMA2D_IN0 + 4];
+    0xa0 "DSI" (dsi) => [];
     0x8c "FLASH_SPI0" (flash0) => [];
     0x8d "FLASH_SPI1" (flash1) => [];
     0x8e "PSRAM_MSPI0" (psram0) => [];
@@ -250,7 +260,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dsi::Dma2d::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }

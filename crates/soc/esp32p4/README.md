@@ -110,13 +110,20 @@ the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer,
 GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
 and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTOS which
 coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
-reserved word with the value LR loaded, as QEMU does).
+reserved word with the value LR loaded, as QEMU does), and the display path (`dsi.rs`): the
+DSI host's generic packets to the panel and its answers back, the D-PHY lock, the DW_GDMA
+linked lists that carry a frame to the bridge at 60 Hz with their block interrupts, the 2D-DMA's
+memory-to-memory block copies.
 
 v3 silicon (`--device esp32-p4x-function-ev-board`, the `p4x` build on the rev300 ROM, eFuses
 v3.1): the ROM prints `ESP-ROM:esp32p4-eco5-20250430`, the bootloader loads the app (its header
 accepts v3.1..v3.99 only), and the app gets further than on v1: ESP-Hosted's pools fit in the 420 KB
 RETENT_RAM, its SDIO tasks start on the SDMMC host (nothing answers in slot 1 yet), `app_main`
-runs, and the board's display bring-up waits for the MIPI-DSI PHY.
+runs, the EK79007 panel is initialised over MIPI-DSI (DCS packets reach the panel model) and
+LVGL starts; it then fails to allocate its 100 KB rotation buffer in internal DMA-capable RAM
+(`lvgl_port_add_disp_priv`: "Not enough memory for LVGL buffer (rotation buffer)") and the
+first flush asserts on the half-initialised display. Not understood yet: whether internal RAM is
+consumed differently than on silicon, or the firmware is short of it there too.
 
 PIE (`riscv-rv32/src/pie.rs`): every instruction of both versions decodes and disassembles from
 Espressif's own opcode tables (`scripts/piegen.py` turns binutils' `riscv-opc.c` into
@@ -126,7 +133,7 @@ unaligned-load pair and the register moves execute as the TRM's Operation sectio
 say. The FFT, complex-multiply, compare and the remaining families stop the machine with their
 name.
 
-Missing, in the order the firmware needs it: MIPI-DSI and the panel, the C6 behind the SDIO slot, the remaining PIE
+Missing, in the order the firmware needs it: the rotation buffer above, the C6 behind the SDIO slot, the remaining PIE
 families, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
 The register differences of v3 (`register/hw_ver3`) have not been needed so far.
 

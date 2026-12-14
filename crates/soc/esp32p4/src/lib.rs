@@ -7,6 +7,7 @@
 //! offsets compared header by header with the C5's).
 pub mod bus;
 pub mod periph;
+pub mod dsi;
 pub mod soc;
 
 pub use esp_soc::Stop;
