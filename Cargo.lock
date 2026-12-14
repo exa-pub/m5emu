@@ -334,6 +334,7 @@ dependencies = [
  "wdmomo",
  "wireless_tag",
  "world",
+ "xmini",
  "xorigin",
  "xtensa-lx7",
  "yunliao",
@@ -634,6 +635,16 @@ name = "world"
 version = "0.1.0"
 dependencies = [
  "esp-periph",
+]
+
+[[package]]
+name = "xmini"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

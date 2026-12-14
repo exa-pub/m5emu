@@ -34,6 +34,7 @@ pub fn all() -> Vec<Device> {
     v.extend(yunliao::devices());
     v.extend(wdmomo::devices());
     v.extend(lcdwiki::devices());
+    v.extend(xmini::devices());
     v
 }
 

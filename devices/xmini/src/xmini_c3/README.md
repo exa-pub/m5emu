@@ -2,7 +2,16 @@
 
 ESP32-C3 board with a 0.96" 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + NS4150B. 3 variants below.
 
-Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fit poor). Not emulated yet.
+Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fit poor). Emulated as `--device xmini-c3`, `xmini-c3-v3` and `xmini-c3-4g` ([mod.rs](mod.rs),
+[device.toml](device.toml)) on the ESP32-C3: the SSD1306 on the codec's bus, the ES8311 with the
+NS4150B on its enable pin, the WS2812, BOOT, on V3 and 4G a charged cell on the battery ADC.
+Proven with xiaozhi v2.6.0: `xmini-c3` boots to the Wi-Fi configuration screen, plays its prompt
+and BOOT starts the audio test; `xmini-c3-v3` boots to the configuration and plays its prompt;
+`xmini-c3-4g` boots and waits for its modem.
+
+Known discrepancies: on V3 and 4G BOOT runs in iot_button's power-save mode, woken from light
+sleep by a GPIO, which the C3 model does not do yet (the key does not react); the ML307R has no
+model; the charge status line is not modelled; the battery stays at 4.1 V.
 
 ## Common to all variants
 
@@ -47,7 +56,7 @@ Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fi
 - firmware: xiaozhi boards [xmini-c3-4g](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-4g), [xmini-c3-v3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-v3), [xmini-c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3)
 - sources: [xiaozhi-esp32: c3-4g/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.h), [xiaozhi-esp32: c3-4g/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.json), [xiaozhi-esp32: c3-v3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/config.h), [xiaozhi-esp32: c3-v3/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/README.md), [xiaozhi-esp32: c3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3/config.h) (+1 more in the research)
 
-## Looks (from the research only)
+## Looks
 
 - C3 4G (ML307): inputs: BOOT button GPIO9; LED GPIO3
 - C3 4G (ML307): battery: Li-ion, 300 mAh recommended, 1.25 mm connector (required: no power path)
