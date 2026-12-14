@@ -62,3 +62,9 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
 ## Devices using it (7 families, 7 variants)
 
 [espressif/esp_sensairshuttle](../../../devices/espressif/src/esp_sensairshuttle), [espressif/esp_spot](../../../devices/espressif/src/esp_spot), [movecall/moji2](../../../devices/movecall/src/moji2), [waveshare/esp32_c5_touch_lcd_1_69](../../../devices/waveshare/src/esp32_c5_touch_lcd_1_69), [waveshare/esp32_c5_touch_lcd_2_8](../../../devices/waveshare/src/esp32_c5_touch_lcd_2_8), [waveshare/esp32_c5_touch_lcd_3_5](../../../devices/waveshare/src/esp32_c5_touch_lcd_3_5), [wireless_tag/wtp4c5mp07s](../../../devices/wireless_tag/src/wtp4c5mp07s)
+
+As a co-processor: the C6's SDIO slave (`esp_periph::sdio_slave`) at the same addresses (HINF,
+SLC, SLCHOST at 0x6001_6000..0x6001_8FFF; SLC0 is interrupt source 69). On the Wireless-Tag
+WTP4C5MP07S the vendor's ESP-Hosted slave (`c5-slave.network_adapter`, a merged image) boots
+from the ROM through its bootloader into BT and PHY init and stops there (BLE is not modelled),
+so the P4 gives up waiting for IO ready.

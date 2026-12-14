@@ -1,0 +1,43 @@
+# Wireless-Tag WTP4C5MP07S. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Wireless-Tag"
+name = "WTP4C5MP07S"
+docs = ["https://github.com/wireless-tag-com/WT99P4C5-S1"]
+
+[common]
+parts = ["wifi", "touch", "speaker"]
+expansion = []
+
+[common.chip]
+soc = "esp32p4"
+package = "ESP32-P4NRW32"
+module = "WT0132P4-A1-N16R32"
+flash_mb = 16
+psram_mb = 32
+
+# A 7" 1024 x 600 panel module. Sizes approximate.
+[common.look]
+width = 165.0
+height = 100.0
+corner = 2.0
+color = "#15171a"
+screen = [0.0, 0.0, 165.0, 100.0]
+pixels = [1024, 600]
+touch = [1024, 600]
+label = "WIRELESS-TAG WTP4C5MP07S"
+label_at = [82.0, 97.0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [166.0, 70.0, 2.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 40.0, 1.0, 9.0] },
+]
+
+[[device]]
+id = "wtp4c5mp07s"
+aliases = ["wireless-tag-wtp4c5mp07s"]
+title = "Wireless-Tag WTP4C5MP07S (ESP32-P4 + ESP32-C5)"
+summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), EK79007 1024 × 600 on MIPI-DSI, GT911, ES8311, ESP32-C5 co-processor on SDIO (ESP-Hosted, --coprocessor)"
+components = ["ek79007", "gt911", "es8311"]

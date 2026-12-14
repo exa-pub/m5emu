@@ -151,6 +151,20 @@ protocol with it (versions 3.0.10 on both); audio starts on I2S1 through the AHB
 ES8311 and ES7210, and the Brookesia UI draws its loading screen through MIPI-DSI up to
 "Finishing setup" (the SD card slot is empty and the Ethernet MAC is not modelled).
 
+Co-processor pairings: the 4B's (P4 host and C6 slave both ESP-Hosted 3.0.10) completes the
+handshake and RPCs such as `esp_wifi_init`; the host then stops issuing requests after its Wi-Fi
+auto-init (not understood yet). Wireless-Tag's WTP4C5MP07S (P4 factory image, C5 network adapter)
+waits for the C5, which stops in BT init. The Function EV board's xiaozhi (host 2.13.1) has no
+matching published slave image (Espressif publishes the slave as source only), so it is not paired.
+
+The LVGL rotation-buffer failure of xiaozhi on the P4X board: the heap regions are the ones the
+firmware computes and prints from its own memory layout (`heap/port/esp32p4/memory_layout.c` at
+its ESP-IDF commit f0114250: RETENT_RAM up to the ROM stack, the L2MEM above it enabled only after
+the scheduler starts, PSRAM without `MALLOC_CAP_DMA` in `esp_psram.c`), so they match silicon; the
+internal DMA-capable requests before the failure (ESP-Hosted's 86 KB, the 100 KB DMA reserve pool,
+two 100 KB LVGL buffers, task stacks) add up to more than the 438 KB there are. It looks like the
+firmware's own shortage, not a model difference.
+
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);
 the strapping register reads 0x08 (SPI boot) and `PSRAM_CAP` codes are guesses; the cache
