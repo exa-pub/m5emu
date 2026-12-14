@@ -57,6 +57,8 @@ pub const SIG_VSPICS0: u32 = 68;
 pub const SIG_I2CEXT1_SCL: u32 = 95;
 pub const SIG_I2CEXT1_SDA: u32 = 96;
 pub const SIG_RMT_OUT0: u32 = 87;
+/// I2S0I_V_SYNC_IDX, the camera VSYNC input (soc/gpio_sig_map.h)
+pub const SIG_I2S0I_V_SYNC: u32 = 191;
 pub const SIG_GPIO: u32 = 256;
 
 // ------------------------------------------------------------------ DPORT

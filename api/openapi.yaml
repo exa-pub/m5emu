@@ -165,6 +165,31 @@ paths:
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
+  /api/camera:
+    post:
+      tags: [control]
+      operationId: postCameraPicture
+      summary: Put a picture in front of the camera
+      description: >
+        With `width` and `height` the body is that many RGBA pixels (4 bytes each, row by row);
+        without them it is an image file, binary PPM (P6) or uncompressed 24/32-bit BMP. The
+        sensor sees the picture stretched over its pixel array and streams it in the size and
+        format the firmware set. `live=1` marks a frame of a stream (a webcam): the state then
+        reports the source as `live`. Devices without a camera report an error in the log.
+      parameters:
+        - { name: width, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: height, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: live, in: query, required: false, schema: { type: integer, enum: [0, 1] } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 67108864 }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
 components:
   responses:
     Accepted:
@@ -317,6 +342,7 @@ components:
             - $ref: "#/components/schemas/FieldCommand"
             - $ref: "#/components/schemas/CardCommand"
             - $ref: "#/components/schemas/PanelCommand"
+            - $ref: "#/components/schemas/CameraCommand"
           discriminator:
             propertyName: t
             mapping:
@@ -331,6 +357,7 @@ components:
               mag: "#/components/schemas/FieldCommand"
               sd: "#/components/schemas/CardCommand"
               lcd: "#/components/schemas/PanelCommand"
+              camera: "#/components/schemas/CameraCommand"
 
     PowerCommand:
       description: What feeds the device from outside.
@@ -432,6 +459,17 @@ components:
         path: { type: string, description: An image file as the emulator sees it (inside its container). }
         read_only: { $ref: "#/components/schemas/Flag" }
 
+    CameraCommand:
+      description: >
+        What the camera looks at: the test card, or an image file on the emulator's machine.
+        Pictures from the page or a webcam go to `POST /api/camera`.
+      type: object
+      required: [t]
+      properties:
+        t: { const: camera }
+        source: { type: string, enum: [test, image], default: test }
+        path: { type: string, description: "With `image`: a binary PPM or 24/32-bit BMP file as the emulator sees it." }
+
     PanelCommand:
       description: Which display controller the device carries, for devices built with more than one.
       type: object
@@ -526,6 +564,17 @@ components:
             reads: { type: integer, description: Blocks read. }
             writes: { type: integer, description: Blocks written. }
         rtc: { type: integer, description: The clock chip's time, seconds since 1970-01-01 UTC. }
+        camera:
+          type: object
+          properties:
+            chip: { type: string, examples: [OV2640, GC0308] }
+            source: { type: string, enum: [test, image, live], description: What the camera looks at. }
+            frames: { type: integer, description: "Frames the sensor has put on the bus, one per VSYNC, whether or not the SoC captured them." }
+            streaming: { type: boolean, description: The sensor is out of reset and power down and its output is on. }
+            width: { type: integer }
+            height: { type: integer }
+            format: { type: string, enum: [rgb565, rgb565le, yuyv, yvyu, uyvy, vyuy, y8, jpeg] }
+            pattern: { type: boolean, description: The sensor streams a test pattern of its own. }
         imu:
           type: object
           properties:
@@ -615,7 +664,7 @@ components:
         parts:
           type: array
           description: What the device has and the page offers controls for.
-          items: { type: string, enum: [power, battery, imu, rtc, env, light, mag, sd, touch, speaker, mic, leds, wifi] }
+          items: { type: string, enum: [power, battery, imu, rtc, env, light, mag, sd, touch, speaker, mic, leds, wifi, camera] }
         panels:
           type: array
           description: Display controller variants the device was built with; the first is the default.

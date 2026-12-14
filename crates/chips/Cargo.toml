@@ -7,3 +7,4 @@ description = "Models of the chips found on ESP32 development boards: power mana
 
 [dependencies]
 esp-periph.workspace = true
+jpeg-encoder.workspace = true

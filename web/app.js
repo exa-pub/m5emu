@@ -1,7 +1,7 @@
 'use strict';
 // The page of the M5Stack Core2 emulator. One WebSocket carries everything: JSON text frames
 // for control and state, binary frames for the display (1), audio out (2), microphone in (3),
-// flash images (6), card images (7) and downloads (8). See esp-soc/src/machine/web.rs.
+// flash images (6), card images (7), downloads (8) and camera pictures (9). See esp-soc/src/machine/web.rs.
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -182,9 +182,10 @@ function setDevice(d) {
   document.querySelector('[data-tab="power"]').hidden = !has('power');
   const sensors = ['imu', 'rtc', 'env', 'light', 'mag'];
   for (const part of sensors) $(`part-${part}`).hidden = !has(part);
-  $('sensors-none').hidden = sensors.some(has);
+  $('sensors-none').hidden = sensors.some(has) || has('camera');
   $('part-speaker').hidden = !has('speaker'); $('part-mic').hidden = !has('mic');
   $('part-sd').hidden = !has('sd');
+  $('part-camera').hidden = !has('camera');
   $('lcd-variant').innerHTML = d.panels.map((name) => `<option>${name}</option>`).join('');
   $('lcd-variant-field').hidden = d.panels.length < 2;
   const hints = [];
@@ -318,6 +319,11 @@ function onState(s) {
   $('stage-info').innerHTML = [`backlight ${Math.round(backlight * 100)} %`, ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), `${s.frames} frames`].map((t) => `<span>${t}</span>`).join('');
 
   if (b.imu) table('imu-table', [['Acceleration', b.imu.accel.map((v) => `${v.toFixed(2)} g`).join('&emsp;')], ['Rotation', b.imu.gyro.map((v) => `${v.toFixed(0)} °/s`).join('&emsp;')]]);
+  if (b.camera) {
+    const c = b.camera;
+    table('cam-table', [['Sensor', c.chip], ['Output', c.streaming ? `${c.width} × ${c.height} ${c.format}${c.pattern ? ', test pattern' : ''}` : 'off'],
+                        ['Looking at', { test: 'the test card', image: 'a picture', live: 'the webcam' }[c.source] || c.source], ['Frames on the bus', c.frames]]);
+  }
   if (b.rtc != null) $('rtc-now').textContent = new Date(b.rtc * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
   $('wifi-report').textContent = s.wifi && s.wifi.ssid ? (s.wifi.report || 'no traffic yet').replace(/\[emu\] /g, '') : 'no access point';
   if (b.sd) table('sd-table', b.sd.present ? [['Card', fmtBytes(b.sd.bytes)], ['Blocks read', b.sd.reads], ['Blocks written', b.sd.writes]] : [['Card', 'slot empty']]);
@@ -435,6 +441,44 @@ function onAudio(view) {
   source.start(playAt);
   playAt += frames / rate;
 }
+
+// ------------------------------------------------------------------ camera
+// What the camera looks at: the test card, a picture, or this computer's webcam. Pictures go
+// to the board as RGBA (binary type 9): width, height, a live flag, the pixels.
+let webcam = null;
+function camSend(source, w, h, live) {
+  const canvas = $('cam-canvas');
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(source, 0, 0, w, h);
+  return sendBinary(9, [...u32le(w), ...u32le(h), live ? 1 : 0], g.getImageData(0, 0, w, h).data.buffer);
+}
+function camFit(w, h, max = 640) { const k = Math.min(1, max / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
+function camStop() {
+  if (!webcam) return;
+  clearInterval(webcam.timer); webcam.stream.getTracks().forEach((t) => t.stop()); webcam = null;
+  $('cam-webcam').textContent = 'Use webcam';
+}
+$('cam-test').addEventListener('click', () => { camStop(); board({ t: 'camera', source: 'test' }); });
+$('cam-load').addEventListener('click', async () => {
+  const f = $('cam-file').files[0];
+  if (!f) return;
+  camStop();
+  try { const img = await createImageBitmap(f); camSend(img, ...camFit(img.width, img.height), false); logLine(`camera: showing ${f.name}`); }
+  catch (e) { logLine(`camera: ${f.name} is not a picture the browser reads`); }
+});
+$('cam-webcam').addEventListener('click', async () => {
+  if (webcam) { camStop(); board({ t: 'camera', source: 'test' }); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    const video = document.createElement('video');
+    video.srcObject = stream; video.muted = true; await video.play();
+    // five frames a second: enough to aim, and what an emulated sensor gets through
+    const timer = setInterval(() => { if (video.videoWidth) camSend(video, ...camFit(video.videoWidth, video.videoHeight), true); }, 200);
+    webcam = { stream, timer };
+    $('cam-webcam').textContent = 'Stop webcam';
+  } catch (e) { logLine(`camera: no webcam (${e.message})`); }
+});
 
 // ------------------------------------------------------------------ microphone
 const MIC_RATE = 16000;

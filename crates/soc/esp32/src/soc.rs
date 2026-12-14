@@ -241,6 +241,8 @@ impl esp_soc::SocBus for SocBus {
         let p = &self.periph;
         let mut s = String::new();
         for i in &p.i2s { if i.frames_out + i.frames_in > 0 { s += &format!("[emu] i2s{}: {} frames out at {} Hz, {} frames in at {} Hz\n", i.index, i.frames_out, i.tx_rate(), i.frames_in, i.rx_rate()); } }
+        let c = &p.i2s[0].camera;
+        if c.frames > 0 { s += &format!("[emu] i2s0 camera: {} VSYNCs, {} bytes delivered, {} frames cut short\n", c.frames, c.delivered, c.lost); }
         for spi in &p.spi { if spi.transfers > 0 { s += &format!("[emu] spi{}: {} transactions\n", spi.index, spi.transfers); } }
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
         if let Some(c) = &self.ext_cache {

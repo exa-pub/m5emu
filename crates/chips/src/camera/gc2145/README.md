@@ -1,11 +1,18 @@
 # GC2145
 
-GalaxyCore 2 MP camera sensor, DVP, SCCB address 0x3C ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L71)).
+GalaxyCore 2 MP camera sensor, DVP, SCCB address 0x3C ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L71)). Modelled: [mod.rs](mod.rs).
 
 ## For the model
 
 - Chip ID 0xF0/0xF1 reads 0x21/0x45 ([esp32-camera gc2145_regs.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/private_include/gc2145_regs.h#L7), [esp32-camera gc2145.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/gc2145.c#L417)).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs): pages and common registers, chip ID, soft reset, pad enable, window, subsampler, output window, formats with the RGB565 byte swap, mirror, flip, test patterns.
+
+## Known discrepancies
+
+- Power-on values are guesses: UXGA, YUYV, pads (0xF2) off until a driver turns them on.
+- The subsampler is read as for the GC0308 (kept/N from 0x99 and 0x9B/0x9C).
+- OUTPUT_FMT values other than 0, 1, 2, 3, 6 and 0x17 give YUYV; the colour-pattern test mode is drawn as eight bars.
+- Exposure, gain, white balance and the colour pipeline registers are stored but do not change the picture; SCCB answers without XCLK.
 
 ## Datasheets
 

@@ -27,6 +27,8 @@
 //!   3  microphone: rate u32le, mono i16le samples
 //!   6  flash image: offset u32le (0xffffffff = place by kind), the image; the board restarts
 //!   7  storage card image
+//!   9  camera picture: width u32le, height u32le, flags u8 (1 = a frame of a live stream), RGBA
+//!      pixels; a zero size is followed by an image file (binary PPM, 24/32-bit BMP)
 use super::*;
 use crate::json::{parse_json, Json};
 use crate::web::{frame, json_escape, WebServer};
@@ -205,6 +207,8 @@ impl<S: Soc> Machine<S> {
                     self.host.requests.push(HostRequest::Flash { offset: (offset != u32::MAX).then_some(offset), data: b[5..].to_vec() });
                     self.max_cycles = 0;
                 }
+                // a camera picture: width, height, live flag, RGBA (or a zero size and an image file)
+                Some(9) => if let Err(e) = self.bus.board().host_blob("camera", b[1..].to_vec()) { self.host_log(format!("camera: {e}")) },
                 Some(7) => match self.bus.board().host_blob("sd", b[1..].to_vec()) {
                     Ok(()) => self.host_log(format!("storage card image loaded: {} bytes", b.len() - 1)),
                     Err(e) => self.host_log(format!("storage card: {e}")),

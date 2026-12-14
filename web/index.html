@@ -108,7 +108,15 @@
       <label class="slider">Y <input type="range" id="mag-y" min="-100" max="100" value="0"> <output id="mag-y-out">0</output></label>
       <label class="slider">Z <input type="range" id="mag-z" min="-100" max="100" value="-40"> <output id="mag-z-out">-40</output></label>
       </div>
-      <p class="hint" id="sensors-none" hidden>This device has no sensors and no clock chip.</p>
+      <div id="part-camera">
+      <h2>Camera</h2>
+      <table class="kv" id="cam-table"></table>
+      <div class="row"><button id="cam-test">Test card</button><button id="cam-webcam">Use webcam</button></div>
+      <div class="row"><input type="file" id="cam-file" accept="image/*"><button id="cam-load">Show this picture</button></div>
+      <canvas id="cam-canvas" hidden></canvas>
+      <p class="hint">The sensor sees the picture stretched over its whole pixel array, in the size and format the firmware set.</p>
+      </div>
+      <p class="hint" id="sensors-none" hidden>This device has no sensors, no clock chip and no camera.</p>
     </div>
 
     <div class="panel" id="tab-wifi">

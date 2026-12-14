@@ -620,8 +620,20 @@ impl SocBus {
                     self.camera_dma_in(ch, &[], None, true);
                 }
             }
-            let frame = if self.periph.lcd_cam.cam_active() { self.board.camera_frame().map(|(_, _, frame)| frame) } else { None };
+            let frame = if self.periph.lcd_cam.cam_active() { self.board.camera_frame() } else { None };
+            if self.debug.has("camera") {
+                let cam = &self.periph.lcd_cam;
+                match &frame {
+                    Some((w, h, f)) => eprintln!("[camera] VSYNC {}: {w}x{h}, {} bytes; capture {}, GDMA in-channel {:?}; {} bytes of the last frame delivered", cam.frames + 1, f.len(), if cam.running() { "on" } else { "off" }, self.periph.gdma.in_channel_for(5), cam.frame_delivered),
+                    None => eprintln!("[camera] VSYNC without a frame (sensor off or not streaming)"),
+                }
+                for (i, r) in self.periph.gdma.inp.iter().enumerate().filter(|(_, r)| r.peri_sel == 5) {
+                    eprintln!("[camera]   GDMA in {i}: running {} desc {:#010x} int_raw {:#x} int_ena {:#x}", r.running, r.desc, r.int_raw, r.int_ena);
+                }
+            }
+            let frame = frame.map(|(_, _, frame)| frame);
             let cam = &mut self.periph.lcd_cam;
+            cam.frame_delivered = 0;
             cam.set_cam_frame(frame);
             cam.frame_dropped = false;
             if cam.cam_frame().is_some() {
@@ -654,7 +666,21 @@ impl SocBus {
             reversed = frame[start..end].iter().map(|b| b.reverse_bits()).collect::<Vec<_>>();
             &reversed[..]
         } else { &frame[start..end] };
-        self.camera_dma_in(ch.unwrap(), bytes, eof, false);
+        let n = bytes.len() as u64;
+        let ch = ch.unwrap();
+        // where the first bytes of a frame land, to show them read back from memory
+        let first = (cam.frame_delivered == 0 && self.debug.has("camera")).then(|| {
+            let r = self.periph.gdma.inp[ch];
+            self.read32_unpriced(r.desc.wrapping_add(4)).ok().map(|buf| buf.wrapping_add(r.buf_pos))
+        }).flatten();
+        self.camera_dma_in(ch, bytes, eof, false);
+        if let Some(addr) = first {
+            let mut back = Vec::new();
+            let _ = self.append_mapped_bytes(addr, (n as usize).min(8), &mut back);
+            eprintln!("[camera] frame data into GDMA channel {ch} at {addr:#010x}, reads back {back:02x?}");
+        }
+        let cam = &mut self.periph.lcd_cam;
+        cam.frame_delivered += n; cam.delivered += n;
     }
 
     fn camera_dma_in(&mut self, ch: usize, bytes: &[u8], eof: Option<u32>, finish: bool) {

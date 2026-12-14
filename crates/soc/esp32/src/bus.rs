@@ -497,8 +497,100 @@ impl SocBus {
         for i in 0..2 {
             let due = self.periph.i2s[i].tx_due(cycles, CPU_HZ);
             if due > 0 { self.i2s_transmit(i, due); }
+            // only I2S0 has the camera signals (I2S0I_V_SYNC / H_SYNC / H_ENABLE / DATA_IN)
+            if i == 0 && self.periph.i2s[0].camera_mode() { self.i2s_camera_step(cycles); continue; }
             let due = self.periph.i2s[i].rx_due(cycles, CPU_HZ);
             if due > 0 { self.i2s_receive(i, due); }
+        }
+    }
+
+    /// The camera on I2S0's parallel input. The bus is modelled a frame at a time: at the start
+    /// of every frame period the board's sensor gives its frame and VSYNC rises on the pin the
+    /// GPIO matrix routes to I2S0I_V_SYNC (esp32-camera takes a GPIO interrupt on that pin's
+    /// rising edge and starts the receiver then); after a blanking time the bytes follow at a
+    /// steady pace while the receiver runs, and are lost while it does not. Ten frames a
+    /// second, VSYNC high for the first 1 % of the period, data from 5 % to 55 % are guesses,
+    /// the same pacing as the S3's LCD_CAM model.
+    fn i2s_camera_step(&mut self, cycles: u64) {
+        const PERIOD: u64 = CPU_HZ / 10;
+        const VSYNC_END: u64 = PERIOD / 100;
+        const DATA_START: u64 = PERIOD / 20;
+        const DATA_LEN: u64 = PERIOD / 2;
+        self.camera_vsync_pin();
+        let mut acc = self.periph.i2s[0].camera.acc + cycles;
+        if acc >= PERIOD {
+            acc %= PERIOD;
+            let frame = self.board.camera_frame().map(|(_, _, f)| f);
+            let running = self.periph.i2s[0].rx_running();
+            let cam = &mut self.periph.i2s[0].camera;
+            if cam.frame.as_ref().is_some_and(|f| cam.pos < f.len()) { cam.lost += 1; }
+            if frame.is_some() { cam.frames += 1; }
+            if self.debug.has("camera") { eprintln!("[camera] VSYNC {}: {} bytes; I2S0 receiver {}", cam.frames, frame.as_ref().map_or(0, |f| f.len()), if running { "running" } else { "stopped" }); }
+            let cam = &mut self.periph.i2s[0].camera;
+            cam.frame = frame; cam.pos = 0;
+            self.camera_vsync(true);
+        }
+        self.periph.i2s[0].camera.acc = acc;
+        if acc >= VSYNC_END && self.periph.i2s[0].camera.vsync { self.camera_vsync(false); }
+        let cam = &mut self.periph.i2s[0].camera;
+        let Some(frame) = cam.frame.clone() else { return };
+        let due = ((acc.saturating_sub(DATA_START) as u128 * frame.len() as u128) / DATA_LEN as u128).min(frame.len() as u128) as usize;
+        if due <= cam.pos { return; }
+        let chunk = &frame[cam.pos..due];
+        cam.pos = due;
+        if !self.periph.i2s[0].rx_running() { return; }
+        let words = self.periph.i2s[0].camera_words(chunk);
+        self.periph.i2s[0].camera.delivered += chunk.len() as u64;
+        self.i2s_camera_receive(&words);
+    }
+    /// VSYNC as the sensor drives it, on the pin routed to I2S0I_V_SYNC (signal 191,
+    /// soc/gpio_sig_map.h) through the matrix (FUNCn_IN_SEL bit 7).
+    fn camera_vsync(&mut self, level: bool) {
+        self.periph.i2s[0].camera.vsync = level;
+        if let Some(pin) = self.periph.i2s[0].camera.pin { if self.periph.gpio.g.set_input(pin, level) { self.irq_dirty = true; } }
+    }
+    /// The sensor drives VSYNC from the moment the pin is routed: low between frames.
+    fn camera_vsync_pin(&mut self) {
+        let sel = self.periph.gpio.g.func_in_sel[periph::SIG_I2S0I_V_SYNC as usize];
+        let pin = (sel & 0x80 != 0 && sel & 0x3f < 40).then_some((sel & 0x3f) as u8);
+        if pin != self.periph.i2s[0].camera.pin {
+            self.periph.i2s[0].camera.pin = pin;
+            let level = self.periph.i2s[0].camera.vsync;
+            self.camera_vsync(level);
+        }
+    }
+    /// FIFO words into the receive descriptors. IN_SUC_EOF comes every RXEOF_NUM words and ends
+    /// the descriptor it falls in (its length and EOF bit written back); a full descriptor
+    /// raises IN_DONE.
+    fn i2s_camera_receive(&mut self, data: &[u8]) {
+        let eof_bytes = self.periph.i2s[0].rx_eof_num().saturating_mul(4);
+        let mut done = 0usize;
+        for _ in 0..4096 {
+            if done >= data.len() { break; }
+            let desc = self.periph.i2s[0].rx_desc;
+            if desc == 0 { break; }
+            let (dw0, buf) = (self.word(desc), self.word(desc + 4));
+            let next = self.word(desc + 8);
+            let (size, pos) = (dw0 & 0xfff, self.periph.i2s[0].rx_pos);
+            let until_eof = eof_bytes.saturating_sub(self.periph.i2s[0].camera.since_eof).max(1);
+            let n = (size.saturating_sub(pos) as usize).min(data.len() - done).min(until_eof as usize);
+            if size == 0 { break; }
+            self.guest_write(buf + pos, &data[done..done + n]);
+            done += n;
+            let dev = &mut self.periph.i2s[0];
+            dev.rx_pos += n as u32;
+            dev.camera.since_eof += n as u32;
+            let eof = dev.camera.since_eof >= eof_bytes;
+            if dev.rx_pos >= size || eof {
+                let length = dev.rx_pos;
+                dev.int_raw |= i2s::INT_IN_DONE;
+                if eof { dev.int_raw |= i2s::INT_IN_SUC_EOF; dev.ram.write(0x3c, desc); dev.camera.since_eof = 0; }
+                dev.rx_pos = 0;
+                dev.rx_desc = next;
+                if next == 0 { dev.int_raw |= i2s::INT_IN_DSCR_EMPTY; }
+                self.irq_dirty = true;
+                let _ = self.write32(desc, size | (length << 12) | if eof { 1 << 30 } else { 0 });
+            }
         }
     }
     fn i2s_transmit(&mut self, i: usize, mut bytes: u32) {
@@ -644,7 +736,7 @@ impl SocBus {
     // ---------------------------------------------------------------- device time
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
-        p.i2s.iter().any(|i| i.tx_running() || i.rx_running())
+        p.i2s.iter().any(|i| i.tx_running() || i.rx_running() || i.camera_mode())
             || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
@@ -927,6 +1019,52 @@ mod tests {
         assert_eq!(b.read32(d1).unwrap(), 64 | (64 << 12) | (1 << 30), "owner cleared, the rest kept");
         assert_ne!(b.periph.i2s[1].int_raw & i2s::INT_OUT_TOTAL_EOF, 0);
         assert_eq!(b.read32(I2S1 + 0xbc).unwrap() & 1, 1, "and is back when the chain has been sent");
+    }
+
+    /// esp32-camera's I2S camera path (target/esp32/ll_cam.c): `ll_cam_config` puts I2S0 in
+    /// camera slave mode with SM_0A00_0B00 sampling, `ll_cam_set_pin` routes VSYNC (here GPIO 6)
+    /// to I2S0I_V_SYNC and takes its rising edge as an interrupt, `ll_cam_start` sets RXEOF_NUM to
+    /// a half buffer, starts the in-link and the receiver.
+    #[test]
+    fn i2s0_in_camera_mode_takes_a_frame_after_vsync() {
+        struct Cam;
+        impl esp_soc::board::BoardModel for Cam {
+            fn name(&self) -> &'static str { "cam" }
+            fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> { Some((4, 2, std::sync::Arc::new((1..=16).collect()))) }
+        }
+        let mut b = bus();
+        b.board = Box::new(Cam);
+        const I2S0: u32 = 0x3FF4_F000;
+        b.write32(I2S0 + 0x08, 1 << 7).unwrap();                            // CONF: RX_SLAVE_MOD
+        b.write32(I2S0 + 0xa8, (1 << 5) | 1).unwrap();                      // CONF2: LCD_EN, CAMERA_EN
+        b.write32(I2S0 + 0x20, (1 << 12) | (3 << 16) | (1 << 20)).unwrap();  // FIFO_CONF: DSCR_EN, RX_FIFO_MOD 3, FORCE_EN
+        b.periph.gpio.g.func_in_sel[periph::SIG_I2S0I_V_SYNC as usize] = 6 | 0x80;
+        b.periph.gpio.g.pin[6] = 1 << 7;                                    // GPIO_PIN_INTR_POSEDGE
+        // two descriptors of 32 bytes (8 FIFO words, 8 camera bytes each); EOF every 8 words
+        let (d0, d1, buf) = (0x3FFB_1000u32, 0x3FFB_100Cu32, 0x3FFB_2000u32);
+        for (i, (d, next)) in [(d0, d1), (d1, 0)].into_iter().enumerate() {
+            b.write32(d, 32 | (1 << 31)).unwrap();
+            b.write32(d + 4, buf + 32 * i as u32).unwrap();
+            b.write32(d + 8, next).unwrap();
+        }
+        b.write32(I2S0 + 0x24, 8).unwrap();                                 // RXEOF_NUM
+        b.write32(I2S0 + 0x14, i2s::INT_IN_SUC_EOF).unwrap();
+        b.write32(I2S0 + 0x34, (d0 & 0xf_ffff) | (1 << 29)).unwrap();       // IN_LINK start
+        b.write32(I2S0 + 0x08, (1 << 7) | (1 << 5)).unwrap();               // RX_START
+        assert!(b.periph.i2s[0].camera_mode());
+        // the first frame period ends: VSYNC rises, then falls
+        let period = CPU_HZ / 10;
+        for _ in 0..(period / 1000 + 2) { b.i2s_step(1000); if b.periph.i2s[0].camera.vsync { break; } }
+        assert!(b.periph.gpio.g.level(6) && b.periph.gpio.g.status & (1 << 6) != 0, "VSYNC high on GPIO 6, its rising edge latched");
+        for _ in 0..(period * 9 / 10 / 1000) { b.i2s_step(1000); }
+        assert!(!b.periph.gpio.g.level(6), "VSYNC low again before the data");
+        let got = b.guest_read(buf, 64);
+        let bytes: Vec<u8> = got.chunks(4).map(|w| w[2]).collect();
+        assert_eq!(bytes, (1..=16).collect::<Vec<u8>>(), "each camera byte in bits 23:16 of its own word");
+        assert_eq!(b.read32(d0).unwrap(), 32 | (32 << 12) | (1 << 30), "length written back, EOF after 8 words");
+        assert_ne!(b.periph.i2s[0].int_raw & i2s::INT_IN_SUC_EOF, 0);
+        assert_eq!(b.read32(I2S0 + 0x3c).unwrap(), d1, "IN_EOF_DES_ADDR: the last descriptor that ended in EOF");
+        assert_eq!(b.periph.i2s[0].camera.delivered, 16);
     }
 
     #[test]
