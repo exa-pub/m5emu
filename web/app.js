@@ -160,6 +160,9 @@ function setDevice(d) {
   place(glass, [sx, sy, sw, th], look);
   glass.classList.toggle('touch', !!look.touch);
   place($('bezel'), look.cover || [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
+  // a device without a display says pixels [0, 0]: no glass, no bezel
+  const screenless = !look.pixels[0] || !look.pixels[1];
+  glass.style.display = $('bezel').style.display = screenless ? 'none' : '';
   const quarter = look.screen_rotation === 90 || look.screen_rotation === 270;
   lcd.style.aspectRatio = quarter ? `${look.pixels[1]} / ${look.pixels[0]}` : `${look.pixels[0]} / ${look.pixels[1]}`;
   // the glass as the description says: its outline, how it makes light, its colours

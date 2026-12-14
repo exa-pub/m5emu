@@ -26,6 +26,14 @@ macro_rules! st {
 }
 
 /// Execute one instruction.
+/// Why an instruction was illegal, in Espressif's `EXT_ILL` CSR (0x7F0; the bits of ESP-IDF
+/// `riscv/vectors.S`): the FPU, a hardware loop or the PIE was off. FP loads and stores count as
+/// FPU instructions, as on v3 silicon (v1 leaves them out, a bug ESP-IDF works around by decoding
+/// `mtval`; not modelled).
+pub const EXT_ILL_FPU: u32 = 1;
+pub const EXT_ILL_HWLP: u32 = 2;
+pub const EXT_ILL_PIE: u32 = 4;
+
 pub fn step<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(), Trap> { step_outcome(cpu, bus).result() }
 
 /// Execute one slow-path event and retain its exact fetch window and trap timing.
@@ -153,10 +161,14 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
 
         Fence | FenceI => {}
 
-        // RV32A. One core, so a reservation is only ever lost to our own SC or a trap in between.
-        LrW => { let v = ld!(cpu, bus, read32, a, pc); cpu.reservation = Some(a); cpu.set(i.rd, v); }
+        // RV32A. The reservation remembers the loaded value too, and SC succeeds only while memory
+        // still holds it: on a chip with two cores the other one may have stored there in between
+        // (the cores run in turns). This is how QEMU implements SC (a compare-and-swap against the
+        // LR value); it lets an A-B-A change through, which no lock built on LR/SC can observe.
+        LrW => { let v = ld!(cpu, bus, read32, a, pc); cpu.reservation = Some((a, v)); cpu.set(i.rd, v); }
         ScW => {
-            if cpu.reservation == Some(a) { st!(cpu, bus, write32, a, b, pc); cpu.set(i.rd, 0); } else { cpu.set(i.rd, 1); }
+            let held = match cpu.reservation { Some((ra, v)) if ra == a => bus.read32(a).ok() == Some(v), _ => false };
+            if held { st!(cpu, bus, write32, a, b, pc); cpu.set(i.rd, 0); } else { cpu.set(i.rd, 1); }
             cpu.reservation = None;
         }
         AmoSwapW | AmoAddW | AmoXorW | AmoAndW | AmoOrW | AmoMinW | AmoMaxW | AmoMinuW | AmoMaxuW => {
@@ -174,6 +186,7 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         // ---- RV32F: illegal while mstatus.FS is off (FreeRTOS saves the FPU lazily on that trap)
         Flw | Fsw | FmaddS | FmsubS | FnmsubS | FnmaddS | FaddS | FsubS | FmulS | FdivS | FsqrtS | FsgnjS | FsgnjnS | FsgnjxS
         | FminS | FmaxS | FcvtWS | FcvtWuS | FmvXW | FeqS | FltS | FleS | FclassS | FcvtSW | FcvtSWu | FmvWX if !cpu.fpu_on() => {
+            cpu.ext_ill |= EXT_ILL_FPU;
             cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
         }
         Flw => { let ad = a.wrapping_add(immu); let v = ld!(cpu, bus, read32, ad, pc); cpu.f[i.rd as usize] = v; cpu.fpu_dirty(); }
@@ -256,6 +269,7 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
 
         // ---- Xesploop: illegal while mhwloop_state_reg.STATE is off; any use makes it dirty
         LpStarti | LpEndi | LpCount | LpCounti | LpSetup | LpSetupi if cpu.hwlp_state & 3 == 0 => {
+            cpu.ext_ill |= EXT_ILL_HWLP;
             cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
         }
         LpStarti | LpEndi | LpCount | LpCounti | LpSetup | LpSetupi => {
@@ -274,7 +288,7 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         // ---- Xesppie: illegal without the unit or while it is off (lazy context switch)
         Pie => {
             let Some((version, _)) = cpu.pie.as_ref().map(|(v, s)| (*v, s)) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
-            if cpu.pie_state & 3 == 0 { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
+            if cpu.pie_state & 3 == 0 { cpu.ext_ill |= EXT_ILL_PIE; cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
             let Some(op) = crate::pie::lookup(version, i.raw) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
             let state = &mut cpu.pie.as_mut().unwrap().1;
             match crate::pie::execute(op, i.raw, crate::pie::Regs { x: &mut cpu.x, pie: state }, bus) {
@@ -292,6 +306,11 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         Mret => { cpu.mret(); return Ok(()); }
         Wfi => { cpu.waiting = true; }
 
+        // the FP CSRs are part of the FPU: off with it
+        Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci if (1..=3).contains(&immu) && cpu.has_f() && !cpu.fpu_on() => {
+            cpu.ext_ill |= EXT_ILL_FPU;
+            cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
+        }
         Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci => {
             let n = immu;
             let src = if matches!(i.op, Csrrwi | Csrrsi | Csrrci) { i.rs1 as u32 } else { a };

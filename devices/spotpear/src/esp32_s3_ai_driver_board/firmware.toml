@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_ai_driver_board` downloads it into
-# firmware/spotpear/esp32_s3_ai_driver_board/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/spotpear/esp32_s3_ai_driver_board/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "1.28 Box xiaozhi V5 (OTA on)"
+devices = ["sp-esp32-s3-1.28-box"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -13,6 +13,7 @@ notes = "vendor xiaozhi build from the 1.28 Box wiki"
 
 [[firmware]]
 name = "1.54 MUMA xiaozhi V5.2 (OTA on)"
+devices = ["sp-esp32-s3-1.54-muma"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -22,6 +23,7 @@ notes = "vendor xiaozhi build from the MUMA wiki"
 
 [[firmware]]
 name = "1.28 Box SD video player"
+devices = ["sp-esp32-s3-1.28-box"]
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
@@ -31,6 +33,7 @@ notes = "plays MJPEG from the SD card"
 
 [[firmware]]
 name = "1.28 Box touch clock"
+devices = ["sp-esp32-s3-1.28-box"]
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
@@ -39,6 +42,7 @@ sha256 = "632ca57944563d5b0c6db6690f7d2b5cf185ec3340068565f858bd6393483dae"
 
 [[firmware]]
 name = "1.54 MUMA weather clock"
+devices = ["sp-esp32-s3-1.54-muma"]
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
@@ -47,6 +51,7 @@ sha256 = "a409098c591d33a5f7b5da251b159c11d35988bfcbe26f8841f3a5e589bf9b2a"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)"
+devices = ["sp-esp32-s3-1.28-box"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -56,6 +61,7 @@ notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., me
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma)"
+devices = ["sp-esp32-s3-1.54-muma"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0

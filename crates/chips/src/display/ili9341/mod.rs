@@ -39,5 +39,10 @@ mod tests {
         esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x08, 0x55, table, false);
         draw_bitmap(&mut p, Wire::Spi4, (0, 0), (0, 1), (319, 320), &[0xf8, 0x00]);
         assert_eq!(p.frame()[0], 0xf800);
+        // and one with its source lines reversed shows RAM column 239 at the left
+        let mut p = Panel::new(PanelSpec { cols_reversed: true, ..ILI9341 });
+        esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x08, 0x55, table, false);
+        draw_bitmap(&mut p, Wire::Spi4, (0, 0), (239, 240), (0, 1), &[0xf8, 0x00]);
+        assert_eq!(p.frame()[0], 0xf800);
     }
 }
