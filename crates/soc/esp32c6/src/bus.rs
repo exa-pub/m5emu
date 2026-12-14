@@ -152,6 +152,7 @@ impl SocBus {
         let old_drive = (self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.write32(a, v);
         if self.periph.sdio.needs_service() { self.service_sdio(); }
+        if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
         // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60007 | 0x60014 | 0x60091 | 0x60096) { self.deliver_pwm(); }
         if old_drive != (self.periph.gpio.enable, self.periph.gpio.out) {
@@ -486,6 +487,7 @@ impl SocBus {
         if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi_mac.air.advance_to(now_us); }
         if self.periph.sdio.needs_service() { self.service_sdio(); }
+        if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
         self.deliver_board_events();
     }
 }

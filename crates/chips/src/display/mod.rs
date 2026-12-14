@@ -127,6 +127,10 @@ pub struct PanelSpec {
     /// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
     /// esp_lcd_st7701_rgb.c L214-223).
     pub command2_banks: bool,
+    /// The display is on from reset: the glass shows the picture once the controller is out of
+    /// sleep, with no DISPON (29h). The EK79007: its esp-iot-solution driver never sends 29h and
+    /// reports `disp_on_off` as not supported (`esp_lcd_ek79007.c`, init sequence ending in 11h).
+    pub on_at_reset: bool,
 }
 
 impl PanelSpec {
@@ -134,7 +138,7 @@ impl PanelSpec {
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
                     id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false }
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false, on_at_reset: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }
