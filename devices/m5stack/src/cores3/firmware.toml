@@ -11,6 +11,7 @@ sha256 = "8fd4e6e0f210a774a6f64a5decf1b25945948f23da772cc3524ebd5baee643d0"
 
 [[firmware]]
 name = "CoreS3 UserDemo v0.12"
+devices = ["cores3"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -21,6 +22,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "CoreS3SE UserDemo v0.6"
+devices = ["cores3-se"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
