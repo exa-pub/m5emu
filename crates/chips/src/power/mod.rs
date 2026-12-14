@@ -8,6 +8,7 @@ pub mod eta6098;
 pub mod ina226;
 pub mod ina3221;
 pub mod ip5306;
+pub mod sy6970;
 
 /// Open-circuit voltage of a single lithium-polymer cell against its state of charge.
 const OCV: [(f64, f64); 9] = [(0.0, 3000.0), (0.03, 3300.0), (0.08, 3550.0), (0.2, 3680.0), (0.4, 3760.0), (0.6, 3870.0), (0.8, 4010.0), (0.95, 4130.0), (1.0, 4180.0)];
