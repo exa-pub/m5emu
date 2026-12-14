@@ -42,8 +42,9 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (1-bit) (storage)
 - firmware: [xiaozhi esp32-s3-korvo-2-v3.0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-korvo-2-v3.0)
 - firmware: [xiaozhi esp32-s3-korvo-2-v3.0-rndis](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-korvo-2-v3.0-rndis)
 - sources: [esp-adf: dev-boards/user-guide-esp32-s3-korvo-2-v3.0.rst](https://github.com/espressif/esp-adf/blob/master/docs/en/multimedia-boards/dev-boards/user-guide-esp32-s3-korvo-2-v3.0.rst), [esp-adf: dev-boards/user-guide-esp32-s3-korvo-2-lcd.rst](https://github.com/espressif/esp-adf/blob/master/docs/en/multimedia-boards/dev-boards/user-guide-esp32-s3-korvo-2-lcd.rst), [esp-board-manager: esp32_s3_korvo_2_3/sdkconfig.defaults.board](https://github.com/espressif/esp-board-manager/blob/main/esp_boards/esp32_s3_korvo_2_3/sdkconfig.defaults.board), [xiaozhi-esp32: esp32-s3-korvo-2-v3.0/config.h](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-korvo-2-v3.0/config.h), [github.com](https://github.com/78/xiaozhi-esp32/pull/1655)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: button: 6 keys REC, MUTE, PLAY, SET, VOL-, VOL+ on ADC ladder, plus Boot and Reset; touch: TT21100 / GT911 - on optional ESP32-S3-Korvo-2-LCD board
 - battery: optional single-cell Li-ion (3.7 V) socket

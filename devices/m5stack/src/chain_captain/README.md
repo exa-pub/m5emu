@@ -38,9 +38,12 @@ Other parts: W25Q128JVPIQ (16 MB SPI flash); TPS2116DRLR (power mux (x2)); AW351
 - firmware: [xiaozhi m5stack/chain-captain](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/chain-captain)
 - firmware: [M5GFX/M5Unified (board_M5ChainCaptain)](https://github.com/m5stack/M5GFX/blob/master/extras/board_spec/boards/m5chaincaptain.json)
 - sources: [M5GFX: boards/m5chaincaptain.json](https://github.com/m5stack/M5GFX/tree/master/extras/board_spec/boards/m5chaincaptain.json), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [shop.m5stack.com](https://shop.m5stack.com/products/chain-captain-dev-kit-esp32-s3), [components.espressif.com](https://components.espressif.com/components/mydazy/esp_lcd_jd9853)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 56.0 x 40.0 x 17.0 mm, 43.9 g; 1.54" 240x240 screen; 3 user buttons + power ([docs](https://docs.m5stack.com/en/chain/Chain_Captain))
+- ports: USB-C, Chain (HY2.0-4P), Grove (HY2.0-4P), Ext.Port 2.54-15P; 3D model: [Chain Captain STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C160_Chain_Captain/Structures)
 - inputs: button: 3 user buttons (G1 OK, G4 PREV, G5 NEXT) + power button on M5PM1 (click on, double-click off, long press download mode); imu: BMI270 (Bosch Sensortec) - 0x68, INT to M5PM1 G4 for wake; ir: XL-IRM0038D (RX) + MHS153IRCT (TX) (XINGLIGHT / MEIHUA) - IR receive G47, transmit G48
 - battery: 3.7 V 800 mAh Li-ion, built in
 

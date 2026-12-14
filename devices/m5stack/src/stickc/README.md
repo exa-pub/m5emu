@@ -20,8 +20,12 @@ Not in the device research (which covers voice-capable boards). In m5emu as: sti
 - product: [M5StickC](https://docs.m5stack.com/en/core/m5stickc), [M5StickC Plus](https://docs.m5stack.com/en/core/m5stickc_plus)
 - firmware: [M5Unified](https://github.com/m5stack/M5Unified), [M5StickC (legacy)](https://github.com/m5stack/M5StickC), [M5StickCPlus (legacy)](https://github.com/m5stack/M5StickC-Plus)
 - pin table: the doc comment at the top of this crate's `lib.rs`
+- runnable images: [firmware.toml](firmware.toml)
 
 ## Looks
+
+- StickC 48.2 x 25.5 x 13.7 mm, 15.1 g; Plus 48.0 x 24.0 x 13.5 mm, 16.9 g; PC plastic shell ([StickC](https://docs.m5stack.com/en/core/m5stickc), [Plus](https://docs.m5stack.com/en/core/m5stickc_plus))
+- ports: USB-C, Grove (HY2.0-4P), G0/G26/G36 header; 3D models: [StickC STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K016-C_StickC/Structures), [Plus STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K016-P_StickC-Plus/Structures)
 
 Key A is the large M5 key on the front (G37); key B on the side (G39); power key on the other side (AXP192 PEK).
 AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 = microphone supply, EXTEN = 5 V out.

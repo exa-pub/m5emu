@@ -30,13 +30,17 @@ Other parts: CH9102F (USB-UART)
 
 ## Links
 
-- product: https://docs.m5stack.com/en/core/Core2%20v1.3
+- product: https://docs.m5stack.com/en/core/Core2_v1.3
 - product: https://docs.m5stack.com/en/core/core2
 - notes: [docs/hardware.md](../../../../docs/hardware.md)
 - firmware: [M5Unified](https://github.com/m5stack/M5Unified)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 54.0 x 54.0 x 16.5 mm, 54.9 g ([docs](https://docs.m5stack.com/en/core/core2))
+- power button, reset button, three touch zones under the screen (marked circles), green power LED, vibration motor; ports: USB-C, Grove Port A, microSD
+- 3D models: [Core2 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K010_Core2/Structures), [v1.1 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K010-V11_Core2_v1.1/Structures), [v1.3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K010-V13_Core2_v1.3/Structures)
 - inputs: FT6336U touch (3 virtual buttons); imu: BMI270 (MPU6886 on v1.0/v1.1)
 
 ## Confidence

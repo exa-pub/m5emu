@@ -29,8 +29,9 @@ Other parts: RGB LED (status)
 - firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
 - firmware: [Squeezelite-ESP32 (preloaded)](https://github.com/RASPIAUDIO/squeezelite-esp32)
 - sources: [squeezeesp32.blogspot.com](https://squeezeesp32.blogspot.com/2022/10/review-esp-muse-mn-cast-raspiaudio.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: rotary encoder with push; ON/OFF (standby) button; IR receiver
 - ports and extras: mini-TOSLINK optical out, 3.5 mm line out, SD slot

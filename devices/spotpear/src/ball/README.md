@@ -39,8 +39,9 @@ Other parts: WS2812B (RGB LED GPIO48); TF slot (v2/v3; SPI on v3) (storage); XC6
 - firmware: [Spotpear wiki, v1 (no-legs) firmware, menuconfig 'ESP32-S3-1.28-AI'](https://spotpear.cn/wiki/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-1.28-inch-LCD.html)
 - firmware: [Spotpear wiki, v3 camera version, menuconfig 'Spotpear ESP32-S3-1.28-CAM' / '-CAM-LOW'](https://spotpear.com/index.php/wiki/ESP32-S3-1.28-inch-Camera-LCD-Display-Deepseek.html)
 - sources: [xiaozhi-esphome: HW/ball_v1_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v1_hw.yaml), [xiaozhi-esphome: HW/ball_v2_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v2_hw.yaml), [xiaozhi-esphome: HW/ball_v3-sendspin_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v3-sendspin_hw.yaml), [xiaozhi-esphome: HW/ball_v3-low-sendspin_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v3-low-sendspin_hw.yaml), [xiaozhi-esp32: sp-esp32-s3-1.28-box/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box/config.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT key (GPIO0); power key; optional touch (v2/v3)
 - battery: v1: none; v2/v3: optional LiPo (-Bat SKUs)

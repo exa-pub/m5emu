@@ -36,9 +36,11 @@ Other parts: CP2102N (USB-UART bridge); WS2812B (RGB LED GPIO37); TPS2051C (USB 
 - firmware: [esp-brookesia board esp32_s31_korvo1](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/espressif)
 - firmware: [ESP Board Manager](https://components.espressif.com/components/espressif/esp_board_manager)
 - sources: [esp-dev-kits: esp32-s31-korvo-1/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s31-korvo-1/user_guide.rst), [raw.githubusercontent.com](https://raw.githubusercontent.com/espressif/esp-adf/master/components/esp_codec_dev/device/es8389/es8389.c), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_LinkMems-LMA3729T381-OY3S_C7587897.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- bare board: [dimensions DXF](https://dl.espressif.com/schematics/esp32-s31-korvo-1-dimensions.dxf), [PDF](https://dl.espressif.com/schematics/esp32-s31-korvo-1-dimensions.pdf)
 - inputs: touch: GT1151 (Goodix) - on LCD subboard; button: 4 ADC buttons on GPIO42 (PLAY/SET/VOL-/VOL+ per guide), BOOT GPIO61, RESET
 - battery: none (USB 5 V, 3 A recommended)
 

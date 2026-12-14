@@ -38,9 +38,11 @@ Other parts: W25Q128 (16 MB SPI flash); SAM8108 (power on/off controller (power 
 - firmware: [Spotpear factory firmware ESP32S3-MAX35-TV-EN.bin (closed) and xiaozhi 3.0.0 source, menuconfig 'Spotpear ESP32-S3-3.5-LCD-cam'](https://spotpear.com/wiki/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html)
 - firmware: [ESPHome YAML (RealDeco, under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/SENDSPIN/Spotpear_TV.yaml)
 - sources: [xiaozhi-esphome: HW/spotpear-tv_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/spotpear-tv_hw.yaml)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- "mini TV box" shell with 3.5" LCD, camera, SD slot, USB-C, one button (wake, boot, Wi-Fi setup) and power control; two SKUs -TV-W and -TV-B (white and black, estimate from the suffix); dimensions only as an image on the [shop page](https://spotpear.com/shop/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html)
 - inputs: BOOT key ('4-B button': wake, interrupt, flash, Wi-Fi setup); power key; capacitive touch (touch version)
 - battery: LiPo connector (capacity not published)
 

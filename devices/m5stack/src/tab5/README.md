@@ -47,9 +47,13 @@ Other parts: SIT3088 (RS-485 transceiver); CH9102F (USB-UART); PMS150G-U06 (IMU 
 - firmware: [M5Stack ESPHome tab5-hmi.factory.yaml](https://github.com/m5stack/esphome-yaml/blob/main/examples/hmi/tab5-hmi.factory.yaml)
 - firmware: [M5Unified / M5GFX (board_M5Tab5, board_M5Tab5X)](https://github.com/m5stack/M5GFX)
 - sources: [esphome-yaml: board/audio.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/tab5-hmi/board/audio.yaml), [esp-idf: esp32p4/Kconfig.spiram](https://github.com/espressif/esp-idf/blob/master/components/esp_psram/esp32p4/Kconfig.spiram), [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-tab5-iot-development-kit-esp32-p4)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 128.0 x 80.0 x 12.0 mm, 120.9 g; 5" 1280x720 IPS, SC2356 camera; power button ([docs](https://docs.m5stack.com/en/core/Tab5))
+- ports: USB-A host, USB-C, HY2.0-4P, M5-Bus, Ext.Port 2.54-10P, RS485 HC1.25-6P
+- [size drawing](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1132/C145_Model_Size_page_01.png); 3D model: [Tab5 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C145_Tab5/Structures)
 - inputs: touch: GT911 or ST7123/ST7121 integrated - by panel revision; imu: BMI270 (Bosch Sensortec) - 6-axis, wake via PMS150G-U06 helper MCU; button: power and reset
 - battery: NP-F550 7.4 V 2000 mAh removable (K145 kit only)
 

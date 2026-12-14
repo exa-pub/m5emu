@@ -29,8 +29,9 @@ Other parts: microSD (TF) (SD on GPIO1-6 per moononournation pin header)
 - firmware: [xiaozhi board taiji-pi-s3 (builds taiji-pi-s3, taiji-pi-s3-pdm)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/taiji-pi-s3)
 - firmware: [clowrey ESPHome example for JC3636W518](https://github.com/clowrey/esphome-guition-360x360-jc3636w518)
 - sources: [manuals.plus](https://manuals.plus/ae/1005009369640971 (wishiot JC3636W518C manual: ESP32-S3R8, 8 MB PSRAM, 16 MB flash; via search snippet, page returned 403)), [kd8bxp.blogspot.com](https://kd8bxp.blogspot.com/2024/09 (ST77916 + CST816, I2S mic))
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: capacitive touch (tap toggles chat in xiaozhi); BOOT button
 

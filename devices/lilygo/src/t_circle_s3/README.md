@@ -40,8 +40,9 @@ Other parts: APA102 (2020) (RGB LED)
 - firmware: [LilyGO examples + factory Original_Test binaries](https://github.com/Xinyuan-LilyGO/T-Circle-S3)
 - firmware: [xiaozhi board lilygo/t-circle-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-circle-s3)
 - firmware: [xiaozhi board lilygo/t-circle-s3-v11](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-circle-s3-v11)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - V1.0 (I2S MSM261 mic): inputs: BOOT button (GPIO0); capacitive touch (CST816D)
 - V1.1 (PDM mic): inputs: BOOT button (GPIO0); capacitive touch (CST816D)

@@ -51,9 +51,13 @@ Other parts: microSD slot (storage (SPI)); WS2812 (RGB LED on Stamp-S3)
 - firmware: [xiaozhi m5stack/cardputer](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/cardputer)
 - firmware: [M5Cardputer-UserDemo (factory)](https://github.com/m5stack/M5Cardputer-UserDemo)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cardputer-adv-version-esp32-s3), [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cardputer-kit-w-m5stamps3)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- Cardputer 84.0 x 54.0 x 19.7 mm, 92.3 g; Cardputer-Adv 84.0 x 54.0 x 19.6 mm, 81.0 g ([docs](https://docs.m5stack.com/en/core/Cardputer-Adv))
+- 1.14" 240x135 screen above a 56-key keyboard; Adv adds a 3.5 mm jack and EXT 2.54-14P header next to HY2.0-4P
+- 3D models: [Cardputer STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K132_Cardputer/Structures), [v1.1 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K132-V11_Cardputer_v1.1/Structures), [Adv STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K132-Adv_Cardputer-Adv/Structures)
 - M5Stack Cardputer Adv: inputs: keyboard: TCA8418RTWR (Texas Instruments) - 56 keys (4x14), I2C 0x34; imu: BMI270 (Bosch Sensortec) - 6-axis, I2C 0x68; ir: IR emitter only (G44); button: BOOT/user button, power switch
 - M5Stack Cardputer Adv: battery: 1500 mAh Li-ion (1750 mAh before 2026-07-13)
 - M5Stack Cardputer: inputs: keyboard: 74HC138 decoder + GPIO matrix - 56 keys (4x14); button: BOOT/user button (G0), reset; ir: IR emitter only (G44)

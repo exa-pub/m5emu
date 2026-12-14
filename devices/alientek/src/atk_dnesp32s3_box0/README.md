@@ -26,8 +26,9 @@ Research records: `alientek-atk-dnesp32s3-box0` (fit good). Not emulated yet.
 - firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3-box0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box0)
 - firmware: [Alientek BOX0 materials, Baidu pan A盘](https://pan.baidu.com/s/1fzAOlx1IwVFrRqcjtXqn2g)
 - sources: [cnblogs.com](https://www.cnblogs.com/zdyz/p/19195670), [smzdm.com](https://www.smzdm.com/p/179214786/)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: 3 keys: L (GPIO3), M (GPIO4, power/talk), R (GPIO0/BOOT)
 - battery: 500 mAh Li-ion (vendor), ~2 h use claimed

@@ -35,9 +35,12 @@ Other parts: WS2812 x3 (RGB LEDs); TF card slot (SD card)
 - firmware: [DFRobot UNIHIKER K10 Arduino framework](https://github.com/DFRobot/framework-arduinounihiker)
 - firmware: [xiaozhi board dfrobot/df-k10](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/dfrobot/df-k10)
 - sources: [muse-gadget-sdk: devices/dfrobot-unihiker-k10.md](https://github.com/facebookincubator/muse-gadget-sdk/blob/main/esp32/devices/dfrobot-unihiker-k10.md), [MicroPythonOS: board/unihiker_k10.py](https://github.com/MicroPythonOS/MicroPythonOS/blob/main/internal_filesystem/lib/mpos/board/unihiker_k10.py)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- board 51.6 x 83 mm; 2.8" 240x320 screen; GC2145 camera; buttons A, B, RST, BOOT; 2 mics, 2 W speaker, 3 WS2812 ([wiki](https://wiki.dfrobot.com/dfr0992-en/))
+- ports: USB-C, PH2.0 battery, 2x PH2.0-3P GPIO, PH2.0-4P I2C, self-ejecting microSD, edge connector; 3D: [STP zip](https://dfimg.dfrobot.com/wiki/24709/DFR0992-EN_unihiker-k10_stpfile_V1.0.zip)
 - inputs: buttons A and B (via expander), RST, BOOT; accelerometer SC7A20H
 - battery: PH2.0 battery input 3.0-4.5 V (LiPo or 3x AA/AAA); none built in
 

@@ -41,9 +41,12 @@ Other parts: CH442E (analog switch for ext GPIO); W25Q128JVPIQ (16 MB flash)
 - firmware: [esp-bsp m5stack_stopwatch](https://github.com/espressif/esp-bsp/tree/master/bsp/m5stack_stopwatch)
 - firmware: [M5Unified / M5GFX (board_M5StopWatch)](https://github.com/m5stack/M5Unified)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-stopwatch-dev-kit-esp32-s3)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 52.0 x 52.0 x 15.5 mm, 39.0 g; 1.75" round 466x466 AMOLED; 2 buttons + power; USB-C, HY2.0-4P ([docs](https://docs.m5stack.com/en/core/StopWatch))
+- 3D model: [StopWatch STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C152_StopWatch/Structures)
 - inputs: touch: CST820B (Hynitron) - I2C 0x15; button: KEYA, KEYB, power; imu: BMI270 (Bosch Sensortec) - 6-axis; BMM150 footprint marked NC on the schematic; other: vibration motor - PWM via M5IOE1
 - battery: 450 mAh Li-ion
 

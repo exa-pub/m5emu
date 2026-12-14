@@ -38,9 +38,12 @@ Other parts: WS2812 (RGB LED (schematic U3))
 - firmware: [xiaozhi m5stack/atoms3-echo-base](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/atoms3-echo-base)
 - firmware: [M5Unified / M5GFX (board_M5AtomS3)](https://github.com/m5stack/M5Unified)
 - sources: [M5GFX: m5/esp32s3.inl](https://github.com/m5stack/M5GFX/blob/master/src/board_detect/m5/esp32s3.inl), [shop.m5stack.com](https://shop.m5stack.com/products/atoms3-dev-kit-w-0-85-inch-screen), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- AtomS3 24.0 x 24.0 x 12.9 mm, 6.9 g, 0.85" 128x128 screen on top that is also the button; Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
+- 3D models: [AtomS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C123_AtomS3/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
 - inputs: button: screen-press button (G41) + reset; imu: MPU6886 (TDK InvenSense) - 0x68 on G38/G39, shared with the Echo Base I2C
 
 ## Confidence

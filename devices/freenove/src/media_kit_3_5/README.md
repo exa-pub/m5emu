@@ -31,9 +31,11 @@ Other parts: CH343 (USB-UART bridge (second USB-C; first USB-C is native USB OTG
 - firmware: [Freenove Arduino tutorials and sketches (FNK0102), incl. ESP-SR and LVGL](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3)
 - firmware: [Freenove openai-realtime-embedded port](https://github.com/Freenove/openai-realtime-embedded)
 - sources: [xiaozhi-esp32: freenove-media-kit-3.5-lcd/config.h](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-3.5-lcd/config.h), [xiaozhi-esp32: freenove-media-kit-3.5-lcd/freenove-media-kit-3.5-lcd.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-3.5-lcd/freenove-media-kit-3.5-lcd.cc), [xiaozhi-esp32: freenove-media-kit-3.5-lcd/ReadMe.md](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-3.5-lcd/ReadMe.md)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 3D: [FNK0102B shell models](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/tree/main/3D_Models/FNK0102B) (SolidWorks and STL)
 - inputs: five-way navigation switch on one ADC pin (GPIO19); BOOT key (GPIO0); power key via touch-switch IC; RESET key
 - battery: 3.7 V Li battery connector (3D model: 103450 cell)
 

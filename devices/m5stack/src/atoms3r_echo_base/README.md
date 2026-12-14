@@ -40,9 +40,12 @@ Other parts: LP5562 (4-channel LED driver: RGB LED + LCD backlight (W)); NH-B202
 - firmware: [M5Stack ESPHome base package](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-base-satellite.yaml)
 - firmware: [M5Stack HA tutorial](https://docs.m5stack.com/en/homeassistant/applications/voice_assistant/atoms3r_atomic_voice_base)
 - sources: [M5GFX: boards/m5atoms3r.json](https://github.com/m5stack/M5GFX/tree/master/extras/board_spec/boards/m5atoms3r.json), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc), [shop.m5stack.com](https://shop.m5stack.com/products/atoms3r-ai-chatbot-kit-8mb-psram-v1b)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- AtomS3R 24.0 x 24.0 x 12.9 mm, 6.6 g, 128x128 screen on top that is also the button ([docs](https://docs.m5stack.com/en/core/AtomS3R)); Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
+- 3D models: [AtomS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126_AtomS3R/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
 - inputs: button: screen-press user button (G41) + reset; imu: BMI270 (Bosch Sensortec) - 0x68 on SYS I2C (G45/G0); ir: MHS153IRCT (MEIHUA) - IR transmitter (G47)
 
 ## Confidence

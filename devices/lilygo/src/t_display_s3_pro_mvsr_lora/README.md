@@ -36,9 +36,11 @@ Other parts: microSD slot (SD card (shared SPI))
 - schematic: https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro/tree/master/schematic
 - firmware: [MVSRLora examples + Original_Test binary](https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora)
 - firmware: [xiaozhi board lilygo/t-display-s3-pro-mvsrlora (also a _NO_BATTERY build option)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-display-s3-pro-mvsrlora)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 3D: [shell STL (H751-01-STL.7z)](https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora/tree/main/structure)
 - inputs: BOOT (GPIO0), GPIO12, GPIO16 buttons; capacitive touch (CST226SE); vibration motor (PWM)
 - battery: 2000 mAh (shop listing 'T-Display S3 Pro LR1121')
 - ports and extras: LoRa LR1121 (Semtech) in HPD16E module, sub-GHz + 2.4 GHz

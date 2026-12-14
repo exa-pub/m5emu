@@ -41,9 +41,12 @@ Other parts: IP101GRI (Ethernet PHY); XM25UH128DHIQT (16 MB flash (Stamp-P4X)); 
 - firmware: [M5CoreP4X-UserDemo](https://github.com/m5stack/M5CoreP4X-UserDemo)
 - firmware: [M5Unified / M5GFX (board_M5CoreP4X)](https://github.com/m5stack/M5Unified)
 - sources: [esp-idf: esp32p4/Kconfig.spiram](https://github.com/espressif/esp-idf/blob/master/components/esp_psram/esp32p4/Kconfig.spiram), [cnx-software.com](https://www.cnx-software.com/2026/12/05/m5stack-corep4x-an-esp32-p4x-iot-controller-with-a-2-64-inch-touchscreen-ethernet-and-optional-wifi-6/)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 54.0 x 54.0 x 23.5 mm, 51.7 g; 2.64" 480x480 touch screen ([docs](https://docs.m5stack.com/en/core/CoreP4X))
+- ports: USB-C (debug/device), USB-A (host), Port A (HY2.0-4P), M5-Bus; 3D model: [CoreP4X STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C157_CoreP4X/Structures)
 - inputs: touch: CST3530 (Hynitron) - up to 5 points; imu: LSM6DS3TR-C (STMicroelectronics) - 6-axis; ir: IRM0038 receiver + IR LED - IR TX/RX
 - battery: none included; 3.7 V battery input on MX1.25-2P
 

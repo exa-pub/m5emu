@@ -35,9 +35,13 @@ Other parts: ATECC608A-TNGTLSU-B (secure element (on MB schematic))
 - firmware: [ESPHome voice assistant YAML](https://github.com/esphome/wake-word-voice-assistants/tree/main/esp32-s3-box-3)
 - firmware: [xiaozhi esp32-s3-box-3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-box-3)
 - sources: [esp-box: box_3_hardware_overview/specs_for_box_3.png](https://github.com/espressif/esp-box/blob/master/docs/_static/box_3_hardware_overview/specs_for_box_3.png), [esp-box: SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf](https://github.com/espressif/esp-box/blob/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf), [esp-box: SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-AMIC_V1.0_20230629.pdf](https://github.com/espressif/esp-box/blob/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-AMIC_V1.0_20230629.pdf), [wake-word-voice-assistants: esp32-s3-box-3/esp32-s3-box-3.yaml](https://github.com/esphome/wake-word-voice-assistants/blob/main/esp32-s3-box-3/esp32-s3-box-3.yaml), [xiaozhi-esp32: esp32-s3-box-3/config.json](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-box-3/config.json)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 61 x 66 x 16.6 mm, 292 g as the spec table says ([specs](https://github.com/espressif/esp-box/blob/master/docs/_static/box_3_hardware_overview/specs_for_box_3.png)); power and mute LEDs; USB-C and the gold-finger edge to the DOCK
+- DOCK (stand): 2 Pmod headers, USB-A host, USB-C power-only
+- 3D: [STEP and 3D-print shells](https://github.com/espressif/esp-box/tree/master/hardware/esp32_s3_box_3_shell)
 - inputs: button: Reset, Boot, Mute (spec); hardware mute (MUTE_PWR/MUTE_DATA nets); touch: TT21100 / GT911 - capacitive, 10 points; red-circle home touch area; imu: ICM-42607-P (TDK InvenSense) - 3-axis gyro + accel; sensor: AHT30 - temp/humidity on optional ESP32-S3-BOX-3-SENSOR accessory, with IR TX/RX and radar; not on main unit
 - battery: none on main unit (USB-C 5 V 2 A); 18650 slot on optional SENSOR accessory
 

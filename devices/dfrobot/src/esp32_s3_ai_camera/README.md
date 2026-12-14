@@ -34,8 +34,9 @@ Other parts: LTR-308 (ambient light sensor); IR LEDs (GPIO47) (night-vision illu
 - firmware: [DFRobot wiki examples (Arduino)](https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM)
 - firmware: [xiaozhi board dfrobot/df-s3-ai-cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/dfrobot/df-s3-ai-cam)
 - sources: [mouser.in](https://www.mouser.in/en/new/dfrobot/dfrobot-dfr1154-camera-module/)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button (GPIO0); RST button
 

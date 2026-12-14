@@ -34,8 +34,9 @@ Research records: `alientek-atk-dnesp32s3-box2` (fit good). Not emulated yet.
 - firmware: [TuyaOpen board (DNESP32S3-BOX2 Wi-Fi)](https://tuyaopen.ai/dev-boards)
 - firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3-box2-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box2-wifi)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/954), [github.com](https://github.com/facebookincubator/muse-gadget-sdk/pull/323)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: R = BOOT (GPIO0); L, Q, M on XL9555 P0.5/P0.6/P0.7 (M also powers on); imu: SC7A20 3-axis accelerometer (Silan), I2C 0x19, found on a unit (not used by xiaozhi)
 - battery: Li-ion (capacity unknown)

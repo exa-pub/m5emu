@@ -41,9 +41,12 @@ Other parts: PMS150G-U6 (small helper MCU (mainboard U7))
 - firmware: [xiaozhi m5stack/atoms3r-cam-m12-echo-base](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/atoms3r-cam-m12-echo-base)
 - firmware: [M5Stack ESPHome camera bases](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-cam-base.yaml)
 - sources: [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- AtomS3R-M12 26.4 x 24.0 x 22.5 mm, 10.8 g, M12 lens camera (OV3660) ([docs](https://docs.m5stack.com/en/core/AtomS3R-M12)); Atomic Echo Base 24.0 x 24.0 x 14.1 mm
+- 3D models: [AtomS3R-M12 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126-M12_AtomS3R-M12/Structures), [AtomS3R-CAM STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126-CAM_AtomS3R-CAM/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
 - inputs: button: no user button on the controller beyond reset/boot per xiaozhi README ('no extra keys'); xiaozhi maps BOOT_BUTTON G41; imu: BMI270 + BMM150 (Bosch Sensortec) - BMI270 0x68; BMM150 magnetometer behind the BMI270 aux I2C; ir: IR transmitter (G47)
 
 ## Confidence

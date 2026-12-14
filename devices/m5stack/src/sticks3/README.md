@@ -32,9 +32,11 @@ Other parts: AW32901 (USB input OVP)
 - datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/M5PM1_Datasheet_EN.pdf
 - firmware: [xiaozhi m5stack/stick-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/stick-s3)
 - firmware: [M5Unified / M5GFX (board_M5StickS3)](https://github.com/m5stack/M5Unified)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 48.0 x 24.0 x 15.0 mm, 20.0 g; USB-C ([docs](https://docs.m5stack.com/en/core/StickS3)); 3D model: [StickS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K150_StickS3/Structures)
 - inputs: button: KEY1 G11, KEY2 G12, power key via M5PM1; imu: BMI270 (Bosch Sensortec) - 6-axis, interrupt to M5PM1; ir: IR LED + VSOP38338 receiver (schematic) - IR TX G46, RX G42
 - battery: 250 mAh Li-ion
 

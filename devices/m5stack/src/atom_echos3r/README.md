@@ -35,9 +35,11 @@ Other parts: PMS150G-U6 (small MCU on the shared AtomS3R mainboard design (LED/b
 - firmware: [M5Stack docs: XiaoZhi via M5Burner](https://docs.m5stack.com/en/guide/atomic_voice_base/xiaozhi_voice_assistant)
 - firmware: [M5Unified (board_M5AtomVoiceS3R)](https://github.com/m5stack/M5Unified)
 - sources: [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [M5_Hardware: Products/C126-ECHO_Atom_VoiceS3R](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126-ECHO_Atom_VoiceS3R), [shop.m5stack.com](https://shop.m5stack.com/products/atom-echos3r-smart-speaker-dev-kit)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 24.0 x 24.0 x 16.8 mm, 9.3 g ([docs](https://docs.m5stack.com/en/core/Atom_VoiceS3R)); 3D model: [Atom EchoS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126-ECHO_Atom_VoiceS3R/Structures)
 - inputs: button: 1 user button (G41) + reset button; ir: MHS153IRCT (MEIHUA) - IR LED transmitter (G47); imu: IMU footprint U4 marked DNP on the VoiceS3R mainboard schematic: no IMU fitted
 
 ## Confidence

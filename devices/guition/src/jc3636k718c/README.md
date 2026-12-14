@@ -30,8 +30,9 @@ Other parts: W25Q128JVPIQ (16 MB flash); DRV2605L (haptic driver, I2C 0x5A); WS2
 - pinout: https://github.com/leeyj/guition-jc3636k718-knob-firmware/blob/main/docs/hardware.md
 - firmware: [MichalZaniewicz ESPHome HA voice assistant](https://github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va)
 - sources: [esphome-guition-jc3636k718c-va: comm/MichalZaniewicz_esphome-guition-jc3636k718c-va__base_core.yaml)](https://github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va/blob/main/base/core.yaml (local copy raw/comm/MichalZaniewicz_esphome-guition-jc3636k718c-va__base_core.yaml)), [esp32-knob: guition-jc3636k718c/M0LTE-hardware.md)](https://github.com/M0LTE/esp32-knob/blob/main/docs/hardware.md (saved ai.tmp/devices/details/src/group-3/guition-jc3636k718c/M0LTE-hardware.md)), [guition-jc3636k718-knob-firmware: guition-jc3636k718c/leeyj-hardware.md)](https://github.com/leeyj/guition-jc3636k718-knob-firmware/blob/main/docs/hardware.md (saved ai.tmp/devices/details/src/group-3/guition-jc3636k718c/leeyj-hardware.md))
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: rotary knob (not quadrature: GPIO1 / GPIO2 each pulse per detent direction); capacitive touch; BOOT button on GPIO0 (shared with LED ring data); no knob push switch, no reset button; DRV2605L haptic (LRA)
 - battery: Li-ion, 2-pin 1.25 mm; VCC_OUT/2 on GPIO6 (10k/10k); slide power switch

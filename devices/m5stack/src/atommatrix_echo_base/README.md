@@ -36,9 +36,12 @@ Other parts: WS2812C-2020 (5x5 RGB LED matrix (25 LEDs, G27); not a display)
 - firmware: [xiaozhi m5stack/atommatrix-echo-base](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/atommatrix-echo-base)
 - firmware: [M5Unified (Atomic Echo Base speaker support)](https://github.com/m5stack/M5Unified)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/atom-matrix-esp32-dev-kit-v1-1), [esphome-yaml: common/atoms3r-voice-base-satellite.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-base-satellite.yaml), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- Atom Matrix 24.0 x 24.0 x 13.8 mm, 7.3 g, 5x5 RGB LED matrix on top; Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g ([docs](https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base))
+- 3D models: [Atom Matrix STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C008-B_Atom-Matrix/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
 - inputs: button: 1 programmable button under the LED matrix (G39); imu: MPU6886 (v1.0) / BMI270 (v1.1) (TDK InvenSense / Bosch Sensortec) - 0x68 on G25/G21, the same I2C bus the Echo Base codec uses; ir: IR transmitter (G12)
 
 ## Confidence

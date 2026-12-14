@@ -33,8 +33,9 @@ Other parts: CH343P (USB-UART bridge)
 - firmware: [Alientek examples, Baidu pan A盘](https://pan.baidu.com/s/1lZv9rcRSKSvGGHWSXGNstQ)
 - firmware: [muse-gadget-sdk atk-box profile (V1.1)](https://github.com/facebookincubator/muse-gadget-sdk/blob/main/esp32/devices/atk-dnesp32s3-box.md)
 - sources: [zephyr: doc/index.rst](https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/alientek/dnesp32s3b/doc/index.rst), [github.com](https://github.com/facebookincubator/muse-gadget-sdk/pull/133), [gj6311004/atkb-box-netradio](https://github.com/gj6311004/atkb-box-netradio), [cnblogs.com](https://www.cnblogs.com/zdyz/p/18715431)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: K0 = BOOT (GPIO0), K1 (XL9555 P0.4), K2 (XL9555 P0.3), RESET; touch: optional capacitive touch on some units (controller unknown; xiaozhi does not use it); imu: QMI8658A 6-axis (QST), per Zephyr board doc; other: ambient light sensor, buzzer, red-blue user LED
 - ports and extras: 2x PH2.0 UART, 3x2 GPIO header

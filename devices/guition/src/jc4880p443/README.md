@@ -27,15 +27,16 @@ Other parts: NS4150 (class-D amp); MAX485 (RS-485)
 ## Links
 
 - product: https://www.cnx-software.com/2025/08/12/4-3-inch-touch-display-board-features-single-esp32-p4-esp32-c6-module-supports-camera-and-speakers/
-- schematic: https://github.com/ultramcu/guition-jc4880p443c-i-w/tree/main/schematic
-- pinout: https://github.com/ultramcu/guition-jc4880p443c-i-w/blob/main/README.md
+- schematic: https://github.com/ultramcu/guition-jc4880p443c-i-w/tree/master/schematic
+- pinout: https://github.com/ultramcu/guition-jc4880p443c-i-w/blob/master/README.md
 - firmware: [Guition vendor package JC4880P443C_I_W (~385 MB)](https://pan.jczn1688.com/directlink/1/HMI%20display/JC4880P443C_I_W.zip)
 - firmware: [ESPHome mipi_dsi model JC4880P443](https://github.com/esphome/esphome/blob/dev/esphome/components/mipi_dsi/models/guition.py)
 - firmware: [RealDeco xiaozhi-esphome hardware pack (under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/guition_4.3_hw.yaml)
 - firmware: [jtenniswood esphome-media-player device](https://github.com/jtenniswood/esphome-media-player/tree/main/devices/guition-esp32-p4-jc4880p443)
 - sources: [github.com](https://github.com/ultramcu/guition-jc4880p443c-i-w (README + schematic sheets extracted from the vendor zip; saved ai.tmp/devices/details/src/group-3/guition-jc4880p443/)), [esphome-media-player: device/device.yaml](https://github.com/jtenniswood/esphome-media-player/blob/main/devices/guition-esp32-p4-jc4880p443/device/device.yaml)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button GPIO35; capacitive touch; reset/power jumpers
 - battery: Li-ion connector

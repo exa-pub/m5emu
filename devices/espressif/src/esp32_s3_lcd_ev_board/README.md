@@ -51,8 +51,9 @@ Other parts: CP2102N (USB-UART bridge); PCA9306DCUR (I2C level translator); WS28
 - firmware: [xiaozhi esp32-s3-lcd-ev-board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board)
 - firmware: [xiaozhi esp32-s3-lcd-ev-board-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board-2)
 - sources: [esp-dev-kits: esp32-s3-lcd-ev-board/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/user_guide.rst), [esp-dev-kits: esp32-s3-lcd-ev-board/user_guide_v1.4.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/user_guide_v1.4.rst), [esp-dev-kits: esp32-s3-lcd-ev-board/ordering-info.inc](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/ordering-info.inc), [xiaozhi-esp32: esp32-s3-lcd-ev-board/config.h](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board/config.h), [xiaozhi-esp32: esp32-s3-lcd-ev-board-2/config.h](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board-2/config.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - LCD-EV-Board (sub-board 1.4/1.5): inputs: button: Boot and Reset; touch: FT5x06 (FocalTech) - capacitive
 - LCD-EV-Board (sub-board 1.4/1.5): battery: none (USB 5 V)

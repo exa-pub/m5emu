@@ -41,9 +41,10 @@ Other parts: GD25Q128EWIGR (16 MB SPI NOR flash); GD5F1GM7UEYIGR (1 Gbit SPI NAN
 - firmware: [Online firmware update](https://mosaico.espressif.com/firmware-update/)
 - firmware: [xiaozhi board espressif/esp-mosaico (v1.0 and v1.2)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-mosaico)
 - firmware: [esp-brookesia boards esp_mosaico_v1_0 / v1_2](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/espressif)
-- sources: [esp-dev-kits: esp-mosaico/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp-mosaico/user_guide.rst), [docs.zephyrproject.org](https://docs.zephyrproject.org/latest/build/dts/api/bindings/display/chipone%2Cco5300.html), [jlcpcb.com](https://jlcpcb.com/partdetail/LMA2718B331-OE1/C19267416), [esp32.co.uk](https://esp32.co.uk/espressif-esp-mosaico-esp32-s31-development-kit/)
+- sources: [esp-dev-kits: esp-mosaico/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp-mosaico/user_guide.rst), [jlcpcb.com](https://jlcpcb.com/partdetail/LMA2718B331-OE1/C19267416), [esp32.co.uk](https://esp32.co.uk/espressif-esp-mosaico-esp32-s31-development-kit/)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: touch: CST9220 (Hynitron) - panel touch, INT GPIO6; button: AI button GPIO7, BOOT GPIO61, POWER (SAM8108); imu: BMI270 (Bosch Sensortec) - 6-axis, 0x69; sensor: BMM150 x2 (Bosch Sensortec) - magnetometers 0x11/0x12 (magnetic module detection); other: vibration motor - GPIO8
 - battery: Li-ion 3.7 V 65 mAh
