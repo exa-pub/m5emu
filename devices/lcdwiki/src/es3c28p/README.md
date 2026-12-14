@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 2.8" 240x320 IPS LCD (ILI9341V, SPI) display; audio: ES8311 + SC8002B (schematic); vendor spec page says FM8002E.
 
-Research records: `quandong-esp32-s3-spi-2.8` (fit ideal). Not emulated yet.
+Research records: `quandong-esp32-s3-spi-2.8` (fit ideal). Emulated as `--device es3c28p` ([mod.rs](mod.rs), [device.toml](device.toml)): the ILI9341V,
+the FT6336G, the ES8311 with the SC8002B's shutdown line (low = on), the WS2812B, BOOT, and a
+charged cell on GPIO 9 through the 200 kΩ / 200 kΩ divider. Proven with xiaozhi v2.6.0
+(`freenove-esp32s3-display-2.8-lcd`, Freenove's name for the same module): it boots to the Wi-Fi
+configuration screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the microSD slot (SDIO) and the battery's charge are not modelled (the cell
+stays at 4.1 V); the touch panel's axes against the landscape glass are a guess (the board code
+does not map coordinates); places of the keys and ports along the edges are estimates.
 
 ## Summary
 

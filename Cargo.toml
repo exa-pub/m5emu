@@ -45,6 +45,7 @@ members = [
     "devices/xorigin",
     "devices/yunliao",
     "devices/wdmomo",
+    "devices/lcdwiki",
 ]
 
 [workspace.package]
@@ -105,6 +106,7 @@ rymcu      = { path = "devices/rymcu" }
 xorigin    = { path = "devices/xorigin" }
 yunliao    = { path = "devices/yunliao" }
 wdmomo     = { path = "devices/wdmomo" }
+lcdwiki    = { path = "devices/lcdwiki" }
 
 [profile.release]
 opt-level = 3
