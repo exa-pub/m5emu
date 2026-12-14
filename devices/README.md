@@ -69,14 +69,15 @@ Names are snake_case for modules and directories, kebab-case for device ids.
 ## Adding a chip
 
 A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`power`, `motion`, `rtc`, `touch`,
-`display`, `storage`, `led`, `io_expander`; a new function is a new directory with a `mod.rs`).
+`display`, `storage`, `led`, `io_expander`, `audio`; a new function is a new directory with a `mod.rs`).
 The directory name is the lower-case part number, and it is what `components` in a
 `device.toml` refers to. A chip model knows nothing about boards:
 
 - bus access: `esp_periph::i2c::I2cDevice` for an I2C chip (`RegPtr` covers the usual register
   pointer); a display controller is a `PanelSpec` for `chips::display::Panel`;
 - the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
-  `RealTimeClock`, `TouchPanel` — so that the generic board offers web controls for it with no
+  `RealTimeClock`, `TouchPanel`, `AudioChip` (the playback and capture `Path` its registers or
+  pins make) — so that the generic board offers web controls for it with no
   further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;
 - unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
   says which parts are guesses. A model that only answers what drivers need to start begins its
