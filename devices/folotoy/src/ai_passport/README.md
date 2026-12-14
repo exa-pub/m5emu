@@ -21,14 +21,16 @@ Research records: `folotoy-ai-passport` (fit poor). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://ai-passport.folotoy.cn/
 - wiki: https://github.com/FoloToy/ai-passport/blob/main/docs/hardware-design/AI_HARDWARE_DEVELOPMENT_GUIDE.md
 - pinout: https://github.com/FoloToy/ai-passport/blob/main/components/bsp/include/bsp_pins.h
 - firmware: [FoloToy ai-passport BSP and demos (ESP-IDF 5.5.3)](https://github.com/FoloToy/ai-passport)
 - firmware: [xiaozhi board folotoy/ai-passport](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/folotoy/ai-passport)
 
-## Looks (from the research only)
+## Looks
 
+- case: transparent card-style shell showing screen, board, NFC, mic, speaker and battery; 60 x 95 x 8.5 mm, 50 g, 500 mAh ([product](https://ai-passport.folotoy.cn/product/)); USB-C position and button layout not published
 - inputs: UP/DOWN/OK buttons on one ADC ladder (GPIO0); hardware power button
 - battery: 500 mAh (Wanli, profile in repo)
 

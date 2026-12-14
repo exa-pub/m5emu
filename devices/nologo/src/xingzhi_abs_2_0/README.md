@@ -23,6 +23,7 @@ Other parts: microSD slot (TF card on SPI2 (CS46, CLK38, MOSI/CMD40, MISO/D0 39)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.nologo.tech/product/esp32/esp32s3/esp32s3xingzhicube2.0/
 - firmware: [xiaozhi board nologo/xingzhi-abs-2.0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-abs-2.0)
 - sources: [xiaozhi-esp32: codecs/es8311_audio_codec.h](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.h), [xiaozhi-esp32: xingzhi-abs-2.0/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/nologo/xingzhi-abs-2.0/README.md)

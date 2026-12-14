@@ -26,6 +26,7 @@ Other parts: SK6805-EC15 x2 (addressable RGB LEDs, data GPIO38, power switch GPI
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.elecrow.com/ai-key-button-magiclick-deepseek.html
 - wiki: https://github.com/MakerM0/MagiClick-esp32s3
 - schematic: https://github.com/MakerM0/MagiClick-esp32s3/blob/main/hardware/2.4/2.4A/SCH.pdf
@@ -34,8 +35,11 @@ Other parts: SK6805-EC15 x2 (addressable RGB LEDs, data GPIO38, power switch GPI
 - firmware: [MagiClick S3 CircuitPython/Arduino firmware and apps](https://github.com/MakerM0/MagiClick-esp32s3)
 - sources: [MagiClick-esp32s3: 2.4A/BOM.xlsx](https://github.com/MakerM0/MagiClick-esp32s3/blob/main/hardware/2.4/2.4A/BOM.xlsx), [xiaozhi-esp32: 2p4/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p4/config.h), [xiaozhi-esp32: README_zh.md](https://github.com/78/xiaozhi-esp32/blob/main/README_zh.md)
 
-## Looks (from the research only)
+## Looks
 
+- case: 3D-printed shell, random colour, 90 g ([Elecrow](https://www.elecrow.com/ai-key-button-magiclick-deepseek.html)); shell models via MakerWorld/Makeronline links and [mechanical/pannel](https://github.com/MakerM0/MagiClick-esp32s3/tree/main/mechanical/pannel)
+- top: 0.85" 128x128 screen under the central hot-swap mechanical key (main/talk); auxiliary buttons on the left and right sides; reset button at the bottom
+- USB-C (charge and flashing), RGB LEDs, speaker, mic, power switch, 4-pin I2C expansion; dimensions not published
 - inputs: main mechanical key switch GPIO21 (push-to-talk); left side button GPIO0; right side button GPIO47; LIS2DH12 accelerometer (I2C, addr 0x19)
 - battery: 1S Li-ion 602025 with protection board
 

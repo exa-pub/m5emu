@@ -25,6 +25,7 @@ Research records: `lckfb-szpi-esp32c3` (fit poor). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32c3/
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32c3/beginner/peripheral-routines.html
 - schematic: https://oshwhub.com/li-chuang-kai-fa-ban/xd-esp32c3-aiot-v1_3_2

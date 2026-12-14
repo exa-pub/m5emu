@@ -23,9 +23,9 @@ Research records: `zhengchen-1.54tft` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://e.tb.cn/h.6Gl2LC7rsrswQZp
-- firmware: [xiaozhi board zhengchen/1.54tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-ml307)
-- firmware: [xiaozhi board zhengchen/1.54tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-wifi)
+- firmware: xiaozhi boards [1.54tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-ml307), [1.54tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-wifi)
 - sources: [item.taobao.com](https://item.taobao.com/item.htm?id=910415649347)
 
 ## Looks (from the research only)

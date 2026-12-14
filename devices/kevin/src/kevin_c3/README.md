@@ -21,6 +21,7 @@ Other parts: 8x addressable RGB LED ring (data GPIO5, controllable over MCP tool
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board kevin/c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/c3)
 - sources: [xiaozhi-esp32: c3/kevin_c3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/kevin_c3_board.cc), [xiaozhi-esp32: c3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/config.json)
 

@@ -20,6 +20,7 @@ Research records: `doit-s3-aibox` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://github.com/78/xiaozhi-esp32/pull/309
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/doit-s3-aibox)
 

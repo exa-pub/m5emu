@@ -23,6 +23,7 @@ Other parts: WS2812 (RGB LED GPIO48)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [RealDeco xiaozhi-esphome MiniSpeaker096](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/MiniSpeaker096.yaml)
 - firmware: [xiaozhi bread-compact-wifi (same pin map)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi)
 - sources: [xiaozhi-esphome: HW/minispeaker096_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/minispeaker096_hw.yaml)

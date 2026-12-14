@@ -28,6 +28,7 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card);
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.lcdwiki.com/zh/2.8inch_ESP32-S3_Display
 - product: https://store.freenove.com/products/fnk0104
 - wiki: https://github.com/Freenove/Freenove_ESP32_S3_Display
@@ -48,8 +49,10 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card);
 - firmware: [RealDeco xiaozhi-esphome Noname-2.8 hardware pack](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/Noname-2.8_hw.yaml)
 - firmware: [xiaozhi freenove-esp32s3-display-2.8-lcd (same pin map)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/freenove-esp32s3-display-2.8-lcd)
 
-## Looks (from the research only)
+## Looks
 
+- bare module: 50.00 x 86.00 x 10.60 mm (ES3N28P without touch: 9.10 mm); active area 43.20 x 57.60 mm ([size PDF](https://www.lcdwiki.com/res/ES3C28P/ES3C28P_Size.pdf), [3D model](https://www.lcdwiki.com/res/ES3C28P/ES3C28P_3D.zip), [ES3N28P size](https://www.lcdwiki.com/res/ES3C28P/ES3N28P_Size.pdf))
+- BOOT and RESET keys; USB-C; microSD; 1.25 mm sockets: battery 2P, speaker 2P, UART 4P, GPIO 4P (2/3/14/21), I2C 4P; RGB LED IO42
 - inputs: BOOT button (IO0); RESET (EN); capacitive touch (ES3C28P)
 - battery: optional 3.7 V LiPo, 1.25 mm 2P connector; battery ADC divider
 

@@ -21,12 +21,14 @@ Research records: `electron-bot` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/txp666/electronbot-ai
 - firmware: [xiaozhi board electron-bot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/electron-bot)
 - sources: [xiaozhi-esp32: electron-bot/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/config.h), [xiaozhi-esp32: electron-bot/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/README.md)
 
-## Looks (from the research only)
+## Looks
 
+- desk robot, 6 DOF: arm pitch and roll x2, body rotation, head tilt (2 g servos); speaker in the head; power/charge port at the rear of the base ([OSHWHub](https://oshwhub.com/txp666/electronbot-ai)); size not published
 - inputs: BOOT button GPIO0; 6 PWM servos: right pitch GPIO5, right roll GPIO4, left pitch GPIO7, left roll GPIO15, body GPIO6, head GPIO16
 - battery: Li-ion (capacity not stated); ADC1 CH2 voltage sense
 

@@ -22,6 +22,7 @@ Research records: `minsi-k08-dual` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://item.taobao.com/item.htm?id=889892765588
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/minsi-k08-dual)
 

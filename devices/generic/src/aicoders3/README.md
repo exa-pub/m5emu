@@ -22,6 +22,7 @@ Other parts: WS2812 (RGB LED GPIO48)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [RealDeco xiaozhi-esphome AiCoderS3 (testing)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/testing/AiCoderS3.yaml)
 
 ## Looks (from the research only)

@@ -38,12 +38,12 @@ Other parts: WS2812 (RGB status LED GPIO38); TF card slot (SPI/SDMMC storage); C
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://item.taobao.com/item.htm?id=850935502337
-- wiki: https://github.com/Kevincoooool/esp-idf-docs/blob/main/docs/ESP32S3-SP-V4%E5%BC%80%E5%8F%91%E6%9D%BF%E4%BB%8B%E7%BB%8D.md
-- schematic: https://github.com/Kevincoooool/esp-idf-docs/blob/main/static/HLHJbUB6BoyYPUxRmW3cB0zJnbd.png
-- firmware: [xiaozhi board kevin/sp-v4-dev](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/sp-v4-dev)
+- wiki: https://github.com/Kevincoooool/esp-idf-docs/blob/master/docs/ESP32S3-SP-V4%E5%BC%80%E5%8F%91%E6%9D%BF%E4%BB%8B%E7%BB%8D.md
+- schematic: https://github.com/Kevincoooool/esp-idf-docs/blob/master/static/HLHJbUB6BoyYPUxRmW3cB0zJnbd.png
+- firmware: xiaozhi boards [sp-v4-dev](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/sp-v4-dev), [sp-v3-dev (no config.json, not in CI builds)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/sp-v3-dev)
 - firmware: [酷世DIY ESP-IDF tutorials and examples](https://github.com/Kevincoooool/esp-idf-docs)
-- firmware: [xiaozhi board kevin/sp-v3-dev (no config.json, not in CI builds)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/sp-v3-dev)
 - sources: [xiaozhi-esp32: sp-v4-dev/kevin-sp-v4_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v4-dev/kevin-sp-v4_board.cc), [xiaozhi-esp32: sp-v3-dev/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v3-dev/config.h), [xiaozhi-esp32: sp-v3-dev/kevin-sp-v3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v3-dev/kevin-sp-v3_board.cc)
 
 ## Looks (from the research only)

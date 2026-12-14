@@ -28,6 +28,7 @@ Other parts: RC522 (I2C) (13.56 MHz RFID); WS2812 x4 (RGB LEDs on IO38)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://mixly.cn/fredqian/mixgo_nova
 - firmware: [xiaozhi board mixgo-nova](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/mixgo-nova)
 - firmware: [Mixly MicroPython board library (mixgo_nova.py)](https://github.com/mixly/Mixly_Arduino/tree/master/boards/default_src/micropython_esp32s3/origin/build/lib)

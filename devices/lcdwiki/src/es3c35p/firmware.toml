@@ -25,10 +25,10 @@ size = 2797267
 notes = "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lcdwiki/es3c35p/v2.6.0_quandong-esp32-s3-qspi-3.5.bin"
 
 [[firmware]]
-name = "LCDWiki ES3C35P demo package"
-url = "https://www.lcdwiki.com/3.5inch_ESP32-S3_Display"
+name = "LCDWiki ES3C35P quick-start demos"
+url = "https://www.lcdwiki.com/res/ES3C35P/3.5inch_IPS_ESP32-S3_ES3C35P_Quick_Start.zip"
 kind = "demo"
 format = "source"
 offset = 0x0
 chip = "esp32s3"
-notes = "Arduino/ESP-IDF/LVGL demos linked from the wiki page"
+notes = "zip of Arduino/ESP-IDF/LVGL demos (ST77922 driver), not downloaded; listed on https://www.lcdwiki.com/3.5inch_ESP32-S3_Display"

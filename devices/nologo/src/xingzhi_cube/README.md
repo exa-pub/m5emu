@@ -43,28 +43,22 @@ Research records: `nologo-xingzhi-cube--1-54-tft-wi-fi-4g-builds`, `nologo-xingz
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.nologo.tech/product/esp32/esp32s3/esp32s3ai/esp32s3ai.html
 - product: https://www.nologo.tech/product/esp32/esp32s3/esp32s3xiazohi_0.85/
 - schematic: https://www.nologo.tech/assets/img/esp32/esp32s3ai/9.png
 - schematic: https://ziliao.nologo.tech/%E6%97%A0%E5%90%8D%E7%A7%91%E6%8A%80Nologo%E8%B5%84%E6%96%99/ESP32%E5%BC%80%E5%8F%91%E6%9D%BF/ESP32S3%E6%98%9F%E6%99%BAAI/%E5%8E%9F%E7%90%86%E5%9B%BE
 - pinout: https://www.nologo.tech/assets/img/esp32/esp32s3ai/12.png
-- firmware: [xiaozhi board nologo/xingzhi-cube-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-ml307)
+- firmware: xiaozhi boards [xingzhi-cube-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-ml307), [xingzhi-cube-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-wifi), [xingzhi-cube-0.85tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-ml307), [xingzhi-cube-0.85tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-wifi), [xingzhi-cube-0.96oled-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-ml307), [xingzhi-cube-0.96oled-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-wifi)
 - firmware: [Nologo xingzhi-ai firmware and 3D case files](https://github.com/NologoTech/xingzhi-ai)
-- firmware: [xiaozhi board nologo/xingzhi-cube-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-1.54tft-wifi)
 - firmware: [RealDeco ESPHome YAML xingzhi-cube-1.54](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Xingzhi)
-- firmware: [xiaozhi board nologo/xingzhi-cube-0.85tft-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-ml307)
-- firmware: [xiaozhi board nologo/xingzhi-cube-0.85tft-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.85tft-wifi)
-- firmware: [xiaozhi board nologo/xingzhi-cube-0.96oled-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-ml307)
-- firmware: [xiaozhi board nologo/xingzhi-cube-0.96oled-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-cube-0.96oled-wifi)
 
-## Looks (from the research only)
+## Looks
 
-- 1.54" TFT (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); volume+ (GPIO40); volume- (GPIO39); power key (latch circuit)
-- 1.54" TFT (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
-- 0.85" TFT (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); power key (latch circuit)
-- 0.85" TFT (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
-- 0.96" OLED (Wi-Fi / 4G builds): inputs: BOOT button (GPIO0); volume+ (GPIO40); volume- (GPIO39); power key (latch circuit)
-- 0.96" OLED (Wi-Fi / 4G builds): battery: single-cell LiPo; battery voltage on ADC2_CH6 (GPIO17) divider
+- case: printable STL parts per variant (front panel, mid frame, back cover, three top keys) for 0.85/0.96/1.54, Wi-Fi and 4G, plus key-chain backs and robot/charging bases ([3DModel](https://github.com/NologoTech/xingzhi-ai/tree/main/3DModel))
+- front: the screen; top: three keys (STL "顶面三个按键"; likely BOOT and volume+/-, estimate); dimensions not published (size drawing image only on the [product page](https://www.nologo.tech/product/esp32/esp32s3/esp32s3ai/esp32s3ai.html))
+- inputs: BOOT (GPIO0), power key (latch circuit); 1.54" and 0.96": also volume+ (GPIO40), volume- (GPIO39)
+- battery: single-cell LiPo, voltage on ADC2_CH6 (GPIO17) divider
 
 ## Confidence
 

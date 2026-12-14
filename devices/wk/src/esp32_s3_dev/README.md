@@ -27,6 +27,7 @@ Research records: `wk-esp32s3-dev` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://item.taobao.com/item.htm?id=922489696592
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wk-esp32s3-dev)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2030)

@@ -38,10 +38,10 @@ Other parts: fuel gauge (BQ27220-compatible register map) (battery SoC/voltage/c
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://github.com/78/xiaozhi-esp32/blob/main/main/boards/cyberai/cyber-vocat-v2.0/README.md
 - product: https://github.com/78/xiaozhi-esp32/blob/main/main/boards/cyberai/cyber-vocat-v2.1/README.md
-- firmware: [xiaozhi board cyberai/cyber-vocat-v2.0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai/cyber-vocat-v2.0)
-- firmware: [xiaozhi board cyberai/cyber-vocat-v2.1](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai/cyber-vocat-v2.1)
+- firmware: xiaozhi boards [cyber-vocat-v2.0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai/cyber-vocat-v2.0), [cyber-vocat-v2.1](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai/cyber-vocat-v2.1)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2348)
 
 ## Looks (from the research only)

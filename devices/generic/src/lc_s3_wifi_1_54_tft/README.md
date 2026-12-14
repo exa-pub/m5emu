@@ -20,6 +20,7 @@ Research records: `lc-s3-wifi-1.54tft` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lc-s3-wifi-1.54tft)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2293)
 

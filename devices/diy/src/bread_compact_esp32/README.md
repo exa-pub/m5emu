@@ -31,9 +31,9 @@ Research records: `diy-bread-compact-esp32--spi-lcd-st7789-ili9341-gc9a01`, `diy
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - pinout: https://docs.xiaozhi.me/en/hardware/breadboard-esp32.html
-- firmware: [xiaozhi board bread-compact-esp32-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32-lcd)
-- firmware: [xiaozhi board bread-compact-esp32 (+ -128x32 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32)
+- firmware: xiaozhi boards [bread-compact-esp32-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32-lcd), [bread-compact-esp32 (+ -128x32 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32)
 - sources: [xiaozhi-esp32: bread-compact-esp32-lcd/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32-lcd/config.h), [xiaozhi-esp32: bread-compact-esp32/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32/config.h), [xiaozhi-esp32: bread-compact-esp32/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32/config.json)
 
 ## Looks (from the research only)

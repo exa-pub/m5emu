@@ -23,6 +23,7 @@ Other parts: CH343P (USB-UART, up to 6 Mbps, auto-download); I2C sensor connecto
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://spotpear.cn/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-3.13-inch-LCD/ESP32-S3-AI-3.13inch-LCD-EN.html
 - wiki: https://github.com/osptek/devkit-313_voice_lcd
 - schematic: https://github.com/osptek/devkit-313_voice_lcd/blob/main/docs/ESP32-S3-313LCD_%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97_2025.01.22.pdf
@@ -31,8 +32,10 @@ Other parts: CH343P (USB-UART, up to 6 Mbps, auto-download); I2C sensor connecto
 - firmware: [Kevincoooool xiaozhi branch yuying_3.13_lcd (gitee)](https://gitee.com/Kevincoooool/xiaozhi-esp32/tree/yuying_3.13_lcd)
 - sources: [xiaozhi-esp32: yuying-313lcd/kevin_yuying_313lcd.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/yuying-313lcd/kevin_yuying_313lcd.cc)
 
-## Looks (from the research only)
+## Looks
 
+- sold bare or with a 3D-printed case (Case-A / Case-B) ([Spotpear](https://spotpear.cn/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-3.13-inch-LCD/ESP32-S3-AI-3.13inch-LCD-EN.html), dimension drawing image on that page)
+- 3.13" 376x960 bar LCD on an FPC; buttons: Reset, Boot (hold to talk), Power; USB-C; MX1.25 battery and speaker sockets; green power and red charge LEDs
 - inputs: BOOT button GPIO0 (hold to talk); reset button; power switch
 - battery: 1S 3.7 V Li-ion on MX1.25 (not included)
 

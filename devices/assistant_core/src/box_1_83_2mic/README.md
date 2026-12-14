@@ -25,6 +25,7 @@ Research records: `fork-assistantcore-1.83-2mic` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://assistantcore.com
 - product: https://docs.assistantcore.com/devices/supported-boards
 - product: https://www.facebook.com/XiaozhiAI.IoTVietnam
@@ -34,7 +35,7 @@ Research records: `fork-assistantcore-1.83-2mic` (fit good). Not emulated yet.
 - firmware: [Web flasher](https://tienhuyiot.github.io/esp_web_flasher/)
 - firmware: [TienHuyIoT fork board xingzhi-cube-1.83tft-wifi (no upstream folder)](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xingzhi-cube-1.83tft-wifi)
 - firmware: [RealDeco ESPHome YAML xingzhi-cube-1.83-2mic](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Xingzhi)
-- firmware: [assistant-core fork board assistantcore-1.83-2mic](https://github.com/assistant-core/xiaozhi-esp32/tree/main/main/boards/assistantcore-1.83-2mic)
+- firmware: [assistant-core fork board assistantcore-1.83-2mic](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic)
 - sources: [xiaozhi-esp32: assistantcore-1.83-2mic/config.h](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic/config.h), [xiaozhi-esp32: assistantcore-1.83-2mic/assistantcore_board.cc](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic/assistantcore_board.cc), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/config.h), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/xiaozhi-ai-iot-vietnam-1st.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/xiaozhi-ai-iot-vietnam-1st.cc), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-1st/config.json](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st/config.json)
 
 ## Looks (from the research only)

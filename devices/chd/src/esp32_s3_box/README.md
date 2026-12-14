@@ -26,6 +26,7 @@ Research records: `chd-esp32s3-box` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://github.com/78/xiaozhi-esp32/blob/main/main/boards/chd/chd-esp32s3-box/README.md
 - firmware: [xiaozhi board chd-esp32s3-box (builds chd-esp32s3-box, chd-esp32s3-box-lcd35)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/chd/chd-esp32s3-box)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2270)

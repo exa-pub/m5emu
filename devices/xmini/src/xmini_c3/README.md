@@ -40,12 +40,11 @@ Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fi
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/tenclass01/xmini_c3_4g
 - product: https://oshwhub.com/tenclass01/xmini_c3
 - pinout: https://docs.xiaozhi.me/en/hardware/boards/xmini-c3.html
-- firmware: [xiaozhi board xmini-c3-4g](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-4g)
-- firmware: [xiaozhi board xmini-c3-v3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-v3)
-- firmware: [xiaozhi board xmini-c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3)
+- firmware: xiaozhi boards [xmini-c3-4g](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-4g), [xmini-c3-v3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-v3), [xmini-c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3)
 - sources: [xiaozhi-esp32: c3-4g/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.h), [xiaozhi-esp32: c3-4g/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.json), [xiaozhi-esp32: c3-v3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/config.h), [xiaozhi-esp32: c3-v3/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/README.md), [xiaozhi-esp32: c3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3/config.h) (+1 more in the research)
 
 ## Looks (from the research only)

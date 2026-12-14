@@ -29,10 +29,10 @@ Other parts: WS2812-type addressable LED (status LED on GPIO48 (xiaozhi SingleLe
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://e.tb.cn/h.hBc8Gcx9cUluJJO
-- firmware: [xiaozhi board zhengchen/cam-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam-ml307)
+- firmware: xiaozhi boards [cam-ml307](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam-ml307), [cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam)
 - firmware: [vendor 'modified' (魔改) firmware, maintained separately per README](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam-ml307/README.md)
-- firmware: [xiaozhi board zhengchen/cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam)
 - firmware: [vendor 'modified' (魔改) firmware, maintained separately per README](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam/README.md)
 - sources: [item.taobao.com](https://item.taobao.com/item.htm?id=961460244824)
 

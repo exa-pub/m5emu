@@ -22,6 +22,7 @@ Research records: `fork-xiaozhi-ai-iot-vietnam-dtd` (fit partial). Not emulated 
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [Vietnam xiaozhi fork: xiaozhi-ai-iot-vietnam-dtd](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-dtd)
 - sources: [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-dtd/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-dtd/config.h), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-dtd/config.json](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-dtd/config.json), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-dtd/xiaozhi_ai_iot_vietnam_dtd.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-dtd/xiaozhi_ai_iot_vietnam_dtd.cc)
 

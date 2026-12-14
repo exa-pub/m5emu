@@ -25,12 +25,14 @@ Research records: `otto-robot` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/txp666/ottorobot
 - firmware: [xiaozhi board otto-robot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/otto-robot)
 - sources: [xiaozhi-esp32: otto-robot/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/otto-robot/config.h), [xiaozhi-esp32: otto-robot/otto_robot.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/otto-robot/otto_robot.cc), [xiaozhi-esp32: otto-robot/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/otto-robot/README.md)
 
-## Looks (from the research only)
+## Looks
 
+- biped robot, 4 servos (left/right leg and foot); power/charge port under the body; printable shell on MakerWorld ([OSHWHub](https://oshwhub.com/txp666/ottorobot)); size not published
 - inputs: BOOT button GPIO0; servos: no-camera board 6 (legs 39/17, feet 38/18, hands 8/12); camera board legs 43/5, feet 44/6, hands 4/7
 - battery: Li-ion via ADC (no-camera: ADC2 CH3; camera: ADC1 CH1)
 
