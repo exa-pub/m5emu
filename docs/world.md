@@ -35,6 +35,23 @@ and each one is listed in the README's known discrepancies when it ships.
   1.6 Mbit/s (1.0 before): the NAT relay keeps 5840 bytes in flight and probes a zero window
   every 300 ms, and MicroPython reads slowly; that is step 3's bulk source, not the air. The S3,
   C3 and C6 still complete transmissions at once.
+- **Step 2** (built): the access point advertises HT and WMM, starts a block-ack agreement for
+  TID 0 on the first QoS data (ADDBA request, window 64; the ESP32's library answers 6) and
+  declines the station's own (status 37: its A-MPDU transmit path is not modelled). QoS data waits
+  in the access point's queue and goes as A-MPDUs within the window, the station's A-MPDU length
+  and 4 ms, at HT MCS 7. The ESP32 adapter counts the descriptors the MAC may fill (owner set,
+  `has_data` clear, along `next`, at most 64), writes as many subframes as fit and reports the
+  bitmap: a partial BlockAck (**guess**), none when nothing fit. Unanswered subframes go again
+  with a doubling contention window (CW 15-63); after 30 tries (ath9k `ATH_MAX_SW_RETRIES`) a
+  subframe is given up and a BlockAckReq moves the station's window; single frames get 10 tries
+  (`max_rate_tries`). The S3, C3 and C6 keep their pacing (`RxView::paced`): one MPDU per PPDU,
+  the air held while the ring is busy. Proof: world tests with a synthetic station
+  (`crates/world/src/wifi/station.rs`): a 5 ms hold loses nothing; a 400 ms hold gives the first
+  A-MPDU up after 30 tries over 45 ms and sends a BlockAckReq with the next sequence number.
+  UIFlow2 on Core2 downloads 1 MB in A-MPDUs (275 of 2.9 MPDUs on average, none lost) and still
+  replays bit for bit. Not done: the MicroStation run with longer holds (it needs a build of
+  that firmware with `rxpace::HOLD_LIMIT_US` raised); the queue is unbounded (fq limits come
+  with the profiles, step 3).
 
 ## Principles
 

@@ -271,7 +271,7 @@ impl<S: Soc> Machine<S> {
                 }
                 "wifi" => {
                     let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None,
-                                                          rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE };
+                                                          rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS };
                     if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
                         if psk.len() < 8 || psk.len() > 63 { self.host_log("wifi: a WPA2 passphrase has 8 to 63 characters"); continue; }
                         cfg.psk = Some(psk);

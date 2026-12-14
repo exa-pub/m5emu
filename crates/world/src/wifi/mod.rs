@@ -32,13 +32,26 @@ pub fn describe(f: &[u8]) -> String {
         (2, 0) => "data", (2, 4) => "null", (2, 8) => "qos-data", (2, 12) => "qos-null", _ => "?",
     };
     let mut s = format!("{} bytes {} ({}/{}) a1={} a2={} a3={}", f.len(), kind, ty, st, mac_str(&f[4..10]), mac_str(&f[10..16]), mac_str(&f[16..22]));
-    if ty == 0 { for (id, d) in ies(f, mgmt_body_offset(st)) { if id == 0 { s += &format!(" ssid='{}'", String::from_utf8_lossy(d)); } } }
+    if ty == 0 && matches!(st, 0..=5 | 8) { for (id, d) in ies(f, mgmt_body_offset(st)) { if id == 0 { s += &format!(" ssid='{}'", String::from_utf8_lossy(d)); } } }
+    if ty == 2 && st & 8 != 0 { s += &format!(" seq={}", u16::from_le_bytes([f[22], f[23]]) >> 4); }
     if ty == 2 && f.len() >= 32 { let off = if st & 8 != 0 { 26 } else { 24 }; if f.len() >= off + 8 && f[off] == 0xaa { let et = u16::from_be_bytes([f[off + 6], f[off + 7]]); s += &format!(" ethertype={:#06x}", et); } }
     s
 }
 
 /// True for a beacon frame (management subtype 8).
 pub fn is_beacon(f: &[u8]) -> bool { f.len() >= 2 && f[0] & 0x0c == 0 && (f[0] >> 4) & 0xf == 8 }
+
+/// HT Capabilities (IEEE 802.11-2020 9.4.2.55): 20 MHz, SM power save disabled, short GI in
+/// 20 MHz; A-MPDU up to 65535 bytes, no minimum MPDU spacing; MCS 0-7 received.
+pub const HT_CAPABILITIES_IE: &[u8] = &[45, 26, 0x2c, 0x00, 0x03, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+/// WMM Parameter element (WMM specification 2.2.2) with hostapd's defaults for an access point's
+/// stations (hostapd.conf `wmm_ac_*`): BE AIFSN 3, CW 15-1023; BK 7, 15-1023; VI 2, 7-15, TXOP
+/// 3008 µs; VO 2, 3-7, TXOP 1504 µs.
+pub const WMM_PARAMETER_IE: &[u8] = &[221, 24, 0x00, 0x50, 0xf2, 2, 1, 1, 0x00, 0x00,
+    0x03, 0xa4, 0x00, 0x00,   // BE: ACI 0, AIFSN 3; ECWmin 4, ECWmax 10
+    0x27, 0xa4, 0x00, 0x00,   // BK: ACI 1, AIFSN 7
+    0x42, 0x43, 0x5e, 0x00,   // VI: ACI 2, AIFSN 2; ECW 3/4; TXOP 94 × 32 µs
+    0x62, 0x32, 0x2f, 0x00];  // VO: ACI 3, AIFSN 2; ECW 2/3; TXOP 47 × 32 µs
 
 /// RSN information element advertised in beacons and echoed in handshake message 3: WPA2-PSK, CCMP.
 pub const RSN_IE: &[u8] = &[48, 20, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 2, 0, 0];
@@ -49,11 +62,14 @@ pub struct ApConfig {
     /// the link to the station: the RSSI it receives the access point at, and the PHY rate of
     /// unicast data (a fixed link until the radio medium and rate control exist)
     pub rssi_dbm: i8, pub rate: Phy,
+    /// the HT MCS (one stream, 20 MHz, long guard interval) of data to an HT station
+    pub mcs: u8,
 }
 
 /// What a link is unless the configuration says otherwise: a strong signal, 54 Mbit/s.
 pub const DEFAULT_RSSI_DBM: i8 = -40;
 pub const DEFAULT_RATE: Phy = Phy::Ofdm { mbps: 54 };
+pub const DEFAULT_MCS: u8 = 7;
 
 /// A legacy rate in Mbit/s as the access point advertises them (1, 2, 5.5, 11, 6 ... 54).
 pub fn parse_rate(value: &str) -> Option<Phy> {
@@ -72,7 +88,7 @@ impl ApConfig {
     pub fn parse(spec: &str) -> Result<Self, String> {
         let mut cfg = Self {
             ssid: "esp32sim".into(), bssid: [0x02, 0x53, 0x49, 0x4d, 0x00, 0x01], channel: 6, psk: None,
-            rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE,
+            rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS,
         };
         if spec.is_empty() { return Ok(cfg); }
         for entry in spec.split(',') {
@@ -89,6 +105,7 @@ impl ApConfig {
                     cfg.rssi_dbm = value.parse::<i8>().ok().filter(|r| (-100..=-10).contains(r))
                         .ok_or_else(|| format!("invalid RSSI '{value}': expected -100 through -10 (dBm)"))?;
                 }
+                "mcs" => cfg.mcs = value.parse::<u8>().ok().filter(|m| *m < 8).ok_or_else(|| format!("invalid MCS '{value}': expected 0 through 7"))?,
                 "rate" => cfg.rate = parse_rate(value).ok_or_else(|| format!("invalid rate '{value}': expected 1, 2, 5.5, 11, 6, 9, 12, 18, 24, 36, 48 or 54"))?,
                 "bssid" => {
                     let invalid = || format!("invalid WiFi BSSID '{value}': expected six hexadecimal octets");
@@ -109,7 +126,7 @@ impl ApConfig {
 
 #[cfg(test)]
 pub(crate) fn config_for_tests() -> ApConfig {
-    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE }
+    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -150,7 +167,30 @@ pub struct VirtualAp {
     pub log: bool,
     pub stats: (u64, u64, u64),   // beacons, probe responses, data frames from the station
     pub pn: u64,                  // CCMP packet number for frames we send
+    /// the station announced WMM (QoS data) and HT in its association request: the largest A-MPDU
+    /// it takes (bytes), from its HT capabilities' A-MPDU parameters
+    pub sta_qos: bool,
+    pub sta_ampdu_max: Option<usize>,
+    /// the next sequence number of QoS data, TID 0
+    pub seq_tid0: u16,
+    /// the block-ack agreement for TID 0: None, requested (dialog token), or its window size
+    pub ba: BaState,
 }
+
+/// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
+/// 11.5): mac80211 starts it on the first QoS data (`minstrel_aggr_check`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BaState {
+    #[default]
+    None,
+    Requested(u8),
+    /// the window the station's ADDBA response granted
+    Active(u16),
+}
+
+/// The window the access point asks for in its ADDBA request: mac80211's
+/// `IEEE80211_MAX_AMPDU_BUF_HT` (64).
+pub const BA_WINDOW_REQUEST: u16 = 64;
 
 impl VirtualAp {
     pub fn new(cfg: ApConfig, log: bool) -> Self {
@@ -163,7 +203,7 @@ impl VirtualAp {
             for i in 0..16 { wpa.gtk[i] = seed[(i + 3) % 20] ^ 0x5a; }
         }
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us: 102_400, seq: 0,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0) }
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
         let mut f = Vec::with_capacity(128);
@@ -181,6 +221,39 @@ impl VirtualAp {
         f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 1, 13, 20]);                          // country
         f.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);                              // extended rates 24 36 48 54
         if self.cfg.psk.is_some() { f.extend_from_slice(RSN_IE); }                          // RSN: WPA2-PSK, CCMP
+        self.ht_ies(f);
+    }
+    /// HT capabilities, HT operation (primary channel, 20 MHz, no protection) and WMM parameters.
+    fn ht_ies(&self, f: &mut Vec<u8>) {
+        f.extend_from_slice(HT_CAPABILITIES_IE);
+        f.extend_from_slice(&[61, 22, self.cfg.channel]); f.extend_from_slice(&[0; 21]);
+        f.extend_from_slice(WMM_PARAMETER_IE);
+    }
+    /// The station is an HT station with a block-ack agreement the access point aggregates into.
+    pub fn aggregating(&self) -> Option<u16> { match self.ba { BaState::Active(w) if self.sta_ampdu_max.is_some() => Some(w), _ => None } }
+    /// The ADDBA request for TID 0 starting at the next QoS sequence number (IEEE 802.11-2020
+    /// 9.6.4.2): immediate block ack, the window mac80211 asks for, no timeout.
+    pub fn addba_request(&mut self, now_us: u64) {
+        if self.ba != BaState::None || self.state != StaState::Associated { return; }
+        let token = 1;
+        let (sta, bssid) = (self.sta, self.cfg.bssid);
+        let mut f = self.hdr(13 << 4, &sta, &bssid);
+        let param = 0x0002 | (BA_WINDOW_REQUEST << 6);                               // immediate, TID 0, buffer size
+        f.extend_from_slice(&[3, 0, token]);                                         // block ack, ADDBA request
+        f.extend_from_slice(&param.to_le_bytes()); f.extend_from_slice(&0u16.to_le_bytes());
+        f.extend_from_slice(&(self.seq_tid0 << 4).to_le_bytes());
+        self.ba = BaState::Requested(token);
+        self.send(now_us, f);
+    }
+    /// A BlockAckReq for TID 0 moving the station's window to `ssn` (IEEE 802.11-2020 9.3.1.7:
+    /// compressed bitmap): after the access point gave subframes up.
+    pub fn block_ack_req(&self, ssn: u16) -> Vec<u8> {
+        let mut f = Vec::with_capacity(20);
+        f.extend_from_slice(&0x0084u16.to_le_bytes()); f.extend_from_slice(&[0, 0]);
+        f.extend_from_slice(&self.sta); f.extend_from_slice(&self.cfg.bssid);
+        f.extend_from_slice(&0x0004u16.to_le_bytes());                               // compressed, TID 0
+        f.extend_from_slice(&(ssn << 4).to_le_bytes());
+        f
     }
     fn beacon_like(&mut self, subtype: u16, dst: &[u8; 6], now_us: u64) -> Vec<u8> {
         let bssid = self.cfg.bssid;
@@ -236,9 +309,16 @@ impl VirtualAp {
             }
             (0, 0) | (0, 2) if to_us(&f[4..10]) && self.state != StaState::Idle => {         // (re)association request
                 self.state = StaState::Associated;
+                let body = if st == 2 { 24 + 10 } else { 24 + 4 };
+                let offered = ies(f, body);
+                self.sta_qos = offered.iter().any(|(id, d)| *id == 221 && d.starts_with(&[0x00, 0x50, 0xf2, 2, 0]));
+                // HT capabilities: A-MPDU parameters bits 1:0 are the exponent, 2^(13 + e) - 1 bytes
+                self.sta_ampdu_max = offered.iter().find(|(id, d)| *id == 45 && d.len() >= 3).filter(|_| self.sta_qos).map(|(_, d)| (1usize << (13 + (d[2] & 3))) - 1);
+                self.ba = BaState::None;
                 let mut r = self.hdr(1 << 4, &a2, &self.cfg.bssid.clone());
                 r.extend_from_slice(&self.capability().to_le_bytes()); r.extend_from_slice(&[0, 0]); r.extend_from_slice(&(0xc000 | self.aid).to_le_bytes());
                 r.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]); r.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);
+                self.ht_ies(&mut r);
                 self.send(now_us + 300, r);
                 if self.cfg.psk.is_some() {                       // WPA2: start the four-way handshake
                     self.wpa.replay += 1;
@@ -247,7 +327,8 @@ impl VirtualAp {
                     self.wpa.state = WpaState::AwaitingMessage2;
                 }
             }
-            (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; }
+            (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; self.ba = BaState::None; }
+            (0, 13) if to_us(&f[4..10]) && f.len() >= 27 && f[24] == 3 => self.on_block_ack_action(f, now_us),
             (2, _) if self.state == StaState::Associated && f[4..10] == self.cfg.bssid => {  // data to the DS
                 if st == 4 || st == 12 { return None; }                                       // null frames (power save)
                 let hdr = if st & 8 != 0 { 26 } else { 24 };
@@ -271,6 +352,36 @@ impl VirtualAp {
         }
         None
     }
+    /// Block Ack action frames from the station (IEEE 802.11-2020 9.6.4): the answer to our ADDBA
+    /// request, a DELBA, and the station's own ADDBA requests, which this access point declines
+    /// (status 37): the station then sends no A-MPDUs, whose transmit path is not modelled.
+    fn on_block_ack_action(&mut self, f: &[u8], now_us: u64) {
+        let mut a2 = [0u8; 6]; a2.copy_from_slice(&f[10..16]);
+        match f[25] {
+            0 if f.len() >= 33 => {
+                let (token, param) = (f[26], u16::from_le_bytes([f[27], f[28]]));
+                let bssid = self.cfg.bssid;
+                let mut r = self.hdr(13 << 4, &a2, &bssid);
+                r.extend_from_slice(&[3, 1, token]); r.extend_from_slice(&37u16.to_le_bytes());
+                r.extend_from_slice(&param.to_le_bytes()); r.extend_from_slice(&0u16.to_le_bytes());
+                self.send(now_us + 100, r);
+            }
+            1 if f.len() >= 33 => {
+                let (status, param) = (u16::from_le_bytes([f[27], f[28]]), u16::from_le_bytes([f[29], f[30]]));
+                if let BaState::Requested(t) = self.ba {
+                    if t == f[26] && param >> 2 & 0xf == 0 {
+                        // a buffer size of 0 leaves it to the originator (9.4.1.14)
+                        let size = param >> 6;
+                        self.ba = if status == 0 { BaState::Active(if size == 0 { BA_WINDOW_REQUEST } else { size.min(BA_WINDOW_REQUEST) }) } else { BaState::None };
+                        if self.log { eprintln!("[wifi] ADDBA response: status {status}, window {size}"); }
+                    }
+                }
+            }
+            2 => { if f.len() >= 28 && (u16::from_le_bytes([f[26], f[27]]) >> 12) == 0 { self.ba = BaState::None; } }
+            _ => {}
+        }
+    }
+
     /// Build an EAPOL-Key frame (802.1X over LLC/SNAP in an 802.11 data frame from the DS).
     fn eapol(&mut self, key_info: u16, nonce: [u8; 32], key_data: &[u8], mic_key: Option<&[u8]>) -> Vec<u8> {
         let mut body = Vec::with_capacity(99 + key_data.len());
@@ -367,8 +478,17 @@ impl VirtualAp {
         // decrypted it in place.
         let protected = if self.wpa.state == WpaState::Installed { 0x4000 } else { 0 };
         let ccmp_hdr = protected != 0;
-        let mut f = self.hdr((2 << 2) | 0x0200 | protected, &dst, &src);                        // data, from-DS
+        // a QoS station gets unicast data as QoS data, TID 0 (best effort), with its own sequence
+        // numbers: the ones the block-ack window counts
+        let qos = self.sta_qos && dst[0] & 1 == 0;
+        let mut f = self.hdr((2 << 2) | if qos { 0x80 } else { 0 } | 0x0200 | protected, &dst, &src);   // (QoS) data, from-DS
         f[16..22].copy_from_slice(&src); f[10..16].copy_from_slice(&bssid);
+        if qos {
+            self.seq = self.seq.wrapping_sub(1);                                                 // not from the shared counter
+            f[22..24].copy_from_slice(&(self.seq_tid0 << 4).to_le_bytes());
+            self.seq_tid0 = (self.seq_tid0 + 1) & 0xfff;
+            f.extend_from_slice(&[0, 0]);                                                        // QoS control: TID 0, normal ack
+        }
         if ccmp_hdr {
             // CCMP header, as the hardware would leave it after decrypting in place
             self.pn += 1;

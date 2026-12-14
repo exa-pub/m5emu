@@ -1,6 +1,7 @@
 //! The station's link to the access point, behind the [`Air`] seam.
 
-use super::phy::{ack_us, aifs_us, airtime_us, SLOT_US};
+use super::phy::{ack_us, aifs_us, airtime_us, ampdu_length, block_ack_us, SLOT_US};
+use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
 use crate::clock::SplitMix64;
@@ -28,6 +29,19 @@ pub struct Station {
     last_rx_us: u64,
     /// the access point's PPDU on the air (or waiting for the medium), delivered at its end
     on_air: Option<OnAir>,
+    /// the PPDU handed to the adapter until its result: its id, what it carries, its end, its PHY
+    delivered: Option<(PpduId, Kind, u64, Phy)>,
+    /// QoS data for the station (TID 0) not yet acknowledged, in sequence order: the access
+    /// point's software queue (ath9k's `ath_atx_tid`)
+    txq: VecDeque<Mpdu>,
+    /// a single frame that was not acknowledged, and its tries so far: it goes again first
+    retry: Option<(Vec<u8>, u32)>,
+    /// a BlockAckReq to send: the station's window is to move to this sequence number
+    bar: Option<u16>,
+    /// the access point's contention window: doubles on a failed exchange, back to CWmin on success
+    cw: u64,
+    /// what the air did, for the end-of-run report
+    pub stats: AirStats,
     /// when the medium is idle again: the end of the last exchange, its ACK included
     medium_free_us: u64,
     /// the access point's and the station's backoff draws
@@ -65,9 +79,46 @@ const AP_AIFSN: u64 = 3;
 const STA_AIFSN: u64 = 3;
 const CW_MIN: u64 = 15;
 
+/// The access point's CWmax for best effort (hostapd.conf `tx_queue_data2_cwmax` 63).
+const AP_CW_MAX: u64 = 63;
+/// Tries of a subframe under a block-ack agreement before the access point gives it up and sends
+/// a BlockAckReq: ath9k's `ATH_MAX_SW_RETRIES` (30, drivers/net/wireless/ath/ath9k/ath9k.h).
+pub const SUBFRAME_TRIES: u32 = 30;
+/// Tries of a single unicast frame outside an agreement: ath9k's `max_rate_tries` (10,
+/// ath9k/init.c), all at the one fixed rate.
+pub const SINGLE_TRIES: u32 = 10;
+/// The longest A-MPDU in airtime: ath9k's 4 ms (`ath_lookup_rate`, xmit.c).
+const AMPDU_MAX_US: u64 = 4000;
+
+/// A QoS data MPDU in the access point's queue.
+#[derive(Clone, Debug)]
+struct Mpdu { seq: u16, frame: Vec<u8>, tries: u32 }
+
+/// What a PPDU of the access point's carries.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Kind {
+    /// a frame outside the queue (management, group, EAPOL, data without QoS), with its tries
+    Single { tries: u32, unicast: bool },
+    /// the first n MPDUs of the queue (an A-MPDU when n > 1)
+    Queue { n: usize },
+    /// a BlockAckReq moving the window to this sequence number
+    Bar { ssn: u16 },
+}
+
 /// A PPDU of the access point's, from the moment it is chosen until its end.
 #[derive(Clone, Debug)]
-struct OnAir { id: PpduId, frame: Vec<u8>, phy: Phy, end_us: u64 }
+struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64 }
+
+/// Counts of what happened on the air.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AirStats {
+    /// A-MPDUs and the MPDUs in them
+    pub ampdus: u64, pub ampdu_mpdus: u64,
+    /// frames and subframes sent again, and given up
+    pub retries: u64, pub given_up: u64,
+    /// A-MPDUs no block-ack answered, BlockAckReqs sent
+    pub missing_ba: u64, pub bars: u64,
+}
 /// How long the air waits for software to recycle the last descriptor before it delivers anyway.
 const RX_STALL_US: u64 = 50_000;
 /// Frames from the station are handled the moment they are sent, but reading the host sockets
@@ -91,6 +142,7 @@ impl Station {
         self.seed_draws();
     }
     fn seed_draws(&mut self) {
+        self.cw = CW_MIN;
         self.ap_backoff = self.clock.stream(1, "ap-backoff");
         self.sta_backoff = self.clock.stream(2, "sta-backoff");
     }
@@ -137,8 +189,35 @@ impl Station {
         let eapol = data && frame.windows(8).take(48).any(|w| w == [0xaa, 0xaa, 0x03, 0, 0, 0, 0x88, 0x8e]);
         match &self.ap { Some(ap) if data && !group && !eapol => ap.cfg.rate, _ => LOWEST_BASIC }
     }
-    /// A backoff of [0, CWmin] slots.
-    fn backoff_us(rng: &mut SplitMix64) -> u64 { rng.below(CW_MIN + 1) * SLOT_US }
+    /// A backoff of [0, cw] slots.
+    fn backoff_us(rng: &mut SplitMix64, cw: u64) -> u64 { rng.below(cw + 1) * SLOT_US }
+    /// The PHY of the station's QoS data: HT at the link's MCS for an HT station, else the link's
+    /// legacy rate.
+    fn data_phy(&self) -> Phy {
+        match &self.ap { Some(ap) if ap.sta_ampdu_max.is_some() => Phy::Ht { mcs: ap.cfg.mcs, sgi: false, bw40: false }, Some(ap) => ap.cfg.rate, None => LOWEST_BASIC }
+    }
+    /// Whether anything waits to go on the air now (not counting beacons).
+    fn backlog(&self) -> bool {
+        self.retry.is_some() || self.bar.is_some() || !self.txq.is_empty() || !self.eth_rx.is_empty() || self.ap.as_ref().is_some_and(|ap| !ap.queue.is_empty())
+    }
+    /// What the network sent goes to the access point: QoS data for the station into its queue
+    /// (and, the first time, an ADDBA request for an HT station), the rest as single frames. In
+    /// relay mode one frame at a time, when nothing else waits, as the relay paces its queue.
+    fn ingest(&mut self, now_us: u64) {
+        let Some(ap) = self.ap.as_mut() else { return };
+        let eth_in = if self.relay {
+            if ap.queue.is_empty() && self.txq.is_empty() && !self.eth_rx.is_empty() { vec![self.eth_rx.remove(0)] } else { Vec::new() }
+        } else { std::mem::take(&mut self.eth_rx) };
+        for e in eth_in {
+            let Some(f) = ap.data_from_ds(&e) else { continue };
+            if f[0] == 0x88 && f[4] & 1 == 0 {
+                self.txq.push_back(Mpdu { seq: u16::from_le_bytes([f[22], f[23]]) >> 4, frame: f, tries: 0 });
+                if ap.sta_ampdu_max.is_some() { ap.addba_request(now_us); }
+            } else {
+                ap.queue.push(AirFrame { at_us: now_us, frame: f });
+            }
+        }
+    }
 
     /// The next frame for the station's receive ring, if one is due: the access point's beacons
     /// and responses, then what the network sends. `ring_busy` says the ring cannot take a frame
@@ -151,15 +230,9 @@ impl Station {
     /// anyway, as a real ring would overflow. Management responses (auth, assoc, probe) go before
     /// beacons, so a connect exchange is not crowded out by beacon traffic; the rest waits in the
     /// access point's queue.
-    fn next_rx(&mut self, now_us: u64, ring_busy: bool) -> Option<Vec<u8>> {
-        if now_us < self.medium_free_us { return None; }
-        if ring_busy && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return None; }
+    fn next_rx(&mut self, now_us: u64) -> Option<Vec<u8>> {
         let ap = self.ap.as_mut()?;
         let mut due = ap.step(now_us);
-        let eth_in = if self.relay {
-            if due.is_empty() && !self.eth_rx.is_empty() { vec![self.eth_rx.remove(0)] } else { Vec::new() }
-        } else { std::mem::take(&mut self.eth_rx) };
-        for e in eth_in { if let Some(f) = ap.data_from_ds(&e) { due.push(AirFrame { at_us: now_us, frame: f }); } }
         if due.is_empty() { return None; }
         due.sort_by_key(|a| (is_beacon(&a.frame), a.at_us));
         let first = due.remove(0);
@@ -167,19 +240,100 @@ impl Station {
         Some(first.frame)
     }
 
-    /// Put the next frame on the air if one is due and the medium lets it: it starts after AIFS
-    /// and a backoff once the medium is idle, and is delivered at its end.
-    fn schedule(&mut self, now_us: u64, ring_busy: bool) {
-        if self.on_air.is_some() { return; }
-        let Some(frame) = self.next_rx(now_us, ring_busy) else { return };
-        let phy = self.ap_phy(&frame);
-        let start = now_us.max(self.medium_free_us + aifs_us(AP_AIFSN) + Self::backoff_us(&mut self.ap_backoff));
-        let end_us = start + airtime_us(phy, frame.len() + 4);
-        let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
-        // the medium carries the frame and the station's ACK
-        self.medium_free_us = end_us + if unicast { ack_us(phy) } else { 0 };
+    /// Put the next PPDU on the air if something is due and the medium lets it: it starts after
+    /// AIFS and a backoff once the medium is idle, and is delivered at its end. First a frame
+    /// that failed, then a BlockAckReq, then management and other single frames (beacons last),
+    /// then the queue: as an A-MPDU of what the block-ack window, the station's A-MPDU length and
+    /// 4 ms of airtime allow, or one MPDU without an agreement. `paced` (the S3, C3 and C6) holds
+    /// the air while the ring is busy and sends one MPDU at a time.
+    fn schedule(&mut self, now_us: u64, rx: &RxView) {
+        if self.on_air.is_some() || now_us < self.medium_free_us { return; }
+        if rx.paced && rx.free_descriptors == 0 && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return; }
+        self.ingest(now_us);
+        let (mpdus, kind, phy) = if let Some((frame, tries)) = self.retry.take() {
+            let phy = self.ap_phy(&frame);
+            (vec![frame], Kind::Single { tries, unicast: true }, phy)
+        } else if let Some(ssn) = self.bar {
+            let Some(ap) = &self.ap else { return };
+            let f = ap.block_ack_req(ssn);
+            (vec![f], Kind::Bar { ssn }, LOWEST_BASIC)
+        } else if let Some(frame) = self.next_rx(now_us) {
+            let phy = self.ap_phy(&frame);
+            let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
+            (vec![frame], Kind::Single { tries: 0, unicast }, phy)
+        } else if !self.txq.is_empty() {
+            let phy = self.data_phy();
+            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced);
+            let n = match window {
+                Some(w) => {
+                    let first = self.txq[0].seq;
+                    let max_len = self.ap.as_ref().and_then(|ap| ap.sta_ampdu_max).unwrap_or(8191);
+                    let mut n = 1;
+                    while n < self.txq.len() && (self.txq[n].seq.wrapping_sub(first) & 0xfff) < w {
+                        let len = ampdu_length(self.txq.iter().take(n + 1).map(|m| m.frame.len() + 4));
+                        if len > max_len || airtime_us(phy, len) > AMPDU_MAX_US { break; }
+                        n += 1;
+                    }
+                    n
+                }
+                None => 1,
+            };
+            (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n }, phy)
+        } else { return };
+        let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
+        let start = now_us.max(self.medium_free_us + aifs_us(AP_AIFSN) + Self::backoff_us(&mut self.ap_backoff, self.cw));
+        let end_us = start + airtime_us(phy, len);
+        let unicast = !matches!(kind, Kind::Single { unicast: false, .. });
+        // the medium carries the PPDU and the station's ACK or BlockAck
+        self.medium_free_us = end_us + if !unicast { 0 } else if mpdus.len() > 1 { block_ack_us(phy) } else { ack_us(phy) };
+        if mpdus.len() > 1 { self.stats.ampdus += 1; self.stats.ampdu_mpdus += mpdus.len() as u64; }
         self.next_id += 1;
-        self.on_air = Some(OnAir { id: self.next_id, frame, phy, end_us });
+        self.on_air = Some(OnAir { id: self.next_id, mpdus, kind, phy, end_us });
+    }
+
+    /// What the station's MAC took of the PPDU: an ACK or a (partial) BlockAck when it took
+    /// anything, nothing when it took nothing; and what the access point does about it.
+    fn settle(&mut self, kind: Kind, accepted: u64, end_us: u64, phy: Phy) {
+        let mut failed = false;
+        match kind {
+            Kind::Single { tries, unicast } => {
+                if accepted & 1 != 0 { self.rx_frames += 1; } else {
+                    self.rx_dropped += 1;
+                    if unicast {
+                        failed = true;
+                        if tries + 1 < SINGLE_TRIES { self.stats.retries += 1; } else { self.stats.given_up += 1; }
+                    }
+                }
+            }
+            Kind::Bar { .. } => {
+                if accepted & 1 != 0 { self.rx_frames += 1; self.stats.bars += 1; self.bar = None; } else { self.rx_dropped += 1; failed = true; }
+            }
+            Kind::Queue { n } => {
+                let mut kept = VecDeque::with_capacity(self.txq.len());
+                let mut gave_up = false;
+                let limit = if self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some()) { SUBFRAME_TRIES } else { SINGLE_TRIES };
+                for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
+                    if i >= n { kept.push_back(m); continue; }
+                    if accepted & (1 << i) != 0 { self.rx_frames += 1; continue; }
+                    self.rx_dropped += 1;
+                    m.tries += 1;
+                    if m.tries >= limit { self.stats.given_up += 1; gave_up = true; } else { self.stats.retries += 1; kept.push_back(m); }
+                }
+                self.txq = kept;
+                if accepted == 0 { failed = true; if n > 1 { self.stats.missing_ba += 1; } }
+                // the recipient's window moves past what was given up (ath9k `ath_send_bar`)
+                if gave_up && self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some()) {
+                    self.bar = Some(self.txq.front().map_or_else(|| self.ap.as_ref().map_or(0, |ap| ap.seq_tid0), |m| m.seq));
+                }
+            }
+        }
+        if failed {
+            // no ACK: the exchange ended at the ACK timeout, and the contention window doubles
+            self.medium_free_us = end_us + super::phy::SIFS_US + SLOT_US + if matches!(phy, Phy::Dsss { .. }) { 192 } else { 25 };
+            self.cw = (2 * self.cw + 1).min(AP_CW_MAX);
+        } else {
+            self.cw = CW_MIN;
+        }
     }
 
     /// Switch the host's Ethernet relay on or off; a change empties both queues.
@@ -217,6 +371,11 @@ impl Station {
     pub fn report(&self) -> String {
         let mut lines = Vec::new();
         if self.tx_frames + self.rx_frames > 0 { lines.push(format!("[emu] wifi: {} frames sent by the station, {} received ({} dropped: no descriptor){}", self.tx_frames, self.rx_frames, self.rx_dropped, self.ap.as_ref().map_or(String::new(), |ap| format!("; AP: {} beacons, {} probe responses, {} data frames from the station, state {:?}", ap.stats.0, ap.stats.1, ap.stats.2, ap.state)))); }
+        let a = &self.stats;
+        if a.ampdus + a.retries + a.bars > 0 {
+            let window = self.ap.as_ref().map_or(String::new(), |ap| match ap.ba { super::BaState::Active(w) => format!("; block-ack window {w}"), _ => String::new() });
+            lines.push(format!("[emu] air: {} A-MPDUs carrying {} MPDUs, {} frames sent again, {} given up, {} without a block-ack, {} BlockAckReqs{}", a.ampdus, a.ampdu_mpdus, a.retries, a.given_up, a.missing_ba, a.bars, window));
+        }
         if let Some(n) = &self.net { lines.push(format!("[emu] net: {} DHCP leases, {} ARP replies, {} DNS answers, {} NTP answers, {} TCP refused, {} pings, {} frames ignored", n.dhcp_acks, n.arp_replies, n.dns_answers, n.ntp_answers, n.tcp_rejects, n.pings, n.unhandled));
             if let Some(t) = &n.nat { lines.push(format!("[emu] nat: {} TCP connections ({} failed), {} UDP flows ({} evicted, {} send errors), {} bytes out, {} bytes in", t.tcp_opened, t.tcp_refused, t.udp_flows, t.udp_evicted, t.udp_send_errors, t.bytes_to_host, t.bytes_to_guest)); } }
         lines.join("\n")
@@ -235,25 +394,33 @@ impl Air for Station {
         };
         let rx = match (&self.on_air, &self.ap) {
             (Some(p), _) => Some(p.end_us),
-            (None, Some(ap)) => Some(self.medium_free_us.max(if !ap.queue.is_empty() || !self.eth_rx.is_empty() { 0 } else { ap.next_beacon_us })),
+            (None, Some(ap)) => Some(self.medium_free_us.max(if self.backlog() { 0 } else { ap.next_beacon_us })),
             (None, None) => None,
         };
         match (rx, net) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) }
     }
 
     fn rx_due(&mut self, now_us: u64, rx: &RxView) -> Option<Ppdu> {
-        self.schedule(now_us, rx.free_descriptors == 0);
+        self.schedule(now_us, rx);
         if self.on_air.as_ref().is_none_or(|p| now_us < p.end_us) { return None; }
         let p = self.on_air.take()?;
         self.last_rx_us = p.end_us;
         let (channel, rssi_dbm) = self.ap.as_ref().map_or((1, -40), |ap| (ap.cfg.channel, ap.cfg.rssi_dbm));
         // a fixed link: the configured RSSI over the noise floor
-        let meta = RxMeta { rssi_dbm, noise_dbm: NOISE_FLOOR_DBM, phy: p.phy, ampdu: None, channel, secondary: 0, timestamp_us: p.end_us };
-        Some(Ppdu { id: p.id, mpdus: vec![p.frame], meta })
+        let ampdu = (p.mpdus.len() > 1).then_some((p.mpdus.len() as u8, 0));
+        let meta = RxMeta { rssi_dbm, noise_dbm: NOISE_FLOOR_DBM, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
+        // a single frame that fails goes again first
+        if let (Kind::Single { tries, unicast: true }, Some(f)) = (&p.kind, p.mpdus.first()) { self.retry = Some((f.clone(), *tries)); }
+        self.delivered = Some((p.id, p.kind.clone(), p.end_us, p.phy));
+        Some(Ppdu { id: p.id, mpdus: p.mpdus, meta })
     }
 
-    fn rx_result(&mut self, _ppdu: PpduId, accepted: u64, _now_us: u64) {
-        if accepted & 1 != 0 { self.rx_frames += 1; } else { self.rx_dropped += 1; }
+    fn rx_result(&mut self, ppdu: PpduId, accepted: u64, _now_us: u64) {
+        let Some((id, kind, end, phy)) = self.delivered.take() else { return };
+        if id != ppdu { return; }
+        // a frame that arrived, or ran out of tries, does not go again
+        if let Kind::Single { tries, .. } = kind { if accepted & 1 != 0 || tries + 1 >= SINGLE_TRIES { self.retry = None; } else if let Some(r) = &mut self.retry { r.1 = tries + 1; } }
+        self.settle(kind, accepted, end, phy);
     }
 
     /// The station's frame goes on the air once the medium is idle (after AIFS and a backoff), the
@@ -264,7 +431,7 @@ impl Air for Station {
         // which rate the PLCP words ask for is not decoded yet (step 5): taken to be the link's
         // for unicast data and the lowest basic rate for the rest (**guess**)
         let phy = tx.phy.unwrap_or_else(|| self.ap_phy(frame));
-        let start = now_us.max(self.medium_free_us + aifs_us(STA_AIFSN) + Self::backoff_us(&mut self.sta_backoff));
+        let start = now_us.max(self.medium_free_us + aifs_us(STA_AIFSN) + Self::backoff_us(&mut self.sta_backoff, CW_MIN));
         let end = start + airtime_us(phy, frame.len() + 4);
         let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
         let done = TxOutcome { acked: true, done_at_us: end + if unicast { ack_us(phy) } else { 0 } };
@@ -297,8 +464,8 @@ use super::*;
 use crate::wifi::config_for_tests as config;
 use crate::wifi::phy::{ack_us, aifs_us, airtime_us, SLOT_US};
 
-const FREE: RxView = RxView { free_descriptors: 8, free_bytes: 8 * 1600 };
-const BUSY: RxView = RxView { free_descriptors: 0, free_bytes: 0 };
+const FREE: RxView = RxView { free_descriptors: 8, free_bytes: 8 * 1600, paced: true };
+const BUSY: RxView = RxView { free_descriptors: 0, free_bytes: 0, paced: true };
 
 /// `rx_due` has nothing and changes nothing before `next_event_us`.
 fn nothing_due(l: &Station, t: u64) -> bool { l.next_event_us().is_none_or(|e| t < e) }
@@ -440,5 +607,117 @@ fn a_reboot_keeps_the_host_side_only() {
     assert!(l.ap().is_some() && l.net().is_some() && l.relay(), "the access point, network and relay mode stay");
     assert_eq!((l.eth_tx.len(), l.eth_rx.len(), l.last_rx_us, l.net_polled_us, l.medium_free_us), (0, 0, 0, 0, 0), "queues and pacing start again");
     assert_eq!((l.tx_frames(), l.rx_frames(), l.rx_dropped(), l.tx_dropped()), (0, 0, 0, 0), "counts start again");
+}
+
+/// A link to an HT station with a block-ack agreement of `window`, and `n` full-size frames from
+/// the network for it.
+fn aggregating_link(window: u16, n: usize) -> Station {
+    let mut l = Station::default();
+    let mut ap = VirtualAp::new(config(), false);
+    ap.next_beacon_us = u64::MAX;
+    ap.state = super::super::StaState::Associated;
+    ap.sta = [2, 3, 4, 5, 6, 7];
+    ap.sta_qos = true;
+    ap.sta_ampdu_max = Some(65_535);
+    ap.ba = super::super::BaState::Active(window);
+    l.attach(Some(ap), None);
+    for i in 0..n {
+        let mut e = vec![2, 3, 4, 5, 6, 7, 2, 0x53, 0x49, 0x4d, 0, 2, 0x08, 0x00];
+        e.resize(14 + 1486, i as u8);
+        l.eth_rx.push(e);
+    }
+    l
+}
+
+/// One PPDU as the synthetic station saw it: its end, the sequence numbers of its MPDUs (None for
+/// a BlockAckReq, with its starting sequence number), and the bitmap it answered.
+#[derive(Debug)]
+struct Seen { end_us: u64, seqs: Vec<u16>, bar: Option<u16>, accepted: u64 }
+
+/// Run the air for a station that takes nothing between `hold.0` and `hold.1` µs and at most
+/// `room` MPDUs of a PPDU otherwise, until the queue is empty or `until` µs.
+fn run_station(l: &mut Station, hold: (u64, u64), room: u32, until: u64) -> Vec<Seen> {
+    let mut seen = Vec::new();
+    let mut t = 0;
+    while t < until && (l.backlog() || l.on_air.is_some()) {
+        let held = (hold.0..hold.1).contains(&t);
+        let view = RxView { free_descriptors: if held { 0 } else { room }, free_bytes: 0, paced: false };
+        if !nothing_due(l, t) {
+            if let Some(p) = l.rx_due(t, &view) {
+                let accepted = if held { 0 } else { (1u64 << p.mpdus.len().min(room as usize)) - 1 };
+                let bar = (p.mpdus[0][0] == 0x84).then(|| u16::from_le_bytes([p.mpdus[0][18], p.mpdus[0][19]]) >> 4);
+                let seqs = if bar.is_some() { Vec::new() } else { p.mpdus.iter().map(|f| u16::from_le_bytes([f[22], f[23]]) >> 4).collect() };
+                seen.push(Seen { end_us: p.meta.timestamp_us, seqs, bar, accepted });
+                l.rx_result(p.id, accepted, t);
+            }
+        }
+        t = l.next_event_us().map_or(t + 1, |e| e.max(t + 1));
+    }
+    seen
+}
+
+#[test]
+fn the_access_point_aggregates_up_to_the_window_and_the_station_takes_it_all() {
+    let mut l = aggregating_link(6, 20);
+    let seen = run_station(&mut l, (0, 0), 64, 1_000_000);
+    assert_eq!(seen.iter().map(|s| s.seqs.len()).collect::<Vec<_>>(), [6, 6, 6, 2], "A-MPDUs of the window's size");
+    assert_eq!(seen.iter().flat_map(|s| s.seqs.clone()).collect::<Vec<_>>(), (0..20).collect::<Vec<u16>>());
+    assert_eq!((l.stats.ampdus, l.stats.ampdu_mpdus, l.stats.retries, l.stats.given_up), (4, 20, 0, 0));
+    // an A-MPDU of six 1538-byte MPDUs at MCS 7: 36 + 4 × ceil((16 + 8 × 9238 + 6) / 260) + 6 µs
+    let first = &seen[0];
+    assert!(first.end_us >= airtime_us(Phy::Ht { mcs: 7, sgi: false, bw40: false }, 9238));
+}
+
+#[test]
+fn a_full_ring_takes_part_of_an_a_mpdu_and_the_rest_goes_again_from_the_window_start() {
+    let mut l = aggregating_link(6, 12);
+    let seen = run_station(&mut l, (0, 0), 2, 1_000_000);
+    assert_eq!(seen[0].seqs, [0, 1, 2, 3, 4, 5]);
+    assert_eq!(seen[0].accepted, 0b11, "a partial block-ack (a guess)");
+    assert_eq!(seen[1].seqs, [2, 3, 4, 5, 6, 7], "the window starts at the oldest unacknowledged");
+    assert_eq!(l.stats.given_up, 0);
+    assert!(l.txq.is_empty() && l.rx_frames() == 12);
+}
+
+#[test]
+fn a_hold_within_the_retry_budget_loses_nothing() {
+    // the ring is full for 5 ms: every A-MPDU in it goes unanswered and is sent again
+    let mut l = aggregating_link(6, 24);
+    let seen = run_station(&mut l, (100, 5_100), 64, 2_000_000);
+    let unanswered = seen.iter().filter(|s| s.accepted == 0).count();
+    assert!(unanswered >= 2, "{seen:?}");
+    assert_eq!((l.stats.given_up, l.stats.bars), (0, 0));
+    assert_eq!(l.stats.missing_ba as usize, unanswered);
+    assert_eq!(l.rx_frames(), 24, "every MPDU arrived");
+}
+
+#[test]
+fn a_long_hold_gives_subframes_up_after_30_tries_and_moves_the_window_with_a_block_ack_req() {
+    let mut l = aggregating_link(6, 12);
+    let seen = run_station(&mut l, (0, 400_000), 64, 2_000_000);
+    // the first A-MPDU is tried SUBFRAME_TRIES times, all unanswered
+    let tries_of_first: Vec<&Seen> = seen.iter().filter(|s| s.seqs.first() == Some(&0)).collect();
+    assert_eq!(tries_of_first.len(), SUBFRAME_TRIES as usize);
+    assert!(tries_of_first.iter().all(|s| s.accepted == 0));
+    // then a BlockAckReq moves the station's window past what was given up
+    let bar = seen.iter().position(|s| s.bar.is_some()).expect("a BlockAckReq");
+    assert_eq!(seen[bar].bar, Some(6));
+    assert!(seen[bar].end_us > tries_of_first.last().unwrap().end_us);
+    // the contention window grew to CWmax: 30 tries of a 9 kB A-MPDU take tens of ms, not hundreds
+    let span = tries_of_first.last().unwrap().end_us - tries_of_first[0].end_us;
+    eprintln!("30 tries of the first A-MPDU over {span} µs; BlockAckReq at {} µs", seen[bar].end_us);
+    assert!((20_000..60_000).contains(&span), "{span} µs for 30 tries");
+    assert!(l.stats.given_up >= 6 && l.stats.bars >= 1);
+}
+
+#[test]
+fn a_block_ack_req_names_the_window_start() {
+    let l = aggregating_link(6, 0);
+    let f = l.ap().unwrap().block_ack_req(0x123);
+    assert_eq!(f.len(), 20);
+    assert_eq!(&f[..2], &[0x84, 0x00], "control, BlockAckReq");
+    assert_eq!(&f[4..10], &[2, 3, 4, 5, 6, 7]);
+    assert_eq!(u16::from_le_bytes([f[16], f[17]]), 0x0004, "compressed bitmap, TID 0");
+    assert_eq!(u16::from_le_bytes([f[18], f[19]]), 0x123 << 4);
 }
 }

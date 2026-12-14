@@ -619,7 +619,7 @@ impl SocBus {
         // one frame in flight: the ring counts as full until software has recycled the
         // descriptor filled last (`Station::next_rx`)
         let busy = { let d = self.periph.wifi.rx_filled_desc; d != 0 && self.read32_unpriced(d).unwrap_or(0) & world::wifi::RX_DESC_HAS_DATA != 0 };
-        let rx = RxView { free_descriptors: u32::from(!busy), free_bytes: 0 };
+        let rx = RxView { free_descriptors: u32::from(!busy), free_bytes: 0, paced: true };
         let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
         let mut accepted = 0u64;
         for (i, frame) in ppdu.mpdus.iter().enumerate() {

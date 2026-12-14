@@ -54,6 +54,9 @@ pub struct RxView {
     pub free_descriptors: u32,
     /// bytes those descriptors hold together
     pub free_bytes: u32,
+    /// the adapter asks the air to hold its frames while the ring is full and to send one MPDU
+    /// at a time: the S3, C3 and C6 pacing rule (docs/world.md, "The receive path today", step 10)
+    pub paced: bool,
 }
 
 /// How the station's MAC sends a frame. Which rate the PLCP words ask for is not decoded yet

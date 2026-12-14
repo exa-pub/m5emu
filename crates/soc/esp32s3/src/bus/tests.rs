@@ -741,7 +741,7 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
         ("gdma-out", |p| p.gdma.out[0].running = true),
         ("wifi-tx", |p| p.wifi.tx_pending.push((0, 0))),
         ("wifi-ap", |p| p.wifi.air.attach(Some(world::wifi::VirtualAp::new(world::wifi::ApConfig {
-            ssid: "test".into(), bssid: [0; 6], channel: 1, psk: None, rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE
+            ssid: "test".into(), bssid: [0; 6], channel: 1, psk: None, rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS
         }, false)), None)),
         ("network", |p| p.wifi.air.attach(None, Some(world::net::VirtualNet::new(false)))),
         ("aes", |p| p.aes.dma_pending = true),
@@ -848,7 +848,7 @@ fn periodic_tick_notifies_wifi_tx_and_air_rx() {
 
     let mut bus = SocBus::new(1024, 1024, [0; 6]);
     bus.periph.wifi.air.attach(Some(world::wifi::VirtualAp::new(world::wifi::ApConfig {
-        ssid: "test".into(), bssid: [2, 0, 0, 0, 0, 1], channel: 1, psk: None, rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE
+        ssid: "test".into(), bssid: [2, 0, 0, 0, 0, 1], channel: 1, psk: None, rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS
     }, false)), None);
     bus.periph.wifi.air.ap_mut().unwrap().queue.push(world::wifi::AirFrame { at_us: 0, frame: vec![0; 24] });
     bus.periph.wifi.rx_next = FIRST_DESC & 0xfffff;

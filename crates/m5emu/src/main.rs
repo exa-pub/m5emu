@@ -41,8 +41,8 @@ options:
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
-  --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,rate=MBIT]
-                        (default ssid=M5EMU,psk=m5emu-wifi; the link: rssi=-40, rate=54)
+  --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,rate=MBIT][,mcs=N]
+                        (default ssid=M5EMU,psk=m5emu-wifi; the link: rssi=-40, mcs=7 for HT stations, else rate=54)
   --no-wifi             no access point
   --no-internet         keep the emulated network closed: no NAT to the host's network
   --seed N              the world's seed: the chip's random numbers come from it (default: drawn at random, printed)
