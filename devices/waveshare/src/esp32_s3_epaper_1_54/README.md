@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 1.54" 200x200 e-paper (SSD1681, SPI) display; audio: ES8311 + NS4150B. 2 variants below.
 
-Research records: `waveshare-esp32-s3-epaper-1.54--v2`, `waveshare-esp32-s3-epaper-1.54--v1` (fit ideal, poor). Not emulated yet.
+Research records: `waveshare-esp32-s3-epaper-1.54--v2`, `waveshare-esp32-s3-epaper-1.54--v1` (fit ideal, poor). Emulated as `--device esp32-s3-epaper-1.54-v2` and `--device esp32-s3-epaper-1.54-v1` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image draws its test screen (clock, SHTC3 temperature and humidity, card and battery state; the battery level follows a script's `adc 4 <volts>`) and clears the glass for power-off on the PWR key; its microphone test hears the page through the ES8311. xiaozhi v2.6.0 (v2 and v1 builds) boots to Wi-Fi configuration on the e-paper and plays its prompt through the ES8311 and the NS4150B. The microSD slot is wired for SDMMC only and left out.
 
 Related: V1 and V2 share pins, audio, panel, RTC and sensor; only the SoC changes.
 
