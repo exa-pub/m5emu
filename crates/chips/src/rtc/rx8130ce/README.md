@@ -2,10 +2,17 @@
 
 Epson RTC with backup-battery switch, I2C, I2C address 0x32 ([M5Unified RX8130_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/rtc/RX8130_Class.hpp#L15)).
 
+Modelled in m5emu: [mod.rs](mod.rs).
+
 ## For the model
 
 - BCD time 0x10-0x16, alarm 0x17-0x19, extension 0x1C, flag 0x1D (bit 1 = VLF), control 0x1E ([ESPHome rx8130.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8130/rx8130.cpp#L8), [linux rtc-ds1307.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-ds1307.c#L117)).
-- m5emu: not modelled.
+
+## Known discrepancies
+
+- The update interrupt (UF, UIE) is not modelled.
+- The alarm is checked at the start of each minute; registers other than the calendar, alarm, timer, flags and controls are plain memory (guess).
+- The countdown timer reloads from 1Ah/1Bh after reaching zero and the /IRQ output is a level, not the datasheet's pulse (guess).
 
 ## Datasheets
 
