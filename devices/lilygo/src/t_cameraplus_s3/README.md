@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 1.3" 240x240 TFT LCD (ST7789V, SPI) display; audio: MAX98357A; camera: OV2640 (OV5640 option sold).
 
-Research records: `lilygo-t-cameraplus-s3` (fit good). Not emulated yet.
+Research records: `lilygo-t-cameraplus-s3` (fit good). Emulated as `--device t-cameraplus-s3`
+(V1.0-V1.1) and `--device t-cameraplus-s3-v1.2` ([mod.rs](mod.rs), [device.toml](device.toml)):
+panel, touch, charger, camera, microSD, amplifier and microphone, BOOT and KEY1. Proven with the
+LilyGO factory images `Lvgl_UI` V1.0-V1.1 and V1.2 (boot to the app carousel, swipes move it, the
+camera streams into GDMA) and xiaozhi v2.6.0 (`lilygo-t-cameraplus-s3`, to its WiFi
+configuration screen).
+
+Known discrepancies: the MAX98357A's SD_MODE strap is taken to play the mix of both slots; on
+V1.2 the microphone and the amplifier are taken to be off unless GPIO 18 is driven low (xiaozhi
+drives it low); the MSM261S4030H0R is taken to answer in the left slot; the AP1511B IR-cut
+filter and the battery connector's NTC are not modelled; the looks are estimated from photos.
 
 ## Summary
 

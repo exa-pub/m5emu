@@ -90,6 +90,9 @@ pub struct PanelSpec {
     /// The glass is mounted half a turn from the controller's own scan direction (drivers
     /// compensate by mirroring both axes in MADCTL).
     pub upside_down: bool,
+    /// The glass's gate lines run the other way than the controller's rows (the module is
+    /// mounted with its first gate line at the bottom): drivers compensate with MADCTL.MY alone.
+    pub rows_reversed: bool,
     /// An emissive (OLED) panel: no backlight, its luminance follows the display brightness
     /// register (WRDISBV, 51h) of the DCS controllers.
     pub emissive: bool,
@@ -112,7 +115,7 @@ impl PanelSpec {
     /// A DCS controller on a 4-line serial bus whose glass covers all of its RAM.
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
-                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, emissive: false,
+                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, emissive: false,
                     brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false }
     }
     /// The same controller behind a glass of `width` × `height` at (`x`, `y`) of its RAM.

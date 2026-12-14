@@ -25,7 +25,7 @@ impl Soc for S3 {
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64 * 8;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_start"];
-    fn new_core(i: usize) -> Cpu { Cpu::new(if i == 0 { 0xCDCD } else { 0xABAB }) }
+    fn new_core(i: usize) -> Cpu { let mut c = Cpu::new(if i == 0 { 0xCDCD } else { 0xABAB }); c.cpenable = 1; c }
     fn new_core_with_bus(i: usize, bus: &SocBus) -> Cpu {
         let mut core = Self::new_core(i);
         core.fetch_cache = bus.fetch_cache.clone();
@@ -33,9 +33,17 @@ impl Soc for S3 {
     }
     fn function_hooks(bus: &SocBus) -> &[u32] { &bus.ble.hooks }
     fn function_hook(core: &mut Cpu, bus: &mut SocBus) -> bool { crate::ble::intercept(core, bus) }
-    fn reset_core(c: &mut Cpu, i: usize) { Cpu::reset(c); if i == 1 { c.prid = 0xABAB; } }
+    /// CPENABLE leaves reset with the FPU (coprocessor 0) enabled, as on the ESP32 (see
+    /// `crates/soc/esp32/src/soc.rs`). Inferred, not read off a chip: neither the mask ROM nor
+    /// ESP-IDF's startup writes the register before the scheduler runs, and ESP-IDF's
+    /// coprocessor exception handler panics outside a task, yet firmware uses the FPU in C++
+    /// global constructors on the real chip (LilyGO's T-CameraPlus-S3 factory image: the
+    /// ESP32-audioI2S `Audio` object computes an I2S clock divider in floating point from
+    /// do_global_ctors). FreeRTOS reloads CPENABLE per task from its first dispatch.
+    fn reset_core(c: &mut Cpu, i: usize) { Cpu::reset(c); c.cpenable = 1; if i == 1 { c.prid = 0xABAB; } }
     fn boot_core(c: &mut Cpu, entry: u32) {
         Cpu::reset(c);
+        c.cpenable = 1;
         c.pc = entry;
         c.ps = ps::WOE | ps::UM;      // windows enabled, user vector; INTLEVEL 0
         c.vecbase = 0x4000_0000;

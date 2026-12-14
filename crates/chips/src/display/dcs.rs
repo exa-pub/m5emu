@@ -322,6 +322,7 @@ impl Panel {
         }
         out.resize(sp.width * sp.height, 0);
         if sp.upside_down { out.reverse(); }
+        if sp.rows_reversed { out = out.chunks(sp.width).rev().flatten().copied().collect(); }
         if sp.emissive && self.brightness != 0xff { dim(&mut out, self.brightness); }
         out
     }
