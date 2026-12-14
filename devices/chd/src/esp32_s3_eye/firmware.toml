@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/chd/esp32_s3_eye/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 chd-esp32s3-eye"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_chd-esp32s3-eye.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "578b9f317c05b738b11309401ba38a0c7ae4315f3e9e39337be472f06247fede"
+size = 2516471
+notes = "zip holds merged-binary.bin (9651365 B, sha256 bb64577d7cd652c3672a1688feb185daec501f6e6e60181de2f4444ec6a4f880), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/chd/esp32_s3_eye/v2.6.0_chd-esp32s3-eye.bin"

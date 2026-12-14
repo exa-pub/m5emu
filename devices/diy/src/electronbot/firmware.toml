@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/diy/electronbot/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 electron-bot"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_electron-bot.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "e0b42ba2a7da6e0fda745bd1a29e81bfa1cd24431f0fe102371188f452a3ecd2"
+size = 3407371
+notes = "zip holds merged-binary.bin (10934636 B, sha256 def223853b021c81c01b17ad899f848796e150f2b404431e4c7e0f41fe0c77f7), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/diy/electronbot/v2.6.0_electron-bot.bin"

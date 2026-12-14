@@ -1,0 +1,25 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/chd/esp32_s3_box/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 chd-esp32s3-box"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_chd-esp32s3-box.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "chd-esp32s3-box"
+sha256 = "937ebd84df2391c85d7a54123ee3835588adafc9ac48e60044c5f74921626d51"
+size = 2887178
+notes = "zip holds merged-binary.bin (10164289 B, sha256 337a5c0f5fd1a0dfee220ccb7e2241a2d1455e42c37518c06fa9c63e0eeb6e08), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/chd/esp32_s3_box/v2.6.0_chd-esp32s3-box.bin"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 chd-esp32s3-box-lcd35"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_chd-esp32s3-box-lcd35.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "chd-esp32s3-box-lcd35"
+sha256 = "9cd7dc16dbcce1f48b15886051690cdf9ef67ae1a89d7de2f2656d72ebf26d1b"
+size = 2887205
+notes = "zip holds merged-binary.bin (10164289 B, sha256 942407c083cdb6ede3514973080261bc6828bd62f08af224b8a9d59d34419fa5), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/chd/esp32_s3_box/v2.6.0_chd-esp32s3-box-lcd35.bin"

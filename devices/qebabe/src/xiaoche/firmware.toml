@@ -1,0 +1,10 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/qebabe/xiaoche/
+
+[[firmware]]
+name = "qebabe xiaozhi fork board qebabe-xiaoche"
+url = "https://github.com/qebabe/xiaozhi-esp32/tree/main/main/boards/qebabe-xiaoche"
+kind = "xiaozhi"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "no prebuilt image found"

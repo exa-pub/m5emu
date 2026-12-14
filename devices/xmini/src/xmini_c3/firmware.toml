@@ -1,0 +1,37 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/xmini/xmini_c3/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 xmini-c3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_xmini-c3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c3"
+variant = "xmini-c3"
+sha256 = "925c3c8ef6a249f71ab02473fa9ef27f36f6d1de65d0c2753ff85808cc3a8751"
+size = 1603999
+notes = "zip holds merged-binary.bin (8784510 B, sha256 0e95c7f1879b0c9860e95436a37d1335aa34e79aaf70fa1e2a3e2e45333126e1), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/xmini/xmini_c3/v2.6.0_xmini-c3.bin"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 xmini-c3-v3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_xmini-c3-v3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c3"
+variant = "xmini-c3-v3"
+sha256 = "b4f7fb30dd95ea5dc6dcbb5a24e8ce59f6af710f2b5d1878873de436ed4d8a00"
+size = 1606600
+notes = "zip holds merged-binary.bin (8784510 B, sha256 c1b04b74e0e565bf8f1dd7e1673620d5d11f065cdd9a3cc6d2319c6d0e2b81cd), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/xmini/xmini_c3/v2.6.0_xmini-c3-v3.bin"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 xmini-c3-4g"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_xmini-c3-4g.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c3"
+variant = "xmini-c3-4g"
+sha256 = "cd1a4b6f437d340a6058a4b1d32790505ba48d3a490a9d34b2315ca6bd490fd7"
+size = 1164923
+notes = "zip holds merged-binary.bin (6687358 B, sha256 0174b890c5f6988e2a70d1df92529f3c0bf5e98d6e21263e5ca77efb756aa3d9), flash from 0x0, bootloader at 0x0, 8 MB flash; extracted copy ai.tmp/firmware/xmini/xmini_c3/v2.6.0_xmini-c3-4g.bin"
