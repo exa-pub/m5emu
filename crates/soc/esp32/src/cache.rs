@@ -56,6 +56,10 @@ impl Default for ExtCache { fn default() -> Self { Self::new() } }
 impl ExtCache {
     pub fn new() -> Self { ExtCache { sets: vec![[0; 2]; SETS], stats: Stats::default() } }
     pub fn reset(&mut self) { self.sets.fill([0; 2]); }
+    /// The tag array and hit counter for generated code (`emu_core::bus::MruTags`).
+    pub fn mru_tags(&mut self, psram_src: u32) -> emu_core::bus::MruTags {
+        emu_core::bus::MruTags { sets: self.sets.as_mut_ptr() as *mut u32, hits: &mut self.stats.hits, set_mask: SETS as u32 - 1, line_shift: LINE.trailing_zeros(), psram_src, psram_bit: 1 << 30 }
+    }
     /// An access to byte `offset` of flash or PSRAM. Returns the cycles the CPU stalls.
     #[inline]
     pub fn access(&mut self, psram: bool, offset: u32, write: bool, prices: impl FnOnce() -> Prices) -> u32 {

@@ -416,9 +416,23 @@ impl SocBus {
             let i = ((addr - MMU_TABLE) >> 2) as usize;
             return self.mmu[i / MMU_ENTRIES][i % MMU_ENTRIES];
         }
+        // the SPI controllers' registers do not depend on time (see `spi_storage`)
+        if let Some(i) = self.spi_storage(addr & !3, false) { return self.periph.spi[i].read(addr & 0xfff & !3); }
         self.flush_ticks();                                 // registers show exact time
         if self.board_edges && matches!(addr & !3, 0x3FF4_403C | 0x3FF4_4040) { self.deliver_board_inputs(); self.refresh_tick_budget(); }
         self.periph.read32(addr)
+    }
+
+    /// A register of the general-purpose SPI controllers (SPI2, SPI3) that is plain storage:
+    /// every one on a read; on a write, the transaction setup (ADDR..PIN) and the data buffer.
+    /// None while register accesses are being logged or observed.
+    #[inline(always)]
+    fn spi_storage(&self, a: u32, write: bool) -> Option<usize> {
+        let (block, off) = (a.wrapping_sub(PERIPH_BASE) >> 12, a & 0xfff);
+        let i = match block { 0x64 => 2, 0x65 => 3, _ => return None };
+        if write && !matches!(off, 0x04..=0x34 | 0x80..=0xbc) { return None; }
+        if self.periph.misc.log_all || self.periph.misc.mmio_log.is_some() { return None; }
+        Some(i)
     }
 
     fn periph_write(&mut self, addr: u32, v: u32) {
@@ -428,8 +442,17 @@ impl SocBus {
             if *slot != v & 0x1ff { *slot = v & 0x1ff; if i < MMU_ENTRIES { self.invalidate_tlb(); } }
             return;
         }
-        self.flush_ticks();
         let a = addr & !3;
+        // The SPI controllers' transaction setup and data buffer (ADDR..PIN, W0..W15) are plain
+        // storage: a transaction runs when CMD is written, at that write. Filling them needs
+        // neither device time nor a look at the interrupt lines, and display and flash drivers
+        // write them millions of times.
+        if let Some(i) = self.spi_storage(a, true) {
+            let off = a & 0xfff;
+            if off >= 0x80 { self.periph.spi[i].w[((off - 0x80) / 4) as usize] = v; } else { self.periph.spi[i].regs.write(off, v); }
+            return;
+        }
+        self.flush_ticks();
         let old_input = self.periph.gpio.g.input;
         let fx = self.periph.write32(a, v);
         // DPORT_CPU_PER_CONF, RTC_CNTL_CLK_CONF, APB_CTRL_SYSCLK_CONF: the CPU clock
@@ -880,6 +903,7 @@ impl Bus for SocBus {
     /// With the cache model on, CPU accesses to flash and PSRAM are priced in `lookup_priced`.
     fn priced_sources(&self) -> Option<u32> { Some(if self.ext_cache.is_some() { 1 << SRC_FLASH | 1 << SRC_PSRAM } else { 0 }) }
     fn timing_penalty_view(&mut self) -> emu_core::bus::PenaltyView { emu_core::bus::PenaltyView::At(&self.timing_penalty) }
+    fn mru_tags(&mut self) -> Option<emu_core::bus::MruTags> { self.ext_cache.as_mut().map(|c| c.mru_tags(SRC_PSRAM as u32)) }
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !self.periph.rtc.sw_reset }
     fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }

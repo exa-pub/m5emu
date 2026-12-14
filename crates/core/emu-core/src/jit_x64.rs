@@ -153,6 +153,11 @@ impl Asm {
         if (-128..128).contains(&imm) { self.op_mem(false, &[0x83], op as u8, m); self.b(imm as u8); }
         else { self.op_mem(false, &[0x81], op as u8, m); self.d(imm as u32); }
     }
+    /// `op qword [m], imm`
+    pub fn alu_mem_imm_x(&mut self, op: Alu, m: Mem, imm: i32) {
+        if (-128..128).contains(&imm) { self.op_mem(true, &[0x83], op as u8, m); self.b(imm as u8); }
+        else { self.op_mem(true, &[0x81], op as u8, m); self.d(imm as u32); }
+    }
     /// `op r32, dword [m]`
     pub fn alu_load(&mut self, op: Alu, dst: Reg, m: Mem) { self.op_mem(false, &[(op as u8) << 3 | 3], dst, m); }
     /// `op r64, qword [m]`
@@ -314,6 +319,8 @@ mod tests {
         t!("callq *0x30(%rsp)", |a| a.call_mem(mem(RSP, 0x30)));
         t!("retq", |a| a.ret());
         t!("nop", |a| a.nop());
+        t!("addq $1, (%r10)", |a| a.alu_mem_imm_x(Alu::Add, mem(R10, 0), 1));
+        t!("orl $0x80000000, 4(%r10,%r8,8)", |a| a.alu_mem_imm(Alu::Or, mem_idx(R10, R8, 8, 4), i32::MIN));
         t!("btq %rcx, %r8", |a| a.bt_x(R8, RCX));
         t!("btq %r9, %rax", |a| a.bt_x(RAX, R9));
         t!("addq 0x18(%rdx), %rcx", |a| a.alu_load_x(Alu::Add, RCX, mem(RDX, 0x18)));

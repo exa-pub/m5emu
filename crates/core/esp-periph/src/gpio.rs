@@ -14,12 +14,15 @@ pub struct Gpio {
     pull_up: u64, pull_down: u64,
     external_mask: u64, external_levels: u64,
     pub int_ena_pins: u64,
+    /// pins with their CPU interrupt enabled, and those of them that are low- and high-level
+    /// triggered, kept with the pin configuration for `irq`
+    irq_ena: u64, irq_low: u64, irq_high: u64,
     matrix_input_pins: u64,
     /// GPIO matrix input-select bit: 6 on C3, 7 on S3/C6.
     pub input_select: u32,
 }
 impl Gpio {
-    pub fn new() -> Self { Gpio { out: 0, enable: 0, input: (1u64 << 49) - 1, status: 0, pin: [0; 49], func_in_sel: [0x3c; 256], func_out_sel: [0x100; 49], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, matrix_input_pins: 0, input_select: 0x80 } }
+    pub fn new() -> Self { Gpio { out: 0, enable: 0, input: (1u64 << 49) - 1, status: 0, pin: [0; 49], func_in_sel: [0x3c; 256], func_out_sel: [0x100; 49], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, matrix_input_pins: 0, input_select: 0x80 } }
     /// Report every pin whose driven level changed: `out & enable` before against after. Both
     /// words matter — a driver that toggles the output *enable* to produce a level (IDF 5.5's
     /// esp_lcd releases the D/C line after each colour transfer and re-enables it before the
@@ -101,8 +104,9 @@ impl Gpio {
     }
     pub fn irq(&self) -> bool {
         // level-type interrupts on current input, plus latched edge status, gated by INT_ENA (bits 13..17, bit 13 = core0)
-        (0..49u8).any(|p| { let cfg = self.pin[p as usize]; let ena = (cfg >> 13) & 1 != 0; let typ = (cfg >> 7) & 7;
-            ena && ((self.status & (1u64 << p) != 0) || (typ == 4 && !self.level(p)) || (typ == 5 && self.level(p))) })
+        debug_assert_eq!(self.irq_ena, (0..49).fold(0, |m, p| m | (((self.pin[p] >> 13) & 1) as u64) << p), "pin configuration changed without write()");
+        let ena = self.irq_ena;
+        self.status & ena != 0 || ena & self.irq_low & !self.input != 0 || ena & self.irq_high & self.input != 0
     }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
@@ -145,6 +149,11 @@ impl Gpio {
                 self.pin[pin] = v;
                 let enabled = v & (1 << 13) != 0 && matches!((v >> 7) & 7, 1..=5);
                 self.int_ena_pins = (self.int_ena_pins & !(1 << pin)) | (u64::from(enabled) << pin);
+                let (bit, typ) = (1u64 << pin, (v >> 7) & 7);
+                let set = |mask: &mut u64, on: bool| *mask = (*mask & !bit) | if on { bit } else { 0 };
+                set(&mut self.irq_ena, v & (1 << 13) != 0);
+                set(&mut self.irq_low, typ == 4);
+                set(&mut self.irq_high, typ == 5);
             },
             0x154..=0x550 => {
                 self.func_in_sel[((off - 0x154) / 4) as usize] = v;

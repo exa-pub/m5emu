@@ -16,12 +16,14 @@ const BASE: u32 = 0x4008_0000;
 const SIZE: usize = 0x1_0000;
 const DATA: u32 = BASE + 0x8000;
 
+/// The memory is source 2 of its one TLB entry. When `priced` includes it, every access goes
+/// through a two-way tag array of 16-byte lines, like the ESP32's external-memory cache.
 #[derive(Clone)]
-struct Ram { mem: Vec<u8>, ver: Vec<u32>, tlb: Box<[TlbEntry; TLB_ENTRIES]>, inline: bool, priced: Option<u32> }
+struct Ram { mem: Vec<u8>, ver: Vec<u32>, tlb: Box<[TlbEntry; TLB_ENTRIES]>, inline: bool, priced: Option<u32>, tags: Vec<[u32; 2]>, hits: u64, misses: u64 }
 
 impl Ram {
     fn new(inline: bool, priced: Option<u32>) -> Ram {
-        let mut r = Ram { mem: vec![0; SIZE], ver: vec![0; SIZE >> VPAGE_SHIFT], tlb: Box::new([TlbEntry::EMPTY; TLB_ENTRIES]), inline, priced };
+        let mut r = Ram { mem: vec![0; SIZE], ver: vec![0; SIZE >> VPAGE_SHIFT], tlb: Box::new([TlbEntry::EMPTY; TLB_ENTRIES]), inline, priced, tags: vec![[0; 2]; 64], hits: 0, misses: 0 };
         let base = r.mem.as_mut_ptr();
         r.tlb[tlb_index(BASE)] = TlbEntry { lo: BASE, hi: BASE + SIZE as u32, base, vbase: 0, writable: 1, code: 1, off: 0, src: 2 }.with_span();
         r
@@ -39,12 +41,25 @@ impl Ram {
         if last != p { self.ver[last] = self.ver[last].wrapping_add(1); }
         if o & ((1 << VPAGE_SHIFT) - 1) < 3 && p > 0 { self.ver[p - 1] = self.ver[p - 1].wrapping_add(1); }
     }
+    /// The tag array, as the bus that prices this memory keeps it (PSRAM: source 2, tag bit 30).
+    fn price(&mut self, o: usize, write: bool) {
+        if self.priced.is_none_or(|p| p & 4 == 0) { return; }
+        let line = (o >> 4) as u32;
+        let (tag, set) = ((line + 1) | 1 << 30, &mut self.tags[line as usize & 63]);
+        let dirty = if write { 1 << 31 } else { 0 };
+        if set[0] & !(1 << 31) == tag { set[0] |= dirty; self.hits += 1; return; }
+        if set[1] & !(1 << 31) == tag { set.swap(0, 1); set[0] |= dirty; self.hits += 1; return; }
+        self.misses += 1;
+        set[1] = set[0]; set[0] = tag | dirty;
+    }
     fn rd(&mut self, a: u32, n: u32) -> Result<u32, Fault> {
         let o = self.off(a, n)?;
+        self.price(o, false);
         Ok((0..n as usize).fold(0, |v, i| v | (self.mem[o + i] as u32) << (8 * i)))
     }
     fn wr(&mut self, a: u32, n: u32, v: u32) -> Result<(), Fault> {
         let o = self.off(a, n)?;
+        self.price(o, true);
         for i in 0..n as usize { self.mem[o + i] = (v >> (8 * i)) as u8; }
         self.bump(o, n as usize);
         Ok(())
@@ -73,6 +88,9 @@ impl Bus for Ram {
     }
     fn priced_sources(&self) -> Option<u32> { self.priced }
     fn chain_allowed(&self) -> bool { true }
+    fn mru_tags(&mut self) -> Option<emu_core::bus::MruTags> {
+        self.priced.is_some_and(|p| p & 4 != 0).then(|| emu_core::bus::MruTags { sets: self.tags.as_mut_ptr() as *mut u32, hits: &mut self.hits, set_mask: 63, line_shift: 4, psram_src: 2, psram_bit: 1 << 30 })
+    }
 }
 
 struct Rng(u64);
@@ -89,7 +107,7 @@ fn state(c: &Cpu) -> String {
 
 /// One random program and state, run for a few dispatches on a compiling and an interpreting core.
 fn trial(rng: &mut Rng, pool: &[u32], inline: bool, price: bool) -> Result<u64, String> {
-    let priced = if rng.below(4) == 0 { None } else { Some(0) };
+    let priced = match rng.below(4) { 0 => None, 1 => Some(0), _ => Some(4) };
     let mut ram = Ram::new(inline, priced);
     // a straight-line program of random words; zero-overhead loops may close on any of them
     let n = 1 + rng.below(12) as usize;
@@ -156,7 +174,7 @@ fn trial(rng: &mut Rng, pool: &[u32], inline: bool, price: bool) -> Result<u64, 
         if dump { eprintln!("  -> {ra:?} {rb:?} pc {:08x}/{:08x} a8 {:x}/{:x}", a.pc, b.pc, a.get_ar(8), b.get_ar(8)); }
         compiled += a.blocks.jit_instructions - before;
         let (sa, sb) = (state(&a), state(&b));
-        if ra != rb || sa != sb || ram.mem != ram_b.mem {
+        if ra != rb || sa != sb || ram.mem != ram_b.mem || (ram.hits, ram.misses, &ram.tags) != (ram_b.hits, ram_b.misses, &ram_b.tags) {
             let listing: Vec<String> = words.iter().map(|&p| { let i = xtensa_lx7::decode(p, ram_b.fetch(p).unwrap()); format!("{:08x} {:?}", p, i) }).collect();
             let diff: Vec<String> = sa.split(' ').zip(sb.split(' ')).filter(|(x, y)| x != y).map(|(x, y)| format!("{x} / {y}")).collect();
             let ar: Vec<String> = (0..64).filter(|&r| a.ar[r] != b.ar[r]).map(|r| format!("ar[{r}] {:x} / {:x}", a.ar[r], b.ar[r])).collect();

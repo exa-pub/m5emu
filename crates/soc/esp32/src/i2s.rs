@@ -62,6 +62,9 @@ pub struct I2s {
     pub rx_desc: u32, pub rx_pos: u32, rx_started: bool,
     /// fractional bytes owed to each direction (bytes × CPU_HZ)
     tx_acc: u64, rx_acc: u64,
+    /// the clock registers (CLKM_CONF, SAMPLE_RATE_CONF, PDM_CONF, PDM_FREQ_CONF) the rates
+    /// below were derived from: device time asks for them at every register access
+    rates_key: [u32; 4], rates: (u32, u32),
     /// what went out: interleaved 16-bit PCM
     pub pcm: Vec<i16>,
     pub frames_out: u64,
@@ -84,7 +87,7 @@ impl I2s {
         ram.write(0xb0, 0x0041_0186);                      // SAMPLE_RATE_CONF: 16 bits, BCK divider 6
         ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
         ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
-        I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0,
+        I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0, rates_key: [u32::MAX; 4], rates: (0, 0),
               pcm: Vec::new(), frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
@@ -150,10 +153,16 @@ impl I2s {
     pub fn tx_frame_bytes(&self) -> u32 { let (b, c) = self.tx_layout(); b * c }
     pub fn rx_frame_bytes(&self) -> u32 { let (b, c) = self.rx_layout(); b * c }
 
+    /// (transmit, receive) frames per second, derived again only when a clock register changed.
+    fn rates(&mut self) -> (u32, u32) {
+        let key = [self.ram.read(0xac), self.ram.read(0xb0), self.ram.read(0xb4), self.ram.read(0xb8)];
+        if key != self.rates_key { self.rates_key = key; self.rates = (self.tx_rate(), self.rx_rate()); }
+        self.rates
+    }
     /// Bytes the transmitter consumes for `cycles` CPU cycles of time.
     pub fn tx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
         if !self.tx_running() { self.tx_acc = 0; return 0; }
-        self.tx_acc += cycles * self.tx_rate() as u64 * self.tx_frame_bytes() as u64;
+        self.tx_acc += cycles * self.rates().0 as u64 * self.tx_frame_bytes() as u64;
         let n = self.tx_acc / cpu_hz;
         self.tx_acc %= cpu_hz;
         // whole frames only; the remainder is carried
@@ -163,7 +172,7 @@ impl I2s {
     }
     pub fn rx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
         if !self.rx_running() { self.rx_acc = 0; return 0; }
-        self.rx_acc += cycles * self.rx_rate() as u64 * self.rx_frame_bytes() as u64;
+        self.rx_acc += cycles * self.rates().1 as u64 * self.rx_frame_bytes() as u64;
         let n = self.rx_acc / cpu_hz;
         self.rx_acc %= cpu_hz;
         let fb = self.rx_frame_bytes() as u64;
