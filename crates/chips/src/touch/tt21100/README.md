@@ -1,16 +1,26 @@
 # TT21100
 
-Parade touch controller, I2C.
+Parade touch controller, I2C. Modelled in [mod.rs](mod.rs): length-prefixed reports without a register pointer, power save.
 
 ## For the model
 
 - I2C 0x24 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_tt21100/include/esp_lcd_touch_tt21100.h#L39)).
 - No register pointer on reads: the host reads a 2-byte little-endian length, then that many bytes; length 14 is a button report, otherwise a 7-byte header plus 10 bytes per touch ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_tt21100/esp_lcd_touch_tt21100.c#L207)). Power save is a write to 16-bit register 0x0500.
-- m5emu: not modelled.
+- m5emu: modelled.
 
 ## Datasheets
 
 - No official datasheet from the maker linked yet.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The empty report is the length 2 alone; report ID 0x01; time stamp in 100 µs.
+- A report is used up once one read transaction has covered all of it; while a finger is down
+  the next scan (10 ms) makes a new one; a lift is one report with no records.
+- INT is held low while a report waits to be read.
+- Power save (0x0500 = 0x01 0x08) stops reports; button reports (length 14) are never made.
 
 ## Reference drivers
 
