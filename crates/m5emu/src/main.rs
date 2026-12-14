@@ -21,6 +21,8 @@ const ASSETS: &[(&str, &[u8])] = &[
 
 mod chip;
 mod devices;
+#[cfg(feature = "profile")]
+mod profile;
 #[cfg(test)]
 mod lockstep;
 
@@ -91,6 +93,7 @@ struct Options {
     fast: bool,
     ideal_timing: bool,
     no_jit: bool,
+    profile_jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
     debug: Option<String>,
@@ -180,6 +183,8 @@ fn parse_args() -> Result<Options, String> {
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
             "--no-jit" => o.no_jit = true,
+            // a development build only (feature `profile`): see src/profile.rs
+            "--profile-jit" => o.profile_jit = true,
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
@@ -371,6 +376,10 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     m.boot_rom();
     enter(&mut m, boot);
     let mut saved_at = std::time::Instant::now();
+    #[cfg(feature = "profile")]
+    let profiler = o.profile_jit.then(profile::Profiler::start);
+    #[cfg(not(feature = "profile"))]
+    if o.profile_jit { return Err("--profile-jit needs a build with the `profile` feature".into()); }
     loop {
         if !m.host.paused && m.host.powered {
             m.max_cycles = limit;
@@ -423,6 +432,8 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
         if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(&m, path); saved_at = std::time::Instant::now(); } }
     }
 
+    #[cfg(feature = "profile")]
+    if let Some(p) = profiler { eprint!("{}", p.report()); }
     m.drain_console();
     if let Some(path) = &o.flash_file { save_flash(&m, path); }
     if let Some(path) = &o.screenshot { m.write_tft_png(path, 1).map_err(|e| format!("{path}: {e}"))?; }

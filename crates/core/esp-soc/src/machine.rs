@@ -431,6 +431,7 @@ impl<S: Soc> Machine<S> {
             if let Some(&ret) = self.stubs.get(&pc) { cpu.return_from_stub(&mut self.bus, ret); self.stub_hits += 1; return (1, None); }
         }
         let (used, trap) = cpu.run(&mut self.bus, budget);
+        emu_core::prof!(FINISH_STEP);
         self.finish_step(core, pc, used, trap)
     }
 
@@ -774,7 +775,7 @@ impl<S: Soc> Machine<S> {
                     if on[i] { self.cores[i].advance_cycles((stall - stalls[i]) as u32); }
                 }
             }
-            self.after_round(elapsed + stall);
+            { emu_core::prof!(AFTER_ROUND); self.after_round(elapsed + stall); }
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
             if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
             if n & 0xffff < quantum { self.drain_console(); }

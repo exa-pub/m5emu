@@ -19,6 +19,11 @@ use crate::state::{exc, ps, Cpu};
 use std::ffi::{c_int, c_void};
 
 pub const AVAILABLE: bool = true;
+/// For the profiler (feature `profile`): each compiled block's code as (start, body, tail, end)
+/// addresses and its instructions' (op, offset from the body), so that sampled instruction
+/// pointers can be attributed.
+#[cfg(feature = "profile")]
+pub static LAYOUT: std::sync::Mutex<Vec<(usize, usize, usize, usize, Vec<(String, usize)>)>> = std::sync::Mutex::new(Vec::new());
 /// Compiled code charges the approximate timing model itself.
 pub const PRICES: bool = true;
 /// ... including the shared instruction-fetch cache (`Cpu::touch_fetch_lines`).
@@ -89,6 +94,7 @@ macro_rules! read_helper {
             // SAFETY: Compiled blocks pass the exclusive bus pointer supplied to `run`, and the
             // helper returns before generated code resumes.
             let bus = unsafe { &mut *bus };
+            emu_core::prof!(H_READ);
             bus.note_pc(pc);
             match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33 | (!bus.chain_allowed() as u64) << 34, Err(_) => 1 << 32 }
         }
@@ -103,6 +109,7 @@ macro_rules! write_helper {
         extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
             // SAFETY: as for the read helpers.
             let bus = unsafe { &mut *bus };
+            emu_core::prof!(H_WRITE);
             bus.note_pc(pc);
             match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2, Err(_) => 1 }
         }
@@ -114,6 +121,7 @@ write_helper!(h_write32, write32, u32);
 /// Run one instruction through the interpreter, priced as the block interpreter prices it.
 /// Bit 0 = trap (stored in `cpu.jit_trap`), bit 1 = block must end, bit 2 = no chaining.
 extern "C" fn h_exec<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, pc: u32) -> u32 {
+    emu_core::prof!(H_EXEC);
     // SAFETY: The CPU and bus pointers are the exclusive pointers supplied to `run`, and the
     // instruction points into the stable block arena; it is copied before Cpu is borrowed.
     let i = unsafe { *insn };
@@ -153,6 +161,7 @@ extern "C" fn h_pie<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, 
 extern "C" fn h_straddle<B: Bus>(bus: *mut B, target: u32) -> u32 {
     // SAFETY: as for the read helpers.
     let bus = unsafe { &mut *bus };
+    emu_core::prof!(H_OTHER);
     u32::from(crate::exec::straddles(bus, target))
 }
 /// The instruction fetch of `lo..=hi` through the shared fetch cache, as the block interpreter
@@ -833,6 +842,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
         g.a.bind(after);
         pc = next;
     }
+    #[cfg(feature = "profile")]
+    let (tail_at, ops): (usize, Vec<(String, usize)>) = (g.a.here(), insns.iter().map(|b| (format!("{:?}", b.insn.op), b.off as usize)).collect());
     // fell off the end of the block: on into the next one, unless the interpreter ran the last
     // instruction
     if last_fallback { g.a.store_imm(mem(CPU, OFF_PC), pc); g.a.mov_imm(RAX, EXIT_END); g.a.jmp(exit); }
@@ -898,7 +909,10 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
     for s in std::mem::take(&mut g.stubs) { s(&mut g.a); }
     let bytes = g.a.finish();
     debug_assert!(bytes.len() <= MAX_BLOCK_CODE);
-    cc.write(&bytes).map(|off| off + CHAIN_ENTRY as u32)
+    let at = cc.write(&bytes);
+    #[cfg(feature = "profile")]
+    if let Some(off) = at { let b = cc.base as usize + off as usize; LAYOUT.lock().unwrap().push((b, b + body_at, b + tail_at, b + bytes.len(), ops)); }
+    at.map(|off| off + CHAIN_ENTRY as u32)
 }
 
 /// Run compiled code. Returns `done | code << 16`; see the EXIT_* codes.

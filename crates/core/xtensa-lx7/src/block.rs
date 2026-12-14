@@ -435,6 +435,7 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
 /// Returns `(iterations, trap)` where iterations is what a loop over `step()` would have
 /// consumed: executed instructions, plus one for a trap taken before an instruction ran.
 pub fn run_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
+    emu_core::prof!(RUN_BLOCK);
     // Code that prices itself was compiled for one setting of `price_control`.
     if crate::jit::PRICES {
         let key = pricing_key(cpu, bus);
@@ -485,7 +486,8 @@ fn run_block_inner<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Opt
         // lane-s1: only the dispatch right after the exit may use it
         cpu.blocks.memo.0 = 1;
     }
-    let (ei, k, end) = match find_block(cpu, bus) { Ok(b) => b, Err(t) => return (1, Some(t)) };
+    let found = { emu_core::prof!(FIND_BLOCK); find_block(cpu, bus) };
+    let (ei, k, end) = match found { Ok(b) => b, Err(t) => return (1, Some(t)) };
     #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
     { cpu.blocks.profile_entry = ei as usize; }
     cpu.blocks.resume.2 = 1;
@@ -812,6 +814,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
             #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
             {
                 let chain = chain_ctx(cpu, bus, fm.is_some());
+                emu_core::prof!(GENERATED);
                 // SAFETY: as below; `chain` names this CPU's live entry table and code cache.
                 unsafe { crate::jit::run(target, cpu, bus, helpers, limit, entry, fm, &chain) }
             }

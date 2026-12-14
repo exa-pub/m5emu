@@ -784,17 +784,20 @@ impl SocBus {
         }
     }
     pub fn flush_ticks(&mut self) {
+        emu_core::prof!(DEVICE_TIME);
         let c = std::mem::take(&mut self.tick_pending);
         if c == 0 { return; }
         self.tick_impl(c);
+        emu_core::prof!(TICK_BUDGET);
         self.refresh_tick_budget();
     }
     fn tick_impl(&mut self, cycles: u32) {
-        self.irq_dirty |= self.periph.tick(cycles as u64);
+        { emu_core::prof!(DEVICE_SET); self.irq_dirty |= self.periph.tick(cycles as u64); }
+        emu_core::prof!(DEVICE_BOARD);
         if !self.periph.rmt.done.is_empty() { self.deliver_rmt(); }
         self.periph.gpio.g.input_changes.clear();
         if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
-        self.i2s_step(cycles as u64);
+        { emu_core::prof!(DEVICE_AUDIO); self.i2s_step(cycles as u64); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
         if self.periph.wifi.air.net().is_some() { let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }

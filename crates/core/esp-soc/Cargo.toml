@@ -11,4 +11,5 @@ esp-periph.workspace = true
 world.workspace = true
 
 [features]
+profile = ["emu-core/profile"]
 wasm-cpu-profile = []
