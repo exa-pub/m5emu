@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 1.14" 135x240 TFT LCD (ST7789 (xiaozhi fork uses the ST7789 driver; repo ships ST7789V spec), SPI) display; audio: unnamed; camera: yes, sensor unnamed.
 
-Research records: `fork-freenove-media-kit-1.14-lcd` (fit good). Not emulated yet.
+Research records: `fork-freenove-media-kit-1.14-lcd` (fit good). Emulated as `--device
+freenove-media-kit-1.14` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789 with its select
+tied low, the I2S microphone and amplifier, the five-way switch on its resistor ladder, the WS2812,
+BOOT and the camera. Proven with Freenove's LVGL demo (`Upload_LVGL_Bin/1.14inch`, run as
+`0x0:bootloader.bin 0x8000:partitions.bin 0xe000:boot_app0.bin 0x10000:lvgl.bin`): it draws its
+app carousel and the switch moves it.
+
+Known discrepancies: the camera is taken to be an OV2640 and the microphone and amplifier unnamed
+parts on the left slot; which direction each step of the ladder is (beyond Enter, left and right)
+is a guess; the microSD on the SDMMC host meets an empty slot; the looks are estimated from
+Freenove's kit picture, turned to landscape as the firmware draws.
 
 ## Summary
 

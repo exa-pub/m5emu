@@ -1,0 +1,12 @@
+[package]
+name = "freenove"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Freenove devices: Media Kit 1.14\""
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

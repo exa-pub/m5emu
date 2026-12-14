@@ -24,6 +24,7 @@ members = [
     "devices/guition",
     "devices/spotpear",
     "devices/raspiaudio",
+    "devices/freenove",
 ]
 
 [workspace.package]
@@ -63,6 +64,7 @@ dfrobot    = { path = "devices/dfrobot" }
 guition    = { path = "devices/guition" }
 spotpear   = { path = "devices/spotpear" }
 raspiaudio = { path = "devices/raspiaudio" }
+freenove   = { path = "devices/freenove" }
 
 [profile.release]
 opt-level = 3
