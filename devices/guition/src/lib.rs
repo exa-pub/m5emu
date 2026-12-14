@@ -1,0 +1,12 @@
+//! Guition's devices, one module per family. Each family's directory holds its code (the parts
+//! on pins and the wiring) and its README; some directories here only document a board.
+use board_kit::Device;
+
+pub mod jc4827w543;
+
+/// Every Guition device the emulator knows.
+pub fn devices() -> Vec<Device> {
+    let mut v = Vec::new();
+    v.extend(jc4827w543::devices());
+    v
+}
