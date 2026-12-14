@@ -531,7 +531,7 @@ components:
           properties:
             chip: { type: string, examples: [OV2640, GC0308] }
             source: { type: string, enum: [test, image, live], description: What the camera looks at. }
-            frames: { type: integer, description: Frames the SoC has taken from the sensor. }
+            frames: { type: integer, description: "Frames the sensor has put on the bus, one per VSYNC, whether or not the SoC captured them." }
             streaming: { type: boolean, description: The sensor is out of reset and power down and its output is on. }
             width: { type: integer }
             height: { type: integer }

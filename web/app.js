@@ -317,7 +317,7 @@ function onState(s) {
   if (b.camera) {
     const c = b.camera;
     table('cam-table', [['Sensor', c.chip], ['Output', c.streaming ? `${c.width} × ${c.height} ${c.format}${c.pattern ? ', test pattern' : ''}` : 'off'],
-                        ['Looking at', { test: 'the test card', image: 'a picture', live: 'the webcam' }[c.source] || c.source], ['Frames taken', c.frames]]);
+                        ['Looking at', { test: 'the test card', image: 'a picture', live: 'the webcam' }[c.source] || c.source], ['Frames on the bus', c.frames]]);
   }
   if (b.rtc != null) $('rtc-now').textContent = new Date(b.rtc * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
   $('wifi-report').textContent = s.wifi && s.wifi.ssid ? (s.wifi.report || 'no traffic yet').replace(/\[emu\] /g, '') : 'no access point';

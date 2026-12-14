@@ -14,7 +14,7 @@ pub struct CameraPort {
     pub pwdn_pin: Option<u8>,
     /// RESETB, active low
     pub reset_pin: Option<u8>,
-    /// frames handed to the SoC
+    /// frames put on the bus (one per VSYNC the SoC asked for)
     pub frames: u64,
     /// the last frame, with what it was made of: re-encoding is skipped while neither changed
     cache: Option<(Output, u64, Arc<Vec<u8>>)>,
