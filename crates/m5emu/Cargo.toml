@@ -20,6 +20,7 @@ board-kit.workspace = true
 m5stack.workspace = true
 waveshare.workspace = true
 lilygo.workspace = true
+dfrobot.workspace = true
 
 [features]
 # put the mask ROM into the binary (see build.rs)

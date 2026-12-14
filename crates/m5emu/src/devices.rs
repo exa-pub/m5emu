@@ -7,6 +7,7 @@ pub fn all() -> Vec<Device> {
     v.extend(m5stack::devices());
     v.extend(waveshare::devices());
     v.extend(lilygo::devices());
+    v.extend(dfrobot::devices());
     v
 }
 

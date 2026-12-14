@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn the_camera_shares_the_touch_bus_only_on_v1_1() {
-        let mut b = board_v1_1();
+        let b = board_v1_1();
         assert!(b.i2c.iter().any(|bus| bus.sda == PIN_SCCB_SDA && bus.addresses().contains(&0x30)) && b.i2c.len() == 1);
         let b = board_v1_2();
         assert_eq!(b.i2c.len(), 2);

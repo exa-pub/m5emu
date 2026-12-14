@@ -18,6 +18,7 @@ members = [
     "devices/m5stack",
     "devices/waveshare",
     "devices/lilygo",
+    "devices/dfrobot",
 ]
 
 [workspace.package]
@@ -51,6 +52,7 @@ board-kit  = { path = "crates/board-kit" }
 m5stack    = { path = "devices/m5stack" }
 waveshare  = { path = "devices/waveshare" }
 lilygo     = { path = "devices/lilygo" }
+dfrobot    = { path = "devices/dfrobot" }
 
 [profile.release]
 opt-level = 3

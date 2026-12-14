@@ -23,6 +23,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dfrobot"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "emu-core"
 version = "0.1.0"
 
@@ -146,6 +156,7 @@ name = "m5emu"
 version = "0.1.0"
 dependencies = [
  "board-kit",
+ "dfrobot",
  "emu-core",
  "esp-periph",
  "esp-soc",
