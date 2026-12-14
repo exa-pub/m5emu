@@ -371,11 +371,10 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     match (m.bus.board_ref().coprocessor(), &o.coprocessor) {
         (Some(w), Some(path)) => {
             let fw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-            let rom = find_rom(o.rom.as_deref(), <esp32c6::C6 as Soc>::ROM_ELF)?;
             // its own MAC: a guess, the main chip's with the top bit of the last byte flipped
             let mut mac = o.mac;
             mac[5] ^= 0x80;
-            let (cp, card) = coproc::build(&w, &fw, &rom, mac, &clock, wifi.take())?;
+            let (cp, card) = coproc::build(&w, &fw, o.rom.as_deref(), mac, &clock, wifi.take())?;
             C::attach_coprocessor(&mut m, cp, card, &w)?;
             m.host_log(format!("co-processor {} on SD slot {} (enable on GPIO {}): {path}", w.soc, w.sdio_slot, w.enable_pin));
         }

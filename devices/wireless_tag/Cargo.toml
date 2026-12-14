@@ -1,0 +1,12 @@
+[package]
+name = "wireless_tag"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Wireless-Tag devices: WTP4C5MP07S (ESP32-P4 with an ESP32-C5 co-processor)"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

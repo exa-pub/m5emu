@@ -248,6 +248,8 @@ pub struct Nat {
 impl Nat {
     /// A NAT to the host's network, live.
     pub fn new(log: bool) -> Self { Self::with_boundary(log, Boundary::live()) }
+    pub fn portal_passed(&self) -> bool { self.boundary.portal_passed() }
+    pub fn reopen_portal(&mut self) { self.boundary.reopen_portal() }
     /// The world's virtual endpoints (`endpoint`), with this relay's TCP in front of them.
     pub fn endpoints(log: bool) -> Self { Self::with_boundary(log, Boundary::virtual_endpoints()) }
     /// A NAT whose host side is `boundary`: live, recording or replaying. The resolver is the one

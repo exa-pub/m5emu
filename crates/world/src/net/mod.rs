@@ -25,8 +25,12 @@ pub struct VirtualNet {
     pub clock: crate::Clock,
     /// user-mode NAT to the host's network; None keeps everything inside the emulated subnet
     pub nat: Option<nat::Nat>,
-    /// the world's own servers at 10.0.2.100-103 (`endpoint`), with or without the NAT
+    /// the world's own servers at 10.0.2.100-104 (`endpoint`), with or without the NAT
     pub endpoints: nat::Nat,
+    /// a captive portal is in front of the network (`net captive on`): every name resolves to the
+    /// portal at 10.0.2.104, which answers HTTP with a redirect until a POST, and other traffic
+    /// to the outside is refused; a POST to it lets the station through
+    pub captive: bool,
     pub dhcp_acks: u64,
     pub dns_answers: u64,
     pub ntp_answers: u64,
@@ -46,7 +50,7 @@ impl VirtualNet {
     pub fn new(log: bool) -> Self {
         VirtualNet { gw_mac: GATEWAY_MAC, gw_ip: [10, 0, 2, 2], dns_ip: [10, 0, 2, 3],
                      sta_ip: [10, 0, 2, 15], mask: [255, 255, 255, 0],
-                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
+                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), captive: false, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
     }
 
     /// Handle one Ethernet frame from the station; returns frames to send back to it.
@@ -100,6 +104,19 @@ impl VirtualNet {
         }
         let mut sip = [0u8; 4]; sip.copy_from_slice(&p[12..16]);
         let mut dip = [0u8; 4]; dip.copy_from_slice(&p[16..20]);
+        if self.captive && self.endpoints.portal_passed() { self.captive = false; if self.log { eprintln!("[net] captive portal: the station is through"); } }
+        if self.captive {
+            // names resolve to the portal
+            if proto == 17 && body.len() >= 8 && be16(&body[2..4]) == 53 { return self.dns_to(&body[8..], src, &sip, &dip, be16(&body[0..2]), endpoint::PORTAL); }
+            // anything else to the outside is refused while the portal holds the station
+            if dip[..3] != self.gw_ip[..3] && dip != [255; 4] {
+                match proto {
+                    6 if body.len() >= 20 && body[13] & 0x02 != 0 && body[13] & 0x10 == 0 => return self.tcp_reject(body, src, &sip, &dip),
+                    6 | 17 => return Vec::new(),
+                    _ => {}
+                }
+            }
+        }
         match proto {
             17 if body.len() >= 8 && endpoint::is_endpoint(&dip) => {
                 let (sport, dport, now) = (be16(&body[0..2]), be16(&body[2..4]), self.now_us);
@@ -199,6 +216,12 @@ impl VirtualNet {
     /// Answer A queries with the local resolver address, so name lookups resolve to something that
     /// exists in the emulated network (NTP in particular). AAAA is answered empty so IPv6 is skipped.
     fn dns(&mut self, q: &[u8], src: &[u8; 6], sip: &[u8; 4], dip: &[u8; 4], sport: u16) -> Vec<Vec<u8>> {
+        let answer = self.dns_ip;
+        self.dns_to(q, src, sip, dip, sport, answer)
+    }
+
+    /// Answer an A query with `answer` (and AAAA with nothing).
+    fn dns_to(&mut self, q: &[u8], src: &[u8; 6], sip: &[u8; 4], dip: &[u8; 4], sport: u16, answer: [u8; 4]) -> Vec<Vec<u8>> {
         if q.len() < 12 || be16(&q[2..4]) & 0x8000 != 0 { return Vec::new(); }
         let mut i = 12;
         let mut name = String::new();
@@ -220,11 +243,11 @@ impl VirtualNet {
         r.extend_from_slice(&q[12..qend]);
         if qtype == 1 {
             r.extend_from_slice(&[0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4]);      // A, TTL 60
-            r.extend_from_slice(&self.dns_ip);
+            r.extend_from_slice(&answer);
         }
         self.dns_answers += 1;
         if self.log { eprintln!("[net] DNS {} {} -> {}", name, if qtype == 1 { "A" } else { "AAAA" },
-                                if qtype == 1 { format!("{}.{}.{}.{}", self.dns_ip[0], self.dns_ip[1], self.dns_ip[2], self.dns_ip[3]) } else { "(none)".into() }); }
+                                if qtype == 1 { format!("{}.{}.{}.{}", answer[0], answer[1], answer[2], answer[3]) } else { "(none)".into() }); }
         let udp = udp_packet(dip, sip, 53, sport, &r);
         vec![self.frame(src, 0x0800, &ip_packet(17, dip, sip, &udp))]
     }

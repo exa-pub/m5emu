@@ -159,6 +159,9 @@ Known discrepancies:
   learns that its frames go unacknowledged and drops the connection after its beacon timeout
   (reason 200); the S3, C3, C6 and C5 are still told every transmission succeeded, so they stay
   associated.
+- WiFi with several access points: the channel the station listens on is taken from its last
+  probe request or from the access point it addresses, because the radio's tuning registers are
+  not decoded. 802.11r fast transition is not modelled.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.

@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh wtp4c5mp07s` downloads it into
-# firmware/wireless_tag/wtp4c5mp07s/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/wireless_tag/wtp4c5mp07s/; the fields are described in devices/README.md. The board runs as
+# --device wtp4c5mp07s, its ESP32-C5 with --coprocessor and the network adapter image below.
 
 [[firmware]]
 name = "WT0132P4-A1 N16R32 factory image"
@@ -13,7 +13,7 @@ notes = "partition table at 0x10000; N16R32X variant image in the sibling folder
 
 [[firmware]]
 name = "ESP32-C5 network adapter (esp-hosted slave)"
-kind = "factory"
+kind = "coprocessor"
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/c5/c5-slave.network_adapter.esp32c5_V0c4aa5f_250704_85c94645c41e24be9d7bdcfd3548ad23.bin"

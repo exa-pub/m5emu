@@ -84,6 +84,49 @@ fn eapol_allows_bytes_after_declared_payload() {
     assert_eq!(ap.wpa.state, WpaState::Installed);
 }
 
+/// Message 2 with the SNonce `nonce`, its MIC made with the access point's own PMK (the station
+/// knows the passphrase).
+fn signed_message2(ap: &VirtualAp, nonce: u8) -> Vec<u8> {
+    let mut m2 = eapol_message4();
+    m2[5..7].copy_from_slice(&0x010au16.to_be_bytes());
+    m2[17..49].fill(nonce);
+    let (aa, spa) = (ap.cfg.bssid, [2u8, 3, 4, 5, 6, 7]);
+    let (lo_mac, hi_mac) = if aa <= spa { (aa, spa) } else { (spa, aa) };
+    let sn = [nonce; 32];
+    let (lo_n, hi_n) = if ap.wpa.anonce <= sn { (ap.wpa.anonce, sn) } else { (sn, ap.wpa.anonce) };
+    let data = [&lo_mac[..], &hi_mac[..], &lo_n[..], &hi_n[..]].concat();
+    let ptk = esp_periph::crypto::prf(&ap.wpa.pmk, "Pairwise key expansion", &data, 384);
+    m2[81..97].fill(0);
+    let n = 4 + u16::from_be_bytes([m2[2], m2[3]]) as usize;
+    let mic = esp_periph::crypto::hmac_sha1(&ptk[..16], &m2[..n]);
+    m2[81..97].copy_from_slice(&mic[..16]);
+    m2
+}
+
+#[test]
+fn a_wrong_passphrase_gets_message_1_four_times_then_a_deauthentication() {
+    let mut cfg = config();
+    cfg.psk = Some("esp32sim-pass".into());
+    let mut ap = VirtualAp::new(cfg, false);
+    ap.next_beacon_us = u64::MAX;
+    ap.on_station_tx(&station_frame(11 << 4, &[0, 0, 1, 0, 0, 0]), 0);
+    ap.on_station_tx(&station_frame(0, &[1, 0, 0, 0]), 0);
+    let mut m2 = eapol_message4();
+    m2[5..7].copy_from_slice(&0x010au16.to_be_bytes());
+    m2[81..97].fill(0x11);                                       // a MIC from another passphrase
+    send_eapol(&mut ap, &m2);
+    assert_eq!((ap.wpa.state, ap.mic_failures), (WpaState::AwaitingMessage2, 1), "dropped");
+    let mut sent = Vec::new();
+    for t in (0..6_000_000).step_by(1_000) {
+        for f in ap.step(t) { if f.frame.len() > 32 && f.frame[32..].get(5..7) == Some(&0x008au16.to_be_bytes()[..]) || f.frame[0] == 0xc0 { sent.push((t, f.frame[0], f.frame.len())); } }
+    }
+    let m1: Vec<u64> = sent.iter().filter(|s| s.1 == 0x08).map(|s| s.0).collect();
+    assert_eq!(m1, [30_000, 130_000, 1_130_000, 2_130_000], "message 1 at 30 ms, then after 100 ms and twice after 1 s");
+    let deauth = sent.iter().find(|s| s.1 == 0xc0).expect("a deauthentication");
+    assert_eq!(deauth.0, 3_130_000);
+    assert_eq!(ap.state, StaState::Idle);
+}
+
 #[test]
 fn wpa_handshake_installs_keys_only_after_message4() {
     let mut cfg = config();
@@ -98,9 +141,7 @@ fn wpa_handshake_installs_keys_only_after_message4() {
     assert_eq!(&m1[81..97], &[0; 16]);
     ap.queue.clear();
 
-    let mut m2 = eapol_message4();
-    m2[5..7].copy_from_slice(&0x010au16.to_be_bytes());
-    m2[17..49].fill(0x5a);
+    let m2 = signed_message2(&ap, 0x5a);
     send_eapol(&mut ap, &m2);
     assert_eq!(ap.wpa.state, WpaState::AwaitingMessage4);
     let m3 = &ap.queue.last().unwrap().frame[32..];
