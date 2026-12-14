@@ -1,12 +1,19 @@
 # ILI9341
 
-Ilitek display controller, SPI.
+Ilitek display controller, SPI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): RDID4 009341h, RDDID 00h, BGR glass, an IPS variant (ILI9341V).
 
 ## For the model
 
 - MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
 - 240x320 frame memory ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ILI9341.hpp#L32)). Extra ID registers 0xDA-0xDD ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_ILI9341.h#L65)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- RDDID is the module's: 00h, as LovyanGFX's autodetect expects.
+- The glass being BGR is a guess per module.
 
 ## Datasheets
 

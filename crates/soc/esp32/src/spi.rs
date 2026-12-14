@@ -41,6 +41,8 @@ pub struct Transfer {
     pub rx_dma: Option<u32>,
     /// chip selects the controller asserts for this transaction (CSn_DIS clear)
     pub cs: [bool; 3],
+    /// PIN.CS_KEEP_ACTIVE (bit 30, esp-idf soc/esp32 spi_reg.h): the selection outlasts the transaction
+    pub cs_keep: bool,
 }
 
 pub struct Spi {
@@ -150,6 +152,7 @@ impl Spi {
         if t.rx_bits > 0 && self.rx_dma { t.rx_dma = Some(crate::periph::DMA_ADDR_BASE | (self.regs.read(0x108) & 0xf_ffff)); }
         let pin = self.regs.read(0x34);
         t.cs = [pin & 1 == 0, pin & 2 == 0, pin & 4 == 0];
+        t.cs_keep = pin & (1 << 30) != 0;
         if self.log { eprintln!("[spi{}] usr pre {} bits {:02x?} dummy {} tx {} bits{} {:02x?} rx {} bits{}{}", self.index, t.pre_bits, t.pre, t.dummy_bits, t.tx_bits, if t.tx_dma.is_some() { " (dma)" } else { "" },
                                 &t.tx[..t.tx.len().min(8)], t.rx_bits, if t.rx_dma.is_some() { " (dma)" } else { "" }, if t.full_duplex { " full duplex" } else { "" }); }
         Some(t)

@@ -159,7 +159,7 @@ impl SocBus {
                 self.board.spi_exchange(&esp_soc::board::SpiTransfer {
                     host, pins, pre: &transfer.tx[..pre], pre_bits: pre * 8, dummy_bits: transfer.dummy_bits,
                     tx: &transfer.tx[pre..], tx_bits: if transfer.mosi { transfer.data_bits.min((transfer.tx.len() - pre) * 8) } else { 0 },
-                    rx_bits: if transfer.rx_len > 0 { transfer.data_bits } else { 0 }, full_duplex: transfer.full_duplex,
+                    rx_bits: if transfer.rx_len > 0 { transfer.data_bits } else { 0 }, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep,
                 })
             }
             None => self.board.spi_transfer(host, &transfer.tx, transfer.rx_len),

@@ -57,6 +57,9 @@ function onBinary(buffer) {
 const lcd = $('lcd');
 const lcdCtx = lcd.getContext('2d');
 let lcdImage = null;
+// a monochrome glass's colours of an unlit and a lit pixel, from the description (null: show the colours as sent)
+let palette = null;
+function cssRgb(c) { const ctx = document.createElement('canvas').getContext('2d'); ctx.fillStyle = c; return hexRgb(ctx.fillStyle); }
 function onDisplay(buffer, view) {
   const w = view.getUint16(1, true), h = view.getUint16(3, true);
   if (buffer.byteLength < 5 + w * h * 2) return;
@@ -66,6 +69,11 @@ function onDisplay(buffer, view) {
   for (let i = 0, o = 0, n = w * h; i < n; i++, o += 4) {
     const p = src[2 * i] | (src[2 * i + 1] << 8);
     const r = p >> 11, g = (p >> 5) & 63, b = p & 31;
+    if (palette) {
+      const l = (r / 31 + g / 63 + b / 31) / 3, [d, w] = palette;
+      dst[o] = d[0] + (w[0] - d[0]) * l; dst[o + 1] = d[1] + (w[1] - d[1]) * l; dst[o + 2] = d[2] + (w[2] - d[2]) * l; dst[o + 3] = 255;
+      continue;
+    }
     dst[o] = (r << 3) | (r >> 2); dst[o + 1] = (g << 2) | (g >> 4); dst[o + 2] = (b << 3) | (b >> 2); dst[o + 3] = 255;
   }
   lcdCtx.putImageData(lcdImage, 0, 0);
@@ -136,6 +144,11 @@ function setDevice(d) {
   glass.classList.toggle('touch', !!look.touch);
   place($('bezel'), [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
   lcd.style.aspectRatio = `${look.pixels[0]} / ${look.pixels[1]}`;
+  // the glass as the description says: its outline, how it makes light, its colours
+  const round = look.screen_shape === 'round';
+  glass.classList.toggle('round', round); $('bezel').classList.toggle('round', round);
+  glass.dataset.kind = look.screen_kind || 'backlit';
+  palette = look.palette ? look.palette.map(cssRgb) : null;
   for (const k of look.keys) {
     if (k.kind === 'touch') {
       const mark = document.createElement('i');
@@ -299,7 +312,11 @@ function onState(s) {
 
   device.classList.toggle('off', !s.powered);
   const backlight = s.powered ? (b.backlight ?? 1) : 0;
-  lcd.style.filter = `brightness(${backlight.toFixed(3)})`;
+  // only a backlit glass is dimmed by its backlight; an OLED's picture carries its own brightness,
+  // a reflective one is lit by the room, and e-paper keeps its picture without power
+  const kind = dev ? dev.look.screen_kind || 'backlit' : 'backlit';
+  const shade = kind === 'backlit' ? backlight : kind === 'epaper' ? 1 : s.powered ? 1 : 0;
+  lcd.style.filter = `brightness(${shade.toFixed(3)})`;
   device.classList.toggle('shake', s.powered && out.vibration > 0);
   for (const lamp of device.querySelectorAll('.lamp')) {
     const source = lamp.dataset.source;

@@ -17,6 +17,8 @@ pub struct GpSpiTransfer {
     pub mosi: bool,
     /// DOUTDIN: MOSI and MISO in the same clocks
     pub full_duplex: bool,
+    /// MISC.CS_KEEP_ACTIVE (bit 30, esp-idf soc/esp32s3 spi_reg.h): chip select stays asserted afterwards
+    pub cs_keep: bool,
     data_len: usize,
     rx_word_base: usize,
 }
@@ -80,7 +82,7 @@ impl GpSpi {
         }
         let rx_len = if user & (1 << 28) != 0 { data_bits.div_ceil(8) as usize } else { 0 };
         let rx_word_base = if user & (1 << 24) != 0 { 8 } else { 0 };
-        self.pending = Some(GpSpiTransfer { tx, rx_len, pre_len, dummy_bits, data_bits: data_bits as usize, mosi: user & (1 << 27) != 0, full_duplex: user & 1 != 0, data_len, rx_word_base });
+        self.pending = Some(GpSpiTransfer { tx, rx_len, pre_len, dummy_bits, data_bits: data_bits as usize, mosi: user & (1 << 27) != 0, full_duplex: user & 1 != 0, cs_keep: self.regs.read(0x20) & (1 << 30) != 0, data_len, rx_word_base });
     }
 
     pub fn has_pending_transfer(&self) -> bool { self.pending.is_some() }

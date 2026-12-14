@@ -109,6 +109,8 @@ pub struct HoleLook {
     pub label: String,
 }
 fn round() -> String { "round".into() }
+fn rect() -> String { "rect".into() }
+fn backlit() -> String { "backlit".into() }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -121,6 +123,16 @@ pub struct Look {
     /// the visible area of the display, and its size in pixels
     pub screen: Rect,
     pub pixels: [u32; 2],
+    /// `rect` (the default) or `round`: the page masks a round glass to its circle
+    #[serde(default = "rect")]
+    pub screen_shape: String,
+    /// `backlit` (the default), `emissive` (OLED), `reflective` (memory LCD) or `epaper`: whether
+    /// the backlight dims the picture and whether it stays without power
+    #[serde(default = "backlit")]
+    pub screen_kind: String,
+    /// a monochrome glass's colours of an unlit and a lit pixel, `[dark, light]`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub palette: Option<[String; 2]>,
     /// the touch panel's size in its own coordinates, when there is one: it starts at the
     /// screen's top left corner at the same scale and may extend beyond it
     #[serde(default)]

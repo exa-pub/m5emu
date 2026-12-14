@@ -1,15 +1,21 @@
 # AXS15231B
 
-AXS display controller with integrated touch, QSPI (also SPI, I80, MIPI-DSI per esp-iot-solution).
-The touch part (I2C 0x3B) is modelled in [touch.rs](touch.rs), compiled as `chips::touch::axs15231b`;
-the display part is not modelled yet.
+AXS display controller with integrated touch, QSPI (also SPI, I80, MIPI-DSI per esp-iot-solution). The display side is modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)) on QSPI: RAMWR / RAMWRC bands without RASET, the 320x480 glass. The touch part (I2C 0x3B) is modelled in [touch.rs](touch.rs), compiled as `chips::touch::axs15231b`.
 
 ## For the model
 
 - QSPI framing: each transfer starts with a 32-bit word `opcode<<24 | cmd<<8`; opcode 0x02 writes a command, 0x32 writes pixels on four lines, 0x0B reads ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/esp_lcd_axs15231b.c#L28)).
 - Touch on I2C 0x3B ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/include/esp_lcd_axs15231b.h#L282)); read by writing an 11-byte command starting `B5 AB A5 5A` and then reading the points ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/esp_lcd_axs15231b.c#L493)).
 - Panel size varies: Arduino_GFX defaults to 360x640 ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_AXS15231B.h#L10)), esp-iot-solution ships a 240x960 DSI timing.
-- m5emu: touch modelled (read command, one-point report); display not modelled.
+- m5emu: display and touch (read command, one-point report) modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The RAM is taken as 360 x 640 (Arduino_GFX's default panel size).
+- RDDID reads 00h.
+- 0x22 at the end of the vendor init (DCS: all pixels off) is not modelled.
 
 ## Datasheets
 

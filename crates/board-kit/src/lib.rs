@@ -16,9 +16,9 @@ pub mod spi;
 pub use camera::CameraPort;
 pub use i2c::I2cBus;
 pub use info::*;
-pub use spi::{Alive, SpiBus, SpiSlave};
+pub use spi::{Alive, SpiBus, SpiSlave, NO_PIN};
 
-use chips::display::{self as panel, Panel};
+use chips::display::{self as panel, Display};
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
@@ -131,6 +131,8 @@ pub struct Board {
     pub light: Option<Shared<dyn LightSensor>>,
     pub mag: Option<Shared<dyn Magnetometer>>,
     pub touch: Option<TouchPort>,
+    /// a display that is not on an SPI bus of the board (an I2C OLED): the board shows it
+    pub display_chip: Option<Shared<dyn Display>>,
     pub keys: Vec<Key>,
     pub strips: Vec<StripPort>,
     pub speaker_pin: Option<u8>,
@@ -170,7 +172,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -189,6 +191,9 @@ impl Board {
         self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true });
         self
     }
+    /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
+    /// put it on its bus too). It is the one the board shows.
+    pub fn with_display<T: Display + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Display> = chip.clone(); self.display_chip = Some(c); self }
     pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false }); self }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
@@ -218,8 +223,17 @@ impl Board {
     pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
 
     // ---------------------------------------------------------------- parts
-    pub fn panel(&self) -> Option<&Panel> { self.spi.iter().find_map(|b| b.panel_ref()) }
-    pub fn panel_mut(&mut self) -> Option<&mut Panel> { self.spi.iter_mut().find_map(|b| b.panel_mut()) }
+    /// The display on an SPI bus, if there is one.
+    pub fn panel(&self) -> Option<&dyn Display> { self.spi.iter().find_map(|b| b.panel_ref()) }
+    pub fn panel_mut(&mut self) -> Option<&mut Box<dyn Display>> { self.spi.iter_mut().find_map(|b| b.panel_mut()) }
+    /// `f` applied to the display the board shows: one set with `with_display`, else the SPI one.
+    pub fn with_shown<R>(&self, f: impl FnOnce(&dyn Display) -> R) -> Option<R> {
+        match &self.display_chip { Some(d) => Some(f(&*d.lock().unwrap())), None => self.panel().map(f) }
+    }
+    fn reset_displays(&mut self) {
+        if let Some(p) = self.panel_mut() { p.reset(); }
+        if let Some(d) = &self.display_chip { d.lock().unwrap().reset(); }
+    }
     fn card_slot(&mut self) -> Option<&mut Option<SdCard>> { self.spi.iter_mut().find_map(|b| b.card_slot()) }
     fn card(&self) -> Option<&Option<SdCard>> { self.spi.iter().find_map(|b| b.card_ref()) }
     fn alive(&self) -> Alive {
@@ -236,7 +250,7 @@ impl Board {
             self.state_version += 1;
             let panel_lost = (old.powered && !rails.powered) || (old.panel_power && !rails.panel_power) || (!old.panel_reset && rails.panel_reset);
             let card_lost = (old.powered && !rails.powered) || (old.card_power && !rails.card_power);
-            if panel_lost { if let Some(p) = self.panel_mut() { p.reset(); } }
+            if panel_lost { self.reset_displays(); }
             if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
             if old.touch_reset != rails.touch_reset {
                 if let Some(t) = &self.touch {
@@ -251,7 +265,8 @@ impl Board {
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
         }
         if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered); }
-        let inputs = self.wiring.inputs(&self.rails, self.panel().map(|p| &p.spec));
+        let spec = self.with_shown(|p| *p.spec());
+        let inputs = self.wiring.inputs(&self.rails, spec.as_ref());
         if inputs != self.extra_inputs {
             for &(pin, level) in &inputs { if !self.extra_inputs.contains(&(pin, level)) { self.edge(pin, level); } }
             self.extra_inputs = inputs;
@@ -292,19 +307,19 @@ impl BoardModel for Board {
     fn gpio_output_at(&mut self, cycle: u64, changes: &[(u8, bool)], enabled: u64, output: u64) {
         self.cycle = self.cycle.max(cycle);
         let lines_changed = ((enabled ^ self.lines.out_enable) | (output ^ self.lines.out_level)) & self.watched != 0;
-        // A pin the SoC takes as an output at level 0 is no change of `out & enable`, so it is not
-        // among `changes`; but until then the line was the board's (a pull-up, a slave's output),
-        // and parts on it now see it low. The CoreS3's D/C line is the microSD card's MISO until
-        // the display driver takes it, driving low for its first command.
-        let taken_low = enabled & !self.lines.out_enable & !output;
+        let newly_driven = enabled & !self.lines.out_enable;
         self.lines.out_enable = enabled; self.lines.out_level = output;
+        if newly_driven != 0 {
+            for pin in (0..64u8).filter(|p| newly_driven & (1u64 << p) != 0) {
+                for bus in &mut self.spi { bus.pin_driven(pin, output & (1u64 << pin) != 0); }
+            }
+        }
         if self.rails.powered {
             let released = |pin: u8| !(enabled & (1u64 << pin) != 0 && output & (1u64 << pin) == 0);
             let mut holds = Vec::new();
             for bus in &mut self.i2c { if let Some(low) = bus.lines(released(bus.scl), released(bus.sda)) { holds.push((bus.sda, low)); } }
             for (sda, low) in holds { if low { self.edge(sda, false); } else { self.released.push(sda); } }
         }
-        for pin in (0..64u8).filter(|&p| taken_low & (1u64 << p) != 0) { self.pin_change(pin, false); }
         if !changes.is_empty() { self.gpio_changes(changes); }
         if lines_changed { self.refresh(); }
     }
@@ -353,19 +368,34 @@ impl BoardModel for Board {
     fn spi_exchange(&mut self, t: &SpiTransfer) -> Vec<u8> {
         self.spi_transfers += 1;
         let alive = self.alive();
-        for bus in &mut self.spi { if let Some(rx) = bus.exchange(t, alive) { return rx; } }
-        vec![0xff; t.rx_bits.div_ceil(8)]
+        let mut rx = None;
+        let mut edges = Vec::new();
+        for bus in &mut self.spi {
+            if rx.is_none() { rx = bus.exchange(t, alive); }
+            bus.update_busy(&mut edges);
+        }
+        for (pin, level) in edges { self.edge(pin, level); }
+        rx.unwrap_or_else(|| vec![0xff; t.rx_bits.div_ceil(8)])
     }
 
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
-        let p = self.panel()?;
-        let frame = if self.alive().panel { p.frame() } else { vec![0; p.spec.width * p.spec.height] };
-        Some((p.spec.width as u32, p.spec.height as u32, frame, self.display_version()))
+        let alive = self.alive().panel;
+        let (w, h, frame) = self.with_shown(|p| {
+            let sp = p.spec();
+            (sp.width as u32, sp.height as u32, if alive || p.keeps_picture() { p.frame() } else { vec![0; sp.width * sp.height] })
+        })?;
+        Some((w, h, frame, self.display_version()))
     }
-    fn display_frames(&self) -> u64 { self.panel().map_or(0, |p| p.frames) }
-    fn display_version(&self) -> u64 { self.panel().map_or(0, |p| p.version).wrapping_add(self.state_version << 32) }
+    fn display_frames(&self) -> u64 { self.with_shown(|p| p.status().frames).unwrap_or(0) }
+    fn display_version(&self) -> u64 { self.with_shown(|p| p.version()).unwrap_or(0).wrapping_add(self.state_version << 32) }
     fn display_quiet_push(&self) -> bool { true }
-    fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.panel().map(|p| (p.gram.clone(), p.spec.mem_width, p.spec.mem_height)) }
+    fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.with_shown(|p| p.gram()) }
+    /// The SoC's RGB interface drives the panels that take their picture from it.
+    fn lcd_frame(&mut self, w: u32, h: u32, rgb565: &[u8]) {
+        if !self.alive().panel { return; }
+        if let Some(p) = self.panel_mut() { p.rgb_frame(w, h, rgb565); }
+        if let Some(d) = &self.display_chip { d.lock().unwrap().rgb_frame(w, h, rgb565); }
+    }
 
     fn touch(&mut self, x: u16, y: u16, down: bool) {
         if let Some(t) = &self.touch { t.chip.lock().unwrap().touch(0, x.min(t.width - 1), y.min(t.height - 1), down); }
@@ -376,7 +406,7 @@ impl BoardModel for Board {
     fn input_levels(&self) -> Vec<(u8, bool)> {
         let mut v: Vec<(u8, bool)> = self.keys.iter().map(|k| (k.pin, !k.down)).collect();
         if let Some(TouchPort { int_pin: Some(pin), int_level, .. }) = &self.touch { v.push((*pin, *int_level)); }
-        for bus in &self.spi { if let Some(pin) = bus.miso { v.push((pin, bus.miso_level)); } }
+        for bus in &self.spi { bus.input_levels(&mut v); }
         v.extend(self.extra_inputs.iter().copied());
         v
     }
@@ -390,6 +420,11 @@ impl BoardModel for Board {
         // ... but what a chip drives after firmware talked to it (a rail, a reset line, an interrupt) follows at once
         let mut talked = false;
         for bus in &self.i2c { talked |= bus.take_touched(); }
+        // displays with a refresh in progress (e-paper) drive BUSY as time passes
+        let mut edges = Vec::new();
+        for bus in &mut self.spi { bus.advance(now, &mut edges); }
+        for (pin, level) in edges { self.edge(pin, level); }
+        if let Some(d) = &self.display_chip { d.lock().unwrap().advance(now); }
         if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
         self.advanced_ns = now.max(1);
         if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
@@ -500,7 +535,14 @@ impl BoardModel for Board {
                 let spec = panel::spec_named(name).filter(|s| self.info.panels.iter().any(|p| p.eq_ignore_ascii_case(s.name)))
                     .ok_or_else(|| format!("lcd: {} was not built with a {name:?} (it has: {})", self.info.id, self.info.panels.join(", ")))?;
                 let p = self.panel_mut().ok_or("no display")?;
-                if (spec.mem_width, spec.mem_height) != (p.spec.mem_width, p.spec.mem_height) { *p = Panel::new(spec); } else { p.spec = spec; }
+                // a variant of the same controller keeps what its RAM holds
+                let before = p.gram();
+                *p = panel::build(spec);
+                if (before.1, before.2) == (spec.mem_width, spec.mem_height) && spec.controller == chips::display::Controller::Dcs {
+                    let mut fresh = chips::display::Panel::new(spec);
+                    fresh.gram = before.0;
+                    *p = Box::new(fresh);
+                }
             }
             // {"t":"camera","source":"test"} / {"t":"camera","source":"image","path":"scene.ppm"}
             "camera" => {
@@ -559,8 +601,10 @@ impl BoardModel for Board {
                                   ",\"battery\":{{\"present\":{},\"level\":{:.1},\"mv\":{:.0},\"charging\":{},\"charge_ma\":{:.0},\"discharge_ma\":{:.0}}}"),
                           p.chip, p.on, p.usb, p.bus5v, p.boost, p.load_ma, p.battery_present, p.level * 100.0, p.battery_mv, p.charging, p.charge_ma, p.discharge_ma);
         }
-        if let Some(p) = self.panel() {
-            s += &format!(",\"lcd\":{{\"variant\":\"{}\",\"supplied\":{},\"reset\":{},\"on\":{},\"sleeping\":{},\"frames\":{}}}", p.spec.name, r.panel_power, r.panel_reset, p.on, p.sleeping, p.frames);
+        if let Some((name, st, busy)) = self.with_shown(|p| (p.spec().name, p.status(), p.busy())) {
+            s += &format!(",\"lcd\":{{\"variant\":\"{}\",\"supplied\":{},\"reset\":{},\"on\":{},\"sleeping\":{},\"frames\":{}", name, r.panel_power, r.panel_reset, st.on, st.sleeping, st.frames);
+            if let Some(b) = busy { s += &format!(",\"busy\":{b}"); }
+            s += "}";
         }
         if let Some(t) = &self.touch {
             let touches: Vec<String> = t.chip.lock().unwrap().touches().iter().map(|(id, x, y)| format!("{{\"id\":{id},\"x\":{x},\"y\":{y}}}")).collect();
@@ -602,10 +646,8 @@ impl BoardModel for Board {
 
     fn report(&self) -> String {
         let mut s = format!("[emu] {}: {} SPI transfers, {} pin events", self.info.id, self.spi_transfers, self.gpio_events);
-        if let Some(p) = self.panel() {
-            s += &format!("\n[emu] lcd {}: {} frames, {} pixels, {} resets; {} sleeping {} inverted {} madctl {:#04x} colmod {:#04x}; power {} reset {} backlight {:.0}%; {} of {} cells of its RAM non-zero",
-                          p.spec.name, p.frames, p.pixels_written, p.resets, if p.on { "on" } else { "off" }, p.sleeping, p.inverted, p.madctl, p.colmod,
-                          self.rails.panel_power, self.rails.panel_reset, self.rails.backlight * 100.0, p.gram.iter().filter(|&&px| px != 0).count(), p.gram.len());
+        if let Some(line) = self.with_shown(|p| format!("{}: {}", p.spec().name, p.report())) {
+            s += &format!("\n[emu] lcd {line}; power {} reset {} backlight {:.0}%", self.rails.panel_power, self.rails.panel_reset, self.rails.backlight * 100.0);
         }
         if let Some(p) = &self.pmic { let st = p.lock().unwrap().status(); s += &format!("\n[emu] {}: {}, battery {:.0}% {:.0} mV, load {:.0} mA", st.chip, if st.on { "on" } else { "off" }, st.level * 100.0, st.battery_mv, st.load_ma); }
         for bus in &self.i2c { s += &format!("\n[emu] i2c on {}/{}: chips at {:02x?}, {} bit-banged transactions", bus.sda, bus.scl, bus.addresses(), bus.soft_transactions()); }
