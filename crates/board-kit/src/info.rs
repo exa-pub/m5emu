@@ -153,7 +153,8 @@ pub struct DeviceInfo {
     pub summary: String,
     pub chip: ChipInfo,
     pub look: Look,
-    /// what the page offers controls for: "power", "battery", "imu", "rtc", "sd", "touch", "mic", "speaker", "leds", "wifi"
+    /// what the page offers controls for: "power", "battery", "imu", "rtc", "sd", "touch", "mic",
+    /// "speaker", "leds", "wifi", "camera"
     #[serde(default)]
     pub parts: Vec<String>,
     /// display controller variants the board was built with, first = default

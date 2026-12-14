@@ -7,11 +7,13 @@
 //!
 //! Adding a device: make a crate under `devices/`, build a `Board` in a function, describe it,
 //! and list it in the emulator's registry. See `devices/README.md`.
+pub mod camera;
 pub mod i2c;
 pub mod info;
 pub mod softi2c;
 pub mod spi;
 
+pub use camera::CameraPort;
 pub use i2c::I2cBus;
 pub use info::*;
 pub use spi::{Alive, SpiBus, SpiSlave};
@@ -20,7 +22,7 @@ use chips::display::{self as panel, Panel};
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
-use chips::{Motion, MotionSensor, RealTimeClock, TouchPanel};
+use chips::{CameraSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer};
 use esp_soc::json::Json;
@@ -108,6 +110,7 @@ pub struct Board {
     pub keys: Vec<Key>,
     pub strips: Vec<StripPort>,
     pub speaker_pin: Option<u8>,
+    pub camera: Option<CameraPort>,
     /// how many I2C controllers the SoC has: every chip answers each of them (set by the
     /// emulator from the SoC before the board is attached)
     pub i2c_controllers: u8,
@@ -138,7 +141,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, camera: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -157,8 +160,15 @@ impl Board {
     pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false }); self }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
+    /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with
+    /// the SoC pins its PWDN (active high) and RESETB (active low) hang on, where they do.
+    pub fn with_camera<T: CameraSensor + 'static>(mut self, chip: &Shared<T>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
+        let c: Shared<dyn CameraSensor> = chip.clone();
+        self.camera = Some(CameraPort::new(c, pwdn_pin, reset_pin));
+        self
+    }
     /// Assembled: bring the parts in line with the wiring's power-on state.
-    pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins(); self.refresh(); self }
+    pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
 
     // ---------------------------------------------------------------- parts
     pub fn panel(&self) -> Option<&Panel> { self.spi.iter().find_map(|b| b.panel_ref()) }
@@ -183,6 +193,7 @@ impl Board {
             if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
             if old.touch_reset != rails.touch_reset { if let Some(t) = &self.touch { t.chip.lock().unwrap().set_reset(rails.touch_reset); } }
         }
+        if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered); }
         let inputs = self.wiring.inputs(&self.rails, self.panel().map(|p| &p.spec));
         if inputs != self.extra_inputs {
             for &(pin, level) in &inputs { if !self.extra_inputs.contains(&(pin, level)) { self.edge(pin, level); } }
@@ -244,6 +255,17 @@ impl BoardModel for Board {
         for s in &mut self.strips { if s.pin == pin { let before = s.strip.updates; s.strip.frame(bits); if s.strip.updates != before { self.state_version += 1; } } }
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
+    fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> {
+        if !self.rails.powered { return None; }
+        self.camera.as_mut()?.frame()
+    }
+    fn set_camera_picture(&mut self, p: esp_soc::picture::Picture) -> Result<(), &'static str> {
+        let image = chips::camera::Image::new(p.w, p.h, p.rgb).ok_or("bad camera picture")?;
+        self.camera.as_mut().ok_or("no camera on this board")?.show(image, false);
+        self.state_version += 1;
+        Ok(())
+    }
+    fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
     fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name)).map(|k| k.pin) }
 
     /// Every chip answers whichever controller the firmware routes to its pins.
@@ -376,6 +398,19 @@ impl BoardModel for Board {
                 let p = self.panel_mut().ok_or("no display")?;
                 if (spec.mem_width, spec.mem_height) != (p.spec.mem_width, p.spec.mem_height) { *p = Panel::new(spec); } else { p.spec = spec; }
             }
+            // {"t":"camera","source":"test"} / {"t":"camera","source":"image","path":"scene.ppm"}
+            "camera" => {
+                let cam = self.camera.as_mut().ok_or_else(|| no("camera"))?;
+                match cmd.get("source").and_then(Json::as_str).unwrap_or("test") {
+                    "test" => cam.set_test_card(),
+                    "image" => {
+                        let path = cmd.get("path").and_then(Json::as_str).ok_or("camera: an image source needs a path")?;
+                        let p = esp_soc::picture::load(path)?;
+                        cam.show(chips::camera::Image::new(p.w, p.h, p.rgb).ok_or("camera: bad picture")?, false);
+                    }
+                    other => return Err(format!("camera: unknown source {other:?}")),
+                }
+            }
             other => return Err(format!("unknown board command {other:?}")),
         }
         self.refresh();
@@ -390,6 +425,12 @@ impl BoardModel for Board {
                 let id: &'static str = &self.info.id;
                 *self.card_slot().ok_or_else(|| format!("{id} has no card slot"))? = Some(SdCard::new(sdcard::Backing::Memory(data)));
                 self.state_version += 1;
+                Ok(())
+            }
+            "camera" => {
+                let (image, live) = camera::parse_picture(&data)?;
+                let id: &'static str = &self.info.id;
+                self.camera.as_mut().ok_or_else(|| format!("{id} has no camera"))?.show(image, live);
                 Ok(())
             }
             other => Err(format!("this board takes no {other}")),
@@ -431,6 +472,7 @@ impl BoardModel for Board {
             None => {}
         }
         if let Some(c) = &self.rtc { s += &format!(",\"rtc\":{}", c.lock().unwrap().unix()); }
+        if let Some(c) = &self.camera { s += &format!(",\"camera\":{{{}}}", c.state()); }
         if let Some(c) = &self.imu {
             let m: Motion = c.lock().unwrap().motion();
             s += &format!(",\"imu\":{{\"accel\":[{:.3},{:.3},{:.3}],\"gyro\":[{:.2},{:.2},{:.2}]}}", m.accel_g[0], m.accel_g[1], m.accel_g[2], m.gyro_dps[0], m.gyro_dps[1], m.gyro_dps[2]);
@@ -453,6 +495,7 @@ impl BoardModel for Board {
         for bus in &self.i2c { s += &format!("\n[emu] i2c on {}/{}: chips at {:02x?}, {} bit-banged transactions", bus.sda, bus.scl, bus.addresses(), bus.soft_transactions()); }
         if let Some(Some(c)) = self.card() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written", c.commands, c.blocks_read, c.blocks_written); }
         for sp in &self.strips { s += &format!("\n[emu] leds {}: {} refreshes", sp.id, sp.strip.frames); }
+        if let Some(c) = &self.camera { s += &format!("\n[emu] camera {}: {} frames", c.chip.lock().unwrap().chip(), c.frames); }
         s
     }
 }
