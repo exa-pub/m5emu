@@ -6,7 +6,6 @@
 //! 0x1000, partition table at 0x8000), a bare application image (booted directly), or several
 //! `OFFSET:FILE` pairs. Everything else — the display, touch, the power key, battery and USB,
 //! the IMU, the SD card, sound in and out, the WiFi access point the board sees — is on the page.
-use soc_esp32 as esp32;
 use esp32::{Esp32, Machine};
 use esp_soc::{HostRequest, Soc, SocBus, Stop};
 use std::time::Duration;

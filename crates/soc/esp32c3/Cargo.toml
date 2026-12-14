@@ -1,0 +1,12 @@
+[package]
+name = "esp32c3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ESP32-C3 SoC model: memory map, peripherals, machine"
+
+[dependencies]
+emu-core.workspace = true
+esp-periph.workspace = true
+riscv-rv32.workspace = true
+esp-soc.workspace = true

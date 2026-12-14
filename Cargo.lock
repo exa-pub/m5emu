@@ -23,8 +23,7 @@ dependencies = [
 
 [[package]]
 name = "emu-core"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
 
 [[package]]
 name = "equivalent"
@@ -34,8 +33,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "esp-periph"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
 dependencies = [
  "emu-core",
 ]
@@ -46,6 +44,46 @@ version = "0.1.0"
 dependencies = [
  "emu-core",
  "esp-periph",
+]
+
+[[package]]
+name = "esp32"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "xtensa-lx7",
+]
+
+[[package]]
+name = "esp32c3"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "riscv-rv32",
+]
+
+[[package]]
+name = "esp32c6"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "riscv-rv32",
+]
+
+[[package]]
+name = "esp32s3"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "xtensa-lx7",
 ]
 
 [[package]]
@@ -78,8 +116,8 @@ dependencies = [
  "emu-core",
  "esp-periph",
  "esp-soc",
+ "esp32",
  "m5stack",
- "soc-esp32",
 ]
 
 [[package]]
@@ -114,6 +152,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "riscv-rv32"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
 ]
 
 [[package]]
@@ -166,16 +211,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
 dependencies = [
  "serde",
-]
-
-[[package]]
-name = "soc-esp32"
-version = "0.1.0"
-dependencies = [
- "emu-core",
- "esp-periph",
- "esp-soc",
- "xtensa-lx7",
 ]
 
 [[package]]
@@ -247,8 +282,7 @@ dependencies = [
 
 [[package]]
 name = "xtensa-lx7"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
 dependencies = [
  "emu-core",
 ]

@@ -8,16 +8,19 @@ with Docker.
 
 ```
 crates/
-  esp32/        the classic ESP32 SoC: memory map and peripherals at register level
-  chips/        chips found on boards: power, motion, clock, touch, displays, SD card, LEDs
+  core/         what every SoC is built on: emu-core (bus, clocks), xtensa-lx7 and riscv-rv32
+                (the CPUs), esp-periph (peripheral IP Espressif chips share), esp-soc (the machine
+                around a chip: scheduler, board interface, web server and protocol)
+  soc/          one crate per SoC: esp32, esp32s3, esp32c3, esp32c6 (memory map, peripherals)
+  chips/        chips found on boards, src/<function>/<chip>/: power, motion, rtc, touch,
+                display, storage, led, ...
   board-kit/    what every device is assembled from, and the protocol the page speaks
   m5emu/        the executable: command line, run loop, list of devices
-devices/        one crate per device family; revisions of a family live together
+devices/        one crate per vendor, one module per family (src/<family>/)
 web/            the page, embedded into the binary
 api/            OpenAPI description of the HTTP API
-third_party/    the one upstream crate we had to modify, with its diff
-docs/           hardware notes
-scripts/        fetching the mask ROM
+docs/           hardware notes, the generated catalog
+scripts/        fetching mask ROMs and firmware, generating the catalog
 ```
 
 ## Rules
@@ -31,9 +34,8 @@ scripts/        fetching the mask ROM
   guide in the devices directory shows how to add one.
 - The board kit and the page are device-neutral: the page draws whatever a device's description
   says. Never add per-device code to either.
-- The emulator core comes from the esp32sim project as pinned git dependencies. Do not copy its
-  code here; wrap or extend it in the SoC crate. Keep changes to the modified crate in
-  third_party minimal and regenerate its patch file after every edit.
+- The core and the ESP32-S3, C3 and C6 crates began as esp32sim (MIT). They are ours to change
+  like any other code; keep their `LICENSE` files and the note in THIRD_PARTY.md.
 
 ## Working here
 

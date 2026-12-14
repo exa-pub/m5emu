@@ -21,7 +21,7 @@ info:
 
     The page uses a WebSocket on the same port (`ws://host:port/`) for what does not fit
     request and response: console output, display frames, audio, microphone input. That
-    protocol is described at the top of `third_party/esp-soc/src/machine/web.rs`.
+    protocol is described at the top of `crates/core/esp-soc/src/machine/web.rs`.
   version: "1"
   license:
     name: MIT

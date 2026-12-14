@@ -19,7 +19,7 @@ m5emu --log-periph …                  # the first access to each register noth
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
 
-Timing is the machine's approximate mode: the upstream CPU core prices control flow, and
+Timing is the machine's approximate mode: the CPU core prices control flow, and
 `crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM. Every run ends with a
 line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
 when firmware behaves differently than expected.
@@ -28,21 +28,17 @@ when firmware behaves differently than expected.
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device is described in
 [devices/README.md](devices/README.md). The protocol between the page and the emulator is
-documented at the top of `third_party/esp-soc/src/machine/web.rs`; the HTTP API accepts the same
+documented at the top of `crates/core/esp-soc/src/machine/web.rs`; the HTTP API accepts the same
 messages and is described in `api/openapi.yaml`. Keep that file in step with the code: a new
 message, endpoint or member of the state belongs in it.
 
-## The upstream emulator core
+## Where the core came from
 
-The CPU, the bus and the shared Espressif peripherals come from
-[esp32sim](https://github.com/joakimeriksson/esp32sim-dev) as git dependencies pinned to one
-commit in the top-level `Cargo.toml`. They are used unmodified: what the classic ESP32 needs
-differently is wrapped around them in `crates/soc/esp32`.
-
-One upstream crate, `esp-soc`, had to be changed and lives in `third_party/esp-soc` together with
-`upstream.patch`, its complete diff from upstream. After editing it, regenerate the patch; to
-move to a newer upstream commit, follow the steps in its README. Offering these changes upstream
-would remove the copy.
+The CPUs, the bus, the shared Espressif peripherals, the machine around a chip and the ESP32-S3,
+C3 and C6 models (`crates/core`, `crates/soc/esp32s3`, `esp32c3`, `esp32c6`) began as
+[esp32sim](https://github.com/joakimeriksson/esp32sim-dev) (MIT) at commit `2f9443a`. They are
+part of this project now and are changed here directly; their `LICENSE` files and the entry in
+`THIRD_PARTY.md` stay. `crates/soc/tests` holds test sources the three chips share.
 
 ## Releases
 

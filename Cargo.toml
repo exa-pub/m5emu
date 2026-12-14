@@ -1,12 +1,19 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/core/emu-core",
+    "crates/core/xtensa-lx7",
+    "crates/core/riscv-rv32",
+    "crates/core/esp-periph",
+    "crates/core/esp-soc",
     "crates/soc/esp32",
+    "crates/soc/esp32s3",
+    "crates/soc/esp32c3",
+    "crates/soc/esp32c6",
     "crates/chips",
     "crates/board-kit",
     "crates/m5emu",
     "devices/m5stack",
-    "third_party/esp-soc",
 ]
 
 [workspace.package]
@@ -15,20 +22,23 @@ edition = "2021"
 license = "MIT"
 
 [workspace.dependencies]
-# The emulator core this project builds on: github.com/joakimeriksson/esp32sim-dev (MIT), pinned
-# to one commit. emu-core (bus, clocks), xtensa-lx7 (the CPU, with its LX6 mode) and esp-periph
-# (the peripheral IP Espressif chips share) are used as published there. esp-soc (the machine
-# around a chip: scheduler, board interface, web server) is the same commit plus our changes,
-# kept in third_party/esp-soc with the diff next to it.
-emu-core   = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
-xtensa-lx7 = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
-esp-periph = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
-esp-soc    = { path = "third_party/esp-soc" }
+# The emulator core: CPUs, bus, shared peripheral IP, the machine around a chip (crates/core),
+# and the SoCs (crates/soc). The core and the ESP32-S3, C3 and C6 began as esp32sim (MIT, see
+# THIRD_PARTY.md) and are ours to change.
+emu-core   = { path = "crates/core/emu-core" }
+xtensa-lx7 = { path = "crates/core/xtensa-lx7" }
+riscv-rv32 = { path = "crates/core/riscv-rv32" }
+esp-periph = { path = "crates/core/esp-periph" }
+esp-soc    = { path = "crates/core/esp-soc" }
+esp32      = { path = "crates/soc/esp32" }
+esp32s3    = { path = "crates/soc/esp32s3" }
+esp32c3    = { path = "crates/soc/esp32c3" }
+esp32c6    = { path = "crates/soc/esp32c6" }
+# from crates.io
 serde      = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml       = "0.8"
-# ours
-soc-esp32  = { path = "crates/soc/esp32" }
+# ours: the board side
 chips      = { path = "crates/chips" }
 board-kit  = { path = "crates/board-kit" }
 m5stack    = { path = "devices/m5stack" }

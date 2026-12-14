@@ -1,0 +1,15 @@
+[package]
+name = "esp32s3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ESP32-S3 SoC emulation (memory map, cache MMU, peripherals) on the xtensa-lx7 core"
+
+[dependencies]
+emu-core.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true
+xtensa-lx7.workspace = true
+
+[features]
+cache-inline = ["xtensa-lx7/wasm-cache-inline"]
