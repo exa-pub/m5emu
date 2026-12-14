@@ -28,6 +28,7 @@ pub mod pcm5122;
 pub mod pdm_mic;
 pub mod tas2780;
 pub mod tas5805m;
+pub mod tlv320aic3104;
 pub mod tlv320aic3204;
 pub mod sph0645lm4h_b;
 pub mod spm1423;
