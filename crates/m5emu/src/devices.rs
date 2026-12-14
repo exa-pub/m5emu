@@ -36,6 +36,7 @@ pub fn all() -> Vec<Device> {
     v.extend(lcdwiki::devices());
     v.extend(xmini::devices());
     v.extend(alientek::devices());
+    v.extend(mixgo::devices());
     v
 }
 

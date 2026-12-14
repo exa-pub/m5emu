@@ -48,6 +48,7 @@ members = [
     "devices/lcdwiki",
     "devices/xmini",
     "devices/alientek",
+    "devices/mixgo",
 ]
 
 [workspace.package]
@@ -111,6 +112,7 @@ wdmomo     = { path = "devices/wdmomo" }
 lcdwiki    = { path = "devices/lcdwiki" }
 xmini      = { path = "devices/xmini" }
 alientek   = { path = "devices/alientek" }
+mixgo      = { path = "devices/mixgo" }
 
 [profile.release]
 opt-level = 3
