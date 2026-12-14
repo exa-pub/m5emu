@@ -1,0 +1,319 @@
+//! ESP32-P4 peripherals, at the addresses of `register/hw_ver1/soc/reg_base.h`: the HP
+//! peripherals in 0x5000_0000..0x5010_0000 and the LP ones in 0x5011_0000..0x5013_0000, one 4 KB
+//! block each, numbered from 0x5000_0000.
+
+use emu_core::{ClockDomain, ClockTree};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect};
+use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
+use esp_periph::{RST_POWERON, RST_SW_SYS};
+use esp32c5::periph::{Clic, SpiMemC5};
+
+/// The model counts in cycles of the 360 MHz CPU clock of silicon before v3 (`Kconfig.cpu`).
+pub const CPU_HZ: u64 = 360_000_000;
+pub const PERIPH_BASE: u32 = 0x5000_0000;
+pub const PERIPH_END: u32 = 0x5013_0000;
+/// The CLIC of the core making the access (`soc/clic_reg.h`: 0x2080_0000 and the per-interrupt
+/// registers at 0x2080_1000).
+pub const CLIC_BASE: u32 = 0x2080_0000;
+pub const CLIC_END: u32 = 0x2080_2000;
+/// The CPU's own blocks (`DR_REG_HPCPUTCP_BASE`): trace, bus monitor, the cache controller at +0x10000.
+pub const TCP_BASE: u32 = 0x3FF0_0000;
+pub const TCP_END: u32 = 0x3FF2_0000;
+
+/// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`).
+pub mod src {
+    pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
+    pub const SPI2: usize = 25; pub const UART0: usize = 31; pub const UART1: usize = 32; pub const I2C0: usize = 44;
+    pub const TG0_T0: usize = 46; pub const TG1_T0: usize = 49;
+    pub const SYSTIMER_T0: usize = 53; pub const SYSTIMER_T1: usize = 54; pub const SYSTIMER_T2: usize = 55;
+    pub const GPIO: usize = 74;
+    /// `HP_SYSTEM_CPU_INT_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
+    pub const FROM_CPU0: usize = 79;
+    pub const COUNT: usize = 128;
+}
+
+/// The interrupt matrix of both cores (`DR_REG_INTR_BASE` 0x500D_6000, core 1 at +0x800): one map
+/// register per source with the CLIC line (6 bits), the status words at 0x200.
+pub struct IntMatrix { pub map: [[u32; src::COUNT]; 2], pub status: [u32; 4], ram: RegRam }
+impl Default for IntMatrix { fn default() -> Self { Self::new() } }
+impl IntMatrix {
+    pub fn new() -> Self { IntMatrix { map: [[0; src::COUNT]; 2], status: [0; 4], ram: RegRam::new() } }
+    pub fn lines(&self, core: usize, status: &[u32; 4]) -> u64 {
+        let mut lines = 0u64;
+        for (w, &word) in status.iter().enumerate() {
+            let mut bits = word;
+            while bits != 0 {
+                let s = w * 32 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                if s < src::COUNT { lines |= 1u64 << (self.map[core][s] & 0x3f); }
+            }
+        }
+        lines
+    }
+}
+impl Device for IntMatrix {
+    fn read(&mut self, off: u32) -> u32 {
+        let (core, o) = ((off >> 11) as usize & 1, off & 0x7ff);
+        match o {
+            o if o < src::COUNT as u32 * 4 => self.map[core][(o / 4) as usize],
+            0x200..=0x20c => self.status[((o - 0x200) / 4) as usize],
+            0x3fc => 0x0220_1150,
+            _ => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        let (core, o) = ((off >> 11) as usize & 1, off & 0x7ff);
+        match o { o if o < src::COUNT as u32 * 4 => self.map[core][(o / 4) as usize] = v & 0x3f, _ => self.ram.write(off, v) }
+        WriteEffect::INTMAP
+    }
+}
+
+/// HP_SYS (0x500E_5000): configuration reads back; `CPU_INT_FROM_CPU_0..3` (0x10..0x1c) are
+/// the four software interrupts, sources 79..82.
+pub struct HpSys { pub sw_int: u32, ram: RegRam }
+impl Default for HpSys { fn default() -> Self { Self::new() } }
+impl HpSys { pub fn new() -> Self { HpSys { sw_int: 0, ram: RegRam::new() } } }
+impl Device for HpSys {
+    fn read(&mut self, off: u32) -> u32 { match off { 0x10..=0x1c => (self.sw_int >> ((off - 0x10) / 4)) & 1, _ => self.ram.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x10..=0x1c => { let b = (off - 0x10) / 4; if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { (self.sw_int & 0xf) as u64 }
+}
+
+/// HP_SYS_CLKRST (0x500E_6000, `hp_sys_clkrst_reg.h`): clock configuration reads back; the
+/// divider-update strobes (`SOC_CLK_DIV_UPDATE` 0x04 bit 4, `SDIO_LS_CLK_EDGE_CFG_UPDATE` 0x38
+/// bit 8) complete at once and the PLL calibrations report done (0xBC: `*_CAL_END`).
+pub struct ClkRst { pub ram: RegRam }
+impl Default for ClkRst { fn default() -> Self { Self::new() } }
+impl ClkRst { pub fn new() -> Self { ClkRst { ram: RegRam::new() } } }
+impl Device for ClkRst {
+    fn read(&mut self, off: u32) -> u32 {
+        let v = self.ram.read(off);
+        match off { 0x04 => v & !(1 << 4), 0x38 => v & !(1 << 8), 0xbc => v | 0x155, _ => v }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+}
+
+/// The always-on LP blocks as one device, each 4 KB block at its own offset: LP_SYS (0x0000,
+/// software reset in `SYS_CTRL` bit 1, core 1's boot address at 0x164, the scratch registers),
+/// LP_CLKRST (0x1000, the reset cause of both HP cores at 0x10 bits 12:7 and 19:14), LP_TIMER
+/// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000).
+pub struct LpAon { pub ram: RegRam, pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64 }
+impl Default for LpAon { fn default() -> Self { Self::new() } }
+impl LpAon {
+    pub fn new() -> Self { LpAon { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0 } }
+    pub fn core1_boot_addr(&self) -> u32 { self.ram.read(0x164) }
+}
+impl Device for LpAon {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x1010 => (self.ram.read(off) & !(0x3f << 7 | 0x3f << 14)) | (self.reset_cause & 0x3f) << 7 | (self.reset_cause & 0x3f) << 14,
+            0x2010 => self.ram.read(off) & !(1 << 28),
+            0x2014 => self.time_latch as u32, 0x2018 => (self.time_latch >> 32) as u32,
+            _ => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram.write(off, v & !2); }
+            0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v); }
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
+    fn tick(&mut self, ticks: u64) { self.slow_ticks += ticks; }
+}
+
+/// The cache controller (`register/hw_ver1/soc/cache_reg.h`, at 0x3FF1_0000): freeze, lock,
+/// sync, preload and autoload complete at once; configuration reads back.
+pub struct Cache { ram: RegRam }
+impl Default for Cache { fn default() -> Self { Self::new() } }
+impl Cache {
+    /// The reset values of the size registers (`cache_reg.h` field defaults): L1 ICache 0x40 and
+    /// DCache 0x100 size codes with 64-byte lines, L2 0x400 with 64-byte lines. The ROM reads the
+    /// line size from `L2_CACHE_BLOCKSIZE_CONF` (one-hot, × 8 bytes), ESP-IDF aligns DMA buffers to it.
+    pub fn new() -> Self {
+        let mut ram = RegRam::new();
+        for (off, v) in [(0x10, 0x40), (0x14, 0x8), (0x18, 0x100), (0x1c, 0x8), (0x278, 0x400), (0x27c, 0x8)] { ram.write(off, v); }
+        Cache { ram }
+    }
+    pub fn read(&self, off: u32) -> u32 {
+        let v = self.ram.read(off);
+        match off {
+            // L1_CACHE_FREEZE_CTRL: each of the five caches' DONE (bits 2, 6, 10, 14, 18) follows its ENA (0, 4, ...)
+            0x02c => (v & !0x4_4444) | (v & 0x1_1111) << 2,
+            0x28c => if v & (1 << 20) != 0 { v | 1 << 22 } else { v & !(1 << 22) },   // L2_CACHE_FREEZE_CTRL
+            0x088 => (v & !3) | 1 << 2,                                                // LOCK_CTRL
+            0x098 => (v & !0xf) | 1 << 4,                                              // SYNC_CTRL
+            0x0a8 | 0x0b4 | 0x0c0 | 0x0cc | 0x0d8 | 0x2a8 => (v & !1) | 1 << 1,        // *_PRELOAD_CTRL
+            0x0e4 | 0x0f8 | 0x10c | 0x120 | 0x134 | 0x2b4 => v | 1 << 1,               // *_AUTOLOAD_CTRL
+            _ => v,
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v) }
+}
+
+/// eFuse: the shared controller, with the P4's chip-revision word `EFUSE_RD_MAC_SYS_2` (0x4c):
+/// wafer minor [3:0], major [5:4] (and bit 23 above it), block revision [10:8]/[12:11],
+/// PSRAM_CAP [15:13], PKG_VERSION [22:20].
+pub fn efuse(mac: [u8; 6], major: u32, minor: u32) -> Efuse {
+    let mut e = Efuse::new(mac);
+    e.write(0x48, (mac[0] as u32) << 8 | mac[1] as u32);
+    e.write(0x4c, (minor & 0xf) | (major & 3) << 4 | ((major >> 2) & 1) << 23 | 1 << 8);
+    e
+}
+
+pub struct Peripherals {
+    pub uart: [Uart; 2],
+    pub usb: UsbSerialJtag,
+    pub systimer: Systimer,
+    pub timg: [TimerGroup; 2],
+    pub gpio: Gpio,
+    pub io_mux: RegRam,
+    pub i2c: esp_periph::i2c::I2c,
+    pub efuse: Efuse,
+    pub flash0: SpiMemC5,
+    pub flash1: SpiMemC5,
+    pub psram0: SpiMemC5,
+    pub psram1: SpiMemC5,
+    pub spi2: GpSpi,
+    pub aes: Aes,
+    pub sha: Sha,
+    pub rsa: Rsa,
+    pub intmtx: IntMatrix,
+    pub hp_sys: HpSys,
+    pub clkrst: ClkRst,
+    pub lp: LpAon,
+    pub rng: Rng,
+    /// the analog I2C master (`LP_I2C_ANA_MST`, 0x5012_4000): the C6's register layout
+    /// (`I2C0_CTRL` at 0, data in bits 23:16, `ANA_CONF0` at 0x18); the PLLs' dividers live behind it
+    pub ana_mst: esp32c6::periph::AnaMst,
+    pub clic: [Clic; 2],
+    pub cache: Cache,
+    pub tcp: RegRam,
+    pub misc: Misc,
+    pub spi_exec: bool,
+    clock: ClockTree<4>,
+    last_status: [u32; 4],
+}
+
+device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 22), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2400), (ClockDomain::Cpu, 1)];
+    0x8c "FLASH_SPI0" (flash0) => [];
+    0x8d "FLASH_SPI1" (flash1) => [];
+    0x8e "PSRAM_MSPI0" (psram0) => [];
+    0x8f "PSRAM_MSPI1" (psram1) => [];
+    0x90 "AES" (aes) => [];
+    0x91 "SHA" (sha) => [];
+    0x92 "RSA" (rsa) => [];
+    0xc2 "TIMG0" (timg[0]) => [src::TG0_T0];
+    0xc3 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0xc4 "I2C0" (i2c) => [src::I2C0];
+    0xca "UART0" (uart[0]) => [src::UART0];
+    0xcb "UART1" (uart[1]) => [src::UART1];
+    0xd0 "SPI2" (spi2) => [src::SPI2];
+    0xd2 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
+    0xd6 "INTMTX" (intmtx) => [];
+    0xe0 "GPIO" (gpio) => [src::GPIO];
+    0xe1 "IO_MUX" (io_mux) => [];
+    0xe2 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
+    0xe5 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
+    0xe6 "HP_SYS_CLKRST" (clkrst) => [];
+    0x110 "LP_SYS" (lp) => [];
+    0x111 "LP_CLKRST" alias (lp) delta 0x1000 => [];
+    0x112 "LP_TIMER" alias (lp) delta 0x2000 => [];
+    0x116 "LP_WDT" alias (lp) delta 0x6000 => [];
+    0x124 "LP_I2C_ANA_MST" (ana_mst) => [];
+    0x12d "EFUSE" (efuse) => [];
+}
+
+impl DeviceSet for Peripherals {
+    const BASE: u32 = PERIPH_BASE;
+    fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
+    fn misc(&self) -> &Misc { &self.misc }
+    fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
+}
+
+impl Peripherals {
+    pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
+        Peripherals {
+            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(),
+            efuse: efuse(mac, rev.0, rev.1),
+            flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
+            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
+            misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
+        }
+    }
+
+    pub fn block_name(block: u32) -> &'static str {
+        match block {
+            0x00..=0x3f => "USB2", 0x40..=0x7f => "USB11", 0x80 => "USB_WRAP", 0x81 => "DMAC", 0x82 => "REGDMA", 0x83 => "SDMMC",
+            0x84 => "H264", 0x85 => "AHB_DMA", 0x86 => "JPEG", 0x87 => "PPA", 0x88 => "DMA2D", 0x89 => "KEYMNG", 0x8a => "AXI_DMA",
+            0x8c => "FLASH_SPI0", 0x8d => "FLASH_SPI1", 0x8e => "PSRAM_MSPI0", 0x8f => "PSRAM_MSPI1", 0x90..=0x96 => "CRYPTO",
+            0x98..=0x9b => "EMAC", 0x9c => "USBPHY", 0x9d => "DDRPHY", 0x9e => "PVT", 0x9f => "CSI", 0xa0 => "DSI", 0xa1 => "ISP",
+            0xa2 => "RMT", 0xa3 => "BITSCRAMBLER", 0xa4 => "AXI_ICM", 0xa5 => "PERI_PMS", 0xa6 => "DMA_PMS", 0xa7 => "H264_DMA2D",
+            0xc0 => "MCPWM0", 0xc1 => "MCPWM1", 0xc2 => "TIMG0", 0xc3 => "TIMG1", 0xc4 => "I2C0", 0xc5 => "I2C1", 0xc6 => "I2S0",
+            0xc7 => "I2S1", 0xc8 => "I2S2", 0xc9 => "PCNT", 0xca => "UART0", 0xcb => "UART1", 0xcc => "UART2", 0xcd => "UART3",
+            0xce => "UART4", 0xcf => "PARIO", 0xd0 => "SPI2", 0xd1 => "SPI3", 0xd2 => "USB_SERIAL_JTAG", 0xd3 => "LEDC", 0xd5 => "ETM",
+            0xd6 => "INTMTX", 0xd7..=0xd9 => "TWAI", 0xda => "I3C_MST", 0xdb => "I3C_SLV", 0xdc => "LCD_CAM", 0xde => "ADC",
+            0xdf => "UHCI", 0xe0 => "GPIO", 0xe1 => "IO_MUX", 0xe2 => "SYSTIMER", 0xe3 => "MEM_MON", 0xe4 => "AUDIO_ADDC",
+            0xe5 => "HP_SYS", 0xe6 => "HP_SYS_CLKRST", 0x100..=0x10f => "LP_ROM/LP_RAM", 0x110 => "LP_SYS", 0x111 => "LP_CLKRST",
+            0x112 => "LP_TIMER", 0x113 => "LP_ANALOG_PERI", 0x114 => "LP_HUK", 0x115 => "PMU", 0x116 => "LP_WDT", 0x118 => "LP_MB",
+            0x119 => "RTCLOCKCALI", 0x120 => "LP_PERI", 0x121 => "LP_UART", 0x122 => "LP_I2C", 0x123 => "LP_SPI", 0x124 => "LP_I2C_ANA_MST",
+            0x125 => "LP_I2S", 0x127 => "LP_ADC", 0x128 => "LP_TOUCH", 0x12a => "LP_GPIO", 0x12b => "LP_IOMUX", 0x12c => "LP_INTR",
+            0x12d => "EFUSE", 0x12e => "LP_PERI_PMS", 0x12f => "LP_TSENSOR",
+            _ => "?",
+        }
+    }
+
+    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
+    pub fn write32(&mut self, addr: u32, v: u32) {
+        if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+    }
+
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
+
+    /// Re-derive both CLICs' external lines from the sources.
+    pub fn refresh_lines(&mut self) -> bool {
+        let st = Dispatch::source_status(self);
+        self.intmtx.status = st;
+        let before = [self.clic[0].pending(), self.clic[1].pending()];
+        for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
+        let changed = st != self.last_status || before != [self.clic[0].pending(), self.clic[1].pending()];
+        self.last_status = st;
+        changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_core_has_its_own_routes() {
+        let mut p = Peripherals::new([0; 6], (1, 0));
+        p.write32(PERIPH_BASE + 0xd6000 + 4 * src::FROM_CPU0 as u32, 16 + 3);              // core 0: FROM_CPU_0 -> CPU interrupt 3
+        p.write32(PERIPH_BASE + 0xd6800 + 4 * (src::FROM_CPU0 as u32 + 1), 16 + 4);        // core 1: FROM_CPU_1 -> 4
+        p.clic[0].write(0x1000 + 19 * 4, 1 << 8 | 0x20 << 24);
+        p.clic[1].write(0x1000 + 20 * 4, 1 << 8 | 0x20 << 24);
+        p.write32(PERIPH_BASE + 0xe5014, 1);                                               // FROM_CPU_1
+        p.refresh_lines();
+        assert_eq!(p.clic[0].pending(), None);
+        assert_eq!(p.clic[1].pending().map(|i| i & 0xfff), Some(20));
+    }
+
+    #[test]
+    fn the_chip_revision_is_in_mac_sys_2() {
+        let mut e = efuse([0; 6], 3, 1);
+        assert_eq!(Device::read(&mut e, 0x4c) & 0x3f, 0x31);
+    }
+}

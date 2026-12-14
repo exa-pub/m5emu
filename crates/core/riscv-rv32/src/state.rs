@@ -121,6 +121,9 @@ pub struct Cpu {
     pub hwlp: [[u32; 3]; 2],
     /// `mhwloop_state_reg` (STATE in bits 1:0, URW bit 2)
     pub hwlp_state: u32,
+    /// `mhartid`, and where the core starts after a reset (the mask ROM's first word)
+    pub hartid: u32,
+    pub reset_pc: u32,
 }
 
 impl Default for Cpu {
@@ -134,7 +137,7 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -168,11 +171,13 @@ impl Cpu {
         // report a negative instruction rate). The architectural cycle counter is separately
         // monotonic and firmware reads its reset-relative value.
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
+        let (hartid, reset_pc) = (self.hartid, self.reset_pc);
         // (the F registers come out of reset undefined; zero is as good as any)
         *self = Cpu::new();
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
+        self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc;
     }
 
     #[inline(always)]
@@ -211,7 +216,7 @@ impl Cpu {
             MCYCLEH | CYCLEH => (self.cycle_count.wrapping_sub(self.cycle_base) >> 32) as u32,
             MINSTRET | INSTRET => self.retired_count.wrapping_sub(self.instret_base) as u32,
             MINSTRETH | INSTRETH => (self.retired_count.wrapping_sub(self.instret_base) >> 32) as u32,
-            MVENDORID => 0, MARCHID => 0, MIMPID => 0, MHARTID => 0,
+            MVENDORID => 0, MARCHID => 0, MIMPID => 0, MHARTID => self.hartid,
             _ => self.csr_other.get(&n).copied().unwrap_or(0),
         }
     }

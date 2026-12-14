@@ -112,6 +112,22 @@ impl Chip for esp32c5::C5 {
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
 }
 
+/// The P4 before v3: two cores, flash and PSRAM behind their own MMUs; one cycle per instruction.
+impl Chip for esp32p4::P4 {
+    const I2C_CONTROLLERS: u8 = 2;
+    const ROM_CODE: std::ops::Range<u32> = 0x4FC0_0000..0x4FC2_0000;
+    fn machine(mac: [u8; 6], chip: &ChipInfo, mut board: Board) -> Result<Machine<Self>, String> {
+        board.i2c_controllers = Self::I2C_CONTROLLERS;
+        let mut m = esp32p4::machine(mac, sized(chip.flash_mb), 0, (1, 0));
+        m.bus.set_flash_size(sized(chip.flash_mb));
+        m.bus.set_psram_size(sized(chip.psram_mb))?;
+        m.bus.board = Box::new(board);
+        m.bus.attach_board_devices();
+        Ok(m)
+    }
+    fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,6 +140,7 @@ mod tests {
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 0), board()).is_ok());
         assert!(<esp32c6::C6 as Chip>::machine([0; 6], &info("esp32c6", 0), board()).is_ok());
         assert!(<esp32c5::C5 as Chip>::machine([0; 6], &info("esp32c5", 8), board()).is_ok());
+        assert!(<esp32p4::P4 as Chip>::machine([0; 6], &info("esp32p4", 32), board()).is_ok());
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 2), board()).is_err());
     }
 }

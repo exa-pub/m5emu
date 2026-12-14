@@ -3,7 +3,7 @@
 ## Build, test, run
 
 ```sh
-sh scripts/fetch-rom.sh rom                      # the mask ROMs (ESP32, S3, C3, C6, C5), once
+sh scripts/fetch-rom.sh rom                      # the mask ROMs (ESP32, S3, C3, C6, C5, P4), once
 sh scripts/fetch-firmware.sh cores3              # official firmware of a device, into firmware/
 cargo test --release --workspace
 cargo run --release -p m5emu -- firmware.bin     # the page on http://127.0.0.1:8080

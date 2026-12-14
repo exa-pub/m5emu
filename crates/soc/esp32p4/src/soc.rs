@@ -1,0 +1,167 @@
+//! The ESP32-P4 as a `Soc`: two RV32IMAFC cores, each with a CLIC, on `bus::SocBus`.
+use crate::bus::{SocBus, FLASH_HIGH, FLASH_LOW, FLASH_VALID, MMU_ENTRIES};
+use crate::periph::{self, src};
+use esp_periph::Misc;
+use esp_soc::{BoardModel, CoreState, Soc};
+use riscv_rv32::Cpu;
+
+pub struct P4;
+pub type Machine = esp_soc::Machine<P4>;
+
+/// A bare P4 of chip revision `rev` (major, minor), with `flash_size` bytes of flash and
+/// `psram_size` of PSRAM.
+pub fn machine(mac: [u8; 6], flash_size: usize, psram_size: usize, rev: (u32, u32)) -> Machine {
+    let mut m = Machine::new(mac, SocBus::new(flash_size, psram_size, mac, rev));
+    m.set_debug(&esp_soc::DebugFlags::from_env());
+    m
+}
+
+/// The mask ROM's first instruction (`_start`).
+pub const RESET_VECTOR: u32 = 0x4FC0_0000;
+
+impl Soc for P4 {
+    type Core = Cpu;
+    type Bus = SocBus;
+    const NAME: &'static str = "esp32p4";
+    /// The second-stage bootloader sits at 0x2000 (esptool's `BOOTLOADER_FLASH_OFFSET` for the P4).
+    const BOOTLOADER_OFFSET: usize = 0x2000;
+    /// Silicon before v3 (v0.x, v1.x): `esp32p4_rev0_rom.elf`. v3 boots `esp32p4_rev300_rom.elf`.
+    const ROM_ELF: &'static str = "esp32p4_rev0_rom.elf";
+    const CPU_HZ: u64 = periph::CPU_HZ;
+    const CORES: usize = 2;
+    const IDLE_CHUNK: u64 = 64;
+    const ROM_DATA_TABLE: &'static [&'static str] = &["_data_table_start"];
+    const ROM_DATA_TABLE_END: &'static [&'static str] = &["_data_table_end"];
+    const ROM_DATA_TABLE_STRIDE: u32 = 12;
+    fn new_core(i: usize) -> Cpu {
+        let mut c = Cpu::new_rv32imafc_clic();
+        c.hartid = i as u32;
+        c.reset_pc = RESET_VECTOR;
+        c.pc = RESET_VECTOR;
+        c
+    }
+    fn reset_core(c: &mut Cpu, _i: usize) { Cpu::reset(c); }
+    fn boot_core(c: &mut Cpu, entry: u32) {
+        Cpu::reset(c);
+        c.pc = entry;
+        c.x[2] = 0x4FF3_C000;                 // a stack the bootloader would have left us
+    }
+    fn irqs(bus: &SocBus, out: &mut [Option<u32>]) {
+        out[0] = bus.periph.clic[0].pending();
+        out[1] = bus.periph.clic[1].pending();
+    }
+    /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
+    fn core_state(_bus: &SocBus, _core: usize) -> CoreState { CoreState::Running }
+}
+
+impl esp_soc::SocBus for SocBus {
+    fn cycles(&self) -> u64 { self.cycles }
+    fn next_deadline(&self) -> Option<u64> {
+        let timer = match self.periph.cycles_until_timer() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
+        let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
+        timer.into_iter().chain(board).min()
+    }
+    fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
+    fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
+    fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
+    fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { SocBus::load_bytes(self, addr, data) }
+    fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { SocBus::write_flash(self, offset, data) }
+    fn boot_app(&mut self, app_off: usize) -> Result<u32, String> {
+        let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
+        let img = esp_soc::image::parse(image)?;
+        for s in &img.segments {
+            let start = app_off + s.file_off as usize;
+            let end = start + s.len as usize;
+            if end > self.flash.len() { return Err("segment beyond flash".into()); }
+            if (FLASH_LOW..FLASH_HIGH).contains(&s.load_addr) {
+                if (s.load_addr & 0xffff) != (start as u32 & 0xffff) { return Err(format!("segment {:#x} not page-aligned with flash offset {:#x}", s.load_addr, start)); }
+                let first = (start as u32) >> 16;
+                let pages = ((s.load_addr & 0xffff) + s.len + 0xffff) >> 16;
+                for i in 0..pages {
+                    let idx = (((s.load_addr - FLASH_LOW) >> 16) + i) as usize;
+                    if idx >= MMU_ENTRIES { return Err("segment beyond the flash window".into()); }
+                    self.flash_mmu[idx] = FLASH_VALID | (first + i);
+                }
+            } else {
+                let data = self.flash[start..end].to_vec();
+                SocBus::load_bytes(self, s.load_addr, &data)?;
+            }
+        }
+        Ok(img.entry)
+    }
+    fn reboot(&mut self, mac: [u8; 6]) -> u32 {
+        let cause = self.periph.lp.reset_cause;
+        let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac, self.rev));
+        let p = &mut self.periph;
+        p.efuse = old.efuse;
+        p.misc.log_unknown = old.misc.log_unknown;
+        p.usb.connected = old.usb.connected;
+        p.lp = old.lp;
+        p.lp.sw_reset = false;
+        p.lp.reset_cause = cause;
+        p.flash0.0.jedec = old.flash0.0.jedec;
+        p.flash1.0.jedec = old.flash1.0.jedec;
+        p.gpio.restore_external(&old.gpio);
+        p.gpio.strap = old.gpio.strap;
+        self.flash_mmu.fill(0);
+        self.psram_mmu.fill(0);
+        self.attach_board_devices();
+        cause
+    }
+    fn sw_reset(&self) -> bool { self.periph.lp.sw_reset }
+    fn request_reset(&mut self, cause: u32) { self.periph.lp.sw_reset = true; self.periph.lp.reset_cause = cause; }
+    fn reset_cause(&self) -> u32 { self.periph.lp.reset_cause }
+    fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }
+    fn console_take(&mut self) -> [Vec<u8>; 4] { [std::mem::take(&mut self.periph.usb.tx_out), std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), Vec::new()] }
+    fn serial_input(&mut self, data: &[u8]) {
+        let before = self.periph.usb.irq();
+        self.periph.usb.host_input(data);
+        self.irq_dirty |= before != self.periph.usb.irq();
+    }
+    fn uart_input(&mut self, n: usize, data: &[u8]) {
+        let Some(u) = self.periph.uart.get_mut(n) else { return };
+        let before = u.irq();
+        u.host_input(data);
+        self.irq_dirty |= before != u.irq();
+    }
+    fn gpio_release_input(&mut self, pin: u8) {
+        self.irq_dirty |= esp_soc::gpio::release_and_report(&mut self.periph.gpio, &mut self.gpio_events, self.cycles, pin);
+    }
+    fn gpio_set_input(&mut self, pin: u8, level: bool) {
+        self.irq_dirty |= self.periph.gpio.set_input(pin, level);
+        if let Some(ev) = &mut self.gpio_events { ev.push((self.cycles, pin, level)); }
+    }
+    fn set_flash_size(&mut self, bytes: usize) {
+        self.flash = vec![0xff; bytes];
+        let cap = bytes.trailing_zeros() as u8; self.periph.flash1.0.jedec[2] = cap; self.periph.flash0.0.jedec[2] = cap;
+    }
+    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
+        self.psram = vec![0; bytes];
+        // PSRAM_CAP [15:13]: 0 none, 1 32 MB, 2 64 MB, 3 16 MB (`EFUSE_PSRAM_CAP`; a guess for the sizes)
+        let cap = match bytes >> 20 { 0 => 0, 1..=16 => 3, 17..=32 => 1, _ => 2 };
+        // the AP HEX PSRAM reports its density in MR2 bits 2:0 (1 32 Mbit, 3 64, 5 128, 7 256;
+        // the decoding of ESP-IDF's hex_psram driver)
+        let density = match bytes >> 20 { 0..=4 => 1, 5..=8 => 3, 9..=16 => 5, _ => 7 };
+        for mspi in [&mut self.periph.psram0, &mut self.periph.psram1] { mspi.0.psram_mr[2] = (mspi.0.psram_mr[2] & !7) | density; }
+        let w = self.periph.efuse.read(0x4c);
+        self.periph.efuse.write(0x4c, (w & !(7 << 13)) | cap << 13);
+        Ok(())
+    }
+    fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
+    fn set_reset_cause(&mut self, c: u32) { self.periph.lp.reset_cause = c; }
+    fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
+        self.debug = f.clone();
+        for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
+        self.periph.misc.log_all = f.has("mmio");
+        if f.has("pcs") { self.pc_hist = Some(Default::default()); }
+    }
+    fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
+    fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
+    fn gpio_input(&self) -> u64 { self.periph.gpio.input }
+    fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
+    fn board_ref(&self) -> &dyn BoardModel { &*self.board }
+    fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn flash_image(&self) -> &[u8] { &self.flash }
+    fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
+    fn report(&self) -> String { [self.board.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+}
