@@ -14,7 +14,7 @@ Research records: `espressif-esp-sensairshuttle` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C5](../../../../crates/chips/src/soc/esp32_c5) |  |
+| soc | [ESP32-C5](../../../../crates/soc/esp32c5) |  |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 | touch | [CST816](../../../../crates/chips/src/touch/cst816) | I2C |

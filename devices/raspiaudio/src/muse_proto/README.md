@@ -14,7 +14,7 @@ Research records: `raspiaudio-muse-proto` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 

@@ -14,7 +14,7 @@ Research records: `fork-xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307` (fit good). Not
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | display | [ILI9341](../../../../crates/chips/src/display/ili9341) | SPI |

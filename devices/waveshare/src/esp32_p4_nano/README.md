@@ -14,10 +14,10 @@ Research records: `waveshare-esp32-p4-nano` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 
 Other parts: GD25Q128ESIG (16 MB QSPI NOR flash); IP101GRI (10/100 Ethernet PHY, RMII); CH343P (USB-UART bridge)
 

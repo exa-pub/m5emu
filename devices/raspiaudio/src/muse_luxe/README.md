@@ -14,7 +14,7 @@ Research records: `raspiaudio-muse-luxe` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |
 | codec | [ES8388](../../../../crates/chips/src/audio/es8388) | I2C + I2S |
 | power | [IP5306](../../../../crates/chips/src/power/ip5306) | I2C or none |
 

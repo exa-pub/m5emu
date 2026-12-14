@@ -15,7 +15,7 @@ Research records: `lilygo-t-display-s3-pro-mvsrlora` (fit good). Not emulated ye
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [MP34DT05-A](../../../../crates/chips/src/audio/mp34dt05_a) | PDM |
 | mic (alt) | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S |
@@ -23,7 +23,7 @@ Research records: `lilygo-t-display-s3-pro-mvsrlora` (fit good). Not emulated ye
 | touch | [CST226SE](../../../../crates/chips/src/touch/cst226se) | I2C |
 | power | [SY6970](../../../../crates/chips/src/power/sy6970) | I2C |
 | rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
-| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr_553als) | I2C |
+| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr553) | I2C |
 
 Other parts: microSD slot (SD card (shared SPI))
 

@@ -15,10 +15,10 @@ Research records: `alientek-atk-dnesp32s3m` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8388](../../../../crates/chips/src/audio/es8388) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
-| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | modem | [ML307](../../../../crates/chips/src/radio/ml307) | UART (AT) |
 
 ## Links

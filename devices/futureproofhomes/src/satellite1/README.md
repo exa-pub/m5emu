@@ -14,7 +14,7 @@ Research records: `futureproofhomes-satellite1` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [PCM5122](../../../../crates/chips/src/audio/pcm5122) | I2C + I2S |
 | amp | [TAS2780](../../../../crates/chips/src/audio/tas2780) | I2C + I2S |
 | mic | [CMM-4030DT-261280](../../../../crates/chips/src/audio/cmm_4030dt_261280) | PDM |

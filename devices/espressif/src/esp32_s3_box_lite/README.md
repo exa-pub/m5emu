@@ -14,7 +14,7 @@ Research records: `espressif-esp32-s3-box-lite` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8156](../../../../crates/chips/src/audio/es8156) | I2C + I2S |
 | codec | [ES7243E](../../../../crates/chips/src/audio/es7243e) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |

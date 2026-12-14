@@ -14,10 +14,10 @@ Research records: `xorigin-aipi-lite` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
-| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 
 Other parts: WS2812 (RGB LED GPIO46 (per ESPHome trace))
 

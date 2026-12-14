@@ -15,7 +15,7 @@ Research records: `chd-esp32s3-box` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |

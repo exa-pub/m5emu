@@ -23,7 +23,7 @@ Research records: `diy-bread-compact-esp32--spi-lcd-st7789-ili9341-gc9a01`, `diy
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |  |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI | SPI LCD |
 | amp | [I2S amp (part not named)](../../../../crates/chips/src/audio/i2s_amp) | I2S |  |

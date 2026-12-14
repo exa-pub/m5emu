@@ -4,7 +4,7 @@ Espressif SoC.
 
 ## For the model
 
-- The SoC m5emu emulates today (crates/esp32, on top of esp32sim).
+- m5emu models it in this crate ([src](src)); the M5Stack Core2, Basic family and StickC run on it.
 - Dual-core Xtensa (LX6 per datasheet), up to 240 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32/Kconfig.cpu#L13-L16), [SOC_CPU_CORES_NUM](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L158)).
 - Wi-Fi 4, Bluetooth Classic + BLE, SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L75-L79), [BT](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L379-L381)).
 
@@ -22,4 +22,4 @@ Espressif SoC.
 
 ## Devices using it (10 families, 12 variants)
 
-[espressif/esp32_korvo](../../../../../devices/espressif/src/esp32_korvo), [m5stack/atom_echo](../../../../../devices/m5stack/src/atom_echo), [m5stack/atommatrix_echo_base](../../../../../devices/m5stack/src/atommatrix_echo_base), [m5stack/core2](../../../../../devices/m5stack/src/core2), [diy/bread_compact_esp32](../../../../../devices/diy/src/bread_compact_esp32), [raspiaudio/mangacast](../../../../../devices/raspiaudio/src/mangacast), [raspiaudio/muse_luxe](../../../../../devices/raspiaudio/src/muse_luxe), [raspiaudio/muse_proto](../../../../../devices/raspiaudio/src/muse_proto), [waveshare/esp32_touch_lcd_3_5](../../../../../devices/waveshare/src/esp32_touch_lcd_3_5), [wdmomo/esp32_cgc](../../../../../devices/wdmomo/src/esp32_cgc)
+[espressif/esp32_korvo](../../../devices/espressif/src/esp32_korvo), [m5stack/atom_echo](../../../devices/m5stack/src/atom_echo), [m5stack/atommatrix_echo_base](../../../devices/m5stack/src/atommatrix_echo_base), [m5stack/core2](../../../devices/m5stack/src/core2), [diy/bread_compact_esp32](../../../devices/diy/src/bread_compact_esp32), [raspiaudio/mangacast](../../../devices/raspiaudio/src/mangacast), [raspiaudio/muse_luxe](../../../devices/raspiaudio/src/muse_luxe), [raspiaudio/muse_proto](../../../devices/raspiaudio/src/muse_proto), [waveshare/esp32_touch_lcd_3_5](../../../devices/waveshare/src/esp32_touch_lcd_3_5), [wdmomo/esp32_cgc](../../../devices/wdmomo/src/esp32_cgc)

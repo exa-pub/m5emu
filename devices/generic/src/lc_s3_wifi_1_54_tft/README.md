@@ -14,7 +14,7 @@ Research records: `lc-s3-wifi-1.54tft` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 

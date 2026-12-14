@@ -14,7 +14,7 @@ Research records: `m5stack-corep4x` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [AW8737A](../../../../crates/chips/src/audio/aw8737a) | analog (GPIO enable) |
@@ -23,7 +23,7 @@ Research records: `m5stack-corep4x` (fit good). Not emulated yet.
 | touch | [CST3530](../../../../crates/chips/src/touch/cst3530) | I2C |
 | power | [M5PM1](../../../../crates/chips/src/power/m5pm1) | I2C |
 | power | [LGS4056](../../../../crates/chips/src/power/lgs4056) | none |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 | ioexp | [M5IOE1](../../../../crates/chips/src/io_expander/m5ioe1) | I2C |
 | rtc | [RX8130CE](../../../../crates/chips/src/rtc/rx8130ce) | I2C |
 | imu | [LSM6DS3TR-C](../../../../crates/chips/src/motion/lsm6ds3tr_c) | I2C |

@@ -6,7 +6,7 @@ Espressif SoC.
 
 - Single-core RISC-V, up to 160 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32c3.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32c3/Kconfig.cpu#L11-L14), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L129)).
 - Wi-Fi 4 + BLE ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L34-L40), [BLE](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L400)).
-- m5emu: not modelled.
+- m5emu models it in this crate ([src](src)); no device uses it yet.
 
 ## Datasheets
 
@@ -22,4 +22,4 @@ Espressif SoC.
 
 ## Devices using it (7 families, 10 variants)
 
-[espressif/esp_hi](../../../../../devices/espressif/src/esp_hi), [folotoy/ai_passport](../../../../../devices/folotoy/src/ai_passport), [generic/surfer_c3_1_14_tft](../../../../../devices/generic/src/surfer_c3_1_14_tft), [kevin/kevin_c3](../../../../../devices/kevin/src/kevin_c3), [lckfb/szpi_esp32_c3](../../../../../devices/lckfb/src/szpi_esp32_c3), [magiclick/magiclick_c3](../../../../../devices/magiclick/src/magiclick_c3), [xmini/xmini_c3](../../../../../devices/xmini/src/xmini_c3)
+[espressif/esp_hi](../../../devices/espressif/src/esp_hi), [folotoy/ai_passport](../../../devices/folotoy/src/ai_passport), [generic/surfer_c3_1_14_tft](../../../devices/generic/src/surfer_c3_1_14_tft), [kevin/kevin_c3](../../../devices/kevin/src/kevin_c3), [lckfb/szpi_esp32_c3](../../../devices/lckfb/src/szpi_esp32_c3), [magiclick/magiclick_c3](../../../devices/magiclick/src/magiclick_c3), [xmini/xmini_c3](../../../devices/xmini/src/xmini_c3)

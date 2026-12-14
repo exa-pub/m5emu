@@ -14,9 +14,9 @@ Research records: `m5stack-atom-echo` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |
 | amp | [NS4168](../../../../crates/chips/src/audio/ns4168) | I2S |
-| mic | [SPM1423HM4H-B](../../../../crates/chips/src/audio/spm1423hm4h_b) | PDM |
+| mic | [SPM1423HM4H-B](../../../../crates/chips/src/audio/spm1423) | PDM |
 
 Other parts: SK6812 (1 RGB status LED (G27))
 

@@ -23,7 +23,7 @@ Research records: `waveshare-esp32-c6-touch-amoled-1.8--v2-co5300`, `waveshare-e
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-C6](../../../../crates/chips/src/soc/esp32_c6) |  |  |
+| soc | [ESP32-C6](../../../../crates/soc/esp32c6) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |  |
 | display | [CO5300](../../../../crates/chips/src/display/co5300) | QSPI | V2 |

@@ -14,7 +14,7 @@ Research records: `kevin-yuying-313lcd` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [GC9503](../../../../crates/chips/src/display/gc9503) | RGB |
 | power | [ET9742](../../../../crates/chips/src/power/et9742) | none |

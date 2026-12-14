@@ -14,7 +14,7 @@ Research records: `movecall-moji2-esp32c5` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C5](../../../../crates/chips/src/soc/esp32_c5) |  |
+| soc | [ESP32-C5](../../../../crates/soc/esp32c5) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST77916](../../../../crates/chips/src/display/st77916) | QSPI |
 

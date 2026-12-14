@@ -17,7 +17,7 @@ Related: Same main unit as m5stack-core-s3 plus a servo base.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [AW88298](../../../../crates/chips/src/audio/aw88298) | I2C + I2S |
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
@@ -28,7 +28,7 @@ Related: Same main unit as m5stack-core-s3 plus a servo base.
 | power | [INA226](../../../../crates/chips/src/power/ina226) | I2C |
 | ioexp | [AW9523B](../../../../crates/chips/src/io_expander/aw9523b) | I2C |
 | rtc | [BM8563](../../../../crates/chips/src/rtc/bm8563) | I2C |
-| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr_553als) | I2C |
+| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr553) | I2C |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
 | imu | [BMM150](../../../../crates/chips/src/motion/bmm150) | I2C |
 | touch | [Si12T](../../../../crates/chips/src/touch/si12t) | I2C |

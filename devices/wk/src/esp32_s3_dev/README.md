@@ -14,7 +14,7 @@ Research records: `wk-esp32s3-dev` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI (LCD) / I2C (OLED) |
 | display (alt) | [ILI9341](../../../../crates/chips/src/display/ili9341) | SPI (LCD) / I2C (OLED) |

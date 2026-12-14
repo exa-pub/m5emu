@@ -14,7 +14,7 @@ Research records: `nologo-xingzhi-metal-1.54-wifi` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 | touch | [CST816](../../../../crates/chips/src/touch/cst816) | I2C |

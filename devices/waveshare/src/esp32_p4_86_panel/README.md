@@ -14,13 +14,13 @@ Research records: `waveshare-esp32-p4-86-panel-eth` (fit good). Not emulated yet
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [ST7703](../../../../crates/chips/src/display/st7703) | MIPI-DSI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 
 Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash); IP101 (IP101GRI pinout) (10/100 Ethernet PHY, RMII); CH343P (USB-UART bridge (flashing/console)); THVD1406DR / SP3485EEN (RS485 transceiver (bottom board, either part)); pi121M31 (digital isolator for RS485 (bottom board)); PC817X3CSP9F (relay drive optocouplers (bottom board)); HLS8L-DC5V-S-C (2x 5 V relays (bottom board))
 

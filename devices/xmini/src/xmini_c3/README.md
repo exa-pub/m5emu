@@ -29,7 +29,7 @@ Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fi
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |  |
+| soc | [ESP32-C3](../../../../crates/soc/esp32c3) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) | C3 4G, C3 V3 |
 | mic | [ZTS6216](../../../../crates/chips/src/audio/zts6216) | analog | C3 4G, C3 V3 |

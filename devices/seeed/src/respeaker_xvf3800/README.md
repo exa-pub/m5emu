@@ -14,7 +14,7 @@ Research records: `seeed-xiao-esp32s3-respeaker-xvf3800` (fit ideal). Not emulat
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [TLV320AIC3104](../../../../crates/chips/src/audio/tlv320aic3104) | I2C + I2S |
 | mic | [PDM mic (part not named)](../../../../crates/chips/src/audio/pdm_mic) | PDM |
 | dsp | [XVF3800](../../../../crates/chips/src/dsp/xvf3800) | I2S + I2C |

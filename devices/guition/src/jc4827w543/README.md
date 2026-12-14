@@ -14,7 +14,7 @@ Research records: `guition-jc4827w543` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [NS4168](../../../../crates/chips/src/audio/ns4168) | I2S |
 | display | [NV3041A](../../../../crates/chips/src/display/nv3041a) | QSPI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |

@@ -14,7 +14,7 @@ Research records: `espressif-esp-spot` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C5](../../../../crates/chips/src/soc/esp32_c5) |  |
+| soc | [ESP32-C5](../../../../crates/soc/esp32c5) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [ZTS6216](../../../../crates/chips/src/audio/zts6216) | analog |

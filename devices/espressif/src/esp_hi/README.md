@@ -14,10 +14,10 @@ Research records: `espressif-esp-hi` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |
+| soc | [ESP32-C3](../../../../crates/soc/esp32c3) |  |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [GMI4015P-2C-42DB](../../../../crates/chips/src/audio/gmi4015p_2c_42db) | analog |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | power | [TP5000](../../../../crates/chips/src/power/tp5000) | none |
 
 Other parts: LMV321IDBVR (mic preamp); WS2812B-4020 (RGB LEDs (x4)); SG92R servo (4 leg servos (robot dog base))

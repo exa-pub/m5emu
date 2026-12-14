@@ -24,7 +24,7 @@ Research records: `m5stack-cardputer-adv`, `m5stack-cardputer` (fit poor). Not e
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S | M5Stack Cardputer Adv |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) | M5Stack Cardputer Adv |
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog | M5Stack Cardputer Adv |
@@ -32,7 +32,7 @@ Research records: `m5stack-cardputer-adv`, `m5stack-cardputer` (fit poor). Not e
 | power | [TP4057](../../../../crates/chips/src/power/tp4057) | none |  |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C | M5Stack Cardputer Adv |
 | amp | [NS4168](../../../../crates/chips/src/audio/ns4168) | I2S | M5Stack Cardputer |
-| mic | [SPM1423HM4H-B](../../../../crates/chips/src/audio/spm1423hm4h_b) | PDM | M5Stack Cardputer |
+| mic | [SPM1423HM4H-B](../../../../crates/chips/src/audio/spm1423) | PDM | M5Stack Cardputer |
 
 Other parts: microSD slot (storage (SPI)); WS2812 (RGB LED on Stamp-S3)
 

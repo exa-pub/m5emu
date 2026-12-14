@@ -15,7 +15,7 @@ Research records: `waveshare-esp32-c5-touch-lcd-3.5` (fit poor). Not emulated ye
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C5](../../../../crates/chips/src/soc/esp32_c5) |  |
+| soc | [ESP32-C5](../../../../crates/soc/esp32c5) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [ST7796](../../../../crates/chips/src/display/st7796) | SPI |

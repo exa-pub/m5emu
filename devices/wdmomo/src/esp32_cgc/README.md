@@ -22,10 +22,10 @@ Research records: `wdmomo-esp32-cgc--esp32-cgc`, `wdmomo-esp32-cgc--esp32-cgc-14
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S | ESP32-CGC |
 | mic | [INMP441](../../../../crates/chips/src/audio/inmp441) | I2S | ESP32-CGC |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI | ESP32-CGC |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI | ESP32-CGC |
 | modem | [ML307](../../../../crates/chips/src/radio/ml307) | UART (AT) | ESP32-CGC |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S | ESP32-CGC-144 |
 | amp | [I2S amp (part not named)](../../../../crates/chips/src/audio/i2s_amp) | I2S | ESP32-CGC-144 |

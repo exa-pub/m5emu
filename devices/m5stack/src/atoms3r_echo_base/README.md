@@ -14,11 +14,11 @@ Research records: `m5stack-atoms3r-echo-base` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | display (alt) | [GC9107](../../../../crates/chips/src/display/gc9107) | SPI |
 | ioexp | [PI4IOE5V6408](../../../../crates/chips/src/io_expander/pi4ioe5v6408) | I2C |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |

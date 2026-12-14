@@ -14,7 +14,7 @@ Research records: `guition-jc3636k718c` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [PCM5100A](../../../../crates/chips/src/audio/pcm5100a) | I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [MSM261D4030H1CPM](../../../../crates/chips/src/audio/msm261d4030h1cpm) | PDM |

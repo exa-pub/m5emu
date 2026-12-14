@@ -15,7 +15,7 @@ Research records: `dfrobot-df-k10` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES7243E](../../../../crates/chips/src/audio/es7243e) | I2C + I2S |
 | amp | [NS4168](../../../../crates/chips/src/audio/ns4168) | I2S |
 | display | [ILI9341](../../../../crates/chips/src/display/ili9341) | SPI |

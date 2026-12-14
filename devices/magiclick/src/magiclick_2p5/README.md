@@ -14,11 +14,11 @@ Research records: `magiclick-2p5` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [GC9107](../../../../crates/chips/src/display/gc9107) | SPI |
-| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display (alt) | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | power | [TP4054](../../../../crates/chips/src/power/tp4054) | none |
 | modem | [ML307](../../../../crates/chips/src/radio/ml307) | UART (AT) |
 | imu | [LIS2DH12](../../../../crates/chips/src/motion/lis2dh12) | I2C |

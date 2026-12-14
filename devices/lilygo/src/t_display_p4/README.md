@@ -15,7 +15,7 @@ Research records: `lilygo-t-display-p4` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [HI8561](../../../../crates/chips/src/display/hi8561) | MIPI-DSI |

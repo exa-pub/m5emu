@@ -14,13 +14,13 @@ Research records: `fork-wireless-tag-wtp4c5mp07s` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [GMI4013S2C40DB](../../../../crates/chips/src/audio/gmi4013s2c40db) | analog |
 | display | [EK79007](../../../../crates/chips/src/display/ek79007) | MIPI-DSI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
-| radio | [ESP32-C5 (co-processor)](../../../../crates/chips/src/soc/esp32_c5) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C5 (co-processor)](../../../../crates/soc/esp32c5) | SDIO (ESP-Hosted) |
 
 Other parts: IP101GRI (Ethernet PHY); CP2102N (USB-UART); SIT3088 (RS-485 transceiver); TPS2051C (USB host power switch)
 

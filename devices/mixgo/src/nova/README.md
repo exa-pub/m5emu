@@ -14,12 +14,12 @@ Research records: `mixgo-nova` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8374](../../../../crates/chips/src/audio/es8374) | I2C + I2S |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | imu | [MXC6655XA](../../../../crates/chips/src/motion/mxc6655xa) | I2C |
 | imu | [MMC5603](../../../../crates/chips/src/motion/mmc5603) | I2C |
-| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr_553als) | I2C |
+| sensor | [LTR-553ALS](../../../../crates/chips/src/sensor/ltr553) | I2C |
 | sensor | [HP203B](../../../../crates/chips/src/sensor/hp203b) | I2C |
 | sensor | [AHT20](../../../../crates/chips/src/sensor/aht20) | I2C |
 | sensor (alt) | [SHTC3](../../../../crates/chips/src/sensor/shtc3) | I2C |

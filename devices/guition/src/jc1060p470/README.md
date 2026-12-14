@@ -14,14 +14,14 @@ Research records: `guition-jc1060p470` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
 | display | [JD9165](../../../../crates/chips/src/display/jd9165) | MIPI-DSI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
 | power | [IP5306](../../../../crates/chips/src/power/ip5306) | I2C or none |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 | rtc | [RX8025T](../../../../crates/chips/src/rtc/rx8025t) | I2C |
 
 Other parts: W25Q128 (16 MB SPI NOR flash); CH340C (USB-UART); WS2812 (1 RGB LED); microSD (TF) slot (storage, 4-bit SDMMC)

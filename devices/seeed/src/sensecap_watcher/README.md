@@ -15,7 +15,7 @@ Research records: `sensecap-watcher` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7243E](../../../../crates/chips/src/audio/es7243e) | I2C + I2S |
 | display | [SPD2010](../../../../crates/chips/src/display/spd2010) | QSPI |

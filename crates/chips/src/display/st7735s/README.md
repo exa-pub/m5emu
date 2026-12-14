@@ -1,6 +1,6 @@
-# ST7735
+# ST7735S
 
-Sitronix display controller, SPI.
+Sitronix display controller, SPI. The notes also cover the ST7735 and ST7735R, which the same drivers serve.
 
 ## For the model
 

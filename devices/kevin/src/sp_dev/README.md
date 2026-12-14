@@ -24,7 +24,7 @@ Research records: `kevin-sp-dev--sp-v4-es8311`, `kevin-sp-dev--sp-v3-no-codec-i2
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S | SP V4 |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) | SP V4 |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |  |

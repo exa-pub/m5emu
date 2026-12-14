@@ -14,7 +14,7 @@ Research records: `waveshare-esp32-c6-lcd-1.69` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C6](../../../../crates/chips/src/soc/esp32_c6) |  |
+| soc | [ESP32-C6](../../../../crates/soc/esp32c6) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |

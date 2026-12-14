@@ -14,7 +14,7 @@ Research records: `minsi-k08-dual` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [INMP441](../../../../crates/chips/src/audio/inmp441) | I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |

@@ -14,7 +14,7 @@ Research records: `alientek-atk-dnesp32s3-box` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | 8080 |
 | ioexp | [XL9555](../../../../crates/chips/src/io_expander/xl9555) | I2C |

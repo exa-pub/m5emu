@@ -14,7 +14,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.46` (fit good). Not emulated y
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [PCM5101A](../../../../crates/chips/src/audio/pcm5101a) | I2S |
 | amp | [NS8002](../../../../crates/chips/src/audio/ns8002) | analog (GPIO enable) |
 | mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S |

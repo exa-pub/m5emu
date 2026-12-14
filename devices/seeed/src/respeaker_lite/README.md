@@ -23,7 +23,7 @@ Research records: `seeed-respeaker-lite--respeaker-lite-kit-xiao-esp32-s3`, `see
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | codec | [TLV320AIC3204](../../../../crates/chips/src/audio/tlv320aic3204) | I2C + I2S |  |
 | mic | [PDM mic (part not named)](../../../../crates/chips/src/audio/pdm_mic) | PDM |  |
 | dsp | [XU316](../../../../crates/chips/src/dsp/xu316) | I2S + I2C/SPI |  |

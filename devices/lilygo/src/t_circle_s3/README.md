@@ -23,7 +23,7 @@ Research records: `lilygo-t-circle-s3--v1-0-i2s-msm261-mic`, `lilygo-t-circle-s3
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |  |
 | mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S | V1.0 |
 | display | [GC9D01N](../../../../crates/chips/src/display/gc9d01n) | SPI |  |

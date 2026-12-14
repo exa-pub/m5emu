@@ -14,7 +14,7 @@ Research records: `nabucasa-home-assistant-voice-pe` (fit ideal). Not emulated y
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [TLV320AIC3204](../../../../crates/chips/src/audio/tlv320aic3204) | I2C + I2S |
 | amp | [TPA6211A1](../../../../crates/chips/src/audio/tpa6211a1) | analog |
 | mic | [MSM261DHP006](../../../../crates/chips/src/audio/msm261dhp006) | PDM |

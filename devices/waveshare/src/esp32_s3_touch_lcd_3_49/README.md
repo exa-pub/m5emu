@@ -24,7 +24,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-3.49--v1`, `waveshare-esp32-s3-t
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |  |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |  |

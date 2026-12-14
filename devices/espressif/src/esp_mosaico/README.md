@@ -14,7 +14,7 @@ Research records: `espressif-esp-mosaico` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S31](../../../../crates/chips/src/soc/esp32_s31) |  |
+| soc | [ESP32-S31](../../../../crates/soc/esp32s31) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [LMA2718B331-OE1](../../../../crates/chips/src/audio/lma2718b331_oe1) | analog |

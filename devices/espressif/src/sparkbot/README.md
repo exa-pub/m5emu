@@ -15,7 +15,7 @@ Research records: `espressif-esp-sparkbot` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | mic | [B4013AM422-42](../../../../crates/chips/src/audio/b4013am422_42) | analog |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |

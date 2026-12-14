@@ -15,7 +15,7 @@ Research records: `dfrobot-df-s3-ai-cam` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [PDM mic (part not named)](../../../../crates/chips/src/audio/pdm_mic) | PDM |
 | camera | [OV3660](../../../../crates/chips/src/camera/ov3660) | DVP |

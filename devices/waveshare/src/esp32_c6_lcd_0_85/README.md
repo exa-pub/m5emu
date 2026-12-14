@@ -14,11 +14,11 @@ Research records: `waveshare-esp32-c6-lcd-0.85` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C6](../../../../crates/chips/src/soc/esp32_c6) |  |
+| soc | [ESP32-C6](../../../../crates/soc/esp32c6) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | power | [ETA6098](../../../../crates/chips/src/power/eta6098) | none |
 
 Other parts: XL-0807RGBC-WS2812B (8x addressable RGB LED ring); ECJ23001-4FCBD6 (power-key latch (soft power switch, KEY/OUT pins)); TF card slot (microSD over SPI (shared with LCD bus))

@@ -30,7 +30,7 @@ Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S | Wi-Fi + LCD + camera |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI | Wi-Fi + LCD + camera, Wi-Fi + SPI LCD |
 | camera | [OV2640](../../../../crates/chips/src/camera/ov2640) | DVP | Wi-Fi + LCD + camera |

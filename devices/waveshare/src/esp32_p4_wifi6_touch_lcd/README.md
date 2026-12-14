@@ -15,7 +15,7 @@ Research records: `waveshare-esp32-p4-wifi6-touch-lcd` (fit good). Not emulated 
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
@@ -24,7 +24,7 @@ Research records: `waveshare-esp32-p4-wifi6-touch-lcd` (fit good). Not emulated 
 | display (alt) | [ILI9881C](../../../../crates/chips/src/display/ili9881c) |  |
 | display (alt) | [EK79007](../../../../crates/chips/src/display/ek79007) |  |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 
 Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash (4B)); IP101 (IP101GRI pinout) (Ethernet PHY (4B; RJ45 only with the 86 Panel bottom board)); CH343P (USB-UART bridge)
 

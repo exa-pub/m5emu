@@ -15,7 +15,7 @@ Research records: `espressif-esp32-s3-eye` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 | camera | [OV2640](../../../../crates/chips/src/camera/ov2640) | DVP |

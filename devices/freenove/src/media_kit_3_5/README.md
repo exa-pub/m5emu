@@ -15,7 +15,7 @@ Research records: `fork-freenove-media-kit-3.5-lcd` (fit partial). Not emulated 
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 
 Other parts: CH343 (USB-UART bridge (second USB-C; first USB-C is native USB OTG)); XC6206-2.8V / XC6206-1.2V (camera rails); WS2812B (RGB LED(s), GPIO48); WS2812B x4 (RGB LEDs on the media board); TF card holder (SD card (SDMMC 1-bit on CB8201))

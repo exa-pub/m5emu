@@ -15,7 +15,7 @@ Research records: `m5stack-tab5` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8388](../../../../crates/chips/src/audio/es8388) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
@@ -27,7 +27,7 @@ Research records: `m5stack-tab5` (fit good). Not emulated yet.
 | camera | [SC2356](../../../../crates/chips/src/camera/sc2356) | MIPI-CSI |
 | power | [IP2326](../../../../crates/chips/src/power/ip2326) | none |
 | power | [INA226](../../../../crates/chips/src/power/ina226) | I2C |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 | ioexp | [PI4IOE5V6408](../../../../crates/chips/src/io_expander/pi4ioe5v6408) | I2C |
 | rtc | [RX8130CE](../../../../crates/chips/src/rtc/rx8130ce) | I2C |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |

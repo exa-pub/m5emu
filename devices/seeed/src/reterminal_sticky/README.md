@@ -14,7 +14,7 @@ Research records: `seeed-reterminal-sticky` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [PDM mic (part not named)](../../../../crates/chips/src/audio/pdm_mic) | PDM |
 | display | [SSD1677](../../../../crates/chips/src/display/ssd1677) | SPI |
 | display (alt) | [SSD2677](../../../../crates/chips/src/display/ssd2677) | SPI |

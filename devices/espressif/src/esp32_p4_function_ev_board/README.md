@@ -15,14 +15,14 @@ Research records: `espressif-esp32-p4-function-ev-board` (fit good). Not emulate
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-P4](../../../../crates/chips/src/soc/esp32_p4) |  |
+| soc | [ESP32-P4](../../../../crates/soc/esp32p4) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | display | [EK79007](../../../../crates/chips/src/display/ek79007) | MIPI-DSI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
 | camera | [OV5647](../../../../crates/chips/src/camera/ov5647) | MIPI-CSI |
 | camera (alt) | [SC2336](../../../../crates/chips/src/camera/sc2336) | MIPI-CSI |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 
 Other parts: IP101GRI (Ethernet PHY); TPS2051C (USB power switch)
 

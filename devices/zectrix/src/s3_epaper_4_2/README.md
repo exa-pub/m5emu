@@ -14,7 +14,7 @@ Research records: `zectrix-s3-epaper-4.2` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [SSD2683](../../../../crates/chips/src/display/ssd2683) | SPI |
 | rtc | [PCF8563](../../../../crates/chips/src/rtc/pcf8563) | I2C |

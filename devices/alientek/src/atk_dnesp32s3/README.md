@@ -15,7 +15,7 @@ Research records: `alientek-atk-dnesp32s3` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8388](../../../../crates/chips/src/audio/es8388) | I2C + I2S |
 | amp | [MD8002A](../../../../crates/chips/src/audio/md8002a) | analog (GPIO enable) |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |

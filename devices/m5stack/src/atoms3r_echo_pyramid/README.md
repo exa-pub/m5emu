@@ -14,12 +14,12 @@ Research records: `m5stack-atoms3r-echo-pyramid` (fit ideal). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
 | amp | [AW87559](../../../../crates/chips/src/audio/aw87559) | I2C + analog |
 | mic | [LMA3729T381-OY3S](../../../../crates/chips/src/audio/lma3729t381_oy3s) | analog |
-| display | [ST7735](../../../../crates/chips/src/display/st7735) | SPI |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
 | display (alt) | [GC9107](../../../../crates/chips/src/display/gc9107) | SPI |
 | ioexp | [STM32G030 (co-processor)](../../../../crates/chips/src/io_expander/stm32g030) | I2C |
 | touch | [PT2042AD4](../../../../crates/chips/src/touch/pt2042ad4) | I2C |

@@ -14,7 +14,7 @@ Research records: `raspiaudio-mangacast` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |
 | codec | [PCM5102A](../../../../crates/chips/src/audio/pcm5102a) | I2S |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 | display | [SH1106](../../../../crates/chips/src/display/sh1106) | I2C |

@@ -14,7 +14,7 @@ Research records: `m5stack-atommatrix-echo-base` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32](../../../../crates/chips/src/soc/esp32) |  |
+| soc | [ESP32](../../../../crates/soc/esp32) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |

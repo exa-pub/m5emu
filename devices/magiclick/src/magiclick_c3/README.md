@@ -23,7 +23,7 @@ Research records: `magiclick-c3--c3-nv3023`, `magiclick-c3--c3-v2-gc9a01` (fit p
 
 | Function | Part | Bus | Only on |
 | --- | --- | --- | --- |
-| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |  |
+| soc | [ESP32-C3](../../../../crates/soc/esp32c3) |  |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |  |
 | display | [NV3023](../../../../crates/chips/src/display/nv3023) | SPI | C3 |
 | display | [GC9107](../../../../crates/chips/src/display/gc9107) | SPI | C3 V2 |

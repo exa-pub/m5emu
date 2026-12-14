@@ -14,7 +14,7 @@ Research records: `lceda-course-examples-eda-robot-pro` (fit good). Not emulated
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [INMP441](../../../../crates/chips/src/audio/inmp441) | I2S |
 | display | [SSD1306](../../../../crates/chips/src/display/ssd1306) | I2C |

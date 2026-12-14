@@ -14,7 +14,7 @@ Research records: `kevin-c3` (fit poor). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-C3](../../../../crates/chips/src/soc/esp32_c3) |  |
+| soc | [ESP32-C3](../../../../crates/soc/esp32c3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 
 Other parts: 8x addressable RGB LED ring (data GPIO5, controllable over MCP tools)

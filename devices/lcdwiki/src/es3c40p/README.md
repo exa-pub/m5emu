@@ -15,7 +15,7 @@ Research records: `quandong-esp32-s3-spi-4.0` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | amp | [SC8002B](../../../../crates/chips/src/audio/sc8002b) | analog (GPIO enable) |
 | amp (alt) | [FM8002E](../../../../crates/chips/src/audio/fm8002e) | analog (GPIO enable) |

@@ -15,7 +15,7 @@ Research records: `fork-freenove-media-kit-1.14-lcd` (fit good). Not emulated ye
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 | amp | [I2S amp (part not named)](../../../../crates/chips/src/audio/i2s_amp) | I2S |

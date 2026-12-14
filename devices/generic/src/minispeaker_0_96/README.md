@@ -14,7 +14,7 @@ Research records: `generic-minispeaker-0.96` (fit partial). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 | display | [SH1106](../../../../crates/chips/src/display/sh1106) | I2C |
 | amp | [I2S amp (part not named)](../../../../crates/chips/src/audio/i2s_amp) | I2S |

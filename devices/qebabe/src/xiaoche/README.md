@@ -16,7 +16,7 @@ Related: Audio/display wiring as the xiaozhi breadboard (bread-compact-wifi).
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 | display | [SSD1306](../../../../crates/chips/src/display/ssd1306) | I2C |
 | display (alt) | [SH1106](../../../../crates/chips/src/display/sh1106) | I2C |

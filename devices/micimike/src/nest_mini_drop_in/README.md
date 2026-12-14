@@ -14,10 +14,10 @@ Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated yet.
 
 | Function | Part | Bus |
 | --- | --- | --- |
-| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | amp | [TAS5805M](../../../../crates/chips/src/audio/tas5805m) | I2C + I2S |
 | mic | [T3902](../../../../crates/chips/src/audio/t3902) | PDM |
-| radio | [ESP32-C6 (co-processor)](../../../../crates/chips/src/soc/esp32_c6) | SDIO (ESP-Hosted) |
+| radio | [ESP32-C6 (co-processor)](../../../../crates/soc/esp32c6) | SDIO (ESP-Hosted) |
 | touch | [MPR121](../../../../crates/chips/src/touch/mpr121) | I2C |
 
 Other parts: ESP32-P4 + W25Q128 (audio processor with 16 MB flash); SK6805-EC20 x4 + SK6812D-EC3210R x2 (RGB LEDs via SN74AHCT1G125); W25Q128 (S3 flash 16 MB)
