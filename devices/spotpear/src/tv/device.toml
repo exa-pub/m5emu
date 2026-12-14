@@ -1,0 +1,49 @@
+# Spotpear ESP32-S3 3.5" LCD TV. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Spotpear"
+name = "ESP32-S3 3.5inch LCD TV"
+docs = ["https://spotpear.com/shop/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html", "https://spotpear.com/wiki/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi", "camera"]
+panels = ["ST7796"]
+passive = ["NS4150B", "MP2636", "SAM8108"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The white TV-shaped case from the front, as Spotpear's dimension drawing gives it: 98.21 x 66.9 mm
+# without the antennas and feet, the 3.5" glass 73.9 x 49.26 mm, the camera to its right. The BOOT
+# key sits on the top of the back, the power key (to the SAM8108, not the SoC) beside the other
+# antenna, USB-C on the back and the microSD slot in the right side. Positions from the drawing.
+[common.look]
+width = 98.21
+height = 66.9
+corner = 6.0
+color = "#f1f1ee"
+screen = [10.2, 8.9, 73.9, 49.26]
+pixels = [480, 320]
+touch = [480, 320]
+label = "Spotpear"
+label_at = [49.1, 63.5]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [81.0, -1.0, 4.0, 1.2] },
+]
+ports = [
+  { id = "sd", label = "microSD", kind = "microsd", at = [98.21, 27.0, 0.8, 11.0] },
+]
+holes = [
+  { kind = "camera", at = [91.0, 32.5, 3.6, 3.6], label = "camera" },
+]
+
+[[device]]
+id = "spotpear-tv"
+aliases = ["esp32s3-max35-tv", "spotpear-esp32-s3-3.5-lcd-tv"]
+title = "Spotpear ESP32-S3 3.5\" LCD TV"
+summary = "ESP32-S3, ST7796S 480x320, GT911, ES8311, ES7210, NS4150B, OV5640, microSD on SDMMC (empty)"
+components = ["st7796", "gt911", "es8311", "es7210", "ov5640"]

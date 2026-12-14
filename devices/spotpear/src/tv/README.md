@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 3.5" 480x320 TFT LCD (ST7796S, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308 (0.3 MP) or OV5640 (5 MP) per Spotpear wiki.
 
-Research records: `spotpear-tv` (fit ideal). Not emulated yet.
+Research records: `spotpear-tv` (fit ideal). Emulated as `--device spotpear-tv`
+([mod.rs](mod.rs), [device.toml](device.toml)): the landscape ST7796S, GT911, ES8311 with the
+NS4150B on GPIO 43, ES7210, OV5640 and BOOT. Proven with Spotpear's factory firmware
+`ESP32S3-MAX35-TV-EN.bin` (a xiaozhi build): it finds the touch panel and the camera and boots
+to its WiFi configuration screen; touches reach the firmware.
+
+Known discrepancies: the microSD is on the SoC's SDMMC host, which is a stub with an empty slot;
+the camera is taken to be the OV5640 of the 5 MP SKU (the factory image resets the board
+without a 16-bit-register sensor); the GT911 is taken to answer at 0x5D; the glass's mounting
+(a quarter turn and half a turn from the controller's RAM) is inferred from the factory
+picture; the WS2812B and the battery ADC are not modelled; the factory image restarts once
+after its first power-on, as it does by itself.
 
 ## Summary
 
