@@ -1,6 +1,7 @@
 # FT6336
 
-FocalTech touch controller, I2C.
+FocalTech touch controller, I2C. Modelled in [mod.rs](mod.rs), which also serves the FT6206,
+FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
 
 ## For the model
 
@@ -8,7 +9,14 @@ FocalTech touch controller, I2C.
 - 8-bit registers: point count at 0x02, then 6-byte point records from 0x03 (0x03, 0x09, 0x0F, ...) ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L24)); chip ID (`CIPHER`) at 0xA3, vendor ID at 0xA8 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L69), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L238)).
 - FT6336U chip ID 0x64, vendor ID 0x11 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L219)). esp-iot-solution also knows an alternate module address 0x48 ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_ft6336u/include/esp_lcd_touch_ft6336u.h#L28)).
 - M5GFX tells the Core2 apart by probing 0x38 and waits 300 ms after power-up for it ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/esp32_d0wdq6.inl#L128)).
-- m5emu models the FT6336U (Core2); the model also stands for the FT5x06/FT6x36 family.
+- m5emu models the FT6336U (Core2); the model also stands for the FT5x06/FT6x36 family (`Variant`).
+
+## Known discrepancies
+
+- Other variants than the FT6336U get the FT6336U's register defaults. The FT3168 and FT6146
+  chip IDs (0x03, 0x46) and their two point records are guesses; the FT5x06 variant reads
+  chip ID 0x14 (the FT5336's).
+- The gesture register (0x01) reads 0.
 
 ## Datasheets
 
