@@ -20,7 +20,8 @@ use chips::display::{self as panel, Panel};
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
-use chips::{Motion, MotionSensor, RealTimeClock, TouchPanel};
+use chips::motion::Magnetometer;
+use chips::{Environment, EnvironmentSensor, Light, LightSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer};
 use esp_soc::json::Json;
@@ -104,6 +105,10 @@ pub struct Board {
     pub pmic: Option<Shared<dyn PowerChip>>,
     pub rtc: Option<Shared<dyn RealTimeClock>>,
     pub imu: Option<Shared<dyn MotionSensor>>,
+    /// temperature / humidity / pressure / gas, ambient light / proximity, magnetic field
+    pub env: Option<Shared<dyn EnvironmentSensor>>,
+    pub light: Option<Shared<dyn LightSensor>>,
+    pub mag: Option<Shared<dyn Magnetometer>>,
     pub touch: Option<TouchPort>,
     pub keys: Vec<Key>,
     pub strips: Vec<StripPort>,
@@ -138,7 +143,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -148,6 +153,9 @@ impl Board {
     pub fn with_pmic<T: PowerChip + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn PowerChip> = chip.clone(); self.pmic = Some(c); self }
     pub fn with_rtc<T: RealTimeClock + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn RealTimeClock> = chip.clone(); self.rtc = Some(c); self }
     pub fn with_imu<T: MotionSensor + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn MotionSensor> = chip.clone(); self.imu = Some(c); self }
+    pub fn with_env<T: EnvironmentSensor + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn EnvironmentSensor> = chip.clone(); self.env = Some(c); self }
+    pub fn with_light<T: LightSensor + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn LightSensor> = chip.clone(); self.light = Some(c); self }
+    pub fn with_mag<T: Magnetometer + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Magnetometer> = chip.clone(); self.mag = Some(c); self }
     /// A touch controller whose panel is `width` × `height` in its own coordinates.
     pub fn with_touch<T: TouchPanel + 'static>(mut self, chip: &Shared<T>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
         let c: Shared<dyn TouchPanel> = chip.clone();
@@ -301,6 +309,9 @@ impl BoardModel for Board {
         self.refresh();
         if let Some(c) = &self.rtc { c.lock().unwrap().advance(now); }
         if let Some(c) = &self.imu { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.env { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.light { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.mag { c.lock().unwrap().advance(now); }
         self.wiring.advance(now, &self.rails);
     }
     fn powered(&self) -> bool { self.pmic.as_ref().is_none_or(|p| p.lock().unwrap().powered()) }
@@ -351,6 +362,33 @@ impl BoardModel for Board {
                 let id = cmd.i64_or("id", 0).clamp(0, 1) as usize;
                 let (x, y) = (cmd.i64_or("x", 0).clamp(0, t.width as i64 - 1) as u16, cmd.i64_or("y", 0).clamp(0, t.height as i64 - 1) as u16);
                 t.chip.lock().unwrap().touch(id, x, y, flag(cmd, "down").unwrap_or(false));
+            }
+            // {"t":"env","temperature":23,"humidity":45,"pressure":1013.25,"gas":50} — °C, %RH, hPa, kΩ
+            "env" => {
+                let mut c = self.env.as_ref().ok_or_else(|| no("environment sensor"))?.lock().unwrap();
+                let mut e: Environment = c.environment();
+                if let Some(v) = cmd.get("temperature").and_then(Json::as_f64) { e.temperature = v as f32; }
+                if let Some(v) = cmd.get("humidity").and_then(Json::as_f64) { e.humidity = v.clamp(0.0, 100.0) as f32; }
+                if let Some(v) = cmd.get("pressure").and_then(Json::as_f64) { e.pressure = v as f32; }
+                if let Some(v) = cmd.get("gas").and_then(Json::as_f64) { e.gas = v as f32; }
+                c.set_environment(e);
+                self.state_version += 1;
+            }
+            // {"t":"light","lux":300,"infrared":0.2,"proximity":0} — lux, shares 0..1
+            "light" => {
+                let mut c = self.light.as_ref().ok_or_else(|| no("light sensor"))?.lock().unwrap();
+                let mut l: Light = c.light();
+                if let Some(v) = cmd.get("lux").and_then(Json::as_f64) { l.lux = v.max(0.0) as f32; }
+                if let Some(v) = cmd.get("infrared").and_then(Json::as_f64) { l.infrared = v.clamp(0.0, 1.0) as f32; }
+                if let Some(v) = cmd.get("proximity").and_then(Json::as_f64) { l.proximity = v.clamp(0.0, 1.0) as f32; }
+                c.set_light(l);
+                self.state_version += 1;
+            }
+            // {"t":"mag","field":[20,0,-40]} — µT in the chip's axes
+            "mag" => {
+                let f = vec3(cmd, "field").ok_or("mag needs field")?;
+                self.mag.as_ref().ok_or_else(|| no("magnetometer"))?.lock().unwrap().set_field(f);
+                self.state_version += 1;
             }
             // {"t":"rtc","unix":1765200000}
             "rtc" => { let unix = cmd.get("unix").and_then(Json::as_i64).ok_or("rtc needs unix")?; self.rtc.as_ref().ok_or_else(|| no("clock"))?.lock().unwrap().set_unix(unix); }
@@ -435,6 +473,18 @@ impl BoardModel for Board {
             let m: Motion = c.lock().unwrap().motion();
             s += &format!(",\"imu\":{{\"accel\":[{:.3},{:.3},{:.3}],\"gyro\":[{:.2},{:.2},{:.2}]}}", m.accel_g[0], m.accel_g[1], m.accel_g[2], m.gyro_dps[0], m.gyro_dps[1], m.gyro_dps[2]);
         }
+        if let Some(c) = &self.env {
+            let e = c.lock().unwrap().environment();
+            s += &format!(",\"env\":{{\"temperature\":{:.2},\"humidity\":{:.1},\"pressure\":{:.2},\"gas\":{:.1}}}", e.temperature, e.humidity, e.pressure, e.gas);
+        }
+        if let Some(c) = &self.light {
+            let l = c.lock().unwrap().light();
+            s += &format!(",\"light\":{{\"lux\":{:.1},\"infrared\":{:.2},\"proximity\":{:.2}}}", l.lux, l.infrared, l.proximity);
+        }
+        if let Some(c) = &self.mag {
+            let f = c.lock().unwrap().field();
+            s += &format!(",\"mag\":[{:.2},{:.2},{:.2}]", f[0], f[1], f[2]);
+        }
         if !self.strips.is_empty() {
             let strips: Vec<String> = self.strips.iter().map(|sp| format!("\"{}\":[{}]", sp.id, sp.strip.leds.iter().map(|c| format!("[{},{},{}]", c[0], c[1], c[2])).collect::<Vec<_>>().join(","))).collect();
             s += &format!(",\"leds\":{{{}}}", strips.join(","));
@@ -454,5 +504,42 @@ impl BoardModel for Board {
         if let Some(Some(c)) = self.card() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written", c.commands, c.blocks_read, c.blocks_written); }
         for sp in &self.strips { s += &format!("\n[emu] leds {}: {} refreshes", sp.id, sp.strip.frames); }
         s
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chips::motion::bmm150::Bmm150;
+    use chips::sensor::{ltr553::{self, Ltr553}, shtc3::{self, Shtc3}};
+    use esp_soc::json::parse_json;
+
+    const TOML: &str = r##"
+[[device]]
+id = "test-board"
+title = "Test"
+summary = "sensors"
+parts = ["env", "light", "mag"]
+chip = { soc = "esp32", package = "ESP32", flash_mb = 4, psram_mb = 0 }
+look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 1.0, 1.0], pixels = [1, 1] }
+"##;
+
+    #[test]
+    fn the_page_sets_environment_light_and_field() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let (env, light, mag) = (shared(Shtc3::new(shtc3::Variant::Shtc3)), shared(Ltr553::new(ltr553::Variant::Ltr553)), shared(Bmm150::new()));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_env(&env).with_light(&light).with_mag(&mag).ready();
+        let mut cmd = |text: &str| b.host_command(&parse_json(text).unwrap()).unwrap();
+        cmd(r#"{"t":"env","temperature":31.5,"humidity":70}"#);
+        cmd(r#"{"t":"light","lux":1200,"proximity":0.5}"#);
+        cmd(r#"{"t":"mag","field":[1,2,3]}"#);
+        let e = env.lock().unwrap().env;
+        assert_eq!((e.temperature, e.humidity), (31.5, 70.0));
+        let l = light.lock().unwrap().light;
+        assert_eq!((l.lux, l.proximity), (1200.0, 0.5));
+        assert_eq!(mag.lock().unwrap().field_ut, [1.0, 2.0, 3.0]);
+        let state = b.host_state();
+        assert!(state.contains("\"env\":{\"temperature\":31.50") && state.contains("\"lux\":1200.0") && state.contains("\"mag\":[1.00,2.00,3.00]"), "{state}");
+        assert!(parse_json(&format!("{{{state}}}")).is_ok());
     }
 }

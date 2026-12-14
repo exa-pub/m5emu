@@ -180,7 +180,9 @@ function setDevice(d) {
   // controls only for the parts there are
   const has = (part) => d.parts.includes(part);
   document.querySelector('[data-tab="power"]').hidden = !has('power');
-  $('part-imu').hidden = !has('imu'); $('part-rtc').hidden = !has('rtc'); $('sensors-none').hidden = has('imu') || has('rtc');
+  const sensors = ['imu', 'rtc', 'env', 'light', 'mag'];
+  for (const part of sensors) $(`part-${part}`).hidden = !has(part);
+  $('sensors-none').hidden = sensors.some(has);
   $('part-speaker').hidden = !has('speaker'); $('part-mic').hidden = !has('mic');
   $('part-sd').hidden = !has('sd');
   $('lcd-variant').innerHTML = d.panels.map((name) => `<option>${name}</option>`).join('');
@@ -370,6 +372,21 @@ $('imu-device').addEventListener('change', async (e) => {
   } catch (err) { e.target.checked = false; logLine(`motion sensors: ${err.message}`); }
 });
 $('rtc-sync').addEventListener('click', () => board({ t: 'rtc', unix: Math.floor(Date.now() / 1000) }));
+
+// environment, light, magnetic field: each slider sends its quantity
+const envUnits = { temperature: ' °C', humidity: ' %', pressure: ' hPa', gas: ' kΩ' };
+for (const q of Object.keys(envUnits)) {
+  $(`env-${q}`).addEventListener('input', (e) => { const v = Number(e.target.value); $(`env-${q}-out`).textContent = `${q === 'pressure' ? v.toFixed(0) : v}${envUnits[q]}`; board({ t: 'env', [q]: v }); });
+}
+// illuminance on a log scale: 10^slider - 1 lux, 0 .. 100 000
+$('light-lux').addEventListener('input', (e) => { const lux = Math.round(10 ** Number(e.target.value) - 1); $('light-lux-out').textContent = `${lux} lx`; board({ t: 'light', lux }); });
+for (const q of ['infrared', 'proximity']) {
+  $(`light-${q}`).addEventListener('input', (e) => { const v = Number(e.target.value); $(`light-${q}-out`).textContent = `${Math.round(v * 100)} %`; board({ t: 'light', [q]: v }); });
+}
+const magField = () => ['x', 'y', 'z'].map((a) => Number($(`mag-${a}`).value));
+for (const a of ['x', 'y', 'z']) {
+  $(`mag-${a}`).addEventListener('input', (e) => { $(`mag-${a}-out`).textContent = e.target.value; board({ t: 'mag', field: magField() }); });
+}
 
 // ------------------------------------------------------------------ WiFi
 $('wifi-apply').addEventListener('click', () => {

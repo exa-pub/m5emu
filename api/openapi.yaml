@@ -309,6 +309,9 @@ components:
             - $ref: "#/components/schemas/MotionCommand"
             - $ref: "#/components/schemas/FingerCommand"
             - $ref: "#/components/schemas/ClockCommand"
+            - $ref: "#/components/schemas/EnvironmentCommand"
+            - $ref: "#/components/schemas/LightCommand"
+            - $ref: "#/components/schemas/FieldCommand"
             - $ref: "#/components/schemas/CardCommand"
             - $ref: "#/components/schemas/PanelCommand"
           discriminator:
@@ -320,6 +323,9 @@ components:
               imu: "#/components/schemas/MotionCommand"
               touch: "#/components/schemas/FingerCommand"
               rtc: "#/components/schemas/ClockCommand"
+              env: "#/components/schemas/EnvironmentCommand"
+              light: "#/components/schemas/LightCommand"
+              mag: "#/components/schemas/FieldCommand"
               sd: "#/components/schemas/CardCommand"
               lcd: "#/components/schemas/PanelCommand"
 
@@ -382,6 +388,35 @@ components:
       properties:
         t: { const: rtc }
         unix: { type: integer, description: Seconds since 1970-01-01 UTC. }
+
+    EnvironmentCommand:
+      description: The air at the temperature, humidity, pressure or gas sensor. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: env }
+        temperature: { type: number, description: Degrees Celsius. }
+        humidity: { type: number, minimum: 0, maximum: 100, description: Relative humidity, per cent. }
+        pressure: { type: number, description: hPa. }
+        gas: { type: number, description: Resistance of a metal-oxide gas sensor, kΩ (falls as VOCs rise). }
+
+    LightCommand:
+      description: The light at the ambient-light sensor and what is in front of its proximity LED. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: light }
+        lux: { type: number, minimum: 0, description: Illuminance, lux. }
+        infrared: { type: number, minimum: 0, maximum: 1, description: Infrared share of the light (sunlight about 0.3, white LEDs about 0.05). }
+        proximity: { type: number, minimum: 0, maximum: 1, description: How much of the proximity LED's light comes back, 0 (nothing) to 1 (covered). }
+
+    FieldCommand:
+      description: The magnetic field at the magnetometer, in its own axes.
+      type: object
+      required: [t, field]
+      properties:
+        t: { const: mag }
+        field: { $ref: "#/components/schemas/Vector", description: µT. }
 
     CardCommand:
       description: Eject the storage card, or insert a blank FAT16 one or an image file on the emulator's machine.
@@ -493,6 +528,22 @@ components:
           properties:
             accel: { $ref: "#/components/schemas/Vector" }
             gyro: { $ref: "#/components/schemas/Vector" }
+        env:
+          type: object
+          description: What the environment sensor is given.
+          properties:
+            temperature: { type: number, description: Degrees Celsius. }
+            humidity: { type: number, description: Relative humidity, per cent. }
+            pressure: { type: number, description: hPa. }
+            gas: { type: number, description: kΩ. }
+        light:
+          type: object
+          description: What the light sensor is given.
+          properties:
+            lux: { type: number }
+            infrared: { type: number }
+            proximity: { type: number }
+        mag: { $ref: "#/components/schemas/Vector", description: "The magnetometer's field, µT." }
         leds:
           type: object
           description: Addressable LED strips by id; one [red, green, blue] per LED.
@@ -561,7 +612,7 @@ components:
         parts:
           type: array
           description: What the device has and the page offers controls for.
-          items: { type: string, enum: [power, battery, imu, rtc, sd, touch, speaker, mic, leds, wifi] }
+          items: { type: string, enum: [power, battery, imu, rtc, env, light, mag, sd, touch, speaker, mic, leds, wifi] }
         panels:
           type: array
           description: Display controller variants the device was built with; the first is the default.
