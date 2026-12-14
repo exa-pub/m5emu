@@ -248,6 +248,8 @@ pub struct Nat {
 impl Nat {
     /// A NAT to the host's network, live.
     pub fn new(log: bool) -> Self { Self::with_boundary(log, Boundary::live()) }
+    /// The world's virtual endpoints (`endpoint`), with this relay's TCP in front of them.
+    pub fn endpoints(log: bool) -> Self { Self::with_boundary(log, Boundary::virtual_endpoints()) }
     /// A NAT whose host side is `boundary`: live, recording or replaying. The resolver is the one
     /// the recording names, else the host's.
     pub fn with_boundary(log: bool, boundary: Boundary) -> Self {
@@ -269,7 +271,7 @@ impl Nat {
                     let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
                     (sock.connect(address(dip, dport)).is_ok() && sock.set_nonblocking(true).is_ok()).then_some(sock)
                 };
-                let Some(sock) = self.boundary.udp_open(id, now_us, open) else { return };
+                let Some(sock) = self.boundary.udp_open(id, now_us, dip, open) else { return };
                 if self.udp.len() >= MAX_FLOWS {
                     let oldest = self.udp.iter().enumerate().max_by_key(|(_, f)| now_us.wrapping_sub(f.last_activity_us)).unwrap().0;
                     self.udp.remove(oldest);
@@ -319,7 +321,7 @@ impl Nat {
                 Some(i)
             } else { None };
             let id = self.next_flow; self.next_flow += 1;
-            let Some(pending) = self.boundary.tcp_connect(id, now_us, || connector(address(dip, dport))) else { return Vec::new() };
+            let Some(pending) = self.boundary.tcp_connect(id, now_us, dip, || connector(address(dip, dport))) else { return Vec::new() };
             if let Some(i) = evict { self.tcp.remove(i); }
             self.isn = self.isn.wrapping_add(0x10000);
             self.tcp.push(Tcp { id, guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,

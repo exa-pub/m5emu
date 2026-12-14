@@ -195,7 +195,23 @@ impl<S: Soc> Machine<S> {
     pub(super) fn web_poll_input(&mut self) {
         self.poll_camera_input();
         let Some(w) = self.web.clone() else { return };
-        for b in w.poll_incoming_bin() {
+        // page and API input: recorded as it arrives, or, in a replay, the recorded input at its
+        // cycle instead of what arrives
+        let now = self.bus.cycles();
+        let (mut live_bin, mut live) = (w.poll_incoming_bin(), w.poll_incoming());
+        if let Some(j) = &mut self.host.input {
+            if j.replaying() {
+                if !live.is_empty() || !live_bin.is_empty() { self.host.log.push("replaying: input from the page is ignored".into()); }
+                live.clear(); live_bin.clear();
+                for e in j.due(now) {
+                    if e.binary { if let Some(b) = world::net::boundary::from_hex(&e.data) { live_bin.push(b); } } else { live.push(e.data); }
+                }
+            } else {
+                for b in &live_bin { j.note(now, true, &world::net::boundary::to_hex(b)); }
+                for m in &live { j.note(now, false, m); }
+            }
+        }
+        for b in live_bin {
             match b.first() {
                 Some(3) if b.len() >= 5 => {
                     let rate = u32::from_le_bytes([b[1], b[2], b[3], b[4]]);
@@ -217,11 +233,10 @@ impl<S: Soc> Machine<S> {
             }
         }
         // releases that were held back until their press had lasted long enough, then what has arrived
-        let now = self.bus.cycles();
         let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.ws.held).into_iter().partition(|(at, _)| *at <= now);
         self.ws.held = later;
         let mut messages: Vec<String> = due.into_iter().map(|(_, m)| m).collect();
-        messages.extend(w.poll_incoming());
+        messages.extend(live);
         for m in messages {
             let Ok(message) = parse_json(&m) else { self.host_log(format!("unparseable message: {}", m.chars().take(80).collect::<String>())); continue };
             // A press lasts at least MIN_PRESS_MS of the device's time. A mouse click is shorter than a

@@ -19,8 +19,8 @@ and each one is listed in the README's known discrepancies when it ships.
   each result with its emulated µs and flow, `--replay FILE` plays it back and reports the first
   difference in what the guest sends, then closes the network. UIFlow2 on Core2 (REPL: connect,
   DNS, NTP, an HTTPS GET) runs twice closed and twice live-then-replay with equal instruction
-  counts and `--debug wifi-frames` traces. Not yet: boundary 2 (page/API input) is not journaled,
-  and a divergence closes the network rather than going live.
+  counts and `--debug wifi-frames` traces. Boundary 2 (page and API input) is recorded since (below).
+  A divergence closes the network rather than going live.
 - **Step 1** (built): the access point's frames contend for the medium (AIFS and a seeded
   backoff once it is busy), take their airtime (`crates/world/src/wifi/phy.rs`) and arrive at
   their end; `RX_GAP_US` is gone. Management, group and EAPOL frames go at 1 Mbit/s, unicast
@@ -115,6 +115,15 @@ and each one is listed in the README's known discrepancies when it ships.
   timeout (reason 200) at the cell edge. The firmware keeps the last RSSI and stays associated
   for minutes without a beacon: its beacon-loss detection (likely a MAC timer or the transmit
   error bits of its null frames) is not modelled.
+- **Virtual endpoints and boundary 2** (built): `crates/world/src/net/endpoint.rs` puts a TCP/UDP
+  source, a sink, an echo and an HTTP server (`GET /N` answers N bytes) at 10.0.2.100-103, with
+  the NAT's TCP in front of them and nothing from the host: in closed mode (`--no-internet`) a
+  3 MB download from the source runs at 22.6 Mbit/s with equal instruction counts run after run.
+  `--record` also writes the page's and the API's input with the cycle it was applied at, and
+  `--replay` applies it at that cycle instead of what the page sends: a session driven through the
+  API in real time (Ctrl-C, `print(6*7)`, a touch) replays under `--fast` with the same
+  instruction count. A replay needs the page server running, as the recording had: it shapes when
+  input is polled.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
