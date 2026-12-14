@@ -240,7 +240,7 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { return Err(Stop::SwReset); }
             let now = self.bus.cycles();
-            if now >= self.max_cycles { return Err(Stop::Halted); }
+            if now >= self.max_cycles || now >= self.pause_at { return Err(Stop::Halted); }
 
             if let Some(stop) = self.observe_idle_pcs(&on[..S::CORES]) { return Err(stop); }
             let next_core = (0..S::CORES)
