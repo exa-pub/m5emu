@@ -9,6 +9,7 @@ devices/m5stack/src/core2     Core2 v1.0, v1.1, v1.3              (ESP32)
 devices/m5stack/src/basic     Basic, Gray, M5GO, Fire             (ESP32)
 devices/m5stack/src/stickc    M5StickC, M5StickC Plus             (ESP32-PICO-D4)
 devices/m5stack/src/cores3    CoreS3                              (ESP32-S3)
+devices/espressif/src/esp32_s3_box_3   ESP32-S3-BOX-3             (ESP32-S3)
 ```
 
 `docs/catalog.md` lists every device with its chips and firmware, and the boards, chips and SoCs

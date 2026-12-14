@@ -3,7 +3,7 @@ name = "espressif"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Espressif devices: ESP32-P4-Function-EV-Board"
+description = "Espressif devices: ESP32-P4-Function-EV-Board, ESP32-S3-BOX-3"
 
 [dependencies]
 board-kit.workspace = true

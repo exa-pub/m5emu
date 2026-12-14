@@ -72,7 +72,8 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
 | `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
 | `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
-| `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280 (touch, codec and I2C chips not yet) | xiaozhi to its first screen, then it stops: no touch controller |
+| `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |
+| `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
 
@@ -93,14 +94,14 @@ downloads a device's into `firmware/`.
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
 | Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
-| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
+| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
 Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
-the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 runs without
-a radio, LEDC or timing model.
+the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi but no
+BLE, 802.15.4 or timing model.
 
 Known discrepancies:
 
@@ -156,6 +157,16 @@ Known discrepancies:
 - ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports, and
   that an edge-triggered CLIC interrupt stays pending until software clears it are guesses; see
   [crates/soc/esp32c5/README.md](crates/soc/esp32c5/README.md).
+- ESP32-S3: reserved addresses of the peripheral bus (between the last register block and RTC
+  FAST memory, and up to 0x6100_0000) read 0 and drop writes instead of raising an exception:
+  the mask ROM polls a UART there when firmware set its console to none, and that firmware runs
+  on the chip (a guess at what the bus does).
+- ESP32-S3 PIE: the FFT instructions (`ee.fft.r2bf.s16[.st.incp]`, `ee.fft.ams.s16.*`,
+  `ee.fft.vst.r32.decp`, `ee.bitrev`, `ee.ldxq.32` / `ee.stxq.32`) follow the TRM's pseudocode;
+  their shifts are taken as arithmetic and their intermediate sums and products at full width
+  before the result is cut to 16 bits, which the TRM leaves open.
+- ESP32-S3-BOX-3: the mute flip-flop is taken to start unmuted; the GT911's touch keys are read
+  where esp-bsp reads them (0x8093), their value 1 while held.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 - ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so

@@ -41,6 +41,15 @@ impl Soc for C5 {
 }
 
 impl esp_soc::SocBus for SocBus {
+    fn set_world(&mut self, clock: &world::Clock) { self.periph.wifi_mac.air.set_clock(*clock); }
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+        self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
+        Ok(())
+    }
+    fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> { self.periph.wifi_mac.air.set_relay(enabled); Ok(()) }
+    fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> { self.periph.wifi_mac.air.take_relay_frames() }
+    fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.periph.wifi_mac.air.receive_relay_frame(frame) }
+    fn wifi_state(&self) -> String { self.periph.wifi_mac.air.host_state() }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> {
         let timer = match self.periph.cycles_until_timer() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
@@ -98,6 +107,8 @@ impl esp_soc::SocBus for SocBus {
         p.spi1.0.jedec = old.spi1.0.jedec;
         p.gpio.0.restore_external(&old.gpio.0);
         p.gpio.0.strap = old.gpio.0.strap;
+        // the access point and the network behind it are the world outside the chip
+        p.wifi_mac.air = old.wifi_mac.air.surviving_reboot(); p.wifi_mac.log = old.wifi_mac.log;
         self.mmu = [0; MMU_ENTRIES];
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
@@ -148,6 +159,7 @@ impl esp_soc::SocBus for SocBus {
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
     fn gpio_input(&self) -> u64 { self.periph.gpio.0.input }
+    fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.pwm_output(pin) }
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
