@@ -70,6 +70,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
 | `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
+| `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280 (touch, codec and I2C chips not yet) | xiaozhi to its first screen, then it stops: no touch controller |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
@@ -89,7 +90,7 @@ downloads a device's into `firmware/`.
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
 | Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
-| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
+| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
 Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
@@ -140,6 +141,16 @@ Known discrepancies:
 - ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports, and
   that an edge-triggered CLIC interrupt stays pending until software clears it are guesses; see
   [crates/soc/esp32c5/README.md](crates/soc/esp32c5/README.md).
+- ESP32-S3: reserved addresses of the peripheral bus (between the last register block and RTC
+  FAST memory, and up to 0x6100_0000) read 0 and drop writes instead of raising an exception:
+  the mask ROM polls a UART there when firmware set its console to none, and that firmware runs
+  on the chip (a guess at what the bus does).
+- ESP32-S3 PIE: the FFT instructions (`ee.fft.r2bf.s16[.st.incp]`, `ee.fft.ams.s16.*`,
+  `ee.fft.vst.r32.decp`, `ee.bitrev`, `ee.ldxq.32` / `ee.stxq.32`) follow the TRM's pseudocode;
+  their shifts are taken as arithmetic and their intermediate sums and products at full width
+  before the result is cut to 16 bits, which the TRM leaves open.
+- ESP32-S3-BOX-3: the mute flip-flop is taken to start unmuted; the GT911's touch keys are read
+  where esp-bsp reads them (0x8093), their value 1 while held.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 

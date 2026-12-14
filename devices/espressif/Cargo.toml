@@ -1,0 +1,12 @@
+[package]
+name = "espressif"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Espressif devices: ESP32-S3-BOX-3"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

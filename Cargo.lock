@@ -104,6 +104,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "espressif"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -144,6 +154,7 @@ dependencies = [
  "esp32c5",
  "esp32c6",
  "esp32s3",
+ "espressif",
  "m5stack",
  "waveshare",
  "world",

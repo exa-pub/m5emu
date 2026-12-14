@@ -17,6 +17,7 @@ members = [
     "crates/m5emu",
     "devices/m5stack",
     "devices/waveshare",
+    "devices/espressif",
 ]
 
 [workspace.package]
@@ -49,6 +50,7 @@ chips      = { path = "crates/chips" }
 board-kit  = { path = "crates/board-kit" }
 m5stack    = { path = "devices/m5stack" }
 waveshare  = { path = "devices/waveshare" }
+espressif  = { path = "devices/espressif" }
 
 [profile.release]
 opt-level = 3

@@ -1,8 +1,18 @@
 # Espressif ESP32-S3-BOX-3
 
-ESP32-S3 board with a 2.4" 320x240 TFT LCD (ILI9342C, SPI) display; audio: ES8311 + ES7210 + NS4150.
+`esp32-s3-box-3`, an ESP32-S3 device with a 2.4" 320x240 TFT LCD (ILI9342C, SPI); audio: ES8311 +
+ES7210 + NS4150.
 
-Research records: `espressif-esp32-s3-box-3` (fit ideal). Not emulated yet.
+- Product page: <https://github.com/espressif/esp-box/blob/master/docs/hardware_overview/esp32_s3_box_3/hardware_overview_for_box_3.md>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; from esp-bsp `esp-box-3`, the
+  xiaozhi board and the main board's overview schematic)
+
+Emulated: the factory demo 1.2.4 boots to its onboarding and menu, takes touches and the home key
+(the red circle, a GT911 touch key); xiaozhi v2.6.0 boots to its WiFi configuration screen and
+plays its prompts through the ES8311 and NS4150. The GT911 build is modelled; earlier units with a
+TT21100 are not. Guesses: the mute flip-flop starts unmuted, the backlight follows the duty of
+GPIO47.
 
 ## Summary
 

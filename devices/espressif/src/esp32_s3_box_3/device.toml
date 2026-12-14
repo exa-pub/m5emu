@@ -1,0 +1,64 @@
+# Espressif ESP32-S3-BOX-3. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-BOX-3"
+docs = ["https://github.com/espressif/esp-box/blob/master/docs/hardware_overview/esp32_s3_box_3/hardware_overview_for_box_3.md"]
+
+[common]
+parts = ["imu", "touch", "speaker", "mic", "wifi"]
+panels = ["ILI9342C"]
+# the PCIe gold finger to the DOCK's two Pmod headers (esp-bsp esp-box-3.h L164-L180)
+expansion = [[42, "Pmod1 IO1"], [39, "Pmod1 IO3"], [40, "Pmod1 IO4 (I2C SCL)"], [21, "Pmod1 IO5"], [38, "Pmod1 IO7"], [41, "Pmod1 IO8 (I2C SDA)"],
+             [13, "Pmod2 IO1"], [9, "Pmod2 IO2"], [12, "Pmod2 IO3"], [44, "Pmod2 IO4 (U0RXD)"], [10, "Pmod2 IO5"], [14, "Pmod2 IO6"],
+             [11, "Pmod2 IO7"], [43, "Pmod2 IO8 (U0TXD)"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R16V"
+flash_mb = 16
+psram_mb = 16
+
+# From the front view of the hardware overview (esp_box_3_overview.png, 5 px per mm): a white
+# body 66 x 61 mm, the 2.4" glass 8.4 mm from the left and 12 mm from the top, the red home
+# circle under it, two microphone holes above it; Boot, USB-C and Reset on the left side, the
+# mute key with the mute and power LEDs on top, the speaker on the right, the PCIe gold finger
+# to the DOCK at the bottom.
+[common.look]
+width = 66.0
+height = 61.0
+corner = 5.0
+color = "#f1f1ee"
+screen = [8.4, 12.0, 48.96, 36.72]
+pixels = [320, 240]
+touch = [320, 240]
+keys = [
+  { id = "boot", label = "Boot", kind = "push", at = [-1.2, 15.2, 1.2, 3.4] },
+  { id = "mute", label = "Mute", kind = "push", at = [30.0, -1.2, 6.0, 1.2] },
+  # the red circle under the glass: a key of the touch controller (esp-bsp BSP_BUTTON_MAIN)
+  { id = "home", label = "Home", kind = "touch", at = [30.6, 51.2, 4.8, 4.8] },
+]
+lamps = [
+  { source = "mute", at = [20.8, 0.4, 1.0, 1.0], color = "#ef4444" },
+  { source = "power", at = [43.9, 0.4, 1.0, 1.0], color = "#4ade80" },
+]
+ports = [
+  { id = "usb", label = "USB-C (USB Serial/JTAG, 5 V in)", kind = "usb-c", at = [-1.0, 24.4, 1.0, 8.8] },
+  { id = "pcie", label = "Expansion connector (PCIe x1 gold finger) to the DOCK", kind = "header", at = [23.0, 61.0, 24.0, 1.0] },
+]
+holes = [
+  { kind = "key", at = [-1.2, 40.6, 1.2, 3.4], shape = "rect", label = "Reset key (EN): the page's reset button" },
+  { kind = "mic", at = [14.9, 4.9, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [49.3, 4.9, 1.0, 1.0], label = "microphone" },
+  { kind = "speaker", at = [66.0, 25.0, 0.8, 11.0], shape = "rect", label = "speaker" },
+]
+
+[[device]]
+id = "esp32-s3-box-3"
+aliases = ["box-3", "esp-box-3", "esp32-s3-box3"]
+title = "Espressif ESP32-S3-BOX-3"
+summary = "ESP32-S3, ILI9342C on SPI, GT911 touch, ES8311 + NS4150B speaker, ES7210 microphones, ICM-42607-P"
+components = ["ili9342c", "gt911", "es8311", "es7210", "ns4150b", "icm_42607_p", "ATECC608A"]
+passive = ["MSM381A3729H9BPC microphones"]
