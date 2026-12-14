@@ -39,6 +39,10 @@ pub struct SpiTransfer<'a> {
     /// bits the master samples: during `tx` when `full_duplex`, after it otherwise
     pub rx_bits: usize,
     pub full_duplex: bool,
+    /// The controller keeps its chip select asserted after the transaction (CS_KEEP_ACTIVE):
+    /// the next transaction continues the same selection. QSPI panels frame their commands
+    /// by selection; esp_lcd sends the 32-bit header and the data as two transactions this way.
+    pub cs_keep: bool,
 }
 
 /// What a board does with the SoC's pin-level activity.

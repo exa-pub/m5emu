@@ -480,7 +480,7 @@ impl SocBus {
         if self.periph.spi[i].log { if let Some(desc) = t.tx_dma { eprintln!("[spi{i}] dma out from {desc:#010x}: {} bytes, {} non-zero, {:02x?}", tx.len(), tx.iter().filter(|&&b| b != 0).count(), &tx[..tx.len().min(8)]); } }
         let pins = self.spi_pins(i, t.cs);
         let rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
-                                                         rx_bits: t.rx_bits, full_duplex: t.full_duplex });
+                                                         rx_bits: t.rx_bits, full_duplex: t.full_duplex, cs_keep: t.cs_keep });
         if let Some(desc) = t.rx_dma { self.dma_scatter(desc, &rx); }
         self.periph.spi[i].finish_transfer(&t, &rx);
     }
