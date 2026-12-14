@@ -52,7 +52,7 @@ impl Pcm5122 {
             (0, 118) => 0x80 | self.power_state(),
             (0, 108) => {                                                  // analog mute monitor: 1 unmuted
                 let p = self.playback();
-                (p.live() && p.route[0] != Src::Zero) as u8 * 2 | (p.live() && p.route[1] != Src::Zero) as u8
+                ((p.live() && p.route[0] != Src::Zero) as u8) << 1 | (p.live() && p.route[1] != Src::Zero) as u8
             }
             _ => self.regs.get(page, r),
         }
