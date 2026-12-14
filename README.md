@@ -81,6 +81,8 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
 | `jc4827w543`, `jc4827w543n` | Guition JC4827W543 (capacitive, no touch) | ESP32-S3, NV3041A 480 × 272 on QSPI, GT911, NS4168, microSD | stock LVGL demo, xiaozhi |
 | `spotpear-tv` | Spotpear ESP32-S3 3.5" LCD TV | ESP32-S3, ST7796S 480 × 320 (landscape), GT911, ES8311, ES7210, OV5640 | factory xiaozhi build |
+| `sp-esp32-s3-1.28-box`, `sp-esp32-s3-1.54-muma` | Spotpear 1.28" round Box, 1.54" MUMA | ESP32-S3, GC9A01 or ST7789 240 × 240, CST816D, ES8311, WS2812 | xiaozhi, vendor clocks |
+| `muse-luxe` | RaspiAudio Muse Luxe | ESP32-WROVER, ES8388, IP5306, WS2812, three keys, no display | ESPHome |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`

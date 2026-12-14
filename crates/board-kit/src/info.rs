@@ -121,7 +121,8 @@ pub struct Look {
     pub height: f32,
     pub corner: f32,
     pub color: String,
-    /// the visible area of the display, and its size in pixels
+    /// the visible area of the display, and its size in pixels; `pixels = [0, 0]` for a device
+    /// without a display (the page draws no glass)
     pub screen: Rect,
     pub pixels: [u32; 2],
     /// `rect` (the default) or `round`: the page masks a round glass to its circle

@@ -23,6 +23,7 @@ members = [
     "devices/dfrobot",
     "devices/guition",
     "devices/spotpear",
+    "devices/raspiaudio",
 ]
 
 [workspace.package]
@@ -61,6 +62,7 @@ lilygo     = { path = "devices/lilygo" }
 dfrobot    = { path = "devices/dfrobot" }
 guition    = { path = "devices/guition" }
 spotpear   = { path = "devices/spotpear" }
+raspiaudio = { path = "devices/raspiaudio" }
 
 [profile.release]
 opt-level = 3
