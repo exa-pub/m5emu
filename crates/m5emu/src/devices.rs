@@ -1,12 +1,10 @@
-//! The devices the emulator knows. Each family lives in its own crate under `devices/`; adding
-//! one is a dependency in this crate's Cargo.toml and a line here.
+//! The devices the emulator knows. Each vendor is a crate under `devices/` with one module per
+//! family; a new vendor is a dependency in this crate's Cargo.toml and a line here.
 use board_kit::Device;
 
 pub fn all() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(m5stack_core2::devices());
-    v.extend(m5stack_core::devices());
-    v.extend(m5stack_stickc::devices());
+    v.extend(m5stack::devices());
     v
 }
 

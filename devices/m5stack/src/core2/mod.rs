@@ -23,16 +23,16 @@
 //! AXP2101: BLDO1 = backlight, ALDO4 = LCD and SD supply, DLDO1 = vibration motor, ALDO3 =
 //! amplifier enable, ALDO2 = LCD and touch reset (off = in reset), BLDO2 = 5 V boost.
 use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, Shared, SpiBus, Wiring};
-use chips::axp192::Axp192;
-use chips::axp2101::{Axp2101, Ldo};
-use chips::bm8563::Bm8563;
-use chips::bmi270::Bmi270;
-use chips::ft6336u::Ft6336u;
-use chips::ina3221::Ina3221;
-use chips::mpu6886::Mpu6886;
-use chips::panel::ILI9342C;
+use chips::power::axp192::Axp192;
+use chips::power::axp2101::{Axp2101, Ldo};
+use chips::rtc::bm8563::Bm8563;
+use chips::motion::bmi270::Bmi270;
+use chips::touch::ft6336u::Ft6336u;
+use chips::power::ina3221::Ina3221;
+use chips::motion::mpu6886::Mpu6886;
+use chips::display::ILI9342C;
 use chips::power::PowerChip;
-use chips::sdcard::SdCard;
+use chips::storage::sdcard::SdCard;
 
 pub const PIN_SD_CS: u8 = 4;
 pub const PIN_LCD_CS: u8 = 5;

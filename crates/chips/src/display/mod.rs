@@ -30,15 +30,13 @@ pub struct PanelSpec {
     /// compensate by mirroring both axes in MADCTL).
     pub upside_down: bool,
 }
-pub const ILI9342C: PanelSpec = PanelSpec { name: "ILI9342C", mem_width: 320, mem_height: 240, x_offset: 0, y_offset: 0, width: 320, height: 240,
-                                            id: [0xe3, 0x00, 0x23], bgr_glass: true, ips: true, ext_readback: false, upside_down: false };
-pub const ILI9342E: PanelSpec = PanelSpec { name: "ILI9342E", ext_readback: true, ..ILI9342C };
-/// The older, not inverted glass of the first M5Stack cores.
-pub const ILI9342C_TN: PanelSpec = PanelSpec { name: "ILI9342C-TN", ips: false, ..ILI9342C };
-pub const ST7789V2_135X240: PanelSpec = PanelSpec { name: "ST7789V2", mem_width: 240, mem_height: 320, x_offset: 52, y_offset: 40, width: 135, height: 240,
-                                                    id: [0x85, 0x85, 0x52], bgr_glass: true, ips: true, ext_readback: false, upside_down: false };
-pub const ST7735S_80X160: PanelSpec = PanelSpec { name: "ST7735S", mem_width: 132, mem_height: 162, x_offset: 26, y_offset: 1, width: 80, height: 160,
-                                                  id: [0x7c, 0x89, 0xf0], bgr_glass: true, ips: true, ext_readback: false, upside_down: true };
+pub mod ili9342c;
+pub mod st7735s;
+pub mod st7789;
+pub use ili9342c::{ILI9342C, ILI9342C_TN, ILI9342E};
+pub use st7735s::ST7735S_80X160;
+pub use st7789::ST7789V2_135X240;
+
 pub const SPECS: &[PanelSpec] = &[ILI9342C, ILI9342E, ILI9342C_TN, ST7789V2_135X240, ST7735S_80X160];
 /// A spec by its name, case ignored (`c` and `e` are accepted for the two ILI9342).
 pub fn spec_named(name: &str) -> Option<PanelSpec> {

@@ -20,7 +20,7 @@ m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly
 ```
 
 Timing is the machine's approximate mode: the upstream CPU core prices control flow, and
-`crates/esp32/src/cache.rs` prices loads and stores to flash and PSRAM. Every run ends with a
+`crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM. Every run ends with a
 line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
 when firmware behaves differently than expected.
 
@@ -37,7 +37,7 @@ message, endpoint or member of the state belongs in it.
 The CPU, the bus and the shared Espressif peripherals come from
 [esp32sim](https://github.com/joakimeriksson/esp32sim-dev) as git dependencies pinned to one
 commit in the top-level `Cargo.toml`. They are used unmodified: what the classic ESP32 needs
-differently is wrapped around them in `crates/esp32`.
+differently is wrapped around them in `crates/soc/esp32`.
 
 One upstream crate, `esp-soc`, had to be changed and lives in `third_party/esp-soc` together with
 `upstream.patch`, its complete diff from upstream. After editing it, regenerate the patch; to

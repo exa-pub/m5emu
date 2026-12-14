@@ -1,13 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/esp32",
+    "crates/soc/esp32",
     "crates/chips",
     "crates/board-kit",
     "crates/m5emu",
-    "devices/m5stack-core2",
-    "devices/m5stack-core",
-    "devices/m5stack-stickc",
+    "devices/m5stack",
     "third_party/esp-soc",
 ]
 
@@ -27,12 +25,10 @@ xtensa-lx7 = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f
 esp-periph = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
 esp-soc    = { path = "third_party/esp-soc" }
 # ours
-esp32      = { path = "crates/esp32" }
+soc-esp32  = { path = "crates/soc/esp32" }
 chips      = { path = "crates/chips" }
 board-kit  = { path = "crates/board-kit" }
-m5stack-core2 = { path = "devices/m5stack-core2" }
-m5stack-core = { path = "devices/m5stack-core" }
-m5stack-stickc = { path = "devices/m5stack-stickc" }
+m5stack    = { path = "devices/m5stack" }
 
 [profile.release]
 opt-level = 3
@@ -46,3 +42,12 @@ opt-level = 2
 
 [profile.test]
 opt-level = 2
+
+# For iterating: the release build's optimisation without its fat LTO, in parallel and
+# incrementally. `cargo build --profile fast -p m5emu`, binary in target/fast/.
+[profile.fast]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+incremental = true
+debug = "line-tables-only"

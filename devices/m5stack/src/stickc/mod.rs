@@ -15,10 +15,10 @@
 //!
 //! AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 = microphone supply, EXTEN = 5 V out.
 use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, Shared, SpiBus, Wiring};
-use chips::axp192::Axp192;
-use chips::bm8563::Bm8563;
-use chips::mpu6886::Mpu6886;
-use chips::panel::{ST7735S_80X160, ST7789V2_135X240};
+use chips::power::axp192::Axp192;
+use chips::rtc::bm8563::Bm8563;
+use chips::motion::mpu6886::Mpu6886;
+use chips::display::{ST7735S_80X160, ST7789V2_135X240};
 
 pub const PIN_BUZZER: u8 = 2;
 pub const PIN_LCD_CS: u8 = 5;

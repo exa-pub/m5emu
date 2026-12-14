@@ -1,9 +1,9 @@
 [package]
-name = "m5stack-stickc"
+name = "m5stack"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "M5StickC and M5StickC Plus"
+description = "M5Stack devices: Core2, the first-generation Core (Basic, Gray, M5GO, Fire), M5StickC"
 
 [dependencies]
 board-kit.workspace = true

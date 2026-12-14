@@ -1,6 +1,10 @@
 //! What power-management chips have in common from the outside: a lithium cell, something
 //! feeding 5 V in, a key, and a switch-off the firmware or a long press can trigger. A board
 //! talks to its PMIC through `PowerChip`, whichever chip it is.
+pub mod axp192;
+pub mod axp2101;
+pub mod ina3221;
+pub mod ip5306;
 
 /// Open-circuit voltage of a single lithium-polymer cell against its state of charge.
 const OCV: [(f64, f64); 9] = [(0.0, 3000.0), (0.03, 3300.0), (0.08, 3550.0), (0.2, 3680.0), (0.4, 3760.0), (0.6, 3870.0), (0.8, 4010.0), (0.95, 4130.0), (1.0, 4180.0)];

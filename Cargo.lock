@@ -40,16 +40,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "esp32"
-version = "0.1.0"
-dependencies = [
- "emu-core",
- "esp-periph",
- "esp-soc",
- "xtensa-lx7",
-]
-
-[[package]]
 name = "m5emu"
 version = "0.1.0"
 dependencies = [
@@ -57,14 +47,12 @@ dependencies = [
  "emu-core",
  "esp-periph",
  "esp-soc",
- "esp32",
- "m5stack-core",
- "m5stack-core2",
- "m5stack-stickc",
+ "m5stack",
+ "soc-esp32",
 ]
 
 [[package]]
-name = "m5stack-core"
+name = "m5stack"
 version = "0.1.0"
 dependencies = [
  "board-kit",
@@ -74,23 +62,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "m5stack-core2"
+name = "soc-esp32"
 version = "0.1.0"
 dependencies = [
- "board-kit",
- "chips",
+ "emu-core",
  "esp-periph",
  "esp-soc",
-]
-
-[[package]]
-name = "m5stack-stickc"
-version = "0.1.0"
-dependencies = [
- "board-kit",
- "chips",
- "esp-periph",
- "esp-soc",
+ "xtensa-lx7",
 ]
 
 [[package]]

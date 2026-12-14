@@ -16,10 +16,10 @@ pub use i2c::I2cBus;
 pub use info::*;
 pub use spi::{Alive, SpiBus, SpiSlave};
 
-use chips::panel::{self, Panel};
+use chips::display::{self as panel, Panel};
 use chips::power::PowerChip;
-use chips::sdcard::{self, SdCard};
-use chips::sk6812::Strip;
+use chips::storage::sdcard::{self, SdCard};
+use chips::led::sk6812::Strip;
 use chips::{Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer};
@@ -86,7 +86,7 @@ pub trait Wiring {
     fn watched_pins(&self) -> u64 { u64::MAX }
     /// Levels the board puts on input pins besides what the shared parts drive. `panel` is the
     /// display fitted, for boards where it can be told by a pin.
-    fn inputs(&self, _rails: &Rails, _panel: Option<&chips::panel::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
+    fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
 }
 /// For a board with nothing switched: everything is on while the supply is.
 pub struct AlwaysOn;

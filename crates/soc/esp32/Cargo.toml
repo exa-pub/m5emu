@@ -1,5 +1,5 @@
 [package]
-name = "esp32"
+name = "soc-esp32"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

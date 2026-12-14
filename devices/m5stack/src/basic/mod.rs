@@ -17,10 +17,10 @@
 //! switch it off. Nothing else is switched by a chip here: the display is powered whenever the
 //! board is, and firmware resets it and lights it with two pins.
 use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, SpiBus, Wiring};
-use chips::ip5306::Ip5306;
-use chips::mpu6886::Mpu6886;
-use chips::panel::ILI9342C;
-use chips::sdcard::SdCard;
+use chips::power::ip5306::Ip5306;
+use chips::motion::mpu6886::Mpu6886;
+use chips::display::ILI9342C;
+use chips::storage::sdcard::SdCard;
 
 pub const PIN_SD_CS: u8 = 4;
 pub const PIN_LCD_CS: u8 = 14;
@@ -50,7 +50,7 @@ impl Wiring for CoreWiring {
     fn watched_pins(&self) -> u64 { (1 << PIN_LCD_RESET) | (1 << PIN_BACKLIGHT) }
     /// The IPS panel's own pull-up holds the reset line high while the SoC does not drive it;
     /// with the older glass the line floats low. Display drivers sample that to tell the two apart.
-    fn inputs(&self, _: &Rails, panel: Option<&chips::panel::PanelSpec>) -> Vec<(u8, bool)> { vec![(PIN_LCD_RESET, panel.is_none_or(|p| p.ips))] }
+    fn inputs(&self, _: &Rails, panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { vec![(PIN_LCD_RESET, panel.is_none_or(|p| p.ips))] }
 }
 
 fn info(model: Model) -> DeviceInfo {

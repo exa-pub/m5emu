@@ -1,18 +1,22 @@
 //! The chips on ESP32 development boards, each modelled from its datasheet at the level firmware sees:
 //! I2C register files (PMIC, RTC, IMU, touch), the display controller's command set and RAM,
 //! an SD card in SPI mode. Nothing here knows which board it is on.
-pub mod axp192;
-pub mod axp2101;
-pub mod bm8563;
-pub mod bmi270;
-pub mod ft6336u;
-pub mod ina3221;
-pub mod ip5306;
-pub mod panel;
+//!
+//! The chips are grouped by what they do, one directory per chip: `<function>/<chip>/mod.rs`.
+//! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`,
+//! `MotionSensor`, `RealTimeClock`, `TouchPanel`), through which the generic board offers web
+//! controls for any chip of that kind.
+pub mod display;
+pub mod led;
+pub mod motion;
 pub mod power;
-pub mod mpu6886;
-pub mod sdcard;
-pub mod sk6812;
+pub mod rtc;
+pub mod storage;
+pub mod touch;
+
+pub use motion::{Motion, MotionSensor};
+pub use rtc::RealTimeClock;
+pub use touch::TouchPanel;
 
 use esp_periph::i2c::I2cDevice;
 use std::sync::{Arc, Mutex};
@@ -27,35 +31,6 @@ impl<T: I2cDevice> I2cDevice for OnBus<T> {
     fn write(&mut self, b: u8) -> bool { self.chip.lock().unwrap().write(b) }
     fn read(&mut self) -> u8 { self.chip.lock().unwrap().read() }
     fn stop(&mut self) { self.chip.lock().unwrap().stop() }
-}
-
-/// What a motion sensor is held in: acceleration in g, rotation in degrees per second.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Motion { pub accel_g: [f32; 3], pub gyro_dps: [f32; 3], pub temperature: f32 }
-impl Default for Motion { fn default() -> Self { Motion { accel_g: [0.0, 0.0, 1.0], gyro_dps: [0.0; 3], temperature: 28.0 } } }
-
-/// The host-facing side of an accelerometer / gyroscope.
-pub trait MotionSensor {
-    fn set_motion(&mut self, m: Motion);
-    fn motion(&self) -> Motion;
-    /// Emulated time, ns, for sensors that keep a sample clock.
-    fn advance(&mut self, _now: u64) {}
-}
-/// The host-facing side of a real-time clock.
-pub trait RealTimeClock {
-    fn set_unix(&mut self, unix: i64);
-    fn unix(&self) -> i64;
-    fn advance(&mut self, now: u64);
-}
-/// The host-facing side of a touch controller.
-pub trait TouchPanel {
-    /// Finger `id` at panel coordinates.
-    fn touch(&mut self, id: usize, x: u16, y: u16, down: bool);
-    /// The interrupt line is pulled low.
-    fn int_low(&self) -> bool;
-    fn set_reset(&mut self, asserted: bool);
-    /// Fingers down: (id, x, y).
-    fn touches(&self) -> Vec<(usize, u16, u16)>;
 }
 
 /// The usual I2C register pointer: the first byte written after a write-addressed start selects

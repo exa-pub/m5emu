@@ -3,8 +3,8 @@
 //! `SpiTransfer` per transaction), and by toggling the pins as GPIOs — display drivers
 //! identify the panel that way, and wake a storage card that way, before any controller is
 //! configured. A display that answers on its data pin (3-wire) is read back on MOSI.
-use chips::panel::{Panel, PanelSpec};
-use chips::sdcard::SdCard;
+use chips::display::{Panel, PanelSpec};
+use chips::storage::sdcard::SdCard;
 use esp_soc::board::SpiTransfer;
 
 pub struct PanelPort { pub panel: Panel, pub cs: u8, pub dc: u8, cs_level: bool }
