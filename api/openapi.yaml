@@ -696,6 +696,18 @@ components:
               type: string
               enum: [rect, round]
               description: The outline of the glass; a round one is masked to the circle in the screen rectangle.
+            screen_corner:
+              type: number
+              description: The corner radius of a rectangular glass's visible area, mm (0 for square corners).
+            cover:
+              type: array
+              items: { type: number }
+              minItems: 4
+              maxItems: 4
+              description: The dark cover glass around the screen, [x, y, width, height] in mm, where it reaches beyond a narrow frame.
+            cover_corner:
+              type: number
+              description: The cover glass's corner radius, mm.
             screen_kind:
               type: string
               enum: [backlit, emissive, reflective, epaper]

@@ -153,6 +153,11 @@ Known discrepancies:
   [crates/soc/esp32c5/README.md](crates/soc/esp32c5/README.md).
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
+- ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so
+  firmware that mounts its card through SDMMC (Waveshare's BSPs) finds none.
+- Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
+  guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83);
+  an amplifier's enable is taken to be pulled low while its GPIO floats.
 
 ## Scripting
 

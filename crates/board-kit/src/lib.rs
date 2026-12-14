@@ -210,6 +210,12 @@ impl Board {
     pub fn with_audio_chip_out<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
         self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone())))
     }
+    /// An audio chip's playback side on I2S data output `pin` followed by a part on its analog
+    /// output (a codec and its speaker amplifier). The wiring drives the amplifier's enable
+    /// through the part; `Rails::audio_out_power` supplies the chip.
+    pub fn with_audio_chip_out_then<T: chips::audio::AudioChip + Send + 'static, A: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>, amp: &Shared<A>) -> Self {
+        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone()).then(amp.clone())))
+    }
     /// A microphone without a control interface on I2S data input `pin`.
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with

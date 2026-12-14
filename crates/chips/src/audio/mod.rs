@@ -348,15 +348,25 @@ impl<T: AudioChip + Send> AudioIn for ChipIn<T> {
 /// An [`AudioChip`]'s playback path on an I2S data output: what reaches the speaker is what its
 /// route, gain, mute and power make of the SoC's samples. `set_powered` is the part's supply or
 /// its enable (shutdown) pin as the board's wiring decides.
-pub struct ChipOut<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool);
+pub struct ChipOut<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool, Vec<std::sync::Arc<std::sync::Mutex<dyn AudioChip + Send>>>);
 impl<T: AudioChip + Send> ChipOut<T> {
-    pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipOut(chip, true) }
+    pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipOut(chip, true, Vec::new()) }
+    /// A part on the analog side of the chip's output (an amplifier after a codec's DAC): what
+    /// the chip plays passes through its playback path too. The parts after it have supplies and
+    /// enables of their own, which the board's wiring drives through the part (`set_powered`
+    /// does not reach them).
+    pub fn then<A: AudioChip + Send + 'static>(mut self, part: std::sync::Arc<std::sync::Mutex<A>>) -> Self { self.2.push(part); self }
 }
 impl<T: AudioChip + Send> AudioOut for ChipOut<T> {
     fn play(&mut self, _rate: u32, channels: u8, samples: &mut [i16]) {
         if !self.1 { samples.fill(0); return; }
         let path = self.0.lock().unwrap().playback();
         path.play(channels, samples);
+        for part in &self.2 {
+            // after a mono part, output 0 carries the sound; the next part's left input takes it
+            let path = part.lock().unwrap().playback();
+            path.play(channels, samples);
+        }
     }
     fn set_powered(&mut self, on: bool) { self.1 = on; self.0.lock().unwrap().set_reset(!on); }
 }
@@ -436,6 +446,18 @@ mod tests {
         let mut s = [1000i16, 2000];
         out.play(48_000, 2, &mut s);
         assert_eq!(s, [1000, 0], "supplied again, out of reset with its enable released");
+
+        // a codec's DAC and the amplifier after it: both must pass the sound
+        let codec = Arc::new(Mutex::new(i2s_amp::I2sAmp::new(i2s_amp::Variant::Max98357a, Src::Right)));
+        let pa = Arc::new(Mutex::new(ns4150b::Ns4150b::new()));
+        let mut chain = ChipOut::new(codec).then(pa.clone());
+        let mut s = [1000i16, 2000];
+        chain.play(48_000, 2, &mut s);
+        assert_eq!(s, [0, 0], "the amplifier's CTRL low: silence");
+        pa.lock().unwrap().set_ctrl(true);
+        let mut s = [1000i16, 2000];
+        chain.play(48_000, 2, &mut s);
+        assert_eq!(s, [2000, 0], "the codec's output 0 through the amplifier");
 
         let mic = Arc::new(Mutex::new(i2s_mic::I2sMic::new(i2s_mic::Variant::Inmp441, false)));
         let mut inp = ChipIn::new(mic);

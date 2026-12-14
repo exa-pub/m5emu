@@ -142,11 +142,15 @@ function setDevice(d) {
   const th = look.touch ? sh * look.touch[1] / look.pixels[1] : sh;
   place(glass, [sx, sy, sw, th], look);
   glass.classList.toggle('touch', !!look.touch);
-  place($('bezel'), [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
+  place($('bezel'), look.cover || [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
   lcd.style.aspectRatio = `${look.pixels[0]} / ${look.pixels[1]}`;
   // the glass as the description says: its outline, how it makes light, its colours
   const round = look.screen_shape === 'round';
   glass.classList.toggle('round', round); $('bezel').classList.toggle('round', round);
+  // a rectangle with rounded corners: the glass masked to them, the bezel around them
+  const corner = !round && look.screen_corner ? look.screen_corner * scale : 0;
+  glass.style.borderRadius = corner ? `${corner}px` : '';
+  $('bezel').style.borderRadius = look.cover ? `${(look.cover_corner || 0) * scale}px` : corner ? `${corner + 1.1 * scale}px` : '';
   glass.dataset.kind = look.screen_kind || 'backlit';
   palette = look.palette ? look.palette.map(cssRgb) : null;
   for (const k of look.keys) {
