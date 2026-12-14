@@ -21,6 +21,7 @@ members = [
     "devices/espressif",
     "devices/lilygo",
     "devices/dfrobot",
+    "devices/seeed",
     "devices/guition",
     "devices/spotpear",
     "devices/raspiaudio",
@@ -29,6 +30,12 @@ members = [
     "devices/genjutech",
     "devices/generic",
     "devices/wireless_tag",
+    "devices/minsi",
+    "devices/nulllab",
+    "devices/lceda",
+    "devices/movecall",
+    "devices/magiclick",
+    "devices/kevin",
 ]
 
 [workspace.package]
@@ -65,6 +72,7 @@ waveshare  = { path = "devices/waveshare" }
 espressif  = { path = "devices/espressif" }
 lilygo     = { path = "devices/lilygo" }
 dfrobot    = { path = "devices/dfrobot" }
+seeed      = { path = "devices/seeed" }
 guition    = { path = "devices/guition" }
 spotpear   = { path = "devices/spotpear" }
 raspiaudio = { path = "devices/raspiaudio" }
@@ -73,6 +81,12 @@ nologo     = { path = "devices/nologo" }
 genjutech  = { path = "devices/genjutech" }
 generic    = { path = "devices/generic" }
 wireless_tag = { path = "devices/wireless_tag" }
+minsi      = { path = "devices/minsi" }
+nulllab    = { path = "devices/nulllab" }
+lceda      = { path = "devices/lceda" }
+movecall   = { path = "devices/movecall" }
+magiclick  = { path = "devices/magiclick" }
+kevin      = { path = "devices/kevin" }
 
 [profile.release]
 opt-level = 3

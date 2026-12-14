@@ -94,7 +94,8 @@ pub trait Wiring {
     /// millions of times a second when it bit-bangs a bus.
     fn watched_pins(&self) -> u64 { u64::MAX }
     /// Levels the board puts on input pins besides what the shared parts drive. `panel` is the
-    /// display fitted, for boards where it can be told by a pin.
+    /// display fitted, for boards where it can be told by a pin. A pin left out is not driven by
+    /// the board: it reads what the pad's pulls make it.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
     /// The camera's PWDN (active high) and RESETB (asserted = `true`) where something besides
     /// SoC pins drives them — an IO expander's output, a power chip's rail: `(power_down, reset)`,
@@ -188,6 +189,8 @@ pub struct Board {
     pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
     pub encoders: Vec<EncoderPort>,
+    /// resistors on the board that pull a pin up (`true`) or down, besides the I2C buses'
+    pub pulls: Vec<(u8, bool)>,
     pub speaker_pin: Option<u8>,
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
@@ -252,7 +255,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -301,6 +304,9 @@ impl Board {
         self
     }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
+    /// A resistor on the board that pulls `pin` up (`high`) or down: its level while nothing
+    /// drives it, whatever pull the pad has.
+    pub fn with_pull(mut self, pin: u8, high: bool) -> Self { self.pulls.push((pin, high)); self }
     /// A rotary encoder `id` (a key of kind `encoder` in the look) on pins `clk` and `dt`.
     pub fn with_encoder(mut self, id: &'static str, clk: u8, dt: u8) -> Self {
         self.encoders.push(EncoderPort { id, clk, dt, levels: (true, true), pending: Default::default(), next_ns: 0 }); self
@@ -424,6 +430,8 @@ impl Board {
         let inputs = self.wiring.inputs(&self.rails, spec.as_ref());
         if inputs != self.extra_inputs {
             for &(pin, level) in &inputs { if !self.extra_inputs.contains(&(pin, level)) { self.edge(pin, level); } }
+            // a pin the wiring no longer drives is left to its pulls
+            for &(pin, _) in &self.extra_inputs { if !inputs.iter().any(|&(p, _)| p == pin) { self.released.push(pin); } }
             self.extra_inputs = inputs;
         }
         let ext = self.wiring.ext_lines();
@@ -548,6 +556,11 @@ impl BoardModel for Board {
     }
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
     fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
+    /// An I2C bus's lines have their pull-up resistors on the board; `with_pull` adds others.
+    fn board_pulls(&self) -> (u64, u64) {
+        let up = self.i2c.iter().fold(0, |m, b| m | 1u64 << b.sda | 1u64 << b.scl);
+        self.pulls.iter().fold((up, 0), |(u, d), &(pin, high)| if high { (u | 1 << pin, d) } else { (u, d | 1 << pin) })
+    }
     fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name) && k.expander.is_none()).map(|k| k.pin) }
 
     /// Every chip answers whichever controller the firmware routes to its pins.

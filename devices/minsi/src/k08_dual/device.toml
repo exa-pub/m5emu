@@ -1,0 +1,53 @@
+# Minsi K08 Dual. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "Minsi"
+name = "K08 Dual Network (敏思科技)"
+docs = ["https://item.taobao.com/item.htm?id=889892765588",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/minsi-k08-dual"]
+
+[[device]]
+id = "minsi-k08-dual"
+aliases = ["minsi-k08", "minsi-k08-wifi", "minsi-k08-ml307"]
+title = "Minsi K08 Dual"
+summary = "ESP32-S3 N16R8, ST7789 240x240, INMP441 microphone, MAX98357 speaker, WS2812, BOOT and volume keys, ML307R 4G (not modelled)"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7789-240x240-K08"]
+components = ["st7789", "inmp441", "max98357a", "ml307"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3 N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The K08 speaker seen from the front: a transparent "mecha" cabinet with the large driver in its
+# lower part and the 1.54" screen above it; keys on the top. The photo in xiaozhi's README is not
+# in the repository and the Taobao listing does not render: the size and the places are
+# estimated from the screen and a typical K08 cabinet.
+[device.look]
+width = 70.0
+height = 90.0
+corner = 8.0
+color = "#c8d4dc"
+screen = [21.0, 10.0, 28.0, 28.0]
+cover = [18.0, 7.0, 34.0, 34.0]
+cover_corner = 2.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [22.0, -1.5, 6.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [32.0, -1.5, 6.0, 1.5] },
+  { id = "vol+", label = "+", kind = "push", at = [42.0, -1.5, 6.0, 1.5] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [30.5, 90.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [15.0, 46.0, 40.0, 40.0], label = "speaker" },
+]
+lamps = [
+  { source = "strip:led:0", at = [34.0, 42.5, 2.0, 2.0] },
+]

@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh cuican` downloads it into
-# firmware/movecall/cuican/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/movecall/cuican/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 movecall-cuican-esp32s3"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-cuican-esp32s3.zip"
 sha256 = "585d4c86488e940987eada3c9d1dd0e764114bead32c966160663b3ef8dfd55f"
 notes = "zip holds merged-binary.bin (7955725 B, sha256 1f678f42821c046a9fbdd95584c2d01cbcd3030f1e885fec44c5390dd2625aad), flash from 0x0, bootloader at 0x0, 8 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh ai_vox_v3` downloads it into
-# firmware/nulllab/ai_vox_v3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/nulllab/ai_vox_v3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nulllab-ai-vox-v3"
@@ -11,6 +10,15 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nulll
 sha256 = "94d757fa79c3cf4b88620275bbe9547ed52dc0866e5b66730afa57eea9b6beab"
 notes = "zip holds merged-binary.bin (10052877 B, sha256 54bed796a4644b4155386ca27d29cf8650369cfcb1f60e7aecb83baad8077ed6), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"vol+","down":true}
+5.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "Set output volume to 80"]
+
 [[firmware]]
 name = "NullLab xiaozhi fork v2.0.0"
 kind = "factory"
@@ -20,3 +28,12 @@ url = "https://github.com/nulllaborg/xiaozhi_ai_vox3_ai_smart/releases/download/
 file = "nulllab-xiaozhi-ai-assistant-v2.0.0.bin"
 sha256 = "3e236000078bce4389c86b37ce42850d7094b0ef23390b7ba57d848078886d23"
 notes = "vendor xiaozhi build; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "vendor"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"vol+","down":true}
+5.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["starting -> wifi_configuring", "Set output volume to 80"]

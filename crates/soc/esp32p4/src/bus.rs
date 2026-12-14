@@ -91,6 +91,7 @@ impl SocBus {
 
     pub fn attach_board_devices(&mut self) {
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.set_input(pin, level); }
     }
 

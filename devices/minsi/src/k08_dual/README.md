@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357.
 
-Research records: `minsi-k08-dual` (fit good). Not emulated yet.
+Research records: `minsi-k08-dual` (fit good). Emulated as `--device minsi-k08-dual` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789
+(no chip select), the INMP441 and MAX98357 on I2S, the WS2812, BOOT and volume keys, the
+charger's status on GPIO 3. Proven with xiaozhi v2.6.0 (`minsi-k08-dual`): it starts on the 4G
+module and waits for it; a double click of BOOT switches to Wi-Fi and reboots into the Wi-Fi
+configuration screen, which plays its prompt; volume + then raises the volume.
+
+Known discrepancies: the ML307R has no model; the glass's orientation (a quarter turn, source
+lines reversed) is inferred from xiaozhi's swap/mirror/offset settings; the board is taken to be
+on USB and charging (GPIO 3 high); the battery ADC and the lamp on GPIO 18 (which is also the
+microphone's data line in the board code) are not modelled; the looks are estimated (no photo).
 
 ## Summary
 
@@ -26,7 +35,7 @@ Research records: `minsi-k08-dual` (fit good). Not emulated yet.
 - product: https://item.taobao.com/item.htm?id=889892765588
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/minsi-k08-dual)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO0; volume up GPIO47; volume down GPIO46
 - battery: large battery (README, capacity unknown); ADC1 CH0 voltage

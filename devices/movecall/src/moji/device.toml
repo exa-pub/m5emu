@@ -1,0 +1,49 @@
+# Movecall Moji (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Movecall"
+name = "Moji"
+docs = ["https://oshwhub.com/movecall/moji-xiaozhi-ai-derivative-editi",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji-esp32s3"]
+
+[[device]]
+id = "movecall-moji"
+aliases = ["movecall-moji-esp32s3", "moji"]
+title = "Movecall Moji"
+summary = "ESP32-S3-WROOM-1-N16R8, GC9A01 240x240 round, ES8311 + NS4150B, AP2718AT microphone, WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["GC9A01-mirrored"]
+components = ["gc9a01", "es8311", "ns4150b", "ap2718at"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The matte white sphere seen from the front (49.7 mm across, OSHWHub; xiaozhi's photo
+# docs/v1/movecall-moji-esp32s3.jpg): the round glass in a black ring behind the clear acrylic
+# front, which covers most of the face; BOOT on the right side. The ring's and the glass's sizes
+# are read off the photo; where BOOT sits is a guess.
+[device.look]
+width = 49.7
+height = 49.7
+corner = 24.85
+color = "#f1f2f4"
+screen = [10.25, 10.25, 29.2, 29.2]
+pixels = [240, 240]
+screen_shape = "round"
+cover = [5.85, 5.85, 38.0, 38.0]
+cover_corner = 19.0
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [49.7, 30.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.35, 49.2, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [23.85, 45.5, 2.0, 1.5] },
+]

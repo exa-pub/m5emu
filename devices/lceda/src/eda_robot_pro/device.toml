@@ -1,0 +1,47 @@
+# LCEDA course example EDA-Robot-Pro. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCEDA"
+name = "EDA-Robot-Pro (EDA 课程案例)"
+docs = ["https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-robot/eda-robot-introduce.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-robot-pro"]
+
+[[device]]
+id = "eda-robot-pro"
+aliases = ["lceda-eda-robot-pro", "lceda-course-examples-eda-robot-pro"]
+title = "LCEDA EDA-Robot-Pro"
+summary = "ESP32-S3-WROOM-1-N16R8, SSD1306 128x64 OLED, INMP441 microphone, MAX98357 speaker, BOOT and touch keys, four servos (not modelled)"
+parts = ["speaker", "mic", "wifi"]
+panels = ["SSD1306"]
+components = ["ssd1306", "inmp441", "max98357a"]
+passive = ["SG90 servo x4"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The dog's head seen from the front: the 0.96" OLED as its face, the touch key on the top of the
+# head, BOOT on the back. The course's 3D files are on its page but no dimensions are quoted:
+# sizes and colour are estimates.
+[device.look]
+width = 50.0
+height = 40.0
+corner = 8.0
+color = "#f2f2f2"
+screen = [13.0, 12.0, 24.0, 12.0]
+cover = [10.0, 9.0, 30.0, 18.0]
+cover_corner = 2.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "touch", label = "touch", kind = "push", at = [21.0, -1.5, 8.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [40.0, 32.0, 5.0, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.5, 40.0, 9.0, 0.6] },
+]

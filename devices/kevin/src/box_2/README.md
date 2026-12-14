@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + ES7210.
 
-Research records: `kevin-box-2` (fit partial). Not emulated yet.
+Research records: `kevin-box-2` (fit partial). Emulated as `--device kevin-box-2` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306,
+the AXP2101 (power key, battery), the ES8311 with its amplifier enable and the ES7210, the
+WS2812, BOOT and volume keys. Proven with xiaozhi v2.6.0 (`kevin-box-2`): it starts on the 4G
+module and waits for it; a double click of BOOT switches to Wi-Fi and reboots into the Wi-Fi
+configuration screen, which plays its prompt; volume + raises the volume.
+
+Known discrepancies: the ML307R has no model; which AXP2101 output supplies which part is not
+published (all parts are taken to be on the system rail); the amplifier is not named; the looks
+are guesses (no photo or drawing).
 
 ## Summary
 
@@ -29,7 +37,7 @@ Research records: `kevin-box-2` (fit partial). Not emulated yet.
 - firmware: [104gogo xiaozhi fork (tudouzi)](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/tudouzi)
 - sources: [xiaozhi-esp32: box-2/kevin_box_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/kevin_box_board.cc), [xiaozhi-esp32: box-2/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/config.json), [104gogo/xiaozhi-esp32](https://github.com/104gogo/xiaozhi-esp32), [xiaozhi-esp32: tudouzi/config.h](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/config.h), [xiaozhi-esp32: tudouzi/kevin_box_board.cc](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/kevin_box_board.cc) (+2 more in the research)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button GPIO0; volume up GPIO1; volume down GPIO2; AXP2101 PWRON key (4 s hold = off)
 - battery: 1S Li-ion (capacity not stated)

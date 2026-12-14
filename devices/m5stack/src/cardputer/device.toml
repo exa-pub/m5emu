@@ -108,3 +108,16 @@ title = "M5Stack Cardputer"
 summary = "M5Stamp-S3 (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a 74HC138, NS4168, SPM1423, microSD"
 components = ["st7789", "ns4168", "spm1423", "sdcard", "sk6812", "74HC138", "TP4057"]
 passive = ["IR LED"]
+
+# The Cardputer-Adv: the same body and keyboard on a Stamp-S3A, the keys on a TCA8418, an ES8311
+# with an NS4150B, a BMI270.
+[[device]]
+id = "cardputer-adv"
+aliases = ["m5cardputer-adv", "cardputeradv"]
+title = "M5Stack Cardputer-Adv"
+summary = "M5Stamp-S3A (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a TCA8418, ES8311, NS4150B, BMI270, microSD"
+parts = ["imu", "sd", "speaker", "mic", "leds", "wifi"]
+components = ["st7789", "tca8418", "es8311", "ns4150b", "bmi270", "sdcard", "sk6812"]
+passive = ["IR LED", "analog MEMS microphone"]
+[device.chip]
+module = "M5Stamp-S3A"

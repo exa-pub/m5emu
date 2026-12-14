@@ -9,6 +9,7 @@ pub fn all() -> Vec<Device> {
     v.extend(espressif::devices());
     v.extend(lilygo::devices());
     v.extend(dfrobot::devices());
+    v.extend(seeed::devices());
     v.extend(guition::devices());
     v.extend(spotpear::devices());
     v.extend(raspiaudio::devices());
@@ -17,6 +18,12 @@ pub fn all() -> Vec<Device> {
     v.extend(genjutech::devices());
     v.extend(generic::devices());
     v.extend(wireless_tag::devices());
+    v.extend(minsi::devices());
+    v.extend(nulllab::devices());
+    v.extend(lceda::devices());
+    v.extend(movecall::devices());
+    v.extend(magiclick::devices());
+    v.extend(kevin::devices());
     v
 }
 

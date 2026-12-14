@@ -18,20 +18,33 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
-# The printed cube seen from the front (Nologo's STL front panels): the display in a white face,
-# three keys on the top (volume -, BOOT, volume + as the STL's "three top keys"; the 0.85" build
-# has BOOT only), USB-C at the bottom, the WS2812 shining through the face below the display. No
-# dimensions are published: sizes are estimated from the display sizes.
+# The cube seen from the front, as xiaozhi's renders of the 1.54" and 0.96" builds show it
+# (docs/v1/wmnologo_xingzhi_1.54.jpg, _0.96.jpg): a black box a little taller than wide, four
+# screws in the corners of the face, three keys on the top right of centre (volume -, BOOT,
+# volume +; the 0.85" build has BOOT only), USB-C at the bottom. The 1.54" glass fills the upper
+# face; the 0.96" OLED sits low in a raised frame. Sizes are estimated from the renders (no
+# dimensions are published); the 0.85" build is drawn in the same body.
 [common.look]
 width = 44.0
-height = 44.0
-corner = 5.0
-color = "#f4f4f2"
+height = 54.0
+corner = 3.0
+color = "#222224"
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [17.0, -1.2, 5.0, 1.2] },
+  { id = "boot", label = "BOOT", kind = "push", at = [24.0, -1.2, 5.0, 1.2] },
+  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.2, 5.0, 1.2] },
+]
 ports = [
-  { id = "usb", label = "USB-C", kind = "usb-c", at = [17.5, 44.0, 9.0, 0.6] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [17.5, 54.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "screw", at = [2.0, 2.0, 2.0, 2.0] },
+  { kind = "screw", at = [40.0, 2.0, 2.0, 2.0] },
+  { kind = "screw", at = [2.0, 50.0, 2.0, 2.0] },
+  { kind = "screw", at = [40.0, 50.0, 2.0, 2.0] },
 ]
 lamps = [
-  { source = "strip:led:0", at = [21.0, 39.0, 2.0, 1.5] },
+  { source = "strip:led:0", at = [21.0, 46.0, 2.0, 1.5] },
 ]
 
 [[device]]
@@ -43,15 +56,10 @@ panels = ["ST7789-240x240"]
 components = ["st7789", "max98357a", "inmp441", "ml307"]
 
 [device.look]
-screen = [8.0, 6.5, 28.0, 28.0]
-cover = [5.0, 3.5, 34.0, 34.0]
-cover_corner = 2.0
+screen = [8.0, 10.0, 28.0, 28.0]
+cover = [6.0, 7.0, 32.0, 36.0]
+cover_corner = 1.0
 pixels = [240, 240]
-keys = [
-  { id = "vol-", label = "-", kind = "push", at = [8.0, -1.0, 5.0, 1.0] },
-  { id = "boot", label = "BOOT", kind = "push", at = [19.5, -1.0, 5.0, 1.0] },
-  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.0, 5.0, 1.0] },
-]
 
 [[device]]
 id = "xingzhi-cube-0.85tft"
@@ -62,20 +70,12 @@ panels = ["NV3023-0.85"]
 components = ["nv3023", "max98357a", "inmp441", "ml307"]
 
 [device.look]
-width = 34.0
-height = 34.0
-screen = [6.2, 6.2, 15.6, 15.6]
-cover = [4.0, 4.0, 20.0, 20.0]
-cover_corner = 1.5
+screen = [14.2, 16.0, 15.6, 15.6]
+cover = [11.0, 13.0, 22.0, 22.0]
+cover_corner = 1.0
 pixels = [128, 128]
 keys = [
-  { id = "boot", label = "BOOT", kind = "push", at = [14.5, -1.0, 5.0, 1.0] },
-]
-ports = [
-  { id = "usb", label = "USB-C", kind = "usb-c", at = [12.5, 34.0, 9.0, 0.6] },
-]
-lamps = [
-  { source = "strip:led:0", at = [16.0, 28.0, 2.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [24.0, -1.2, 5.0, 1.2] },
 ]
 
 [[device]]
@@ -87,21 +87,9 @@ panels = ["SSD1306"]
 components = ["ssd1306", "max98357a", "inmp441", "ml307"]
 
 [device.look]
-height = 36.0
-screen = [10.0, 8.0, 24.0, 12.0]
-cover = [7.0, 5.0, 30.0, 18.0]
+screen = [10.0, 24.0, 24.0, 12.0]
+cover = [7.0, 21.0, 30.0, 18.0]
 cover_corner = 1.5
 pixels = [128, 64]
 screen_kind = "emissive"
-palette = ["#000000", "#9ad8ff"]
-keys = [
-  { id = "vol-", label = "-", kind = "push", at = [8.0, -1.0, 5.0, 1.0] },
-  { id = "boot", label = "BOOT", kind = "push", at = [19.5, -1.0, 5.0, 1.0] },
-  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.0, 5.0, 1.0] },
-]
-ports = [
-  { id = "usb", label = "USB-C", kind = "usb-c", at = [17.5, 36.0, 9.0, 0.6] },
-]
-lamps = [
-  { source = "strip:led:0", at = [21.0, 30.0, 2.0, 1.5] },
-]
+palette = ["#000000", "#3cc8ff"]

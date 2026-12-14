@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh magiclick_2p4` downloads it into
-# firmware/magiclick/magiclick_2p4/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/magiclick/magiclick_2p4/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 magiclick-2p4"
@@ -20,3 +19,9 @@ url = "https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPyt
 file = "circuitpython-hw2.4-combined.bin"
 sha256 = "050e890292839a6181809f3e4709b0e11c517dd9683d4284ee106ac0ae12e348"
 notes = "vendor TinyUF2 combined image; ota_0 empty, boots into the UF2 loader; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "tinyuf2"
+seconds = 5
+console = ["TinyUF2", "Start DFU mode", "NV3023 initialization."]
+notes = "The factory loader finds no app in ota_0 and shows its UF2 screen. (xiaozhi v2.6.0 panics in the board's own SetupUI: a firmware bug.)"
