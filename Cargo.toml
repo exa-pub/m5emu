@@ -11,10 +11,12 @@ members = [
     "crates/soc/esp32s3",
     "crates/soc/esp32c3",
     "crates/soc/esp32c6",
+    "crates/soc/esp32c5",
     "crates/chips",
     "crates/board-kit",
     "crates/m5emu",
     "devices/m5stack",
+    "devices/waveshare",
 ]
 
 [workspace.package]
@@ -36,6 +38,7 @@ esp32      = { path = "crates/soc/esp32" }
 esp32s3    = { path = "crates/soc/esp32s3" }
 esp32c3    = { path = "crates/soc/esp32c3" }
 esp32c6    = { path = "crates/soc/esp32c6" }
+esp32c5    = { path = "crates/soc/esp32c5" }
 # from crates.io
 serde      = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -45,6 +48,7 @@ jpeg-encoder = "0.7"
 chips      = { path = "crates/chips" }
 board-kit  = { path = "crates/board-kit" }
 m5stack    = { path = "devices/m5stack" }
+waveshare  = { path = "devices/waveshare" }
 
 [profile.release]
 opt-level = 3

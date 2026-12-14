@@ -16,6 +16,8 @@ fn norm_num(t: &str) -> Option<i64> {
 
 fn same_operand(mine: &str, theirs: &str) -> bool {
     if mine == theirs { return true; }
+    // objdump writes a branch target as 0x... where it has no symbol; ours is bare hex
+    if let Some(h) = theirs.strip_prefix("0x") { if h == mine { return true; } }
     match (norm_num(mine), norm_num(theirs)) {
         (Some(a), Some(b)) => a == b || (a as u32) == (b as u32),
         _ => false,

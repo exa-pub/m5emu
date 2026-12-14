@@ -111,3 +111,71 @@ fn atomics_reserve_swap_and_combine() {
     assert_eq!(cpu.read_csr(csr::MISA), 0x4000_1104, "the default core still reports RV32IMC");
     assert_eq!(riscv_rv32::Cpu::new_rv32imac().read_csr(csr::MISA), 0x4000_1105, "the C6 core reports RV32IMAC");
 }
+
+/// The C5's CLIC: an interrupt arrives with a level and hardware vectoring (`clic_irq`). It is
+/// taken only above `mintthresh` and the current level, enters through the word at
+/// `mtvt + 4 * id`, raises `mintstatus.mil` to its level and saves the old one in `mcause.mpil`,
+/// which `mret` restores. (riscv32-esp-elf-as: `addi a0,a0,1; j loop` at 0, the handler
+/// `csrr t2,mcause; csrr t3,0xfb1; csrr t4,0x347; mret` at 0x200.)
+#[test]
+fn clic_levels_vectors_and_mret() {
+    use riscv_rv32::state::clic_irq;
+    let mut prog = asm("0505 bffd");
+    prog.resize(0x200, 0);
+    prog.extend(asm("342023f3 fb102e73 34702ef3 30200073"));
+    let (mut cpu, mut ram) = machine(&prog, "addi a0,a0,1");
+    cpu.clic = true;
+    cpu.mtvec = BASE | 3;                                          // CLIC mode
+    cpu.write_csr(csr::MTVT, BASE + 0x100);
+    ram.mem[0x100 + 4 * 20..0x100 + 4 * 21].copy_from_slice(&(BASE + 0x200).to_le_bytes());
+    cpu.mstatus |= 1 << 3;
+    cpu.write_csr(csr::MINTTHRESH, 0x5f);                          // NLBITS 3: level 2 and below masked
+    cpu.set_irq(Some(clic_irq(20, 0x5f, true)));
+    assert!(!cpu.irq_pending(), "a level at the threshold is masked");
+    step(&mut cpu, &mut ram).unwrap();
+    cpu.set_irq(Some(clic_irq(20, 0x7f, true)));
+    assert!(cpu.irq_pending());
+    let pc_before = cpu.pc;
+    assert_eq!(step(&mut cpu, &mut ram), Err(Trap::Interrupt(20)));
+    assert_eq!(cpu.pc, BASE + 0x200, "entered through mtvt[20]");
+    assert_eq!(cpu.read_csr(csr::MINTSTATUS) >> 24, 0x7f);
+    cpu.set_irq(Some(clic_irq(21, 0x7f, true)));
+    assert!(!cpu.irq_pending(), "an equal level does not preempt");
+    cpu.set_irq(None);
+    for _ in 0..4 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(cpu.x[7], 0x8000_0014 | 3 << 28 | 1 << 27, "mcause: interrupt 20, mpp M, mpie, mpil 0");
+    assert_eq!(cpu.x[28], 0x7f << 24, "mintstatus.mil while handling");
+    assert_eq!(cpu.x[29], 0x5f, "mintthresh");
+    assert_eq!(cpu.pc, pc_before, "mret returns to the interrupted instruction");
+    assert_eq!(cpu.read_csr(csr::MINTSTATUS), 0, "mret restored the level from mpil");
+    assert!(cpu.mie_enabled());
+}
+
+/// In CLIC mode an exception enters at the 64-byte aligned `mtvec` base, and a non-vectored
+/// interrupt (shv clear) too; writing `mcause` sets mpil, mpp and mpie.
+#[test]
+fn clic_non_vectored_entry_and_mcause_fields() {
+    use riscv_rv32::state::clic_irq;
+    let (mut cpu, mut ram) = machine(&asm("0505 bffd"), "addi a0,a0,1");
+    cpu.clic = true;
+    cpu.mtvec = (BASE + 0x40) | 3;
+    cpu.mstatus |= 1 << 3;
+    cpu.set_irq(Some(clic_irq(17, 0x3f, false)));
+    assert_eq!(step(&mut cpu, &mut ram), Err(Trap::Interrupt(17)));
+    assert_eq!(cpu.pc, BASE + 0x40);
+    cpu.write_csr(csr::MCAUSE, 0x8000_0011 | 0x20 << 16 | 1 << 27);
+    assert_eq!(cpu.mpil, 0x20);
+    assert_eq!(cpu.mstatus & (1 << 7), 1 << 7);
+    assert_eq!(cpu.mstatus & (3 << 11), 0, "mpp follows mcause");
+    assert_eq!(cpu.read_csr(csr::MCAUSE), 0x8000_0011 | 0x20 << 16 | 1 << 27);
+}
+
+/// `rdcycle` and `rdinstret` read the machine counters (Zicntr), as `esp_random` needs on the C5.
+#[test]
+fn unprivileged_counters_shadow_the_machine_ones() {
+    let (mut cpu, mut ram) = machine(&asm("c00027f3 c0202873"), "rdcycle a5");
+    step(&mut cpu, &mut ram).unwrap();
+    step(&mut cpu, &mut ram).unwrap();
+    assert_eq!(cpu.x[15], 1, "one cycle had passed before the first read");
+    assert_eq!(cpu.x[16], 1, "one instruction had retired before the second read");
+}

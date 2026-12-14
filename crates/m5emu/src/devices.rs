@@ -5,6 +5,7 @@ use board_kit::Device;
 pub fn all() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(m5stack::devices());
+    v.extend(waveshare::devices());
     v
 }
 
