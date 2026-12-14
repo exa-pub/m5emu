@@ -21,6 +21,7 @@ pub fn all() -> Vec<Device> {
     v.extend(nulllab::devices());
     v.extend(lceda::devices());
     v.extend(movecall::devices());
+    v.extend(magiclick::devices());
     v
 }
 

@@ -2,7 +2,20 @@
 
 ESP32-S3 board with a 0.85" 128x128 TFT LCD (NV3023, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `magiclick-2p4` (fit ideal). Not emulated yet.
+Research records: `magiclick-2p4` (fit ideal). Emulated as `--device magiclick-2p4` ([mod.rs](mod.rs), [device.toml](device.toml)): the NV3023
+in the keycap, the ES8311 (the NS4150B unswitched on v2.4), the two WS2812, the main and side
+keys, the charger's status on GPIO 48 and the double-reset RC on GPIO 3. Proven with the vendor's
+TinyUF2 image (`circuitpython-hw2.4-combined.bin`): it boots its factory loader, finds no app in
+ota_0, draws its UF2 screen on the NV3023, lights the LEDs and enumerates as "MakerM0 MagiClick
+S3" (CDC and mass storage) on the USB host; with CircuitPython 9.2.8 written to ota_0 and
+otadata pointing at it, the bootloader starts CircuitPython. xiaozhi v2.6.0 (`magiclick-2p4`)
+panics at boot in the board's own `NV3023Display::SetupUI`, which styles `content_`, an object
+the default (non-WeChat) layout of v2.6.0 never creates: a firmware bug, not a model gap.
+
+Known discrepancies: the RC is held discharged (a reset never counts as a double reset); the
+board is taken to be on USB and charging (GPIO 48 high); the NV3023 is a stub and the glass's
+row direction and colour order are inferred from xiaozhi's settings; the battery ADC is not
+modelled; the shell's colour and size are estimated from a photo.
 
 ## Summary
 

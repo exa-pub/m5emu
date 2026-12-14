@@ -254,6 +254,7 @@ dependencies = [
  "libc",
  "lilygo",
  "m5stack",
+ "magiclick",
  "minsi",
  "movecall",
  "nologo",
@@ -268,6 +269,16 @@ dependencies = [
 
 [[package]]
 name = "m5stack"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "magiclick"
 version = "0.1.0"
 dependencies = [
  "board-kit",
