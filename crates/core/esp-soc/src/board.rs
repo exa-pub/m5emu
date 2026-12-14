@@ -93,6 +93,15 @@ pub trait BoardModel {
     /// A pin that carries a PWM signal now carries another one, or none: (frequency in Hz,
     /// fraction of the period the pin is high).
     fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
+    /// Sound from the host's microphone: mono samples at `rate`, for whatever on the board listens.
+    fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    /// What drives the SoC's I2S data input `pin`: `frames` frames of `slots` interleaved
+    /// samples at `rate`, the SoC's clocks. `None` when nothing drives the pin (it reads zeros).
+    fn i2s_input(&mut self, _pin: u8, _rate: u32, _slots: u8, _frames: usize) -> Option<Vec<i16>> { None }
+    /// Samples the SoC sends on its I2S data output `pin` (interleaved, `channels` a frame):
+    /// whatever is on the pin turns them into what reaches the speaker, in place. Untouched when
+    /// nothing modelled is there.
+    fn i2s_output(&mut self, _pin: u8, _rate: u32, _channels: u8, _samples: &mut [i16]) {}
     /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM or the
     /// DAC) rather than from a digital audio interface. The chip model turns what it drives
     /// there into audio samples.

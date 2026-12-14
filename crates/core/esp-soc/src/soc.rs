@@ -177,7 +177,7 @@ pub trait SocBus: Bus {
     /// channels. `None` on chips that only keep the cumulative capture of `audio`.
     fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { None }
     /// Mono samples from the host's microphone at `rate`, for whatever the board has listening.
-    fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.board().mic_input(rate, samples) }
     /// The flash array, for the host to save.
     fn flash_image(&self) -> &[u8] { &[] }
     /// WiFi state for the host UI: the members of a JSON object, without the braces.

@@ -20,6 +20,7 @@ use chips::display::{self as panel, Panel};
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
+use chips::audio::{Air, AudioIn, AudioOut};
 use chips::{Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer};
@@ -63,13 +64,17 @@ pub struct Rails {
     pub panel_reset: bool,
     pub card_power: bool,
     pub touch_reset: bool,
+    /// the parts on I2S data inputs (microphone ADCs) and outputs (amplifiers) are supplied and
+    /// out of reset
+    pub audio_in_power: bool,
+    pub audio_out_power: bool,
     /// backlight luminance, 0..1
     pub backlight: f64,
     /// what else the board shows or does, by name, 0..1: `led`, `vibration`, `speaker`, ...
     pub outputs: Vec<(&'static str, f64)>,
 }
 impl Default for Rails {
-    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, backlight: 0.0, outputs: Vec::new() } }
+    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, audio_in_power: true, audio_out_power: true, backlight: 0.0, outputs: Vec::new() } }
 }
 
 /// The part of a device that is its own: how the outputs of its power chip and of the SoC's
@@ -96,6 +101,20 @@ pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>
 /// A push key between a pin and ground.
 pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool }
 pub struct StripPort { pub id: &'static str, pub pin: u8, pub strip: Strip }
+/// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
+pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
+fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0) }
+fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
+
+/// A microphone with a digital output and nothing to configure (a PDM microphone, which the
+/// SoC's receiver filters into PCM): every slot carries what it hears.
+pub struct Microphone;
+impl AudioIn for Microphone {
+    fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+        let slots = slots.max(1) as usize;
+        Some(air.take(rate, frames).into_iter().flat_map(|s| std::iter::repeat_n(s, slots)).collect())
+    }
+}
 
 pub struct Board {
     pub info: &'static DeviceInfo,
@@ -108,6 +127,11 @@ pub struct Board {
     pub keys: Vec<Key>,
     pub strips: Vec<StripPort>,
     pub speaker_pin: Option<u8>,
+    /// what listens on the SoC's I2S data inputs and what plays its outputs
+    pub audio_in: Vec<AudioPort<dyn AudioIn>>,
+    pub audio_out: Vec<AudioPort<dyn AudioOut>>,
+    /// the sound the host's microphone hears
+    pub air: Air,
     /// how many I2C controllers the SoC has: every chip answers each of them (set by the
     /// emulator from the SoC before the board is attached)
     pub i2c_controllers: u8,
@@ -138,7 +162,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -157,6 +181,12 @@ impl Board {
     pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false }); self }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
+    /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
+    pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
+    /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
+    pub fn with_audio_out<T: AudioOut + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.audio_out.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
+    /// A microphone without a control interface on I2S data input `pin`.
+    pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// Assembled: bring the parts in line with the wiring's power-on state.
     pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins(); self.refresh(); self }
 
@@ -182,6 +212,9 @@ impl Board {
             if panel_lost { if let Some(p) = self.panel_mut() { p.reset(); } }
             if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
             if old.touch_reset != rails.touch_reset { if let Some(t) = &self.touch { t.chip.lock().unwrap().set_reset(rails.touch_reset); } }
+            let (audio_in, audio_out) = (rails.powered && rails.audio_in_power, rails.powered && rails.audio_out_power);
+            if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
+            if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
         }
         let inputs = self.wiring.inputs(&self.rails, self.panel().map(|p| &p.spec));
         if inputs != self.extra_inputs {
@@ -244,6 +277,16 @@ impl BoardModel for Board {
         for s in &mut self.strips { if s.pin == pin { let before = s.strip.updates; s.strip.frame(bits); if s.strip.updates != before { self.state_version += 1; } } }
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
+    fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
+    fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+        let port = self.audio_in.iter_mut().find(|p| p.pin == pin)?;
+        let out = port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames);
+        if let Some(samples) = &out { port.frames += frames as u64; port.peak = port.peak.max(peak(samples)); }
+        out
+    }
+    fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
+        for p in self.audio_out.iter_mut().filter(|p| p.pin == pin) { p.chip.lock().unwrap().play(rate, channels, samples); p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples)); }
+    }
     fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name)).map(|k| k.pin) }
 
     /// Every chip answers whichever controller the firmware routes to its pins.
@@ -453,6 +496,8 @@ impl BoardModel for Board {
         for bus in &self.i2c { s += &format!("\n[emu] i2c on {}/{}: chips at {:02x?}, {} bit-banged transactions", bus.sda, bus.scl, bus.addresses(), bus.soft_transactions()); }
         if let Some(Some(c)) = self.card() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written", c.commands, c.blocks_read, c.blocks_written); }
         for sp in &self.strips { s += &format!("\n[emu] leds {}: {} refreshes", sp.id, sp.strip.frames); }
+        for p in &self.audio_in { if p.frames > 0 { s += &format!("\n[emu] audio in on GPIO{}: {} frames, {}", p.pin, p.frames, level(p.peak)); } }
+        for p in &self.audio_out { if p.frames > 0 { s += &format!("\n[emu] audio out on GPIO{}: {} samples, {}", p.pin, p.frames, level(p.peak)); } }
         let pwm: Vec<String> = self.lines.pwm.iter().enumerate().filter_map(|(pin, p)| p.map(|(hz, duty)| format!("GPIO{pin} {hz:.0} Hz {:.1}%", duty * 100.0))).collect();
         if !pwm.is_empty() { s += &format!("\n[emu] pwm: {}", pwm.join(", ")); }
         s

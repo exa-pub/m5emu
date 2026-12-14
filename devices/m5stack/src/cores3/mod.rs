@@ -15,9 +15,12 @@
 //! AXP2101: DLDO1 = backlight (its voltage is the brightness), ALDO1 = AW88298, ALDO2 = ES7210,
 //! ALDO3 = camera, ALDO4 = microSD. AW9523B: P0_0 = touch reset, P0_1 = 5 V out (BUS_OUT_EN),
 //! P0_2 = amplifier reset, P1_1 = LCD reset, P1_2 = touch interrupt in, P1_7 = boost enable;
-//! all low = asserted. The camera, the light sensor, the amplifier and the microphone ADC are
-//! not modelled: they do not answer on the bus.
+//! all low = asserted. The ES7210 drives I2S data in (GPIO14) from both microphones, the AW88298
+//! plays I2S data out (GPIO13); the camera and the light sensor are not modelled: they do not
+//! answer on the bus.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
+use chips::audio::aw88298::Aw88298;
+use chips::audio::es7210::Es7210;
 use chips::display::ILI9342C;
 use chips::io_expander::aw9523b::Aw9523b;
 use chips::io_expander::IoExpander;
@@ -38,6 +41,9 @@ pub const PIN_LCD_DC: u8 = 35;
 pub const PIN_MISO: u8 = 35;
 pub const PIN_SCLK: u8 = 36;
 pub const PIN_MOSI: u8 = 37;
+/// I2S data: out to the AW88298, in from the ES7210
+pub const PIN_I2S_OUT: u8 = 13;
+pub const PIN_I2S_IN: u8 = 14;
 /// AW9523B pins (P0_n = n, P1_n = 8 + n)
 const IO_TOUCH_RESET: u8 = 0;
 const IO_AMP_RESET: u8 = 2;
@@ -59,11 +65,14 @@ impl Wiring for CoreS3Wiring {
     fn rails(&self, _: &Lines) -> Rails {
         let p = self.pmic.lock().unwrap();
         let io = self.io.lock().unwrap();
+        // the amplifier is supplied by ALDO1 and held in reset by the expander's P0_2
+        let amp = p.ldo_on(Ldo::Aldo1) && io.output(IO_AMP_RESET) == Some(true);
         // the display hangs on the 3.3 V system rail (DCDC1), which is up while the board is
         Rails { powered: p.powered, panel_power: true, card_power: p.ldo_mv(Ldo::Aldo4) >= 2500,
                 panel_reset: io.output(IO_LCD_RESET) == Some(false), touch_reset: io.output(IO_TOUCH_RESET) == Some(false),
                 backlight: backlight(p.ldo_mv(Ldo::Dldo1)),
-                outputs: vec![("speaker", (p.ldo_on(Ldo::Aldo1) && io.output(IO_AMP_RESET) == Some(true)) as u8 as f64)] }
+                audio_in_power: p.ldo_on(Ldo::Aldo2), audio_out_power: amp,
+                outputs: vec![("speaker", amp as u8 as f64)] }
     }
     fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, r: &Rails) -> f64 { 110.0 + if r.backlight > 0.0 { 15.0 + 70.0 * r.backlight } else { 0.0 } }
@@ -78,10 +87,13 @@ impl Wiring for CoreS3Wiring {
 
 pub fn board() -> Board {
     let (pmic, io, touch, rtc, imu) = (shared(Axp2101::new()), shared(Aw9523b::new()), shared(Ft6336u::new()), shared(Bm8563::new()), shared(Bmi270::new()));
-    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x58, &io).chip(0x38, &touch).chip(0x51, &rtc).chip(0x69, &imu);
+    let (adc, amp) = (shared(Es7210::new()), shared(Aw88298::new()));
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x58, &io).chip(0x38, &touch).chip(0x51, &rtc).chip(0x69, &imu)
+        .chip(0x40, &adc).chip(0x36, &amp);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     Board::new(family().device("cores3"), CoreS3Wiring { pmic: pmic.clone(), io, touch: touch.clone() })
         .with_pmic(&pmic).with_rtc(&rtc).with_imu(&imu).with_touch(&touch, None, 320, 240)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 
@@ -120,6 +132,39 @@ mod tests {
         i2c_write(&mut b, 0x34, 0x99, 28);                    // 3.3 V
         i2c_write(&mut b, 0x34, 0x90, 0x80);
         assert!((b.rails.backlight - 1.0).abs() < 1e-9);
+    }
+
+    fn i2c_write16(b: &mut Board, addr: u8, reg: u8, v: u16) { let mut d = endpoint(b, addr); d.start(false); d.write(reg); for x in v.to_be_bytes() { d.write(x); } d.stop(); b.advance_to(0); }
+
+    /// The host's sound reaches GPIO14 through the ES7210 once ALDO2 supplies it and a driver
+    /// started it (M5Unified's sequence, shortened to what matters), at its gain.
+    #[test]
+    fn the_microphones_reach_the_i2s_input_through_the_es7210() {
+        let mut b = board();
+        assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 1), None, "not started");
+        i2c_write(&mut b, 0x34, 0x90, 0x02);                  // ALDO2 on
+        for (r, v) in [(0x00, 0xff), (0x00, 0x41), (0x06, 0x00), (0x43, 0x1b), (0x44, 0x1b), (0x47, 0x00), (0x48, 0x00), (0x4b, 0x00), (0x4c, 0xff)] { i2c_write(&mut b, 0x40, r, v); }
+        b.mic_input(16_000, &[1000, 2000]);
+        assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 2), Some(vec![1413, 1413, 2825, 2825]), "both microphones at 33 dB");
+        i2c_write(&mut b, 0x34, 0x90, 0x00);                  // ALDO2 off: the ES7210 loses its registers
+        i2c_write(&mut b, 0x34, 0x90, 0x02);
+        assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 1), None);
+    }
+
+    /// GPIO13 reaches the speaker through the AW88298 while ALDO1 supplies it, the expander's
+    /// P0_2 holds it out of reset and its I2S input is on.
+    #[test]
+    fn the_speaker_plays_gpio13_through_the_aw88298() {
+        let mut b = board();
+        let play = |b: &mut Board| { let mut s = [1000i16, -1000]; b.i2s_output(PIN_I2S_OUT, 48_000, 1, &mut s); s };
+        assert_eq!(play(&mut b), [0, 0]);
+        i2c_write(&mut b, 0x34, 0x90, 0x01);                  // ALDO1 on
+        i2c_write(&mut b, 0x58, 0x02, 0x04);                  // P0_2 high: out of reset
+        for (r, v) in [(0x61, 0x0673), (0x04, 0x4040), (0x05, 0x0008), (0x06, 0x14c9), (0x0c, 0x0064)] { i2c_write16(&mut b, 0x36, r, v); }
+        assert_eq!(play(&mut b), [1000, -1000]);
+        assert_eq!(b.rails.outputs, vec![("speaker", 1.0)]);
+        i2c_write(&mut b, 0x58, 0x02, 0x00);                  // reset asserted
+        assert_eq!(play(&mut b), [0, 0]);
     }
 
     #[test]

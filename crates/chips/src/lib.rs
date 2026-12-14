@@ -3,9 +3,10 @@
 //! an SD card in SPI mode. Nothing here knows which board it is on.
 //!
 //! The chips are grouped by what they do, one directory per chip: `<function>/<chip>/mod.rs`.
-//! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`,
+//! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`, `AudioIn`, `AudioOut`,
 //! `MotionSensor`, `RealTimeClock`, `TouchPanel`), through which the generic board offers web
 //! controls for any chip of that kind.
+pub mod audio;
 pub mod display;
 pub mod io_expander;
 pub mod led;

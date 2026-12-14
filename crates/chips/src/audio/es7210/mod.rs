@@ -1,0 +1,146 @@
+//! Everest Semiconductor ES7210, a four-channel microphone ADC (I2C 0x40..0x43), as an I2S
+//! slave: the SoC clocks it and it puts ADC1..ADC4 on its serial data output.
+//!
+//! Registers are 8 bits, the pointer increments after each byte. What is modelled, with the
+//! register use of esp_codec_dev's driver and of M5Unified (see README.md):
+//! - RESET (0x00): 0xFF resets the register file; the digital part runs while bits 4..5 are
+//!   clear (the drivers end their start sequence with 0x41 after 0xFF or 0x71).
+//! - POWER_DOWN (0x06) zero, ADC12 / ADC34 power (0x4B / 0x4C) zero, the MICn power register
+//!   (0x47..0x4A) not 0xFF and the PGA of MICn (bit 4 of 0x43..0x46) on: ADCn converts.
+//! - MICn_GAIN (0x43..0x46) bits 3..0: 0 dB .. 33 dB in 3 dB steps, then 34.5, 36, 37.5 dB.
+//! - ADC12 / ADC34 mute (bits 1..0 of 0x15 / 0x14) silence their two channels.
+//! - SDP_INTERFACE2 (0x12) bit 1: TDM, ADC1..ADC4 in slots 0..3 of one line; otherwise ADC1 and
+//!   ADC2 are the left and right slots of SDOUT1 (ADC3 and ADC4 go to SDOUT2).
+//!
+//! Guesses, not from the datasheet: the reset values (in reset, powered down, ADC12 and ADC34
+//! off: the part is silent until a driver starts it; the ID registers read zero), the scale of the input (the host's sound is what the microphone
+//! delivers at the 30 dB the esp_codec_dev driver programs, so other gains scale from there), and
+//! that the clock dividers (0x02..0x05, 0x07), the word length and format of 0x11, the
+//! high-pass filters and the digital volume do not change the samples: the part follows the
+//! clocks the SoC gives it.
+use super::{db, scaled, Air, AudioIn};
+use crate::RegPtr;
+use esp_periph::i2c::I2cDevice;
+
+/// The microphone gain at which the host's sound comes through as it is.
+pub const REFERENCE_GAIN_DB: f64 = 30.0;
+const GAIN_DB: [f64; 16] = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 34.5, 36.0, 37.5, 37.5];
+
+pub struct Es7210 {
+    pub regs: [u8; 0x50],
+    powered: bool,
+    p: RegPtr,
+    /// samples converted, for the run report
+    pub frames: u64,
+}
+impl Default for Es7210 { fn default() -> Self { Self::new() } }
+impl Es7210 {
+    pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0 }; c.reset(); c }
+    fn reset(&mut self) {
+        self.regs = [0; 0x50];
+        self.regs[0x00] = 0x32;                         // in reset until a driver starts it
+        self.regs[0x06] = 0x07;
+        self.regs[0x4b] = 0xff;
+        self.regs[0x4c] = 0xff;
+    }
+    fn running(&self) -> bool { self.powered && self.regs[0x00] & 0x30 == 0 && self.regs[0x06] == 0 }
+    /// The gain of ADC `n` (0..3), or `None` while it does not convert.
+    pub fn adc_gain(&self, n: usize) -> Option<f64> {
+        let pair_on = self.regs[if n < 2 { 0x4b } else { 0x4c }] == 0;
+        let muted = self.regs[if n < 2 { 0x15 } else { 0x14 }] & 3 == 3;
+        let gain = self.regs[0x43 + n];
+        (self.running() && pair_on && self.regs[0x47 + n] != 0xff && gain & 0x10 != 0)
+            .then(|| if muted { 0.0 } else { db(GAIN_DB[(gain & 0x0f) as usize] - REFERENCE_GAIN_DB) })
+    }
+    fn tdm(&self) -> bool { self.regs[0x12] & 0x02 != 0 }
+}
+
+impl AudioIn for Es7210 {
+    fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+        if !self.running() { return None; }
+        let sound = air.take(rate, frames);
+        let gains: Vec<Option<f64>> = (0..4).map(|n| self.adc_gain(n)).collect();
+        // the ADC each slot carries
+        let adc = |slot: usize| if self.tdm() { (slot < 4).then_some(slot) } else { (slot < 2).then_some(slot) };
+        let slots = slots.max(1) as usize;
+        let mut out = Vec::with_capacity(frames * slots);
+        for s in sound {
+            for slot in 0..slots { out.push(adc(slot).and_then(|n| gains[n]).map_or(0, |g| scaled(s, g))); }
+        }
+        self.frames += frames as u64;
+        Some(out)
+    }
+    fn set_powered(&mut self, on: bool) {
+        if on && !self.powered { self.reset(); }
+        self.powered = on;
+    }
+}
+
+impl I2cDevice for Es7210 {
+    fn start(&mut self, read: bool) -> bool { self.p.start(read); true }
+    fn write(&mut self, b: u8) -> bool {
+        if let Some(r) = self.p.write(b) {
+            match r {
+                0x00 if b == 0xff => { self.reset(); self.regs[0x00] = 0xff; }
+                r if (r as usize) < self.regs.len() => self.regs[r as usize] = b,
+                _ => {}
+            }
+            self.p.ptr = self.p.ptr.wrapping_add(1);
+        }
+        true
+    }
+    fn read(&mut self) -> u8 {
+        let v = self.regs.get(self.p.ptr as usize).copied().unwrap_or(0);
+        self.p.ptr = self.p.ptr.wrapping_add(1);
+        v
+    }
+    fn stop(&mut self) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn write(c: &mut Es7210, reg: u8, v: u8) { c.start(false); c.write(reg); c.write(v); c.stop(); }
+    fn read(c: &mut Es7210, reg: u8) -> u8 { c.start(false); c.write(reg); c.start(true); let v = c.read(); c.stop(); v }
+    /// M5Unified's CoreS3 sequence: MIC1 and MIC2 at 33 dB, MIC3 and MIC4 off, standard I2S.
+    fn m5unified(c: &mut Es7210) {
+        write(c, 0x00, 0xff);
+        for (r, v) in [(0x00, 0x41), (0x01, 0x1f), (0x06, 0x00), (0x07, 0x20), (0x08, 0x10), (0x09, 0x30), (0x0a, 0x30), (0x20, 0x0a), (0x21, 0x2a),
+                       (0x22, 0x0a), (0x23, 0x2a), (0x02, 0xc1), (0x04, 0x01), (0x05, 0x00), (0x11, 0x60), (0x40, 0x42), (0x41, 0x70), (0x42, 0x70),
+                       (0x43, 0x1b), (0x44, 0x1b), (0x45, 0x00), (0x46, 0x00), (0x47, 0x00), (0x48, 0x00), (0x49, 0x00), (0x4a, 0x00), (0x4b, 0x00),
+                       (0x4c, 0xff), (0x01, 0x14)] { write(c, r, v); }
+    }
+
+    #[test]
+    fn stays_quiet_until_started() {
+        let mut c = Es7210::new();
+        write(&mut c, 0x43, 0x1b);
+        assert_eq!(read(&mut c, 0x43), 0x1b);
+        let mut air = Air::default();
+        assert_eq!(c.capture(&mut air, 16_000, 2, 4), None);
+        write(&mut c, 0x00, 0xff);
+        assert_eq!(c.capture(&mut air, 16_000, 2, 4), None, "held in reset");
+    }
+
+    #[test]
+    fn two_microphones_at_the_programmed_gain() {
+        let mut c = Es7210::new();
+        m5unified(&mut c);
+        let mut air = Air::default();
+        air.feed(16_000, &[1000, -1000]);
+        let s = c.capture(&mut air, 16_000, 2, 2).unwrap();
+        // 33 dB is 3 dB above the reference
+        assert_eq!(s, [1413, 1413, -1413, -1413]);
+        write(&mut c, 0x15, 0x03);
+        air.feed(16_000, &[1000]);
+        assert_eq!(c.capture(&mut air, 16_000, 2, 1).unwrap(), [0, 0], "ADC12 muted");
+        write(&mut c, 0x15, 0x00);
+        write(&mut c, 0x12, 0x02);
+        air.feed(16_000, &[1000]);
+        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [1413, 1413, 0, 0], "TDM: MIC3 and MIC4 are off");
+        c.set_powered(false);
+        assert_eq!(c.capture(&mut air, 16_000, 2, 1), None);
+        c.set_powered(true);
+        assert_eq!(c.capture(&mut air, 16_000, 2, 1), None, "a power cycle resets it");
+    }
+}

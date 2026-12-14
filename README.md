@@ -61,7 +61,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
-| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD | UIFlow2 |
+| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker | UIFlow2 |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
@@ -107,9 +107,13 @@ Known discrepancies:
   instructions per second than the real chip, and its own clock (CCOUNT) runs ahead. ESP-IDF
   scales CCOUNT when it raises the CPU clock, so a long phase at 80 MHz — the PSRAM test at boot,
   which cache misses make slow — shows up in its log timestamps as several seconds.
-- ESP32-S3: the page gets no microphone. LEDC fades are not modelled: a pin whose duty is faded
-  carries no PWM signal for the board. The USB OTG controller is absent: UIFlow2's REPL, which it
-  uses, is not reachable.
+- ESP32-S3: LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the
+  board. The USB OTG controller is absent: UIFlow2's REPL, which it uses, is not reachable.
+- Microphones and speakers: the page's microphone is the sound the board's microphones hear; on
+  the CoreS3 it comes through the ES7210 at the gain firmware programs, taken to be unchanged at
+  30 dB (the level the reference driver sets). Codecs follow the SoC's I2S clocks whatever their
+  own dividers say, and the AW88298 plays the left channel. The reset values of both chips are
+  guesses.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 

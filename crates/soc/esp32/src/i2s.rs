@@ -5,10 +5,9 @@
 //! guest memory at the pace of the programmed sample clock.
 //!
 //! Transmitted samples are collected as 16-bit PCM (`pcm`, with `sample_rate` and `channels`);
-//! received ones are taken from `mic`, which the host fills. LCD / camera parallel modes and
+//! received ones are what the board puts on the data input, one sample a frame at the receive rate. LCD / camera parallel modes and
 //! the built-in DAC / ADC routing are not modelled.
 use esp_periph::{Device, RegRam, WriteEffect};
-use std::collections::VecDeque;
 
 pub const INT_IN_DONE: u32 = 1 << 8;
 pub const INT_IN_SUC_EOF: u32 = 1 << 9;
@@ -38,10 +37,8 @@ pub struct I2s {
     pub pcm: Vec<i16>,
     pub frames_out: u64,
     pub frames_in: u64,
-    /// what comes in: mono 16-bit samples at `mic_rate`, from the host
-    pub mic: VecDeque<i16>,
-    pub mic_rate: u32,
-    mic_phase: f64, mic_last: i16,
+    /// the last sample received, held while the input runs dry
+    mic_last: i16,
     /// 16-bit single channel: the earlier sample of a FIFO word, waiting to follow the later one
     rx_held: Option<i16>,
     pub log: bool,
@@ -58,7 +55,7 @@ impl I2s {
         ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
         ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
         I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0,
-              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic: VecDeque::new(), mic_rate: 16_000, mic_phase: 0.0, mic_last: 0, rx_held: None, log: false }
+              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, log: false }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     fn conf(&self) -> u32 { self.ram.read(0x08) }
@@ -133,13 +130,13 @@ impl I2s {
     /// Channels per frame in `pcm`.
     pub fn channels(&self) -> u32 { self.tx_layout().1 }
 
-    /// `bytes` of receive data in the layout the FIFO mode asks for, from the microphone
-    /// queue resampled to the receive rate (silence when the host supplies nothing).
-    pub fn receive(&mut self, bytes: u32) -> Vec<u8> {
+    /// `bytes` of receive data in the layout the FIFO mode asks for, from `sound` (one sample a
+    /// frame at the receive rate; when it runs dry the input fades to silence).
+    pub fn receive(&mut self, bytes: u32, sound: &[i16]) -> Vec<u8> {
         let (word, channels) = self.rx_layout();
         let frame = word * channels;
-        let step = self.mic_rate as f64 / self.rx_rate().max(1) as f64;
         let mut out = Vec::with_capacity(bytes as usize);
+        let mut sound = sound.iter().copied();
         // 16-bit single channel: the chip packs two samples into each 32-bit FIFO word, the
         // earlier one in the upper half unless CONF.RX_MSB_RIGHT is set (ESP-IDF sets it for
         // 16-bit slots for this reason); read as little-endian 16-bit words they come out as
@@ -148,26 +145,25 @@ impl I2s {
         for _ in 0..bytes / frame {
             let s = match (pairs, self.rx_held.take()) {
                 (true, Some(earlier)) => earlier,
-                (true, None) => { let earlier = self.mic_sample(step); let later = self.mic_sample(step); self.rx_held = Some(earlier); later }
-                (false, _) => self.mic_sample(step),
+                (true, None) => { let earlier = self.next_sample(&mut sound); let later = self.next_sample(&mut sound); self.rx_held = Some(earlier); later }
+                (false, _) => self.next_sample(&mut sound),
             }.to_le_bytes();
             for _ in 0..channels { if word == 2 { out.extend_from_slice(&s); } else { out.extend_from_slice(&[0, 0, s[0], s[1]]); } }
             self.frames_in += 1;
         }
         out
     }
-    /// The next sample at the receive rate.
-    fn mic_sample(&mut self, step: f64) -> i16 {
-        self.mic_phase += step;
-        while self.mic_phase >= 1.0 { self.mic_phase -= 1.0; if let Some(s) = self.mic.pop_front() { self.mic_last = s; } else { self.mic_last = (self.mic_last as i32 * 7 / 8) as i16; } }
-        self.mic_last
+    /// How many samples `receive` takes for `bytes`: one a frame, but in the packed 16-bit single
+    /// channel layout two at the start of each FIFO word.
+    pub fn samples_needed(&self, bytes: u32) -> usize {
+        let (word, channels) = self.rx_layout();
+        let frames = bytes / (word * channels);
+        if !(word == 2 && channels == 1 && self.conf() & CONF_RX_MSB_RIGHT == 0) { return frames as usize; }
+        (frames.saturating_sub(self.rx_held.is_some() as u32).div_ceil(2) * 2) as usize
     }
-    /// Samples from the host microphone. The queue holds about a quarter of a second; older audio is dropped.
-    pub fn mic_input(&mut self, rate: u32, samples: &[i16]) {
-        if rate != self.mic_rate { self.mic.clear(); self.mic_rate = rate.max(1); }
-        self.mic.extend(samples.iter().copied());
-        let cap = (self.mic_rate / 4).max(1024) as usize;
-        while self.mic.len() > cap { self.mic.pop_front(); }
+    fn next_sample(&mut self, sound: &mut impl Iterator<Item = i16>) -> i16 {
+        self.mic_last = sound.next().unwrap_or((self.mic_last as i32 * 7 / 8) as i16);
+        self.mic_last
     }
 
     pub fn read(&mut self, off: u32) -> u32 {
@@ -254,17 +250,17 @@ mod tests {
     }
 
     #[test]
-    fn the_microphone_is_resampled_into_the_receive_layout() {
+    fn the_board_s_sound_goes_into_the_receive_layout() {
         let mut i = I2s::new(0);
         i.write(0xb4, 0x2);
         i.write(0xac, 39 | (1 << 8) | (16 << 14) | (1 << 20));
         i.write(0xb0, 4 | (4 << 6) | (16 << 12) | (16 << 18));
-        i.write(0x20, 0x1820 | (1 << 16));                  // receive 16-bit single
-        i.mic_input(32_000, &[100; 64]);
-        let d = i.receive(16);
-        assert_eq!(d.len(), 16);
-        assert!(d.chunks(2).all(|s| i16::from_le_bytes([s[0], s[1]]) == 100));
-        assert!(i.mic.len() <= 64 - 14, "two host samples per frame at twice the rate");
+        i.write(0x20, 0x1820);                              // receive 16-bit dual
+        let d = i.receive(8, &[100, 200]);
+        let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
+        assert_eq!(as_read, [100, 100, 200, 200], "one sample a frame, in both channels");
+        let d = i.receive(4, &[]);
+        assert_eq!(i16::from_le_bytes([d[0], d[1]]), 175, "nothing on the input: it fades");
     }
 
     #[test]
@@ -274,34 +270,25 @@ mod tests {
         i.write(0xac, 39 | (1 << 8) | (16 << 14) | (1 << 20));
         i.write(0xb0, 4 | (4 << 6) | (16 << 12) | (16 << 18));
         i.write(0x20, 0x1820 | (1 << 16));                  // receive 16-bit single
-        let rate = i.rx_rate();
-        i.mic_input(rate, &[1, 2, 3, 4, 5, 6, 7, 8]);
-        let d = i.receive(16);
+        let d = i.receive(16, &[1, 2, 3, 4, 5, 6, 7, 8]);
         let words: Vec<u32> = d.chunks(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])).collect();
         // each FIFO word: earlier sample in bits 31..16, later one in bits 15..0
         assert_eq!(words, [0x0001_0002, 0x0003_0004, 0x0005_0006, 0x0007_0008]);
         let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
         assert_eq!(as_read, [2, 1, 4, 3, 6, 5, 8, 7], "what a driver sees that reads 16-bit words in memory order");
         // the same stream whatever the size of the pieces the DMA model asks for
-        i.mic_input(rate, &[11, 12, 13, 14, 15, 16]);
-        let mut d = i.receive(2);
-        d.extend(i.receive(6));
-        d.extend(i.receive(4));
+        assert_eq!((i.samples_needed(2), i.samples_needed(4)), (2, 2));
+        let mut d = i.receive(2, &[11, 12]);
+        assert_eq!((i.samples_needed(2), i.samples_needed(6)), (0, 2), "one sample is held for the next frame");
+        d.extend(i.receive(6, &[13, 14]));
+        d.extend(i.receive(4, &[15, 16]));
         let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
         assert_eq!(as_read, [12, 11, 14, 13, 16, 15]);
         // with RX_MSB_RIGHT the earlier sample is in the lower half: memory order is time order
         let conf = i.read(0x08);
         i.write(0x08, conf | CONF_RX_MSB_RIGHT);
-        i.mic_input(rate, &[21, 22, 23, 24]);
-        let d = i.receive(8);
+        let d = i.receive(8, &[21, 22, 23, 24]);
         let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
         assert_eq!(as_read, [21, 22, 23, 24]);
-        i.write(0x08, conf & !CONF_RX_MSB_RIGHT);
-        // the two-channel layouts keep their order
-        i.write(0x20, 0x1820);                              // receive 16-bit dual
-        i.mic_input(rate, &[9, 10]);
-        let d = i.receive(8);
-        let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
-        assert_eq!(as_read, [9, 9, 10, 10]);
     }
 }
