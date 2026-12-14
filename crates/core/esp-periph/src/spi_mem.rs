@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn cs1_quad_id_tracks_capacity_and_keeps_octal_and_flash_ids() {
-        for (size, id) in [(0, 0xffffff), (0x100000, 0xffffff), (0x200000, 0x025d0d), (0x400000, 0x225d0d), (0x800000, 0x425d0d)] {
+        for (size, id) in [(0, 0xffffff), (0x100000, 0xffffff), (0x200000, 0x025d0d), (0x400000, 0x225d0d), (0x800000, 0x425d0d), (0x1000000, 0xffffff)] {
             let mut spi = SpiMem::new(true);
             let mut psram = vec![0; size];
             spi.write(0x18, (1 << 31) | (1 << 28));
@@ -172,7 +172,9 @@ mod tests {
                 spi.write(0x20, 0x4040);
                 spi.write(0, 1 << 18);
                 spi.execute(&mut [], &mut psram);
-                assert_eq!(spi.w[0] & 0xffffff, 0x8b0d09);
+                // MR2's density bits follow the size: 32 Mbit 1, 128 Mbit 5, else 64 Mbit 3
+                let density = match size { 0x400000 => 1, 0x1000000 => 5, _ => 3 };
+                assert_eq!(spi.w[0] & 0xffffff, 0x880d09 | density << 16);
                 for write in [0x02, 0x38, 0x8080] {
                     spi.write(0x24, 31);
                     let value = 0x12340000 | write;
