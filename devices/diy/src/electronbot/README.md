@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 240x240 TFT LCD (GC9A01, SPI) display; audio: unnamed.
 
-Research records: `electron-bot` (fit partial). Not emulated yet.
+Research records: `electron-bot` (fit partial). Emulated as `--device electron-bot` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01
+face, the I2S microphone and amplifier, BOOT, the charger's status on GPIO 14. Proven with
+xiaozhi v2.6.0 (`electron-bot`): it boots to the Wi-Fi configuration screen, plays its prompt and
+starts its WebSocket control server; BOOT starts the audio test.
+
+Known discrepancies: the six servos are not modelled (their PWM goes nowhere), nor the battery
+ADC; the board is taken to be on USB and charging (GPIO 14 low); the face's row direction is
+what xiaozhi's mirror in Y implies; microphone and amplifier are unnamed generic parts; the
+looks are estimated from xiaozhi's render.
 
 ## Summary
 

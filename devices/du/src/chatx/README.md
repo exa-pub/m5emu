@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 128x160 TFT LCD (ST7789 (driver used; panel IC unverified), SPI) display; audio: unnamed.
 
-Research records: `du-chatx` (fit partial). Not emulated yet.
+Research records: `du-chatx` (fit partial). Emulated as `--device du-chatx` ([mod.rs](mod.rs), [device.toml](device.toml)): the 128 x 160
+panel, the I2S microphone and amplifier, the WS2812, BOOT, the charger's status on GPIO 6. Proven
+with xiaozhi v2.6.0 (`du-chatx`): it boots to the Wi-Fi configuration screen and plays its
+prompt; BOOT starts the audio test.
+
+Known discrepancies: the panel's controller is taken to be an ST7735S (132 x 162 RAM, the glass
+at (2, 1), turned half round) from xiaozhi's offsets and mirrors; the board is taken to be on USB
+and charging (GPIO 6 high; the latch on GPIO 1 does not switch it off); the battery ADC is not
+modelled; microphone and amplifier are unnamed; the looks are guesses.
 
 ## Summary
 
@@ -25,7 +33,7 @@ Research records: `du-chatx` (fit partial). Not emulated yet.
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/du-chatx)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/128)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO0
 - battery: ADC1 CH5 voltage, charge-detect GPIO6; capacity unknown

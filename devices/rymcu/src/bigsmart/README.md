@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 2.8" 320x240 TFT LCD (ST7789, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308.
 
-Research records: `rymcu-bigsmart` (fit ideal). Not emulated yet.
+Research records: `rymcu-bigsmart` (fit ideal). Emulated as `--device rymcu-bigsmart` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789 (selected through the PCA9557's P0), the GT911, the ES8311 with the NS4150B on the
+expander's P1, the ES7210, the GC0308 (powered through P2), the QMI8658, BOOT and the user key.
+Proven with xiaozhi v2.6.0 (`rymcu-bigsmart`): it boots to the Wi-Fi configuration screen and
+plays its prompt, the camera answers and streams frames, BOOT starts the audio test. RYMCU's own
+build V2.3.28 draws its screen, then fails to mount the microSD card (the SoC's SD host has no
+card model) and panics a moment later.
+
+Known discrepancies: the microSD slot, the WS2812B on GPIO 43 (shared with U0TXD), the charger
+status, the battery ADC and the power key's STC8G1K08A are not modelled; the QMI8658's address
+(0x6A) is taken from the SZPI board; the glass's mounting is what xiaozhi's swap and mirror
+imply; places along the enclosure's edges are estimates.
 
 Related: Pinout follows the LCKFB SZPI ESP32-S3 layout (group 5).
 
