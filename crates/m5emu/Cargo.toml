@@ -42,6 +42,7 @@ diy.workspace = true
 du.workspace = true
 lckfb.workspace = true
 rymcu.workspace = true
+xorigin.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 

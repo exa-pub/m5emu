@@ -320,6 +320,7 @@ dependencies = [
  "waveshare",
  "wireless_tag",
  "world",
+ "xorigin",
  "xtensa-lx7",
 ]
 
@@ -588,6 +589,16 @@ name = "world"
 version = "0.1.0"
 dependencies = [
  "esp-periph",
+]
+
+[[package]]
+name = "xorigin"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
