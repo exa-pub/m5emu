@@ -46,23 +46,25 @@ src/<family>/
   `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, `esphome`, …), `format`
   (`merged-bin`, `app-bin`, `elf`, or `zip` for a release archive with one such image inside),
   `offset`, `url`, `file` (the name to save it as), `sha256`, `notes`, and `parts` for a split
-  image: the other images flashed with it, `{ offset, url, file, sha256 }` each. Only images that can be
-  downloaded belong here; source trees, web flashers and pages behind a login are links in the
-  README. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty file
-  says there is none.
+  image: the other images flashed with it, `{ offset, url, file, sha256 }` each. Only images that
+  can be downloaded belong here; source trees, web flashers and pages behind a login are links in
+  the README. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty
+  file says there is none.
 - **proofs** — a `[[firmware.proof]]` after a `[[firmware]]` entry says that this firmware proves
   a device works, and how to see it; `python3 scripts/regress.py` runs them all (see
   [CONTRIBUTING](../CONTRIBUTING.md#regression-suite)). Every emulated device has at least one.
   Fields: `device` (needed when the firmware is for more than one), `name` (lower case, unique per
   device), `seconds` (emulated), and optionally `script` (timed input as for `--script`: touch,
-  `board` keys, `mic`, `adc`, …), `args` (more m5emu options, e.g. `["--lcd", "ILI9342E"]`),
-  `coprocessor` (the `file` of another entry, passed as `--coprocessor`), `console` (text the
-  console must print), `absent` (text it must not), `screen` (`false` for a device without a
-  display: then `console` is what is checked), `tolerance` and `pixels` (how far the screen may
-  stray from the golden: mean difference per channel, default 4, and share of pixels differing
-  by more than 64, default 0.03), `notes`. The expected screen is `tests/golden/<device>/<name>.png`,
-  the screenshot at the end of the run scaled down to 96 pixels on its longer side;
-  `scripts/regress.py --update <device>` writes it — look at it before committing it.
+  `board` keys, `knob`, `serial`, `mic`, `adc`, …), `args` (more m5emu options, e.g.
+  `["--lcd", "ILI9342E"]`), `coprocessor` (the `file` of another entry, passed as
+  `--coprocessor`), `console` (text the console must print), `absent` (text it must not), `screen`
+  (`false` where there is no picture to check, without a display or before a panel shows
+  anything: then `console` is what is checked), `tolerance` and `pixels` (how far the screen may
+  stray from the golden: mean difference per channel, default 8, and share of pixels differing by
+  more than 64, default 0.08; a scrolling text moves a few), `notes`. The expected screen is
+  `tests/golden/<device>/<name>.png`, the screenshot at the end of the run scaled down to 96
+  pixels on its longer side; `scripts/regress.py --update <device>` writes it — look at it before
+  committing it.
 
 A family directory with only `README.md` and `firmware.toml` documents a board m5emu does not
 emulate yet: its parts (linked to the chip directories), looks and firmware, the starting point

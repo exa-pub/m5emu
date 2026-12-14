@@ -11,3 +11,13 @@ url = "https://m5burner-cdn.m5stack.com/firmware/1585d4a044b1460cb500fa1d962100c
 file = "m5burner_uiflow2_stamps3_v2.5.5.bin"
 sha256 = "3ea20b33032c452315037161143ff70e9e7217ca79c6f8f021983692fbf4567c"
 notes = "M5Burner UIFlow2.0, category stamps3"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
+script = """
+8.0 serial print(6*7)
+"""
+console = ["MicroPython v1.27.0", "print(6*7)\r\n42\r\n"]
+screen = false
+notes = "The REPL on the USB CDC port answers."

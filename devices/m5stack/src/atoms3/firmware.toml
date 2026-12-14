@@ -13,6 +13,10 @@ file = "m5burner_atoms3_userdemo_v0.1.bin"
 sha256 = "2d78c3d8874eee0f6d91eb9c8fe6ad482488dad05e5a42adc1dde09977800b06"
 notes = "M5Burner, category atoms3"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
+
 [[firmware]]
 name = "UIFlow2.0 v2.5.5 (ATOMS3)"
 devices = ["atoms3"]
@@ -35,6 +39,16 @@ file = "m5burner_uiflow2_atoms3_lite_v2.5.5.bin"
 sha256 = "d23483e9a0722070074b2753fab21fe68105a73b8e6e3032eeb4c7d718e447f6"
 notes = "M5Burner UIFlow2.0, version v2.5.5-ATOMS3-LITE"
 
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
+script = """
+8.0 serial print(6*7)
+"""
+console = ["MicroPython v1.27.0", "print(6*7)\r\n42\r\n"]
+screen = false
+notes = "The REPL on the USB CDC port answers."
+
 [[firmware]]
 name = "AtomS3R User Demo v0.3"
 devices = ["atoms3r"]
@@ -45,6 +59,10 @@ url = "https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb8
 file = "m5burner_atoms3r_userdemo_v0.3.bin"
 sha256 = "d3242a0ba536024c735fe9ca4b1670e629f0f97435a06da8f2979c06ebbfe805"
 notes = "M5Burner, category atoms3"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
 
 [[firmware]]
 name = "UIFlow2.0 AtomS3R v2.5.5"

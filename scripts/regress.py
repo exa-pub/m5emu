@@ -37,8 +37,8 @@ import zlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests/golden"
 THUMB = 96            # the longer side of a golden picture, in pixels
-TOLERANCE = 4.0       # mean difference allowed per channel (0..255) between the pictures
-PIXELS = 0.03         # share of the picture's pixels allowed to differ by more than DIFF
+TOLERANCE = 8.0       # mean difference allowed per channel (0..255) between the pictures
+PIXELS = 0.08         # share of the picture's pixels allowed to differ by more than DIFF
 DIFF = 64             # what counts as a differing pixel (largest channel difference)
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC

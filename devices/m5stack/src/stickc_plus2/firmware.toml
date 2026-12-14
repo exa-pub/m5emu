@@ -12,6 +12,10 @@ file = "m5burner_stickc_plus2_userdemo_v0.1.bin"
 sha256 = "a9f693bba513c4545a26b188572a81ab5c91a77681db258bf0767ce54bafca46"
 notes = "M5Burner, category stickc; the bootloader at 0x1000"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
+
 [[firmware]]
 name = "UIFlow2.0 StickC Plus2 v2.5.5"
 kind = "uiflow2"
