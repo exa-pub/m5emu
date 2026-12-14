@@ -19,6 +19,11 @@ use crate::state::{exc, ps, Cpu};
 use std::ffi::{c_int, c_void};
 
 pub const AVAILABLE: bool = true;
+/// For the profiler (feature `profile`): each compiled block's code as (start, body, tail, end)
+/// addresses and its instructions' (op, offset from the body), so that sampled instruction
+/// pointers can be attributed.
+#[cfg(feature = "profile")]
+pub static LAYOUT: std::sync::Mutex<Vec<(usize, usize, usize, usize, Vec<(String, usize)>)>> = std::sync::Mutex::new(Vec::new());
 /// Compiled code charges the approximate timing model itself.
 pub const PRICES: bool = true;
 /// ... including the shared instruction-fetch cache (`Cpu::touch_fetch_lines`).
@@ -89,6 +94,7 @@ macro_rules! read_helper {
             // SAFETY: Compiled blocks pass the exclusive bus pointer supplied to `run`, and the
             // helper returns before generated code resumes.
             let bus = unsafe { &mut *bus };
+            emu_core::prof!(H_READ);
             bus.note_pc(pc);
             match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33 | (!bus.chain_allowed() as u64) << 34, Err(_) => 1 << 32 }
         }
@@ -103,6 +109,7 @@ macro_rules! write_helper {
         extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
             // SAFETY: as for the read helpers.
             let bus = unsafe { &mut *bus };
+            emu_core::prof!(H_WRITE);
             bus.note_pc(pc);
             match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2, Err(_) => 1 }
         }
@@ -114,6 +121,7 @@ write_helper!(h_write32, write32, u32);
 /// Run one instruction through the interpreter, priced as the block interpreter prices it.
 /// Bit 0 = trap (stored in `cpu.jit_trap`), bit 1 = block must end, bit 2 = no chaining.
 extern "C" fn h_exec<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, pc: u32) -> u32 {
+    emu_core::prof!(H_EXEC);
     // SAFETY: The CPU and bus pointers are the exclusive pointers supplied to `run`, and the
     // instruction points into the stable block arena; it is copied before Cpu is borrowed.
     let i = unsafe { *insn };
@@ -153,6 +161,7 @@ extern "C" fn h_pie<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, 
 extern "C" fn h_straddle<B: Bus>(bus: *mut B, target: u32) -> u32 {
     // SAFETY: as for the read helpers.
     let bus = unsafe { &mut *bus };
+    emu_core::prof!(H_OTHER);
     u32::from(crate::exec::straddles(bus, target))
 }
 /// The instruction fetch of `lo..=hi` through the shared fetch cache, as the block interpreter
@@ -232,7 +241,14 @@ const CTX_HITS: i32 = std::mem::offset_of!(ChainCtx, hits) as i32;
 /// The chain entry of a block sits this many bytes before the entry `compile` returns.
 pub const CHAIN_ENTRY: usize = 16;
 /// What compiled code needs to know of the block cache it lives in.
-pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8], pub tags: Option<MruTags> }
+pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8], pub tags: Option<MruTags>,
+    /// per instruction: an `l32r` literal resolved while compiling (see `Literal`)
+    pub literals: Vec<Option<Literal>> }
+/// The literal of an `l32r`, in memory that maps where the block's own code does: a remap of one
+/// moves the page versions of the other, so the block is built again. `line` is the
+/// (byte offset of the set in the tag array, tag) its priced access must hit.
+#[derive(Clone, Copy)]
+pub struct Literal { pub host: u64, pub line: Option<(i32, u32)> }
 
 // ------------------------------------------------------------------ the compiler
 const OFF_PC: i32 = std::mem::offset_of!(Cpu, pc) as i32;
@@ -631,7 +647,19 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 // address in esi (kept intact for the slow path)
                 if i.op == L32r { g.a.mov_imm(RSI, immu); } else { g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm); }
                 let (slow, done) = (g.a.label(), g.a.label());
-                if fast {
+                let literal = if i.op == L32r { link.literals.get(idx).copied().flatten() } else { None };
+                if let (true, Some(lit)) = (fast, literal) {
+                    // the literal's address is known: no TLB probe, only the cache hit to check
+                    if let Some((set, tag)) = lit.line {
+                        g.a.load_x(R11, mem(RSP, F_CTX)); g.a.load_x(R11, mem(R11, CTX_TAGS));
+                        g.a.load(R9, mem(R11, set)); g.a.alu_imm(Alu::And, R9, 0x7fff_ffff); g.a.alu_imm(Alu::Cmp, R9, tag as i32); g.a.jcc(Cond::Ne, slow);
+                        g.a.load_x(R11, mem(RSP, F_CTX)); g.a.load_x(R11, mem(R11, CTX_HITS)); g.a.alu_mem_imm_x(Alu::Add, mem(R11, 0), 1);
+                    }
+                    g.a.mov_imm64(RAX, lit.host); g.a.load(RCX, mem(RAX, 0));
+                    g.st_ar(t, RCX);
+                    g.a.alu(Alu::Xor, FLAG, FLAG);
+                    g.a.jmp(done);
+                } else if fast {
                     g.tlb_probe(size, priced, link.tags, false, slow);
                     let m = mem_idx(R9, R8, 1, 0);
                     match i.op { L8ui => g.a.load8u(RCX, m), L16ui => g.a.load16u(RCX, m), L16si => g.a.load16s(RCX, m), _ => g.a.load(RCX, m) }
@@ -833,6 +861,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
         g.a.bind(after);
         pc = next;
     }
+    #[cfg(feature = "profile")]
+    let (tail_at, ops): (usize, Vec<(String, usize)>) = (g.a.here(), insns.iter().map(|b| (format!("{:?}", b.insn.op), b.off as usize)).collect());
     // fell off the end of the block: on into the next one, unless the interpreter ran the last
     // instruction
     if last_fallback { g.a.store_imm(mem(CPU, OFF_PC), pc); g.a.mov_imm(RAX, EXIT_END); g.a.jmp(exit); }
@@ -898,7 +928,10 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
     for s in std::mem::take(&mut g.stubs) { s(&mut g.a); }
     let bytes = g.a.finish();
     debug_assert!(bytes.len() <= MAX_BLOCK_CODE);
-    cc.write(&bytes).map(|off| off + CHAIN_ENTRY as u32)
+    let at = cc.write(&bytes);
+    #[cfg(feature = "profile")]
+    if let Some(off) = at { let b = cc.base as usize + off as usize; LAYOUT.lock().unwrap().push((b, b + body_at, b + tail_at, b + bytes.len(), ops)); }
+    at.map(|off| off + CHAIN_ENTRY as u32)
 }
 
 /// Run compiled code. Returns `done | code << 16`; see the EXIT_* codes.

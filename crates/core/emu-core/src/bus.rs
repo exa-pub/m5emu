@@ -195,6 +195,9 @@ pub trait Bus {
     fn timing_penalty_view(&mut self) -> PenaltyView { PenaltyView::Unknown }
     /// The tag array behind `priced_sources`, when it is the simple kind `MruTags` describes.
     fn mru_tags(&mut self) -> Option<MruTags> { None }
+    /// The software-TLB mapping of `addr` (filling it if needed), for code generators that
+    /// resolve a constant address while compiling; `None` for devices or when unsupported.
+    fn tlb_entry(&mut self, addr: u32) -> Option<TlbEntry> { let _ = addr; None }
     /// True when nothing outside the core needs the machine before the next block runs: no
     /// interrupt line may have changed and no reset or host event is pending. A core may then
     /// run several blocks in one dispatch. The default never allows it.

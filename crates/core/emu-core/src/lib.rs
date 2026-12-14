@@ -5,6 +5,12 @@
 pub mod bus;
 pub mod clock;
 pub mod core;
+#[cfg(feature = "profile")]
+pub mod prof;
+/// Marks the rest of the enclosing scope as a phase of `prof` when the calling crate's
+/// `profile` feature is on; nothing otherwise.
+#[macro_export]
+macro_rules! prof { ($p:ident) => { #[cfg(feature = "profile")] let _prof = $crate::prof::Ph::new($crate::prof::$p); } }
 #[cfg(all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")))]
 pub mod jit_a64;
 #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
