@@ -1,0 +1,49 @@
+# Nologo Xingzhi Metal 1.54" (Wi-Fi). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Nologo"
+name = "Xingzhi Metal 1.54 (星智 AI 铝合金款)"
+docs = ["https://www.nologo.tech/product/intelligence/ai_chatbot/xiaozhi_cnc/xiaozhi_cnc.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-metal-1.54-wifi"]
+
+[[device]]
+id = "xingzhi-metal-1.54"
+aliases = ["nologo-xingzhi-metal-1.54-wifi", "xingzhi-metal-1.54-wifi"]
+title = "Nologo Xingzhi Metal 1.54\""
+summary = "ESP32-S3, ST7789 240x240, CST816D touch keys, ES8311 speaker and microphone, BOOT and power keys"
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "cst816", "es8311"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# The aluminium box seen from the front: the 1.54" glass in its upper part, the three touch keys
+# (vol-, talk, vol+ from left to right, as the README places them) printed below it; the power
+# and BOOT keys on the top edge, USB-C at the bottom. No dimensions or layout are published:
+# sizes and positions are estimated from the screen size, and the case colour is that of bare
+# aluminium. Memory sizes are xiaozhi's defaults for a build without sdkconfig additions.
+[device.look]
+width = 46.0
+height = 58.0
+corner = 6.0
+color = "#b9bbbe"
+screen = [9.0, 8.0, 28.0, 28.0]
+cover = [4.0, 3.0, 38.0, 52.0]
+cover_corner = 3.0
+pixels = [240, 240]
+touch = [240, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "touch", at = [10.0, 44.0, 5.0, 5.0] },
+  { id = "talk", label = "o", kind = "touch", at = [20.5, 44.0, 5.0, 5.0] },
+  { id = "vol+", label = "+", kind = "touch", at = [31.0, 44.0, 5.0, 5.0] },
+  { id = "power", label = "PWR", kind = "push", at = [12.0, -1.0, 5.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [29.0, -1.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.5, 58.0, 9.0, 0.6] },
+]

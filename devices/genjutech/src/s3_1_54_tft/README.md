@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311.
 
-Research records: `genjutech-s3-1.54tft` (fit good). Not emulated yet.
+Research records: `genjutech-s3-1.54tft` (fit good). Emulated as `--device genjutech-s3-1.54tft` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311 with its amplifier enable, the WS2812, BOOT and volume keys, the charger's
+status on GPIO 16. Proven with xiaozhi v2.6.0 (`genjutech-s3-1.54tft`): it boots to the Wi-Fi
+configuration screen and plays its prompt; volume + raises the volume.
+
+Known discrepancies: the board is taken to be on USB and charging (GPIO 16 high); the battery ADC
+is not modelled; amplifier and microphone are not named; the looks are a guess (nothing about
+the hardware is published), memory sizes are xiaozhi's defaults.
 
 ## Summary
 
@@ -24,7 +31,7 @@ Research records: `genjutech-s3-1.54tft` (fit good). Not emulated yet.
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/genjutech-s3-1.54tft)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/576)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO0; volume up GPIO42; volume down GPIO41
 - battery: Li-ion (ADC2 CH4 voltage, charge-detect GPIO16); capacity unknown

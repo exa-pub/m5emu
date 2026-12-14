@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh hu_087` downloads it into
-# firmware/generic/hu_087/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/generic/hu_087/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 hu-087"

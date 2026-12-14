@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311.
 
-Research records: `nologo-xingzhi-metal-1.54-wifi` (fit good). Not emulated yet.
+Research records: `nologo-xingzhi-metal-1.54-wifi` (fit good). Emulated as `--device xingzhi-metal-1.54` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311 with its amplifier enable, the CST816D with the three touch keys below the
+glass (reported as touches at (60, 600), (40, 600), (20, 600), as xiaozhi's `cst816x.cc` reads
+them), the BOOT and power keys, USB presence on GPIO 1. Proven with xiaozhi v2.6.0
+(`nologo-xingzhi-metal-1.54-wifi`): it boots to the Wi-Fi configuration screen and plays its
+prompt; the vol+ touch key raises the volume ("Volume 80").
+
+Known discrepancies: the board is taken to be on USB (GPIO 1 reads 2.5 V, a guess within the
+firmware's window; the power latch on GPIO 48 does not switch it off); the battery ADC is not
+modelled; the amplifier is not named; the case's size and the keys' places are estimated (no
+dimensions or drawing are published).
 
 ## Summary
 

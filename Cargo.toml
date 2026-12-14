@@ -25,6 +25,9 @@ members = [
     "devices/spotpear",
     "devices/raspiaudio",
     "devices/freenove",
+    "devices/nologo",
+    "devices/genjutech",
+    "devices/generic",
     "devices/wireless_tag",
 ]
 
@@ -66,6 +69,9 @@ guition    = { path = "devices/guition" }
 spotpear   = { path = "devices/spotpear" }
 raspiaudio = { path = "devices/raspiaudio" }
 freenove   = { path = "devices/freenove" }
+nologo     = { path = "devices/nologo" }
+genjutech  = { path = "devices/genjutech" }
+generic    = { path = "devices/generic" }
 wireless_tag = { path = "devices/wireless_tag" }
 
 [profile.release]

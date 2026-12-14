@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311.
 
-Research records: `lc-s3-wifi-1.54tft` (fit good). Not emulated yet.
+Research records: `lc-s3-wifi-1.54tft` (fit good). Emulated as `--device lc-s3-wifi-1.54tft` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311 with its amplifier enable, the LED (as the WS2812 xiaozhi drives), BOOT and
+volume keys, the charger's status on GPIO 38. Proven with xiaozhi v2.6.0 (`lc-s3-wifi-1.54tft`):
+it boots to the Wi-Fi configuration screen and plays its prompt; volume + raises the volume.
+
+Known discrepancies: the board is taken to be on USB and charging (GPIO 38 high); the battery ADC
+and the relay LED on GPIO 17 are not modelled; amplifier and microphone are not named; the looks
+are a guess, memory sizes are xiaozhi's defaults.
 
 ## Summary
 
@@ -24,7 +31,7 @@ Research records: `lc-s3-wifi-1.54tft` (fit good). Not emulated yet.
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lc-s3-wifi-1.54tft)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2293)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO0; volume up GPIO40; volume down GPIO39
 - battery: battery on ADC1 CH8, charge-detect GPIO38; capacity unknown

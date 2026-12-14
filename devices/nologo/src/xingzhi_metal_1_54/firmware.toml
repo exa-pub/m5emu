@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh xingzhi_metal_1_54` downloads it into
-# firmware/nologo/xingzhi_metal_1_54/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/nologo/xingzhi_metal_1_54/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-metal-1.54-wifi"
