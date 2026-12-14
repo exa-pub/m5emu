@@ -30,10 +30,12 @@ impl CameraPort {
     }
     pub fn pin_mask(&self) -> u64 { [self.pwdn_pin, self.reset_pin].iter().flatten().fold(0, |m, &p| m | 1u64 << p) }
     /// Follow PWDN and RESETB. A pin the SoC does not drive is taken as inactive (the boards
-    /// pull them so); the board's supply going away holds the sensor in reset.
-    pub fn follow(&mut self, lines: &Lines, powered: bool) {
-        let pwdn = self.pwdn_pin.and_then(|p| lines.driven(p)).unwrap_or(false);
-        let reset = !powered || self.reset_pin.and_then(|p| lines.driven(p)).map(|level| !level).unwrap_or(false);
+    /// pull them so); the board's supply going away holds the sensor in reset. `other` is
+    /// `(power_down, reset)` as other parts of the board drive them (`Wiring::camera_lines`).
+    pub fn follow(&mut self, lines: &Lines, powered: bool, other: Option<(bool, bool)>) {
+        let (other_pwdn, other_reset) = other.unwrap_or((false, false));
+        let pwdn = other_pwdn || self.pwdn_pin.and_then(|p| lines.driven(p)).unwrap_or(false);
+        let reset = !powered || other_reset || self.reset_pin.and_then(|p| lines.driven(p)).map(|level| !level).unwrap_or(false);
         if (pwdn, reset) != self.pins {
             self.pins = (pwdn, reset);
             let mut c = self.chip.lock().unwrap();
