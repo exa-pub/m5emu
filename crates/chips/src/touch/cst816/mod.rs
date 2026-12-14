@@ -25,6 +25,12 @@
 //! acknowledge its address. The sleep command is a write of 0x03 to 0xE5 in SensorLib and to
 //! 0xA5 in LovyanGFX; both are accepted. Standby after AutoSleepTime is not modelled: the chip
 //! keeps answering (LovyanGFX suspects a sleeping CST816S may not).
+//!
+//! Key areas: a panel whose sensor reaches beyond the glass has keys printed there, and the
+//! chip's firmware (configured per panel by the maker) reports a touch on one as a finger at a
+//! fixed coordinate outside the display (`with_key_points`; Nologo's Xingzhi Metal reports its
+//! three keys at (20, 600), (40, 600) and (60, 600): xiaozhi `nologo/xingzhi-metal-1.54-wifi/
+//! cst816x.cc`). A key is then the finger at that point, down and up.
 use super::{Finger, Fingers, Irq, Stroke, Swipe};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
@@ -81,15 +87,19 @@ pub struct Cst816 {
     pub in_reset: bool,
     /// deep sleep after the sleep command, until reset
     pub asleep: bool,
+    /// the coordinates the chip reports for the key areas beyond the glass, key 0 first
+    key_points: Vec<(u16, u16)>,
 }
 
 impl Cst816 {
     pub fn new(variant: Variant) -> Self {
         let mut c = Cst816 { variant, regs: [0; 256], p: RegPtr::default(), fingers: Fingers::default(), last: Finger::default(), stroke: Stroke::default(),
-                             irq: Irq::default(), next_scan: 0, long_pressed: false, last_click: None, in_reset: false, asleep: false };
+                             irq: Irq::default(), next_scan: 0, long_pressed: false, last_click: None, in_reset: false, asleep: false, key_points: Vec::new() };
         c.load_defaults();
         c
     }
+    /// A panel with key areas beyond the glass, reported as touches at these points.
+    pub fn with_key_points(mut self, points: &[(u16, u16)]) -> Self { self.key_points = points.to_vec(); self }
     fn load_defaults(&mut self) {
         let now = self.irq.now;
         self.regs = [0; 256];
@@ -207,6 +217,11 @@ impl crate::TouchPanel for Cst816 {
     fn set_reset(&mut self, asserted: bool) { Cst816::set_reset(self, asserted); }
     fn touches(&self) -> Vec<(usize, u16, u16)> { self.fingers.touches() }
     fn advance(&mut self, now_ns: u64) { Cst816::advance(self, now_ns); }
+    fn key(&mut self, n: usize, down: bool) -> bool {
+        let Some(&(x, y)) = self.key_points.get(n) else { return false };
+        Cst816::touch(self, 0, x, y, down);
+        true
+    }
 }
 
 #[cfg(test)]
@@ -229,6 +244,20 @@ mod tests {
         let d = read(&mut t, &[0x02], 5).unwrap();
         assert_eq!(d[0], 1);
         assert_eq!(((d[1] as u16 & 0x0f) << 8 | d[2] as u16, (d[3] as u16 & 0x0f) << 8 | d[4] as u16), (0x123, 0x0e7));
+    }
+
+    #[test]
+    fn a_key_area_reports_its_fixed_point() {
+        // xiaozhi nologo/xingzhi-metal-1.54-wifi cst816x.cc: reads the ID at 0xA7, then 6 bytes
+        // from 0x02 and takes (20, 600), (40, 600), (60, 600) for its three keys
+        let mut t = Cst816::new(Variant::Cst816d).with_key_points(&[(20, 600), (40, 600), (60, 600)]);
+        assert_eq!(read(&mut t, &[0xa7], 1).unwrap(), [0xb6]);
+        assert!(crate::TouchPanel::key(&mut t, 1, true));
+        let d = read(&mut t, &[0x02], 6).unwrap();
+        assert_eq!((d[0] & 0x0f, (d[1] as u16 & 0x0f) << 8 | d[2] as u16, (d[3] as u16 & 0x0f) << 8 | d[4] as u16), (1, 40, 600));
+        assert!(crate::TouchPanel::key(&mut t, 1, false));
+        assert_eq!(read(&mut t, &[0x02], 1).unwrap()[0] & 0x0f, 0);
+        assert!(!crate::TouchPanel::key(&mut t, 3, true), "no fourth key");
     }
 
     #[test]
