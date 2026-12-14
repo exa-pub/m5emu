@@ -144,7 +144,7 @@ mod tests {
     fn lcd(b: &mut Board, dc: bool, bytes: &[u8]) -> Vec<u8> {
         b.gpio_changes(&[(PIN_LCD_DC, dc)]);
         let pins = SpiPins { sclk: 1 << PIN_SCLK, mosi: 1 << PIN_MOSI, miso: Some(PIN_MISO), cs: 1 << PIN_LCD_CS };
-        b.spi_exchange(&SpiTransfer { host: 3, pins, pre: &[], pre_bits: 0, dummy_bits: 0, tx: bytes, tx_bits: bytes.len() * 8, rx_bits: 0, full_duplex: false })
+        b.spi_exchange(&SpiTransfer { host: 3, pins, pre: &[], pre_bits: 0, dummy_bits: 0, tx: bytes, tx_bits: bytes.len() * 8, rx_bits: 0, full_duplex: false, cs_keep: false })
     }
     fn command(b: &mut Board, text: &str) { b.host_command(&parse_json(text).unwrap()).unwrap(); }
 

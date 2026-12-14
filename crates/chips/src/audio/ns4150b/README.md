@@ -2,9 +2,16 @@
 
 Nsiway amplifier, analog (GPIO enable).
 
+Modelled in m5emu: [mod.rs](mod.rs).
+
 ## For the model
 
 - Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
+- m5emu: modelled in [mod.rs](mod.rs) as its CTRL pin on the speaker path: high plays (as esp_codec_dev drives the PA pin unless the board inverts it), low shuts the speaker off.
+
+## Known discrepancies
+
+- The gain is taken as 0 dB and CTRL pulse modes, if the part has any, are not modelled; the datasheet copy was not machine-readable here.
 
 ## Datasheets
 

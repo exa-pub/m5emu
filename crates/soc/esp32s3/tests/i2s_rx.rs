@@ -24,7 +24,7 @@ const BUF: u32 = 0x3fc9_0100;
 #[test]
 fn received_frames_reach_memory_in_the_programmed_layout() {
     let asked = Arc::new(Mutex::new(Vec::new()));
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     m.bus.board = Box::new(Codec(asked.clone()));
     let b = &mut m.bus;
     // I2S1 data in from GPIO14 through the matrix

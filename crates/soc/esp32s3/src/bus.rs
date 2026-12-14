@@ -55,13 +55,20 @@ pub struct SocBus {
     pub periph: Peripherals,
     pub board: Board,
     uart_pins: bool,
+    /// emulated time at 240 MHz (`Soc::CPU_HZ`), whatever the CPU clock is
     pub cycles: u64,
+    /// the CPU clock the firmware selected, against `cycles`
+    pub cpu_clock: esp_soc::cpu_clock::CpuClock,
     pub last_fault: Option<(u32, bool)>,
-    pub spi2_dma_fault: Option<DmaDescriptorFault>,
+    /// the last GDMA descriptor fault of GP-SPI2 and GP-SPI3 (`spi_host_index`)
+    pub spi_dma_fault: [Option<DmaDescriptorFault>; 2],
     /// Experimental register-derived SPI2 wire timing; disabled for baseline runs.
     pub spi2_timing: bool,
-    spi2_scheduled: Option<(u64, Spi2DmaCompletion)>,
-    spi2_pins: Option<esp_soc::board::SpiPins>,
+    spi_scheduled: [Option<(u64, Spi2DmaCompletion)>; 2],
+    spi_pins: [Option<esp_soc::board::SpiPins>; 2],
+    /// The level GP-SPI2 and GP-SPI3 hold their clocks at between transfers
+    /// (SPI_MISC.CK_IDLE_EDGE as last applied by CMD.UPDATE)
+    pub(crate) spi_idle_high: [bool; 2],
     /// set by any peripheral write: interrupt lines must be re-evaluated before the next instruction
     pub irq_dirty: bool,
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
@@ -155,7 +162,7 @@ fn tlb_idx(addr: u32) -> usize { xtensa_lx7::bus::tlb_index(addr) }
 static BUS_EPOCHS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 impl SocBus {
-    pub(crate) fn cancel_spi2_timing(&mut self) { self.spi2_scheduled = None; self.spi2_pins = None; }
+    pub(crate) fn cancel_spi2_timing(&mut self) { self.spi_scheduled = [None, None]; self.spi_pins = [None, None]; }
 
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self { Self::with_sizes(flash_size, psram_size, mac) }
     pub fn with_sizes(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
@@ -163,8 +170,8 @@ impl SocBus {
             ble: Default::default(),
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
-            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, last_fault: None, spi2_dma_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
-            spi2_timing: false, spi2_scheduled: None, spi2_pins: None,
+            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
+            spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2],
             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
@@ -175,6 +182,7 @@ impl SocBus {
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
+        b.refresh_cpu_clock();              // the crystal, as SYSTEM leaves reset
         b
     }
 
@@ -217,6 +225,20 @@ impl SocBus {
     fn read_cache_config(&self) -> crate::cache::Config {
         crate::cache::Config::read(&self.periph, self.periph.extmem.read(0x60), self.periph.extmem.read(0x00))
     }
+    /// Put the CPU on the 480 MHz PLL at 240 MHz, as the 2nd-stage bootloader's app hand-over
+    /// does in the HLE boot (`SystemRegs::preset_after_bootloader`).
+    pub fn run_cpu_at_240(&mut self) {
+        self.periph.system.ram.write(0x10, (1 << 2) | 2);
+        self.periph.system.ram.write(0x60, 1 << 10);
+        self.refresh_cpu_clock();
+    }
+    /// Follow the CPU clock the SYSTEM registers select (`cache::cpu_hz`).
+    pub(crate) fn refresh_cpu_clock(&mut self) {
+        let hz = crate::cache::cpu_hz(&self.periph);
+        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+            eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
+        }
+    }
     /// Follow what firmware wrote to SPI0, EXTMEM or the clock selection.
     pub(crate) fn refresh_cache_config(&mut self) {
         let Some(model) = &self.cache_model else { return };
@@ -244,6 +266,21 @@ impl SocBus {
                       self.cycles as f64 / crate::periph::CPU_HZ as f64, config.icache, config.dcache, config.flash.clocks, config.flash.mhz, p.flash_fill,
                       config.psram.clocks, config.psram.mhz, p.psram_fill, p.psram_flush);
         }
+    }
+
+    /// CMD.UPDATE applies SPI_MISC.CK_IDLE_EDGE: the idle clock level moves at once, so a
+    /// change is an edge on the SCLK pad that a selected slave counts as a clock. Display
+    /// drivers clock the dummy bit of a read this way (LovyanGFX's `Bus_SPI::beginRead`
+    /// toggles the idle level up and back down between the command and the data).
+    fn spi_apply_idle_level(&mut self, host: u8) {
+        let high = self.periph.gpspi(host).read(0x20) & (1 << 29) != 0;
+        let i = spi_host_index(host);
+        if high == self.spi_idle_high[i] { return; }
+        self.spi_idle_high[i] = high;
+        if !self.board.uses_spi_pins() { return; }
+        let sclk = self.periph.spi_pins(host).sclk;
+        let changes: Vec<(u8, bool)> = (0..64u8).filter(|&p| sclk & (1u64 << p) != 0).map(|p| (p, high)).collect();
+        if !changes.is_empty() { self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, self.periph.gpio.out); }
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -530,40 +567,46 @@ impl SocBus {
         let a = addr & !3;
         // mmio-s1: SPI2 and GDMA writes reach only those two devices' sources (and RAM, the board),
         // so they re-derive interrupt lines only when one of those sources moved.
-        let spi = matches!(a >> 12, 0x60024 | 0x6003f);
-        let sources = |p: &Peripherals| (p.spi2.irq(), esp_periph::Device::irq_sources(&p.gdma));
-        let before = if spi { sources(&self.periph) } else { (false, 0) };
-        if a == PERIPH_BASE + 0x24_000 && v & (1 << 24) != 0 {
-            self.spi2_dma_fault = None;
-            self.spi2_scheduled = None;
+        let spi = matches!(a >> 12, 0x60024 | 0x60025 | 0x6003f);
+        let sources = |p: &Peripherals| (p.spi2.irq(), p.spi3.irq(), esp_periph::Device::irq_sources(&p.gdma));
+        let before = if spi { sources(&self.periph) } else { (false, false, 0) };
+        // CMD of GP-SPI2 (0x6002_4000) or GP-SPI3 (0x6002_5000)
+        let cmd_of = match a { 0x6002_4000 => Some(2u8), 0x6002_5000 => Some(3u8), _ => None };
+        if let Some(host) = cmd_of.filter(|_| v & (1 << 24) != 0) {
+            self.spi_dma_fault[spi_host_index(host)] = None;
+            self.spi_scheduled[spi_host_index(host)] = None;
         }
         // GDMA block: OUT_RST (0x60) or an OUT_LINK START/RESTART (0x80) on the
         // scheduled SPI2 source channel discards the transaction: the payload was
         // snapshotted for a chain that no longer exists, so hardware-model semantics
         // are abort without TRANS_DONE. OUT_LINK STOP only stops later fetches and
         // plain W1C interrupt clears or configuration writes never cancel.
-        if let Some((_, completion)) = &self.spi2_scheduled {
+        for host in [2u8, 3] {
+            let Some((_, completion)) = &self.spi_scheduled[spi_host_index(host)] else { continue };
             if a >= PERIPH_BASE + 0x3f_000 && a < PERIPH_BASE + 0x3f_000 + crate::periph::GDMA_CH_STRIDE * crate::periph::GDMA_CHANNELS as u32 {
                 let offset = a & 0xfff;
                 let (channel, register) = ((offset / crate::periph::GDMA_CH_STRIDE) as usize, offset % crate::periph::GDMA_CH_STRIDE);
                 if channel == completion.channel
                     && ((register == 0x60 && v & 1 != 0) || (register == 0x80 && v & ((1 << 21) | (1 << 22)) != 0))
                 {
-                    if self.periph.spi2.log { eprintln!("[spi2] DMA source reset/rebound: aborting scheduled transfer"); }
-                    self.spi2_scheduled = None;
-                    self.periph.spi2.fail_dma_tx();
+                    if self.periph.gpspi(host).log { eprintln!("[spi{host}] DMA source reset/rebound: aborting scheduled transfer"); }
+                    self.spi_scheduled[spi_host_index(host)] = None;
+                    self.periph.gpspi(host).fail_dma_tx();
                 }
             }
         }
         let old_input = self.periph.gpio.input;
         let old_gpio_out = self.periph.gpio.out;
         let old_gpio_enable = self.periph.gpio.enable;
-        if a == PERIPH_BASE + 0x24_000 && v & (1 << 24) != 0 && !self.periph.spi2.has_pending_transfer() {
-            self.spi2_pins = self.board.uses_spi_pins().then(|| self.periph.spi2_pins());
+        if let Some(host) = cmd_of.filter(|&h| v & (1 << 24) != 0 && !self.periph.gpspi(h).has_pending_transfer()) {
+            self.spi_pins[spi_host_index(host)] = self.board.uses_spi_pins().then(|| self.periph.spi_pins(host));
         }
         self.periph.write32(a, v);
+        if let Some(host) = cmd_of.filter(|_| v & (1 << 23) != 0) { self.spi_apply_idle_level(host); }
         // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
         if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
+        // SYSTEM_CPU_PER_CONF, SYSTEM_SYSCLK_CONF: the CPU clock
+        if matches!(a, 0x600c_0010 | 0x600c_0060) { self.refresh_cpu_clock(); }
         // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60019 | 0x6001e | 0x6002c | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
@@ -577,8 +620,7 @@ impl SocBus {
         if let Some(port) = match a { 0x60000000 => Some(0), 0x60010000 => Some(1), 0x6002e000 => Some(2), _ => None } {
             if self.uart_pins { self.board.uart_tx(self.cycles, self.periph.uart_route(port), v as u8); }
         }
-        self.complete_spi2_dma();
-        self.deliver_spi2_transfer();
+        for host in [2, 3] { self.complete_spi_dma(host); self.deliver_spi_transfer(host); }
         // Resolved output changes can raise edge or level input interrupts.
         if spi {
             self.irq_dirty |= before != sources(&self.periph);
@@ -851,9 +893,11 @@ impl Bus for SocBus {
     }
     /// Returns 1 when interrupt inputs may have changed. Device time can advance
     /// without requesting a full interrupt-source scan.
+    /// `cycles` are CPU cycles: at a CPU clock below 240 MHz each takes more time.
     fn tick(&mut self, cycles: u32) -> u32 {
-        self.cycles += cycles as u64;
-        self.tick_pending += cycles;
+        let time = self.cpu_clock.time_of(cycles);
+        self.cycles += time;
+        self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
         if self.tick_pending < self.tick_budget { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
@@ -872,6 +916,7 @@ impl SocBus {
             || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
             || p.aes.dma_pending || p.sha.dma_pending
             || p.spi2.has_pending_transfer() || p.spi2.dma_tx_pending.is_some()
+            || p.spi3.has_pending_transfer() || p.spi3.dma_tx_pending.is_some()
             || p.rmt.ch.iter().any(|c| c.running) || !p.rmt.done.is_empty()
             || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty()
             || p.rtc.ram.read(0x98) & (1 << 31) != 0
@@ -883,7 +928,7 @@ impl SocBus {
     pub fn refresh_tick_budget(&mut self) {
         let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
-        if let Some((deadline, _)) = &self.spi2_scheduled {
+        for (deadline, _) in self.spi_scheduled.iter().flatten() {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
             budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
         }
@@ -924,8 +969,7 @@ impl SocBus {
             }
         }
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
-        self.complete_spi2_dma();
-        self.deliver_spi2_transfer();
+        for host in [2, 3] { self.complete_spi_dma(host); self.deliver_spi_transfer(host); }
         self.dma_i2s_step(cycles as u64);
         self.dma_cam_step(cycles as u64);
         self.dma_lcd_step(cycles as u64);
@@ -944,7 +988,7 @@ impl SocBus {
             self.board.gpio_output_at(self.cycles, ch, self.periph.gpio.enable, self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
-        self.deliver_spi2_transfer();
+        for host in [2, 3] { self.deliver_spi_transfer(host); }
         if !self.periph.rmt.done.is_empty() {
             for (ch, bits) in std::mem::take(&mut self.periph.rmt.done) {
                 let pin = self.periph.gpio.pin_for_signal(RMT_SIG_OUT0 + ch as u32).unwrap_or(u8::MAX);
@@ -971,3 +1015,7 @@ mod memory_origin_regressions;
 
 #[path = "bus/pins.rs"]
 mod pins;
+
+/// GP-SPI2 is 0, GP-SPI3 1: the index of per-host state, and the GDMA peripheral number
+/// (GDMA_PERI_IN/OUT_SEL: 0 = SPI2, 1 = SPI3).
+pub(crate) fn spi_host_index(host: u8) -> usize { (host as usize).saturating_sub(2).min(1) }

@@ -1,6 +1,7 @@
 # FT3168
 
-FocalTech touch controller, I2C.
+FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.rs) with
+`Variant::Ft3168` ([mod.rs](mod.rs)). The chip ID (0x03) and two point records are guesses.
 
 ## For the model
 
@@ -8,7 +9,7 @@ FocalTech touch controller, I2C.
 - 8-bit registers: point count at 0x02, then 6-byte point records from 0x03 (0x03, 0x09, 0x0F, ...) ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L24)); chip ID (`CIPHER`) at 0xA3, vendor ID at 0xA8 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L69), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L238)).
 - Chip ID value for the FT3168: not found in the drivers checked (unverified).
 - xiaozhi drives it with the generic FT5x06 driver at 0x38 ([amoled-1.8 board](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-touch-amoled-1.8/esp32-s3-touch-amoled-1.8.cc#L345)). Conflict: for the 2.06" boards xiaozhi probes an FT6146 (0x38) or a CST820B (0x15), not an FT3168 ([amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L29)).
-- m5emu: chips/ft6336u.rs.
+- m5emu: modelled as a variant of the FT6336U model.
 
 ## Datasheets
 

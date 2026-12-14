@@ -2,6 +2,7 @@
 //! alarm, countdown timer, and the INT output they share. The clock runs on emulated time from
 //! the moment it was last set; a fresh chip starts at the host's wall clock, as a board whose
 //! backup cell kept the time would.
+use super::{civil_from_days, days_from_civil, host_unix, SECS_2000};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
@@ -19,35 +20,12 @@ pub struct Bm8563 {
     pub voltage_low: bool,
 }
 
-const SECS_2000: i64 = 946_684_800;   // 2000-01-01 as a Unix time
-
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    (yoe + era * 400 + if m <= 2 { 1 } else { 0 }, m, d)
-}
-
 impl Default for Bm8563 { fn default() -> Self { Self::new() } }
 
 impl Bm8563 {
     /// A clock that has been keeping the host's time (UTC).
     pub fn new() -> Self {
-        let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(SECS_2000);
-        Self::at_unix(unix)
+        Self::at_unix(host_unix())
     }
     pub fn at_unix(unix: i64) -> Self {
         let mut regs = [0u8; 16];

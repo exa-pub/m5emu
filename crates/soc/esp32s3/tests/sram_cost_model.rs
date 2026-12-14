@@ -11,7 +11,7 @@ const MMIO_RECEIPT: &str = include_str!("fixtures/mmio-read-receipt.json");
 const OPCODE_RECEIPT: &str = include_str!("fixtures/opcode-cost-receipt.json");
 
 fn configured_machine() -> (esp32s3::Machine, Esp32S3SramCostModel) {
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     esp_soc::SocBus::load_bytes(&mut machine.bus, PC, PROGRAM).unwrap();
     machine.bus.write32(BASE + 4, POINTER).unwrap();
     machine.bus.write32(POINTER + 0x1c4, 0x1234_5678).unwrap();
@@ -86,7 +86,7 @@ fn refuses_unreceipted_mmio_without_committing_a_ledger_entry() {
 fn prices_the_receipted_load_use_dependency() {
     const DEPENDENT_PC: u32 = 0x4037_1000;
     const DEPENDENT_PROGRAM: &[u8] = &[0xa8, 0x12, 0xa0, 0x88, 0xc0];
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     esp_soc::SocBus::load_bytes(&mut machine.bus, DEPENDENT_PC, DEPENDENT_PROGRAM).unwrap();
     machine.bus.write32(BASE + 4, 0x1234_5678).unwrap();
     machine.cores[0].set_pc(DEPENDENT_PC);
@@ -115,7 +115,7 @@ fn ignores_special_register_encoding_fields_for_load_use() {
     const HAZARD_PC: u32 = 0x4037_1800;
     // l32i.n a10, a2, 4; rsr.ccount a4
     const PROGRAM: &[u8] = &[0xa8, 0x12, 0x40, 0xea, 0x03];
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     esp_soc::SocBus::load_bytes(&mut machine.bus, HAZARD_PC, PROGRAM).unwrap();
     machine.bus.write32(BASE + 4, 0x1234_5678).unwrap();
     machine.cores[0].set_pc(HAZARD_PC);
@@ -138,7 +138,7 @@ fn ignores_jx_fixed_t_field_for_load_use() {
     const HAZARD_PC: u32 = 0x4037_1900;
     // l32i.n a10, a2, 4; jx a3 (whose fixed t field is 10)
     const PROGRAM: &[u8] = &[0xa8, 0x12, 0xa0, 0x03, 0x00];
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     esp_soc::SocBus::load_bytes(&mut machine.bus, HAZARD_PC, PROGRAM).unwrap();
     machine.bus.write32(BASE + 4, 0x1234_5678).unwrap();
     machine.cores[0].set_pc(HAZARD_PC);
@@ -166,7 +166,7 @@ fn prices_taken_and_fallthrough_branches() {
     const BNEZ_A8: &[u8] = &[0x56, 0x78, 0xfe];
 
     for (value, taken, cycles) in [(0, false, 1), (1, true, 3)] {
-        let mut machine = esp32s3::machine([0; 6]);
+        let mut machine = esp32s3::machine_at_240([0; 6]);
         esp_soc::SocBus::load_bytes(&mut machine.bus, BRANCH_PC, BNEZ_A8).unwrap();
         machine.cores[0].set_pc(BRANCH_PC);
         machine.cores[0].set_ar(8, value);

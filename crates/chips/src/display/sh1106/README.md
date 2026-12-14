@@ -1,12 +1,19 @@
 # SH1106
 
-Sino Wealth OLED controller, I2C or SPI.
+Sino Wealth OLED controller, I2C or SPI. Modelled as a variant of the SSD1306 in [../ssd1306/mod.rs](../ssd1306/mod.rs): 132-column RAM, page addressing only, the 128-wide glass at column 2.
 
 ## For the model
 
 - 132x64 RAM, page addressing only ([linux ssd130x](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/solomon/ssd130x.c#L188)); a 128-wide panel sits at column 2 ([linux fbtft](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/staging/fbtft/fb_sh1106.c#L120)). Page address 0xB0+n, column low/high 0x0n/0x1n.
 - I2C 0x3C as for the SSD1306 (unverified for this part in the code checked); control byte 0x00 command, 0x40 data.
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The column counter wraps to the column last set at the end of the RAM (the datasheet was not checked).
+- DC-DC (ADh) is accepted but the glass lights without it.
 
 ## Datasheets
 

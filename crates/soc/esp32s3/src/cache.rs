@@ -31,8 +31,6 @@
 //! same bus, cache maintenance (invalidate, write-back, preload, lock), wrap-around bursts, and
 //! the CS setup and hold clocks around a transfer, which is what `OVERHEAD` stands for.
 
-/// CPU cycles per second the prices are expressed in (the emulator counts time at 240 MHz).
-const CPU_MHZ: u32 = 240;
 /// Cycles a miss costs besides the SPI transfer: the request, CS setup and hold, the restart.
 /// A guess, the same as the classic ESP32's.
 pub const OVERHEAD: u32 = 12;
@@ -63,8 +61,8 @@ pub trait Registers {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Transfer { pub clocks: u32, pub mhz: u32 }
 impl Transfer {
-    /// CPU cycles the transfer stalls the CPU for.
-    pub fn cycles(self) -> u32 { self.clocks * CPU_MHZ / self.mhz.max(1) + OVERHEAD }
+    /// CPU cycles the transfer stalls a CPU running at `cpu_mhz` for.
+    pub fn cycles(self, cpu_mhz: u32) -> u32 { self.clocks * cpu_mhz / self.mhz.max(1) + OVERHEAD }
 }
 
 /// Clocks of one phase of `bits` on `lanes` lines, two bits a clock per line in DDR.
@@ -77,6 +75,23 @@ pub fn core_mhz(r: &impl Registers) -> u32 {
     if (r.system(0x60) >> 10) & 3 != 1 { return 40; }
     let pll480 = r.system(0x10) & (1 << 2) != 0;
     match (r.spi0(0xec) & 3, pll480) { (0, _) | (1, false) => 80, (1, true) => 120, (2, _) => 160, (3, true) => 240, (3, false) => 80, _ => unreachable!() }
+}
+/// The CPU clock in Hz (ESP32-S3 TRM v1.6, §7.2.3, table 7-3; ESP-IDF v5.5
+/// components/hal/esp32s3/include/hal/clk_tree_ll.h, `clk_ll_cpu_get_src`,
+/// `clk_ll_cpu_get_freq_mhz_from_pll`, `clk_ll_cpu_get_divider`): SYSTEM_SYSCLK_CONF.SOC_CLK_SEL
+/// (bits 10..11) picks the 40 MHz crystal (0), the PLL (1) or the 17.5 MHz RC_FAST oscillator (2),
+/// the first and last divided by PRE_DIV_CNT + 1 (bits 0..9). From the PLL,
+/// SYSTEM_CPU_PER_CONF.CPUPERIOD_SEL (bits 0..1) gives 80, 160 or — with the 480 MHz PLL
+/// (PLL_FREQ_SEL, bit 2) — 240 MHz; ESP-IDF treats 240 from the 320 MHz PLL as invalid, taken
+/// here as 160.
+pub fn cpu_hz(r: &impl Registers) -> u64 {
+    let (sysclk, per) = (r.system(0x60), r.system(0x10));
+    let div = u64::from(sysclk & 0x3ff) + 1;
+    match (sysclk >> 10) & 3 {
+        0 => 40_000_000 / div,
+        1 => match (per & 3, per & (1 << 2) != 0) { (0, _) => 80_000_000, (2 | 3, true) => 240_000_000, _ => 160_000_000 },
+        _ => 17_500_000 / div,
+    }
 }
 /// SPI clock from a SPI_MEM_CLOCK-shaped register: the core clock itself or divided by N + 1.
 fn spi_mhz(core: u32, clock: u32) -> u32 { if clock & (1 << 31) != 0 { core } else { (core / (((clock >> 16) & 0xff) + 1)).max(1) } }
@@ -131,11 +146,12 @@ impl Config {
     pub fn read(r: &impl Registers, icache_ctrl: u32, dcache_ctrl: u32) -> Config {
         let (icache, dcache) = (Geometry::icache(icache_ctrl), Geometry::dcache(dcache_ctrl));
         let (flash, psram_read) = (flash_read(r, dcache.line), psram(r, dcache.line, false));
+        let mhz = (cpu_hz(r) / 1_000_000).max(1) as u32;
         let prices = Prices {
-            icache_fill: flash_read(r, icache.line).cycles(),
-            flash_fill: flash.cycles(),
-            psram_fill: psram_read.cycles(),
-            psram_flush: psram(r, dcache.line, true).cycles(),
+            icache_fill: flash_read(r, icache.line).cycles(mhz),
+            flash_fill: flash.cycles(mhz),
+            psram_fill: psram_read.cycles(mhz),
+            psram_flush: psram(r, dcache.line, true).cycles(mhz),
         };
         Config { icache, dcache, prices, flash, psram: psram_read }
     }
@@ -174,7 +190,8 @@ mod tests {
         // quad I/O (0xEB) at 80 MHz, 4 dummy clocks as ESP-IDF sets for QIO: 8 + 6 + 4 + 64
         let r = r.set(0x08, (1 << 24) | (1 << 13)).set(0x14, 1 << 31).set(0x1c, (23 << 26) | 3);
         assert_eq!(flash_read(&r, 32), Transfer { clocks: 82, mhz: 80 });
-        assert_eq!(flash_read(&r, 32).cycles(), 82 * 3 + OVERHEAD);
+        assert_eq!(flash_read(&r, 32).cycles(240), 82 * 3 + OVERHEAD);
+        assert_eq!(flash_read(&r, 32).cycles(80), 82 + OVERHEAD, "at 80 MHz a CPU cycle is three times as long");
         // the 120 MHz core clock divided by one
         let r = r.set(0xec, 1);
         assert_eq!(flash_read(&r, 16).mhz, 120);

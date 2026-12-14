@@ -1,13 +1,19 @@
 # GC9107
 
-GalaxyCore display controller, SPI.
+GalaxyCore display controller, SPI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): RDDID 079100h, 128x160 RAM, the AtomS3's 128x128 glass at row 32.
 
 ## For the model
 
 - MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
 - Frame memory 128x160; the AtomS3's 128x128 panel sits at row offset 32 ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L693)). Arduino_GFX defaults to 128x128 with offsets 2/1 ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_GC9107.h#L187)).
 - RDDID values from M5GFX board detection (first byte read in the low byte): 0x079100 under mask 0xFFFFFF ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L711)); some AtomS3R batches answer only at a slow SPI clock ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/prepare.inl#L599)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The vendor registers are kept, not modelled.
 
 ## Datasheets
 

@@ -1,11 +1,17 @@
 # SC101IOT
 
-SmartSens 1 MP camera sensor, DVP, SCCB address 0x68 ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L76)).
+SmartSens 1 MP camera sensor, DVP, SCCB address 0x68 ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L76)). Modelled: [mod.rs](mod.rs).
 
 ## For the model
 
 - Chip ID 0xF7/0xF8 reads 0xDA/0x4A ([esp32-camera sc101iot.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/sc101iot.c#L38)).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs): paged addressing through 0xF0, sensor ID, output window, mirror, flip, colour bar; YUYV output.
+
+## Known discrepancies
+
+- 0xF0..0xFF are taken to answer on every page.
+- Power-on values are guesses: the full 1280x720 window as the default table writes it.
+- Exposure, gain, white balance and the colour pipeline registers are stored but do not change the picture; SCCB answers without XCLK.
 
 ## Datasheets
 

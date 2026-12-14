@@ -5,7 +5,7 @@ use esp32s3::bus::{IBUS_LOW, MMU_TABLE, PAGE};
 #[test]
 fn fetch_cache_cold_after_remap_and_chip_reset_keeps_core_reset() {
     const SPIN: [u8; 3] = [0x06, 0xff, 0xff]; // j .
-    let mut m = esp32s3::machine([1, 2, 3, 4, 5, 6]);
+    let mut m = esp32s3::machine_at_240([1, 2, 3, 4, 5, 6]);
     for off in [0usize, PAGE as usize] {
         SocBus::write_flash(&mut m.bus, off, &SPIN).unwrap();
     }
@@ -46,7 +46,7 @@ fn fetch_cache_cold_after_remap_and_chip_reset_keeps_core_reset() {
 
 #[test]
 fn fetch_cache_is_shared_by_cores_but_isolated_between_machines() {
-    let mut first = esp32s3::machine([1; 6]);
+    let mut first = esp32s3::machine_at_240([1; 6]);
     for core in &mut first.cores { core.icache_fill = 7; }
     first.cores[0].touch_fetch_lines(IBUS_LOW, IBUS_LOW + 2);
     first.cores[1].touch_fetch_lines(IBUS_LOW, IBUS_LOW + 2);
@@ -54,7 +54,7 @@ fn fetch_cache_is_shared_by_cores_but_isolated_between_machines() {
     assert_eq!(first.cores[1].icache_misses, 0, "core 1 shares core 0's warm line");
 
     // Constructing another machine must neither borrow nor invalidate first's tags.
-    let mut second = esp32s3::machine([2; 6]);
+    let mut second = esp32s3::machine_at_240([2; 6]);
     second.cores[0].icache_fill = 7;
     second.cores[0].touch_fetch_lines(IBUS_LOW, IBUS_LOW + 2);
     assert_eq!(second.cores[0].icache_misses, 1, "a new machine starts cold");

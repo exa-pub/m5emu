@@ -1,6 +1,6 @@
 #[test]
 fn zero_overhead_loop_does_not_pay_a_taken_branch_penalty() {
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     let pc = 0x4038_0000;
     esp_soc::SocBus::load_bytes(&mut machine.bus, pc, &[0x3d, 0xf0, 0x3d, 0xf0]).unwrap();
     machine.cores[0].pc = pc;
@@ -22,7 +22,7 @@ fn both_approximate_schedulers_drain_control_prices_in_cycles() {
     for blocks in [true, false] {
         for frontiers in [false, true] {
             for cpi in [1u32, 2] {
-                let mut machine = esp32s3::machine([0; 6]);
+                let mut machine = esp32s3::machine_at_240([0; 6]);
                 let pc = 0x4038_0000;
                 esp_soc::SocBus::load_bytes(&mut machine.bus, pc, &[0x06, 0xff, 0xff]).unwrap(); // j .
                 machine.cores[0].pc = pc;
@@ -48,7 +48,7 @@ fn both_approximate_schedulers_drain_control_prices_in_cycles() {
 #[test]
 #[should_panic(expected = "scheduling quantum must be nonzero")]
 fn zero_quantum_is_rejected() {
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     machine.quantum = 0;
     machine.run(1);
 }
@@ -56,7 +56,7 @@ fn zero_quantum_is_rejected() {
 #[test]
 fn frontier_reset_preserves_prior_control_cycles_without_counting_them_as_instructions() {
     for blocks in [true, false] {
-        let mut machine = esp32s3::machine([0; 6]);
+        let mut machine = esp32s3::machine_at_240([0; 6]);
         let pc = 0x4038_0000;
         // j +0 reaches pc+4; s32i a2,a3,0 requests a chip reset.
         esp_soc::SocBus::load_bytes(&mut machine.bus, pc, &[0x06, 0x00, 0x00, 0x00, 0x22, 0x63, 0x00]).unwrap();
@@ -79,7 +79,7 @@ fn frontier_reset_preserves_prior_control_cycles_without_counting_them_as_instru
 /// EX110: priced execution wraps the real bus, including decoded-code watching.
 #[test]
 fn modeled_self_modifying_code_invalidates_through_the_dram_alias() {
-    let mut machine = esp32s3::machine([0; 6]);
+    let mut machine = esp32s3::machine_at_240([0; 6]);
     let pc = 0x4038_0000;
     // addi a2,a2,1; s8i a4,a3,0; j back. Rewrite the ADDI immediate via DRAM.
     esp_soc::SocBus::load_bytes(&mut machine.bus, pc,

@@ -2,6 +2,12 @@
 //! implements `IoExpander`, through which a device's wiring reads what it drives and feeds
 //! what drives its inputs.
 pub mod aw9523b;
+pub mod pca9557;
+pub mod pi4ioe5v6408;
+pub mod tca9554;
+pub mod tca9555;
+pub mod xl9535;
+pub mod xl9555;
 
 pub trait IoExpander {
     /// What pin `n` drives: `Some(level)` while it is an output, `None` while it is an input.

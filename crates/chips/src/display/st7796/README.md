@@ -1,12 +1,19 @@
 # ST7796
 
-Sitronix display controller, SPI, 8080 or MIPI-DSI.
+Sitronix display controller, SPI, 8080 or MIPI-DSI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): 320x480, and the 222x480 glass at column 49.
 
 ## For the model
 
 - MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
 - 320x480 ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ST7796.hpp#L32), [Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_ST7796.h#L6)); interfaces per [esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_st7796/README.md#L9).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- RDDID reads 00h: no source checked states the ST7796's ID.
+- The vendor registers (F0h unlock, gamma, power) are kept, not modelled.
 
 ## Datasheets
 

@@ -240,7 +240,7 @@ impl SocBus {
                 let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
                 let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
                 self.board.spi_exchange(&esp_soc::board::SpiTransfer { host: 2, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
-                                                                    tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex })
+                                                                    tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep })
             } else {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };

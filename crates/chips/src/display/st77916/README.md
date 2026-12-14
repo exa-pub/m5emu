@@ -1,12 +1,19 @@
 # ST77916
 
-Sitronix display controller, QSPI (also SPI, MIPI-DSI per esp-iot-solution).
+Sitronix display controller, QSPI (also SPI, MIPI-DSI per esp-iot-solution). Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)) on QSPI: 360x360, IPS; the round mask is drawn by the page.
 
 ## For the model
 
 - QSPI framing: each transfer starts with a 32-bit word `opcode<<24 | cmd<<8`; opcode 0x02 writes a command, 0x32 writes pixels on four lines, 0x0B reads ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st77916/esp_lcd_st77916_spi.c#L24)).
 - 360x360 round panels ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ST77916.hpp#L13)); frame memory inside; vendor pages via 0xF0.
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The vendor pages (F0h..F3h) are kept as extension registers, not as banks that shadow DCS commands; the vendor init writes nothing that would tell.
+- RDDID reads 00h.
 
 ## Datasheets
 

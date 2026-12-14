@@ -5,6 +5,14 @@ const SPI2: u32 = 0x6002_4000;
 const GDMA: u32 = 0x6003_f000;
 const FIRST_DESC: u32 = 0x3fc9_0100;
 
+/// A bus with the CPU on the 240 MHz PLL, where a CPU cycle is one unit of time, as most of
+/// these tests count.
+fn bus_at_240(flash: usize, psram: usize, mac: [u8; 6]) -> SocBus {
+    let mut bus = SocBus::new(flash, psram, mac);
+    bus.run_cpu_at_240();
+    bus
+}
+
 struct ProbeBoard {
     events: Arc<Mutex<Vec<String>>>,
 }
@@ -62,7 +70,7 @@ fn m2m_round(bus: &mut SocBus) {
 /// their interrupts and stop.
 #[test]
 fn gdma_copies_memory_to_memory_when_mem_trans_en_is_set() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     let (out0, out1, in0, in1) = (0x3fc9_0100u32, 0x3fc9_0110u32, 0x3fc9_0200u32, 0x3fc9_0210u32);
     let n = 5000u32;
     for i in 0..n { bus.write8(M2M_SRC + i, m2m_pattern(i, 0)).unwrap(); }
@@ -91,7 +99,7 @@ fn gdma_copies_memory_to_memory_when_mem_trans_en_is_set() {
 /// SRAM, its instruction-bus alias, 256-byte and entry edges, unmapped flash and peripherals.
 #[test]
 fn read_bulk_matches_per_byte_reads_or_declines() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     for i in 0..0x2_0000u32 { bus.write8(0x3fc8_8000 + i, (i.wrapping_mul(0x9e37_79b9) >> 24) as u8).unwrap(); }
     let mut served = 0;
     for base in [0x3fc8_8000u32, 0x4037_8000, 0x3fc9_f000, 0x4200_0000, 0x3c00_0000, 0x6000_8000] {
@@ -112,7 +120,7 @@ fn read_bulk_matches_per_byte_reads_or_declines() {
 /// start after the first completed must land too (the pocket-tank freeze was the second copy).
 #[test]
 fn gdma_m2m_back_to_back_copies_with_auto_wrback() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     let (out0, in0, n) = (0x3fc9_0100u32, 0x3fc9_0200u32, 4000u32);
     for (copy, seed) in [(0, 7u32), (1, 101)] {
         for i in 0..n { bus.write8(M2M_SRC + i, m2m_pattern(i, seed)).unwrap(); }
@@ -135,7 +143,7 @@ fn gdma_m2m_back_to_back_copies_with_auto_wrback() {
 /// the end of a chain: the walk stops at its step budget with OUT_DSCR_ERR instead of hanging.
 #[test]
 fn gdma_m2m_ring_of_empty_out_descriptors_stops_at_the_step_budget() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     let (out0, out1, in0) = (0x3fc9_0100u32, 0x3fc9_0110u32, 0x3fc9_0200u32);
     m2m_desc(&mut bus, out0, 1 << 31, M2M_SRC, out1);
     m2m_desc(&mut bus, out1, 1 << 31, M2M_SRC, out0);
@@ -153,7 +161,7 @@ fn gdma_m2m_ring_of_empty_out_descriptors_stops_at_the_step_budget() {
 /// resumes where it stopped, including the position inside the IN buffer.
 #[test]
 fn gdma_m2m_parked_pair_resumes_where_it_stopped_and_stays_quiet_meanwhile() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     let (out0, out1, in0, in1) = (0x3fc9_0100u32, 0x3fc9_0110u32, 0x3fc9_0200u32, 0x3fc9_0210u32);
     let n = 5000u32;
     for i in 0..n { bus.write8(M2M_SRC + i, m2m_pattern(i, 3)).unwrap(); }
@@ -189,7 +197,7 @@ fn gdma_m2m_parked_pair_resumes_where_it_stopped_and_stays_quiet_meanwhile() {
 fn gdma_m2m_descriptor_errors_and_faults() {
     let (out0, in0) = (0x3fc9_0100u32, 0x3fc9_0200u32);
     let run = |out_dw0: u32, in_dw0: u32, in_buf: u32| {
-        let mut bus = SocBus::new(1024, 1024, [0; 6]);
+        let mut bus = bus_at_240(1024, 1024, [0; 6]);
         for i in 0..4095 {
             bus.write8(M2M_SRC + i, m2m_pattern(i, 9)).unwrap();
             bus.write8(M2M_DST + i, 0xee).unwrap();
@@ -222,7 +230,7 @@ fn gdma_m2m_descriptor_errors_and_faults() {
 }
 
 fn dma_bus() -> SocBus {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gdma.out[0].peri_sel = 0;
     bus.periph.gdma.out[0].desc = FIRST_DESC;
     bus.periph.gdma.out[0].running = true;
@@ -239,7 +247,7 @@ fn start_dma(bus: &mut SocBus, bits: u32) {
 #[test]
 fn spi2_dma_without_a_bound_channel_aborts_and_accepts_cpu_commands() {
     for timing in [false, true] {
-        let mut bus = SocBus::new(1024, 1024, [0; 6]);
+        let mut bus = bus_at_240(1024, 1024, [0; 6]);
         bus.spi2_timing = timing;
         assert!(bus.periph.gdma.out_channel_for(0).is_none());
         start_dma(&mut bus, 8);
@@ -259,7 +267,7 @@ fn spi2_dma_without_a_bound_channel_aborts_and_accepts_cpu_commands() {
 }
 
 fn assert_dma_fault_and_recovery(bus: &mut SocBus, expected: DmaDescriptorFault) {
-    assert_eq!(bus.spi2_dma_fault, Some(expected));
+    assert_eq!(bus.spi_dma_fault[0], Some(expected));
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xf, 1 << 2);
     assert!(!bus.periph.gdma.out[0].running);
     assert_ne!(bus.periph.spi2.int_raw & (1 << 12), 0);
@@ -278,7 +286,7 @@ fn assert_dma_fault_and_recovery(bus: &mut SocBus, expected: DmaDescriptorFault)
     bus.write32(SPI2 + 0x1c, 7).expect("CPU data length setup failed");
     bus.write32(SPI2 + 0x98, 0xa5).expect("CPU data setup failed");
     bus.write32(SPI2, 1 << 24).expect("recovery transaction failed");
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.spi2.transfers, 1);
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[a5]:0"]);
 }
@@ -286,7 +294,7 @@ fn assert_dma_fault_and_recovery(bus: &mut SocBus, expected: DmaDescriptorFault)
 #[test]
 fn idf_shaped_read_uses_ms_dlen_and_a_following_cpu_transfer_completes() {
     let events = Arc::new(Mutex::new(Vec::new()));
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(ProbeBoard { events: events.clone() });
     bus.gpio_events = Some(Vec::new());
     bus.periph.gpio.changes.push((12, false));
@@ -313,7 +321,7 @@ fn idf_shaped_read_uses_ms_dlen_and_a_following_cpu_transfer_completes() {
 #[test]
 fn cpu_command_does_not_replace_a_parked_dma_transfer_on_the_bus() {
     let events = Arc::new(Mutex::new(Vec::new()));
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gdma.out[0].desc = FIRST_DESC; // bound but stopped, eligible for a later RESTART
     bus.board = Box::new(ProbeBoard { events: events.clone() });
 
@@ -418,7 +426,7 @@ fn timed_spi2_descriptor_collection_dirties_interrupts() {
     assert_eq!(bus.periph.cpu_lines_both().0 & (1 << LINE), 0);
     bus.irq_dirty = false;
     bus.write32(SPI2, 1 << 24).unwrap();
-    assert!(bus.spi2_scheduled.is_some() && bus.periph.spi2.transfers == 0, "still on the wire");
+    assert!(bus.spi_scheduled[0].is_some() && bus.periph.spi2.transfers == 0, "still on the wire");
     assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x22], "the next word read the FIFO");
     assert!(bus.periph.usb.irq(), "the queued packet raised RECV_PKT");
     assert!(bus.irq_dirty && bus.block_break(), "USB moved during submission: interrupts are dirty now");
@@ -461,7 +469,7 @@ fn dma_payload_crosses_a_tlb_mapping_boundary() {
     start_dma(&mut bus, 32);
 
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22, 33, 44]:0"]);
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
 }
 
 #[test]
@@ -476,7 +484,7 @@ fn dma_payload_reports_the_first_unmapped_address() {
     start_dma(&mut bus, 16);
 
     let expected = DmaDescriptorFault::BufferRead { descriptor: FIRST_DESC, address: DRAM_HIGH, fault: Fault::Unmapped };
-    assert_eq!(bus.spi2_dma_fault, Some(expected));
+    assert_eq!(bus.spi_dma_fault[0], Some(expected));
     assert_eq!(bus.last_fault, Some((DRAM_HIGH, false)));
     assert_dma_fault_and_recovery(&mut bus, expected);
 }
@@ -544,7 +552,7 @@ fn out_descriptor_length_is_not_limited_by_size() {
 
     start_dma(&mut bus, 16);
 
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
     assert_eq!(bus.periph.spi2.transfers, 1);
 }
@@ -610,7 +618,7 @@ fn short_ms_dlen_retires_an_overlong_eof_descriptor() {
 
     start_dma(&mut bus, 16);
 
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
     assert_eq!(bus.periph.gdma.out[0].eof_desc, FIRST_DESC);
     assert!(!bus.periph.gdma.out[0].running);
@@ -620,7 +628,7 @@ fn short_ms_dlen_retires_an_overlong_eof_descriptor() {
 #[test]
 fn narrow_mmio_writes_are_rejected_without_device_or_time_side_effects() {
     const USB: u32 = 0x6003_8000;
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.tick_budget = MAX_TICK_DEFER;
     bus.periph.usb.host_input(&[0x11, 0x22]);
     bus.periph.usb.int_raw |= 2;
@@ -657,7 +665,7 @@ fn narrow_mmio_writes_are_rejected_without_device_or_time_side_effects() {
 #[test]
 fn unsupported_mmio_reads_do_not_pop_fifos_or_advance_time() {
     const USB: u32 = 0x6003_8000;
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.tick_budget = MAX_TICK_DEFER;
     bus.periph.usb.host_input(&[0x11, 0x22]);
     assert_eq!(Bus::tick(&mut bus, 37), 0);
@@ -683,7 +691,7 @@ fn unsupported_mmio_reads_do_not_pop_fifos_or_advance_time() {
 
 #[test]
 fn unsupported_mmu_writes_do_not_change_mapping() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.write32(MMU_TABLE, 7).unwrap();
     assert_eq!(bus.write8(MMU_TABLE, 9), Err(Fault::Prohibited));
     assert_eq!(bus.write16(MMU_TABLE, 10), Err(Fault::Prohibited));
@@ -693,7 +701,7 @@ fn unsupported_mmu_writes_do_not_change_mapping() {
 
 #[test]
 fn mmio_read_flush_notifies_interrupt_changes_before_the_backstop() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.tick_budget = MAX_TICK_DEFER;
     bus.periph.usb.int_ena = 1 << 1;
     // Leave one cycle before the currently modelled SOF boundary. Reads
@@ -716,7 +724,7 @@ fn mmio_read_flush_notifies_interrupt_changes_before_the_backstop() {
 
 #[test]
 fn deferred_extension_bases_include_preoffset_boundary_crossings() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     for armed in [false, true] {
         bus.defer_mmio = armed;
         for (addr, nearby) in [(PERIPH_BASE - 129, false), (PERIPH_BASE - 128, true),
@@ -756,7 +764,7 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
         ("usb-sof", |p| p.usb.int_ena = 1 << 1),
     ];
     for &(name, activate) in cases {
-        let mut bus = SocBus::new(1024, 1024, [0; 6]);
+        let mut bus = bus_at_240(1024, 1024, [0; 6]);
         bus.refresh_tick_budget();
         assert_eq!(bus.tick_budget, QUIET_TICK_DEFER, "{name}: initially quiet");
         activate(&mut bus.periph);
@@ -764,12 +772,12 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
         assert_eq!(bus.tick_budget, MAX_TICK_DEFER, "{name}: active cadence");
     }
     // EX157: an armed GDMA IN channel without a producer is passive and stays quiet.
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gdma.inp[0].running = true;
     bus.refresh_tick_budget();
     assert_eq!(bus.tick_budget, QUIET_TICK_DEFER, "gdma-in alone is passive");
     // Real MMIO writes must switch the cap immediately in both directions.
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.write32(0x6003_8010, 2).unwrap();
     assert_eq!(bus.tick_budget, MAX_TICK_DEFER);
     bus.write32(0x6003_8010, 0).unwrap();
@@ -778,7 +786,7 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
 
 #[test]
 fn periodic_tick_only_requests_irq_refresh_for_events() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.usb.int_ena = 2; // active SOF keeps the original periodic backstop
     for _ in 0..4 {
         assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 0);
@@ -797,7 +805,7 @@ fn periodic_tick_only_requests_irq_refresh_for_events() {
 
 #[test]
 fn host_input_notifies_without_a_periodic_irq_scan() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.usb.int_ena = 4;
     esp_soc::SocBus::serial_input(&mut bus, b"x");
     assert!(bus.irq_dirty);
@@ -816,7 +824,7 @@ fn host_input_notifies_without_a_periodic_irq_scan() {
 fn gpio_output_level_irqs_notify_for_both_banks_and_polarities() {
     for pin in [7, 40] {
         for typ in [4, 5] {
-            let mut bus = SocBus::new(1024, 1024, [0; 6]);
+            let mut bus = bus_at_240(1024, 1024, [0; 6]);
             bus.periph.gpio.write(if pin < 32 { 0x24 } else { 0x30 }, 1 << (pin % 32));
             bus.periph.gpio.write(0x74 + 4 * pin as u32, (typ << 7) | (1 << 13));
             let base = if pin < 32 { 0x6000_4004 } else { 0x6000_4010 };
@@ -838,7 +846,7 @@ fn gpio_output_level_irqs_notify_for_both_banks_and_polarities() {
 
 #[test]
 fn periodic_tick_notifies_wifi_tx_and_air_rx() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.write32(FIRST_DESC, 0).unwrap();
     bus.write32(FIRST_DESC + 4, 0).unwrap();
     bus.periph.wifi.tx_pending.push((0, FIRST_DESC));
@@ -846,7 +854,7 @@ fn periodic_tick_notifies_wifi_tx_and_air_rx() {
     assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 1);
     assert!(bus.periph.wifi.irq());
 
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.wifi.air.attach(Some(world::wifi::VirtualAp::new(world::wifi::ApConfig {
         ssid: "test".into(), bssid: [2, 0, 0, 0, 0, 1], channel: 1, psk: None,
     }, false)), None);
@@ -871,7 +879,7 @@ fn read_flush(bus: &mut SocBus, cycles: u32) {
 #[test]
 fn read_flush_reports_timer_and_rmt_threshold_sources() {
     for timer in 0..5 {
-        let mut bus = SocBus::new(1024, 1024, [0; 6]);
+        let mut bus = bus_at_240(1024, 1024, [0; 6]);
         if timer < 3 {
             let st = &mut bus.periph.systimer;
             st.conf = (1 << 30) | (1 << (24 + timer));
@@ -889,7 +897,7 @@ fn read_flush_reports_timer_and_rmt_threshold_sources() {
         read_flush(&mut bus, 15);
         assert!(!bus.block_break(), "unchanged timer {timer}");
     }
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.rmt.write(0x20, 1);
     bus.periph.rmt.ch[0].tx_lim = 1;
     bus.periph.rmt.mem[0] = 100 | (100 << 16);
@@ -902,7 +910,7 @@ fn read_flush_reports_timer_and_rmt_threshold_sources() {
 
 #[test]
 fn read_flush_reports_pcnt_without_a_gpio_interrupt() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gpio.write(0x154 + 4 * 33, 0x80 | 7);
     bus.periph.pcnt.conf[0][0] = (1 << 18) | (1 << 14);
     bus.periph.pcnt.conf[0][1] = 1;
@@ -950,7 +958,7 @@ fn read_flush_reports_falling_board_level_interrupt() {
             vec![crate::board::BoardEdge { cycle: 1, pin: 7, level: false }]
         }
     }
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(FallingEdge);
     bus.periph.gpio.write(0x74 + 4 * 7, (5 << 7) | (1 << 13));
     bus.periph.gpio.set_input(7, true);
@@ -962,14 +970,14 @@ fn read_flush_reports_falling_board_level_interrupt() {
 
 #[test]
 fn empty_tick_flush_does_not_break_a_block() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.flush_ticks();
     assert!(!bus.block_break());
 }
 
 #[test]
 fn host_touch_uses_the_current_bus_horizon_and_keeps_its_edge_timestamp() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(crate::board::WaveshareAmoled18V2::new());
     bus.gpio_events = Some(Vec::new());
     bus.periph.gpio.write(0x74 + 4 * u32::from(crate::board::PIN_AMOLED_TOUCH_INT), (2 << 7) | (1 << 13));
@@ -992,7 +1000,7 @@ fn host_touch_uses_the_current_bus_horizon_and_keeps_its_edge_timestamp() {
 
 #[test]
 fn no_edge_touch_keeps_pending_cycles_in_the_deadline_threshold() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(FixedDeadlineBoard { deadline: 300 });
     bus.tick_budget = MAX_TICK_DEFER;
 
@@ -1012,7 +1020,7 @@ fn reattaching_board_inputs_notifies_configured_level_irqs() {
         fn name(&self) -> &'static str { "input-restoration" }
         fn input_levels(&self) -> Vec<(u8, bool)> { vec![(7, self.0)] }
     }
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gpio.write(0x74 + 4 * 7, (5 << 7) | (1 << 13));
     for level in [false, true, false] {
         bus.board = Box::new(InputBoard(level));
@@ -1028,7 +1036,7 @@ fn reattaching_board_inputs_notifies_configured_level_irqs() {
 
 #[test]
 fn reboot_reattaches_amoled_i2c_devices_and_restores_board_input_levels() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(crate::board::WaveshareAmoled18V2::new());
     bus.attach_board_devices();
     for address in [0x15, 0x20, 0x34, 0x51, 0x6b] {
@@ -1059,7 +1067,7 @@ fn non_mmio_gpio_activation_restores_cadence_without_losing_pending_time() {
     }
     for attach in [false, true] {
         for pending in [0, 100, 300] {
-            let mut bus = SocBus::new(1024, 1024, [0; 6]);
+            let mut bus = bus_at_240(1024, 1024, [0; 6]);
             bus.periph.gpio.write(0x154 + 4 * 33, 0x80 | 4);
             bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14); // falling increment, threshold 0
             bus.periph.pcnt.conf[0][1] = 1;
@@ -1209,7 +1217,7 @@ fn timed_spi2_dma_stop_survives_completion_and_gates_the_next_usr() {
 
 #[test]
 fn gdma_m2m_productive_copy_resumes_after_work_budget() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     const COUNT: u32 = 2050;
     const OUT: u32 = 0x3fca_0000;
     const IN: u32 = 0x3fcb_0000;
@@ -1236,7 +1244,7 @@ fn cpu_store_versions_cover_instruction_overlap() {
     for width in [1u32, 2, 4] {
         for off in [0u32, 1, 2, 3, 252, 253, 254, 255] {
             if off % width != 0 { continue; }
-            let mut bus = SocBus::new(1024, 1024, [0; 6]);
+            let mut bus = bus_at_240(1024, 1024, [0; 6]);
             let addr = DRAM_LOW + 256 + off;
             let page = bus.code_page(addr) as usize;
             bus.note_code_page(page as u32);
@@ -1268,7 +1276,7 @@ fn stable_pages_move_their_epoch() {
         assert!(!changed || bus.stable_pages().2 != epoch, "{what}: a covered version changed without the epoch");
         changed
     }
-    let mut bus = SocBus::new(4 << 16, 2 << 16, [0; 6]);
+    let mut bus = bus_at_240(4 << 16, 2 << 16, [0; 6]);
     assert!(check(&mut bus, "flash write", |b| b.write_flash(0x1_0010, &[1, 2, 3]).unwrap()));
     assert!(check(&mut bus, "remap", |b| b.write32(MMU_TABLE + 4, 1).unwrap()));
     assert!(check(&mut bus, "load through the flash mapping", |b| b.load_bytes(IBUS_LOW + 0x1_0020, &[7]).unwrap()));
@@ -1305,7 +1313,7 @@ fn released_and_same_cycle_inputs_restore_pcnt_cadence() {
         }
     }
     for release in [true, false] {
-        let mut bus = SocBus::new(1024, 1024, [0; 6]);
+        let mut bus = bus_at_240(1024, 1024, [0; 6]);
         bus.periph.gpio.write(0x154 + 4 * 33, 0x80 | 4);
         bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14);
         bus.periph.pcnt.conf[0][1] = 1;
@@ -1330,7 +1338,7 @@ fn released_and_same_cycle_inputs_restore_pcnt_cadence() {
 
 #[test]
 fn bare_gpio_toggle_loop_keeps_quiet_cadence_and_no_pcnt_work() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(esp_soc::NoBoard);
     bus.attach_board_devices();
     bus.write32(0x6000_4024, 1 << 4).unwrap();
@@ -1359,7 +1367,7 @@ fn bare_input_reads_do_not_refresh_board_deadlines() {
         fn uses_gpio_edges(&self) -> bool { false }
         fn next_deadline(&self) -> Option<u64> { panic!("unexpected budget refresh"); }
     }
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board_edges = false;
     bus.tick_pending = 0;
     bus.board = Box::new(Idle);
@@ -1369,7 +1377,7 @@ fn bare_input_reads_do_not_refresh_board_deadlines() {
 
 #[test]
 fn routed_output_edges_reach_pcnt_and_retain_queue_capacity() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(esp_soc::NoBoard);
     bus.attach_board_devices();
     bus.write32(0x6000_4024, 1 << 4).unwrap();
@@ -1392,7 +1400,7 @@ fn routed_output_edges_reach_pcnt_and_retain_queue_capacity() {
 
 #[test]
 fn output_irq_cache_tracks_resolved_input_not_output_latch() {
-    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gpio.write(0x74 + 4 * 4, (3 << 7) | (1 << 13));
     bus.write32(0x6000_4024, 1 << 4).unwrap();
     bus.periph.gpio.set_input(4, false);
@@ -1409,7 +1417,7 @@ fn output_irq_cache_tracks_resolved_input_not_output_latch() {
 #[test]
 fn usb_phy_switch_attaches_the_otg_core_to_the_host() {
     const OTG: u32 = 0x6008_0000;
-    let mut bus = SocBus::new(1 << 20, 1024, [0; 6]);
+    let mut bus = bus_at_240(1 << 20, 1024, [0; 6]);
     bus.write32(OTG + 0x00c, 1 << 30).unwrap();                  // GUSBCFG: force device mode
     bus.write32(OTG + 0x018, (1 << 12) | (1 << 13)).unwrap();    // GINTMSK: USBRST, ENUMDNE
     bus.write32(OTG + 0x008, 1).unwrap();                        // GAHBCFG: global interrupt
@@ -1430,4 +1438,22 @@ fn usb_phy_switch_attaches_the_otg_core_to_the_host() {
     bus.write32(OTG + 0x804, 1 << 1).unwrap();
     run_ms(&mut bus, 2);
     assert!(!bus.periph.usb_otg.host.busy());
+}
+
+#[test]
+fn time_follows_the_cpu_clock_the_system_registers_select() {
+    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    bus.tick(10);
+    assert_eq!(bus.cycles, 120, "out of reset the CPU runs from the crystal divided by two: 20 MHz");
+    bus.write32(0x600c_0010, 1 << 2).unwrap();                            // 480 MHz PLL, CPUPERIOD_SEL 0
+    bus.write32(0x600c_0060, 1 << 10).unwrap();                           // SOC_CLK_SEL = PLL: 80 MHz
+    bus.tick(100);
+    assert_eq!(bus.cycles, 420);
+    assert_eq!(esp_soc::SocBus::cpu_cycles_in(&bus, 300), 100);
+    bus.write32(0x600c_0010, (1 << 2) | 2).unwrap();                      // 240 MHz
+    bus.tick(100);
+    assert_eq!(bus.cycles, 520);
+    bus.write32(0x600c_0010, 2).unwrap();                                 // 240 from the 320 MHz PLL is invalid: 160
+    bus.tick(2);
+    assert_eq!(bus.cycles, 523);
 }

@@ -1,13 +1,14 @@
 # FT5x06
 
-FocalTech touch controller, I2C.
+FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.rs) with
+`Variant::Ft5x06` ([mod.rs](mod.rs)).
 
 ## For the model
 
 - I2C 0x38 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/include/esp_lcd_touch_ft5x06.h#L39))).
 - 8-bit registers: point count at 0x02, then 6-byte point records from 0x03 (0x03, 0x09, 0x0F, ...) ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L24)); chip ID (`CIPHER`) at 0xA3, vendor ID at 0xA8 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L69), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L238)).
 - Chip ID values SensorLib accepts at 0xA3: FT5336 0x14, FT6206 0x06, FT6236 0x36, FT6336U 0x64, FT3267 0x33; vendor ID 0x11 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L210)).
-- m5emu: chips/ft6336u.rs.
+- m5emu: modelled as a variant of the FT6336U model.
 
 ## Datasheets
 

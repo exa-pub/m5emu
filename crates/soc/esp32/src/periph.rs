@@ -57,6 +57,8 @@ pub const SIG_VSPICS0: u32 = 68;
 pub const SIG_I2CEXT1_SCL: u32 = 95;
 pub const SIG_I2CEXT1_SDA: u32 = 96;
 pub const SIG_RMT_OUT0: u32 = 87;
+/// I2S0I_V_SYNC_IDX, the camera VSYNC input (soc/gpio_sig_map.h)
+pub const SIG_I2S0I_V_SYNC: u32 = 191;
 pub const SIG_GPIO: u32 = 256;
 
 // ------------------------------------------------------------------ DPORT
@@ -576,6 +578,23 @@ impl DeviceSet for Peripherals {
 }
 
 impl Peripherals {
+    /// The CPU clock the clock registers select, in Hz (ESP32 TRM v5.0, §3.2.3, table 3-3; ESP-IDF
+    /// v5.5 components/hal/esp32/include/hal/clk_tree_ll.h, `clk_ll_cpu_get_src`,
+    /// `clk_ll_cpu_get_freq_mhz_from_pll`, `clk_ll_cpu_get_divider`):
+    /// RTC_CNTL_CLK_CONF.SOC_CLK_SEL (bits 27..28) picks the crystal (0), the PLL (1), RC_FAST (2)
+    /// or the APLL (3). From the PLL, DPORT_CPU_PER_CONF.CPUPERIOD_SEL gives 80, 160 or 240 MHz;
+    /// from the crystal (40 MHz on every board here) or the 8 MHz RC_FAST oscillator,
+    /// APB_CTRL_SYSCLK_CONF.PRE_DIV_CNT + 1 divides it. The APLL's frequency is not modelled: it
+    /// is taken as the PLL's 80 MHz setting (a guess; no firmware here runs the CPU from it).
+    pub fn cpu_hz(&self) -> u64 {
+        let div = u64::from(self.apb_ctrl.ram.read(0x00) & 0x3ff) + 1;
+        match (self.rtc.ram.read(0x70) >> 27) & 3 {
+            0 => 40_000_000 / div,
+            2 => 8_000_000 / div,
+            1 => [80_000_000, 160_000_000, 240_000_000, 240_000_000][(self.dport.ram.read(0x3c) & 3) as usize],
+            _ => 80_000_000,
+        }
+    }
     pub fn new(mac: [u8; 6]) -> Self {
         let i2c = [I2c32::new(), I2c32::new()];
         Peripherals {

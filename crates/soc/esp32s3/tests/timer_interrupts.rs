@@ -32,7 +32,7 @@ fn timg_steps_after_an_alarm_survive_a_long_round() {
         (true, false, 0, 0, 32, 42),      // one-shot: the alarm disarms, counting goes on
     ] {
         for q in [64, 256] {
-            let mut m = esp32s3::machine([0; 6]);
+            let mut m = esp32s3::machine_at_240([0; 6]);
             m.quantum = q;
             m.vq_max = 1;
             m.bb_max = 1;

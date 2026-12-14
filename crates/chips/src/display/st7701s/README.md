@@ -1,12 +1,20 @@
 # ST7701S
 
-Sitronix display controller, RGB or MIPI-DSI.
+Sitronix display controller, RGB or MIPI-DSI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): nine-bit 3-wire commands, Command2 banks, SDIR / MADCTL.ML mirroring, the picture from the SoC's RGB stream (LCD_CAM). The RGB path runs the xiaozhi v2.6.0 firmware of the Waveshare 4B (its 3-wire lines go through a TCA9554, a device matter).
 
 ## For the model
 
 - 3-wire SPI for commands plus parallel RGB for pixels, or MIPI-DSI ([esp-iot-solution README](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7701/README.md#L30)).
 - Command pages selected with `FF 77 01 00 00 BKx` ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7701/priv_include/esp_lcd_st7701_interface.h#L20)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- Inside a Command2 bank every register except FFh is taken as the bank's, shadowing the DCS commands.
+- Reads over the 3-wire bus are not modelled.
+- The glass is the size of the RGB stream; porches and timing are the SoC's.
 
 ## Datasheets
 

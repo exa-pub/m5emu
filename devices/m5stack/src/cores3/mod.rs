@@ -16,15 +16,19 @@
 //! ALDO3 = camera, ALDO4 = microSD. AW9523B: P0_0 = touch reset, P0_1 = 5 V out (BUS_OUT_EN),
 //! P0_2 = amplifier reset, P1_1 = LCD reset, P1_2 = touch interrupt in, P1_7 = boost enable;
 //! all low = asserted. The ES7210 drives I2S data in (GPIO14) from both microphones, the AW88298
-//! plays I2S data out (GPIO13); the camera and the light sensor are not modelled: they do not
-//! answer on the bus.
+//! plays I2S data out (GPIO13); the GC0308 camera answers on SCCB at 0x21 and delivers frames
+//! through the LCD_CAM DVP port. The LTR-553 light and proximity sensor answers at 0x23; the
+//! BMM150 is reached through the BMI270's auxiliary interface only.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::aw88298::Aw88298;
 use chips::audio::es7210::Es7210;
+use chips::camera::gc0308::Gc0308;
 use chips::display::ILI9342C;
 use chips::io_expander::aw9523b::Aw9523b;
 use chips::io_expander::IoExpander;
 use chips::motion::bmi270::Bmi270;
+use chips::motion::bmm150::Bmm150;
+use chips::sensor::ltr553::{Ltr553, Variant as LightVariant};
 use chips::power::axp2101::{Axp2101, Ldo};
 use chips::rtc::bm8563::Bm8563;
 use chips::storage::sdcard::SdCard;
@@ -87,13 +91,19 @@ impl Wiring for CoreS3Wiring {
 
 pub fn board() -> Board {
     let (pmic, io, touch, rtc, imu) = (shared(Axp2101::new()), shared(Aw9523b::new()), shared(Ft6336u::new()), shared(Bm8563::new()), shared(Bmi270::new()));
-    let (adc, amp) = (shared(Es7210::new()), shared(Aw88298::new()));
+    let (adc, amp, camera) = (shared(Es7210::new()), shared(Aw88298::new()), shared(Gc0308::new()));
+    let (mag, light) = (shared(Bmm150::new()), shared(Ltr553::new(LightVariant::Ltr553)));
+    // the BMM150 hangs on the BMI270's auxiliary interface, not on the SoC's bus
+    imu.lock().unwrap().attach_aux(0x10, Box::new(chips::OnBus { chip: mag.clone(), pins: None }));
+    // the GC0308's SCCB side answers at 0x21 on the internal bus (M5GFX takes a board without it
+    // for a CoreS3 SE); its PWDN and RESET are not on SoC pins
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x58, &io).chip(0x38, &touch).chip(0x51, &rtc).chip(0x69, &imu)
-        .chip(0x40, &adc).chip(0x36, &amp);
+        .chip(0x40, &adc).chip(0x36, &amp).chip(0x21, &camera).chip(0x23, &light);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     Board::new(family().device("cores3"), CoreS3Wiring { pmic: pmic.clone(), io, touch: touch.clone() })
-        .with_pmic(&pmic).with_rtc(&rtc).with_imu(&imu).with_touch(&touch, None, 320, 240)
+        .with_pmic(&pmic).with_rtc(&rtc).with_imu(&imu).with_mag(&mag).with_light(&light).with_touch(&touch, None, 320, 240)
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp)
+        .with_camera(&camera, None, None)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

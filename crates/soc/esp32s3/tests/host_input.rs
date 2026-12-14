@@ -11,7 +11,7 @@ impl BoardModel for InputBoard {
 }
 
 fn fixture() -> (esp32s3::Machine, WebServer, Arc<Mutex<Vec<Picture>>>) {
-    let mut machine = esp32s3::machine([1, 2, 3, 4, 5, 6]);
+    let mut machine = esp32s3::machine_at_240([1, 2, 3, 4, 5, 6]);
     let pictures = Arc::new(Mutex::new(Vec::new()));
     machine.bus.board = Box::new(InputBoard(pictures.clone()));
     let web = WebServer::queued();

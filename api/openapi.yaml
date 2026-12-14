@@ -165,6 +165,31 @@ paths:
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
+  /api/camera:
+    post:
+      tags: [control]
+      operationId: postCameraPicture
+      summary: Put a picture in front of the camera
+      description: >
+        With `width` and `height` the body is that many RGBA pixels (4 bytes each, row by row);
+        without them it is an image file, binary PPM (P6) or uncompressed 24/32-bit BMP. The
+        sensor sees the picture stretched over its pixel array and streams it in the size and
+        format the firmware set. `live=1` marks a frame of a stream (a webcam): the state then
+        reports the source as `live`. Devices without a camera report an error in the log.
+      parameters:
+        - { name: width, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: height, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: live, in: query, required: false, schema: { type: integer, enum: [0, 1] } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 67108864 }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
 components:
   responses:
     Accepted:
@@ -312,8 +337,12 @@ components:
             - $ref: "#/components/schemas/MotionCommand"
             - $ref: "#/components/schemas/FingerCommand"
             - $ref: "#/components/schemas/ClockCommand"
+            - $ref: "#/components/schemas/EnvironmentCommand"
+            - $ref: "#/components/schemas/LightCommand"
+            - $ref: "#/components/schemas/FieldCommand"
             - $ref: "#/components/schemas/CardCommand"
             - $ref: "#/components/schemas/PanelCommand"
+            - $ref: "#/components/schemas/CameraCommand"
           discriminator:
             propertyName: t
             mapping:
@@ -323,8 +352,12 @@ components:
               imu: "#/components/schemas/MotionCommand"
               touch: "#/components/schemas/FingerCommand"
               rtc: "#/components/schemas/ClockCommand"
+              env: "#/components/schemas/EnvironmentCommand"
+              light: "#/components/schemas/LightCommand"
+              mag: "#/components/schemas/FieldCommand"
               sd: "#/components/schemas/CardCommand"
               lcd: "#/components/schemas/PanelCommand"
+              camera: "#/components/schemas/CameraCommand"
 
     PowerCommand:
       description: What feeds the device from outside.
@@ -386,6 +419,35 @@ components:
         t: { const: rtc }
         unix: { type: integer, description: Seconds since 1970-01-01 UTC. }
 
+    EnvironmentCommand:
+      description: The air at the temperature, humidity, pressure or gas sensor. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: env }
+        temperature: { type: number, description: Degrees Celsius. }
+        humidity: { type: number, minimum: 0, maximum: 100, description: Relative humidity, per cent. }
+        pressure: { type: number, description: hPa. }
+        gas: { type: number, description: Resistance of a metal-oxide gas sensor, kΩ (falls as VOCs rise). }
+
+    LightCommand:
+      description: The light at the ambient-light sensor and what is in front of its proximity LED. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: light }
+        lux: { type: number, minimum: 0, description: Illuminance, lux. }
+        infrared: { type: number, minimum: 0, maximum: 1, description: Infrared share of the light (sunlight about 0.3, white LEDs about 0.05). }
+        proximity: { type: number, minimum: 0, maximum: 1, description: How much of the proximity LED's light comes back, 0 (nothing) to 1 (covered). }
+
+    FieldCommand:
+      description: The magnetic field at the magnetometer, in its own axes.
+      type: object
+      required: [t, field]
+      properties:
+        t: { const: mag }
+        field: { $ref: "#/components/schemas/Vector", description: µT. }
+
     CardCommand:
       description: Eject the storage card, or insert a blank FAT16 one or an image file on the emulator's machine.
       type: object
@@ -396,6 +458,17 @@ components:
         megabytes: { type: integer, minimum: 8, maximum: 2000, default: 64 }
         path: { type: string, description: An image file as the emulator sees it (inside its container). }
         read_only: { $ref: "#/components/schemas/Flag" }
+
+    CameraCommand:
+      description: >
+        What the camera looks at: the test card, or an image file on the emulator's machine.
+        Pictures from the page or a webcam go to `POST /api/camera`.
+      type: object
+      required: [t]
+      properties:
+        t: { const: camera }
+        source: { type: string, enum: [test, image], default: test }
+        path: { type: string, description: "With `image`: a binary PPM or 24/32-bit BMP file as the emulator sees it." }
 
     PanelCommand:
       description: Which display controller the device carries, for devices built with more than one.
@@ -469,7 +542,8 @@ components:
             reset: { type: boolean }
             "on": { type: boolean }
             sleeping: { type: boolean }
-            frames: { type: integer }
+            frames: { type: integer, description: RAM writes started, or refreshes of an e-paper glass. }
+            busy: { type: boolean, description: The BUSY output of a controller that has one (e-paper), high while it works. }
         touch:
           type: array
           description: Fingers on the panel.
@@ -491,11 +565,38 @@ components:
             reads: { type: integer, description: Blocks read. }
             writes: { type: integer, description: Blocks written. }
         rtc: { type: integer, description: The clock chip's time, seconds since 1970-01-01 UTC. }
+        camera:
+          type: object
+          properties:
+            chip: { type: string, examples: [OV2640, GC0308] }
+            source: { type: string, enum: [test, image, live], description: What the camera looks at. }
+            frames: { type: integer, description: "Frames the sensor has put on the bus, one per VSYNC, whether or not the SoC captured them." }
+            streaming: { type: boolean, description: The sensor is out of reset and power down and its output is on. }
+            width: { type: integer }
+            height: { type: integer }
+            format: { type: string, enum: [rgb565, rgb565le, yuyv, yvyu, uyvy, vyuy, y8, jpeg] }
+            pattern: { type: boolean, description: The sensor streams a test pattern of its own. }
         imu:
           type: object
           properties:
             accel: { $ref: "#/components/schemas/Vector" }
             gyro: { $ref: "#/components/schemas/Vector" }
+        env:
+          type: object
+          description: What the environment sensor is given.
+          properties:
+            temperature: { type: number, description: Degrees Celsius. }
+            humidity: { type: number, description: Relative humidity, per cent. }
+            pressure: { type: number, description: hPa. }
+            gas: { type: number, description: kΩ. }
+        light:
+          type: object
+          description: What the light sensor is given.
+          properties:
+            lux: { type: number }
+            infrared: { type: number }
+            proximity: { type: number }
+        mag: { $ref: "#/components/schemas/Vector", description: "The magnetometer's field, µT." }
         leds:
           type: object
           description: Addressable LED strips by id; one [red, green, blue] per LED.
@@ -564,7 +665,7 @@ components:
         parts:
           type: array
           description: What the device has and the page offers controls for.
-          items: { type: string, enum: [power, battery, imu, rtc, sd, touch, speaker, mic, leds, wifi] }
+          items: { type: string, enum: [power, battery, imu, rtc, env, light, mag, sd, touch, speaker, mic, leds, wifi, camera] }
         panels:
           type: array
           description: Display controller variants the device was built with; the first is the default.
@@ -589,6 +690,25 @@ components:
             pixels:
               type: array
               items: { type: integer }
+              minItems: 2
+              maxItems: 2
+            screen_shape:
+              type: string
+              enum: [rect, round]
+              description: The outline of the glass; a round one is masked to the circle in the screen rectangle.
+            screen_kind:
+              type: string
+              enum: [backlit, emissive, reflective, epaper]
+              description: >
+                How the glass makes its picture: lit from behind (the board's backlight dims it),
+                emitting (OLED: the picture carries its own brightness), reflecting room light
+                (memory LCD), or e-paper (reflective and keeping its picture without power).
+            palette:
+              type: array
+              description: >
+                For a monochrome glass, the colours of an unlit and a lit pixel ([dark, light],
+                CSS colours); the frame's luminance is mapped between them.
+              items: { type: string }
               minItems: 2
               maxItems: 2
             touch:

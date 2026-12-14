@@ -6,7 +6,6 @@ audio: ES7210 + AW88298; camera: GC0308.
 - Product page: <https://docs.m5stack.com/en/core/CoreS3>
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; taken from M5GFX's CoreS3 support)
-- Not modelled yet: BMM150, LTR-553ALS, GC0308 (see [the catalog](../../../../docs/catalog.md))
 
 ## Summary
 

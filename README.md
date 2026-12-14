@@ -69,7 +69,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
-| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker | UIFlow2 with its REPL on USB |
+| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280 (touch, codec and I2C chips not yet) | xiaozhi to its first screen, then it stops: no touch controller |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
@@ -82,7 +82,7 @@ downloads a device's into `firmware/`.
 | --- | --- |
 | CPU and memory | ESP32: 2 × Xtensa LX6; ESP32-S3: 2 × Xtensa LX7; mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
-| Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
+| Timing | the CPU clock the firmware selects (the crystal at boot, then 80, 160 or 240 MHz), followed by CCOUNT, the CPU timers and the log timestamps; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
 | USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL) |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
@@ -116,17 +116,20 @@ Known discrepancies:
   (invalidate, write-back) leaves the models' contents alone, and misses do not queue behind each
   other or behind DMA. `--timing ideal` switches all of it off (one cycle per instruction, all
   memory equally fast).
-- Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
-  instructions per second than the real chip, and its own clock (CCOUNT) runs ahead. ESP-IDF
-  scales CCOUNT when it raises the CPU clock, so a long phase at 80 MHz — the PSRAM test at boot,
-  which cache misses make slow — shows up in its log timestamps as several seconds.
+- The CPU runs at the clock the firmware selects (crystal, PLL at 80/160/240 MHz, RC_FAST, with
+  the divider), but the APB clock is taken to be 80 MHz whatever the CPU runs from: on the real
+  chip it follows the crystal while the CPU does, so timers and UARTs clocked by APB run fast
+  during the ROM's short phase on the crystal. An ESP32 CPU on the APLL is taken to run at 80 MHz.
 - ESP32-S3: LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the
   board.
 - Microphones and speakers: the page's microphone is the sound the board's microphones hear; on
   the CoreS3 it comes through the ES7210 at the gain firmware programs, taken to be unchanged at
   30 dB (the level the reference driver sets). Codecs follow the SoC's I2S clocks whatever their
   own dividers say, and the AW88298 plays the left channel. The reset values of both chips are
-  guesses.
+  guesses. A codec put on a data line through its `AudioChip` path hears the same sound on both
+  microphone inputs, and its echo reference (the chip's own playback fed back) carries silence.
+- The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as
+  LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
 - ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no
   host mode); the computer on the cable binds CDC-ACM and nothing else yet (no HID, no mass
   storage). The eFuse that selects the transceiver is taken as not burnt. While the connector

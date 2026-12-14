@@ -12,6 +12,9 @@ pub type Machine = esp_soc::Machine<S3>;
 
 /// A machine with the default 8 MB flash / 2 MB PSRAM and no board (`bus.board` selects one).
 pub fn machine(mac: [u8; 6]) -> Machine { let mut m = Machine::new(mac, SocBus::new(8 << 20, 2 << 20, mac)); m.set_debug(&esp_soc::DebugFlags::from_env()); m }
+/// The same with the CPU already on the 240 MHz PLL, as the bootloader leaves it, where one CPU
+/// cycle is one unit of emulated time: for tests that run code without the ROM and bootloader.
+pub fn machine_at_240(mac: [u8; 6]) -> Machine { let mut m = machine(mac); m.bus.run_cpu_at_240(); m }
 
 impl Soc for S3 {
     type Core = Cpu;
@@ -81,6 +84,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     // Only the WASM JIT helpers currently stop before deferred device accesses.
     // `ESP32SIM_VQ_NATIVE` opts a native run in; it is only sound with `--no-jit`.
@@ -114,6 +118,7 @@ impl esp_soc::SocBus for SocBus {
         let img = esp_soc::image::parse(image)?;
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
+        self.refresh_cpu_clock();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -147,6 +152,7 @@ impl esp_soc::SocBus for SocBus {
         self.ble.reset();
         self.flush_ticks();
         self.cancel_spi2_timing();
+        self.spi_idle_high = [false; 2];      // SPI_MISC resets: the clocks idle low
         let cause = self.periph.rtc.reset_cause;
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
@@ -172,6 +178,7 @@ impl esp_soc::SocBus for SocBus {
         self.invalidate_tlb();
         self.reset_approximate_cache();
         self.refresh_cache_config();        // the cache controller and SPI0 are back at their reset values
+        self.refresh_cpu_clock();           // and SYSTEM: the CPU runs from the crystal again
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         self.refresh_tick_budget();
@@ -236,7 +243,7 @@ impl esp_soc::SocBus for SocBus {
         { let (a, sh, r) = (&p.aes, &p.sha, &p.rsa);
           if a.blocks + sh.blocks + r.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", a.blocks, sh.blocks, r.ops); } }
         if p.lcd_cam.lcd_frames > 0 { s += &format!("[emu] lcd: {} RGB frames\n", p.lcd_cam.lcd_frames); }
-        if p.lcd_cam.frames + p.lcd_cam.dropped > 0 { s += &format!("[emu] camera: {} VSYNCs, {} frames with dropped data\n", p.lcd_cam.frames, p.lcd_cam.dropped); }
+        if p.lcd_cam.frames + p.lcd_cam.dropped > 0 { s += &format!("[emu] camera: {} VSYNCs, {} frames with dropped data, {} bytes delivered to GDMA\n", p.lcd_cam.frames, p.lcd_cam.dropped, p.lcd_cam.delivered); }
         if p.rmt.tx_count > 0 { s += &format!("[emu] rmt tx {}\n", p.rmt.tx_count); }
         if let (Some(model), Some(data)) = (&self.cache_model, self.approximate_cache_stats()) {
             let (ihits, imisses, _) = self.fetch_cache.stats();

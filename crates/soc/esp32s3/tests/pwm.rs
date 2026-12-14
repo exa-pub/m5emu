@@ -2,7 +2,7 @@ use esp_soc::SocBus;
 
 #[test]
 fn ledc_matrix_clock_reset_and_block_wiring() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     let b = &mut m.bus;
     assert!(b.pwm_output(4).is_none());
     b.periph.write32(0x600c0018, 1 << 11);
@@ -30,7 +30,7 @@ fn ledc_matrix_clock_reset_and_block_wiring() {
 #[test]
 fn mcpwm_matrix_clock_reset_and_block_wiring() {
     for (base, signal, bit) in [(0x6001e000, 160, 17), (0x6002c000, 166, 20)] {
-        let mut m = esp32s3::machine([0; 6]);
+        let mut m = esp32s3::machine_at_240([0; 6]);
         let b = &mut m.bus;
         b.periph.write32(0x600c0018, 1 << bit);
         b.periph.write32(0x60004024, 1 << 4);
@@ -54,7 +54,7 @@ fn mcpwm_matrix_clock_reset_and_block_wiring() {
 
 #[test]
 fn ledc_clock_gate_resumes_interrupt_after_reboot() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     for boot in 0..2 {
         if boot != 0 { m.reboot(); }
         let p = &mut m.bus.periph;
@@ -85,7 +85,7 @@ fn ledc_clock_gate_resumes_interrupt_after_reboot() {
 
 #[test]
 fn mcpwm0_clock_gate_resumes_interrupt_after_reboot() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     for boot in 0..2 {
         if boot != 0 { m.reboot(); }
         let p = &mut m.bus.periph;
@@ -116,7 +116,7 @@ fn mcpwm0_clock_gate_resumes_interrupt_after_reboot() {
 
 #[test]
 fn mcpwm1_clock_gate_resumes_interrupt_after_reboot() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     for boot in 0..2 {
         if boot != 0 { m.reboot(); }
         let p = &mut m.bus.periph;
@@ -158,7 +158,7 @@ impl esp_soc::BoardModel for Heard {
 fn ledc_signals_reach_the_board() {
     use emu_core::Bus;
     let heard = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     m.bus.board = Box::new(Heard(heard.clone()));
     let b = &mut m.bus;
     for (addr, v) in [(0x600c0018, 1 << 11), (0x60004024, 1 << 4), (0x60004564, 73), (0x600190d0, 3), (0x600190a0, 8 | (256 << 4) | (1 << 25)),

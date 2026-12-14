@@ -2,12 +2,16 @@
 //! Firmware reaches the slaves two ways and uses both: through an SPI controller (one
 //! `SpiTransfer` per transaction), and by toggling the pins as GPIOs — display drivers
 //! identify the panel that way, and wake a storage card that way, before any controller is
-//! configured. A display that answers on its data pin (3-wire) is read back on MOSI.
-use chips::display::{Panel, PanelSpec};
+//! configured. A display that answers on its data pin (3-wire) is read back on MOSI. A display
+//! with a BUSY output (e-paper) drives it on its pin.
+use chips::display::{self, Display, PanelSpec};
 use chips::storage::sdcard::SdCard;
 use esp_soc::board::SpiTransfer;
 
-pub struct PanelPort { pub panel: Panel, pub cs: u8, pub dc: u8, cs_level: bool }
+/// No D/C pin: 3-wire, QSPI and RGB panels take the command / data distinction from the words.
+pub const NO_PIN: u8 = u8::MAX;
+
+pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
 pub struct CardPort { pub card: Option<SdCard>, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
 pub enum SpiSlave { Panel(PanelPort), Card(CardPort) }
 
@@ -27,11 +31,19 @@ pub struct SpiBus {
 
 impl SpiBus {
     pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true } }
-    pub fn panel(mut self, spec: PanelSpec, cs: u8, dc: u8) -> Self { self.slaves.push(SpiSlave::Panel(PanelPort { panel: Panel::new(spec), cs, dc, cs_level: true })); self }
+    /// A display controller with its select and D/C pins (`NO_PIN` for none).
+    pub fn panel(self, spec: PanelSpec, cs: u8, dc: u8) -> Self { self.display(display::build(spec), cs, dc, None) }
+    /// A display controller with a BUSY output on `busy` (an e-paper).
+    pub fn panel_with_busy(self, spec: PanelSpec, cs: u8, dc: u8, busy: u8) -> Self { self.display(display::build(spec), cs, dc, Some(busy)) }
+    pub fn display(mut self, panel: Box<dyn Display>, cs: u8, dc: u8, busy: Option<u8>) -> Self {
+        let busy_level = panel.busy().unwrap_or(false);
+        self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, cs_level: true, busy_level }));
+        self
+    }
     pub fn card(mut self, cs: u8, card: Option<SdCard>) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card, cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
 
-    pub fn panel_ref(&self) -> Option<&Panel> { self.slaves.iter().find_map(|s| match s { SpiSlave::Panel(p) => Some(&p.panel), _ => None }) }
-    pub fn panel_mut(&mut self) -> Option<&mut Panel> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Panel(p) => Some(&mut p.panel), _ => None }) }
+    pub fn panel_ref(&self) -> Option<&dyn Display> { self.slaves.iter().find_map(|s| match s { SpiSlave::Panel(p) => Some(&*p.panel), _ => None }) }
+    pub fn panel_mut(&mut self) -> Option<&mut Box<dyn Display>> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Panel(p) => Some(&mut p.panel), _ => None }) }
     pub fn card_slot(&mut self) -> Option<&mut Option<SdCard>> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Card(c) => Some(&mut c.card), _ => None }) }
     pub fn card_ref(&self) -> Option<&Option<SdCard>> { self.slaves.iter().find_map(|s| match s { SpiSlave::Card(c) => Some(&c.card), _ => None }) }
 
@@ -46,7 +58,7 @@ impl SpiBus {
             match slave {
                 SpiSlave::Panel(p) => {
                     if pin == p.cs { ours = true; p.cs_level = level; if level { p.panel.deselect(); } }
-                    if pin == p.dc { ours = true; p.panel.dc = level; }
+                    if pin == p.dc { ours = true; p.panel.set_dc(level); }
                     if rising && !p.cs_level && alive.panel {
                         // the panel answers on its data line as well as on SDO: firmware reads either
                         if let Some(out) = p.panel.clock(mosi) { edges.push((mosi_pin, out)); }
@@ -71,7 +83,24 @@ impl SpiBus {
                 }
             }
         }
-        if ours { self.update_miso(alive, edges); }
+        if ours { self.update_miso(alive, edges); self.update_busy(edges); }
+    }
+
+    /// A pin starts being driven (its output enable went on) at `level`: the lines that hold a
+    /// level — D/C, the selects — take it, without a clock edge. Firmware that sets a D/C pin low
+    /// right after configuring it as an output changes no level, only the enable.
+    pub fn pin_driven(&mut self, pin: u8, level: bool) {
+        if pin == self.sclk { self.sclk_level = level; }
+        if pin == self.mosi { self.mosi_level = level; }
+        for slave in &mut self.slaves {
+            match slave {
+                SpiSlave::Panel(p) => {
+                    if pin == p.dc { p.panel.set_dc(level); }
+                    if pin == p.cs && p.cs_level != level { p.cs_level = level; if level { p.panel.deselect(); } }
+                }
+                SpiSlave::Card(c) => if pin == c.cs { c.cs_level = level; },
+            }
+        }
     }
 
     /// MISO as the selected slave drives it; pulled high when nobody does.
@@ -88,6 +117,26 @@ impl SpiBus {
         if level != self.miso_level { self.miso_level = level; edges.push((pin, level)); }
     }
 
+    /// The BUSY outputs of the panels that have one, as they are now.
+    pub fn update_busy(&mut self, edges: &mut Vec<(u8, bool)>) {
+        for slave in &mut self.slaves {
+            if let SpiSlave::Panel(PanelPort { panel, busy: Some(pin), busy_level, .. }) = slave {
+                let level = panel.busy().unwrap_or(false);
+                if level != *busy_level { *busy_level = level; edges.push((*pin, level)); }
+            }
+        }
+    }
+    /// Levels the bus's slaves drive on input pins: MISO, BUSY.
+    pub fn input_levels(&self, v: &mut Vec<(u8, bool)>) {
+        if let Some(pin) = self.miso { v.push((pin, self.miso_level)); }
+        for slave in &self.slaves { if let SpiSlave::Panel(PanelPort { busy: Some(pin), busy_level, .. }) = slave { v.push((*pin, *busy_level)); } }
+    }
+    /// Time passes for the panels (refreshes in progress finish).
+    pub fn advance(&mut self, now_ns: u64, edges: &mut Vec<(u8, bool)>) {
+        for slave in &mut self.slaves { if let SpiSlave::Panel(p) = slave { p.panel.advance(now_ns); } }
+        self.update_busy(edges);
+    }
+
     /// A transaction of an SPI controller. `None` when it is not for a slave of this bus.
     pub fn exchange(&mut self, t: &SpiTransfer, alive: Alive) -> Option<Vec<u8>> {
         if t.pins.sclk != 0 && t.pins.sclk & (1u64 << self.sclk) == 0 { return None; }
@@ -96,18 +145,20 @@ impl SpiBus {
             match slave {
                 SpiSlave::Panel(p) if t.pins.cs & (1u64 << p.cs) != 0 => {
                     if !alive.panel { return Some(vec![0xff; rx_bytes]); }
+                    let panel = &mut p.panel;
                     // a full-duplex transfer while the panel answers a read command is the master clocking
                     // the answer in: what it shifts out meanwhile is filler, not a command
-                    let rx = if t.full_duplex && t.rx_bits > 0 && p.panel.dc && p.panel.reading() {
-                        p.panel.read_bits(t.rx_bits)
+                    let rx = if t.full_duplex && t.rx_bits > 0 && panel.dc() && panel.reading() {
+                        panel.read_bits(t.rx_bits)
                     } else {
-                        panel_write(&mut p.panel, t.pre, t.pre_bits);
-                        if t.dummy_bits > 0 { p.panel.read_bits(t.dummy_bits); }
-                        panel_write(&mut p.panel, t.tx, t.tx_bits);
-                        if t.rx_bits > 0 && !t.full_duplex { p.panel.read_bits(t.rx_bits) } else { vec![0; rx_bytes] }
+                        panel.write_bits(t.pre, t.pre_bits);
+                        if t.dummy_bits > 0 { panel.read_bits(t.dummy_bits); }
+                        panel.write_bits(t.tx, t.tx_bits);
+                        if t.rx_bits > 0 && !t.full_duplex { panel.read_bits(t.rx_bits) } else { vec![0; rx_bytes] }
                     };
-                    // a chip select the controller drives itself is released when the transaction ends
-                    if p.cs_level { p.panel.deselect(); }
+                    // a chip select the controller drives itself is released when the transaction ends,
+                    // unless it is told to keep it
+                    if p.cs_level && !t.cs_keep { p.panel.deselect(); }
                     return Some(rx);
                 }
                 SpiSlave::Card(c) if t.pins.cs & (1u64 << c.cs) != 0 => {
@@ -126,7 +177,7 @@ impl SpiBus {
                         for &b in tx { card.xfer(b); }
                         for _ in 0..rx_bytes { rx.push(card.xfer(0xff)); }
                     }
-                    if !software_cs { card.deselect(); }
+                    if !software_cs && !t.cs_keep { card.deselect(); }
                     return Some(rx);
                 }
                 _ => {}
@@ -136,12 +187,49 @@ impl SpiBus {
     }
 }
 
-fn panel_write(panel: &mut Panel, bytes: &[u8], bits: usize) {
-    if bits == 0 { return; }
-    if bits % 8 == 0 {
-        let data = &bytes[..(bits / 8).min(bytes.len())];
-        if panel.dc { panel.write_data(data); } else { for &b in data { panel.write_byte(b); } }
-    } else {
-        for i in 0..bits.min(bytes.len() * 8) { panel.clock(bytes[i / 8] & (0x80 >> (i % 8)) != 0); }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use esp_soc::board::SpiPins;
+    const ON: Alive = Alive { panel: true, card: true };
+    fn transfer<'a>(cs: u8, tx: &'a [u8], cs_keep: bool) -> SpiTransfer<'a> {
+        SpiTransfer { host: 2, pins: SpiPins { sclk: 1 << 11, mosi: 1 << 4, miso: None, cs: 1 << cs }, pre: &[], pre_bits: 0, dummy_bits: 0,
+                      tx, tx_bits: tx.len() * 8, rx_bits: 0, full_duplex: false, cs_keep }
+    }
+
+    #[test]
+    fn a_qspi_header_and_its_data_are_one_selection_while_cs_is_kept() {
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::co5300::CO5300, 12, NO_PIN);
+        for (hdr, data) in [([0x02, 0, 0x11, 0], &[][..]), ([0x02, 0, 0x29, 0], &[]), ([0x02, 0, 0x51, 0], &[0xff]), ([0x02, 0, 0x3a, 0], &[0x55]), ([0x32, 0, 0x2c, 0], &[0xf8, 0x00])] {
+            // esp_lcd: the header with CS_KEEP_ACTIVE, then the data, which releases it
+            bus.exchange(&transfer(12, &hdr, !data.is_empty()), ON).unwrap();
+            if !data.is_empty() { bus.exchange(&transfer(12, data, false), ON).unwrap(); }
+        }
+        let p = bus.panel_ref().unwrap();
+        assert_eq!(p.frame()[0], 0xf800);
+        // without the kept select the data would have been a header of its own
+        bus.exchange(&transfer(12, &[0x02, 0, 0x28, 0], false), ON);
+        bus.exchange(&transfer(12, &[0x02, 0, 0x29, 0], false), ON);
+        assert!(bus.panel_ref().unwrap().status().on);
+    }
+
+    #[test]
+    fn an_epaper_drives_busy_while_it_refreshes() {
+        let (dc, busy) = (5u8, 6u8);
+        let mut bus = SpiBus::new(11, 4, None).panel_with_busy(chips::display::ssd1681::SSD1681, 12, dc, busy);
+        let mut edges = Vec::new();
+        let send = |bus: &mut SpiBus, c: u8, params: &[u8], edges: &mut Vec<(u8, bool)>| {
+            bus.pin_change(dc, false, ON, edges); bus.exchange(&transfer(12, &[c], false), ON);
+            bus.pin_change(dc, true, ON, edges); if !params.is_empty() { bus.exchange(&transfer(12, params, false), ON); }
+            bus.update_busy(edges);
+        };
+        send(&mut bus, 0x22, &[0xf7], &mut edges);
+        send(&mut bus, 0x20, &[], &mut edges);
+        assert_eq!(edges, [(busy, true)]);
+        let mut v = Vec::new(); bus.input_levels(&mut v);
+        assert!(v.contains(&(busy, true)));
+        edges.clear();
+        bus.advance(3_000_000_000, &mut edges);
+        assert_eq!(edges, [(busy, false)]);
     }
 }

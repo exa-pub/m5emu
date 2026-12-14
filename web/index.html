@@ -89,7 +89,34 @@
       <h2>Real-time clock</h2>
       <div class="row"><span id="rtc-now">—</span><button id="rtc-sync">Set to this computer's time</button></div>
       </div>
-      <p class="hint" id="sensors-none" hidden>This device has no motion sensor and no clock chip.</p>
+      <div id="part-env">
+      <h2>Air (environment sensor)</h2>
+      <label class="slider">Temperature <input type="range" id="env-temperature" min="-20" max="60" step="0.5" value="23"> <output id="env-temperature-out">23 °C</output></label>
+      <label class="slider">Humidity <input type="range" id="env-humidity" min="0" max="100" step="1" value="45"> <output id="env-humidity-out">45 %</output></label>
+      <label class="slider">Pressure <input type="range" id="env-pressure" min="800" max="1100" step="0.5" value="1013.25"> <output id="env-pressure-out">1013 hPa</output></label>
+      <label class="slider">Gas resistance <input type="range" id="env-gas" min="1" max="300" step="1" value="50"> <output id="env-gas-out">50 kΩ</output></label>
+      </div>
+      <div id="part-light">
+      <h2>Light</h2>
+      <label class="slider">Illuminance <input type="range" id="light-lux" min="0" max="5" step="0.01" value="2.48"> <output id="light-lux-out">300 lx</output></label>
+      <label class="slider">Infrared share <input type="range" id="light-infrared" min="0" max="1" step="0.01" value="0.2"> <output id="light-infrared-out">20 %</output></label>
+      <label class="slider">Proximity <input type="range" id="light-proximity" min="0" max="1" step="0.01" value="0"> <output id="light-proximity-out">0 %</output></label>
+      </div>
+      <div id="part-mag">
+      <h2>Magnetic field (µT)</h2>
+      <label class="slider">X <input type="range" id="mag-x" min="-100" max="100" value="20"> <output id="mag-x-out">20</output></label>
+      <label class="slider">Y <input type="range" id="mag-y" min="-100" max="100" value="0"> <output id="mag-y-out">0</output></label>
+      <label class="slider">Z <input type="range" id="mag-z" min="-100" max="100" value="-40"> <output id="mag-z-out">-40</output></label>
+      </div>
+      <div id="part-camera">
+      <h2>Camera</h2>
+      <table class="kv" id="cam-table"></table>
+      <div class="row"><button id="cam-test">Test card</button><button id="cam-webcam">Use webcam</button></div>
+      <div class="row"><input type="file" id="cam-file" accept="image/*"><button id="cam-load">Show this picture</button></div>
+      <canvas id="cam-canvas" hidden></canvas>
+      <p class="hint">The sensor sees the picture stretched over its whole pixel array, in the size and format the firmware set.</p>
+      </div>
+      <p class="hint" id="sensors-none" hidden>This device has no sensors, no clock chip and no camera.</p>
     </div>
 
     <div class="panel" id="tab-wifi">

@@ -111,6 +111,7 @@ impl esp_soc::SocBus for SocBus {
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.flush_ticks(); self.periph.wifi.air.receive_relay_frame(frame) }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool {
         let dirty = self.periph.lines_dirty() || self.periph.intmatrix_dirty;
@@ -194,6 +195,7 @@ impl esp_soc::SocBus for SocBus {
         for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.pcm = old.pcm; new.frames_out = old.frames_out; }
         for table in &mut self.mmu { table.fill(MMU_INVALID); }
         self.invalidate_tlb();
+        self.refresh_cpu_clock();           // DPORT and APB_CTRL are back at their reset values
         self.attach_board_devices();
         self.refresh_tick_budget();
         self.irq_dirty = true;
@@ -239,6 +241,8 @@ impl esp_soc::SocBus for SocBus {
         let p = &self.periph;
         let mut s = String::new();
         for i in &p.i2s { if i.frames_out + i.frames_in > 0 { s += &format!("[emu] i2s{}: {} frames out at {} Hz, {} frames in at {} Hz\n", i.index, i.frames_out, i.tx_rate(), i.frames_in, i.rx_rate()); } }
+        let c = &p.i2s[0].camera;
+        if c.frames > 0 { s += &format!("[emu] i2s0 camera: {} VSYNCs, {} bytes delivered, {} frames cut short\n", c.frames, c.delivered, c.lost); }
         for spi in &p.spi { if spi.transfers > 0 { s += &format!("[emu] spi{}: {} transactions\n", spi.index, spi.transfers); } }
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
         if let Some(c) = &self.ext_cache {

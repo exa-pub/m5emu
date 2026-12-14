@@ -27,8 +27,7 @@ pub const PIN_BOOT: u8 = 28;
 
 /// The ST7789V2 behind a 240 × 280 glass: rows 20..300 of its 240 × 320 RAM (xiaozhi's
 /// `DISPLAY_OFFSET_Y` 0x14). IPS, driven with inversion on and RGB order.
-pub const ST7789V2_240X280: PanelSpec = PanelSpec { name: "ST7789V2", mem_width: 240, mem_height: 320, x_offset: 0, y_offset: 20, width: 240, height: 280,
-                                                    id: [0x85, 0x85, 0x52], bgr_glass: false, ips: true, ext_readback: false, upside_down: false };
+pub const ST7789V2_240X280: PanelSpec = PanelSpec { bgr_glass: false, ips: true, ..chips::display::st7789::ST7789.glass("ST7789V2", 240, 280, 0, 20) };
 
 /// The family's descriptions, from `device.toml`.
 pub fn family() -> &'static Family {

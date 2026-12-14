@@ -288,6 +288,14 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                     let mut m = vec![6u8]; m.extend_from_slice(&offset.to_le_bytes()); m.extend_from_slice(&body);
                     queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
                 }
+                // POST /api/camera[?width=W&height=H[&live=1]]: RGBA pixels of that size, or an image file
+                ("POST", "camera") => {
+                    let num = |k: &str| query(&target, k).and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+                    let mut m = vec![9u8];
+                    m.extend_from_slice(&num("width").to_le_bytes()); m.extend_from_slice(&num("height").to_le_bytes()); m.push((num("live") != 0) as u8);
+                    m.extend_from_slice(&body);
+                    queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
+                }
                 ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream); }
                 // documents that describe the API (its OpenAPI file) are served from the embedded assets
                 ("GET", _) if shared.lock().unwrap().assets.iter().any(|(name, _)| *name == path) => {

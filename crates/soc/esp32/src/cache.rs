@@ -12,8 +12,6 @@
 pub const LINE: u32 = 32;
 const SETS: usize = 512;
 const DIRTY: u32 = 1 << 31;
-/// CPU cycles per second the penalties are expressed in.
-const CPU_MHZ: u32 = 240;
 /// Cycles a miss costs besides the SPI transfer: the request, the hand-over, the restart.
 const OVERHEAD: u32 = 12;
 
@@ -38,8 +36,9 @@ pub fn spi_mhz(clock: u32) -> u32 {
     (80 / ((pre + 1) * (n + 1))).max(1)
 }
 impl Prices {
-    pub fn from_registers(ctrl: u32, clock: u32) -> Prices {
-        let cycles = |clocks: u32| clocks * CPU_MHZ / spi_mhz(clock) + OVERHEAD;
+    /// `cpu_mhz`: the CPU clock the penalties are counted in.
+    pub fn from_registers(ctrl: u32, clock: u32, cpu_mhz: u32) -> Prices {
+        let cycles = |clocks: u32| clocks * cpu_mhz / spi_mhz(clock) + OVERHEAD;
         Prices { flash_fill: cycles(flash_line_clocks(ctrl)), psram_fill: cycles(PSRAM_READ_CLOCKS), psram_flush: cycles(PSRAM_WRITE_CLOCKS) }
     }
 }
@@ -115,10 +114,10 @@ mod tests {
     #[test]
     fn prices_follow_the_programmed_clock_and_read_mode() {
         // quad I/O at 80 MHz: 84 clocks are 252 CPU cycles
-        let fast = Prices::from_registers(1 << 24, 1 << 31);
+        let fast = Prices::from_registers(1 << 24, 1 << 31, 240);
         assert_eq!((fast.flash_fill, fast.psram_fill, fast.psram_flush), (252 + OVERHEAD, 234 + OVERHEAD, 216 + OVERHEAD));
         // dual I/O at 40 MHz: 152 clocks are 912 cycles
-        let slow = Prices::from_registers(1 << 23, 1 << 12);
+        let slow = Prices::from_registers(1 << 23, 1 << 12, 240);
         assert_eq!(slow.flash_fill, 912 + OVERHEAD);
         assert_eq!(spi_mhz(3 << 12), 20);
     }
