@@ -27,6 +27,7 @@ Other parts: 2x addressable RGB LED (data GPIO38, power switch GPIO39); W25Q128J
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.elecrow.com/ai-key-button-magiclick-deepseek.html
 - wiki: https://github.com/MakerM0/MagiClick-esp32s3
 - schematic: https://github.com/MakerM0/MagiClick-esp32s3/blob/main/hardware/2.5/SCH_2.5A.png
@@ -34,8 +35,11 @@ Other parts: 2x addressable RGB LED (data GPIO38, power switch GPIO39); W25Q128J
 - firmware: [MagiClick CircuitPython 9.2.8 for hw 2.5](https://github.com/MakerM0/MagiClick-esp32s3/tree/main/firmware/CircuitPython/hw_2.5)
 - sources: [xiaozhi-esp32: 2p5/magiclick_2p5_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p5/magiclick_2p5_board.cc), [xiaozhi-esp32: 2p5/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p5/config.h)
 
-## Looks (from the research only)
+## Looks
 
+- case: 3D-printed shell, random colour, 90 g ([Elecrow](https://www.elecrow.com/ai-key-button-magiclick-deepseek.html)); shell models via MakerWorld/Makeronline links and [mechanical/pannel](https://github.com/MakerM0/MagiClick-esp32s3/tree/main/mechanical/pannel)
+- top: 0.85" 128x128 screen under the central hot-swap mechanical key (main/talk); auxiliary buttons on the left and right sides; reset button at the bottom (layout as hw 2.4, estimate)
+- USB-C (charge and flashing), RGB LEDs, speaker, mic, power switch; dimensions not published
 - inputs: main mechanical key GPIO21 (push-to-talk); left button GPIO0; right button GPIO47; LIS2DH12 accelerometer (I2C)
 - battery: 1S Li-ion via connector (capacity not stated)
 

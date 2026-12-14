@@ -24,6 +24,7 @@ Research records: `kevin-box-2` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board kevin/box-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/box-2)
 - firmware: [104gogo xiaozhi fork (tudouzi)](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/tudouzi)
 - sources: [xiaozhi-esp32: box-2/kevin_box_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/kevin_box_board.cc), [xiaozhi-esp32: box-2/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/config.json), [104gogo/xiaozhi-esp32](https://github.com/104gogo/xiaozhi-esp32), [xiaozhi-esp32: tudouzi/config.h](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/config.h), [xiaozhi-esp32: tudouzi/kevin_box_board.cc](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/kevin_box_board.cc) (+2 more in the research)

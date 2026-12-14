@@ -21,6 +21,7 @@ Research records: `yunliao-s3` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/yunliao-s3)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/1179)
 

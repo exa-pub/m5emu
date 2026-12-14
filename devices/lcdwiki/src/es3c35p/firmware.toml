@@ -1,0 +1,34 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/lcdwiki/es3c35p/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lcdwiki-es3c35p"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lcdwiki-es3c35p.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "lcdwiki-es3c35p"
+sha256 = "9d505c226e4373e7fb7604aaeea63503675a74bfd253a185d5134509374d846d"
+size = 2807902
+notes = "zip holds merged-binary.bin (10164289 B, sha256 55b922f1e699bf39944b8a556de4b0586f24de46d99392068185ba1d96912edb), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lcdwiki/es3c35p/v2.6.0_lcdwiki-es3c35p.bin"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quandong-esp32-s3-qspi-3.5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "quandong-esp32-s3-qspi-3.5"
+sha256 = "a7d00276922e5aeabfe8e1b4a27c0e350ed5a7765cb60513e2caabec2a2bd81e"
+size = 2797267
+notes = "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lcdwiki/es3c35p/v2.6.0_quandong-esp32-s3-qspi-3.5.bin"
+
+[[firmware]]
+name = "LCDWiki ES3C35P quick-start demos"
+url = "https://www.lcdwiki.com/res/ES3C35P/3.5inch_IPS_ESP32-S3_ES3C35P_Quick_Start.zip"
+kind = "demo"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "zip of Arduino/ESP-IDF/LVGL demos (ST77922 driver), not downloaded; listed on https://www.lcdwiki.com/3.5inch_ESP32-S3_Display"

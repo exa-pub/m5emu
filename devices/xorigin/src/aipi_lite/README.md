@@ -23,13 +23,16 @@ Other parts: WS2812 (RGB LED GPIO46 (per ESPHome trace))
 
 ## Links
 
-- product: https://aipi.com/products/x-origin-aipi
+- firmware images to test with: [firmware.toml](firmware.toml)
+- product: https://aipi.com/products/aipi-lite
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xorigin/aipi-lite)
 - firmware: [ESPHome template (community)](https://github.com/sticks918/AIPI-Lite-ESPHome)
 - sources: [Heretikio/aipi-lite-selfhost](https://github.com/Heretikio/aipi-lite-selfhost), [github.com](https://github.com/78/xiaozhi-esp32/pull/1330), [amazon.com](https://www.amazon.com/AIPI-Lite-Customizable-Character-Real-Time-Interactive/dp/B0FQNNVV36)
 
-## Looks (from the research only)
+## Looks
 
+- case: small plastic body with magnets; snaps onto a separate 450 mAh battery module; colours blue, red, green, yellow, orange ([product](https://aipi.com/products/aipi-lite)); back cover held by 4 screws
+- buttons: right (talk, wired) and left (wake); BOOT under the cover at the bottom-right of the WROOM module ([ESPHome notes](https://github.com/sticks918/AIPI-Lite-ESPHome)); USB-C charging; one WS2812; dimensions not published
 - inputs: right button GPIO42; left/power button GPIO1 (wake/sleep); BOOT button under the cover
 - battery: Li-ion (ADC1 CH1, charge-detect GPIO8), capacity unknown; power latch GPIO10
 

@@ -44,16 +44,13 @@ Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - pinout: https://docs.xiaozhi.me/en/hardware/breadboard-camera.html
 - pinout: https://docs.xiaozhi.me/en/hardware/breadboard-esp32-s3.html
 - pinout: https://docs.xiaozhi.me/en/hardware/displays/st7789.html
 - pinout: https://docs.xiaozhi.me/en/hardware/breadboard-4g.html
-- firmware: [xiaozhi board bread-compact-wifi-s3cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-s3cam)
-- firmware: [xiaozhi board bread-compact-wifi-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-lcd)
+- firmware: xiaozhi boards [bread-compact-wifi-s3cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-s3cam), [bread-compact-wifi-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-lcd), [bread-compact-wifi (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi), [bread-compact-ml307 (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-ml307), [bread-compact-nt26](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-nt26)
 - firmware: [ESPHome YAML (RealDeco breadboard; same audio pins, own GC9A01/ILI9341 display pins)](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Breadboard)
-- firmware: [xiaozhi board bread-compact-wifi (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi)
-- firmware: [xiaozhi board bread-compact-ml307 (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-ml307)
-- firmware: [xiaozhi board bread-compact-nt26](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-nt26)
 
 ## Looks (from the research only)
 

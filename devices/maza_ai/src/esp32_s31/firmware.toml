@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/maza_ai/esp32_s31/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 maza-ai-esp32-s31"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_maza-ai-esp32-s31.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s31"
+sha256 = "83a8743bad465f645b8ad4edab5ce5f0ad5a8ca2edb4a21e482d97e7fc7b4a0b"
+size = 1932030
+notes = "zip holds merged-binary.bin (8949709 B, sha256 a312a3a24f8235c06308148d89c6832ce14efcb85db1a17310226cc799f543d8), flash from 0x0, bootloader at 0x2000, 16 MB flash; extracted copy ai.tmp/firmware/maza_ai/esp32_s31/v2.6.0_maza-ai-esp32-s31.bin"

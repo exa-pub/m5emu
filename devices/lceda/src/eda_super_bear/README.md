@@ -20,13 +20,15 @@ Research records: `lceda-course-examples-eda-super-bear` (fit partial). Not emul
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-superbear/eda-superbear-introduce.html
 - schematic: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-superbear/eda-superbear-hardware.html
 - firmware: [xiaozhi board eda-super-bear](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-super-bear)
 - sources: [xiaozhi-esp32: eda-super-bear/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/lceda-course-examples/eda-super-bear/config.h)
 
-## Looks (from the research only)
+## Looks
 
+- legged robot with 6 SG90/MG90 servos, 2 tactile buttons, 2x 18650 in series, small OLED (estimate from soldering notes) ([course page](https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-superbear/eda-superbear-introduce.html)); 3D structure on that site
 - inputs: BOOT button GPIO38; touch button GPIO14 (same pin as the right-foot servo in config.h); 6 SG90/MG90 servos: right leg 11, right foot 14, left leg 13, left foot 12, left hand 21, right hand 10
 - battery: 2x 18650 in series
 

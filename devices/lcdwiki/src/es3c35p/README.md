@@ -28,6 +28,7 @@ Other parts: WS2812B (RGB status LED (IO40)); microSD slot (SDIO 4-bit TF card)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.lcdwiki.com/zh/3.5inch_ESP32-S3_Display
 - product: https://store.freenove.com/products/fnk0104
 - wiki: https://github.com/Freenove/Freenove_ESP32_S3_Display
@@ -37,15 +38,16 @@ Other parts: WS2812B (RGB status LED (IO40)); microSD slot (SDIO 4-bit TF card)
 - pinout: https://www.lcdwiki.com/res/ES3C35P/ESP32-S3_IO%E8%B5%84%E6%BA%90%E5%88%86%E9%85%8D%E8%A1%A8.xlsx
 - datasheet: https://www.lcdwiki.com/res/ES3C35P/3.5inch_IPS_ESP32-S3%E4%BA%A7%E5%93%81%E8%A7%84%E6%A0%BC%E4%B9%A6_V1.0.pdf
 - datasheet: https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/main/Datasheet/ST77922_SPEC_V1.2.pdf
-- firmware: [xiaozhi board lcdwiki-es3c35p](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lcdwiki-es3c35p)
+- firmware: xiaozhi boards [lcdwiki-es3c35p](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lcdwiki-es3c35p), [esp32-s3-qspi-3.5](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/quandong/esp32-s3-qspi-3.5)
 - firmware: [LCDWiki demo package (Arduino / ESP-IDF / LVGL, ST77922 driver)](https://www.lcdwiki.com/zh/3.5inch_ESP32-S3_Display)
-- firmware: [xiaozhi board quandong/esp32-s3-qspi-3.5](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/quandong/esp32-s3-qspi-3.5)
 - firmware: [Freenove xiaozhi fork board freenove-esp32s3-display-3.5-lcd (not upstream)](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd)
 - firmware: [Freenove Arduino tutorials (FNK0104)](https://github.com/Freenove/Freenove_ESP32_S3_Display)
 - sources: [xiaozhi-esp32: freenove-esp32s3-display-3.5-lcd/config.h](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd/config.h), [xiaozhi-esp32: freenove-esp32s3-display-3.5-lcd/freenove-esp32s3-display-3.5-lcd.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd/freenove-esp32s3-display-3.5-lcd.cc), [Freenove_ESP32_S3_Display: Datasheet](https://github.com/Freenove/Freenove_ESP32_S3_Display/tree/main/Datasheet)
 
-## Looks (from the research only)
+## Looks
 
+- bare module: 54.50 x 101.50 x 10.50 mm; active area 48.96 x 73.44 mm, window 49.96 x 74.44 mm ([size PDF](https://www.lcdwiki.com/res/ES3C35P/3.5inch_ESP32-S3_touch_Size.pdf))
+- BOOT and RESET keys; USB-C; microSD; 1.25 mm sockets: battery 2P, speaker, UART 4P, GPIO 4P (45/46); RGB LED IO40
 - inputs: BOOT button (IO0); RESET (EN); capacitive touch (full lamination)
 - battery: optional 3.7 V LiPo, 1.25 mm 2P connector; battery ADC divider
 

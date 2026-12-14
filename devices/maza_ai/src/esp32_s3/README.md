@@ -22,6 +22,7 @@ Research records: `maza-ai-esp32-s3` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://maza-ai.com/#board
 - product: https://maza-ai.com/xiaozhi
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s3)

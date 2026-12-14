@@ -26,6 +26,7 @@ Other parts: TC1508 (dual DC motor driver for two N20 gear motors (GPIO 12, 13, 
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [qebabe xiaozhi fork (qebabe-xiaoche, -128x64)](https://github.com/qebabe/xiaozhi-esp32/tree/main/main/boards/qebabe-xiaoche)
 - sources: [xiaozhi-esp32: qebabe-xiaoche/config.h](https://github.com/qebabe/xiaozhi-esp32/blob/main/main/boards/qebabe-xiaoche/config.h), [xiaozhi-esp32: qebabe-xiaoche/compact_wifi_board.cc](https://github.com/qebabe/xiaozhi-esp32/blob/main/main/boards/qebabe-xiaoche/compact_wifi_board.cc), [xiaozhi-esp32: qebabe-xiaoche/config.json](https://github.com/qebabe/xiaozhi-esp32/blob/main/main/boards/qebabe-xiaoche/config.json)
 

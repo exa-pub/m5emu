@@ -34,11 +34,11 @@ Other parts: ASR-PRO (optional offline wake-word module (maker not checked))
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/wdmomo/esp32-xiaozhi-kidpcb
 - product: https://oshwhub.com/wdmomo/esp32-xiaozhi-kidpcb_copy
 - product: https://www.wdmomo.fun:81/doc/index.html?file=001_%E8%AE%BE%E8%AE%A1%E9%A1%B9%E7%9B%AE/0001_%E5%B0%8F%E6%99%BAAI/003_ESP32-CGC-144%E6%8F%92%E7%BA%BF%E7%89%88%E5%B0%8F%E6%99%BAAI
-- firmware: [xiaozhi board esp32-cgc](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc)
-- firmware: [xiaozhi board esp32-cgc-144](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc-144)
+- firmware: xiaozhi boards [esp32-cgc](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc), [esp32-cgc-144](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc-144)
 - sources: [xiaozhi-esp32: esp32-cgc/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc/config.h), [xiaozhi-esp32: esp32-cgc/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc/README.md), [xiaozhi-esp32: esp32-cgc-144/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/config.h), [xiaozhi-esp32: esp32-cgc-144/esp32_cgc_144_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/esp32_cgc_144_board.cc), [xiaozhi-esp32: esp32-cgc-144/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/README.md)
 
 ## Looks (from the research only)

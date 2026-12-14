@@ -22,14 +22,16 @@ Other parts: W25Q128JVSIQ (16 MB flash); SK6812MINI-E x4 + SK6812D-EC3210R x2 (6
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.pcbway.com/project/shareproject/Onju_Voice_d33625a1.html
 - schematic: https://github.com/justLV/onju-voice/blob/master/images/Schematic.pdf
 - firmware: [justLV onju-voice (Arduino firmware + server)](https://github.com/justLV/onju-voice)
 - firmware: [tetele onju-voice-satellite (ESPHome, microWakeWord)](https://github.com/tetele/onju-voice-satellite)
 - sources: [onju-voice-satellite: esphome/onju-voice-microwakeword.yaml](https://github.com/tetele/onju-voice-satellite/blob/main/esphome/onju-voice-microwakeword.yaml)
 
-## Looks (from the research only)
+## Looks
 
+- no own case: drop-in PCB for the Google Nest Mini (2nd gen) shell, 98 mm diameter x 42 mm (Google spec); reuses its speaker, touch panels, mute switch and fabric top; LEDs show through the fabric; no mechanical files published ([repo](https://github.com/justLV/onju-voice))
 - inputs: 3 capacitive touch pads (ESP32-S3 touch on GPIO2/3/4: centre, left, right); original Nest Mini mute slide switch
 - ports and extras: USB and debug ribbon for programming
 

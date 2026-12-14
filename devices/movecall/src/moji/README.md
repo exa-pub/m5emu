@@ -24,12 +24,16 @@ Other parts: status LED (GPIO21 (xiaozhi SingleLed); vendor page says one white 
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/movecall/moji-xiaozhi-ai-derivative-editi
 - firmware: [xiaozhi board movecall/moji-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji-esp32s3)
 - sources: [xiaozhi-esp32: moji-esp32s3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/moji-esp32s3/config.h), [makerworld.com.cn](https://makerworld.com.cn/zh/@MoveCall)
 
-## Looks (from the research only)
+## Looks
 
+- case: round, 49.7 mm diameter, 37 g, matte white shell, 0.5 mm clear acrylic front ([OSHWHub](https://oshwhub.com/movecall/moji-xiaozhi-ai-derivative-editi)); 3D files on MakerWorld
+- front: 1.28" 240x240 round GC9A01 LCD and mic port; back: BOOT button and USB-C (5 V, no battery); one white LED; 2828 4 ohm 3 W speaker
+- mainboard 21 x 31.3 mm; 15 mm rubber foot
 - inputs: BOOT button GPIO0
 
 ## Confidence

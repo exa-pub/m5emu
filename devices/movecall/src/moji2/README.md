@@ -22,12 +22,16 @@ Other parts: status LED (GPIO10 behind light guide)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/movecall/moji2
 - firmware: [xiaozhi board movecall/moji2-esp32c5](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji2-esp32c5)
 - sources: [xiaozhi-esp32: moji2-esp32c5/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/moji2-esp32c5/config.json), [xiaozhi-esp32: moji2-esp32c5/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/moji2-esp32c5/README.md)
 
-## Looks (from the research only)
+## Looks
 
+- case: desktop robot, matte white shell with a light guide, 46.3 x 46.3 mm acrylic front, 18 mm feet ([OSHWHub](https://oshwhub.com/movecall/moji2)); overall size not published
+- front: 1.5" 360x360 round IPS (QSPI); side: slide power switch; USB-C (charge/flash); BOOT on the board; 2828 4 ohm 3 W speaker
+- battery 500 mAh per the text, 602040 550 mAh per the BOM; mainboard 21 x 33.5 mm
 - inputs: BOOT button GPIO28; side slide power switch
 - battery: 1S Li-ion, 602040 550 mAh in BOM (text says 500 mAh)
 

@@ -21,6 +21,7 @@ Research records: `hu-087` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://fr.aliexpress.com/item/1005010207331462.html
 - firmware: [xiaozhi board hu-087](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/hu-087)
 - sources: [xiaozhi-esp32: hu-087/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/config.h), [xiaozhi-esp32: hu-087/hu_087_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/hu_087_board.cc), [xiaozhi-esp32: hu-087/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/README.md)

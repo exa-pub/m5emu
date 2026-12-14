@@ -31,6 +31,7 @@ Other parts: CH334F (USB 2.0 hub); CH340K (USB-UART (2 Mbps)); TF card slot (1-b
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32s3/
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/camera.html
 - schematic: https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban

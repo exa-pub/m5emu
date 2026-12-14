@@ -21,6 +21,7 @@ Research records: `lceda-course-examples-eda-robot-pro` (fit good). Not emulated
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-robot-pro/eda-robot-pro-introduce.html
 - schematic: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-robot-pro/eda-robot-pro-hardware.html
 - firmware: [xiaozhi board eda-robot-pro](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-robot-pro)

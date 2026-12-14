@@ -24,12 +24,16 @@ Other parts: status LED (GPIO21 (xiaozhi SingleLed); vendor page says one white 
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y
 - firmware: [xiaozhi board movecall/cuican-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/cuican-esp32s3)
 - sources: [xiaozhi-esp32: cuican-esp32s3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/config.json), [xiaozhi-esp32: cuican-esp32s3/movecall_cuican_esp32s3.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/movecall_cuican_esp32s3.cc), [blog.csdn.net](https://blog.csdn.net/klandor2008/article/details/146719686)
 
-## Looks (from the research only)
+## Looks
 
+- case: round pendant, 46.6 mm diameter x 9.6 mm, 23 g, black shell ([OSHWHub](https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y)); 3D files on MakerWorld
+- two 1.28" 240x240 round GC9A01 LCDs on opposite faces; one side button (BOOT); USB-C (5 V, charging); one white LED; 1609 8 ohm 1 W speaker
+- battery 120 mAh per the text, 401725 150 mAh per the BOM; mainboard 34.2 x 35.3 mm
 - inputs: BOOT button GPIO0 (click toggles chat); side button (per vendor page; not in code)
 - battery: 1S Li-ion, 401725 150 mAh in BOM (text says 120 mAh)
 

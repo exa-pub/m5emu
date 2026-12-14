@@ -26,15 +26,17 @@ Other parts: IP101GRI (Ethernet PHY); CP2102N (USB-UART); SIT3088 (RS-485 transc
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://en.wireless-tag.com/product-item-66.html
 - product: https://shop.wireless-tag.com/products/7inch-lcd-touch-screen-1024x600-mipi-smart-displays-wtp4c5mp07s-esp32-lcd-board-used-with-esp32-p4-and-esp32-c5-dev-board
-- schematic: https://github.com/wireless-tag-com/WT99P4C5-S1/blob/main/docs/WT99P4C5-S1-1V1.pdf
+- schematic: https://github.com/wireless-tag-com/WT99P4C5-S1/blob/master/docs/WT99P4C5-S1-1V1.pdf
 - firmware: [Wireless-Tag WT99P4C5-S1 example project (ESP-Brookesia phone UI, BSP)](https://github.com/wireless-tag-com/WT99P4C5-S1)
 - firmware: [xiaozhi fork 104gogo board wireless-tag-wtp4c5mp07s](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/wireless-tag-wtp4c5mp07s)
-- sources: [xiaozhi-esp32: wireless-tag-wtp4c5mp07s/README.md](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/wireless-tag-wtp4c5mp07s/README.md), [xiaozhi-esp32: fork-wireless-tag-wtp4c5mp07s/)](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/wireless-tag-wtp4c5mp07s/wireless-tag-wtp4c5mp07s.cc (saved ai.tmp/devices/details/src/group-3/fork-wireless-tag-wtp4c5mp07s/)), [WT99P4C5-S1: README.md](https://github.com/wireless-tag-com/WT99P4C5-S1/blob/main/README.md), [github.com](https://github.com/esp-arduino-libs/ESP32_Display_Panel/pull/244), [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc)
+- sources: [xiaozhi-esp32: wireless-tag-wtp4c5mp07s/README.md](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/wireless-tag-wtp4c5mp07s/README.md), [xiaozhi-esp32: fork-wireless-tag-wtp4c5mp07s/)](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/wireless-tag-wtp4c5mp07s/wireless-tag-wtp4c5mp07s.cc (saved ai.tmp/devices/details/src/group-3/fork-wireless-tag-wtp4c5mp07s/)), [WT99P4C5-S1: README.md](https://github.com/wireless-tag-com/WT99P4C5-S1/blob/master/README.md), [github.com](https://github.com/esp-arduino-libs/ESP32_Display_Panel/pull/244), [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc)
 
-## Looks (from the research only)
+## Looks
 
+- 7" 1024x600 MIPI touch display board; spec sheet with drawing: [WTP4C5MP07S V1.pdf](https://img03.71360.com/w3/77q677/20250929/9cc75013e0ffa4cd305119a363cb940d.pdf?dl=1&dlf=WTP4C5MP07S%28ZX7D00C1060M002A%29+V1.pdf) (from the [product page](https://en.wireless-tag.com/product-item-66.html)); board renders in [docs/](https://github.com/wireless-tag-com/WT99P4C5-S1/tree/master/docs)
 - inputs: P4 reset button; BOOT button (GPIO35); capacitive touch
 
 ## Confidence

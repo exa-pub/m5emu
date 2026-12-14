@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/kevin/kevin_c3/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 kevin-c3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-c3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c3"
+sha256 = "744a1b305546c91155390c8fde4390b7ad9fd9cf887b938f76d88d9c065f8fc5"
+size = 1373876
+notes = "zip holds merged-binary.bin (8784510 B, sha256 666e02db5e49a7798c2582295ce50bb16e5b031c35c9ce6b1f10707aa6227481), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/kevin/kevin_c3/v2.6.0_kevin-c3.bin"

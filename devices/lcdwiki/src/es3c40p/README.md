@@ -28,6 +28,7 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.lcdwiki.com/zh/4.0inch_ESP32-S3_Display
 - product: https://store.freenove.com/products/fnk0104
 - wiki: https://github.com/Freenove/Freenove_ESP32_S3_Display
@@ -43,8 +44,10 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card)
 - firmware: [Freenove Arduino tutorials (FNK0104)](https://github.com/Freenove/Freenove_ESP32_S3_Display)
 - sources: [xiaozhi-esp32: freenove-esp32s3-display-4.0-lcd/config.h](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-4.0-lcd/config.h), [xiaozhi-esp32: freenove-esp32s3-display-4.0-lcd/freenove-esp32s3-display-4.0-lcd.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-4.0-lcd/freenove-esp32s3-display-4.0-lcd.cc), [Freenove_ESP32_S3_Display: Datasheet](https://github.com/Freenove/Freenove_ESP32_S3_Display/tree/main/Datasheet)
 
-## Looks (from the research only)
+## Looks
 
+- bare module: 61 x 112 x 10.8 mm; active area 55.98 x 83.82 mm ([size PDF](https://www.lcdwiki.com/res/ES3C40P/ES3C40P_Size.pdf), [3D model](https://www.lcdwiki.com/res/ES3C40P/ES3C40P_3D.zip))
+- BOOT and RESET keys; USB-C; microSD; 1.25 mm sockets: battery 2P, speaker 2P, UART 4P, GPIO 4P (2/3/14/21), I2C 4P; RGB LED IO42
 - inputs: BOOT button (IO0); RESET (EN); capacitive touch
 - battery: optional 3.7 V LiPo, 1.25 mm 2P connector; battery ADC divider
 

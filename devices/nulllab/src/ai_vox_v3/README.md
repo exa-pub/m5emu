@@ -24,6 +24,7 @@ Other parts: WS2812B (RGB LED GPIO41)
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - wiki: https://dcnmu33qx4fc.feishu.cn/docx/VXHzdBYH0ohpNAxw2ifc3P2InBe
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nulllab-ai-vox-v3)
 - firmware: [NullLab xiaozhi fork](https://github.com/nulllaborg/xiaozhi_ai_vox3_ai_smart)
@@ -31,7 +32,7 @@ Other parts: WS2812B (RGB LED GPIO41)
 - firmware: [Arduino / PlatformIO ai_vox](https://github.com/nulllaborg/ai_vox)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/1900)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO0; button GPIO46 (volume up); button GPIO45 (volume down); power key (short press on/reset, long press off)
 - battery: external Li-ion; ADC on GPIO18, charging pin GPIO47

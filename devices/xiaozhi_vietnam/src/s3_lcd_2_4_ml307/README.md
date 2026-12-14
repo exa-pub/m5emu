@@ -21,6 +21,7 @@ Research records: `fork-xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307` (fit good). Not
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [Vietnam xiaozhi fork: xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307)
 - sources: [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/config.h), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307.cc), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/config.json](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/config.json), [xiaozhi-esp32: szpi-esp32s3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/lckfb/szpi-esp32s3/config.h)
 

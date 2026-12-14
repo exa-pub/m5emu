@@ -26,6 +26,7 @@ Research records: `fork-assistantcore-2.0-touch` (fit ideal). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://docs.assistantcore.com/devices/supported-boards
 - product: https://dsolution.vn/
 - pinout: https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/PINOUT.md

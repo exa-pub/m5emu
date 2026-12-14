@@ -1,0 +1,10 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/micimike/nest_mini_drop_in/
+
+[[firmware]]
+name = "MiciMike ESPHome MiciMike.yaml"
+url = "https://github.com/iMike78/nest-mini-drop-in-pcb"
+kind = "esphome"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "targets an older PCB revision; no binaries in the v0.9-test-batch release"

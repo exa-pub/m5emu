@@ -22,6 +22,7 @@ Research records: `maza-ai-esp32-s31` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://maza-ai.com/#board
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s31)
 - sources: [maza-ai.com](https://maza-ai.com/xiaozhi), [github.com](https://github.com/78/xiaozhi-esp32/pull/2185), [lcsc.com](https://lcsc.com/product-detail/mems-microphones_zilltek-zts6216_C481302.html)

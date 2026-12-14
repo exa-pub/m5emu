@@ -20,6 +20,7 @@ Research records: `surfer-c3-1.14tft` (fit poor). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/surfer-c3-1.14tft)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/914)
 

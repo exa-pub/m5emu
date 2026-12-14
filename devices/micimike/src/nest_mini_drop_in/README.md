@@ -24,12 +24,14 @@ Other parts: ESP32-P4 + W25Q128 (audio processor with 16 MB flash); SK6805-EC20 
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - wiki: https://github.com/iMike78/nest-mini-drop-in-pcb/blob/main/README.md
 - schematic: https://github.com/iMike78/nest-mini-drop-in-pcb/blob/main/nest-mini-v2-drop-in-pcb.kicad_sch
 - firmware: [MiciMike repo (ESPHome MiciMike.yaml, targets an older revision)](https://github.com/iMike78/nest-mini-drop-in-pcb)
 
-## Looks (from the research only)
+## Looks
 
+- no own case: drop-in PCB for the Google Nest Mini (2nd gen) shell, 98 mm diameter x 42 mm (Google spec); KiCad PCB, part STEP models and a [3D render](https://github.com/iMike78/nest-mini-drop-in-pcb/releases/download/v0.9-test-batch/3D.png) in the [repo](https://github.com/iMike78/nest-mini-drop-in-pcb)
 - inputs: MPR121 capacitive touch on the original touch surface; original mute slide switch (also cuts mic LDO in hardware)
 - ports and extras: Full variant: ESP32-C6 802.15.4 Thread/Zigbee; Johanson 2450AT18A100E chip antennas
 

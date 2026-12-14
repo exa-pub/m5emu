@@ -1,0 +1,10 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/generic/aicoders3/
+
+[[firmware]]
+name = "RealDeco ESPHome AiCoderS3 (testing)"
+url = "https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/testing/AiCoderS3.yaml"
+kind = "esphome"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "no vendor or xiaozhi release image found"

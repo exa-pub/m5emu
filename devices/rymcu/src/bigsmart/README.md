@@ -32,6 +32,7 @@ Other parts: WS2812B (RGB LED GPIO43 (shared with UART0 TX))
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://github.com/rymcu/BigSmart-Open
 - schematic: https://github.com/rymcu/BigSmart-Open/blob/main/hardware/mainboard/rymcu-bigsmart-mainboard-v4.0.pdf
 - schematic: https://github.com/rymcu/BigSmart-Open/blob/main/hardware/mics-keys/rymcu-bigsmart-mics-keys-v4.0.pdf
@@ -40,8 +41,12 @@ Other parts: WS2812B (RGB LED GPIO43 (shared with UART0 TX))
 - firmware: [BigSmart-Open firmware](https://github.com/rymcu/BigSmart-Open/tree/main/firmware)
 - sources: [BigSmart-Open: en/product-brief.md](https://github.com/rymcu/BigSmart-Open/blob/main/docs/en/product-brief.md)
 
-## Looks (from the research only)
+## Looks
 
+- case: open parametric enclosure, body 106.0 x 86.0 x 33.2 mm, optional 15 degree desktop cradle ([v6_parametric](https://github.com/rymcu/BigSmart-Open/tree/main/enclosure/v6_parametric), [renders](https://github.com/rymcu/BigSmart-Open/blob/main/enclosure/v6_parametric/out/renders/01_front_rear_left_views.png))
+- mechanical: STEP of case parts, assembly, mainboard V6.0 and mic/key board ([enclosure/](https://github.com/rymcu/BigSmart-Open/tree/main/enclosure), [refs](https://github.com/rymcu/BigSmart-Open/tree/main/enclosure/v6_parametric/refs)); Fusion 360 box.f3d/top.f3d
+- front: 2.8" 320x240 touch LCD, bezel 6.92 mm on the right and 2.43 mm on the left (upright); keys, dual mics and RGB LED (behind a 0.6 mm light wall) on the front
+- left side: USB-C, microSD slot, charge LED D1 ([user manual](https://github.com/rymcu/BigSmart-Open/blob/main/docs/en/user-manual.md)); back: GC0308 camera (7.6 mm hole), 3525 speaker window 18.0 x 26.8 mm; inside: 104050 battery
 - inputs: BOOT GPIO0; custom button GPIO10; power key via STC8G1K08A MCU (hold ~3 s); GT911 touch; QMI8658 6-axis IMU
 - battery: 3.7 V Li-ion (PH2.0); ADC GPIO11 via 10k/10k divider; charging state GPIO3 (low = charging)
 

@@ -21,12 +21,14 @@ Research records: `nologo-xingzhi-metal-1.54-wifi` (fit good). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.nologo.tech/product/intelligence/ai_chatbot/xiaozhi_cnc/xiaozhi_cnc.html
 - firmware: [xiaozhi board nologo/xingzhi-metal-1.54-wifi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-metal-1.54-wifi)
 - sources: [xiaozhi-esp32: codecs/es8311_audio_codec.h](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.h), [xiaozhi-esp32: xingzhi-metal-1.54-wifi/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/nologo/xingzhi-metal-1.54-wifi/README.md)
 
-## Looks (from the research only)
+## Looks
 
+- case: aluminium alloy ("铝合金款"); buttons: power, volume+, volume-, BOOT (short press talk, hold 5 s toggles Wi-Fi/4G) ([product](https://www.nologo.tech/product/intelligence/ai_chatbot/xiaozhi_cnc/xiaozhi_cnc.html)); dimensions and port side not published
 - inputs: BOOT button (GPIO0); power key (GPIO47 sense); three touch keys (left vol-, centre talk, right vol+) via CST816 at I2C 0x15 (SDA41/SCL42)
 - battery: LiPo; battery voltage on ADC1_CH6 (GPIO7), USB-in sense on ADC1_CH0 (GPIO1)
 

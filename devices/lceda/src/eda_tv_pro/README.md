@@ -21,14 +21,16 @@ Research records: `lceda-course-examples-eda-tv-pro` (fit good). Not emulated ye
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-introduce.html
 - product: https://oshwhub.com/course-examples/esp32ai
 - schematic: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-hardware.html
 - firmware: [xiaozhi board eda-tv-pro](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-tv-pro)
 - sources: [xiaozhi-esp32: eda-tv-pro/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/lceda-course-examples/eda-tv-pro/config.h), [xiaozhi-esp32: eda-tv-pro/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/lceda-course-examples/eda-tv-pro/README.md)
 
-## Looks (from the research only)
+## Looks
 
+- mini-TV desk gadget: 1.3" ST7789 screen, 8 ohm 1 W speaker; 3D structure and case files on the [course page](https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-introduce.html); size not published
 - inputs: BOOT button GPIO0; touch button GPIO40; ASR button GPIO21; 3 tact switches K2-1109DE-G4SW-04; LED GPIO2
 
 ## Confidence

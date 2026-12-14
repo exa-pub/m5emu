@@ -22,6 +22,7 @@ Research records: `fork-kevin-box-1` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [Freenove xiaozhi fork kevin-box-1](https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/kevin-box-1)
 - sources: [xiaozhi-esp32: kevin-box-1/kevin_box_board.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/kevin-box-1/kevin_box_board.cc)
 

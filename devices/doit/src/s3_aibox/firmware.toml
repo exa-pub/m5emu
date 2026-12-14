@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/doit/s3_aibox/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 doit-s3-aibox"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_doit-s3-aibox.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "9ca56300cedf7ce85f669f52595a9a48f7a20f571dd5c282585fdc8179d9e32f"
+size = 1640201
+notes = "zip holds merged-binary.bin (8949709 B, sha256 3be84c60e88a83b43654cf04397be36e42eb842f709a6be1ee46e9225a6c8fd9), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/doit/s3_aibox/v2.6.0_doit-s3-aibox.bin"

@@ -21,6 +21,7 @@ Research records: `du-chatx` (fit partial). Not emulated yet.
 
 ## Links
 
+- firmware images to test with: [firmware.toml](firmware.toml)
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/du-chatx)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/128)
 

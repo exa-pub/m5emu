@@ -33,12 +33,13 @@ Other parts: 1x addressable LED (status LED GPIO0)
 
 ## Links
 
-- firmware: [xiaozhi board magiclick/c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/c3)
-- firmware: [xiaozhi board magiclick/c3-v2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/c3-v2)
+- firmware images to test with: [firmware.toml](firmware.toml)
+- firmware: xiaozhi boards [c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/c3), [c3-v2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/c3-v2)
 - sources: [xiaozhi-esp32: c3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/c3/config.h), [xiaozhi-esp32: c3/magiclick_c3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/c3/magiclick_c3_board.cc), [xiaozhi-esp32: c3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/c3/config.json), [github.com](https://github.com/MakerM0), [xiaozhi-esp32: c3-v2/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/c3-v2/config.h) (+2 more in the research)
 
-## Looks (from the research only)
+## Looks
 
+- estimate: same keycap-style shell as the S3 MagiClick (central mechanical key over a small screen, side buttons, USB-C); no C3-specific listing or dimensions found ([repo](https://github.com/MakerM0/MagiClick-esp32s3))
 - C3 (NV3023): inputs: one button GPIO2 (BOOT_BUTTON_GPIO)
 - C3 V2 (GC9A01): inputs: one button GPIO2 (BOOT_BUTTON_GPIO)
 
