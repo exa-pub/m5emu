@@ -241,7 +241,14 @@ const CTX_HITS: i32 = std::mem::offset_of!(ChainCtx, hits) as i32;
 /// The chain entry of a block sits this many bytes before the entry `compile` returns.
 pub const CHAIN_ENTRY: usize = 16;
 /// What compiled code needs to know of the block cache it lives in.
-pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8], pub tags: Option<MruTags> }
+pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8], pub tags: Option<MruTags>,
+    /// per instruction: an `l32r` literal resolved while compiling (see `Literal`)
+    pub literals: Vec<Option<Literal>> }
+/// The literal of an `l32r`, in memory that maps where the block's own code does: a remap of one
+/// moves the page versions of the other, so the block is built again. `line` is the
+/// (byte offset of the set in the tag array, tag) its priced access must hit.
+#[derive(Clone, Copy)]
+pub struct Literal { pub host: u64, pub line: Option<(i32, u32)> }
 
 // ------------------------------------------------------------------ the compiler
 const OFF_PC: i32 = std::mem::offset_of!(Cpu, pc) as i32;
@@ -640,7 +647,19 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 // address in esi (kept intact for the slow path)
                 if i.op == L32r { g.a.mov_imm(RSI, immu); } else { g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm); }
                 let (slow, done) = (g.a.label(), g.a.label());
-                if fast {
+                let literal = if i.op == L32r { link.literals.get(idx).copied().flatten() } else { None };
+                if let (true, Some(lit)) = (fast, literal) {
+                    // the literal's address is known: no TLB probe, only the cache hit to check
+                    if let Some((set, tag)) = lit.line {
+                        g.a.load_x(R11, mem(RSP, F_CTX)); g.a.load_x(R11, mem(R11, CTX_TAGS));
+                        g.a.load(R9, mem(R11, set)); g.a.alu_imm(Alu::And, R9, 0x7fff_ffff); g.a.alu_imm(Alu::Cmp, R9, tag as i32); g.a.jcc(Cond::Ne, slow);
+                        g.a.load_x(R11, mem(RSP, F_CTX)); g.a.load_x(R11, mem(R11, CTX_HITS)); g.a.alu_mem_imm_x(Alu::Add, mem(R11, 0), 1);
+                    }
+                    g.a.mov_imm64(RAX, lit.host); g.a.load(RCX, mem(RAX, 0));
+                    g.st_ar(t, RCX);
+                    g.a.alu(Alu::Xor, FLAG, FLAG);
+                    g.a.jmp(done);
+                } else if fast {
                     g.tlb_probe(size, priced, link.tags, false, slow);
                     let m = mem_idx(R9, R8, 1, 0);
                     match i.op { L8ui => g.a.load8u(RCX, m), L16ui => g.a.load16u(RCX, m), L16si => g.a.load16s(RCX, m), _ => g.a.load(RCX, m) }
