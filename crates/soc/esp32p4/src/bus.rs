@@ -201,7 +201,20 @@ impl SocBus {
         if ns < self.coproc_next_ns { return; }
         cp.run_until_ns(ns);
         self.coproc_next_ns = ns + COPROC_SLICE_NS;
+        self.poll_sd_cards();
+    }
+
+    /// The cards' interrupt lines: into the host's status, and onto the pad its slot-1 DAT1 is
+    /// routed to. DAT1 has a pull-up on the board and an SDIO card pulls it low to interrupt;
+    /// ESP-IDF reads the pad before it waits (`sdmmc_host_io_int_wait`), so a pad that read low
+    /// would look like an interrupt that never ends. Slot 1 reaches its pads through the GPIO
+    /// matrix: the pad is the one GPIO_FUNC3_IN_SEL_CFG (0x164, SD_CARD_CDATA1_2_PAD_IN_IDX = 3,
+    /// `gpio_sig_map.h`) selects, with SIG3_IN_SEL (bit 7) set (`register/hw_ver1/soc/gpio_reg.h`).
+    fn poll_sd_cards(&mut self) {
         if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
+        let Some(irq) = self.periph.sdmmc.card_irq(1) else { return };
+        let sel = self.periph.gpio.read(0x164);
+        if sel & 0x80 != 0 && self.periph.gpio.set_input((sel & 0x3f) as u8, !irq) { self.irq_dirty = true; }
     }
 
     /// A flash command through FLASH_SPI1, a PSRAM command through PSRAM_MSPI1.
@@ -279,7 +292,7 @@ impl SocBus {
 
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
-        if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
+        self.poll_sd_cards();
         self.advance_gdma(cycles as u64);
         self.advance_coprocessor();
         self.i2s_step(cycles as u64);

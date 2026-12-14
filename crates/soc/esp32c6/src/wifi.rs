@@ -18,6 +18,15 @@ use esp_periph::{Device, RegRam, WriteEffect};
 ///   channel) sets `+0x474` bit 0 (enable) then bit 1 (start) and spins on `+0x4A0` bit 16
 ///   (done). There is no signal to estimate: done follows the start bit, and the result
 ///   registers read as written, zero.
+/// - **Measurement at `+0x418`.** PHY 344 (ESP-IDF v5.5.5, the ESP-Hosted 3.0.10 slave on the
+///   Waveshare P4-WIFI6-Touch-LCD-4B) pulses bit 0 (start, low then high) twelve times in a row
+///   during `esp_wifi_start`'s calibration and spins on bit 22 (done) each time, then reads
+///   bits 29 and 28 (loop at 0x420dd77e of that image; the C5's PHY does the same at the same
+///   offset, `esp32c5/src/modem.rs`). Done follows the start bit; bits 29:28 read as written.
+///   A guess: what the measurement is, and what silicon reports in 29:28, is not documented.
+/// - **Sequence at `+0x810`.** The same calibration pulses bit 0 and spins until `+0x814` bits
+///   16:14 read 7 (loop at 0x420da982; the C5's PHY has it at `+0x808`/`+0x80C`). Done follows
+///   the start bit, as on the C5.
 pub struct ModemBb {
     ram: RegRam,
     chan_done: bool,
@@ -38,12 +47,20 @@ const IQ_EST: u32 = 0x474;
 const IQ_EST_START: u32 = 1 << 1;
 const IQ_EST_STATUS: u32 = 0x4a0;
 const IQ_EST_DONE: u32 = 1 << 16;
+const MEAS: u32 = 0x418;
+const MEAS_START: u32 = 1 << 0;
+const MEAS_DONE: u32 = 1 << 22;
+const SEQ: u32 = 0x810;
+const SEQ_STATUS: u32 = 0x814;
+const SEQ_DONE: u32 = 7 << 14;
 
 impl Device for ModemBb {
     fn read(&mut self, off: u32) -> u32 {
         match off {
             FREQ_STATUS => self.ram.read(off) & !FREQ_STATUS_DONE | if self.chan_done { FREQ_STATUS_DONE } else { 0 },
             IQ_EST_STATUS => self.ram.read(off) & !IQ_EST_DONE | if self.ram.read(IQ_EST) & IQ_EST_START != 0 { IQ_EST_DONE } else { 0 },
+            MEAS => { let v = self.ram.read(off); v & !MEAS_DONE | if v & MEAS_START != 0 { MEAS_DONE } else { 0 } }
+            SEQ_STATUS => self.ram.read(off) & !SEQ_DONE | if self.ram.read(SEQ) & 1 != 0 { SEQ_DONE } else { 0 },
             _ => self.ram.read(off),
         }
     }
