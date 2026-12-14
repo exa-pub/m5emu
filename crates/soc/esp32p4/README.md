@@ -115,7 +115,8 @@ reserved word with the value LR loaded, as QEMU does), the older CLIC of silicon
 `soc/esp32p4/include/soc/interrupt_reg.h`), I2C0/1 with their pads from the GPIO matrix, the
 flash chip's JEDEC ID from the device and the 4-byte-address flash commands above 16 MB, a
 co-processor on the SD host (`esp_soc::coproc`: its machine runs in turns with this one, its
-enable follows a GPIO), and the display path (`dsi.rs`): the
+enable follows a GPIO), I2S0..2 through the AHB DMA (the C5's GDMA model) with the clock dividers
+mirrored from HP_SYS_CLKRST (I2S1 only so far), and the display path (`dsi.rs`): the
 DSI host's generic packets to the panel and its answers back, the D-PHY lock, the DW_GDMA
 linked lists that carry a frame to the bridge at 60 Hz with their block interrupts, the 2D-DMA's
 memory-to-memory block copies.
@@ -146,8 +147,9 @@ On the Waveshare ESP32-P4-WIFI6-Touch-LCD-4B (v1.x) with its factory image and t
 ESP32-C6 running `esp_hosted-3.0.10.bin`: the panel is identified (ST7703 by its RDDID) and
 initialised, LVGL and the GT911 start, SPIFFS mounts from above 16 MB, the C6 reaches ESP-Hosted's
 SDIO slave, and the P4's host side completes card init, opens the data path and negotiates the
-protocol with it (versions 3.0.10 on both). The firmware then waits in "Starting audio" (the
-codecs are not modelled).
+protocol with it (versions 3.0.10 on both); audio starts on I2S1 through the AHB DMA with the
+ES8311 and ES7210, and the Brookesia UI draws its loading screen through MIPI-DSI up to
+"Finishing setup" (the SD card slot is empty and the Ethernet MAC is not modelled).
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);
