@@ -98,7 +98,19 @@ pub struct SocBus {
     approximate_cache_yield_miss: bool,
     cache_resource: CacheResource,
     pub(crate) fetch_cache: xtensa_lx7::state::SharedFetchCache,
+    /// The flash / PSRAM caches as the registers configure them, when memory timing is on.
+    pub cache_model: Option<CacheModel>,
     board_edges: bool,
+}
+
+/// The caches' configuration as last read off the registers, and what the DCache counted.
+#[derive(Clone, Debug)]
+pub struct CacheModel {
+    pub config: crate::cache::Config,
+    pub flash_misses: u64,
+    pub psram_misses: u64,
+    /// cycles the CPUs stalled on DCache misses
+    pub data_stall: u64,
 }
 
 /// One shared external resource, occupied only by priced fills/writebacks.
@@ -155,6 +167,7 @@ impl SocBus {
             approximate_cache_yield_miss: false,
             cache_resource: CacheResource::default(),
             fetch_cache: xtensa_lx7::state::SharedFetchCache::default(),
+            cache_model: None,
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
@@ -184,6 +197,49 @@ impl SocBus {
         self.cache_resource.cursor = self.cycles;
         self.cache_resource.core = 0;
         self.cache_resource.wait_cycles = [0; 2];
+    }
+
+    /// Price flash and PSRAM accesses through models of the chip's ICache and DCache, shaped
+    /// and priced by the registers firmware programs (`crate::cache`). The cores' fetch pricing
+    /// (`Cpu::icache_fill`) must be switched on as well for the ICache to cost anything.
+    pub fn enable_cache_model(&mut self) {
+        let config = self.read_cache_config();
+        let d = config.dcache;
+        self.enable_approximate_cache(crate::approximate_cache::CacheConfig { capacity_bytes: d.bytes as usize, line_bytes: d.line, ways: d.ways as usize,
+            hit_cycles: 0, fill_cycles: config.prices.psram_fill, writeback_cycles: config.prices.psram_flush });
+        self.cache_model = Some(CacheModel { config, flash_misses: 0, psram_misses: 0, data_stall: 0 });
+        self.apply_cache_config(config);
+    }
+    fn read_cache_config(&self) -> crate::cache::Config {
+        crate::cache::Config::read(&self.periph, self.periph.extmem.read(0x60), self.periph.extmem.read(0x00))
+    }
+    /// Follow what firmware wrote to SPI0, EXTMEM or the clock selection.
+    pub(crate) fn refresh_cache_config(&mut self) {
+        let Some(model) = &self.cache_model else { return };
+        let config = self.read_cache_config();
+        if config != model.config { self.apply_cache_config(config); }
+    }
+    fn apply_cache_config(&mut self, config: crate::cache::Config) {
+        let d = config.dcache;
+        let shape = crate::approximate_cache::CacheConfig { capacity_bytes: d.bytes as usize, line_bytes: d.line, ways: d.ways as usize,
+            hit_cycles: 0, fill_cycles: config.prices.psram_fill, writeback_cycles: config.prices.psram_flush };
+        match &mut self.approximate_cache {
+            Some(cache) if { let c = cache.config(); (c.capacity_bytes, c.line_bytes, c.ways) == (shape.capacity_bytes, shape.line_bytes, shape.ways) } => cache.set_writeback_cycles(shape.writeback_cycles),
+            // a new geometry: the cache starts empty, as the ROM's mode change leaves it
+            slot => *slot = Some(crate::approximate_cache::CacheTiming::new(shape)),
+        }
+        let r = &mut self.cache_resource;
+        let p = config.prices;
+        (r.fill_cycles, r.fill_service_cycles, r.flash_timing, r.writeback_cycles) = (p.psram_fill, p.psram_fill, Some((p.flash_fill, p.flash_fill)), p.psram_flush);
+        let i = config.icache;
+        self.fetch_cache.configure(i.bytes, i.ways, i.line);
+        self.fetch_cache.set_fill(p.icache_fill);
+        if let Some(model) = &mut self.cache_model { model.config = config; }
+        if self.debug.has("cache") {
+            eprintln!("[cache] {:.6} s: ICache {}, DCache {}; flash line {} SPI clocks at {} MHz = {} cycles, PSRAM line {} clocks at {} MHz = {} cycles (write-back {})",
+                      self.cycles as f64 / crate::periph::CPU_HZ as f64, config.icache, config.dcache, config.flash.clocks, config.flash.mhz, p.flash_fill,
+                      config.psram.clocks, config.psram.mhz, p.psram_fill, p.psram_flush);
+        }
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -266,6 +322,10 @@ impl SocBus {
             }
             self.approximate_cache_pending = self.approximate_cache_pending
                 .saturating_add(result.extra_cycles.min(u32::MAX as u64) as u32);
+            if let Some(model) = &mut self.cache_model {
+                if entry.src as u8 == SRC_FLASH { model.flash_misses += result.line_fills } else { model.psram_misses += result.line_fills }
+                model.data_stall += result.extra_cycles;
+            }
         }
     }
 
@@ -498,6 +558,8 @@ impl SocBus {
             self.spi2_pins = self.board.uses_spi_pins().then(|| self.periph.spi2_pins());
         }
         self.periph.write32(a, v);
+        // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
+        if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
         if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
             let changes = &self.periph.gpio.changes;
             if let Some(events) = &mut self.gpio_events {

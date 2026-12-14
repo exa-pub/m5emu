@@ -73,6 +73,10 @@ impl CacheTiming {
     pub fn stats(&self) -> CacheAccess {
         self.stats
     }
+    /// What writing back a dirty line costs from now on.
+    pub fn set_writeback_cycles(&mut self, cycles: u32) {
+        self.config.writeback_cycles = cycles;
+    }
     /// Fixed-geometry prototype; other configurations retain the helper path.
     pub fn inline_view(&mut self) -> Option<FastCache> {
         (matches!(self.config.capacity_bytes, 32768 | 65536) && self.config.line_bytes == 64

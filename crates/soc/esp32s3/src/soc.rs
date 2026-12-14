@@ -161,6 +161,7 @@ impl esp_soc::SocBus for SocBus {
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.invalidate_tlb();
         self.reset_approximate_cache();
+        self.refresh_cache_config();        // the cache controller and SPI0 are back at their reset values
         self.attach_board_devices();
         self.refresh_tick_budget();
         self.irq_dirty = true;
@@ -220,6 +221,15 @@ impl esp_soc::SocBus for SocBus {
         if p.lcd_cam.lcd_frames > 0 { s += &format!("[emu] lcd: {} RGB frames\n", p.lcd_cam.lcd_frames); }
         if p.lcd_cam.frames + p.lcd_cam.dropped > 0 { s += &format!("[emu] camera: {} VSYNCs, {} frames with dropped data\n", p.lcd_cam.frames, p.lcd_cam.dropped); }
         if p.rmt.tx_count > 0 { s += &format!("[emu] rmt tx {}\n", p.rmt.tx_count); }
+        if let (Some(model), Some(data)) = (&self.cache_model, self.approximate_cache_stats()) {
+            let (ihits, imisses, _) = self.fetch_cache.stats();
+            let c = &model.config;
+            s += &format!("[emu] flash / PSRAM cache: ICache {}: {} hits, {} misses; DCache {}: {} hits, {} flash misses, {} PSRAM misses, {} write-backs\n",
+                          c.icache, ihits, imisses, c.dcache, data.hits, model.flash_misses, model.psram_misses, data.dirty_writebacks);
+            let stall = (imisses * c.prices.icache_fill as u64 + model.data_stall) as f64 / periph::CPU_HZ as f64;
+            s += &format!("[emu] a flash line costs {} cycles ({} SPI clocks at {} MHz), a PSRAM line {} ({} clocks at {} MHz); the CPUs stalled {:.3} s on the caches\n",
+                          c.prices.flash_fill, c.flash.clocks, c.flash.mhz, c.prices.psram_fill, c.psram.clocks, c.psram.mhz, stall);
+        }
         s.trim_end().to_string()
     }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {

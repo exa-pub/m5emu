@@ -34,11 +34,13 @@ m5emu --log-periph …                  # the first access to each register noth
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
 
-Timing is the machine's approximate mode: the CPU core prices control flow, and on the ESP32
-`crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM (the S3 has no cache
-model yet). Every run ends with a
-line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
-when firmware behaves differently than expected.
+Timing is the machine's approximate mode: the CPU core prices control flow, and the caches in
+front of flash and PSRAM price loads, stores and (on the S3) instruction fetch —
+`crates/soc/esp32/src/cache.rs` on the ESP32, `crates/soc/esp32s3/src/cache.rs` (geometry and
+prices from the EXTMEM and SPI0 registers) with `approximate_cache.rs` and the CPU's shared
+fetch cache on the S3. Every run ends with lines of cache statistics; `--debug cache` prints
+each change of the S3's cache configuration; `--timing ideal` turns the model off, which is the
+first thing to try when firmware behaves differently than expected.
 
 ## Where things go
 

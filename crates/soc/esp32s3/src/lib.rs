@@ -9,6 +9,7 @@ pub mod memory_cost_model;
 pub mod approximate_timing;
 pub use approximate_timing::{ApproximateCostModel, ApproximateTimingConfig, ApproximateTimingStats};
 pub mod approximate_cache;
+pub mod cache;
 pub mod crypto { pub use esp_periph::crypto::*; }
 // The virtual access point, the virtual network behind it and the host NAT are chip-independent
 // and live in esp-soc; these are the paths this crate always had.
