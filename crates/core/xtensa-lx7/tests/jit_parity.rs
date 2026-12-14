@@ -72,6 +72,7 @@ impl Bus for Ram {
         self.inline.then_some(fm)
     }
     fn priced_sources(&self) -> Option<u32> { self.priced }
+    fn chain_allowed(&self) -> bool { true }
 }
 
 struct Rng(u64);
@@ -144,7 +145,14 @@ fn trial(rng: &mut Rng, pool: &[u32], inline: bool, price: bool) -> Result<u64, 
         let dump = std::env::var("JIT_PARITY_DUMP_NOW").is_ok();
         if dump { eprintln!("dispatch {step} at {:08x}/{:08x} wb {}/{} budget {budget}", a.pc, b.pc, a.windowbase, b.windowbase); }
         let ra: (u32, Option<Trap>) = run_block(&mut a, &mut ram, budget);
-        let rb = run_block(&mut b, &mut ram_b, budget);
+        // Linked code may run several blocks in one dispatch: the interpreter takes as many
+        // dispatches as that needs (nothing happens between them here).
+        let mut rb: (u32, Option<Trap>) = (0, None);
+        while rb.0 < ra.0 && rb.1.is_none() {
+            let r = run_block(&mut b, &mut ram_b, budget - rb.0);
+            rb = (rb.0 + r.0, r.1);
+            if b.waiting || r.0 == 0 { break; }
+        }
         if dump { eprintln!("  -> {ra:?} {rb:?} pc {:08x}/{:08x} a8 {:x}/{:x}", a.pc, b.pc, a.get_ar(8), b.get_ar(8)); }
         compiled += a.blocks.jit_instructions - before;
         let (sa, sb) = (state(&a), state(&b));

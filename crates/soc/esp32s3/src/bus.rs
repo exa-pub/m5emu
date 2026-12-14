@@ -732,6 +732,11 @@ impl Bus for SocBus {
         match self.buf(e.src as u8).get(o..o + out.len()) { Some(bytes) => { out.copy_from_slice(bytes); true } None => false }
     }
     fn take_timing_penalty(&mut self) -> u32 { self.take_approximate_cache_penalty() }
+    fn timing_penalty_view(&mut self) -> emu_core::bus::PenaltyView {
+        emu_core::bus::PenaltyView::At(&self.approximate_cache_pending)
+    }
+    #[inline(always)]
+    fn chain_allowed(&self) -> bool { !self.irq_dirty && !self.periph.rtc.sw_reset && self.approximate_cache.is_none() }
     fn add_timing_penalty(&mut self, cycles: u32) {
         self.approximate_cache_pending = self.approximate_cache_pending.saturating_add(cycles);
     }

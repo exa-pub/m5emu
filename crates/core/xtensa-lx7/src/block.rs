@@ -42,6 +42,17 @@ pub struct BlockInsn { pub insn: Insn, pub max_ar: u8, /// EX141: a static trans
 struct Entry { pc: u32, start: u32, n: u16, /// EX168 s6: the first instruction needs no exact block-boundary state (fits the padding)
  chain: bool, /** EX171 bridge class of a block without code (0: never) */ #[cfg(target_arch = "wasm32")] bridge: u8, vidx: [u32; 2], ver: [u32; 2], code: u32 }
 const _: () = assert!(std::mem::size_of::<Entry>() == 32);
+/// Where generated code finds an entry's fields (block linking, `jit::x64`).
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+pub(crate) mod entry_layout {
+    use super::{Entry, ENTRIES};
+    pub const PC: i32 = std::mem::offset_of!(Entry, pc) as i32;
+    pub const CHAIN: i32 = std::mem::offset_of!(Entry, chain) as i32;
+    pub const CODE: i32 = std::mem::offset_of!(Entry, code) as i32;
+    pub const SHIFT: u8 = std::mem::size_of::<Entry>().trailing_zeros() as u8;
+    pub const MASK: u32 = ENTRIES as u32 - 1;
+    const _: () = assert!(std::mem::size_of::<Entry>().is_power_of_two());
+}
 impl Entry { const EMPTY: Entry = Entry { pc: 1, start: 0, n: 0, chain: false, #[cfg(target_arch = "wasm32")] bridge: 0, vidx: [0; 2], ver: [0; 2], code: crate::jit::NONE }; }
 
 #[cfg(not(target_arch = "wasm32"))] const ENTRIES: usize = 1 << 17;
@@ -133,6 +144,14 @@ pub struct BlockCache {
     /// Whether the native code in the cache was compiled to charge the approximate timing model
     /// (`price_control`); the cache is flushed when the core's setting changes.
     code_priced: bool,
+    /// The machine charges `timing_extra` and the bus's timing penalty to CCOUNT after every
+    /// dispatch (`Core::set_approximate_cpi`), so linked blocks must count them against timers.
+    pub dispatch_penalties: bool,
+    /// Where compiled code was cut by the budget: (entry index, arena index), for the resume.
+    #[cfg_attr(not(all(target_arch = "x86_64", target_os = "linux")), allow(dead_code))]
+    pub(crate) cut_ei: u32,
+    #[cfg_attr(not(all(target_arch = "x86_64", target_os = "linux")), allow(dead_code))]
+    pub(crate) cut_k: u32,
     /// A machine observer requires one callback for each individual block execution.
     pub observed: bool,
     pub compiled: u64,
@@ -161,7 +180,7 @@ impl BlockCache {
                      alias_hits: 0,
                      #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
                      profile_entry: 0,
-                     code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: false, observed: false, compiled: 0, jit_instructions: 0 }
+                     code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: false, dispatch_penalties: false, cut_ei: 0, cut_k: 0, observed: false, compiled: 0, jit_instructions: 0 }
     }
     pub fn flush(&mut self) {
         for e in self.entries.iter_mut() { *e = Entry::EMPTY; }
@@ -371,6 +390,8 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
     if vidx1 != vidx0 { bus.note_code_page(vidx1); }
     let pv = bus.page_versions();
     let ver = [pv.get(vidx0 as usize).copied().unwrap_or(0), pv.get(vidx1 as usize).copied().unwrap_or(0)];
+    // linked code checks the versions itself, so both must exist
+    let versioned = (vidx0 as usize) < pv.len() && (vidx1 as usize) < pv.len();
     let ei = BlockCache::index(pc0);
     let mut code = crate::jit::NONE;
     let fast = bus.fast_mem().is_some();
@@ -387,12 +408,18 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
         let b = &mut cpu.blocks;
         let (s, e) = (start as usize, start as usize + n as usize);
         #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+        let c = {
+            let link = crate::jit::Link { ei: ei as u32, start, vidx: [vidx0, vidx1], ver, extras: &b.extras[s..e] };
+            crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast, price, priced, link)
+        };
+        #[cfg(all(not(target_arch = "wasm32"), not(all(target_arch = "x86_64", target_os = "linux"))))]
         let c = crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast, price, priced);
         #[cfg(target_arch = "wasm32")]
         let c = crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast);
         if let Some(c) = c { code = c; b.compiled += 1; }
     }
-    let chain = !must_start_block(&cpu.blocks.arena[start as usize].insn);
+    let chain = !must_start_block(&cpu.blocks.arena[start as usize].insn) && versioned;
     // EX171: a block the emitter refused may still be interpretable inside a wrapper chain.
     #[cfg(target_arch = "wasm32")]
     let bridge = if code == crate::jit::NONE { bridge_block_class(&cpu.blocks.arena[start as usize..start as usize + n as usize]) } else { 0 };
@@ -596,6 +623,31 @@ fn run_decoded<B: Bus>(cpu: &mut Cpu, bus: &mut B, mut budget: u32, mut ei: u32,
     }
 }
 
+/// What linked code needs for this dispatch: the entry table and code cache, whether it may go
+/// on into other blocks at all, and the cycle budget the machine's charge for penalties leaves
+/// before a comparator matches. Going on is exact only when the machine would do nothing between
+/// the blocks: no observer wants each one, the bus has nothing for it (`Bus::chain_allowed`), and,
+/// when the machine charges penalties after each dispatch, they are known and one instruction
+/// is one cycle.
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+fn chain_ctx<B: Bus>(cpu: &Cpu, bus: &mut B, fast: bool) -> crate::jit::ChainCtx {
+    static ZERO: u32 = 0;
+    let b = &cpu.blocks;
+    let mut ok = fast && !b.observed && bus.chain_allowed();
+    let (penalty, deadline) = if b.dispatch_penalties {
+        let penalty = match bus.timing_penalty_view() {
+            emu_core::bus::PenaltyView::At(p) => p,
+            emu_core::bus::PenaltyView::Zero => &ZERO as *const u32,
+            emu_core::bus::PenaltyView::Unknown => { ok = false; &ZERO as *const u32 }
+        };
+        if cpu.approximate_cpi != 1 { ok = false; }
+        let d = cpu.ccompare.iter().map(|&c| c.wrapping_sub(cpu.ccount)).filter(|&d| d != 0).min().unwrap_or(u32::MAX);
+        (penalty, d)
+    } else { (&ZERO as *const u32, u32::MAX) };
+    let code = b.code.as_ref().map_or(std::ptr::null(), |c| c.entry_point(0).wrapping_sub(crate::jit::CHAIN_ENTRY));
+    crate::jit::ChainCtx { entries: b.entries.as_ptr() as *const u8, code, penalty, ok: ok as u32, deadline }
+}
+
 /// Never run past a CCOMPARE match: the timer interrupt must land on the same instruction.
 #[inline(always)]
 fn timer_limit(cpu: &mut Cpu, mut limit: u32) -> u32 {
@@ -676,10 +728,8 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
         // The static extras (load-use, FP readiness) of every instruction that completed; the
         // code charged its taken branches, its fallbacks priced themselves. A trapping
         // instruction pays nothing, as in the block interpreter.
-        if crate::jit::PRICES && cpu.price_control {
-            let ok = if exit == crate::jit::CODE_TRAP && !bus.deferred() { done.saturating_sub(1) } else { done };
-            cpu.timing_extra += cpu.blocks.extras[k as usize..(k + ok) as usize].iter().map(|&x| x as u32).sum::<u32>();
-        }
+        // (compiled code that prices itself charges the static extras of each instruction it
+        // completes, load-use and FP readiness, as the block interpreter does)
     }
     cpu.insn_count += done as u64;
     cpu.advance_ccount(done * cpu.approximate_cpi);
@@ -698,7 +748,15 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
                 let index = cpu.blocks.entries[ei as usize].start + (r >> 19);
                 if index < end { cpu.blocks.resume = (ei, index, cpu.pc); }
             }
-            #[cfg(not(target_arch = "wasm32"))]
+            // Linked code may stop in a later block than it entered; it says which.
+            #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+            {
+                let _ = (ei, k, end);
+                let (cei, ck) = (cpu.blocks.cut_ei, cpu.blocks.cut_k);
+                let e = &cpu.blocks.entries[cei as usize];
+                if ck >= e.start && ck < e.start + e.n as u32 { cpu.blocks.resume = (cei, ck, cpu.pc); }
+            }
+            #[cfg(all(not(target_arch = "wasm32"), not(all(target_arch = "x86_64", target_os = "linux"))))]
             if k + done < end { cpu.blocks.resume = (ei, k + done, cpu.pc); }
             (done, None)
         }
@@ -710,7 +768,8 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
 #[inline(always)]
 fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mut k: u32, end: u32) -> DecodedResult {
     #[cfg(not(target_arch = "wasm32"))]
-    let limit = timer_limit(cpu, (end - k).min(budget));
+    // Linked code runs on past the block, within the budget and the timer bound.
+    let limit = timer_limit(cpu, if crate::jit::LINKS { budget } else { (end - k).min(budget) });
     // WASM code bounds itself by its block: pass the round's remaining credit so a retained
     // loop or a region may continue past the block, under the same CCOMPARE deadline.
     #[cfg(target_arch = "wasm32")]
@@ -737,6 +796,13 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
             // Neither generated code nor its interpreter helpers reset or compile the cache.
             // The arena stays unmoved, and fallback helpers copy instructions before borrowing
             // Cpu. Helpers are static for B; `fm` describes this exclusive bus borrow.
+            #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+            {
+                let chain = chain_ctx(cpu, bus, fm.is_some());
+                // SAFETY: as below; `chain` names this CPU's live entry table and code cache.
+                unsafe { crate::jit::run(target, cpu, bus, helpers, limit, entry, fm, &chain) }
+            }
+            #[cfg(not(all(target_arch = "x86_64", target_os = "linux")))]
             unsafe { crate::jit::run(target, cpu, bus, helpers, limit, entry, fm) }
         };
         #[cfg(target_arch = "wasm32")]
