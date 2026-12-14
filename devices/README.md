@@ -69,22 +69,26 @@ Names are snake_case for modules and directories, kebab-case for device ids.
 ## Adding a chip
 
 A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`audio`, `power`, `motion`, `rtc`, `touch`,
-`display`, `storage`, `led`, `io_expander`; a new function is a new directory with a `mod.rs`).
+`display`, `storage`, `led`, `io_expander`, `sensor`; a new function is a new directory with a `mod.rs`).
 The directory name is the lower-case part number, and it is what `components` in a
 `device.toml` refers to. A chip model knows nothing about boards:
 
 - bus access: `esp_periph::i2c::I2cDevice` for an I2C chip (`RegPtr` covers the usual register
   pointer); a display controller is a `PanelSpec` for `chips::display::Panel`;
 - the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
-  `RealTimeClock`, `TouchPanel`, `AudioChip` (the playback and capture `Path` its registers or
-  pins make) — so that the generic board offers web controls for it with no
-  further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;
+  `Magnetometer`, `RealTimeClock`, `TouchPanel`, `EnvironmentSensor`, `LightSensor`, `AudioChip`
+  (the playback and capture `Path` its registers or pins make) — so that the generic board offers
+  web controls for it with no further code (`with_pmic`, `with_imu`, `with_mag`, `with_rtc`,
+  `with_touch`, `with_env`, `with_light`, and the matching `parts` in `device.toml`); an IO
+  expander implements `IoExpander`, through which a device's wiring follows it;
   a part on an I2S data line implements `AudioIn` (it hears the page's microphone) or `AudioOut`
   (what it plays goes to the page's speaker) and goes on its pin with `with_audio_in` /
   `with_audio_out`; an `AudioChip` goes on its pin with `with_audio_chip_in` /
   `with_audio_chip_out`, which pass the page's sound through its `Path`; a microphone without
   registers with `with_microphone`. The wiring supplies them through `Rails::audio_in_power` /
   `audio_out_power`, which is also where an amplifier's enable pin goes;
+- variants that share a register map are one model with a variant parameter; the other variants'
+  directories hold a `mod.rs` that re-exports it and picks the variant;
 - unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
   says which parts are guesses. A model that only answers what drivers need to start begins its
   documentation with "Stub". The directory may hold a `README.md` with links.

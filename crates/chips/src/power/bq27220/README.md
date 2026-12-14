@@ -2,11 +2,19 @@
 
 Texas Instruments single-cell fuel gauge, I2C, I2C address 0x55 ([SensorLib GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L38), [ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/sensor.py#L76)).
 
+Modelled in m5emu: [mod.rs](mod.rs) (standard commands, subcommands through the MAC buffer, its own cell or a charger's).
+
 ## For the model
 
 - 2-byte little-endian standard commands: voltage 0x08 (mV), state of charge 0x2C (%) ([ESPHome bq27220.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp#L16)).
 - Identity: write subcommand 0x0001 (DEVICE_NUMBER) to 0x00, read 0x0220 from the MAC data at 0x40 ([ESPHome bq27220.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp#L23), [SensorLib GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1381)).
-- m5emu: not modelled.
+
+## Known discrepancies
+
+- Firmware and hardware versions are made up (guess).
+- Security starts sealed; two 0xFFFF words give full access, any other repeated key unsealed (guess).
+- Data memory writes are accepted and ignored; cycle count 0, state of health 100 %.
+- 0x14 (average current) reads the present current.
 
 ## Datasheets
 

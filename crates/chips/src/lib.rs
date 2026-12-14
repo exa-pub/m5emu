@@ -4,8 +4,9 @@
 //!
 //! The chips are grouped by what they do, one directory per chip: `<function>/<chip>/mod.rs`.
 //! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`,
-//! `MotionSensor`, `RealTimeClock`, `TouchPanel`, `AudioChip` with `AudioIn` and `AudioOut`),
-//! through which the generic board offers web controls for any chip of that kind.
+//! `MotionSensor`, `RealTimeClock`, `TouchPanel`, `IoExpander`, `EnvironmentSensor`, `LightSensor`,
+//! `AudioChip` with `AudioIn` and `AudioOut`), through which the generic board offers web
+//! controls for any chip of that kind.
 pub mod audio;
 pub mod display;
 pub mod io_expander;
@@ -13,11 +14,13 @@ pub mod led;
 pub mod motion;
 pub mod power;
 pub mod rtc;
+pub mod sensor;
 pub mod storage;
 pub mod touch;
 
 pub use motion::{Motion, MotionSensor};
 pub use rtc::RealTimeClock;
+pub use sensor::{Environment, EnvironmentSensor, Light, LightSensor};
 pub use touch::TouchPanel;
 
 use esp_periph::i2c::I2cDevice;

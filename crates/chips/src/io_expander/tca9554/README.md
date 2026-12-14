@@ -2,12 +2,20 @@
 
 Texas Instruments IO expander, I2C, I2C address 0x20-0x27 (TCA9554A: 0x38-0x3F).
 
+Modelled in m5emu: [mod.rs](mod.rs), one PCA953x model with the TCA9554/TCA9554A, PCA9557, TCA9555, XL9555 and XL9535 as variants.
+
 ## For the model
 
-- 8-bit GPIO expander. Boards use it for LCD reset, power latches and amp enable. m5emu: not modelled.
+- 8-bit GPIO expander. Boards use it for LCD reset, power latches and amp enable.
 - I2C address 0x20-0x27, TCA9554A 0x38-0x3F ([esp-bsp header](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_tca9554/include/esp_io_expander_tca9554.h#L53-L87)).
 - Four registers: 0 input, 1 output, 2 polarity, 3 configuration, 1 = input ([linux gpio-pca953x.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpio/gpio-pca953x.c#L35-L38), [esp-bsp .c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_tca9554/esp_io_expander_tca9554.c#L23-L29)). Has an interrupt output ([L126](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpio/gpio-pca953x.c#L126)).
 - Power-on values: configuration 0xFF, output 0xFF, polarity 0x00 (esp-bsp assumes the first two, [L28-L29](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_tca9554/esp_io_expander_tca9554.c#L28-L29); polarity from the datasheet, (unverified)).
+
+## Known discrepancies
+
+- The register pointer stays on the register written on the 8-pin parts and alternates within the register pair on the 16-pin parts (guess).
+- Undriven pins read high, as with the internal pull-ups (guess).
+- Polarity resets to 0x00 (README above: from the datasheet, unverified).
 
 ## Datasheets
 
