@@ -315,6 +315,8 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
+    // M5EMU_TRACE_FN=prefix,name$,...: print every call of these functions (needs --elf)
+    if let Ok(patterns) = std::env::var("M5EMU_TRACE_FN") { for p in patterns.split(',').filter(|p| !p.is_empty()) { let n = m.trace_fns(p); m.host_log(format!("tracing {n} functions matching {p}")); } }
     m.bus.misc().log_unknown = o.log_periph;
 
     // flash: what was saved, then what was given

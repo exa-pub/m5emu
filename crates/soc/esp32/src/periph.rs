@@ -417,8 +417,8 @@ pub struct WifiMac {
     pub txq_complete: u32,
     pub txq_error: u32,
     pub tx_pending: Vec<(u8, u32)>,
-    /// transmissions on the air: (µs the exchange ends, slot)
-    pub tx_completing: Vec<(u64, u8)>,
+    /// transmissions on the air: (µs the exchange ends, slot, acknowledged)
+    pub tx_completing: Vec<(u64, u8, bool)>,
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub now_cycles: u64,
     /// the access point, the network behind it and the counters, shared with the other chips

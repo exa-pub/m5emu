@@ -105,7 +105,7 @@ and each one is listed in the README's known discrepancies when it ships.
   material, TGax or single-slope log-distance path loss, σ 5 dB shadowing per link from the seed,
   thermal noise with a 7 dB noise figure plus interferers on overlapping channels (above -82 dBm
   they hold the medium), and per-MPDU errors from the SNR: 10 % PER at the standard's minimum
-  sensitivity for each rate, a logistic waterfall around it, scaled by length. The firmware's
+  sensitivity for each rate, a bit error rate falling two decades per dB around it (**guess**). The firmware's
   `rx_ctrl` RSSI and noise floor come from the medium, frames lost on it are not delivered (no
   ACK, no block-ack: the access point retries and Minstrel reacts), and the station's frames reach
   the access point by the same PER with up to 7 tries (**guess**). The page's WiFi tab takes
@@ -124,6 +124,21 @@ and each one is listed in the README's known discrepancies when it ships.
   API in real time (Ctrl-C, `print(6*7)`, a touch) replays under `--fast` with the same
   instruction count. A replay needs the page server running, as the recording had: it shapes when
   input is polled.
+- **Step 5, second part** (built, ESP32): the outcome of each transmission reaches the WiFi
+  library. `lmacProcessTxComplete` (libpp's `lmac.o`) reads a status word per TX slot at
+  0x3FF7_4270 - 0x3C × slot (`hal_mac_get_txq_pmd`) and dispatches on bits 15:12: 0 success,
+  1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK timeout. The adapter writes 5 when the medium
+  lost the frame on all its tries. That is what makes the library notice a lost access point:
+  its 6 s beacon timeout (`sta_reset_beacon_timeout`, armed for the inactive time) is re-armed by
+  every received management frame (`sta_recv_mgmt`) and by every acknowledged data frame
+  (`pm_tx_data_done_process`), so with every frame "acknowledged" it never ran out. The error
+  model also changed: a frame is lost by its bits (a BER that gives 10 % PER at the threshold),
+  so short frames do not survive far below it as they did with a length-scaled PER curve.
+  Proof: MicroStation walking away at 5 m/s logs `wifi: disconnected, reason BeaconTimeout`
+  after `cnx_beacon_timeout_process` and five `send_ap_probe` calls (traced with
+  `M5EMU_TRACE_FN`), then finds no access point; UIFlow2's `w.status('rssi')` raises "Wifi Not
+  Connected" at the same point. Not yet: the rate the PLCP words ask for, and the outcome on the
+  S3, C3, C6 and C5, whose status words are not located.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
