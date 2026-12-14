@@ -19,7 +19,7 @@ pub const PERIPH_END: u32 = 0x6010_0000;
 /// enum omits the NMI entries, so its indices are shifted and every source lands on the wrong
 /// line. Only the sources we can assert are listed.
 pub mod src {
-    pub const APB_CTRL: usize = 14; pub const GPIO: usize = 16; pub const SPI2: usize = 19;
+    pub const APB_CTRL: usize = 14; pub const GPIO: usize = 16; pub const SPI2: usize = 19; pub const I2S: usize = 20;
     pub const UART0: usize = 21; pub const UART1: usize = 22; pub const LEDC: usize = 23;
     pub const EFUSE: usize = 24; pub const USB_SERIAL_JTAG: usize = 26; pub const RTC_CORE: usize = 27;
     pub const RMT: usize = 28; pub const I2C_EXT0: usize = 29;
@@ -171,6 +171,7 @@ pub struct Peripherals {
     pub fe_iq: crate::wifi::FeIq,
     pub i2c_mst: crate::wifi::I2cMst,
     pub ledc: Ledc,
+    pub i2s: esp_periph::I2s,
 }
 
 // Every peripheral, where it sits, and its interrupt source numbers (`src`).
@@ -193,6 +194,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x13 "I2C0" alias (i2c) => [src::I2C_EXT0];
     0x16 "RMT" alias (rmt) => [src::RMT];
     0x24 "SPI2" alias (spi2) => [src::SPI2];
+    0x2d "I2S" (i2s) => [src::I2S];
     0x19 "LEDC" optional (ledc) => [src::LEDC];
     // the efuse controller shares the RTC block on the C3, at +0x800
     0x08 "EFUSE" (efuse) delta -0x800 @ 0x800..=0xfff => [];
@@ -250,7 +252,7 @@ impl Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(false, CPU_HZ),
             wifi: Default::default(), fe_iq: Default::default(), i2c_mst: Default::default(),
             uart: [Uart::new(UartLayout::C3), Uart::new(UartLayout::C3)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g.input_select = esp_soc::pins::ChipPins::C3.input_select; g }, rtc: RtcCntl::new_c3(), ledc: Ledc::new(LedcLayout::C3),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g.input_select = esp_soc::pins::ChipPins::C3.input_select; g }, rtc: RtcCntl::new_c3(), ledc: Ledc::new(LedcLayout::C3), i2s: esp_periph::I2s::new(CPU_HZ),
             efuse: efuse_c3(mac, 0, 4, 3), system: {
                 let mut s = SystemRegs::new(0x28);
                 // IDF v5.5.5 soc/esp32c3/register/soc/system_reg.h:

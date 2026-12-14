@@ -161,7 +161,43 @@ impl SocBus {
         self.periph.gpio.changes.clear();
     }
 
+    /// The MOSI data of an SPI2 transfer that comes through GDMA (USER.DMA_TX_ENA; peripheral 0,
+    /// `SOC_GDMA_TRIG_PERIPH_SPI2`): the bytes of the bound out chain from where it stands, each
+    /// finished descriptor handed back to the CPU with OUT_DONE, OUT_EOF on an EOF descriptor and
+    /// OUT_TOTAL_EOF at the end of the chain, as the S3's DMA pump does. A transfer without a
+    /// running channel completes with no data, as the S3's does when its source is missing.
+    fn spi2_dma_tx(&mut self) {
+        let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
+        let Some(ch) = self.periph.gdma.state.out_channel_for(0) else { self.periph.spi2.fail_dma_tx(); return };
+        let mut need = (bits as usize).div_ceil(8);
+        let mut data = Vec::with_capacity(need);
+        for _ in 0..4096 {
+            let c = self.periph.gdma.state.out[ch];
+            if need == 0 || !c.running || c.desc == 0 { break; }
+            let d = esp_periph::read_desc(&|a| self.sram32(a), c.desc);
+            let take = (d.length.saturating_sub(c.buf_pos) as usize).min(need);
+            if take > 0 {
+                let Some(bytes) = self.sram_bytes(d.buf.wrapping_add(c.buf_pos), take) else { break };
+                data.extend_from_slice(bytes);
+                need -= take;
+            }
+            if c.buf_pos + take as u32 >= d.length {
+                let dw0 = self.sram32(d.addr) & !(1 << 31);                  // owner back to the CPU
+                self.sram_store(d.addr, &dw0.to_le_bytes());
+                let o = &mut self.periph.gdma.state.out[ch];
+                o.int_raw |= 1 << 0;                                          // OUT_DONE
+                if d.eof { o.int_raw |= 1 << 1; o.eof_desc = d.addr; }       // OUT_EOF
+                if d.next == 0 { o.running = false; o.desc = 0; o.buf_pos = 0; o.int_raw |= 1 << 3; break; }   // OUT_TOTAL_EOF
+                o.desc = d.next; o.buf_pos = 0;
+            } else {
+                self.periph.gdma.state.out[ch].buf_pos += take as u32;
+            }
+        }
+        self.periph.spi2.complete_dma_tx(&data);
+    }
+
     fn deliver_spi2_transfer(&mut self) {
+        if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         let Some(transfer) = self.periph.spi2.take_transfer() else { return };
         let rx = if self.board.uses_spi_pins() {
             self.board.spi_transfer_pins(2, self.periph.spi2_pins(), &transfer.tx, transfer.rx_len)
@@ -202,14 +238,14 @@ impl SocBus {
         self.resolve(addr).map(|(_, off, _)| off)
     }
 
-    fn sram_bytes(&self, addr: u32, len: usize) -> Option<&[u8]> {
+    pub(crate) fn sram_bytes(&self, addr: u32, len: usize) -> Option<&[u8]> {
         let offset = addr.checked_sub(DRAM_LOW)? as usize + DRAM_IN_SRAM;
         self.sram.get(offset..offset.checked_add(len)?)
     }
-    fn sram32(&self, addr: u32) -> u32 {
+    pub(crate) fn sram32(&self, addr: u32) -> u32 {
         self.sram_bytes(addr, 4).map_or(0, |b| u32::from_le_bytes(b.try_into().unwrap()))
     }
-    fn sram_store(&mut self, addr: u32, data: &[u8]) -> bool {
+    pub(crate) fn sram_store(&mut self, addr: u32, data: &[u8]) -> bool {
         let Some(offset) = addr.checked_sub(DRAM_LOW).map(|a| a as usize + DRAM_IN_SRAM) else { return false; };
         let Some(end) = offset.checked_add(data.len()) else { return false; };
         let Some(dst) = self.sram.get_mut(offset..end) else { return false; };
@@ -356,6 +392,7 @@ impl SocBus {
     fn devices(&mut self, cycles: u32) {
         if self.periph.work_pending { self.pending_work(); }
         self.periph.tick(cycles as u64);
+        self.i2s_step(cycles as u64);
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
@@ -478,5 +515,40 @@ mod tests {
         assert!(!bus.pins_active);
         assert!(bus.periph.rmt.rmt.done.is_empty());
         assert_eq!(bus.tick(64), 1);
+    }
+
+    /// esp-idf's i2s_ll_tx_update / i2s_ll_rx_update set TX_CONF/RX_CONF.UPDATE (bit 8) and spin
+    /// until the hardware clears it: the C3's I2S (0x6002D000) must clear it.
+    #[test]
+    fn i2s_update_bits_clear_themselves() {
+        let mut bus = SocBus::new(4 << 20, [0; 6]);
+        bus.write32(0x6002_d024, 1 << 8).unwrap();
+        assert_eq!(bus.read32(0x6002_d024).unwrap() & (1 << 8), 0);
+        bus.write32(0x6002_d020, 1 << 8).unwrap();
+        assert_eq!(bus.read32(0x6002_d020).unwrap() & (1 << 8), 0);
+    }
+
+    /// esp_lcd's SPI panel IO on the C3 sends the pixel data with USER.DMA_TX_ENA through GDMA
+    /// out channel 0 bound to SPI2 (peripheral 0) and polls DMA_INT_RAW.TRANS_DONE: the transfer
+    /// takes the chain's bytes, hands the descriptor back and finishes.
+    #[test]
+    fn spi2_dma_transfer_takes_the_out_chain_and_finishes() {
+        let mut bus = SocBus::new(4 << 20, [0; 6]);
+        let (desc, buf) = (0x3fc9_0000u32, 0x3fc9_0010u32);
+        bus.write32(desc, 1 << 31 | 1 << 30 | 4 << 12 | 4).unwrap();    // owner DMA, EOF, length 4, size 4
+        bus.write32(desc + 4, buf).unwrap();
+        bus.write32(desc + 8, 0).unwrap();
+        bus.write32(buf, 0x4433_2211).unwrap();
+        bus.write32(0x6003_f100, 0).unwrap();                            // OUT_PERI_SEL_CH0: SPI2
+        bus.write32(0x6003_f0e0, 1 << 21 | (desc & 0xf_ffff)).unwrap();  // OUT_LINK_CH0: START
+        bus.write32(0x6002_4010, 1 << 27).unwrap();                      // USER: MOSI data phase
+        bus.write32(0x6002_401c, 31).unwrap();                           // MS_DLEN: 32 bits
+        bus.write32(0x6002_4030, 1 << 28).unwrap();                      // DMA_CONF: DMA_TX_ENA
+        bus.write32(0x6002_4000, 1 << 24).unwrap();                      // CMD: USR
+        assert_ne!(bus.read32(0x6002_403c).unwrap() & (1 << 12), 0, "TRANS_DONE");
+        assert_eq!(bus.read32(desc).unwrap() >> 31, 0, "the descriptor is the CPU's again");
+        let g = &bus.periph.gdma.state.out[0];
+        assert!(!g.running);
+        assert_eq!(g.int_raw & 0b1011, 0b1011, "OUT_DONE, OUT_EOF, OUT_TOTAL_EOF");
     }
 }
