@@ -27,7 +27,7 @@
 //!
 //! Guesses (in the README): the flip-flop starts unmuted at power-on; the backlight's luminance
 //! is the duty of GPIO47. Earlier units have a TT21100 touch controller instead of the GT911
-//! (esp-bsp probes both); this device is the GT911 build.
+//! (esp-bsp probes both): `esp32-s3-box-3-tt21100`.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::{self, Es8311};
@@ -35,6 +35,7 @@ use chips::audio::ns4150b::Ns4150b;
 use chips::display::{PanelSpec, ILI9342C};
 use chips::motion::icm_42607_p::Icm42607;
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
+use chips::touch::tt21100::{self, Tt21100};
 use std::sync::OnceLock;
 
 pub const PIN_MUTE_STATUS: u8 = 1;
@@ -54,7 +55,7 @@ pub const PIN_BOOT: u8 = 0;
 
 /// The glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes
 /// (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright.
-const PANEL: PanelSpec = PanelSpec { upside_down: true, ..ILI9342C };
+pub(crate) const PANEL: PanelSpec = PanelSpec { upside_down: true, ..ILI9342C };
 
 /// The family's descriptions, from `device.toml`.
 pub fn family() -> &'static Family {
@@ -62,17 +63,20 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
-struct Box3Wiring { amp: Shared<Ns4150b>, muted: bool }
-impl Wiring for Box3Wiring {
+/// The wiring the BOX family shares (the ESP32-S3-BOX differs in its pins and reset polarity):
+/// the NS4150's enable on a pin, the LCD and touch reset on one pin, the backlight on a PWM pin,
+/// the mute flip-flop that cuts the ES7210 off and reports on GPIO1.
+pub(crate) struct BoxWiring { pub amp: Shared<Ns4150b>, pub muted: bool, pub reset_pin: u8, pub reset_active_high: bool, pub backlight_pin: u8 }
+impl Wiring for BoxWiring {
     fn rails(&self, lines: &Lines) -> Rails {
         let pa = lines.driven(PIN_PA) == Some(true);
         self.amp.lock().unwrap().set_ctrl(pa);
-        let reset = lines.driven(PIN_LCD_RESET) == Some(true);
-        Rails { panel_reset: reset, touch_reset: reset, backlight: lines.average(PIN_BACKLIGHT, 0.0),
+        let reset = lines.driven(self.reset_pin) == Some(self.reset_active_high);
+        Rails { panel_reset: reset, touch_reset: reset, backlight: lines.average(self.backlight_pin, 0.0),
                 audio_in_power: !self.muted,
                 outputs: vec![("speaker", pa as u8 as f64), ("power", 1.0), ("mute", self.muted as u8 as f64)], ..Rails::default() }
     }
-    fn watched_pins(&self) -> u64 { 1 << PIN_PA | 1 << PIN_LCD_RESET | 1 << PIN_BACKLIGHT }
+    fn watched_pins(&self) -> u64 { 1 << PIN_PA | 1 << self.reset_pin | 1 << self.backlight_pin }
     fn inputs(&self, _: &Rails, _: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { vec![(PIN_MUTE_STATUS, !self.muted)] }
     /// The mute key clocks the flip-flop: each press toggles it.
     fn key(&mut self, id: &str, down: bool) -> bool {
@@ -82,20 +86,36 @@ impl Wiring for Box3Wiring {
     }
 }
 
-pub fn board() -> Board {
-    let (codec, adc, amp, imu) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()), shared(Icm42607::new()));
-    let touch = shared(Gt911::new(Variant::Gt911, 320, 240));
-    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(es8311::address(false), &codec).chip(0x40, &adc).chip(0x68, &imu)
-        .chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS))).chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
-    let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(PANEL, PIN_LCD_CS, PIN_LCD_DC);
-    Board::new(family().device("esp32-s3-box-3"), Box3Wiring { amp: amp.clone(), muted: false })
-        .with_imu(&imu).with_touch(&touch, Some(PIN_TOUCH_INT), 320, 240)
-        .with_key("boot", PIN_BOOT).with_touch_key("home", 0)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
-        .with_i2c(i2c).with_spi(spi).ready()
+/// The audio parts on I2C and I2S, as on all the BOXes with an ES8311 and ES7210.
+pub(crate) fn audio(i2c: I2cBus) -> (I2cBus, Shared<Es8311>, Shared<Es7210>, Shared<Ns4150b>) {
+    let (codec, adc, amp) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()));
+    (i2c.chip(es8311::address(false), &codec).chip(0x40, &adc), codec, adc, amp)
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-box-3"), build: board }] }
+fn build(id: &str, tt21100: bool) -> Board {
+    let imu = shared(Icm42607::new());
+    let (i2c, codec, adc, amp) = audio(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x68, &imu));
+    let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(PANEL, PIN_LCD_CS, PIN_LCD_DC);
+    let b = Board::new(family().device(id), BoxWiring { amp: amp.clone(), muted: false, reset_pin: PIN_LCD_RESET, reset_active_high: true, backlight_pin: PIN_BACKLIGHT })
+        .with_imu(&imu).with_key("boot", PIN_BOOT).with_touch_key("home", 0)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_spi(spi);
+    if tt21100 {
+        // its x runs against the picture's (esp-bsp mirrors x for the TT21100, esp-box-3.c L726)
+        let touch = shared(Tt21100::new());
+        b.with_touch(&touch, Some(PIN_TOUCH_INT), 320, 240).with_touch_axes(false, true, false).with_i2c(i2c.chip(tt21100::ADDRESS, &touch)).ready()
+    } else {
+        let touch = shared(Gt911::new(Variant::Gt911, 320, 240));
+        let i2c = i2c.chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS))).chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
+        b.with_touch(&touch, Some(PIN_TOUCH_INT), 320, 240).with_i2c(i2c).ready()
+    }
+}
+
+pub fn board() -> Board { build("esp32-s3-box-3", false) }
+pub fn board_tt21100() -> Board { build("esp32-s3-box-3-tt21100", true) }
+
+pub fn devices() -> Vec<Device> {
+    vec![Device { info: family().device("esp32-s3-box-3"), build: board }, Device { info: family().device("esp32-s3-box-3-tt21100"), build: board_tt21100 }]
+}
 
 #[cfg(test)]
 mod tests {

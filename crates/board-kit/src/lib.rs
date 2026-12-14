@@ -109,7 +109,29 @@ pub trait Wiring {
 pub struct AlwaysOn;
 impl Wiring for AlwaysOn { fn rails(&self, _: &Lines) -> Rails { Rails { backlight: 1.0, ..Rails::default() } } }
 
-pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool }
+pub struct TouchPort {
+    pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool,
+    /// how the controller's axes lie against the picture: (swap x and y, mirror x, mirror y),
+    /// mirrors applied in picture coordinates before the swap
+    pub axes: (bool, bool, bool),
+}
+impl TouchPort {
+    /// A point of the picture (the page's touch) in the controller's coordinates.
+    pub fn to_chip(&self, x: u16, y: u16) -> (u16, u16) {
+        let (swap, mx, my) = self.axes;
+        let (w, h) = if swap { (self.height, self.width) } else { (self.width, self.height) };
+        let (x, y) = (x.min(w - 1), y.min(h - 1));
+        let (x, y) = (if mx { w - 1 - x } else { x }, if my { h - 1 - y } else { y });
+        if swap { (y, x) } else { (x, y) }
+    }
+    /// A point the controller reports, in the picture's coordinates.
+    pub fn from_chip(&self, x: u16, y: u16) -> (u16, u16) {
+        let (swap, mx, my) = self.axes;
+        let (w, h) = if swap { (self.height, self.width) } else { (self.width, self.height) };
+        let (x, y) = if swap { (y, x) } else { (x, y) };
+        (if mx { w.saturating_sub(1 + x) } else { x }, if my { h.saturating_sub(1 + y) } else { y })
+    }
+}
 /// A push key between a pin and ground: a pin of the SoC, or (`expander`) an input of an IO
 /// expander, whose `pin` is then `NO_PIN`.
 pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool, pub expander: Option<(Shared<dyn IoExpander>, u8)> }
@@ -200,7 +222,13 @@ impl Board {
     /// A touch controller whose panel is `width` × `height` in its own coordinates.
     pub fn with_touch<T: TouchPanel + 'static>(mut self, chip: &Shared<T>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
         let c: Shared<dyn TouchPanel> = chip.clone();
-        self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true });
+        self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true, axes: (false, false, false) });
+        self
+    }
+    /// The touch controller's axes against the picture, when they differ (a panel glued on the
+    /// other way round): swap x and y, mirror x, mirror y. Call after `with_touch`.
+    pub fn with_touch_axes(mut self, swap: bool, mirror_x: bool, mirror_y: bool) -> Self {
+        if let Some(t) = &mut self.touch { t.axes = (swap, mirror_x, mirror_y); }
         self
     }
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
@@ -444,7 +472,7 @@ impl BoardModel for Board {
     }
 
     fn touch(&mut self, x: u16, y: u16, down: bool) {
-        if let Some(t) = &self.touch { t.chip.lock().unwrap().touch(0, x.min(t.width - 1), y.min(t.height - 1), down); }
+        if let Some(t) = &self.touch { let (x, y) = t.to_chip(x, y); t.chip.lock().unwrap().touch(0, x, y, down); }
         // the interrupt may reach the SoC through another chip (an IO expander): the wiring says
         self.refresh();
     }
@@ -529,7 +557,7 @@ impl BoardModel for Board {
             "touch" => {
                 let t = self.touch.as_ref().ok_or_else(|| no("touch panel"))?;
                 let id = cmd.i64_or("id", 0).clamp(0, 1) as usize;
-                let (x, y) = (cmd.i64_or("x", 0).clamp(0, t.width as i64 - 1) as u16, cmd.i64_or("y", 0).clamp(0, t.height as i64 - 1) as u16);
+                let (x, y) = t.to_chip(cmd.i64_or("x", 0).clamp(0, 0xffff) as u16, cmd.i64_or("y", 0).clamp(0, 0xffff) as u16);
                 t.chip.lock().unwrap().touch(id, x, y, flag(cmd, "down").unwrap_or(false));
             }
             // {"t":"env","temperature":23,"humidity":45,"pressure":1013.25,"gas":50} — °C, %RH, hPa, kΩ
@@ -653,7 +681,7 @@ impl BoardModel for Board {
             s += "}";
         }
         if let Some(t) = &self.touch {
-            let touches: Vec<String> = t.chip.lock().unwrap().touches().iter().map(|(id, x, y)| format!("{{\"id\":{id},\"x\":{x},\"y\":{y}}}")).collect();
+            let touches: Vec<String> = t.chip.lock().unwrap().touches().iter().map(|&(id, x, y)| { let (x, y) = t.from_chip(x, y); format!("{{\"id\":{id},\"x\":{x},\"y\":{y}}}") }).collect();
             s += &format!(",\"touch\":[{}]", touches.join(","));
         }
         if !self.keys.is_empty() {
