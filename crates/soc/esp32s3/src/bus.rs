@@ -61,6 +61,9 @@ pub struct SocBus {
     pub spi2_timing: bool,
     spi2_scheduled: Option<(u64, Spi2DmaCompletion)>,
     spi2_pins: Option<esp_soc::board::SpiPins>,
+    /// The level GP-SPI2 holds its clock at between transfers (SPI_MISC.CK_IDLE_EDGE as last
+    /// applied by CMD.UPDATE)
+    pub(crate) spi2_idle_high: bool,
     /// set by any peripheral write: interrupt lines must be re-evaluated before the next instruction
     pub irq_dirty: bool,
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
@@ -163,7 +166,7 @@ impl SocBus {
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, last_fault: None, spi2_dma_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
-            spi2_timing: false, spi2_scheduled: None, spi2_pins: None,
+            spi2_timing: false, spi2_scheduled: None, spi2_pins: None, spi2_idle_high: false,
             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
@@ -243,6 +246,20 @@ impl SocBus {
                       self.cycles as f64 / crate::periph::CPU_HZ as f64, config.icache, config.dcache, config.flash.clocks, config.flash.mhz, p.flash_fill,
                       config.psram.clocks, config.psram.mhz, p.psram_fill, p.psram_flush);
         }
+    }
+
+    /// CMD.UPDATE applies SPI_MISC.CK_IDLE_EDGE: the idle clock level moves at once, so a
+    /// change is an edge on the SCLK pad that a selected slave counts as a clock. Display
+    /// drivers clock the dummy bit of a read this way (LovyanGFX's `Bus_SPI::beginRead`
+    /// toggles the idle level up and back down between the command and the data).
+    fn spi2_apply_idle_level(&mut self) {
+        let high = self.periph.spi2.read(0x20) & (1 << 29) != 0;
+        if high == self.spi2_idle_high { return; }
+        self.spi2_idle_high = high;
+        if !self.board.uses_spi_pins() { return; }
+        let sclk = self.periph.spi2_pins().sclk;
+        let changes: Vec<(u8, bool)> = (0..64u8).filter(|&p| sclk & (1u64 << p) != 0).map(|p| (p, high)).collect();
+        if !changes.is_empty() { self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, self.periph.gpio.out); }
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -561,6 +578,7 @@ impl SocBus {
             self.spi2_pins = self.board.uses_spi_pins().then(|| self.periph.spi2_pins());
         }
         self.periph.write32(a, v);
+        if a == PERIPH_BASE + 0x24_000 && v & (1 << 23) != 0 { self.spi2_apply_idle_level(); }
         // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
         if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
         // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
