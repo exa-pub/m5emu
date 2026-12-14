@@ -6,6 +6,7 @@
 //! audio source and sink connect to; the chips themselves move no samples and know no board.
 pub mod es8311;
 pub mod es8388;
+pub mod es8389;
 pub mod i2s_amp;
 pub mod i2s_mic;
 pub mod ics_43434;
