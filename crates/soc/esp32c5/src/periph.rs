@@ -26,6 +26,7 @@ pub const CLIC_END: u32 = 0x2080_2000;
 /// Interrupt sources, numbered by the order of `INTERRUPT_CORE0_*_MAP_REG`
 /// (`register/soc/interrupt_matrix_reg.h`). Only the ones a model here can assert are named.
 pub mod src {
+    pub const WIFI_MAC: usize = 0;
     pub const LP_TIMER: usize = 7; pub const PMU: usize = 13; pub const EFUSE: usize = 14; pub const LP_RTC_TIMER: usize = 15;
     pub const LP_WDT: usize = 18;
     /// `INTPRI_CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield
@@ -429,6 +430,8 @@ pub struct Peripherals {
     pub i2s: I2s,
     /// MODEM0 (0x600A0000, 48 KB): the PHY's calibration handshakes (`modem.rs`)
     pub modem: crate::modem::Modem,
+    /// the 802.11 MAC (0x600A4000), the C6's model (`wifi.rs`)
+    pub wifi_mac: esp32c6::wifi::WifiMac,
     pub aes: Aes,
     pub rsa: Rsa,
     pub intmtx: IntMatrix,
@@ -476,6 +479,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x91 "GPIO" (gpio) => [src::GPIO];
     0x96 "PCR" (pcr) => [];
     0xa0 "MODEM0" (modem) => [];
+    0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0xaf "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     // the LP address space: the four always-on blocks are one device, at the C6's offsets
     0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [];
@@ -509,7 +513,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), modem: crate::modem::Modem::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), modem: crate::modem::Modem::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],

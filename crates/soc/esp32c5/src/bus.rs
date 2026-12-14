@@ -303,6 +303,7 @@ impl SocBus {
         if self.periph.spi_exec { self.run_spi(); }
         self.periph.tick(cycles as u64);
         self.i2s_step(cycles as u64);
+        self.wifi_step();
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));

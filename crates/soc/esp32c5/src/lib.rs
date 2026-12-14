@@ -11,6 +11,7 @@
 pub mod bus;
 mod i2s;
 pub mod modem;
+mod wifi;
 pub mod periph;
 pub mod soc;
 

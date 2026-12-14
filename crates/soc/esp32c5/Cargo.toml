@@ -10,4 +10,5 @@ emu-core.workspace = true
 esp-periph.workspace = true
 riscv-rv32.workspace = true
 esp-soc.workspace = true
+world.workspace = true
 esp32c6.workspace = true

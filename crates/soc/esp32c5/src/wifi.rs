@@ -1,0 +1,81 @@
+//! WiFi on the C5: the MAC answers as the C6's does (`esp32c6::wifi::WifiMac`; the C5's library
+//! reports `HAL_MAC_ESP32AX_752MP`, the C6's `ESP32AX_761`, and the C5 image drives the same
+//! `hal_init` handshake at +0xDDC, so the C6's register map is taken over, a guess beyond what
+//! the boot exercises). Frames move between the guest's descriptors in HP SRAM and the world's
+//! air (`world::wifi::Station`), as on the C6: TX complete at once, RX one frame in flight,
+//! behind the C6's 92-byte receive control header.
+use crate::bus::SocBus;
+use riscv_rv32::bus::Bus;
+use world::{Air, RxMeta, RxView, TxVector};
+
+impl SocBus {
+    fn now_us(&self) -> u64 { self.cycles / (crate::periph::CPU_HZ / 1_000_000) }
+
+    pub(crate) fn wifi_step(&mut self) {
+        if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if self.periph.wifi_mac.air.has_ap() {
+            self.wifi_air_step();
+            let now_us = self.now_us();
+            self.periph.wifi_mac.air.advance_to(now_us);
+        }
+    }
+
+    fn wifi_tx_step(&mut self) {
+        let now_us = self.now_us();
+        for (queue, low) in std::mem::take(&mut self.periph.wifi_mac.tx_pending) {
+            let desc = self.periph.wifi_mac.addr(low);
+            let (dw0, pkt) = (self.peek32(desc), self.peek32(desc.wrapping_add(4)));
+            const TX_HEADER: usize = 8;
+            let packet = self.peek_bytes(pkt, ((dw0 >> 14) & 0x3fff) as usize).unwrap_or_default();
+            let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
+            let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
+            if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
+            let mac = &mut self.periph.wifi_mac;
+            mac.tx_done(queue);
+            mac.air.station_tx(&frame, TxVector::default(), now_us);
+            self.irq_dirty = true;
+        }
+    }
+
+    fn wifi_air_step(&mut self) {
+        let now_us = self.now_us();
+        if self.periph.wifi_mac.air.next_event_us().is_none_or(|t| now_us < t) { return; }
+        let busy = { let d = self.periph.wifi_mac.rx_filled_desc; d != 0 && self.peek32(d) & world::wifi::RX_DESC_HAS_DATA != 0 };
+        let rx = RxView { free_descriptors: u32::from(!busy), free_bytes: 0, paced: true };
+        let Some(ppdu) = self.periph.wifi_mac.air.rx_due(now_us, &rx) else { return };
+        let mut accepted = 0u64;
+        for (i, frame) in ppdu.mpdus.iter().enumerate() {
+            if self.wifi_rx_deliver(frame, &ppdu.meta) { accepted |= 1 << i; }
+        }
+        self.periph.wifi_mac.air.rx_result(ppdu.id, accepted, now_us);
+    }
+
+    fn store(&mut self, addr: u32, data: &[u8]) -> bool {
+        data.iter().enumerate().all(|(i, &b)| self.write8(addr.wrapping_add(i as u32), b).is_ok())
+    }
+
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
+        const RX_CTRL: usize = 92;
+        let mac = &self.periph.wifi_mac;
+        if mac.rx_next == 0 { return false; }
+        let desc = mac.addr(mac.rx_next);
+        let (dw0, buf, next) = (self.peek32(desc), self.peek32(desc.wrapping_add(4)), self.peek32(desc.wrapping_add(8)));
+        let total = RX_CTRL + frame.len() + 4;
+        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total { return false; }
+        let group = frame.len() >= 5 && frame[4] & 1 == 1;
+        let mut words = [0u32; RX_CTRL / 4];
+        words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };
+        words[3] = meta.timestamp_us as u32;
+        words[5] = meta.noise_dbm as u8 as u32;
+        words[21] = (frame.len() as u32 + 4) & 0x3fff;
+        let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        b.extend_from_slice(frame);
+        b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
+        if !self.store(buf, &b) { return false; }
+        let filled = (dw0 & !(0x3fff << 14)) | (total as u32) << 14 | 1 << 30;
+        self.store(desc, &filled.to_le_bytes());
+        self.periph.wifi_mac.rx_filled(desc, next);
+        self.irq_dirty = true;
+        true
+    }
+}
