@@ -72,6 +72,8 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
 | `cores3-se` | CoreS3 SE | the CoreS3 without camera, IMU, magnetometer and light sensor | UserDemo |
 | `atoms3-echo-base` | AtomS3 on the Atomic Echo Base | ESP32-S3FN8, GC9107 128 × 128 pressed as a key, MPU6886, ES8311 + NS4150B, PI4IOE5V6408 | UserDemo, xiaozhi |
+| `atom-echos3r` | Atom EchoS3R (VoiceS3R) | ESP32-S3-PICO-1-N8R8, ES8311 + NS4150B, key, IR LED | xiaozhi |
+| `cardputer` | Cardputer | M5Stamp-S3, ST7789V2 240 × 135, 56-key keyboard on a 74HC138, NS4168, PDM microphone, microSD | UIFlow2, xiaozhi |
 | `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
 | `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
 | `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |
@@ -193,6 +195,8 @@ Known discrepancies:
   before the result is cut to 16 bits, which the TRM leaves open.
 - ESP32-S3-Korvo-2: its LCD board's panel is modelled as an ILI9342C (the guide says ILI9341;
   the drivers use it 320 columns wide); xiaozhi's release image is built for the ST7789 LCD board.
+- Cardputer: its User Demo v1.1 draws without the panel's offsets (its M5GFX does not detect the
+  board here); UIFlow2 and xiaozhi draw right.
 - Keys on a resistor ladder (ESP32-S3-BOX-Lite, EYE, Korvo-2) put the middle of the firmware's voltage window on
   the pad; the ladder's resting voltage with no key held (3.3 V) is a guess.
 - ESP32-S3-BOX and BOX-3: the mute flip-flop is taken to start unmuted; the GT911's touch keys are

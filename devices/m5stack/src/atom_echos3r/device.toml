@@ -1,0 +1,48 @@
+# M5Stack Atom EchoS3R / Atom VoiceS3R. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "Atom EchoS3R"
+docs = ["https://docs.m5stack.com/en/core/Atom_VoiceS3R"]
+
+[common]
+parts = ["speaker", "mic", "wifi"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"], [5, "pin header"], [6, "pin header"], [7, "pin header"], [8, "pin header"], [38, "pin header"], [39, "pin header"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+# Seen from the top (24 x 24 mm, docs): the speaker grille over most of the face, the key in its
+# middle (the whole top presses, as on the Atom Echo), the microphone hole, the IR LED at the
+# edge; USB-C on the side, the Grove port at the bottom. Positions approximate.
+[common.look]
+width = 24.0
+height = 24.0
+corner = 2.5
+color = "#2e3034"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [{ id = "key", label = "Key", kind = "push", at = [7.0, 7.0, 10.0, 10.0] }]
+lamps = [{ source = "ir", at = [11.4, 1.0, 1.2, 1.2], color = "#7c3aed" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.0, 8.0, 1.0, 8.0] },
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [7.0, 24.0, 10.0, 1.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+]
+holes = [
+  { kind = "speaker", at = [3.5, 3.5, 17.0, 17.0], label = "speaker grille" },
+  { kind = "mic", at = [11.5, 21.0, 1.0, 1.0], label = "microphone" },
+  { kind = "key", at = [-1.0, 10.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]
+
+[[device]]
+id = "atom-echos3r"
+aliases = ["atom-voices3r", "echos3r"]
+title = "M5Stack Atom EchoS3R"
+summary = "ESP32-S3-PICO-1-N8R8, ES8311 with a MEMS microphone, NS4150B speaker, key, IR LED"
+components = ["es8311", "ns4150b", "PMS150G-U6"]
+passive = ["MSM381A3729H9BPC microphone", "MHS153IRCT IR LED"]
