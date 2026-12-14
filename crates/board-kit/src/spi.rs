@@ -86,6 +86,23 @@ impl SpiBus {
         if ours { self.update_miso(alive, edges); self.update_busy(edges); }
     }
 
+    /// A pin starts being driven (its output enable went on) at `level`: the lines that hold a
+    /// level — D/C, the selects — take it, without a clock edge. Firmware that sets a D/C pin low
+    /// right after configuring it as an output changes no level, only the enable.
+    pub fn pin_driven(&mut self, pin: u8, level: bool) {
+        if pin == self.sclk { self.sclk_level = level; }
+        if pin == self.mosi { self.mosi_level = level; }
+        for slave in &mut self.slaves {
+            match slave {
+                SpiSlave::Panel(p) => {
+                    if pin == p.dc { p.panel.set_dc(level); }
+                    if pin == p.cs && p.cs_level != level { p.cs_level = level; if level { p.panel.deselect(); } }
+                }
+                SpiSlave::Card(c) => if pin == c.cs { c.cs_level = level; },
+            }
+        }
+    }
+
     /// MISO as the selected slave drives it; pulled high when nobody does.
     fn update_miso(&mut self, alive: Alive, edges: &mut Vec<(u8, bool)>) {
         let Some(pin) = self.miso else { return };

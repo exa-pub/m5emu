@@ -239,7 +239,13 @@ impl BoardModel for Board {
     fn gpio_output_at(&mut self, cycle: u64, changes: &[(u8, bool)], enabled: u64, output: u64) {
         self.cycle = self.cycle.max(cycle);
         let lines_changed = ((enabled ^ self.lines.out_enable) | (output ^ self.lines.out_level)) & self.watched != 0;
+        let newly_driven = enabled & !self.lines.out_enable;
         self.lines.out_enable = enabled; self.lines.out_level = output;
+        if newly_driven != 0 {
+            for pin in (0..64u8).filter(|p| newly_driven & (1u64 << p) != 0) {
+                for bus in &mut self.spi { bus.pin_driven(pin, output & (1u64 << pin) != 0); }
+            }
+        }
         if self.rails.powered {
             let released = |pin: u8| !(enabled & (1u64 << pin) != 0 && output & (1u64 << pin) == 0);
             let mut holds = Vec::new();

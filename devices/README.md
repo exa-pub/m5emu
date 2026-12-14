@@ -74,7 +74,12 @@ The directory name is the lower-case part number, and it is what `components` in
 `device.toml` refers to. A chip model knows nothing about boards:
 
 - bus access: `esp_periph::i2c::I2cDevice` for an I2C chip (`RegPtr` covers the usual register
-  pointer); a display controller is a `PanelSpec` for `chips::display::Panel`;
+  pointer); a display controller implements `chips::display::Display` and is chosen by a
+  `PanelSpec` (its command set, interface, RAM and glass window): a MIPI DCS controller is only
+  a spec for `chips::display::Panel`. A device puts it on an `SpiBus` (`.panel`, or
+  `.panel_with_busy` for an e-paper; `NO_PIN` where there is no D/C line), or on an `I2cBus` and
+  `Board::with_display` for an I2C OLED; a panel on the SoC's RGB interface gets its frames from
+  the board. The look says how the glass is drawn (`screen_shape`, `screen_kind`, `palette`);
 - the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
   `RealTimeClock`, `TouchPanel` — so that the generic board offers web controls for it with no
   further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;

@@ -14,6 +14,12 @@
 //! reset (SSD1681 datasheet Rev 0.13, command table: 10h, 11h, 12h, 20h, 21h, 22h, 24h; esp-bsp
 //! esp_lcd_ssd1681_commands.h L14-49). The picture stays when the supply goes.
 //!
+//! Driver Output Control (01h) sets the gate scan: with TB (bit 0 of its third parameter) the
+//! scan runs from the last gate to the first, so RAM row 0 is the bottom of the glass (esp-bsp
+//! clears it and writes Y upwards, esp_lcd_ssd1681_commands.h L15; the Waveshare
+//! ESP32-S3-ePaper-1.54 factory firmware draws upright only with TB set, Y written downwards,
+//! as seen running it here). GD and SM are not modelled.
+//!
 //! X addresses are bytes of eight pixels, the most significant bit leftmost (esp-bsp
 //! epaper_set_area L174-185, xiaozhi epd_display.cc EPD_SetWindows); the SSD1677 takes them in
 //! pixels as two bytes (LovyanGFX Panel_SSD1677.inl L294-312).
@@ -56,6 +62,8 @@ pub struct Epaper {
     pub shown: Vec<u8>,
     x: usize, y: usize, xs: usize, xe: usize, ys: usize, ye: usize,
     pub entry: u8, pub ctrl1: u8, pub ctrl2: u8,
+    /// 01h TB: the gates scan from the last one
+    pub gate_tb: bool,
     cmd: u8, args: Vec<u8>,
     /// the RAM data bytes go to: 24h or 26h
     target: Option<u8>,
@@ -70,7 +78,7 @@ pub struct Epaper {
 impl Epaper {
     pub fn new(spec: PanelSpec) -> Self {
         let n = spec.mem_width.div_ceil(8) * spec.mem_height;
-        let mut e = Epaper { spec, bw: vec![0xff; n], red: vec![0x00; n], shown: vec![0xff; n], x: 0, y: 0, xs: 0, xe: 0, ys: 0, ye: 0, entry: 3, ctrl1: 0, ctrl2: 0xff,
+        let mut e = Epaper { spec, bw: vec![0xff; n], red: vec![0x00; n], shown: vec![0xff; n], x: 0, y: 0, xs: 0, xe: 0, ys: 0, ye: 0, entry: 3, ctrl1: 0, ctrl2: 0xff, gate_tb: false,
                              cmd: 0, args: Vec::new(), target: None, deep_sleep: false, busy_until: 0, refresh: None, now: 0, dc: true, shift: 0, nbits: 0,
                              version: 0, refreshes: 0, resets: 0, writes: 0 };
         e.reset_registers();
@@ -81,7 +89,7 @@ impl Epaper {
     fn reset_registers(&mut self) {
         let (bpr, h) = (self.bytes_per_row(), self.spec.mem_height);
         self.x = 0; self.y = 0; self.xs = 0; self.xe = bpr - 1; self.ys = 0; self.ye = h - 1;
-        self.entry = 3; self.ctrl1 = 0; self.ctrl2 = 0xff; self.target = None; self.args.clear();
+        self.entry = 3; self.ctrl1 = 0; self.ctrl2 = 0xff; self.gate_tb = false; self.target = None; self.args.clear();
     }
     pub fn busy_now(&self) -> bool { self.deep_sleep || self.now < self.busy_until || self.refresh.is_some() }
 
@@ -103,6 +111,7 @@ impl Epaper {
         let word = |i: usize| a[i] as usize | (a[i + 1] as usize) << 8;
         let pixels = self.x_in_pixels();
         match (self.cmd, a.len()) {
+            (0x01, 3) => self.gate_tb = b & 0x01 != 0,
             (0x10, 1) => if b & 0x03 != 0 { self.deep_sleep = true; },
             (0x11, 1) => self.entry = b & 0x07,
             (0x21, 1) => self.ctrl1 = b,
@@ -171,7 +180,8 @@ impl Display for Epaper {
         let mut out = Vec::with_capacity(sp.width * sp.height);
         for y in 0..sp.height {
             for x in 0..sp.width {
-                let (col, row) = (x + sp.x_offset, y + sp.y_offset);
+                let row = if self.gate_tb { sp.mem_height - 1 - (y + sp.y_offset) } else { y + sp.y_offset };
+                let col = x + sp.x_offset;
                 let white = src.get(row * bpr + col / 8).is_some_and(|b| b & (0x80 >> (col % 8)) != 0);
                 out.push(match fill { Some(1) => if white { 0 } else { 0xffff }, Some(f) => f, None => if white { 0xffff } else { 0 } });
             }
@@ -297,6 +307,20 @@ mod tests {
         let t = 1250 * MS + wait_busy(&mut e);
         assert!(t >= 2000 * MS);
         assert_eq!(e.frame()[128 * 296 - 1], 0);
+    }
+
+    #[test]
+    fn tb_reverses_the_gate_scan() {
+        let mut e = Epaper::new(SSD1681);
+        cmd(&mut e, 0x01, &[0xc7, 0x00, 0x01]);
+        // entry 01h: X up, Y down from row 199; the first byte written lands on RAM row 199
+        cmd(&mut e, 0x11, &[0x01]);
+        cmd(&mut e, 0x44, &[0, 24]); cmd(&mut e, 0x45, &[199, 0, 0, 0]);
+        cmd(&mut e, 0x4e, &[0]); cmd(&mut e, 0x4f, &[199, 0]);
+        cmd(&mut e, 0x24, &[0x7f]);
+        cmd(&mut e, 0x22, &[0xf7]); cmd(&mut e, 0x20, &[]);
+        wait_busy(&mut e);
+        assert_eq!(e.frame()[0], 0, "RAM row 199 is the top of the glass");
     }
 
     #[test]

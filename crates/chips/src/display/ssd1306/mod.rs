@@ -20,7 +20,10 @@
 use super::{Controller, Display, DisplayStatus, Interface, PanelSpec};
 use esp_periph::i2c::I2cDevice;
 
-pub const SSD1306: PanelSpec = PanelSpec { controller: Controller::Ssd1306, interface: Interface::I2c, ..PanelSpec::dcs("SSD1306", 128, 64, [0; 3]) };
+/// The usual modules mount the glass half a turn from SEG0 / COM0: drivers set both remaps to
+/// see it upright (xiaozhi bread-compact-esp32/config.h L51-52 mirror X and Y for the 128 × 32
+/// and 128 × 64 SSD1306 and SH1106 modules; esp-idf's init itself sets neither, L168-171).
+pub const SSD1306: PanelSpec = PanelSpec { controller: Controller::Ssd1306, interface: Interface::I2c, upside_down: true, ..PanelSpec::dcs("SSD1306", 128, 64, [0; 3]) };
 /// The 128 × 32 glasses (xiaozhi bread-compact-wifi/config.h L42): 32 COM lines, rows 0..31 of the RAM.
 pub const SSD1306_128X32: PanelSpec = SSD1306.glass("SSD1306-128x32", 128, 32, 0, 0);
 pub const SH1106: PanelSpec = PanelSpec { name: "SH1106", controller: Controller::Sh1106, mem_width: 132, x_offset: 2, ..SSD1306 };
@@ -143,7 +146,9 @@ impl Display for Oled {
     fn frame(&self) -> Vec<u16> {
         let (w, h) = (self.spec.width, self.spec.height);
         if !self.lights() { return vec![0; w * h]; }
-        (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).map(|(x, y)| if self.lit(x, y) { 0xffff } else { 0 }).collect()
+        let mut out: Vec<u16> = (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).map(|(x, y)| if self.lit(x, y) { 0xffff } else { 0 }).collect();
+        if self.spec.upside_down { out.reverse(); }
+        out
     }
     fn version(&self) -> u64 { self.version }
     fn status(&self) -> DisplayStatus { DisplayStatus { on: self.on, sleeping: !self.lights(), frames: self.writes / (self.ram.len() as u64).max(1), pixels_written: self.writes * 8, resets: self.resets } }
@@ -195,12 +200,14 @@ impl I2cDevice for Oled {
 mod tests {
     use super::*;
 
+    /// The chip's own orientation, glass not turned.
+    fn flat(spec: PanelSpec) -> Oled { Oled::new(PanelSpec { upside_down: false, ..spec }) }
     /// One I2C message to address 0x3C.
     fn i2c(o: &mut Oled, bytes: &[u8]) { o.start(false); for &b in bytes { o.write(b); } o.stop(); }
 
     #[test]
     fn esp_idf_init_and_a_bitmap_in_horizontal_mode() {
-        let mut o = Oled::new(SSD1306);
+        let mut o = flat(SSD1306);
         // esp_lcd_panel_io_i2c: control byte 00h then the command and its parameters
         // (esp_lcd_panel_io_i2c.c L165-192, dc_bit_offset 6); panel_ssd1306_init L154-173
         for c in [&[0xa8, 63][..], &[0xda, 0x12], &[0xae], &[0x20, 0x00], &[0x8d, 0x14], &[0xa0], &[0xc0], &[0x81, 0x7f]] {
@@ -223,7 +230,7 @@ mod tests {
 
     #[test]
     fn single_bytes_with_co_set_and_the_charge_pump() {
-        let mut o = Oled::new(SSD1306_128X32);
+        let mut o = flat(SSD1306_128X32);
         // linux ssd130x sends single commands as 80h cmd (ssd130x.h L24); display on without the pump stays dark
         i2c(&mut o, &[0x80, 0xa8, 0x80, 31, 0x80, 0xaf]);
         o.ram[0] = 1;
@@ -237,7 +244,7 @@ mod tests {
 
     #[test]
     fn sh1106_has_page_addressing_and_a_wider_ram() {
-        let mut o = Oled::new(SH1106);
+        let mut o = flat(SH1106);
         // fb_sh1106.c: page B0h+n, column low / high; the glass starts at RAM column 2
         i2c(&mut o, &[0x00, 0xaf, 0xb0, 0x02, 0x10]);
         i2c(&mut o, &[0x40, 0x01, 0x00, 0x01]);
@@ -249,8 +256,18 @@ mod tests {
     }
 
     #[test]
+    fn the_module_glass_is_upright_with_both_remaps() {
+        let mut o = Oled::new(SSD1306_128X32);
+        i2c(&mut o, &[0x00, 0xa8, 31, 0x8d, 0x14, 0xa1, 0xc8, 0xaf]);
+        // what the driver draws at its (0, 0) — column 0, page 0, bit 0 — is the glass's top left
+        o.ram[0] = 0x01;
+        let f = o.frame();
+        assert_eq!((f[0], f.iter().filter(|&&p| p != 0).count()), (0xffff, 1));
+    }
+
+    #[test]
     fn spi_with_a_dc_pin() {
-        let mut o = Oled::new(SSD1306_SPI);
+        let mut o = flat(SSD1306_SPI);
         o.set_dc(false); o.write_bits(&[0x8d, 0x14, 0xaf, 0xb2, 0x00, 0x10], 48);
         o.set_dc(true); o.write_bits(&[0x80], 8);
         assert_eq!(o.frame()[23 * 128], 0xffff);

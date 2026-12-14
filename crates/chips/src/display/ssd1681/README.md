@@ -1,6 +1,6 @@
 # SSD1681
 
-Solomon Systech e-paper controller, SPI. Modelled in [mod.rs](mod.rs), with the SSD1680, SSD1683, SSD1677 and the SSD1608 class as variants: both RAMs, window and counters in all eight entry modes, Display Update Control 1 and 2, BUSY, deep sleep, the refresh look.
+Solomon Systech e-paper controller, SPI. Modelled in [mod.rs](mod.rs), with the SSD1680, SSD1683, SSD1677 and the SSD1608 class as variants: both RAMs, window and counters in all eight entry modes, Display Update Control 1 and 2, BUSY, deep sleep, the refresh look. Runs the factory firmware of the Waveshare ESP32-S3-ePaper-1.54 (its xiaozhi build uses SPI3, which the S3 model lacks).
 
 ## For the model
 
@@ -14,6 +14,7 @@ Guesses of the model:
 
 - How long BUSY stays high: 2 s for a full refresh (clock enable and display mode 1), 0.6 s for display mode 2 or a bare display stage, 2 ms for SWRESET and sequences without the display stage.
 - A full refresh shows the old picture inverted, black, white, then the new one, a quarter of the time each; a partial one changes at its end.
+- Driver Output Control's TB reverses the gate scan (needed for the Waveshare 1.54" factory firmware to be upright); GD and SM are not modelled.
 - The red RAM is not shown (tri-colour glasses are not modelled); the LUT is not interpreted.
 
 ## Datasheets

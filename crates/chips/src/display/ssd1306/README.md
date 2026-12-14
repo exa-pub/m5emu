@@ -1,6 +1,6 @@
 # SSD1306
 
-Solomon Systech OLED controller, I2C or SPI. Modelled in [mod.rs](mod.rs), with the SH1106 as a variant: I2C control bytes, 4-line SPI, the three addressing modes, start line, offset, multiplex, remaps, inversion, entire-display-on, charge pump, status read.
+Solomon Systech OLED controller, I2C or SPI. Modelled in [mod.rs](mod.rs), with the SH1106 as a variant: I2C control bytes, 4-line SPI, the three addressing modes, start line, offset, multiplex, remaps, inversion, entire-display-on, charge pump, status read. Runs the xiaozhi v2.6.0 firmware of the bread-compact ESP32 (128x32).
 
 ## For the model
 
@@ -15,6 +15,7 @@ Guesses of the model:
 - The glass lights only with the charge pump on (no external VCC on the boards here).
 - Contrast (81h) does not dim the picture.
 - COM pin configuration (DAh) is not modelled: COM lines are taken as sequential.
+- The module glass is taken as mounted half a turn from SEG0 / COM0, so that both remaps show it upright (as xiaozhi's boards drive it).
 
 ## Datasheets
 
