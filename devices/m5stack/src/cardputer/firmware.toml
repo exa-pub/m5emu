@@ -3,6 +3,7 @@
 
 [[firmware]]
 name = "Cardputer User Demo v1.1"
+devices = ["cardputer"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -13,6 +14,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "Cardputer-Adv User Demo v0.3"
+devices = ["cardputer-adv"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -23,6 +25,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer)"
+devices = ["cardputer"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -32,6 +35,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., me
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
+devices = ["cardputer-adv"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -41,6 +45,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., me
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
+devices = ["cardputer"]
 kind = "uiflow2"
 format = "merged-bin"
 offset = 0x0
@@ -48,3 +53,14 @@ url = "https://m5burner-cdn.m5stack.com/firmware/f49af80047e9c9c89171b4bc7d6e7c7
 file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8"
 notes = "Variant cardputer. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 Cardputer-Adv v2.5.5"
+devices = ["cardputer-adv"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/26678df51e1f2eb2ee9600b514bd70aa.bin"
+file = "m5burner_uiflow2_cardputer_adv_v2.5.5.bin"
+sha256 = "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7"
+notes = "M5Burner UIFlow2.0 Cardputer-Adv"
