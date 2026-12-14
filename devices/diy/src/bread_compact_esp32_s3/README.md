@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 240x320 TFT LCD (ST7789, SPI) display; audio: unnamed; camera: OV2640 (board README); the xiaozhi camera guide's example build uses OV3660. 3 variants below.
 
-Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s3--wi-fi-spi-lcd`, `diy-bread-compact-s3--oled-wi-fi-ml307-ec801e-or-nt26-4g` (fit good, partial). Not emulated yet.
+Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s3--wi-fi-spi-lcd`, `diy-bread-compact-s3--oled-wi-fi-ml307-ec801e-or-nt26-4g` (fit good, partial). Emulated as `--device bread-compact-s3` (0.91" OLED), `bread-compact-s3-128x64` (0.96" OLED),
+`bread-compact-s3-lcd` (2.0" ST7789) and `bread-compact-s3cam` (ST7789 and OV2640) ([mod.rs](mod.rs),
+[device.toml](device.toml)): the display, the INMP441 and MAX98357A on I2S, the WS2812, BOOT, on
+the OLED builds the touch and volume keys, on the CAM build the camera. Proven with the xiaozhi
+v2.6.0 Wi-Fi builds of each (`bread-compact-wifi`, `-wifi-128x64`, `-wifi-lcd`, `-wifi-s3cam`):
+each boots to the Wi-Fi configuration screen and plays its prompt, the CAM build finds its camera
+and streams frames; BOOT starts the audio test. The ML307 and NT26 builds run on the OLED boards
+and wait for their (unmodelled) 4G module.
+
+Known discrepancies: the CAM build's camera is taken to be an OV2640; the lamp output on GPIO 18
+and the 4G modules are not modelled; the breadboard layout is an estimate.
 
 ## Variants
 
@@ -52,7 +62,7 @@ Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s
 - firmware: xiaozhi boards [bread-compact-wifi-s3cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-s3cam), [bread-compact-wifi-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-lcd), [bread-compact-wifi (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi), [bread-compact-ml307 (+ -128x64 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-ml307), [bread-compact-nt26](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-nt26)
 - firmware: [ESPHome YAML (RealDeco breadboard; same audio pins, own GC9A01/ILI9341 display pins)](https://github.com/RealDeco/xiaozhi-esphome/tree/main/devices/Breadboard)
 
-## Looks (from the research only)
+## Looks
 
 - Wi-Fi + LCD + camera: inputs: BOOT button GPIO0; SingleLed GPIO48
 - Wi-Fi + SPI LCD: inputs: BOOT button GPIO0; SingleLed (one WS2812-type LED) GPIO48
