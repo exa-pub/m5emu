@@ -59,6 +59,9 @@ pub enum KeyKind {
     /// a marked area of the touch panel: pressing it is a touch at `touch` (panel coordinates),
     /// or without `touch` a key the touch controller reports as such
     Touch,
+    /// a knob or wheel on a rotary encoder (`Board::with_encoder` with the same id): turned, not
+    /// pressed — the page sends the `encoder` command with the detents turned
+    Encoder,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

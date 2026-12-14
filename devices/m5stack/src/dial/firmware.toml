@@ -1,0 +1,14 @@
+# Firmware for the M5Stack Dial. `sh scripts/fetch-firmware.sh dial` downloads it into
+# firmware/m5stack/dial/; the fields are described in devices/README.md. The M5Burner catalogue
+# (https://m5burner-api.m5stack.com/api/firmware) names the files; M5Stack publishes no factory
+# demo image for the Dial there (the M5Dial-UserDemo entry is a third party's).
+
+[[firmware]]
+name = "UIFlow2.0 Dial v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin"
+file = "m5burner_uiflow2_dial_v2.5.5.bin"
+sha256 = "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e"
+notes = "M5Burner UIFlow2.0, category dial"

@@ -1,0 +1,33 @@
+# Firmware for the M5StickC Plus2. `sh scripts/fetch-firmware.sh stickc_plus2` downloads it into
+# firmware/m5stack/stickc_plus2/; the fields are described in devices/README.md. The M5Burner
+# catalogue (https://m5burner-api.m5stack.com/api/firmware) names the files.
+
+[[firmware]]
+name = "M5StickCPlus2 UserDemo V0.1"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/bdbc284c5b9215cc46494bef25be969f.bin"
+file = "m5burner_stickc_plus2_userdemo_v0.1.bin"
+sha256 = "a9f693bba513c4545a26b188572a81ab5c91a77681db258bf0767ce54bafca46"
+notes = "M5Burner, category stickc; the bootloader at 0x1000"
+
+[[firmware]]
+name = "UIFlow2.0 StickC Plus2 v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/2d2254a124096866bf41f3a7dce4c24d.bin"
+file = "m5burner_uiflow2_stickc_plus2_v2.5.5.bin"
+sha256 = "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f"
+notes = "M5Burner UIFlow2.0 StickC Plus2"
+
+[[firmware]]
+name = "UIFlow_StickC_Plus2 v1.15.5"
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/c045f5c91bc2e13f952d46a4c4e67507.bin"
+file = "m5burner_uiflow1_stickc_plus2_v1.15.5.bin"
+sha256 = "6b15b72ca60bfbe61a15f732e95fc523673d62bb159d5ea4f47dcbd9c7c1aa02"
+notes = "M5Burner UIFlow 1"
