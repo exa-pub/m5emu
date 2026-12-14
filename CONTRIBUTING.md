@@ -28,11 +28,16 @@ A model is finished when real firmware runs on it. Without the browser:
 
 ```sh
 m5emu --device fire --no-web --fast --seconds 10 --screenshot out.png firmware.bin
-m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`
-m5emu --debug wifi,i2c,spi3,net …     # what the models do; `mmio` prints every register access
+m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`, `2.0 key \x03`
+m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG core and the USB host); `mmio` prints every register access
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
+
+A script's `serial` (a line) and `key` (bytes, with `\r`, `\n`, `\xNN` escapes) type into the
+console on the USB connector: UART0 on the ESP32, USB Serial/JTAG on the S3, C3 and C6 — or on
+the S3 the CDC-ACM port of a device the firmware builds on the OTG controller, when the
+connector is switched to it. `uart0` types into UART0.
 
 Timing is the machine's approximate mode: the CPU core prices control flow, and on the ESP32
 `crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM (the S3 has no cache
@@ -44,7 +49,9 @@ when firmware behaves differently than expected.
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described
 in [devices/README.md](devices/README.md); which devices and chips exist is in
-[docs/catalog.md](docs/catalog.md). A new SoC is a crate in `crates/soc`, an `impl Chip` in
+[docs/catalog.md](docs/catalog.md). The computer on the other end of a USB cable is `crates/core/esp-soc/src/usb_host.rs`: it
+enumerates whatever device controller model implements `esp_periph::UsbPort` and binds class
+drivers to the functions it finds — CDC-ACM now, HID or mass storage go there too. A new SoC is a crate in `crates/soc`, an `impl Chip` in
 `crates/m5emu/src/chip.rs`, an arm in `run` of `main.rs`, and its ROM in `scripts/fetch-rom.sh`
 and `crates/m5emu/build.rs`. The protocol between the page and the emulator is
 documented at the top of `crates/core/esp-soc/src/machine/web.rs`; the HTTP API accepts the same

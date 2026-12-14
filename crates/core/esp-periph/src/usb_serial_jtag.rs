@@ -46,7 +46,14 @@ impl UsbSerialJtag {
             _ => self.ram.write(off, v),
         }
     }
-    fn flush(&mut self) { if self.dbg { eprintln!("[usb] flush {} bytes: {:?}", self.tx_fifo.len(), String::from_utf8_lossy(&self.tx_fifo)); } self.tx_out.extend_from_slice(&self.tx_fifo); self.tx_fifo.clear(); self.int_raw |= 1 << 3; }
+    /// Hand the FIFO's bytes to the host. Without a host (the transceiver switched to another
+    /// controller) nobody reads the IN packets: on the chip they would stay in the FIFO; here they
+    /// are dropped and the FIFO keeps reporting space, so that a driver that does not time out
+    /// cannot hang on it.
+    fn flush(&mut self) {
+        if !self.connected { self.tx_fifo.clear(); return; }
+        if self.dbg { eprintln!("[usb] flush {} bytes: {:?}", self.tx_fifo.len(), String::from_utf8_lossy(&self.tx_fifo)); } self.tx_out.extend_from_slice(&self.tx_fifo); self.tx_fifo.clear(); self.int_raw |= 1 << 3;
+    }
     fn raw(&self) -> u32 { self.int_raw }
     /// Bytes from the host. The interface is USB: a transfer arrives as packets of at most 64
     /// bytes, and `SERIAL_OUT_RECV_PKT` is raised once per packet. Drivers rely on that —

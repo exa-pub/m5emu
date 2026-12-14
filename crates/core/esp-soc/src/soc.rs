@@ -140,9 +140,11 @@ pub trait SocBus: Bus {
     fn request_reset(&mut self, cause: u32);
     fn reset_cause(&self) -> u32;
     fn last_fault(&self) -> Option<(u32, bool)>;
-    /// Console bytes since the last call: USB-Serial/JTAG, UART0, UART1, UART2.
+    /// Console bytes since the last call: the USB port (USB-Serial/JTAG or the firmware's own USB
+    /// serial port), UART0, UART1, UART2.
     fn console_take(&mut self) -> [Vec<u8>; 4];
-    /// Bytes from the host into the USB-Serial/JTAG console.
+    /// Bytes from the host into the console on the USB port: USB-Serial/JTAG, or a serial port
+    /// the firmware presents through a USB device controller.
     fn serial_input(&mut self, data: &[u8]);
     /// Bytes from the host into UART `n`'s receive FIFO (a terminal on the chip's UART0 pins).
     fn uart_input(&mut self, n: usize, data: &[u8]);

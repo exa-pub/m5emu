@@ -61,7 +61,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
-| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD | UIFlow2 |
+| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD | UIFlow2 with its REPL on USB |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
@@ -75,6 +75,7 @@ downloads a device's into `firmware/`.
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
 | Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
+| USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL) |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
@@ -104,8 +105,14 @@ Known discrepancies:
   instructions per second than the real chip.
 - ESP32-S3: there is no model of its flash and PSRAM cache, so external memory costs what SRAM
   does; the page gets no microphone, and a PWM signal (LEDC) does not reach the board, so a
-  backlight dimmed by PWM stays as the pin's static level makes it. The USB OTG controller is
-  absent: UIFlow2's REPL, which it uses, is not reachable.
+  backlight dimmed by PWM stays as the pin's static level makes it.
+- ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no
+  host mode); the computer on the cable binds CDC-ACM and nothing else yet (no HID, no mass
+  storage). The eFuse that selects the transceiver is taken as not burnt. While the connector
+  belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather than
+  left to fill its FIFO. Guesses, the registers being undocumented: a SETUP makes EP0 NAK in both
+  directions until software re-arms it, a core soft reset keeps only GUSBCFG, and the FIFO size
+  registers leave reset at the full 256 words.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 

@@ -1138,7 +1138,7 @@ impl<S: Soc> Machine<S> {
 
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
-    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>   stop
+    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1161,6 +1161,8 @@ impl<S: Soc> Machine<S> {
                 "poke" => { let mut p = rest.split_whitespace(); let a = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; let v = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; ev.push((c, ScriptAction::Poke(a, v))); }
                 "touch" => { let mut p = rest.split_whitespace(); let x: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let d = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Touch(x, y, d))); }
                 "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
+                // key <text>: bytes as typed, nothing added; \r \n \t \\ and \xNN escapes (`key \x03` is Ctrl-C)
+                "key" => ev.push((c, ScriptAction::Serial(unescape(rest).map_err(|e| format!("line {}: {e}", ln + 1))?))),
                 // adc <gpio> <volts>: constant voltage on an analog pad
                 "adc" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
                            let v: f32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;
@@ -1262,4 +1264,23 @@ impl<S: Soc> Machine<S> {
         for (i, c) in self.cores.iter().enumerate() { if i == 0 || !self.core_held[i] { out += &c.dump(i, &sym); } }
         out
     }
+}
+
+/// The escapes a script's `key` text may hold: `\r`, `\n`, `\t`, `\\` and `\xNN`.
+fn unescape(text: &str) -> Result<String, String> {
+    let mut out = String::new();
+    let mut it = text.chars();
+    while let Some(ch) = it.next() {
+        if ch != '\\' { out.push(ch); continue; }
+        match it.next() {
+            Some('r') => out.push('\r'), Some('n') => out.push('\n'), Some('t') => out.push('\t'), Some('\\') => out.push('\\'),
+            Some('x') => {
+                let hex: String = it.by_ref().take(2).collect();
+                let b = u8::from_str_radix(&hex, 16).ok().filter(u8::is_ascii).ok_or_else(|| format!("bad escape \\x{hex} (00 to 7f)"))?;
+                out.push(char::from(b));
+            }
+            other => return Err(format!("bad escape \\{}", other.map(String::from).unwrap_or_default())),
+        }
+    }
+    Ok(out)
 }

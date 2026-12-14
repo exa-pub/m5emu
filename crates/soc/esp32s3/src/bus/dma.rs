@@ -794,6 +794,33 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
+    /// The USB frames that are due: the host's transactions, with the OTG core's buffer DMA
+    /// before them (IN data fetched into the TX FIFOs) and after them (received packets stored).
+    pub(super) fn usb_frames(&mut self) {
+        let before = self.periph.usb_otg.core.irq();
+        while self.periph.usb_otg.frames_due > 0 {
+            self.periph.usb_otg.frames_due -= 1;
+            self.usb_dma();
+            self.periph.usb_otg.frame();
+            self.usb_dma();
+        }
+        self.irq_dirty |= before != self.periph.usb_otg.core.irq();
+    }
+
+    fn usb_dma(&mut self) {
+        use esp_periph::dwc2::DmaOp;
+        while let Some(op) = self.periph.usb_otg.core.dma_next() {
+            let ok = match &op {
+                DmaOp::Fetch { ep, addr, len } => {
+                    let data: Result<Vec<u8>, _> = (0..*len as u32).map(|i| self.read8_unpriced(addr.wrapping_add(i))).collect();
+                    match data { Ok(d) => { self.periph.usb_otg.core.dma_fetched(*ep, &d); true } Err(_) => false }
+                }
+                DmaOp::Store { addr, data, .. } => data.iter().enumerate().all(|(i, &b)| self.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok()),
+            };
+            if !ok { self.periph.usb_otg.core.dma_failed(&op); }
+        }
+    }
+
     pub(super) fn aes_dma_step(&mut self) {
         self.periph.aes.dma_pending = false;
         let (Some(out_ch), Some(in_ch)) = (self.periph.gdma.out_channel_for(6), self.periph.gdma.in_channel_for(6)) else {

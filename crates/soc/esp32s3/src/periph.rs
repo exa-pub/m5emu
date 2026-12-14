@@ -1,5 +1,6 @@
 //! ESP32-S3 peripherals. The IP shared with other chips lives in `esp-periph`; here are the
-//! S3-only blocks (interrupt matrix, WiFi MAC, PCNT, GP-SPI, LCD_CAM, EXTMEM, WDEV, regi2c) and
+//! S3-only blocks (interrupt matrix, WiFi MAC, PCNT, GP-SPI, LCD_CAM, EXTMEM, WDEV, regi2c, the USB
+//! OTG controller behind its wrapper and the PHY switch) and
 //! the `Peripherals` set whose one table (`ENTRIES`) drives dispatch, sources, ticks and deadlines.
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{GpSpi, Ledc, LedcLayout, Mcpwm};
@@ -40,6 +41,7 @@ pub const SRC_SYSTIMER_T2: usize = 59;
 pub const SRC_DMA_IN_CH0: usize = 66;
 pub const SRC_DMA_OUT_CH0: usize = 71;
 pub const SRC_FROM_CPU0: usize = 79;
+pub const SRC_USB: usize = 38;
 pub const SRC_USB_SERIAL_JTAG: usize = 96;
 pub const NUM_SOURCES: usize = 99;
 
@@ -396,9 +398,119 @@ impl Device for FeIq {
     fn write(&mut self, _off: u32, v: u32) -> WriteEffect { self.word = v; WriteEffect::NONE }
 }
 
+// ------------------------------------------------------------------ USB OTG: the DWC2 core, its wrapper and the PHY switch
+/// Offset at which the table mounts USB_WRAP (block 0x39) into `UsbOtg`, past the core's FIFO windows.
+const USB_WRAP_AT: u32 = 0x4_0000;
+/// One full-speed frame.
+const USB_FRAME: u64 = CPU_HZ / 1000;
+// USB_WRAP_OTG_CONF (IDF v5.5.5 components/soc/esp32s3/register/soc/usb_wrap_reg.h)
+const WRAP_PHY_SEL: u32 = 1 << 2;
+const WRAP_PAD_PULL_OVERRIDE: u32 = 1 << 12;
+const WRAP_DP_PULLUP: u32 = 1 << 13;
+const WRAP_PAD_ENABLE: u32 = 1 << 18;
+/// Reset value: USB_PAD_ENABLE, AHB_CLK_FORCE_ON, PHY_CLK_FORCE_ON (usb_wrap_reg.h defaults).
+const WRAP_CONF_RESET: u32 = WRAP_PAD_ENABLE | (1 << 19) | (1 << 20);
+// GPIO matrix input signals of the OTG core (IDF soc/esp32s3/include/soc/gpio_sig_map.h)
+const SIG_USB_OTG_IDDIG: usize = 58;
+const SIG_USB_OTG_AVALID: usize = 59;
+const SIG_USB_SRP_BVALID: usize = 60;
+
+/// The OTG controller as the S3 has it: the DWC2 core (block 0x80 and its FIFO windows), the
+/// USB_WRAP registers that connect it to a transceiver (block 0x39), and the computer on the other
+/// end of the cable. The board's USB connector is the internal transceiver; the core reaches it
+/// only while RTC_CNTL_USB_CONF routes that transceiver to the wrapper instead of to USB
+/// Serial/JTAG (TRM v1.8 §32.3.1). Every millisecond the host gets a frame; the bus runs it
+/// (`frames_due`), because with buffer DMA the core needs memory around the frame's transactions.
+pub struct UsbOtg {
+    pub core: esp_periph::Dwc2,
+    pub host: esp_soc::usb_host::UsbHost,
+    wrap_conf: u32, wrap_test: u32, wrap_ram: RegRam,
+    /// the internal transceiver is the core's
+    pub on_phy: bool,
+    acc: u64,
+    /// frames whose time has come, for the bus to run
+    pub frames_due: u32,
+}
+impl Default for UsbOtg { fn default() -> Self { Self::new() } }
+
+/// The cable as the host sees it: the core behind the wrapper's pad and pull-up controls.
+struct UsbCable<'a> { core: &'a mut esp_periph::Dwc2, pullup: bool }
+impl esp_periph::UsbPort for UsbCable<'_> {
+    fn attached(&self) -> bool { self.pullup }
+    fn reset_begin(&mut self) { self.core.reset_begin() }
+    fn reset_end(&mut self) { self.core.reset_end() }
+    fn sof(&mut self, frame: u16) { self.core.sof(frame) }
+    fn idle(&mut self) { self.core.idle() }
+    fn setup(&mut self, addr: u8, p: [u8; 8]) -> esp_periph::Handshake { self.core.setup(addr, p) }
+    fn out(&mut self, addr: u8, ep: u8, d: &[u8]) -> esp_periph::Handshake { self.core.out(addr, ep, d) }
+    fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, esp_periph::Handshake> { self.core.input(addr, ep) }
+}
+
+impl UsbOtg {
+    pub fn new() -> Self { UsbOtg { core: esp_periph::Dwc2::new(), host: Default::default(), wrap_conf: WRAP_CONF_RESET, wrap_test: 0, wrap_ram: RegRam::new(), on_phy: false, acc: 0, frames_due: 0 } }
+    /// D+ is pulled up on the connector: the transceiver is the core's, its pads are enabled, and
+    /// the pull-up is either the core's own (device mode, session valid, not soft-disconnected)
+    /// or forced by USB_WRAP_PAD_PULL_OVERRIDE.
+    pub fn pullup(&self) -> bool {
+        if !self.on_phy || self.wrap_conf & WRAP_PAD_ENABLE == 0 { return false; }
+        if self.wrap_conf & WRAP_PAD_PULL_OVERRIDE != 0 { self.wrap_conf & WRAP_DP_PULLUP != 0 } else { self.core.pullup() }
+    }
+    /// The internal transceiver is selected by the wrapper (USB_WRAP_PHY_SEL clear).
+    pub fn wants_internal_phy(&self) -> bool { self.wrap_conf & WRAP_PHY_SEL == 0 }
+    /// The OTG session inputs as the GPIO matrix presents them (usb_phy.c routes constants there).
+    pub fn set_session(&mut self, gpio: &Gpio) {
+        let level = |sig: usize| {
+            let sel = gpio.func_in_sel[sig];
+            let v = match sel & 0x3f { 0x38 => true, 0x3c => false, pin => (gpio.input >> pin) & 1 != 0 };
+            v ^ (sel & 0x40 != 0)
+        };
+        self.core.iddig = level(SIG_USB_OTG_IDDIG);
+        self.core.avalid = level(SIG_USB_OTG_AVALID);
+        self.core.bvalid = level(SIG_USB_SRP_BVALID);
+    }
+    /// SYSTEM_PERIP_RST_EN0.USB_RST (IDF usb_wrap_ll.h _usb_wrap_ll_reset_register): the core and
+    /// the wrapper return to reset; the session inputs from the matrix and the cable stay.
+    pub fn reset(&mut self) {
+        let c = &self.core;
+        let (iddig, avalid, bvalid, log) = (c.iddig, c.avalid, c.bvalid, c.log);
+        self.core = esp_periph::Dwc2::new();
+        let c = &mut self.core;
+        (c.iddig, c.avalid, c.bvalid, c.log) = (iddig, avalid, bvalid, log);
+        self.wrap_conf = WRAP_CONF_RESET; self.wrap_test = 0; self.wrap_ram = RegRam::new();
+    }
+    /// One frame of the host's traffic.
+    pub fn frame(&mut self) {
+        let pullup = self.pullup();
+        if !pullup && !self.host.busy() { return; }
+        self.host.frame(&mut UsbCable { core: &mut self.core, pullup });
+    }
+}
+impl Device for UsbOtg {
+    fn read(&mut self, off: u32) -> u32 {
+        if off < USB_WRAP_AT { return self.core.read(off); }
+        match off - USB_WRAP_AT { 0x0 => self.wrap_conf, 0x4 => self.wrap_test, 0x3fc => 0x0210_2010, o => self.wrap_ram.read(o) }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off < USB_WRAP_AT { self.core.write(off, v); return WriteEffect::NONE; }
+        match off - USB_WRAP_AT { 0x0 => self.wrap_conf = v, 0x4 => self.wrap_test = v, o => self.wrap_ram.write(o, v) }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { self.core.irq() as u64 }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
+    fn tick(&mut self, cycles: u64) {
+        self.acc += cycles;
+        while self.acc >= USB_FRAME { self.acc -= USB_FRAME; self.frames_due += 1; }
+    }
+    fn has_deadline(&self) -> bool { true }
+    /// While anything is attached, device time must not run past the next frame.
+    fn next_deadline(&self) -> Option<u64> { (self.pullup() || self.host.busy()).then(|| USB_FRAME - self.acc) }
+    fn debug(&mut self, on: bool) { self.core.log = on; self.host.log = on; }
+}
+
 // ------------------------------------------------------------------ all together
 pub struct Peripherals {
     pub usb: UsbSerialJtag,
+    pub usb_otg: UsbOtg,
     pub uart: [Uart; 3],
     pub systimer: Systimer,
     pub timg: [TimerGroup; 2],
@@ -445,6 +557,25 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), 
     0x10 "UART1" (uart[1]) => [SRC_UART1];
     0x2e "UART2" (uart[2]) => [SRC_UART2];
     0x38 "USB_SERIAL_JTAG" (usb) => [SRC_USB_SERIAL_JTAG];
+    0x80 "USB_OTG" (usb_otg) => [SRC_USB];
+    // the 16 push/pop windows of the core's FIFOs (TRM v1.8 §32.3.2.2) and the wrapper
+    0x81 "USB_OTG" alias (usb_otg) delta 0x1000 => [];
+    0x82 "USB_OTG" alias (usb_otg) delta 0x2000 => [];
+    0x83 "USB_OTG" alias (usb_otg) delta 0x3000 => [];
+    0x84 "USB_OTG" alias (usb_otg) delta 0x4000 => [];
+    0x85 "USB_OTG" alias (usb_otg) delta 0x5000 => [];
+    0x86 "USB_OTG" alias (usb_otg) delta 0x6000 => [];
+    0x87 "USB_OTG" alias (usb_otg) delta 0x7000 => [];
+    0x88 "USB_OTG" alias (usb_otg) delta 0x8000 => [];
+    0x89 "USB_OTG" alias (usb_otg) delta 0x9000 => [];
+    0x8a "USB_OTG" alias (usb_otg) delta 0xa000 => [];
+    0x8b "USB_OTG" alias (usb_otg) delta 0xb000 => [];
+    0x8c "USB_OTG" alias (usb_otg) delta 0xc000 => [];
+    0x8d "USB_OTG" alias (usb_otg) delta 0xd000 => [];
+    0x8e "USB_OTG" alias (usb_otg) delta 0xe000 => [];
+    0x8f "USB_OTG" alias (usb_otg) delta 0xf000 => [];
+    0x90 "USB_OTG" alias (usb_otg) delta 0x10000 => [];
+    0x39 "USB_WRAP" alias (usb_otg) delta 0x40000 => [];
     0x23 "SYSTIMER" (systimer) => [SRC_SYSTIMER_T0, SRC_SYSTIMER_T1, SRC_SYSTIMER_T2];
     0x1f "TIMG0" (timg[0]) => [SRC_TG0_T0, SRC_TG0_T1];
     0x20 "TIMG1" (timg[1]) => [SRC_TG1_T0, SRC_TG1_T1];
@@ -504,7 +635,7 @@ impl DeviceSet for Peripherals {
 impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
-            usb: UsbSerialJtag::new(CPU_HZ), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
+            usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], rtc: RtcCntl::new(),
             efuse: Efuse::new(mac), system: SystemRegs::new(0x30), extmem: Extmem::new(), spi0: SpiMem::new(false), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new(), crate::i2c::I2c::new()], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), pcnt: Pcnt::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
@@ -522,7 +653,7 @@ impl Peripherals {
             0x0b => "HINF", 0x0c => "UHCI1", 0x0f => "I2S0", 0x10 => "UART1", 0x11 => "BT", 0x13 => "I2C0", 0x14 => "UHCI0", 0x15 => "SLCHOST", 0x16 => "RMT", 0x17 => "PCNT",
             0x18 => "SLC", 0x19 => "LEDC", 0x1c => "NRX", 0x1d => "BB", 0x1e => "PWM0", 0x1f => "TIMG0", 0x20 => "TIMG1", 0x21 => "RTC_SLOWMEM", 0x23 => "SYSTIMER",
             0x24 => "SPI2", 0x25 => "SPI3", 0x26 => "APB_CTRL", 0x27 => "I2C1", 0x28 => "SDMMC", 0x2a => "PERI_BACKUP", 0x2b => "TWAI", 0x2c => "PWM1", 0x2d => "I2S1", 0x2e => "UART2", 0x33 => "WIFI_MAC", 0x34 => "WIFI_MAC2", 0x35 => "WDEV", 0x0e => "I2C_MST",
-            0x38 => "USB_SERIAL_JTAG", 0x39 => "USB_WRAP", 0x3a => "AES", 0x3b => "SHA", 0x3c => "RSA", 0x3d => "DS", 0x3e => "HMAC", 0x3f => "GDMA", 0x40 => "APB_SARADC", 0x41 => "LCD_CAM",
+            0x38 => "USB_SERIAL_JTAG", 0x39 => "USB_WRAP", 0x80..=0x90 => "USB_OTG", 0x3a => "AES", 0x3b => "SHA", 0x3c => "RSA", 0x3d => "DS", 0x3e => "HMAC", 0x3f => "GDMA", 0x40 => "APB_SARADC", 0x41 => "LCD_CAM",
             0xc0 => "SYSTEM", 0xc1 => "SENSITIVE", 0xc2 => "INTERRUPT", 0xc4 => "EXTMEM", 0xc5 => "MMU", 0xce => "ASSIST_DEBUG", 0xcf => "ASSIST_DEBUG2", 0xd0 => "WCL",
             _ => "?",
         }
@@ -562,10 +693,14 @@ impl Peripherals {
             }
         }
         if addr == PERIPH_BASE + 0xc0020 && v & (1 << 11) != 0 { self.ledc = Ledc::new(LedcLayout::S3); }
+        // IDF v5.5.5 soc/esp32s3/register/soc/system_reg.h: PERIP_RST_EN0.USB_RST bit 23
+        if addr == PERIPH_BASE + 0xc0020 && v & (1 << 23) != 0 { self.usb_otg.reset(); }
         if addr == PERIPH_BASE + 0xc0020 {
             for (group, bit) in [17, 20].iter().enumerate() { if v & (1 << bit) != 0 { self.mcpwm[group] = Mcpwm::new(160 + group as u32 * 6, 9); } }
         }
         let fx = mmio::write32(self, addr, v);
+        if addr == PERIPH_BASE + 0x8120 || addr == PERIPH_BASE + 0xc0020 || (PERIPH_BASE + 0x39000..PERIPH_BASE + 0x3a000).contains(&addr) { self.route_usb_phy(); }
+        if (PERIPH_BASE + 0x4154 + 4 * SIG_USB_OTG_IDDIG as u32..=PERIPH_BASE + 0x4154 + 4 * SIG_USB_SRP_BVALID as u32).contains(&addr) { self.usb_otg.set_session(&self.gpio); }
         if fx.contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         if fx.contains(WriteEffect::INTMAP) { self.intmatrix_dirty = true; }
         // ESP-IDF v5.5.4 soc/system_reg.h: PERIP_CLK_EN1/RST_EN1 LCD_CAM bit 8.
@@ -577,6 +712,18 @@ impl Peripherals {
             self.ledc.clock_enabled = self.system.read(0x18) & (1 << 11) != 0 && self.system.read(0x20) & (1 << 11) == 0;
             for block in [0x19, 0x1e, 0x2c] { self.refresh_optional(block); }
         }
+    }
+
+    /// Connect the internal USB transceiver — the board's USB connector — to USB Serial/JTAG or to
+    /// the OTG wrapper (TRM v1.8 §32.3.1; IDF v5.5.5 hal/esp32s3/include/hal/usb_wrap_ll.h
+    /// usb_wrap_ll_phy_enable_external): RTC_CNTL_USB_CONF.SW_HW_USB_PHY_SEL hands the choice to
+    /// SW_USB_PHY_SEL (1: OTG), otherwise eFuse USB_PHY_SEL decides, taken here as not burnt (USB
+    /// Serial/JTAG). The controller left without the transceiver sees no host.
+    pub fn route_usb_phy(&mut self) {
+        let conf = self.rtc.ram.read(0x120);
+        let to_otg = conf & (1 << 20) != 0 && conf & (1 << 19) != 0;
+        self.usb_otg.on_phy = to_otg && self.usb_otg.wants_internal_phy();
+        self.usb.connected = !to_otg;
     }
 
     /// Returns the number of words applied.

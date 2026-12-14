@@ -51,9 +51,10 @@
     </nav>
 
     <div class="panel on" id="tab-console">
-      <pre id="term" tabindex="0" title="Click and type: keys go to UART0"></pre>
+      <pre id="term" tabindex="0" title="Click and type: keys go to the console chosen below"></pre>
       <form id="line-form" class="row">
-        <input id="line" placeholder="line to send to UART0 (Enter)" autocomplete="off" spellcheck="false">
+        <input id="line" placeholder="line to send (Enter)" autocomplete="off" spellcheck="false">
+        <select id="term-src" title="Where typed keys go: the console that printed last, UART0, or the serial port on the USB connector"><option value="auto">last output</option><option value="uart0">UART0</option><option value="usb">USB</option></select>
         <select id="eol" title="Line ending"><option value="\r\n">CR LF</option><option value="\r">CR</option><option value="\n">LF</option></select>
         <button>Send</button>
         <button type="button" id="term-clear">Clear</button>
