@@ -412,7 +412,8 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
         #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
         let c = {
             let tags = if key & 2 != 0 { bus.mru_tags() } else { None };
-            let link = crate::jit::Link { ei: ei as u32, start, vidx: [vidx0, vidx1], ver, extras: &b.extras[s..e], tags };
+            let literals = literals(&b.arena[s..e], pc0, bus, priced, tags);
+            let link = crate::jit::Link { ei: ei as u32, start, vidx: [vidx0, vidx1], ver, extras: &b.extras[s..e], tags, literals };
             crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast, price, priced, link)
         };
         #[cfg(all(not(target_arch = "wasm32"), not(all(target_arch = "x86_64", target_os = "linux"))))]
@@ -435,6 +436,7 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
 /// Returns `(iterations, trap)` where iterations is what a loop over `step()` would have
 /// consumed: executed instructions, plus one for a trap taken before an instruction ran.
 pub fn run_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
+    emu_core::prof!(RUN_BLOCK);
     // Code that prices itself was compiled for one setting of `price_control`.
     if crate::jit::PRICES {
         let key = pricing_key(cpu, bus);
@@ -485,7 +487,8 @@ fn run_block_inner<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Opt
         // lane-s1: only the dispatch right after the exit may use it
         cpu.blocks.memo.0 = 1;
     }
-    let (ei, k, end) = match find_block(cpu, bus) { Ok(b) => b, Err(t) => return (1, Some(t)) };
+    let found = { emu_core::prof!(FIND_BLOCK); find_block(cpu, bus) };
+    let (ei, k, end) = match found { Ok(b) => b, Err(t) => return (1, Some(t)) };
     #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
     { cpu.blocks.profile_entry = ei as usize; }
     cpu.blocks.resume.2 = 1;
@@ -654,6 +657,27 @@ fn chain_ctx<B: Bus>(cpu: &Cpu, bus: &mut B, fast: bool) -> crate::jit::ChainCtx
     crate::jit::ChainCtx { entries: b.entries.as_ptr() as *const u8, code, penalty, ok: ok as u32, deadline, tags, hits }
 }
 
+/// The `l32r` literals of a block that compiled code may load from a host address directly: in
+/// memory that maps where the block's code does, and, if the bus prices it, with a tag array
+/// whose line the code can check.
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+fn literals<B: Bus>(ops: &[BlockInsn], pc0: u32, bus: &mut B, priced: u32, tags: Option<emu_core::bus::MruTags>) -> Vec<Option<crate::jit::Literal>> {
+    let Some(code) = bus.tlb_entry(pc0) else { return Vec::new() };
+    ops.iter().map(|b| {
+        if b.insn.op != Op::L32r { return None; }
+        let addr = b.insn.imm as u32;
+        let e = bus.tlb_entry(addr)?;
+        if e.src != code.src || addr < e.lo || e.hi - addr < 4 || e.base.is_null() { return None; }
+        let host = e.base.wrapping_add((addr - e.lo) as usize) as u64;
+        let line = if e.src < 32 && priced & (1 << e.src) != 0 {
+            let t = tags?;
+            let line = (e.off + (addr - e.lo)) >> t.line_shift;
+            Some((((line & t.set_mask) * 8) as i32, (line + 1) | if e.src == t.psram_src { t.psram_bit } else { 0 }))
+        } else { None };
+        Some(crate::jit::Literal { host, line })
+    }).collect()
+}
+
 /// What compiled code assumes about pricing: bit 0 `price_control`, bit 1 the bus's tag array
 /// for inline cache hits (`Bus::mru_tags`).
 #[inline(always)]
@@ -812,6 +836,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
             #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
             {
                 let chain = chain_ctx(cpu, bus, fm.is_some());
+                emu_core::prof!(GENERATED);
                 // SAFETY: as below; `chain` names this CPU's live entry table and code cache.
                 unsafe { crate::jit::run(target, cpu, bus, helpers, limit, entry, fm, &chain) }
             }

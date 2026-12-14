@@ -792,7 +792,8 @@ impl SocBus {
     // ---------------------------------------------------------------- device time
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
-        p.i2s.iter().any(|i| i.tx_running() || i.rx_running() || i.camera_mode())
+        // I2S streams and the air are paced by their own deadlines (`event_deadline`)
+        p.i2s.iter().any(|i| i.camera_mode())
             || !p.wifi.tx_pending.is_empty() || !p.wifi.tx_completing.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
@@ -811,9 +812,40 @@ impl SocBus {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
             budget = budget.min(until as u32);
         }
+        if let Some(until) = self.event_deadline() { budget = budget.min(until.clamp(1, u64::from(cap)) as u32); }
         self.tick_budget = budget;
     }
     pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
+    /// Cycles from the last delivery of device time until the next thing an I2S stream or the air
+    /// does by itself: a DMA
+    /// descriptor that fills or empties (its interrupt), a frame the access point sends, a poll
+    /// of the host's sockets. Device time is delivered exactly then rather than on a fixed
+    /// cadence; in between, these models change nothing a register shows.
+    fn event_deadline(&mut self) -> Option<u64> {
+        let mut until: Option<u64> = None;
+        let mut at = |c: u64| until = Some(until.map_or(c, |u| u.min(c)));
+        for i in 0..2 {
+            let (tx, txp, rx, rxp) = (self.periph.i2s[i].tx_desc, self.periph.i2s[i].tx_pos, self.periph.i2s[i].rx_desc, self.periph.i2s[i].rx_pos);
+            if tx != 0 {
+                let len = (self.dma_word(tx) >> 12) & 0xfff;
+                if let Some(c) = self.periph.i2s[i].tx_cycles_until(len.saturating_sub(txp), CPU_HZ) { at(c); }
+            }
+            if rx != 0 {
+                let size = self.dma_word(rx) & 0xfff;
+                if let Some(c) = self.periph.i2s[i].rx_cycles_until(size.saturating_sub(rxp), CPU_HZ) { at(c); }
+            }
+        }
+        let per_us = CPU_HZ / 1_000_000;
+        let delivered = self.cycles - u64::from(self.tick_pending);
+        let us_to_cycles = |us: u64| (us * per_us).saturating_sub(delivered).max(1);
+        if let Some(e) = self.periph.wifi.air.next_event_us() { at(us_to_cycles(e)); }
+        until
+    }
+    /// A word of guest memory as DMA reads it: no cache pricing, 0 where nothing is mapped.
+    fn dma_word(&mut self, addr: u32) -> u32 {
+        let mut b = [0u8; 4];
+        if self.read_bulk(addr, &mut b) { u32::from_le_bytes(b) } else { 0 }
+    }
     /// Deliver the deferred cycles to the device models now.
     /// Follow the CPU clock the registers select (`Peripherals::cpu_hz`).
     pub fn refresh_cpu_clock(&mut self) {
@@ -823,17 +855,20 @@ impl SocBus {
         }
     }
     pub fn flush_ticks(&mut self) {
+        emu_core::prof!(DEVICE_TIME);
         let c = std::mem::take(&mut self.tick_pending);
         if c == 0 { return; }
         self.tick_impl(c);
+        emu_core::prof!(TICK_BUDGET);
         self.refresh_tick_budget();
     }
     fn tick_impl(&mut self, cycles: u32) {
-        self.irq_dirty |= self.periph.tick(cycles as u64);
+        { emu_core::prof!(DEVICE_SET); self.irq_dirty |= self.periph.tick(cycles as u64); }
+        emu_core::prof!(DEVICE_BOARD);
         if !self.periph.rmt.done.is_empty() { self.deliver_rmt(); }
         self.periph.gpio.g.input_changes.clear();
         if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
-        self.i2s_step(cycles as u64);
+        { emu_core::prof!(DEVICE_AUDIO); self.i2s_step(cycles as u64); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
         let now_us = self.now_us();
@@ -947,6 +982,7 @@ impl Bus for SocBus {
     fn priced_sources(&self) -> Option<u32> { Some(if self.ext_cache.is_some() { 1 << SRC_FLASH | 1 << SRC_PSRAM } else { 0 }) }
     fn timing_penalty_view(&mut self) -> emu_core::bus::PenaltyView { emu_core::bus::PenaltyView::At(&self.timing_penalty) }
     fn mru_tags(&mut self) -> Option<emu_core::bus::MruTags> { self.ext_cache.as_mut().map(|c| c.mru_tags(SRC_PSRAM as u32)) }
+    fn tlb_entry(&mut self, addr: u32) -> Option<TlbEntry> { if Self::periph_addr(addr).is_some() { None } else { self.lookup(addr) } }
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !self.periph.rtc.sw_reset }
     fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }

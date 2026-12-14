@@ -159,6 +159,25 @@ impl I2s {
         if key != self.rates_key { self.rates_key = key; self.rates = (self.tx_rate(), self.rx_rate()); }
         self.rates
     }
+    /// CPU cycles until the transmitter has consumed `bytes` more (in whole frames, as `tx_due`
+    /// counts them); None while it is stopped.
+    pub fn tx_cycles_until(&mut self, bytes: u32, cpu_hz: u64) -> Option<u64> {
+        if !self.tx_running() { return None; }
+        let (rate, fb) = (self.rates().0 as u64, self.tx_frame_bytes() as u64);
+        Self::cycles_until(bytes, fb, rate, self.tx_acc, cpu_hz)
+    }
+    /// The same for the receiver.
+    pub fn rx_cycles_until(&mut self, bytes: u32, cpu_hz: u64) -> Option<u64> {
+        if !self.rx_running() { return None; }
+        let (rate, fb) = (self.rates().1 as u64, self.rx_frame_bytes() as u64);
+        Self::cycles_until(bytes, fb, rate, self.rx_acc, cpu_hz)
+    }
+    /// After `c` cycles a direction has moved fb·⌊(acc + c·rate·fb) / (fb·cpu_hz)⌋ bytes.
+    fn cycles_until(bytes: u32, fb: u64, rate: u64, acc: u64, cpu_hz: u64) -> Option<u64> {
+        if rate == 0 || fb == 0 { return None; }
+        let need = (bytes as u64).div_ceil(fb) * fb * cpu_hz;
+        Some(need.saturating_sub(acc).div_ceil(rate * fb).max(1))
+    }
     /// Bytes the transmitter consumes for `cycles` CPU cycles of time.
     pub fn tx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
         if !self.tx_running() { self.tx_acc = 0; return 0; }
