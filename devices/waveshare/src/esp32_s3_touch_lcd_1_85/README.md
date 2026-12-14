@@ -18,7 +18,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.85--1-85b-es7210-es8311`, `wav
 ### 1.85C (ES7210+ES8311, round)
 
 - Display: 1.85" 360x360 TFT LCD (ST77916, QSPI); touch CST816
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: same as 1.85B
 
 ### 1.85 (no codec, I2S mic+amp)
 
@@ -49,6 +49,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.85--1-85b-es7210-es8311`, `wav
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85b.htm
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85c.htm
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85.htm
@@ -60,14 +61,14 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.85--1-85b-es7210-es8311`, `wav
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85C/ESP32-S3-Touch-LCD-1.85C-Schematic.pdf
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85.pdf
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85_V2.1.pdf
-- datasheet: https://files.waveshare.com/wiki/common/TexasInstruments-PCM5101PWR.pdf
-- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B)
-- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85b)
-- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C)
-- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85c)
+- firmware: Waveshare demos [1.85B](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B), [1.85C](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C), [1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85)
+- firmware: xiaozhi config [1.85b](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85b), [1.85c](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85c), [1.85](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85)
 - firmware: [ESPHome (RealDeco, community)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Waveshare/ESP32-S3-Touch-LCD-1.85C.yaml)
-- firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85)
-- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.85)
+
+## Looks
+
+- 1.85/1.85C: bare round board, glass dia. 55 mm, active dia. 45.68 mm; PWR/BOOT/RST left, USB-C bottom, microSD right; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C#dimensions); [1.85C-BOX PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/blob/main/hardware/dimensions/ESP32-S3-Touch-LCD-1.85C-dimension.pdf)
+- 1.85B: silver CNC aluminium badge dia. 61.6 x 14.6 mm, visible dia. 46.08 mm; edge: button, 2 mic holes, USB-C; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85B#dimensions)
 
 ## Confidence
 

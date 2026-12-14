@@ -29,14 +29,16 @@ Other parts: CH343P (USB-UART bridge); EMH4T2R (dual transistor for DTR/RTS auto
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-4b.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4B/ESP32-S3-Touch-LCD-4B.pdf
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-4b)
 
-## Looks (from the research only)
+## Looks
 
+- white 86-type panel 86.5 x 86.5 x 14 mm, visible 71.93 x 71.93 mm; right edge: 2 buttons, 2 USB-C; back: 2x10 header, battery socket; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B#dimensions)
 - inputs: BOOT button; PWRKEY (AXP2101); capacitive touch (5-point); IMU QMI8658A (QST)
 - battery: PH2.0 2-pin 3.7 V Li-po header
 - ports and extras: second USB-C via CH343P USB-UART; 2.0 mm expansion header

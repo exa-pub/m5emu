@@ -23,6 +23,7 @@ Research records: `waveshare-esp32-s3-touch-amoled-1.32` (fit ideal). Not emulat
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-1.32.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.32/ESP32-S3-Touch-AMOLED-1.32-Schematic.pdf
@@ -31,8 +32,9 @@ Research records: `waveshare-esp32-s3-touch-amoled-1.32` (fit ideal). Not emulat
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.32)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare round module, no case: glass dia. 36.4 mm, active dia. 33.75 mm, board dia. 36.5 mm, 10 mm thick; BOOT/PWR on the upper right edge, USB-C on the left; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32#dimensions)
 - inputs: BOOT button (GPIO0); PWR button (GPIO17); capacitive touch CST820
 - battery: MX1.25 2-pin 3.7 V Li-po header
 

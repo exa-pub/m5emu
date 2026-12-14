@@ -31,14 +31,17 @@ Other parts: TF card slot (microSD over SPI (shared with LCD bus))
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c5-touch-lcd-3.5.htm
 - wiki: https://docs.waveshare.com/ESP32-C5-Touch-LCD-3.5
 - schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/main/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf
 - firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c5-touch-lcd-3.5)
 
-## Looks (from the research only)
+## Looks
 
+- black case ("-C" version): 95.11 x 63.67 x 14.10 mm, R7.3 corners, visible 73.44 x 48.96 mm (10.84 mm from the right, 7.34 mm from the top edge); bottom edge: PWR, RST, BOOT buttons, a mic slit and the microSD slot; right edge: USB-C and two holes; back: 2x20 header, BF3901 camera, 4 rubber feet; [dimensions](https://docs.waveshare.com/ESP32-C5-Touch-LCD-3.5#dimensions)
+- mechanical: [STEP](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/blob/main/hardware/mechanical/ESP32-C5-Touch-LCD-3.5-STP.stp)
 - inputs: BOOT button; PWR button (via AXP2101 / CH32V006 EXIO6); RESET button; capacitive touch; IMU QMI8658 (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); IPEX antenna (WROOM-1U)

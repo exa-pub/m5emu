@@ -29,6 +29,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); LC76GABMD (GNSS module, GPS version
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-1.75.htm
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75
@@ -43,8 +44,10 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); LC76GABMD (GNSS module, GPS version
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.75)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C)
 
-## Looks (from the research only)
+## Looks
 
+- 1.75C: silver CNC aluminium badge dia. 55.0 x 15.05 mm, glass dia. 48.96, active dia. 43.76 mm; 2 buttons on the right rim, mic/speaker holes and USB-C on the edge; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C#dimensions)
+- 1.75: bare round board dia. 46 mm under dia. 48.96 mm glass, 10.4 mm thick; PWR/BOOT on the left edge, USB-C right, header at the bottom; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75#dimensions)
 - inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658 (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: GNSS: Quectel LC76G (LC76GABMD) on the GPS version (-G) only, UART GPS_TXD/RXD, IPEX1 GNSS antenna; chip antenna + IPEX1 Wi-Fi option by resistor

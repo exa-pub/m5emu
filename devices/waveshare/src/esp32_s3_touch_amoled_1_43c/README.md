@@ -26,6 +26,7 @@ Other parts: ECJ23001-4FCBD6 (single-button power on/off controller (BAT/OUT/KEY
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-1.43c.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43C
 - schematic: https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/blob/main/hardware/schematic/ESP32-S3-Touch-AMOLED-1.43C-Schematic.pdf
@@ -33,8 +34,10 @@ Other parts: ECJ23001-4FCBD6 (single-button power on/off controller (BAT/OUT/KEY
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.43c)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43C/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- black round case dia. 50.2 mm (bezel dia. 48), 14.5 mm thick, visible dia. 36.55 mm; side: 2 buttons, mic holes and USB-C at the bottom; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.43C#dimensions)
+- mechanical: [PDF](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/blob/main/hardware/mechanical/ESP32-S3-Touch-AMOLED-1.43C-Drawing-20260309.pdf), [DXF](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/blob/main/hardware/mechanical/ESP32-S3-Touch-AMOLED-1.43C-Drawing-20260309.dxf)
 - inputs: BOOT button (GPIO0); PWR button (via power-key IC U8); capacitive touch CST820; LED (GPIO5)
 - battery: MX1.25 2-pin 3.7 V Li-po header (wiki; schematic footprint PH1.25)
 

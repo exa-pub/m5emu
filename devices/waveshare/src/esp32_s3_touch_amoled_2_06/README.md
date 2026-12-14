@@ -28,6 +28,7 @@ Other parts: GD25Q256EYIGR (32 MB SPI flash); TF card slot (SD over SPI)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-2.06.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.06
 - wiki: https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.06
@@ -38,8 +39,9 @@ Other parts: GD25Q256EYIGR (32 MB SPI flash); TF card slot (SD over SPI)
 - firmware: [ESPHome community (RealDeco)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Waveshare/ESP32-S3-Touch-AMOLED-2.06-Watch.yaml)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-2.06)
 
-## Looks (from the research only)
+## Looks
 
+- black watch case 42.0 x 50.8 x 12.9 mm (13.6 with buttons), visible 33.09 x 40.51 mm, R9.2 screen corners; right edge: BOOT (top), USB-C (middle), PWR (bottom) and two mic holes; 22 mm strap lugs, strap 250 mm; [dimensions](https://www.waveshare.com/img/devkit/ESP32-S3-Touch-AMOLED-2.06/ESP32-S3-Touch-AMOLED-2.06-details-size.jpg)
 - inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658C (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 

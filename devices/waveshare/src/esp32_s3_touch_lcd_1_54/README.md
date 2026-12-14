@@ -27,14 +27,16 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD 4-bit (SD_D0-D3, C
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-lcd-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.54/ESP32-S3-LCD-1.54-Schematic.pdf
 - firmware: [Waveshare demos (Arduino/ESP-IDF)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.54)
 
-## Looks (from the research only)
+## Looks
 
+- white injection-moulded cube case 46 x 46 x 22.5 mm (R5.8 corners); top edge: 3 round buttons on 10 mm pitch (back label left to right: +/KEY, PWR, BOOT/-); left side: microSD slot and mic hole; bottom: USB-C (8.6 mm from the front) and a mic hole; back: 4 screws on 37 x 34 mm; 28.12 x 28.12 mm LCD, 6.02 mm from the top and left of the 40.15 mm front face; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54#dimensions)
 - inputs: BOOT / KEY_MINUS button (GPIO0); KEY_PLUS button (GPIO4); PWR button (GPIO5, power latch BAT_EN GPIO2); capacitive touch (touch version); IMU QMI8658 (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header; optional 1000 mAh battery
 

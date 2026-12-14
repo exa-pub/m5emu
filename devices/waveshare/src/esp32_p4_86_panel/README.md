@@ -26,6 +26,7 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash); IP101 (IP101GRI pinout) (10/1
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm
 - wiki: https://www.waveshare.com/wiki/ESP32-P4-86-Panel-ETH-2RO
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B
@@ -37,8 +38,9 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash); IP101 (IP101GRI pinout) (10/1
 - firmware: [Community ESPHome hardware pack (RealDeco xiaozhi-esphome)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/waveshare-40-p4-86-eth_hw.yaml)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- 86-type wall panel 86.5 x 86.5 x 36.5 mm (14 mm proud of the wall), white, visible 71.93 x 71.93 mm; right edge: 2 buttons, 2 USB-C, 2 small holes; back box 67.8 mm tall with RJ45, relay 0/1, RS485 and 6-30 V screw terminals, mounting holes 60 mm apart; [dimensions](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B#dimensions)
 - inputs: BOOT button (GPIO35, shared with IP101 TXD1 via download circuit); RESET button; capacitive touch GT911; 2 relay outputs (bottom board); RS485 (bottom board)
 - battery: none (only a rechargeable RTC backup battery header on the P4 VBAT)
 - ports and extras: Co-processor module ESP32-C6-MINI-1U-H8 (8 MB flash, U.FL antenna), 4-pin pads for flashing the C6; RS485 (THVD1406DR or SP3485EEN, isolated: B0505LS-1W DC-DC + pi121M31 digital isolator); 2 relays HLS8L-DC5V-S-C via PC817 optocouplers (RELAY1 GPIO32, RELAY2 GPIO46); USB 2.0 HS OTG Type-C; TF card (SDIO 3.0)

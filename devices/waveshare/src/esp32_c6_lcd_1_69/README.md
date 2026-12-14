@@ -26,6 +26,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-lcd-1.69.htm
 - wiki: https://www.waveshare.com/wiki/ESP32-C6-LCD-1.69
 - wiki: https://docs.waveshare.com/ESP32-C6-LCD-1.69
@@ -33,8 +34,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 - firmware: [Waveshare demo package (ESP-IDF/Arduino)](https://files.waveshare.com/wiki/ESP32-C6-LCD-1.69/ESP32-C6-LCD-1.69-Demo.zip)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-lcd-1.69)
 
-## Looks (from the research only)
+## Looks
 
+- bare module, no case: visible 32.63 x 27.97 mm, board 37.12 x 30.00 mm, 4 holes on 29 x 26 mm; RST/BOOT/PWR on the top edge, USB-C bottom; [dimensions](https://docs.waveshare.com/ESP32-C6-LCD-1.69#dimensions)
 - inputs: BOOT button; PWR button (GPIO18); RST button; IMU QMI8658A (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); onboard antenna

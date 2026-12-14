@@ -42,6 +42,7 @@ Other parts: W25Q128JVSIQ (V1) / XM25QH128DHIQT (V2) (16 MB SPI flash); DVP came
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-3.5.htm
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-3.5b.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5
@@ -56,13 +57,13 @@ Other parts: W25Q128JVSIQ (V1) / XM25QH128DHIQT (V2) (16 MB SPI flash); DVP came
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.5b)
 
-## Looks (from the research only)
+## Looks
 
-- 3.5 (ST7789): inputs: BOOT button; PWR button (AXP2101 PWRON); RESET button; capacitive touch; IMU QMI8658 (QST)
-- 3.5 (ST7789): battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 RTC battery header
-- 3.5B (AXS15231B): inputs: BOOT button; PWR button (AXP2101 PWRON); RESET button; capacitive touch; IMU QMI8658 (QST)
-- 3.5B (AXS15231B): battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 RTC battery header
+- bare: 92.44 x 61.00 x 11.5 mm, visible 73.44 x 48.96 mm, PWR/RESET/BOOT top, USB-C left; "-C" case: black 95.11 x 63.67 x 14.10 mm, buttons and microSD bottom, USB-C right, camera and 2x20 header on the back; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5#dimensions), [3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B#dimensions)
+- mechanical: [3.5-C PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/blob/main/hardware/mechanical/ESP32-S3-Touch-LCD-3.5-C.pdf), [3.5B-C PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B/blob/main/hardware/mechanical/ESP32-S3-Touch-LCD-3.5B-C.pdf)
+- both: inputs: BOOT button; PWR button (AXP2101 PWRON); RESET button; capacitive touch; IMU QMI8658 (QST)
+- both: battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 RTC battery header
 
 ## Confidence
 
-3.5 (ST7789): high - V1 and Rev2.0 schematics read. Real controller is ST7796 (Waveshare spec table and product page); xiaozhi drives it with the esp_lcd ST7789 driver plus ST7796 init commands, hence the census ST7789 hint. Touch FT6336 (FocalTech) on the panel FPC; xiaozhi uses the ft5x06 driver. V2 vs V1: TF card detect, 4-layer PCB, AXP2101 power section optimized, battery reverse protection + LED, RF tuning, PWR detect pull-up, ESD/EMC filtering; same firmware. Mic part unlabeled.; 3.5B (AXS15231B): high - V1 and V2.0 schematics read. 3.5B is a different product from 3.5: QSPI AXS15231B with integrated touch instead of SPI ST7796 + FT6336; same audio, PMIC and camera. New vs old version: camera AVDD 4.7 ohm resistor, PWR detect 100k pull-up, AO3400 backlight MOSFET, ferrite/filter footprints, VBUS common-mode choke, 4-layer PCB, RF tuning; same firmware. Mic part unlabeled.
+3.5 (ST7789): high - V1 and Rev2.0 schematics read. Real controller is ST7796 (Waveshare spec table and product page); xiaozhi drives it with the esp_lcd ST7789 driver plus ST7796 init commands, hence the census ST7789 hint. Touch FT6336 (FocalTech) on the panel FPC; xiaozhi uses the ft5x06 driver. V1 and V2 differ in protection, RF and power details only; same firmware. Mic part unlabeled.; 3.5B (AXS15231B): high - V1 and V2.0 schematics read. 3.5B is a different product from 3.5: QSPI AXS15231B with integrated touch instead of SPI ST7796 + FT6336; same audio, PMIC and camera. Old and new versions differ in filtering, RF and power details only; same firmware. Mic part unlabeled.

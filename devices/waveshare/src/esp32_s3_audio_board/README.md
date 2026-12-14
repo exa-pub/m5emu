@@ -29,6 +29,7 @@ Other parts: W25Q128JVSI (16 MB SPI flash); WS2812B-0807 (7 addressable RGB LEDs
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-audio-board.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-AUDIO-Board
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-AUDIO-Board/ESP32-S3-AUDIO-Board_1.1.pdf
@@ -40,8 +41,9 @@ Other parts: W25Q128JVSI (16 MB SPI flash); WS2812B-0807 (7 addressable RGB LEDs
 - firmware: [ESPHome voice assistant (community)](https://github.com/MichalZaniewicz/esphome-waveshare-esp32-s3-audio-va)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-AUDIO-Board/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- round board dia. 58 mm on a black speaker box (dia. 46 mm grille), 43.7 mm tall plus 5.1 mm feet, clear acrylic top cover; [dimensions](https://docs.waveshare.com/ESP32-S3-AUDIO-Board#dimensions)
 - inputs: BOOT button; RESET button; KEY1-KEY3 user buttons (via TCA9555 EXIO9-11); battery switch
 - battery: MX1.25 2-pin 3.7 V Li-po header (battery optional); RTC backup battery header
 - ports and extras: IPEX/U.FL connector for external antenna (resistor re-solder)

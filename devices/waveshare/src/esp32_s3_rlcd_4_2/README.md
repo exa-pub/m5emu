@@ -27,17 +27,19 @@ Other parts: ECJ23001-4FCBD6 (push-button power on/off controller); TF-07F (micr
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-rlcd-4.2.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-RLCD-4.2
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-RLCD-4.2/ESP32-S3-RLCD-4.2-schematic.pdf
 - datasheet: https://files.waveshare.com/wiki/common/ST_7305_V0_2.pdf
 - firmware: [Waveshare demos and factory firmware](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2)
-- firmware: [Waveshare demo zip](https://files.waveshare.com/wiki/ESP32-S3-RLCD-4.2/ESP32-S3-RLCD-4.2_20261010.zip)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-rlcd-4.2)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-RLCD-4.2/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- open-frame board 92.5 x 69.1 mm, screen 84.8 x 63.6 mm; black back plate 92.5 x 70.1 mm with 18650 holder, speaker grille and a fold-out 60 degree stand; 3 buttons on the bottom edge (10 mm pitch), USB-C on the side; [dimensions](https://docs.waveshare.com/ESP32-S3-RLCD-4.2#dimensions)
+- mechanical: [V2 zip](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/blob/main/hardware/mechanical/ESP32-S3-RLCD-4.2/ESP32-S3-RLCD-4.2-V2.zip), [4.2B PDF](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/blob/main/hardware/mechanical/ESP32-S3-RLCD-4.2B/ESP32-S3-RLCD-4.2B.pdf), [4.2B STEP](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/blob/main/hardware/mechanical/ESP32-S3-RLCD-4.2B/ESP32-S3-RLCD-4_2B.stp)
 - inputs: BOOT button; PWR button (ECJ23001 power-key controller); KEY user button
 - battery: 18650 holder (battery optional); PH1.0 rechargeable RTC battery header
 

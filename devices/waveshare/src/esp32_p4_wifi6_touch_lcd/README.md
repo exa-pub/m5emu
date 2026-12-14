@@ -30,9 +30,9 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash (4B)); IP101 (IP101GRI pinout) 
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B
-- wiki: https://www.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-X
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-XC
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4.3
@@ -47,8 +47,10 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash (4B)); IP101 (IP101GRI pinout) 
 - firmware: [xiaozhi fork config (older folder name)](https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/waveshare-p4-wifi6-touch-lcd-xc)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- 4B: white 86-type panel 86.5 x 86.5 x 14 mm, visible 71.93 x 71.93 mm, right edge: 2 buttons and 2 USB-C; other sizes are open-frame boards; drawings in the Dimensions section of each wiki page above
+- mechanical: [4B PDF](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/blob/main/hardware/mechanical/ESP32-P4-WIFI6-Touch-LCD-4B-Dimensions.pdf)
 - inputs: BOOT button (GPIO35); RESET button; capacitive touch GT911
 - battery: none on the 4B (rechargeable RTC backup battery header on the P4 VBAT)
 - ports and extras: Co-processor: ESP32-C6-MINI-1U-H8 on the 4B (U.FL antenna, 8 MB flash), ESP32-C6-MINI-1 on the other sizes per docs; USB 2.0 HS OTG; TF card (SDIO 3.0); 40-pin header on 4.3/5/3.4C/4C

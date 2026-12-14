@@ -28,6 +28,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI (s
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-epaper-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-ePaper-1.54
 - schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-C6-ePaper-1.54/main/04_Schematic/ESP32-C6-ePaper-1.54-Schematic.pdf
@@ -35,8 +36,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI (s
 - firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C6-ePaper-1.54)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-epaper-1.54)
 
-## Looks (from the research only)
+## Looks
 
+- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top (14.3 mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back: 2x6 female header; [dimensions](https://docs.waveshare.com/ESP32-C6-ePaper-1.54#dimensions)
 - inputs: BOOT button; PWR button (BAT_KEY GPIO2)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)

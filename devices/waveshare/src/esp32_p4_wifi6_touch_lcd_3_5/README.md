@@ -28,6 +28,7 @@ Other parts: XM25QH128DHIQT (16 MB QSPI NOR flash); CH343P (USB-UART bridge)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-3.5.htm
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5
 - schematic: https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5/raw/main/schematic/ESP32-P4-WIFI6-Touch-LCD-3.5-schematic.pdf
@@ -36,8 +37,9 @@ Other parts: XM25QH128DHIQT (16 MB QSPI NOR flash); CH343P (USB-UART bridge)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- black case 95.11 x 63.67 x 14.10 mm, visible 73.44 x 48.96 mm; bottom edge: PWR, RST, BOOT buttons, mic slit, microSD; right edge: 2 USB-C (USB, UART); back: 2x20 header, OV5647 camera; [dimensions](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5#dimensions)
 - inputs: BOOT button (GPIO35); PWR button (AXP2101 PWRON); RESET button; capacitive touch FT6336
 - battery: MX1.25 2-pin 3.7 V Li-po header (battery optional SKU)
 - ports and extras: Co-processor is a bare ESP32-C6FH8 chip (8 MB in-package flash) on the board, not a module; onboard ceramic antenna + IPEX; USB 2.0 HS OTG Type-C; TF card (SDIO 3.0); 2.54 mm GPIO header

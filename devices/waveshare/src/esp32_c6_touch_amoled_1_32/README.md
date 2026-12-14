@@ -25,6 +25,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-touch-amoled-1.32.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.32
 - schematic: https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.32/ESP32-C6-Touch-AMOLED-1.32-Schematic.pdf
@@ -33,8 +34,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-amoled-1.32)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.32/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare round module, no case (same outline as the ESP32-S3-Touch-AMOLED-1.32: glass dia. 36.4 mm, active dia. 33.75 mm, about 10 mm thick, estimate); [dimensions](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.32#dimensions)
 - inputs: BOOT button (GPIO9); PWR button (GPIO1); capacitive touch CST820 (Hynitron)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)

@@ -42,6 +42,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-touch-amoled-1.8.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8
 - schematic: https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-Schematic.pdf
@@ -52,8 +53,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-amoled-1.8)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/Resources-And-Documents), [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8/FAQ)
 
-## Looks (from the research only)
+## Looks
 
+- black watch-style case 37.6 x 45.2 x 15.0 mm, visible 28.70 x 34.94 mm; right edge: BOOT (top), USB-C, PWR (bottom) per the back label; left edge: microSD slot, speaker slit, mic hole (estimate from the photo); back: 4 screws on 27.6 x 27.6 mm; [dimensions](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.8#dimensions)
 - V2 (CO5300): inputs: BOOT button (GPIO9); PWR button (AXP2101 PWRON); capacitive touch CST820 (I2C 0x15; driven by the CST816S driver); IMU QMI8658 (QST)
 - V2 (CO5300): battery: MX1.25 2-pin 3.7 V Li-po header
 - V2 (CO5300): ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)

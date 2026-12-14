@@ -25,6 +25,7 @@ Other parts: XL-0807RGBC-WS2812B (8 addressable RGB LEDs (ring), GPIO48); TF-07F
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-lcd-0.85.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-LCD-0.85
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-LCD-0.85/ESP32-S3-LCD-0.85-Schematic.pdf
@@ -33,8 +34,9 @@ Other parts: XL-0807RGBC-WS2812B (8 addressable RGB LEDs (ring), GPIO48); TF-07F
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-lcd-0.85)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-LCD-0.85/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- white cube case 46 x 46 x 22.5 mm, R5.8 corners; 0.85" LCD 16.21 mm wide behind a 32 x 32 mm window; top edge: 3 buttons (back label: +/KEY, PWR, BOOT/-); side: microSD slot and mic hole; USB-C at the bottom; [dimensions](https://docs.waveshare.com/ESP32-S3-LCD-0.85#dimensions)
 - inputs: BOOT / MINUS button (GPIO0); PLUS button (GPIO4); PWR button (GPIO5)
 - battery: MX1.25 2-pin 3.7 V Li-po header (1000 mAh battery optional)
 

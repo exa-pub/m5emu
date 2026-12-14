@@ -27,6 +27,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); ECJ23001-4FCBD6 (power-key latch (s
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-lcd-1.54.htm
 - product: https://www.waveshare.net/shop/ESP32-C6-Touch-LCD-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.54
@@ -34,8 +35,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); ECJ23001-4FCBD6 (power-key latch (s
 - firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-lcd-1.54)
 
-## Looks (from the research only)
+## Looks
 
+- white injection-moulded cube case 46 x 46 x 22.5 mm (R5.8 corners); top edge: 3 round buttons on 10 mm pitch (back label left to right: +/KEY, PWR, BOOT/-); left side: microSD slot and mic hole; bottom: USB-C (8.6 mm from the front) and a mic hole; back: 4 screws on 37 x 34 mm; 28.12 x 28.12 mm LCD, 6.02 mm from the top and left of the 40.15 mm front face; [dimensions](https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.54#dimensions)
 - inputs: BOOT button; PLUS button (GPIO18); PWR button (power latch); capacitive touch; IMU QMI8658 (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); onboard antenna

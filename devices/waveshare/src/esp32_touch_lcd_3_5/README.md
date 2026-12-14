@@ -27,6 +27,7 @@ Other parts: W25Q128JVSIQ (Rev1.1) / XM25QH128DHIQT (V1.2) (16 MB SPI flash); CH
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-touch-lcd-3.5.htm
 - wiki: https://www.waveshare.com/wiki/ESP32-Touch-LCD-3.5
 - wiki: https://docs.waveshare.com/ESP32-Touch-LCD-3.5
@@ -37,8 +38,9 @@ Other parts: W25Q128JVSIQ (Rev1.1) / XM25QH128DHIQT (V1.2) (16 MB SPI flash); CH
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-touch-lcd-3.5)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-Touch-LCD-3.5/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- black case 95.11 x 63.67 x 14.10 mm, visible 73.44 x 48.96 mm; bottom edge: PWR, RST, BOOT buttons, mic slit, microSD; right edge: USB-C; back: 2x20 header, 4 rubber feet; [dimensions](https://docs.waveshare.com/ESP32-Touch-LCD-3.5#dimensions)
 - inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON, long press 6 s off); RESET button; capacitive touch FT6336
 - battery: PH1.25/MX1.25 2-pin 3.7 V Li-po header (battery optional SKU)
 - ports and extras: onboard antenna + IPEX (resistor select); TF card; USB-C via CH343P
