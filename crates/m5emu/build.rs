@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 /// The ROM of every SoC the emulator builds (`Soc::ROM_ELF`).
-const NAMES: &[&str] = &["esp32_rev300_rom.elf", "esp32s3_rev0_rom.elf", "esp32c3_rev3_rom.elf", "esp32c6_rev0_rom.elf", "esp32c5_rev100_rom.elf"];
+const NAMES: &[&str] = &["esp32_rev300_rom.elf", "esp32s3_rev0_rom.elf", "esp32c3_rev3_rom.elf", "esp32c6_rev0_rom.elf", "esp32c5_rev100_rom.elf", "esp32p4_rev0_rom.elf"];
 
 fn main() {
     println!("cargo:rerun-if-env-changed=M5EMU_ROM");

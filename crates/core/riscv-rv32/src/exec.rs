@@ -1,7 +1,8 @@
 //! The interpreter. One instruction per `step()`; 1 instruction = 1 cycle, as in the Xtensa core.
 
 use crate::bus::{Bus, Fault};
-use crate::decode::{decode, Insn, Op};
+use crate::decode::{decode, zcmp_regs, Insn, Op};
+use crate::fpu;
 use crate::state::{exc, Cpu};
 use emu_core::{CacheOperation, ControlEvent, ControlEventKind, StepKind, StepOutcome};
 
@@ -170,6 +171,106 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
             cpu.set(i.rd, old);
         }
 
+        // ---- RV32F: illegal while mstatus.FS is off (FreeRTOS saves the FPU lazily on that trap)
+        Flw | Fsw | FmaddS | FmsubS | FnmsubS | FnmaddS | FaddS | FsubS | FmulS | FdivS | FsqrtS | FsgnjS | FsgnjnS | FsgnjxS
+        | FminS | FmaxS | FcvtWS | FcvtWuS | FmvXW | FeqS | FltS | FleS | FclassS | FcvtSW | FcvtSWu | FmvWX if !cpu.fpu_on() => {
+            cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
+        }
+        Flw => { let ad = a.wrapping_add(immu); let v = ld!(cpu, bus, read32, ad, pc); cpu.f[i.rd as usize] = v; cpu.fpu_dirty(); }
+        Fsw => { let ad = a.wrapping_add(immu); st!(cpu, bus, write32, ad, cpu.f[i.rs2 as usize], pc); }
+        FmaddS | FmsubS | FnmsubS | FnmaddS | FaddS | FsubS | FmulS | FdivS | FsqrtS | FsgnjS | FsgnjnS | FsgnjxS | FminS | FmaxS
+        | FcvtSW | FcvtSWu | FmvWX => {
+            let (fa, fb, fc) = (cpu.f[i.rs1 as usize], cpu.f[i.rs2 as usize], cpu.f[((immu >> 8) & 31) as usize]);
+            let (r, flags) = match i.op {
+                FmaddS => fpu::fma(fa, fb, fc, false, false),
+                FmsubS => fpu::fma(fa, fb, fc, false, true),
+                FnmsubS => fpu::fma(fa, fb, fc, true, false),
+                FnmaddS => fpu::fma(fa, fb, fc, true, true),
+                FaddS => fpu::add(fa, fb), FsubS => fpu::sub(fa, fb), FmulS => fpu::mul(fa, fb), FdivS => fpu::div(fa, fb),
+                FsqrtS => fpu::sqrt(fa),
+                FsgnjS => ((fa & 0x7fff_ffff) | (fb & 0x8000_0000), 0),
+                FsgnjnS => ((fa & 0x7fff_ffff) | (!fb & 0x8000_0000), 0),
+                FsgnjxS => (fa ^ (fb & 0x8000_0000), 0),
+                FminS => fpu::min(fa, fb, false), FmaxS => fpu::min(fa, fb, true),
+                FcvtSW => fpu::from_int(a, true), FcvtSWu => fpu::from_int(a, false),
+                _ => (a, 0),                                         // fmv.w.x
+            };
+            cpu.f[i.rd as usize] = r; cpu.fpu_dirty(); cpu.fflags(flags);
+        }
+        FcvtWS | FcvtWuS | FmvXW | FeqS | FltS | FleS | FclassS => {
+            let (fa, fb) = (cpu.f[i.rs1 as usize], cpu.f[i.rs2 as usize]);
+            let rm = match immu & 7 { 7 => (cpu.fcsr >> 5) & 7, rm => rm };
+            let (r, flags) = match i.op {
+                FcvtWS => fpu::to_int(fa, rm, true), FcvtWuS => fpu::to_int(fa, rm, false),
+                FeqS => fpu::compare(fa, fb, fpu::Compare::Eq), FltS => fpu::compare(fa, fb, fpu::Compare::Lt), FleS => fpu::compare(fa, fb, fpu::Compare::Le),
+                FclassS => (fpu::class(fa), 0),
+                _ => (fa, 0),                                        // fmv.x.w
+            };
+            cpu.set(i.rd, r); cpu.fflags(flags);
+        }
+
+        // ---- Zba / Zbb / Zbs
+        Sh1add => cpu.set(i.rd, (a << 1).wrapping_add(b)),
+        Sh2add => cpu.set(i.rd, (a << 2).wrapping_add(b)),
+        Sh3add => cpu.set(i.rd, (a << 3).wrapping_add(b)),
+        Andn => cpu.set(i.rd, a & !b), Orn => cpu.set(i.rd, a | !b), Xnor => cpu.set(i.rd, !(a ^ b)),
+        Clz => cpu.set(i.rd, a.leading_zeros()), Ctz => cpu.set(i.rd, a.trailing_zeros()), Cpop => cpu.set(i.rd, a.count_ones()),
+        Max => cpu.set(i.rd, (a as i32).max(b as i32) as u32), Maxu => cpu.set(i.rd, a.max(b)),
+        Min => cpu.set(i.rd, (a as i32).min(b as i32) as u32), Minu => cpu.set(i.rd, a.min(b)),
+        SextB => cpu.set(i.rd, a as i8 as i32 as u32), SextH => cpu.set(i.rd, a as i16 as i32 as u32), ZextH => cpu.set(i.rd, a & 0xffff),
+        Rol => cpu.set(i.rd, a.rotate_left(b & 31)), Ror => cpu.set(i.rd, a.rotate_right(b & 31)), Rori => cpu.set(i.rd, a.rotate_right(immu & 31)),
+        OrcB => cpu.set(i.rd, (0..4).fold(0, |r, k| if (a >> (8 * k)) & 0xff != 0 { r | 0xff << (8 * k) } else { r })),
+        Rev8 => cpu.set(i.rd, a.swap_bytes()),
+        Bclr => cpu.set(i.rd, a & !(1 << (b & 31))), Bclri => cpu.set(i.rd, a & !(1 << (immu & 31))),
+        Bext => cpu.set(i.rd, (a >> (b & 31)) & 1), Bexti => cpu.set(i.rd, (a >> (immu & 31)) & 1),
+        Binv => cpu.set(i.rd, a ^ (1 << (b & 31))), Binvi => cpu.set(i.rd, a ^ (1 << (immu & 31))),
+        Bset => cpu.set(i.rd, a | (1 << (b & 31))), Bseti => cpu.set(i.rd, a | (1 << (immu & 31))),
+
+        // ---- Zcmp: registers go below sp from the highest-numbered down (Zc 1.0, cm.push), so
+        // ra is the lowest word; pop reads them back from the top of the adjusted frame.
+        CmPush => {
+            let (regs, adj) = (zcmp_regs(immu & 0xf), immu >> 8);
+            let sp = cpu.get(2);
+            let mut addr = sp.wrapping_sub(4);
+            for &r in regs.iter().rev() { let v = cpu.get(r); st!(cpu, bus, write32, addr, v, pc); addr = addr.wrapping_sub(4); }
+            cpu.set(2, sp.wrapping_sub(adj));
+        }
+        CmPop | CmPopret | CmPopretz => {
+            let (regs, adj) = (zcmp_regs(immu & 0xf), immu >> 8);
+            let sp = cpu.get(2).wrapping_add(adj);
+            let mut addr = sp.wrapping_sub(4);
+            for &r in regs.iter().rev() { let v = ld!(cpu, bus, read32, addr, pc); cpu.set(r, v); addr = addr.wrapping_sub(4); }
+            cpu.set(2, sp);
+            if i.op == CmPopretz { cpu.set(10, 0); }
+            if i.op != CmPop { new_pc = cpu.get(1) & !1; }
+        }
+        CmMvsa01 => { let (x, y) = (cpu.get(10), cpu.get(11)); cpu.set(i.rs1, x); cpu.set(i.rs2, y); }
+        CmMva01s => { let (x, y) = (a, b); cpu.set(10, x); cpu.set(11, y); }
+        // ---- Zcmt: the target is the word at jvt + 4 × index; cm.jalt links ra
+        CmJt | CmJalt => {
+            let entry = cpu.jvt.wrapping_add(4 * immu);
+            let target = ld!(cpu, bus, read32, entry, pc);
+            if i.op == CmJalt { cpu.set(1, next); }
+            new_pc = target & !1;
+        }
+
+        // ---- Xesploop: illegal while mhwloop_state_reg.STATE is off; any use makes it dirty
+        LpStarti | LpEndi | LpCount | LpCounti | LpSetup | LpSetupi if cpu.hwlp_state & 3 == 0 => {
+            cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
+        }
+        LpStarti | LpEndi | LpCount | LpCounti | LpSetup | LpSetupi => {
+            let l = &mut cpu.hwlp[(i.rd & 1) as usize];
+            match i.op {
+                LpStarti => l[0] = immu,
+                LpEndi => l[1] = immu,
+                LpCount => l[2] = a & 0xff_ffff,
+                LpCounti => l[2] = immu,
+                LpSetup => { l[0] = next; l[1] = immu; l[2] = a & 0xff_ffff; }
+                _ => { l[0] = next; l[1] = immu; l[2] = i.raw >> 20; }
+            }
+            cpu.hwlp_state |= 3;
+        }
+
         Ecall => { cpu.trap(exc::ECALL_M, 0, pc); return Err(Trap::Exception(exc::ECALL_M)); }
         Ebreak => { cpu.trap(exc::BREAKPOINT, pc, pc); return Err(Trap::Ebreak(pc)); }
         Mret => { cpu.mret(); return Ok(()); }
@@ -191,6 +292,18 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         }
     }
     cpu.pc = new_pc;
+    // A hardware loop's last instruction, falling through: back to the start while iterations
+    // remain (loop 0, the inner one, first when both end here). TRM v1.0 § 2.7.1.
+    if new_pc == next && (cpu.hwlp[0][2] | cpu.hwlp[1][2]) != 0 {
+        for l in 0..2 {
+            let [start, end, count] = cpu.hwlp[l];
+            if count != 0 && end == pc {
+                cpu.hwlp[l][2] = count - 1;
+                if count > 1 { cpu.pc = start; }
+                break;
+            }
+        }
+    }
     Ok(())
 }
 

@@ -152,6 +152,10 @@ pub trait Bus {
     /// The pc of the instruction about to execute, for buses that attribute accesses to code.
     #[inline(always)]
     fn note_pc(&mut self, pc: u32) { let _ = pc; }
+    /// The core about to execute, for buses with core-local registers at one address (the
+    /// RISC-V CLIC of each P4 core). Cores call it when a dispatch starts.
+    #[inline(always)]
+    fn note_core(&mut self, core: u32) { let _ = core; }
     /// True when the last instruction may have changed an interrupt line, so a block must end
     /// and let the machine re-derive the CPU's interrupt inputs before the next instruction.
     #[inline(always)]

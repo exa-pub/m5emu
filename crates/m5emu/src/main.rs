@@ -287,6 +287,7 @@ fn run() -> Result<(), String> {
         "esp32c3" => run_on::<esp32c3::C3>(o, device),
         "esp32c6" => run_on::<esp32c6::C6>(o, device),
         "esp32c5" => run_on::<esp32c5::C5>(o, device),
+        "esp32p4" => run_on::<esp32p4::P4>(o, device),
         other => Err(format!("{}: the emulator has no {other} yet", device.id())),
     }
 }
