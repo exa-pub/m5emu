@@ -7,6 +7,7 @@
 pub mod es7243e;
 pub mod es8156;
 pub mod es8311;
+pub mod es8374;
 pub mod es8388;
 pub mod es8389;
 pub mod i2s_amp;
