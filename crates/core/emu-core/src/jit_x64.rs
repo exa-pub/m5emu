@@ -155,6 +155,8 @@ impl Asm {
     }
     /// `op r32, dword [m]`
     pub fn alu_load(&mut self, op: Alu, dst: Reg, m: Mem) { self.op_mem(false, &[(op as u8) << 3 | 3], dst, m); }
+    /// `op r64, qword [m]`
+    pub fn alu_load_x(&mut self, op: Alu, dst: Reg, m: Mem) { self.op_mem(true, &[(op as u8) << 3 | 3], dst, m); }
     pub fn test(&mut self, a: Reg, b: Reg) { self.op_rr(false, &[0x85], b, a); }
     pub fn test_imm(&mut self, a: Reg, imm: u32) { if a == RAX { self.b(0xa9); } else { self.op_rr(false, &[0xf7], 0, a); } self.d(imm); }
     /// `test dword [m], imm32`
@@ -183,6 +185,8 @@ impl Asm {
     pub fn bsr(&mut self, dst: Reg, src: Reg) { self.op_rr(false, &[0x0f, 0xbd], dst, src); }
     /// `bt a, b`: CF = bit (b mod 32) of a
     pub fn bt(&mut self, a: Reg, b: Reg) { self.op_rr(false, &[0x0f, 0xa3], b, a); }
+    /// `bt a64, b64`: CF = bit (b mod 64) of a
+    pub fn bt_x(&mut self, a: Reg, b: Reg) { self.op_rr(true, &[0x0f, 0xa3], b, a); }
     pub fn bt_imm(&mut self, a: Reg, n: u8) { self.op_rr(false, &[0x0f, 0xba], 4, a); self.b(n); }
     /// `bt a64, n`
     pub fn bt_imm_x(&mut self, a: Reg, n: u8) { self.op_rr(true, &[0x0f, 0xba], 4, a); self.b(n); }
@@ -207,6 +211,7 @@ impl Asm {
     /// `call qword [m]`
     pub fn call_mem(&mut self, m: Mem) { self.op_mem(false, &[0xff], 2, m); }
     pub fn ret(&mut self) { self.b(0xc3); }
+    pub fn nop(&mut self) { self.b(0x90); }
     pub fn push(&mut self, r: Reg) { self.rex(false, 0, 0, r, false); self.b(0x50 + (r & 7)); }
     pub fn pop(&mut self, r: Reg) { self.rex(false, 0, 0, r, false); self.b(0x58 + (r & 7)); }
 }
@@ -308,6 +313,11 @@ mod tests {
         t!("callq *%r11", |a| a.call_reg(R11));
         t!("callq *0x30(%rsp)", |a| a.call_mem(mem(RSP, 0x30)));
         t!("retq", |a| a.ret());
+        t!("nop", |a| a.nop());
+        t!("btq %rcx, %r8", |a| a.bt_x(R8, RCX));
+        t!("btq %r9, %rax", |a| a.bt_x(RAX, R9));
+        t!("addq 0x18(%rdx), %rcx", |a| a.alu_load_x(Alu::Add, RCX, mem(RDX, 0x18)));
+        t!("addq 8(%r14), %r8", |a| a.alu_load_x(Alu::Add, R8, mem(R14, 8)));
         // jumps to a label bound right after them: rel32 = 0
         t!("{disp32} jmp .+5", |a| { let l = a.label(); a.jmp(l); a.bind(l); });
         t!("{disp32} jne .+6", |a| { let l = a.label(); a.jcc(Cond::Ne, l); a.bind(l); });
