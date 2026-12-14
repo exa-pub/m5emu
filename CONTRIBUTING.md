@@ -24,6 +24,16 @@ Timing is the machine's approximate mode: the CPU core prices control flow, and
 line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
 when firmware behaves differently than expected.
 
+`--jit` runs the firmware as native code (x86-64 and AArch64), with results identical to the
+interpreter's. After a change to the CPU core or its JIT, run the lockstep test on a few
+firmware images (it compares a JIT machine with an interpreting one every million instructions;
+see [docs/jit.md](docs/jit.md)):
+
+```sh
+M5EMU_ROM=$PWD/rom/esp32_rev300_rom.elf M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin \
+    cargo test --release -p m5emu --test jit_lockstep -- --ignored --nocapture
+```
+
 ## Where things go
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device is described in

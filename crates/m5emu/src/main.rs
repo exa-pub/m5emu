@@ -6,6 +6,7 @@
 //! 0x1000, partition table at 0x8000), a bare application image (booted directly), or several
 //! `OFFSET:FILE` pairs. Everything else — the display, touch, the power key, battery and USB,
 //! the IMU, the SD card, sound in and out, the WiFi access point the board sees — is on the page.
+use emu_core::Core;
 use esp32::{Esp32, Machine};
 use esp_soc::{HostRequest, Soc, SocBus, Stop};
 use std::time::Duration;
@@ -52,6 +53,7 @@ options:
   --fast                run as fast as the host allows instead of in real time (the network then lags)
   --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
+  --jit                 compile the firmware to native code (x86-64 and AArch64 hosts); same results, faster
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
   --debug AREAS         comma-separated areas that print what they do (wifi, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
@@ -80,6 +82,7 @@ struct Options {
     seconds: Option<f64>,
     fast: bool,
     ideal_timing: bool,
+    jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
     debug: Option<String>,
@@ -124,6 +127,7 @@ fn parse_args() -> Result<Options, String> {
             "--elf" => o.elf = Some(value("--elf")?),
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
+            "--jit" => o.jit = true,
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
@@ -239,6 +243,7 @@ fn run() -> Result<(), String> {
         for core in &mut m.cores { core.price_control = true; }
         m.bus.ext_cache = Some(esp32::cache::ExtCache::new());
     }
+    for core in &mut m.cores { core.set_jit(o.jit); }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
     m.bus.misc().log_unknown = o.log_periph;
@@ -354,6 +359,11 @@ fn run() -> Result<(), String> {
     if let Some((addr, n)) = o.disasm { print!("{}", m.disasm(addr, n)); }
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
+    if o.jit {
+        let compiled: u64 = m.cores.iter().map(|c| c.blocks.jit_instructions).sum();
+        let (blocks, flushes, code) = m.cores.iter().filter_map(|c| c.code_cache_stats()).fold((0, 0, 0), |(b, f, n), s| (b + s.2, f + s.1, n + s.3));
+        eprintln!("[emu] jit: {compiled} instructions in compiled blocks, {blocks} blocks compiled, {} KiB of code, {flushes} flushes", code / 1024);
+    }
     if !report.is_empty() { eprintln!("{report}"); }
     Ok(())
 }

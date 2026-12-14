@@ -118,6 +118,7 @@ dependencies = [
  "esp-soc",
  "esp32",
  "m5stack",
+ "xtensa-lx7",
 ]
 
 [[package]]

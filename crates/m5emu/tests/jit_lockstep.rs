@@ -1,0 +1,112 @@
+//! The JIT must not change what firmware does: two machines, one with native code and one
+//! interpreting, run the same firmware side by side and are compared after every chunk of
+//! instructions, core register by core register.
+//!
+//! Needs the mask ROM and firmware images, so it is ignored by default:
+//!
+//!     M5EMU_ROM=rom/esp32_rev300_rom.elf M5EMU_LOCKSTEP=core2:fw.bin[,fire:other.bin] \
+//!         cargo test --release -p m5emu --test jit_lockstep -- --ignored --nocapture
+//!
+//! `M5EMU_LOCKSTEP_SECONDS` (default 10) is the emulated time per image and timing mode;
+//! `M5EMU_LOCKSTEP_CHUNK` (default 1000000) the instructions between comparisons.
+use emu_core::Core;
+use esp32::Machine;
+use esp_soc::SocBus;
+
+fn env(name: &str) -> Option<String> { std::env::var(name).ok().filter(|v| !v.is_empty()) }
+
+fn machine(device: &str, rom: &[u8], image: &[u8], realistic: bool, jit: bool) -> Machine {
+    let device = m5stack::devices().into_iter().find(|d| d.is_named(device)).unwrap_or_else(|| panic!("no device {device}"));
+    let board = (device.build)();
+    let chip = &board.info.chip;
+    let package = esp32::package_code(&chip.package).expect("package");
+    let mut m = esp32::machine_with([0x24, 0x0a, 0xc4, 0x12, 0x34, 0x56], esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package });
+    m.bus.set_board(Box::new(board));
+    if realistic {
+        m.set_approximate_jit_timing(1, 64).unwrap();
+        for core in &mut m.cores { core.price_control = true; }
+        m.bus.ext_cache = Some(esp32::cache::ExtCache::new());
+    }
+    m.load_rom(rom).unwrap();
+    m.write_flash(0, image).unwrap();
+    // the clock chip starts at the host's time: give both machines the same one
+    let rtc = esp_soc::json::parse_json("{\"t\":\"rtc\",\"unix\":1765200000}").unwrap();
+    let _ = m.bus.board().host_command(&rtc);
+    // and the same random numbers
+    m.bus.periph.wdev = esp32::periph::Wdev::seeded(1);
+    m.rt.enabled = false;
+    for core in &mut m.cores { core.set_jit(jit); }
+    m.boot_rom();
+    m
+}
+
+/// Everything architectural about a core that the two runs must agree on.
+fn core_state(c: &xtensa_lx7::Cpu) -> Vec<(String, u64)> {
+    let mut v: Vec<(String, u64)> = vec![
+        ("pc".into(), c.pc as u64), ("ps".into(), c.ps as u64), ("windowbase".into(), c.windowbase as u64),
+        ("windowstart".into(), c.windowstart as u64), ("sar".into(), c.sar as u64), ("lbeg".into(), c.lbeg as u64),
+        ("lend".into(), c.lend as u64), ("lcount".into(), c.lcount as u64), ("br".into(), c.br as u64),
+        ("ccount".into(), c.ccount as u64), ("insn_count".into(), c.insn_count), ("interrupt".into(), c.interrupt as u64),
+        ("intenable".into(), c.intenable as u64), ("exccause".into(), c.exccause as u64), ("excvaddr".into(), c.excvaddr as u64),
+        ("waiting".into(), c.waiting as u64), ("timing_extra".into(), c.timing_extra as u64),
+    ];
+    v.extend(c.ar.iter().enumerate().map(|(i, &x)| (format!("ar[{i}]"), x as u64)));
+    v.extend(c.fr.iter().enumerate().map(|(i, &x)| (format!("f{i}"), x as u64)));
+    v.extend(c.epc.iter().enumerate().map(|(i, &x)| (format!("epc{i}"), x as u64)));
+    v
+}
+
+fn compare(chunk: u64, a: &Machine, b: &Machine) -> Result<(), String> {
+    if a.bus.cycles() != b.bus.cycles() { return Err(format!("chunk {chunk}: bus cycles {} (jit) != {} (interpreter)", a.bus.cycles(), b.bus.cycles())); }
+    for (i, (ca, cb)) in a.cores.iter().zip(&b.cores).enumerate() {
+        for ((name, x), (_, y)) in core_state(ca).into_iter().zip(core_state(cb)) {
+            if x != y { return Err(format!("chunk {chunk}: core{i} {name} = {x:#x} (jit) != {y:#x} (interpreter); pc {:#010x} / {:#010x}, insns {} / {}", ca.pc, cb.pc, ca.insn_count, cb.insn_count)); }
+        }
+    }
+    Ok(())
+}
+
+fn lockstep(device: &str, rom: &[u8], image: &[u8], realistic: bool, seconds: f64, chunk: u64) -> Result<(u64, u64), String> {
+    let mut jit = machine(device, rom, image, realistic, true);
+    let mut interp = machine(device, rom, image, realistic, false);
+    let limit = (seconds * 240e6) as u64;
+    jit.max_cycles = limit; interp.max_cycles = limit;
+    let mut n = 0;
+    while jit.bus.cycles() < limit {
+        let (sa, sb) = (jit.run(chunk), interp.run(chunk));
+        n += 1;
+        compare(n, &jit, &interp)?;
+        if format!("{sa:?}") != format!("{sb:?}") { return Err(format!("chunk {n}: stopped with {sa:?} (jit) and {sb:?} (interpreter)")); }
+        if !matches!(sa, esp_soc::Stop::MaxInsns | esp_soc::Stop::Halted) { break; }
+    }
+    let dir = std::env::temp_dir();
+    let (pa, pb) = (dir.join(format!("lockstep-jit-{}.png", std::process::id())), dir.join(format!("lockstep-int-{}.png", std::process::id())));
+    jit.write_tft_png(pa.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
+    interp.write_tft_png(pb.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
+    let same = std::fs::read(&pa).ok() == std::fs::read(&pb).ok();
+    let _ = (std::fs::remove_file(&pa), std::fs::remove_file(&pb));
+    if !same { return Err("the displays differ at the end".into()); }
+    let compiled = jit.cores.iter().map(|c| c.blocks.jit_instructions).sum();
+    Ok((jit.insns(), compiled))
+}
+
+#[test]
+#[ignore = "needs the mask ROM (M5EMU_ROM) and firmware (M5EMU_LOCKSTEP=device:image,...)"]
+fn jit_and_interpreter_run_firmware_identically() {
+    let rom = std::fs::read(env("M5EMU_ROM").expect("M5EMU_ROM")).expect("read the ROM");
+    let seconds: f64 = env("M5EMU_LOCKSTEP_SECONDS").map_or(10.0, |s| s.parse().unwrap());
+    let chunk: u64 = env("M5EMU_LOCKSTEP_CHUNK").map_or(1_000_000, |s| s.parse().unwrap());
+    let mut failures = Vec::new();
+    for item in env("M5EMU_LOCKSTEP").expect("M5EMU_LOCKSTEP").split(',') {
+        let (device, path) = item.split_once(':').expect("device:image");
+        let image = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        for realistic in [false, true] {
+            let mode = if realistic { "realistic" } else { "ideal" };
+            match lockstep(device, &rom, &image, realistic, seconds, chunk) {
+                Ok((insns, compiled)) => eprintln!("{device} {path} {mode}: identical over {insns} instructions, {compiled} of them compiled"),
+                Err(e) => { eprintln!("{device} {path} {mode}: {e}"); failures.push(format!("{path} {mode}: {e}")); }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
