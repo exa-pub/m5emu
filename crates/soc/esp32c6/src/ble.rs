@@ -189,6 +189,7 @@ fn install(bus: &mut SocBus) -> Result<(), String> {
     }
     if bus.ble.original_flash.is_none() { bus.ble.original_flash = Some((off, bus.flash[off..off + CODE.len()].to_vec())); }
     bus.flash[off..off + CODE.len()].copy_from_slice(CODE);
+    bus.flash_written(off, CODE.len());
     Ok(())
 }
 fn init_next(cpu: &mut Cpu, bus: &mut SocBus) {

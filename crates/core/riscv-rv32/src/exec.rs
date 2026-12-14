@@ -36,6 +36,18 @@ pub const EXT_ILL_PIE: u32 = 4;
 
 pub fn step<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(), Trap> { step_outcome(cpu, bus).result() }
 
+/// The single-step interpreter's `Core::run`: one instruction at a time, but like a block: stop
+/// when the bus reports that an interrupt line may have moved, so the machine re-derives the
+/// core's input before the next instruction, and at a pc the machine wants to see first (a stub
+/// or a probe), so it is exact there too. The oracle `block::run` must agree with.
+pub fn run_steps<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
+    for i in 0..budget {
+        if let Err(t) = step(cpu, bus) { return (i + 1, Some(t)); }
+        if bus.block_break() || (cpu.boundary_bloom != 0 && cpu.boundary_bloom & emu_core::core::pc_bit(cpu.pc) != 0) { return (i + 1, None); }
+    }
+    (budget, None)
+}
+
 /// Execute one slow-path event and retain its exact fetch window and trap timing.
 pub fn step_outcome<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
     let pc = cpu.pc;

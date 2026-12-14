@@ -36,8 +36,8 @@ needs the co-processor's firmware too: `--coprocessor /fw/esp_hosted.bin` (an ap
 which gets ESP-Hosted's partition table in front of it, or a merged image). The two chips run in
 turns; the co-processor's console lines carry a `[uart0]` prefix.
 
-The firmware runs as native code on x86-64 and AArch64 hosts. `--no-jit` interprets it instead:
-slower, with exactly the same results.
+The firmware runs as native code on x86-64 hosts, and ESP32 and S3 firmware also on AArch64.
+`--no-jit` interprets it instead: slower, with exactly the same results.
 
 A run repeats exactly for the same `--seed` (the chip's random numbers) and `--epoch` (the time
 the RTC and NTP start from) when the network is closed (`--no-internet`). With the host's network,

@@ -51,6 +51,9 @@ impl GpSpi {
         match off {
             0x00 => { self.regs.write(0, v & !((1 << 23) | (1 << 24))); if v & (1 << 24) != 0 && self.pending.is_none() { self.transfer(); } }
             0x34 => self.int_ena = v, 0x38 => self.int_raw &= !v,
+            // SPI_DMA_INT_SET: software sets raw bits — IDF's spi_hal_init sets TRANS_DONE so that the
+            // master's ISR runs for the first queued transaction (spi_ll_set_int_stat)
+            0x44 => self.int_raw |= v,
             0x98..=0xd4 => self.w[((off - 0x98) / 4) as usize] = v,
             _ => self.regs.write(off, v),
         }
@@ -193,6 +196,20 @@ impl Device for GpSpi {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// IDF spi_hal_init: enable TRANS_DONE (DMA_INT_ENA), then set it (DMA_INT_SET) so that the
+    /// master's ISR runs and starts the first queued transaction.
+    #[test]
+    fn int_set_raises_trans_done_for_the_first_queued_transaction() {
+        let mut spi = GpSpi::new();
+        spi.write(0x34, 1 << 12);
+        assert!(!spi.irq());
+        spi.write(0x44, 1 << 12);
+        assert!(spi.irq());
+        assert_eq!(spi.read(0x40), 1 << 12);
+        spi.write(0x38, 1 << 12);
+        assert!(!spi.irq());
+    }
 
     #[test]
     fn wire_time_uses_read_lanes_and_duplex_phase_order() {

@@ -2,7 +2,20 @@
 
 ESP32-S3 board with a 1.45" 412x412 IPS LCD (SPD2010, QSPI) display; audio: ES8311 + ES7243E; camera: OV5647.
 
-Research records: `sensecap-watcher` (fit good). Not emulated yet.
+`sensecap-watcher`: parts on pins and wiring in [mod.rs](mod.rs), the description and looks in
+[device.toml](device.toml).
+
+Emulated: Seeed's OpenAI realtime example brings up the SPD2010 (its vendor pages kept apart from
+the DCS commands), its touch, the scroll wheel and the codecs, and shows its configuration hint.
+xiaozhi v2.6.0 brings up the display, the codecs and the SSCMA client of the HX6538 (modelled
+at its SSCMA protocol, [hx6538](../../../../crates/chips/src/dsp/hx6538)), plays its prompt and
+shows its WiFi configuration screen; the HX6538 gets its first command (AT+SENSOR) and raises
+SYNC, but the client's two-byte read of how much waits does not complete: it is a full-duplex
+transaction with no data to send, the controller set to take its MOSI data from GDMA, and no
+out-link started — m5emu's GP-SPI waits for that DMA data, so the camera stays off (a SoC gap
+left open). The factory firmware V1.1.7 keeps data above 16 MB, which the S3's flash model does not reach
+(IDF: "access beyond 16 MB is not supported for this flash model"). Not modelled: the OV5647 (on
+the HX6538's own port), the HX6538's networks.
 
 ## Summary
 

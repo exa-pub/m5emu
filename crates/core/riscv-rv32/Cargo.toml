@@ -7,3 +7,7 @@ description = "RV32IMC interpreter for the ESP32-C3's single RISC-V core"
 
 [dependencies]
 emu-core.workspace = true
+
+[features]
+# phase marks for the run-loop profiler (emu_core::prof)
+profile = ["emu-core/profile"]

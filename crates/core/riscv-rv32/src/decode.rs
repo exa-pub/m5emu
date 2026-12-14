@@ -371,9 +371,10 @@ fn decode_zcm(c: u32) -> Insn {
 }
 
 /// The x registers a Zcmp `rlist` names, from ra up (rlist 4 = {ra}, 5 = {ra, s0}, … 15 = {ra, s0-s11}).
-pub fn zcmp_regs(rlist: u32) -> Vec<u8> {
+pub fn zcmp_regs(rlist: u32) -> &'static [u8] {
+    const REGS: [u8; 13] = [1, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27];
     let n = if rlist == 15 { 13 } else { rlist.saturating_sub(3) as usize };
-    [1u8, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27][..n.min(13)].to_vec()
+    &REGS[..n.min(13)]
 }
 
 #[cfg(test)]

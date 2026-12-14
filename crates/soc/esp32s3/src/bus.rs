@@ -397,6 +397,9 @@ impl SocBus {
     }
 
     /// Clear both I2C buses, including directly attached devices. Call before
+    /// The flash chip's JEDEC ID (manufacturer, type, capacity): firmware picks its flash driver
+    /// by it, and only some drivers address more than 16 MB.
+    pub fn set_flash_id(&mut self, id: [u8; 3]) { self.periph.spi0.jedec = id; self.periph.spi1.jedec = id; }
     /// `attach_board_devices` when replacing a board or rebuilding its device list.
     pub fn clear_i2c_devices(&mut self) {
         for bus in &mut self.periph.i2c { bus.clear_devices(); }
