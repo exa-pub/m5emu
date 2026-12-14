@@ -5,7 +5,7 @@ Fitipower display controller, MIPI-DSI.
 ## For the model
 
 - 1024x600 panel timing in esp-iot-solution ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_ek79007/include/esp_lcd_ek79007.h#L98)); lane count is set by register 0xB2 (0x10 two lanes, 0x00 four) ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_ek79007/esp_lcd_ek79007.c#L22)). esp-iot-solution drives it as a DPI (video-mode) panel.
-- m5emu: `dcs::Panel` with `Interface::Dsi` (mod.rs): DCS packets from the SoC's DSI host, the picture from its video stream; the vendor registers are kept without effect.
+- m5emu: `dcs::Panel` with `Interface::Dsi` (mod.rs): DCS packets from the SoC's DSI host, the picture from its video stream; the vendor registers are kept without effect. The display is on from reset: its driver ends the init with sleep-out (11h) and never sends DISPON, reporting `disp_on_off` as unsupported ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_ek79007/esp_lcd_ek79007.c#L115-L124)).
 
 ## Datasheets
 

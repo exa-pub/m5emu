@@ -4,7 +4,7 @@
 //! (`--coprocessor`, the `c5-slave.network_adapter` merged image of their firmware list).
 //! Pins: the P4 image's own log says SDIO and the co-processor's reset pin; the I2C pins are the
 //! P4 boards' usual 7/8 — a guess until the vendor's BSP is read. The backlight is taken as on.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, TouchMount, Wiring};
 use chips::audio::es8311::{self, Es8311};
 use chips::display::{ek79007::EK79007, Panel};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
@@ -35,6 +35,10 @@ pub fn board() -> Board {
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP))).chip(es8311::address(false), &codec);
     Board::new(family().device("wtp4c5mp07s"), Wt07Wiring).with_display(&panel).with_touch(&touch, None, 1024, 600)
+        // the touch panel reports both axes reversed against the glass: the vendor image mirrors
+        // both (it also sends MADCTL 03h, which the EK79007 in video mode ignores), and only then do
+        // taps land on what they point at
+        .touch_mounted(TouchMount { swap_xy: false, mirror_x: true, mirror_y: true })
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c5", enable_pin: PIN_C5_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()
