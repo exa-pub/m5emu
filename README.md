@@ -111,6 +111,11 @@ Known discrepancies:
   acknowledges the part it took (a partial BlockAck); whether the MAC does that, and whether it
   has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
   agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
+- WiFi access point profiles: the vendor ones (`openwrt-mt7915`, `consumer-broadcom`,
+  `enterprise`) are guesses throughout (rate stepping, retries, queue size, packet lifetime), and
+  `bench` is taken to be ath9k. Hardware retries of one rate series are modelled as separate
+  transmissions, so a full receive ring brings Minstrel's rate down more slowly than on the
+  measured access point.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.

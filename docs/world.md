@@ -54,6 +54,33 @@ and each one is listed in the README's known discrepancies when it ships.
   replays bit for bit. Not done: the MicroStation run with longer holds (it needs a build of
   that firmware with `rxpace::HOLD_LIMIT_US` raised); the queue is unbounded (fq limits come
   with the profiles, step 3).
+- **Step 3** (built, without virtual endpoints): profiles `openwrt-ath9k` (the default),
+  `openwrt-mt7915`, `consumer-broadcom`, `enterprise` and `bench`
+  (`crates/world/src/wifi/profile.rs`; `--wifi ...,profile=NAME`, the page's `wifi` message)
+  set beacon interval and DTIM, EDCA, rate control, retry limits, the A-MPDU airtime, the queue
+  limit per station and TID, and the AQM (CoDel 20/100 ms for mac80211, a lifetime for vendor
+  firmware). Minstrel-HT and the vendor stepper are in `rate.rs`, with unit tests that pin the
+  documented rules (EWMA 75 % every 50 ms, sampling every 20 ms, tries per 6 ms segment and 2
+  under 20 %, the fast downgrade after more than 30 attempts under 25 %, CCK at the bottom).
+  QoS sequence numbers are assigned when a frame first leaves the queue, so queue and AQM drops
+  leave no hole. `rate=` or `mcs=` fixes the rate. `--debug air` prints rate changes, missing
+  block-acks and subframes given up. Each attempt asks the rate control again and walks its
+  retry chain by the failures so far: hardware retries within one MRR series are modelled as
+  separate PPDUs (an approximation; ath9k's split between hardware and software retries of an
+  A-MPDU is not modelled).
+
+  **Validation case run** (MicroStation's Core2 `bringup` image built from its tree, joined
+  through its console, `nget` of 8 MB from a host server, profile `bench`). With the firmware's
+  own TCP window (24 kB at the emulator's short round trip) 20 and 30 ms holds hardly reach the
+  access point: 4 missing block-acks, MCS 7 throughout. With the 128 kB window MicroStation
+  reaches on a 110 ms path (`tcpcfg 131072`), the ring overflows: at a 20 ms limit Minstrel falls
+  to 26-39 Mbit/s and subframes are given up after 30 tries from about 25 ms; at 30 ms it reached
+  1 Mbit/s once and climbed back to MCS 7 over about 400 ms; at the production 15 ms limit 7
+  subframes were still given up (holds come back to back). MicroStation measured 6 Mbit/s within
+  20 ms, 1 Mbit/s from 30 ms, recovery within 150 ms and frames given up from about 24 ms. The
+  give-up time matches; the collapse is milder at 20 ms and the recovery slower at 30 ms. Not
+  tuned: the likely causes are the hardware/software retry split above and Minstrel's sampling
+  and update details, to be checked against a capture.
 
 ## Principles
 

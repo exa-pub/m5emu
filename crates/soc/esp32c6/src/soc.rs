@@ -46,7 +46,7 @@ impl esp_soc::SocBus for SocBus {
         self.periph.wifi_mac.air.set_clock(*clock);
     }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
-        self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
+        self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         Ok(())
     }
     fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> {

@@ -50,7 +50,7 @@ impl esp_soc::SocBus for SocBus {
         self.periph.wifi.air.set_clock(*clock);
     }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
-        self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
+        self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         self.periph.refresh_work();
         Ok(())
     }
