@@ -4,8 +4,10 @@ Sensirion environment / light sensor, I2C, I2C address 0x70.
 
 ## For the model
 
-- Temperature/humidity; 16-bit commands (ID read 0xEFC8, wake 0x3517, sleep 0xB098), CRC-8 per word.
-- m5emu: not modelled.
+- Temperature/humidity, 16-bit commands, a CRC-8 after every data word. m5emu: not modelled.
+- I2C address 0x70 ([Adafruit_SHTC3.h](https://github.com/adafruit/Adafruit_SHTC3/blob/c174a56477c3ebdf3cbf4342dc4c2bd20be581db/Adafruit_SHTC3.h#L27)).
+- Commands: read ID 0xEFC8, soft reset 0x805D, sleep 0xB098, wake-up 0x3517 ([Adafruit_SHTC3.h](https://github.com/adafruit/Adafruit_SHTC3/blob/c174a56477c3ebdf3cbf4342dc4c2bd20be581db/Adafruit_SHTC3.h#L46-L49), [Mixly shtc3.py](https://github.com/mixly/Mixly_Arduino/blob/af671a5c115076833956c56b04acbfd58424205c/boards/default/micropython/build/lib/shtc3.py#L17-L24)); measure 0x7CA2 / 0x7866 (normal, stretch / no stretch), 0x6458 / 0x609C (low power) ([linux shtc1.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/hwmon/shtc1.c#L20-L28)).
+- ID register: (id & 0x083F) == 0x0807 for SHTC3 ([shtc1.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/hwmon/shtc1.c#L32-L39)).
 
 ## Datasheets
 
@@ -13,7 +15,8 @@ Sensirion environment / light sensor, I2C, I2C address 0x70.
 
 ## Reference drivers
 
-- [linux: hwmon/shtc1.c](https://github.com/torvalds/linux/blob/master/drivers/hwmon/shtc1.c)
+- [linux: hwmon/shtc1.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/hwmon/shtc1.c)
+- [Adafruit_SHTC3](https://github.com/adafruit/Adafruit_SHTC3/blob/c174a56477c3ebdf3cbf4342dc4c2bd20be581db/Adafruit_SHTC3.cpp)
 
 ## Devices using it (9 families, 10 variants)
 

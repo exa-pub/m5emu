@@ -1,10 +1,12 @@
 # ESP32
 
-Espressif soC.
+Espressif SoC.
 
 ## For the model
 
-- dual Xtensa LX6, 240 MHz. The SoC m5emu emulates today (crates/esp32, on top of esp32sim).
+- The SoC m5emu emulates today (crates/esp32, on top of esp32sim).
+- Dual-core Xtensa (LX6 per datasheet), up to 240 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32/Kconfig.cpu#L13-L16), [SOC_CPU_CORES_NUM](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L158)).
+- Wi-Fi 4, Bluetooth Classic + BLE, SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L75-L79), [BT](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L379-L381)).
 
 ## Datasheets
 
@@ -14,9 +16,9 @@ Espressif soC.
 
 ## Reference drivers
 
-- [espressif/esp-idf](https://github.com/espressif/esp-idf)
-- [esp-rs/esp-hal](https://github.com/esp-rs/esp-hal)
-- [espressif/qemu](https://github.com/espressif/qemu)
+- [esp-idf: components/soc/esp32](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32) (register headers, soc_caps.h)
+- [esp-rs/esp-hal: esp-metadata/devices](https://github.com/esp-rs/esp-hal/tree/c2a815462da3d8a1091ca64a7fc6fca7c4aad1a8/esp-metadata/devices) (per-chip peripheral metadata)
+- [espressif/qemu: hw/xtensa/esp32.c](https://github.com/espressif/qemu/blob/093b0c343e5457f16ead57d89cf2a75361cf3acf/hw/xtensa/esp32.c) (a working machine model)
 
 ## Devices using it (10 families, 12 variants)
 

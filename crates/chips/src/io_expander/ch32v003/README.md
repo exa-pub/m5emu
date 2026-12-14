@@ -1,15 +1,20 @@
 # CH32V003 (Waveshare expander firmware)
 
-WCH IO expander, I2C.
+WCH IO expander, I2C, I2C address 0x24.
 
 ## For the model
 
-- WCH RISC-V MCU running Waveshare expander firmware: the register map is whatever Waveshare's demo code uses, not a standard part.
-- m5emu: not modelled.
+- WCH RISC-V MCU running Waveshare expander firmware: model the firmware's register map, not the MCU. m5emu: not modelled.
+- I2C address 0x24 ([custom_io_expander_ch32v003.h](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/sensor/custom_io_expander_ch32v003/include/custom_io_expander_ch32v003.h#L81)).
+- 8 IOs. Registers: direction 0x02 (1 = output), output 0x03, input 0x04, PWM duty 0x05 (0-255, backlight), ADC 0x06 (0-1023), RTC 0x07; plain register-byte writes and write-then-read ([custom_io_expander_ch32v003.c](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/sensor/custom_io_expander_ch32v003/custom_io_expander_ch32v003.c#L20-L32), [L74](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/sensor/custom_io_expander_ch32v003/custom_io_expander_ch32v003.c#L74)).
 
 ## Datasheets
 
 - [CH32V003 product page (WCH)](https://www.wch-ic.com/products/CH32V003.html)
+
+## Reference drivers
+
+- [Waveshare-ESP32-components: custom_io_expander_ch32v003](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/sensor/custom_io_expander_ch32v003/custom_io_expander_ch32v003.c)
 
 ## Devices using it (4 families, 4 variants)
 

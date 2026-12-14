@@ -4,8 +4,10 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x10-0x13.
 
 ## For the model
 
-- Magnetometer; chip ID register 0x40 reads 0x32 once the power bit (0x4B) is set.
-- m5emu: not modelled.
+- Magnetometer. m5emu: not modelled.
+- I2C address 0x10 (default) to 0x13, set by CSB/SDO ([bmm150_defs.h](https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150_defs.h#L162-L165)).
+- CHIP_ID register 0x40 reads 0x32 ([bmm150_defs.h](https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150_defs.h#L148), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/magnetometer/bmc150_magn.c#L34-L35)); drivers first set bit 0 of POWER_CONTROL 0x4B (suspend to sleep, 3 ms start-up) and only then read the ID ([bmm150.c](https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c#L575-L584), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/magnetometer/bmc150_magn.c#L51-L52)). That the ID reads 0x00 while suspended is (unverified).
+- OP_MODE 0x4C, data from 0x42 ([bmm150_defs.h](https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150_defs.h#L179-L183)).
 
 ## Datasheets
 
@@ -13,10 +15,9 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x10-0x13.
 
 ## Reference drivers
 
-- [boschsensortec/BMM150_SensorAPI](https://github.com/boschsensortec/BMM150_SensorAPI)
-- [esp-iot-solution: magnetometer/bmm150](https://github.com/espressif/esp-iot-solution/tree/master/components/sensors/magnetometer/bmm150)
-- [M5Unified: imu/BMM150_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/imu/BMM150_Class.inl)
-- [linux: magnetometer/bmc150_magn.c](https://github.com/torvalds/linux/blob/master/drivers/iio/magnetometer/bmc150_magn.c)
+- [boschsensortec/BMM150_SensorAPI](https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c)
+- [M5Unified: BMM150_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/imu/BMM150_Class.inl)
+- [linux: bmc150_magn.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/magnetometer/bmc150_magn.c)
 
 ## Devices using it (4 families, 4 variants)
 

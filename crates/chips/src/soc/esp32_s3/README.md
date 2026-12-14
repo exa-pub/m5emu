@@ -1,10 +1,12 @@
 # ESP32-S3
 
-Espressif soC.
+Espressif SoC.
 
 ## For the model
 
-- dual Xtensa LX7, 240 MHz. Not emulated yet; the research ranks it the first model to add (111 of 121 good boards).
+- Not emulated yet; the research ranks it the first model to add (111 of 121 good boards).
+- Dual-core Xtensa (LX7 per datasheet), up to 240 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32s3.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32s3/Kconfig.cpu#L13-L16), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L145)).
+- Wi-Fi 4 + BLE (no Bluetooth Classic), SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L35-L62), [BLE](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L493)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -15,9 +17,9 @@ Espressif soC.
 
 ## Reference drivers
 
-- [espressif/esp-idf](https://github.com/espressif/esp-idf)
-- [esp-rs/esp-hal](https://github.com/esp-rs/esp-hal)
-- [espressif/qemu](https://github.com/espressif/qemu)
+- [esp-idf: components/soc/esp32s3](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3) (register headers, soc_caps.h)
+- [esp-rs/esp-hal: esp-metadata/devices](https://github.com/esp-rs/esp-hal/tree/c2a815462da3d8a1091ca64a7fc6fca7c4aad1a8/esp-metadata/devices) (per-chip peripheral metadata)
+- [espressif/qemu: hw/xtensa/esp32s3.c](https://github.com/espressif/qemu/blob/093b0c343e5457f16ead57d89cf2a75361cf3acf/hw/xtensa/esp32s3.c) (a working machine model)
 
 ## Devices using it (121 families, 137 variants)
 
