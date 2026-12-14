@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Write docs/catalog.md from every devices/*/src/*/device.toml, firmware.toml and the chip
-directories crates/chips/src/<function>/<chip>/: which device is built from which chips, which
-of those are modelled, which firmware each device has. Also checks the files for mistakes.
+"""Write docs/catalog.md from every devices/*/src/*/device.toml, firmware.toml and README.md, the
+chip directories crates/chips/src/<function>/<chip>/ and the SoC directories crates/soc/<soc>/:
+which device is built from which chips, which of those are modelled, which firmware each device
+has, and which boards, chips and SoCs are documented (a README, no model) but not emulated yet.
+Also checks the files for mistakes, and that every relative link in a Markdown file resolves.
 
     python3 scripts/catalog.py           # writes docs/catalog.md
     python3 scripts/catalog.py --check   # fails if docs/catalog.md is not up to date
 
 Needs Python 3.11 or later (tomllib).
 """
+import os
 import pathlib
+import re
 import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHIPS = ROOT / "crates/chips/src"
+SOCS = ROOT / "crates/soc"
 OUT = ROOT / "docs/catalog.md"
+FIELDS = {"name", "devices", "kind", "format", "offset", "url", "file", "sha256", "notes"}
+FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
 errors = []
 
 
@@ -27,16 +34,103 @@ def merge(base, over):
 
 
 def chip_dirs():
-    """{chip: (function, path, stub)} for every crates/chips/src/<function>/<chip>/mod.rs."""
+    """{chip: (function, path, model)} for every crates/chips/src/<function>/<chip>/ with a mod.rs
+    or a README.md; model is "yes", "stub" or None (documented only)."""
     found = {}
-    for mod in sorted(CHIPS.glob("*/*/mod.rs")):
-        function, chip = mod.parent.parent.name, mod.parent.name
-        doc = "\n".join(l[3:].strip() for l in mod.read_text().splitlines() if l.startswith("//!"))
-        stub = doc.lower().startswith("stub")
+    for dir in sorted(d for d in CHIPS.glob("*/*") if d.is_dir()):
+        function, chip = dir.parent.name, dir.name
+        mod = dir / "mod.rs"
+        if mod.exists():
+            doc = "\n".join(l[3:].strip() for l in mod.read_text().splitlines() if l.startswith("//!"))
+            model = "stub" if doc.lower().startswith("stub") else "yes"
+        elif (dir / "README.md").exists():
+            model = None
+        else:
+            continue
         if chip in found:
-            errors.append(f"{mod}: chip {chip} is also under {found[chip][0]}/")
-        found[chip] = (function, mod.parent, stub)
+            errors.append(f"{dir}: chip {chip} is also under {found[chip][0]}/")
+        found[chip] = (function, dir, model)
     return found
+
+
+def soc_dirs():
+    """{soc: (path, modelled)} for every crates/soc/<soc>/ with a Cargo.toml or a README.md."""
+    return {d.name: (d, (d / "Cargo.toml").exists()) for d in sorted(SOCS.iterdir())
+            if (d / "Cargo.toml").exists() or (d / "README.md").exists()}
+
+
+def check_firmware(fw_path, firmware, ids):
+    for fw in firmware:
+        for key in ("name", "kind", "format", "url"):
+            if key not in fw:
+                errors.append(f"{fw_path}: {fw.get('name', '?')} has no {key}")
+        for key in sorted(set(fw) - FIELDS):
+            errors.append(f"{fw_path}: {fw.get('name', '?')} has {key}, which is not a firmware field")
+        if fw.get("format") not in FORMATS:
+            errors.append(f"{fw_path}: {fw.get('name', '?')} has format {fw.get('format')!r}, not one of {sorted(FORMATS)}")
+        for d in fw.get("devices", []):
+            if d not in ids:
+                errors.append(f"{fw_path}: {fw.get('name')} names {d}, which device.toml does not have")
+
+
+def readme_links(readme):
+    """The repository paths a README links to, relative to the root."""
+    out = set()
+    for target in re.findall(r"\]\(([^)\s]+)\)", readme.read_text()):
+        if re.match(r"^[a-zA-Z][a-zA-Z+.-]*:", target) or target.startswith("#"):
+            continue
+        path = (readme.parent / target.split("#", 1)[0]).resolve()
+        if path.is_relative_to(ROOT):
+            out.add(path.relative_to(ROOT).as_posix().removesuffix("/README.md"))
+    return out
+
+
+def first_clause(text):
+    """`text` up to its first semicolon outside parentheses."""
+    depth = 0
+    for i, ch in enumerate(text):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if ch == ";" and depth <= 0:
+            return text[:i].strip()
+    return text.strip()
+
+
+def check_links():
+    """Every relative link in the repository's Markdown files must name a file or directory."""
+    skip = {".git", "target", "firmware", "ai.tmp", "node_modules", ".claude"}
+    for top, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in skip]
+        for f in files:
+            if not f.endswith(".md"):
+                continue
+            md = pathlib.Path(top) / f
+            text = re.sub(r"```.*?```", "", md.read_text(), flags=re.S)
+            for target in re.findall(r"\]\(([^)\s]+)\)", text):
+                if re.match(r"^[a-zA-Z][a-zA-Z+.-]*:", target) or target.startswith(("#", "<")):
+                    continue
+                if not (md.parent / target.split("#", 1)[0]).exists():
+                    errors.append(f"{md.relative_to(ROOT)}: link to {target}, which does not exist")
+
+
+def documented():
+    """Families with a README.md and firmware.toml but no device.toml: boards not emulated yet."""
+    for readme in sorted(ROOT.glob("devices/*/src/*/README.md")):
+        dir = readme.parent
+        if (dir / "device.toml").exists():
+            continue
+        vendor, family = dir.parts[-3], dir.name
+        text = readme.read_text()
+        title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), family)
+        summary = {}
+        for key in ("Display", "Audio", "Camera"):
+            m = re.search(rf"^- {key}: (.*)$", text, re.M)
+            summary[key] = first_clause(m.group(1)).replace("|", "/") if m else ""
+        fw_path = dir / "firmware.toml"
+        firmware = tomllib.loads(fw_path.read_text()).get("firmware", []) if fw_path.exists() else []
+        if not fw_path.exists():
+            errors.append(f"{fw_path}: missing (an empty file says there is none)")
+        check_firmware(fw_path, firmware, [])
+        yield vendor, family, title, summary, firmware, dir
 
 
 def families():
@@ -51,14 +145,7 @@ def families():
         firmware = tomllib.loads(fw_path.read_text()).get("firmware", []) if fw_path.exists() else []
         if not fw_path.exists():
             errors.append(f"{fw_path}: missing (an empty file says there is none)")
-        ids = [d["id"] for d in devices]
-        for fw in firmware:
-            for key in ("name", "kind", "format", "url"):
-                if key not in fw:
-                    errors.append(f"{fw_path}: {fw.get('name', '?')} has no {key}")
-            for d in fw.get("devices", []):
-                if d not in ids:
-                    errors.append(f"{fw_path}: {fw.get('name')} names {d}, which device.toml does not have")
+        check_firmware(fw_path, firmware, [d["id"] for d in devices])
         yield vendor, family, doc.get("family", {}), devices, firmware, path.parent
 
 
@@ -68,14 +155,31 @@ def link(path):
 
 
 def main():
+    check_links()
     chips = chip_dirs()
+    socs = soc_dirs()
     fams = list(families())
+    docs = list(documented())
+    models = {c: v for c, v in chips.items() if v[2]}
+    # which family READMEs link to a chip or SoC directory
+    linked = {}
+    for readme in sorted(ROOT.glob("devices/*/src/*/README.md")):
+        family = f"{readme.parts[-4]}/{readme.parts[-2]}"
+        for path in readme_links(readme):
+            linked.setdefault(path, set()).add(family)
+    def boards(dir):
+        return len(linked.get(dir.relative_to(ROOT).as_posix(), ()))
+
     used = {}
     lines = ["# Catalog", "",
-             "Generated by `python3 scripts/catalog.py` from the devices' `device.toml` and `firmware.toml` and",
-             "the chip directories in `crates/chips/src`. Do not edit by hand.", ""]
+             "Generated by `python3 scripts/catalog.py` from the devices' `device.toml`, `firmware.toml` and",
+             "`README.md`, the chip directories in `crates/chips/src` and the SoC directories in `crates/soc`.",
+             "Do not edit by hand.", ""]
     total = sum(len(f[3]) for f in fams)
-    lines += [f"{total} devices in {len(fams)} families; {len(chips)} chip models.", "", "## Devices", "",
+    lines += [f"{total} devices in {len(fams)} families; {len(models)} chip models on "
+              f"{sum(1 for s in socs.values() if s[1])} SoCs. Documented but not emulated yet: {len(docs)} boards, "
+              f"{len(chips) - len(models)} chips, {sum(1 for s in socs.values() if not s[1])} SoCs.", "",
+              "## Devices", "",
               "| Device | Family | SoC | Flash / PSRAM | Chips (* = no model yet) | Firmware |",
               "| --- | --- | --- | --- | --- | --- |"]
     for vendor, family, info, devices, firmware, dir in fams:
@@ -84,31 +188,55 @@ def main():
             parts = []
             for c in d.get("components", []):
                 used.setdefault(c, []).append(d["id"])
-                parts.append(c if c in chips and not chips[c][2] else f"{c}*")
+                parts.append(c if c in models and models[c][2] == "yes" else f"{c}*")
             for c in d.get("passive", []):
                 used.setdefault(c, []).append(d["id"])
             n = sum(1 for fw in firmware if d["id"] in fw.get("devices", [x["id"] for x in devices]))
             soc = chip.get("soc", "?") + (f" ({chip['package']})" if chip.get("package") else "")
+            if chip.get("soc") not in socs or not socs[chip["soc"]][1]:
+                errors.append(f"{dir / 'device.toml'}: {d['id']} has soc {chip.get('soc')!r}, which crates/soc does not model")
             lines.append(f"| `{d['id']}` {d.get('title', '')} | [{vendor}/{family}]({link(dir)}) | {soc} | "
                          f"{chip.get('flash_mb', 0)} MB / {chip.get('psram_mb', 0)} MB | {', '.join(parts)} | {n} |")
+    lines += ["", "## Boards documented, not emulated yet", "",
+              "A family directory with a `README.md` (parts, looks, links) and a `firmware.toml` but no",
+              "`device.toml`: what is known about the board, the starting point for adding it as a device.", "",
+              "| Board | Family | SoC | Display | Audio | Camera | Firmware |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for vendor, family, title, summary, firmware, dir in docs:
+        soc = sorted(p.rsplit("/", 1)[-1] for p in readme_links(dir / "README.md") if p.startswith("crates/soc/"))
+        lines.append(f"| {title.replace('|', '/')} | [{vendor}/{family}]({link(dir)}) | {', '.join(soc) or '?'} | "
+                     f"{summary['Display']} | {summary['Audio']} | {summary['Camera']} | {len(firmware)} |")
+    lines += ["", "## SoCs", "",
+              "An SoC is modelled when `crates/soc/<soc>` is a crate; a directory with only a `README.md` holds",
+              "notes for one that is not.", "",
+              "| SoC | Model | Devices | Boards documented |", "| --- | --- | --- | --- |"]
+    for s, (dir, modelled) in socs.items():
+        name = f"[{s}]({link(dir / 'README.md')})" if (dir / "README.md").exists() else s
+        model = f"[yes]({link(dir / 'src')})" if modelled else "—"
+        devs = [d["id"] for f in fams for d in f[3] if d.get("chip", {}).get("soc") == s]
+        lines.append(f"| {name} | {model} | {', '.join(f'`{d}`' for d in devs) or '—'} | {boards(dir)} |")
     lines += ["", "## Chips", "",
               "A chip is modelled when `crates/chips/src/<function>/<chip>/mod.rs` exists; a stub answers only",
-              "what drivers need to start (its documentation begins with \"Stub\").", "",
-              "| Chip | Function | Model | Used by |", "| --- | --- | --- | --- |"]
-    for c, (function, dir, stub) in sorted(chips.items(), key=lambda kv: (kv[1][0], kv[0])):
+              "what drivers need to start (its documentation begins with \"Stub\"). A directory with only a",
+              "`README.md` holds notes for a chip that has no model yet. Boards documented counts the family",
+              "READMEs that link to it.", "",
+              "| Chip | Function | Model | Used by | Boards documented |", "| --- | --- | --- | --- | --- |"]
+    for c, (function, dir, model) in sorted(chips.items(), key=lambda kv: (kv[1][0], kv[0])):
         readme = dir / "README.md"
         name = f"[{c}]({link(readme)})" if readme.exists() else c
-        model = "stub" if stub else "yes"
-        lines.append(f"| {name} | {function} | [{model}]({link(dir / 'mod.rs')}) | {', '.join(f'`{u}`' for u in used.get(c, [])) or '—'} |")
-    missing = sorted(c for c in used if c not in chips)
+        cell = f"[{model}]({link(dir / 'mod.rs')})" if model else "—"
+        lines.append(f"| {name} | {function} | {cell} | {', '.join(f'`{u}`' for u in used.get(c, [])) or '—'} | {boards(dir)} |")
+    missing = sorted(c for c in used if c not in models)
     passive = {c for f in fams for d in f[3] for c in d.get("passive", [])}
     lines += ["", "## On boards, without a model", "",
               "Passive parts have no control interface: what they do is covered by the SoC's model (an I2S",
               "amplifier plays what I2S sends, a PDM microphone is the browser's).", "",
               "| Part | Kind | Used by |", "| --- | --- | --- |"]
     for c in missing:
-        lines.append(f"| {c} | {'passive' if c in passive else 'needs a model'} | {', '.join(f'`{u}`' for u in used[c])} |")
-    lines += ["", "## Firmware", "", "`sh scripts/fetch-firmware.sh [WHAT]` downloads these into `firmware/`.", "",
+        name = f"[{c}]({link(chips[c][1] / 'README.md')})" if c in chips else c
+        lines.append(f"| {name} | {'passive' if c in passive else 'needs a model'} | {', '.join(f'`{u}`' for u in used[c])} |")
+    lines += ["", "## Firmware", "",
+              "`sh scripts/fetch-firmware.sh [WHAT]` downloads these into `firmware/`; it fetches the firmware of",
+              "the documented boards (counted in their table) the same way.", "",
               "| Family | Firmware | Kind | Format | Devices |", "| --- | --- | --- | --- | --- |"]
     for vendor, family, info, devices, firmware, dir in fams:
         for fw in firmware:

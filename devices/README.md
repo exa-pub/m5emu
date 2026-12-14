@@ -11,8 +11,8 @@ devices/m5stack/src/stickc    M5StickC, M5StickC Plus             (ESP32-PICO-D4
 devices/m5stack/src/cores3    CoreS3                              (ESP32-S3)
 ```
 
-`docs/catalog.md` lists every device with its chips and firmware (`python3 scripts/catalog.py`
-regenerates it).
+`docs/catalog.md` lists every device with its chips and firmware, and the boards, chips and SoCs
+that are documented but not emulated yet (`python3 scripts/catalog.py` regenerates it).
 
 ## What a family directory holds
 

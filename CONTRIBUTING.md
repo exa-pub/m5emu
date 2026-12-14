@@ -24,8 +24,9 @@ cargo test --profile fast --workspace
 `<dir>/<vendor>/<family>/` instead of `firmware/` and skips files already there with the right
 SHA-256, so a download cache can be shared between checkouts. `python3 scripts/catalog.py`
 regenerates `docs/catalog.md` from the device and firmware files, the READMEs of the families
-and chips that are only documented, and the chip and SoC directories (`--check` fails when it
-is out of date); run it after changing any of them.
+and chips that are only documented, and the chip and SoC directories; run it after changing any
+of them. `--check` fails when the catalog is out of date, a file breaks the schema, or a relative
+link in a Markdown file leads nowhere.
 
 A model is finished when real firmware runs on it. Without the browser:
 
