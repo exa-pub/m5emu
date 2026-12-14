@@ -276,3 +276,25 @@ fn pie_loads_adds_macs_and_unaligned_pairs() {
     assert_eq!((cpu.x[10], cpu.x[14]), (BASE + 0x220, BASE + 0x424), "pointers advanced by 16");
     assert_eq!(cpu.read_csr(csr::PIE_STATE), 3, "dirty after use");
 }
+
+/// An FP instruction with the FPU off names its reason in EXT_ILL (0x7F0), which ESP-IDF's trap
+/// handler reads to enable the FPU lazily; SC fails when the other core changed the word since LR.
+#[test]
+fn ext_ill_names_the_fpu_and_sc_sees_the_other_core() {
+    let prog = asm("6108 100625af 18e626af 100625af 18e626af");
+    let mut ram = FlatRam::new(BASE, 64 * 1024);
+    ram.mem[..prog.len()].copy_from_slice(&prog);
+    let mut cpu = Cpu::new_rv32imafc_clic(); cpu.pc = BASE; cpu.mtvec = BASE + 0x800;
+    cpu.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default()));
+    cpu.x[10] = BASE + 0x100; cpu.x[12] = BASE + 0x200; cpu.x[14] = 7;
+    assert_eq!(step(&mut cpu, &mut ram), Err(Trap::Exception(2)));
+    assert_eq!(cpu.read_csr(csr::EXT_ILL), riscv_rv32::exec::EXT_ILL_FPU);
+    cpu.pc = BASE + 2;
+    step(&mut cpu, &mut ram).unwrap();
+    ram.mem[0x200] = 9; // the other core stores in between
+    step(&mut cpu, &mut ram).unwrap();
+    assert_eq!((cpu.x[13], ram.mem[0x200]), (1, 9), "SC failed");
+    step(&mut cpu, &mut ram).unwrap();
+    step(&mut cpu, &mut ram).unwrap();
+    assert_eq!((cpu.x[13], ram.mem[0x200]), (0, 7), "SC succeeded");
+}
