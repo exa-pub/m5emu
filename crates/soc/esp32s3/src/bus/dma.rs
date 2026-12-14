@@ -134,16 +134,7 @@ impl SocBus {
         let Some(transfer) = self.periph.gpspi(host).take_transfer() else { return };
         // Chip select and command/data lines are GPIOs. The board must see their preceding edges
         // before it receives the transaction.
-        if !self.periph.gpio.changes.is_empty() {
-            let changes = &self.periph.gpio.changes;
-            if let Some(events) = &mut self.gpio_events {
-                for &(pin, level) in changes {
-                    events.push((self.cycles, pin, level));
-                }
-            }
-            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
-            self.periph.gpio.changes.clear();
-        }
+        if !self.periph.gpio.changes.is_empty() { self.flush_gpio_changes(); }
         let pins = self.spi_pins[spi_host_index(host)].take();
         let rx = self.spi_board_exchange(host, &transfer, pins);
         self.periph.gpspi(host).finish_transfer(transfer, &rx);
@@ -178,10 +169,7 @@ impl SocBus {
         stream.ch.int_raw = 0;
         let magic = self.periph.gpspi(host).sct_magic();
         let pins = self.spi_pins[spi_host_index(host)].take().or_else(|| self.board.uses_spi_pins().then(|| self.periph.spi_pins(host)));
-        if !self.periph.gpio.changes.is_empty() {
-            self.board.gpio_output_at(self.cycles, &self.periph.gpio.changes, self.periph.gpio.enable, self.periph.gpio.out);
-            self.periph.gpio.changes.clear();
-        }
+        if !self.periph.gpio.changes.is_empty() { self.flush_gpio_changes(); }
         let mut segments = 0u32;
         loop {
             let Some(head) = stream.word(self) else { break };

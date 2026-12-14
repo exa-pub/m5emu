@@ -1457,3 +1457,28 @@ fn time_follows_the_cpu_clock_the_system_registers_select() {
     bus.tick(2);
     assert_eq!(bus.cycles, 523);
 }
+
+/// A pad the GPIO matrix gives to an SPI controller's chip select idles high between
+/// transactions, whatever GPIO_OUT holds: the board sees it high once it is routed and enabled,
+/// so a change of the idle clock level (SPI mode 3) clocks no deselected slave.
+#[test]
+fn a_chip_select_pad_reads_high_while_its_controller_idles() {
+    struct Levels(Arc<Mutex<Vec<(u64, u64)>>>);
+    impl crate::board::BoardModel for Levels {
+        fn name(&self) -> &'static str { "levels" }
+        fn gpio_output_at(&mut self, _cycle: u64, _changes: &[(u8, bool)], enabled: u64, output: u64) { self.0.lock().unwrap().push((enabled, output)); }
+    }
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let mut bus = bus_at_240(4 << 20, 0, [0; 6]);
+    bus.board = Box::new(Levels(seen.clone()));
+    const PIN: u32 = 21;
+    bus.write32(0x6000_9004 + 4 * PIN, 1 << 12).unwrap();               // IO_MUX: function 1, the matrix
+    bus.write32(0x6000_4554 + 4 * PIN, 110).unwrap();                   // FUNC_OUT_SEL: FSPICS0
+    bus.write32(0x6000_4024, 1 << PIN).unwrap();                        // GPIO_ENABLE_W1TS
+    let (enabled, output) = *seen.lock().unwrap().last().expect("the board heard of the pad");
+    assert_ne!(enabled & 1 << PIN, 0);
+    assert_ne!(output & 1 << PIN, 0, "FSPICS0 idles high although GPIO_OUT is 0");
+    bus.write32(0x6000_4554 + 4 * PIN, 0x100).unwrap();                 // back to GPIO_OUT
+    let (_, output) = *seen.lock().unwrap().last().unwrap();
+    assert_eq!(output & 1 << PIN, 0, "a plain GPIO output at 0 again");
+}

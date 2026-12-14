@@ -69,6 +69,9 @@ pub struct SocBus {
     /// The level GP-SPI2 and GP-SPI3 hold their clocks at between transfers
     /// (SPI_MISC.CK_IDLE_EDGE as last applied by CMD.UPDATE)
     pub(crate) spi_idle_high: [bool; 2],
+    /// the output word and enables last handed to the board (`flush_gpio_changes`)
+    pub(crate) reported_out: u64,
+    pub(crate) reported_enable: u64,
     /// set by any peripheral write: interrupt lines must be re-evaluated before the next instruction
     pub irq_dirty: bool,
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
@@ -171,7 +174,7 @@ impl SocBus {
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
-            spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2],
+            spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
@@ -280,7 +283,30 @@ impl SocBus {
         if !self.board.uses_spi_pins() { return; }
         let sclk = self.periph.spi_pins(host).sclk;
         let changes: Vec<(u8, bool)> = (0..64u8).filter(|&p| sclk & (1u64 << p) != 0).map(|p| (p, high)).collect();
-        if !changes.is_empty() { self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, self.periph.gpio.out); }
+        if !changes.is_empty() { let out = self.board_out(); self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, out); }
+    }
+
+    /// The output word as the pads carry it: GPIO_OUT, except the pads an SPI controller drives
+    /// as chip selects, which stay high (inactive) between its transactions.
+    pub(crate) fn board_out(&self) -> u64 { self.periph.gpio.out | self.periph.spi_cs_pads() }
+
+    /// Hand the GPIO changes since the last call to the board, at the levels the pads carry: a
+    /// pad that became a chip select (or stopped being one) changes level as well.
+    pub(crate) fn flush_gpio_changes(&mut self) {
+        let out = self.board_out();
+        let mut changes = std::mem::take(&mut self.periph.gpio.changes);
+        for c in &mut changes { c.1 = out & (1u64 << c.0) != 0; }
+        let mut moved = (out ^ self.reported_out) & self.periph.gpio.enable & !changes.iter().fold(0u64, |m, c| m | 1 << c.0);
+        while moved != 0 {
+            let pin = moved.trailing_zeros() as u8;
+            changes.push((pin, out & (1u64 << pin) != 0));
+            moved &= moved - 1;
+        }
+        self.reported_out = out;
+        if changes.is_empty() && self.reported_enable == self.periph.gpio.enable { return; }
+        self.reported_enable = self.periph.gpio.enable;
+        if let Some(events) = &mut self.gpio_events { for &(pin, level) in &changes { events.push((self.cycles, pin, level)); } }
+        self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, out);
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -609,13 +635,9 @@ impl SocBus {
         if matches!(a, 0x600c_0010 | 0x600c_0060) { self.refresh_cpu_clock(); }
         // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60019 | 0x6001e | 0x6002c | 0x60004 | 0x600c0) { self.deliver_pwm(); }
-        if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
-            let changes = &self.periph.gpio.changes;
-            if let Some(events) = &mut self.gpio_events {
-                for &(pin, level) in changes { events.push((self.cycles, pin, level)); }
-            }
-            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
-            self.periph.gpio.changes.clear();
+        // the GPIO matrix and IO_MUX decide which pads a peripheral drives
+        if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable || matches!(a >> 12, 0x60004 | 0x60009) {
+            self.flush_gpio_changes();
         }
         if let Some(port) = match a { 0x60000000 => Some(0), 0x60010000 => Some(1), 0x6002e000 => Some(2), _ => None } {
             if self.uart_pins { self.board.uart_tx(self.cycles, self.periph.uart_route(port), v as u8); }
@@ -982,12 +1004,7 @@ impl SocBus {
         // the S3 runs its network even without an access point (the C3 and C6 only with one); nothing
         // reaches it then, but the host sockets are still read
         if self.periph.wifi.air.net().is_some() { let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
-        if !self.periph.gpio.changes.is_empty() {
-            let ch = &self.periph.gpio.changes;
-            if let Some(ev) = &mut self.gpio_events { for &(pin, level) in ch { ev.push((self.cycles, pin, level)); } }
-            self.board.gpio_output_at(self.cycles, ch, self.periph.gpio.enable, self.periph.gpio.out);
-            self.periph.gpio.changes.clear();
-        }
+        if !self.periph.gpio.changes.is_empty() { self.flush_gpio_changes(); }
         for host in [2, 3] { self.deliver_spi_transfer(host); }
         if !self.periph.rmt.done.is_empty() {
             for (ch, bits) in std::mem::take(&mut self.periph.rmt.done) {
