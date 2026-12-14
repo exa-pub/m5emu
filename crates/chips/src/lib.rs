@@ -1,11 +1,12 @@
 //! The chips on ESP32 development boards, each modelled from its datasheet at the level firmware sees:
-//! I2C register files (PMIC, RTC, IMU, touch), the display controller's command set and RAM,
-//! an SD card in SPI mode. Nothing here knows which board it is on.
+//! I2C register files (PMIC, RTC, IMU, touch, camera sensors), the display controller's command
+//! set and RAM, an SD card in SPI mode. Nothing here knows which board it is on.
 //!
 //! The chips are grouped by what they do, one directory per chip: `<function>/<chip>/mod.rs`.
 //! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`,
-//! `MotionSensor`, `RealTimeClock`, `TouchPanel`), through which the generic board offers web
-//! controls for any chip of that kind.
+//! `MotionSensor`, `RealTimeClock`, `TouchPanel`, `CameraSensor`), through which the generic
+//! board offers web controls for any chip of that kind.
+pub mod camera;
 pub mod display;
 pub mod io_expander;
 pub mod led;
@@ -15,6 +16,7 @@ pub mod rtc;
 pub mod storage;
 pub mod touch;
 
+pub use camera::{CameraSensor, CameraSource};
 pub use motion::{Motion, MotionSensor};
 pub use rtc::RealTimeClock;
 pub use touch::TouchPanel;
