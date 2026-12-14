@@ -29,3 +29,4 @@ rustc-ice-*.txt
 *.img
 /dist
 /firmware
+__pycache__

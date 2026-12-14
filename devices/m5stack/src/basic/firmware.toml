@@ -11,6 +11,11 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "d0236ca1bac3e346c99da591c00d6e5ad2dcfbfa93cdf33269a31a7b79eb4be7"
 notes = "Boots to its menu."
 
+[[firmware.proof]]
+device = "m5go"
+name = "uiflow2"
+seconds = 10
+
 [[firmware]]
 name = "UIFlow2 v2.5.5 Basic, 4 MB"
 devices = ["core-basic", "core-gray", "m5go"]
@@ -41,6 +46,16 @@ url = "https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c
 file = "core-factory-test-v0.4.bin"
 sha256 = "fe8fb0305384e6b4b5c4b8ff497bf12323a7f8ed68ef218966886e5ab85a1d05"
 notes = "M5Burner \"Core Factory Test\" (Arduino)."
+
+[[firmware.proof]]
+device = "core-basic"
+name = "factory"
+seconds = 15
+
+[[firmware.proof]]
+device = "core-gray"
+name = "factory"
+seconds = 15
 
 [[firmware]]
 name = "UIFlow1 v1.10.6.1 M5GO"
@@ -85,6 +100,11 @@ url = "https://m5burner-cdn.m5stack.com/firmware/2c134b13fad7a2dc04bcb80a4ce4ddf
 file = "m5burner_uiflow2.0_fire_v2.5.5.bin"
 sha256 = "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "fire"
+name = "uiflow2"
+seconds = 10
 
 [[firmware]]
 name = "UIFlow v1.15.5"

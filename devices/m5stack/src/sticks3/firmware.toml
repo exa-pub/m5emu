@@ -20,6 +20,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5sta
 sha256 = "af72e94d955eb1faa36dad11f00cd6b4d5f75b4fd3e46826ef9fabaaedaeb047"
 notes = "image: merged-binary.bin (7554213 bytes, sha256 2b5dcf9d374f85a9..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "UIFlow2.0 StickS3 v2.5.5"
 kind = "uiflow2"
@@ -29,6 +33,10 @@ url = "https://m5burner-cdn.m5stack.com/firmware/2c502e1be1d0bdf268c036e9bc88024
 file = "m5burner_uiflow2.0_sticks3_v2.5.5.bin"
 sha256 = "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
 
 [[firmware]]
 name = "StickS3 xiaozhi (M5Burner)"

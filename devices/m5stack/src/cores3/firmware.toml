@@ -20,6 +20,10 @@ file = "m5burner_cores3_userdemo_v0.12.bin"
 sha256 = "b85af8bd116897ee71e00b5111b8b5643754f18990fcf322bd15638f98a6c5ea"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 10
+
 [[firmware]]
 name = "CoreS3SE UserDemo v0.6"
 devices = ["cores3-se"]
@@ -31,6 +35,10 @@ file = "m5burner_cores3se_userdemo_v0.6.bin"
 sha256 = "c6990a38bd3c42ab85ad77d377ebf47118b43a126c7623022e102f9f4d60063a"
 notes = "Variant CoreS3 SE. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-core-s3)"
 kind = "xiaozhi"
@@ -39,6 +47,11 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-core-s3.zip"
 sha256 = "b12e049086f0a22b25624ee4bfaa3cdccaf1667b80b9cd2b544a2f942d40323e"
 notes = "image: merged-binary.bin (10052877 bytes, sha256 f9eda57e63251938..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "cores3"
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "ESPHome voice assistant"

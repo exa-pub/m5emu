@@ -11,6 +11,10 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-
 file = "T-CameraPlus-S3_V1.0-V1.1_Lvgl_UI__firmware_202406142310.bin"
 sha256 = "91dd92582d2310669aa1705f9d05cce9e4c3b4f43114f9bf23586470609a83c1"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "Lvgl_UI factory (V1.2)"
 devices = ["t-cameraplus-s3-v1.2"]
@@ -21,6 +25,10 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-
 file = "T-CameraPlus-S3_V1.2_Lvgl_UI__firmware_202504081446.bin"
 sha256 = "25b77114190ffef9b1c71532eb919fbea4e113076e9f837c0803835ad52acb0a"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3)"
 devices = ["t-cameraplus-s3"]
@@ -30,6 +38,10 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-cameraplus-s3.zip"
 sha256 = "0947d5111f1bb1ccbb20b0e8803877107811ea452301c934df7aa49c743172f3"
 notes = "image: merged-binary.bin (10052877 bytes, sha256 d8d384fea34dfd5a..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3-v1.2)"

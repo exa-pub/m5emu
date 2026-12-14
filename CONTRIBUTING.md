@@ -80,6 +80,36 @@ cargo build --release -p m5emu --features profile
 target/release/m5emu --device core2 --no-web --fast --seconds 10 --profile-jit fw.bin
 ```
 
+## Regression suite
+
+Unit tests do not show that a device still runs its firmware; the proofs do. Each device's
+`firmware.toml` names the firmware that proves it, the input to drive it, the emulated seconds
+and the expected result (schema in [devices/README.md](devices/README.md)): a small picture of
+the screen in `tests/golden/<device>/` and console lines. `scripts/regress.py` runs them
+headless (`--no-web --fast`, a fixed seed and epoch, no host network), several at a time, and
+prints a table of device, firmware, result, wall time and emulated MIPS:
+
+```sh
+cargo build --profile fast -p m5emu
+M5EMU_FIRMWARE_DIR=<cache> sh scripts/fetch-firmware.sh <family>   # the firmware the proofs need
+M5EMU_FIRMWARE_DIR=<cache> python3 scripts/regress.py               # every proof, cores / 2 at a time
+python3 scripts/regress.py cores3 'waveshare' --soc esp32s3 -j 2    # by device, family, vendor, SoC
+python3 scripts/regress.py --update esp32-s3-box-3/xiaozhi          # write a golden anew
+```
+
+Screenshots and console logs of the last run are in `target/regress/<device>/`; a failing proof
+leaves `<name>.thumb.png` there to put beside its golden. A proof whose firmware is not
+downloaded is skipped (`--strict` fails it). Before delivering a change to the emulator core, a
+SoC, a chip or a device, build and run the whole suite, or at least the SoC and the devices the
+change touches, and say in the delivery what failed. A change that is meant to alter a picture
+(a fixed colour, a panel turned the right way) comes with its golden, written with `--update`
+and looked at. A new device comes with a proof; `scripts/catalog.py --check` fails without one.
+
+Most of a proof's time is the boot, repeated by every proof of the same firmware. m5emu has no
+snapshot of a running machine yet; one (written at the end of a boot, loaded with the input
+script) would let proofs that differ only in their input start from the boot, and would be the
+largest saving here.
+
 ## Where things go
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described
