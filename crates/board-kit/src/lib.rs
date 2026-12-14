@@ -104,7 +104,14 @@ pub trait Wiring {
     /// logic (a flip-flop a mute key toggles): the wiring takes it and returns true. What it
     /// changes reaches the parts through `rails` and `inputs`, which are asked again.
     fn key(&mut self, _id: &str, _down: bool) -> bool { false }
+    /// Lines of the buses that something besides the SoC drives — an IO expander's output used
+    /// as a chip select — numbered from `EXT_PIN` up, with their levels now. The buses see their
+    /// changes as they see a SoC pin's.
+    fn ext_lines(&self) -> Vec<(u8, bool)> { Vec::new() }
 }
+/// The first number of a line driven by something besides the SoC (`Wiring::ext_lines`): an
+/// SPI slave's select at `EXT_PIN + n` follows that line instead of a pin of the SoC.
+pub const EXT_PIN: u8 = 64;
 /// For a board with nothing switched: everything is on while the supply is.
 pub struct AlwaysOn;
 impl Wiring for AlwaysOn { fn rails(&self, _: &Lines) -> Rails { Rails { backlight: 1.0, ..Rails::default() } } }
@@ -198,6 +205,8 @@ pub struct Board {
     watched: u64,
     /// board time (ns) the slow parts — power chip, clock, sensors — were last advanced to
     advanced_ns: u64,
+    /// the levels of the lines `Wiring::ext_lines` drives, as the buses last saw them
+    ext_levels: Vec<(u8, bool)>,
     /// quarter turns clockwise from the controller's scan to the picture as the glass is mounted
     display_turns: u8,
 }
@@ -232,7 +241,7 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, display_turns: 0 }
+                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0 }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -357,6 +366,11 @@ impl Board {
         if inputs != self.extra_inputs {
             for &(pin, level) in &inputs { if !self.extra_inputs.contains(&(pin, level)) { self.edge(pin, level); } }
             self.extra_inputs = inputs;
+        }
+        let ext = self.wiring.ext_lines();
+        if ext != self.ext_levels {
+            for &(pin, level) in &ext { if !self.ext_levels.contains(&(pin, level)) { self.pin_change(pin, level); } }
+            self.ext_levels = ext;
         }
         self.update_touch_int();
     }

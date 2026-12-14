@@ -7,6 +7,7 @@ pub mod esp32_s3_box;
 pub mod esp32_s3_box_3;
 pub mod esp32_s3_box_lite;
 pub mod esp32_s3_eye;
+pub mod esp32_s3_korvo_2;
 
 /// Every Espressif device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -15,6 +16,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_box::devices());
     v.extend(esp32_s3_box_lite::devices());
     v.extend(esp32_s3_eye::devices());
+    v.extend(esp32_s3_korvo_2::devices());
     v.extend(esp32_p4_function_ev_board::devices());
     v
 }
