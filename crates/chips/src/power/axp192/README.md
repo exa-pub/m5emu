@@ -1,10 +1,12 @@
 # AXP192
 
-X-Powers PMIC / charger / gauge, I2C, I2C address 0x34.
+X-Powers PMIC (charger, DC-DC, LDOs, ADC, gauge), I2C, I2C address 0x34 ([XPowersLib AXP192Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP192Constants.h#L3)).
 
 ## For the model
 
-- PMIC (Core2 v1.0, StickC); chip ID register 0x03 reads 0x03. Modelled in m5emu.
+- Chip ID: reg 0x03 reads 0x03 ([XPowersLib AXP192Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP192Constants.h#L5), [M5Unified AXP192_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/AXP192_Class.inl#L33)). Used on Core2 v1.0 and StickC.
+- M5Unified tells AXP192 from AXP2101 by this register alone (0x03 vs 0x4A) ([M5Unified Power_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/Power_Class.inl#L1186)).
+- Modelled in m5emu.
 
 ## Datasheets
 
@@ -13,9 +15,9 @@ X-Powers PMIC / charger / gauge, I2C, I2C address 0x34.
 
 ## Reference drivers
 
-- [XPowersLib: src/XPowersAXP192.tpp](https://github.com/lewisxhe/XPowersLib/blob/master/src/XPowersAXP192.tpp)
-- [M5Unified: power/AXP192_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/power/AXP192_Class.inl)
-- [linux: mfd/axp20x.c](https://github.com/torvalds/linux/blob/master/drivers/mfd/axp20x.c)
+- [XPowersLib XPowersAXP192.tpp](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/XPowersAXP192.tpp)
+- [M5Unified AXP192_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/AXP192_Class.inl)
+- [linux axp20x.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/mfd/axp20x.c)
 
 ## Devices using it (1 families, 1 variants)
 

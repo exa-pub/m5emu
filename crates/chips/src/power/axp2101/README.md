@@ -1,10 +1,12 @@
 # AXP2101
 
-X-Powers PMIC / charger / gauge, I2C, I2C address 0x34.
+X-Powers PMIC (charger, DC-DC, LDOs, ADC, gauge), I2C, I2C address 0x34 ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L3)).
 
 ## For the model
 
-- PMIC with 4 DC-DC + 11 LDO, charger and fuel gauge; chip ID register 0x03 reads 0x4A. Modelled in m5emu (Core2 v1.1+, the host-facing PowerChip trait).
+- Chip ID: reg 0x03 reads 0x4A ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L5), [M5Unified AXP2101_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/AXP2101_Class.inl#L37)).
+- 5 DC-DC (voltage regs 0x82-0x86, enables 0x80) and 9 LDOs ALDO1-4, BLDO1-2, CPUSLDO, DLDO1-2 (voltage regs 0x92-0x9A, enables 0x90-0x91) ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L108)).
+- Modelled in m5emu (Core2 v1.1+, the host-facing PowerChip trait).
 
 ## Datasheets
 
@@ -14,8 +16,8 @@ X-Powers PMIC / charger / gauge, I2C, I2C address 0x34.
 
 ## Reference drivers
 
-- [XPowersLib: src/XPowersAXP2101.tpp](https://github.com/lewisxhe/XPowersLib/blob/master/src/XPowersAXP2101.tpp)
-- [M5Unified: power/AXP2101_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/power/AXP2101_Class.inl)
+- [XPowersLib XPowersAXP2101.tpp](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/XPowersAXP2101.tpp)
+- [M5Unified AXP2101_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/AXP2101_Class.inl)
 
 ## Devices using it (18 families, 21 variants)
 

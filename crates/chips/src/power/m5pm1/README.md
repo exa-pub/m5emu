@@ -1,10 +1,12 @@
 # M5PM1
 
-M5Stack (firmware on Puya PY32L020) PMIC / charger / gauge, I2C.
+M5Stack power-management MCU, I2C, I2C address 0x6E at 100 kHz ([M5Unified M5PM1_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/M5PM1_Class.hpp#L15)).
 
 ## For the model
 
-- M5Stack power-management MCU (firmware on a Puya PY32L020): power key, rails, wake sources.
+- Power key, rails, wake sources and a few GPIOs. That the firmware runs on a Puya PY32L020: unverified.
+- M5Unified reads 4 bytes from reg 0x00 (device ID) to detect it, then reads the wake source at 0x05 and clears 0x09 (I2C idle sleep) and 0x0A (watchdog) ([M5Unified M5PM1_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/M5PM1_Class.inl#L69)); register list at the top of that file.
+- It can stop answering briefly (M5Unified retries the probe).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,7 +15,7 @@ M5Stack (firmware on Puya PY32L020) PMIC / charger / gauge, I2C.
 
 ## Reference drivers
 
-- [M5Unified: power/M5PM1_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/power/M5PM1_Class.inl)
+- [M5Unified M5PM1_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/M5PM1_Class.inl)
 
 ## Devices using it (4 families, 4 variants)
 

@@ -1,10 +1,10 @@
 # PCF85063A
 
-NXP RTC, I2C, I2C address 0x51.
+NXP RTC, I2C, I2C address 0x51 ([ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/pcf85063/time.py#L19)).
 
 ## For the model
 
-- BCD time registers from 0x04 (seconds, bit 7 = OS flag); control at 0x00-0x01, alarm 0x0B-0x0F, timer 0x10-0x11.
+- Control 0x00-0x01, offset 0x02, RAM byte 0x03, BCD time from 0x04 (seconds bit 7 = OS flag), alarm 0x0B-0x0F, timer value 0x10, timer mode 0x11 ([linux rtc-pcf85063.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-pcf85063.c#L38)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,8 +14,8 @@ NXP RTC, I2C, I2C address 0x51.
 
 ## Reference drivers
 
-- [linux: rtc/rtc-pcf85063.c](https://github.com/torvalds/linux/blob/master/drivers/rtc/rtc-pcf85063.c)
-- [SensorLib: src/SensorPCF85063.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/SensorPCF85063.hpp)
+- [linux rtc-pcf85063.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-pcf85063.c)
+- [SensorLib SensorPCF85063.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/time/pcf85063/SensorPCF85063.hpp)
 
 ## Devices using it (30 families, 37 variants)
 

@@ -1,9 +1,10 @@
 # RX8025T
 
-Epson RTC, I2C, I2C address 0x32.
+Epson RTC, I2C, I2C address 0x32 ([ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8025t/time.py#L18)).
 
 ## For the model
 
+- BCD time from 0x00; flag reg 0x0E with VDET (bit 0) and VLF (bit 1) ([ESPHome rx8025t.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8025t/rx8025t.cpp#L9)). Not the same map as the older RX-8025 SA/NB (unverified).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -12,7 +13,7 @@ Epson RTC, I2C, I2C address 0x32.
 
 ## Reference drivers
 
-- [linux: rtc/rtc-rx8025.c](https://github.com/torvalds/linux/blob/master/drivers/rtc/rtc-rx8025.c)
+- [ESPHome rx8025t.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8025t/rx8025t.cpp)
 
 ## Devices using it (1 families, 1 variants)
 

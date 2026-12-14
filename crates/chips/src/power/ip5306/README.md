@@ -1,10 +1,11 @@
 # IP5306
 
-Injoinic PMIC / charger / gauge, I2C or none, I2C address 0x75 (I2C variant only).
+Injoinic power-bank SoC, I2C or none. The I2C variant answers at 0x75 ([M5Unified IP5306_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/IP5306_Class.hpp#L15)).
 
 ## For the model
 
-- Power bank SoC; the I2C variant (M5Stack Core) exposes charge state and the power-key behaviour. Modelled in m5emu.
+- Registers used by M5Unified: 0x00-0x02 system control, 0x20-0x24 charger control, 0x70-0x72 and 0x77-0x78 status ([M5Unified IP5306_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/IP5306_Class.inl#L17)). The I2C variant (M5Stack Core) exposes charge state and the power-key behaviour.
+- Modelled in m5emu.
 
 ## Datasheets
 
@@ -12,7 +13,7 @@ Injoinic PMIC / charger / gauge, I2C or none, I2C address 0x75 (I2C variant only
 
 ## Reference drivers
 
-- [M5Unified: power/IP5306_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/power/IP5306_Class.inl)
+- [M5Unified IP5306_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/IP5306_Class.inl)
 
 ## Devices using it (4 families, 4 variants)
 

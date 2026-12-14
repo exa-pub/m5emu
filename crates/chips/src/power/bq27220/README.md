@@ -1,10 +1,11 @@
 # BQ27220
 
-Texas Instruments PMIC / charger / gauge, I2C, I2C address 0x55.
+Texas Instruments single-cell fuel gauge, I2C, I2C address 0x55 ([SensorLib GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L38), [ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/sensor.py#L76)).
 
 ## For the model
 
-- Single-cell fuel gauge, 2-byte standard commands (voltage 0x08, SOC 0x2C).
+- 2-byte little-endian standard commands: voltage 0x08 (mV), state of charge 0x2C (%) ([ESPHome bq27220.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp#L16)).
+- Identity: write subcommand 0x0001 (DEVICE_NUMBER) to 0x00, read 0x0220 from the MAC data at 0x40 ([ESPHome bq27220.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp#L23), [SensorLib GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1381)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,10 +14,9 @@ Texas Instruments PMIC / charger / gauge, I2C, I2C address 0x55.
 
 ## Reference drivers
 
-- [esp-iot-solution: battery_fuel_gauge/bq27220](https://github.com/espressif/esp-iot-solution/tree/master/components/sensors/battery_fuel_gauge/bq27220)
-- [SensorLib: src/GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/GaugeBQ27220.hpp)
-- [M5Unified: power/BQ27220_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/power/BQ27220_Class.inl)
-- [linux: supply/bq27xxx_battery.c](https://github.com/torvalds/linux/blob/master/drivers/power/supply/bq27xxx_battery.c)
+- [SensorLib GaugeBQ27220.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp)
+- [ESPHome bq27220.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp)
+- [M5Unified BQ27220_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/BQ27220_Class.inl)
 
 ## Devices using it (8 families, 9 variants)
 
