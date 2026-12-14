@@ -1,0 +1,13 @@
+# Firmware for the M5Stack StampS3. `sh scripts/fetch-firmware.sh stamps3` downloads it into
+# firmware/m5stack/stamps3/; the fields are described in devices/README.md. The M5Burner
+# catalogue (https://m5burner-api.m5stack.com/api/firmware) names the files.
+
+[[firmware]]
+name = "UIFlow2.0 StampS3 v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/1585d4a044b1460cb500fa1d962100cc.bin"
+file = "m5burner_uiflow2_stamps3_v2.5.5.bin"
+sha256 = "3ea20b33032c452315037161143ff70e9e7217ca79c6f8f021983692fbf4567c"
+notes = "M5Burner UIFlow2.0, category stamps3"

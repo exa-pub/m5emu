@@ -1,0 +1,41 @@
+# M5Stack StampS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "StampS3"
+docs = ["https://docs.m5stack.com/en/core/StampS3"]
+
+[[device]]
+id = "stamps3"
+aliases = ["stamp-s3", "m5stamps3"]
+title = "M5Stack StampS3"
+summary = "ESP32-S3FN8 module: a key on G0, a WS2812B-2020 on G21, the pins on 2.54 / 1.27 mm pads"
+parts = ["leds", "wifi"]
+components = ["sk6812"]
+expansion = [[1, "G1"], [2, "G2"], [3, "G3"], [4, "G4"], [5, "G5"], [6, "G6"], [7, "G7"], [8, "G8"], [9, "G9"], [10, "G10"], [11, "G11"], [12, "G12"], [13, "G13"], [14, "G14"], [15, "G15"], [39, "G39"], [40, "G40"], [41, "G41"], [42, "G42"], [43, "G43 TX"], [44, "G44 RX"], [46, "G46"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3FN8"
+module = "M5StampS3"
+flash_mb = 8
+psram_mb = 0
+
+# 24.0 x 18.0 x 4.7 mm (docs), the module seen from the front in its orange cover: the key and
+# the RGB LED beside it, the pads round the edges. Positions approximate, from the product
+# photos.
+[device.look]
+width = 18.0
+height = 24.0
+corner = 1.5
+color = "#f2711c"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [{ id = "G0", label = "G0", kind = "push", at = [6.0, 12.5, 6.0, 4.0] }]
+lamps = [{ source = "strip:led:0", at = [8.2, 8.5, 1.6, 1.6] }]
+ports = [
+  { id = "left", label = "pads", kind = "header", at = [-0.6, 2.0, 0.6, 20.0], pins = [[1, "G1"], [2, "G2"], [3, "G3"], [4, "G4"], [5, "G5"], [6, "G6"], [7, "G7"], [8, "G8"], [9, "G9"], [10, "G10"]] },
+  { id = "right", label = "pads", kind = "header", at = [18.0, 2.0, 0.6, 20.0], pins = [[11, "G11"], [12, "G12"], [13, "G13"], [14, "G14"], [15, "G15"], [39, "G39"], [40, "G40"], [41, "G41"], [42, "G42"], [46, "G46"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [5.0, 24.0, 8.0, 1.0] },
+]

@@ -143,6 +143,13 @@ impl TouchPort {
 /// expander, whose `pin` is then `NO_PIN`.
 pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool, pub expander: Option<(Shared<dyn IoExpander>, u8)> }
 pub struct StripPort { pub id: &'static str, pub pin: u8, pub strip: Strip }
+/// A rotary encoder: two contacts to ground with pull-ups, CLK (A) and DT (B), both open at a
+/// detent. A step clockwise closes CLK first and goes through a full quadrature cycle (CLK low,
+/// DT low, CLK high, DT high), as the script's `knob` command does; counter-clockwise DT leads.
+/// The page's turns are queued and played one transition every `ENCODER_PHASE_NS`.
+pub struct EncoderPort { pub id: &'static str, pub clk: u8, pub dt: u8, levels: (bool, bool), pending: std::collections::VecDeque<(u8, bool)>, next_ns: u64 }
+/// How long each quadrature phase of a turn from the page lasts: a quick hand, 2 ms.
+pub const ENCODER_PHASE_NS: u64 = 2_000_000;
 /// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
 pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
 fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0) }
@@ -180,6 +187,7 @@ pub struct Board {
     /// keys of the touch controller (marked areas it reports as keys, not points): id, number
     pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
+    pub encoders: Vec<EncoderPort>,
     pub speaker_pin: Option<u8>,
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
@@ -244,7 +252,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -293,6 +301,36 @@ impl Board {
         self
     }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
+    /// A rotary encoder `id` (a key of kind `encoder` in the look) on pins `clk` and `dt`.
+    pub fn with_encoder(mut self, id: &'static str, clk: u8, dt: u8) -> Self {
+        self.encoders.push(EncoderPort { id, clk, dt, levels: (true, true), pending: Default::default(), next_ns: 0 }); self
+    }
+    /// Turn encoder `id` by `steps` detents, clockwise when positive: its transitions are played
+    /// as time passes.
+    pub fn turn_encoder(&mut self, id: &str, steps: i64) -> bool {
+        let now = ns(self.cycle);
+        let Some(e) = self.encoders.iter_mut().find(|e| e.id.eq_ignore_ascii_case(id)) else { return false };
+        if e.pending.is_empty() { e.next_ns = now.max(e.next_ns); }
+        for _ in 0..steps.unsigned_abs().min(1000) {
+            let (a, b) = (e.clk, e.dt);
+            let cycle = if steps > 0 { [(a, false), (b, false), (a, true), (b, true)] } else { [(b, false), (a, false), (b, true), (a, true)] };
+            e.pending.extend(cycle);
+        }
+        true
+    }
+    /// Play the encoders' transitions that are due by `now`.
+    fn advance_encoders(&mut self, now: u64) {
+        let mut edges = Vec::new();
+        for e in &mut self.encoders {
+            while e.next_ns <= now {
+                let Some((pin, level)) = e.pending.pop_front() else { break };
+                if pin == e.clk { e.levels.0 = level } else { e.levels.1 = level }
+                edges.push((pin, level));
+                e.next_ns += ENCODER_PHASE_NS;
+            }
+        }
+        for (pin, level) in edges { self.edge(pin, level); }
+    }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
     pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
@@ -509,6 +547,7 @@ impl BoardModel for Board {
         Ok(())
     }
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
+    fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
     fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name) && k.expander.is_none()).map(|k| k.pin) }
 
     /// Every chip answers whichever controller the firmware routes to its pins.
@@ -595,6 +634,7 @@ impl BoardModel for Board {
     }
     fn input_levels(&self) -> Vec<(u8, bool)> {
         let mut v: Vec<(u8, bool)> = self.keys.iter().filter(|k| k.expander.is_none()).map(|k| (k.pin, !k.down)).collect();
+        for e in &self.encoders { v.push((e.clk, e.levels.0)); v.push((e.dt, e.levels.1)); }
         if let Some(TouchPort { int_pin: Some(pin), int_level, .. }) = &self.touch { v.push((*pin, *int_level)); }
         for bus in &self.spi { bus.input_levels(&mut v); }
         v.extend(self.extra_inputs.iter().copied());
@@ -611,6 +651,7 @@ impl BoardModel for Board {
         let mut talked = false;
         for bus in &self.i2c { talked |= bus.take_touched(); }
         // displays with a refresh in progress (e-paper) drive BUSY as time passes
+        self.advance_encoders(now);
         let mut edges = Vec::new();
         let alive = self.alive();
         for bus in &mut self.spi { bus.advance(now, &mut edges); bus.update_te(now, alive, &mut edges); }
@@ -633,7 +674,8 @@ impl BoardModel for Board {
     fn next_deadline(&self) -> Option<u64> {
         let now = ns(self.cycle);
         let alive = self.alive();
-        let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).min()?;
+        let turning = self.encoders.iter().filter(|e| !e.pending.is_empty()).map(|e| e.next_ns.max(now + 1));
+        let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).chain(turning).min()?;
         Some((next as u128 * CYCLES_PER_SECOND as u128).div_ceil(1_000_000_000) as u64)
     }
 
@@ -658,6 +700,12 @@ impl BoardModel for Board {
                 if let Some(v) = cmd.get("temperature").and_then(Json::as_f64) { p.set_temperature(v); }
             }
             // {"t":"key","name":"power","down":true} — the power key, or a push key by its id
+            // {"t":"encoder","name":"dial","steps":-1} — detents, clockwise when positive
+            "encoder" => {
+                let name = cmd.get("name").and_then(Json::as_str).unwrap_or_default().to_string();
+                let steps = cmd.i64_or("steps", 1);
+                if !self.turn_encoder(&name, steps) { return Err(format!("no encoder named {name:?} on {}", self.info.id)); }
+            }
             "key" => {
                 let name = cmd.get("name").and_then(Json::as_str).unwrap_or_default().to_string();
                 let down = flag(cmd, "down").unwrap_or(false);
@@ -894,6 +942,24 @@ parts = ["env", "light", "mag"]
 chip = { soc = "esp32", package = "ESP32", flash_mb = 4, psram_mb = 0 }
 look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 1.0, 1.0], pixels = [1, 1] }
 "##;
+
+    #[test]
+    fn a_turn_from_the_page_plays_a_quadrature_cycle_in_time() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_encoder("dial", 40, 41).ready();
+        assert_eq!(b.encoder(), Some((40, 41)));
+        assert!(b.input_levels().contains(&(40, true)) && b.input_levels().contains(&(41, true)), "open at a detent");
+        b.host_command(&parse_json(r#"{"t":"encoder","name":"dial","steps":-1}"#).unwrap()).unwrap();
+        let mut seen = Vec::new();
+        while let Some(at) = b.next_deadline() {
+            b.advance_to(at);
+            seen.extend(b.take_edges().into_iter().filter(|e| e.pin >= 40).map(|e| (e.pin, e.level)));
+            if seen.len() >= 4 { break; }
+        }
+        assert_eq!(seen, vec![(41, false), (40, false), (41, true), (40, true)], "counter-clockwise: DT leads");
+        assert_eq!(b.next_deadline(), None);
+        assert!(b.host_command(&parse_json(r#"{"t":"encoder","name":"wheel","steps":1}"#).unwrap()).is_err());
+    }
 
     #[test]
     fn a_mirrored_or_swapped_touch_panel_reports_in_its_own_axes() {
