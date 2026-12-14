@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh ai_vox_v3` downloads it into
-# firmware/nulllab/ai_vox_v3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/nulllab/ai_vox_v3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nulllab-ai-vox-v3"

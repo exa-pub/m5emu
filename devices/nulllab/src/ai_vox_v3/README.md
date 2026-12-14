@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `nulllab-ai-vox-v3` (fit good). Not emulated yet.
+Research records: `nulllab-ai-vox-v3` (fit good). Emulated as `--device nulllab-ai-vox-v3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789 on its connector, the ES8311 with the always-on NS4150B, the WS2812B, BOOT and the two
+keys, the charger's status on GPIO 47. Proven with xiaozhi v2.6.0 (`nulllab-ai-vox-v3`) and
+NullLab's own xiaozhi build v2.0.0: both boot to the Wi-Fi configuration screen and play the
+prompt; the key on GPIO 46 raises the volume.
+
+Known discrepancies: the ML307R, the microSD slot (pins not in the board code), the battery ADC
+and the power key's circuit are not modelled; the board is taken to be on USB and charging
+(GPIO 47 high); the board's size is an estimate.
 
 ## Summary
 

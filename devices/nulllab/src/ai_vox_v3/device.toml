@@ -1,0 +1,58 @@
+# NullLab AI-VOX3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "NullLab"
+name = "AI-VOX3"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nulllab-ai-vox-v3",
+        "https://github.com/nulllaborg/xiaozhi_ai_vox3_ai_smart"]
+
+[[device]]
+id = "nulllab-ai-vox-v3"
+aliases = ["ai-vox3", "ai-vox-v3"]
+title = "NullLab AI-VOX3"
+summary = "ESP32-S3R8, 16 MB flash, ST7789 240x240 (on its connector), ES8311 + NS4150B, analog microphone, WS2812B, BOOT and two keys, ML307R 4G option (not modelled)"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "es8311", "ns4150b", "ml307"]
+passive = ["WS2812B"]
+expansion = [[43, "GPIO43"], [44, "GPIO44"], [42, "GPIO42"], [48, "GPIO48"], [4, "GPIO4"], [3, "GPIO3"], [2, "GPIO2"], [1, "GPIO1"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The bare board seen from the component side with the 1.54" module on its connector drawn over
+# its upper half; the keys along the bottom edge, the 8-pin header on the right, USB-C at the
+# bottom. The vendor documents the parts and the LEGO-pin compatible outline but no dimensions:
+# the size is an estimate on a LEGO grid (8 mm pitch).
+[device.look]
+width = 48.0
+height = 64.0
+corner = 2.0
+color = "#1d5c3a"
+screen = [10.0, 6.0, 28.0, 28.0]
+cover = [7.0, 3.0, 34.0, 38.0]
+cover_corner = 1.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "45", kind = "push", at = [6.0, 52.0, 6.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [21.0, 52.0, 6.0, 4.0] },
+  { id = "vol+", label = "46", kind = "push", at = [36.0, 52.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [19.5, 64.0, 9.0, 0.6] },
+  { id = "header", label = "GPIO", kind = "header", at = [44.0, 20.0, 2.5, 20.0], pins = [[43, "43"], [44, "44"], [42, "42"], [48, "48"], [4, "4"], [3, "3"], [2, "2"], [1, "1"]] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [2.0, 44.0, 12.0, 6.0] },
+]
+holes = [
+  { kind = "screw", at = [2.0, 2.0, 3.0, 3.0], label = "LEGO pin" },
+  { kind = "screw", at = [43.0, 2.0, 3.0, 3.0], label = "LEGO pin" },
+  { kind = "screw", at = [2.0, 59.0, 3.0, 3.0], label = "LEGO pin" },
+  { kind = "screw", at = [43.0, 59.0, 3.0, 3.0], label = "LEGO pin" },
+]
+lamps = [
+  { source = "strip:led:0", at = [30.0, 45.0, 2.0, 2.0] },
+]
