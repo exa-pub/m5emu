@@ -1,7 +1,10 @@
-//! Accelerometers and gyroscopes. Each chip implements `MotionSensor`, through which the host
-//! tilts and turns the board.
+//! Accelerometers, gyroscopes and magnetometers. Each chip implements `MotionSensor` or
+//! `Magnetometer`, through which the host tilts and turns the board and sets the field around it.
 pub mod bmi270;
+pub mod bmm150;
+pub mod lis2dh12;
 pub mod mpu6886;
+pub mod sc7a20;
 pub mod qmi8658;
 
 /// What a motion sensor is held in: acceleration in g, rotation in degrees per second.
@@ -14,5 +17,13 @@ pub trait MotionSensor {
     fn set_motion(&mut self, m: Motion);
     fn motion(&self) -> Motion;
     /// Emulated time, ns, for sensors that keep a sample clock.
+    fn advance(&mut self, _now: u64) {}
+}
+
+/// The host-facing side of a magnetometer: the magnetic field at the chip, µT, in its own axes.
+pub trait Magnetometer {
+    fn set_field(&mut self, ut: [f32; 3]);
+    fn field(&self) -> [f32; 3];
+    /// Emulated time, ns, for sensors that sample at a rate.
     fn advance(&mut self, _now: u64) {}
 }
