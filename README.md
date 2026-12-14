@@ -31,6 +31,9 @@ docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu --dev
 Without a firmware argument the emulator starts with an empty flash: drop a firmware file on the
 page. `docker run --rm ghcr.io/exa-pub/m5emu --help` prints every option, `--list-devices` the devices.
 
+The firmware runs as native code on x86-64 and AArch64 hosts. `--no-jit` interprets it instead:
+slower, with exactly the same results.
+
 The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
 machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
 to pages on localhost or HTTPS.

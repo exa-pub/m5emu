@@ -619,9 +619,9 @@ mod native;
 
 pub use native::*;
 
-/// Whether a new core compiles blocks. The x86-64 backend is opt-in (`Core::set_jit(true)`,
-/// m5emu's `--jit`) until it has run the firmware set clean in lockstep with the interpreter.
-pub const DEFAULT_ON: bool = AVAILABLE && !cfg!(target_arch = "x86_64");
+/// Whether a new core compiles blocks: wherever a backend exists (`Core::set_jit(false)`, m5emu's
+/// `--no-jit`, makes the interpreter run instead, the oracle the backends are tested against).
+pub const DEFAULT_ON: bool = AVAILABLE;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn ready(_: &CodeCache, _: u32, _: u32) -> bool { true }

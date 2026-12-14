@@ -44,10 +44,11 @@ model yet). Every run ends with a
 line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
 when firmware behaves differently than expected.
 
-`--jit` runs the firmware as native code (x86-64 and AArch64), with results identical to the
-interpreter's. After a change to the CPU core or its JIT, run the lockstep test on a few
-firmware images (it compares a JIT machine with an interpreting one every million instructions;
-see [docs/jit.md](docs/jit.md)):
+The Xtensa cores compile blocks to native code on x86-64 and AArch64 hosts; `--no-jit` runs the
+interpreter, the oracle the JIT is tested against and the first thing to try when bisecting. A
+host that refuses executable memory gets the interpreter, with a line saying so. After a change
+to the CPU core or its JIT, run the lockstep test on a few firmware images (it compares a JIT
+machine with an interpreting one every million instructions; see [docs/jit.md](docs/jit.md)):
 
 ```sh
 M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin \

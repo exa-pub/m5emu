@@ -1,10 +1,9 @@
 # The x86-64 JIT
 
-`m5emu --jit` compiles the firmware's basic blocks to x86-64 code. A run with `--jit` gives the
-same instructions, registers, cycle counts and display as one without it, in both timing modes,
-and the lockstep test below checks that. m5emu compiles only with `--jit`, on either host. In the
-core crate, native code is on by default on AArch64 as before and opt-in on x86-64
-(`xtensa_lx7::jit::DEFAULT_ON`) until it has seen more firmware.
+m5emu compiles the firmware's basic blocks to native code on x86-64 (this backend) and AArch64;
+`--no-jit` interprets them. A run with the JIT gives the same instructions, registers, cycle
+counts and display as one without it, in both timing modes, and the lockstep test below checks
+that. When the host refuses executable memory the core interprets and m5emu logs it.
 
 ## Where the code is
 
@@ -73,17 +72,17 @@ The x86-64 backend charges them the way the interpreter does (`jit::PRICES`):
 The host is x86-64. Every run is pinned to one core with `taskset`, while other agents share
 the machine. The workload is `--device core2 --no-web --fast --seconds 10` on the Core2 v1.3
 factory firmware. Runs alternate between binaries, and the instruction counts are identical
-with and without `--jit`.
+with and without the JIT.
 
 | build | realistic (460,286,267 insns) | ideal (540,021,105 insns) |
 | --- | --- | --- |
 | interpreter | 8.36 s, 8.42 s (55 Minsn/s) | 7.40 s, 7.35 s (73 Minsn/s) |
-| `--jit`, AArch64 op set | 6.12 s, 6.16 s (1.37×) | 5.62 s, 5.65 s (1.31×) |
-| `--jit`, plus calls, `entry`/`retw` and FPU moves inline | 5.61 s, 5.47 s (**1.51×**) | 5.03 s, 5.20 s (**1.44×**) |
+| JIT, AArch64 op set | 6.12 s, 6.16 s (1.37×) | 5.62 s, 5.65 s (1.31×) |
+| JIT, plus calls, `entry`/`retw` and FPU moves inline | 5.61 s, 5.47 s (**1.51×**) | 5.03 s, 5.20 s (**1.44×**) |
 
 UIFlow2 2.5.5 on the Core2 (`--no-wifi`) and paced to real time:
 
-| run | interpreter | `--jit` | gain |
+| run | interpreter (`--no-jit`) | JIT | gain |
 | --- | --- | --- | --- |
 | UIFlow2, realistic, `--fast` | 7.29 s, 7.26 s | 5.02 s, 5.09 s | 1.44× |
 | UIFlow2, ideal, `--fast` | 6.15 s, 6.21 s | 4.41 s, 4.31 s | 1.42× |
@@ -117,7 +116,7 @@ What was measured and is not in the tree:
   interpreted core and their memories must be identical. 20,000 trials run by default;
   `JIT_PARITY_TRIALS=300000` passes.
 - **Lockstep on real firmware** (`crates/m5emu/src/lockstep.rs`, ignored by default; the machines are built as m5emu builds them). Two
-  machines, one with `--jit` and one without, are compared every million instructions: every
+  machines, one compiling and one interpreting, are compared every million instructions: every
   register of both cores, CCOUNT, the instruction count, `timing_extra` and bus cycles, and the
   display at the end. Both modes run for 10 emulated seconds each. The machines get the same
   RTC time and the same WDEV seed (`Wdev::seeded`), so the random number generator cannot make

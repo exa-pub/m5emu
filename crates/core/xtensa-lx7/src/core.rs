@@ -46,6 +46,8 @@ impl emu_core::Core for Cpu {
     fn set_block_observation(&mut self, enabled: bool) { self.blocks.observed = enabled; }
     fn flush_caches(&mut self) { self.blocks.flush(); }
     fn set_jit(&mut self, on: bool) { self.blocks.jit_enabled = on; }
+    fn jit_available(&self) -> bool { crate::jit::AVAILABLE }
+    fn jit_active(&self) -> bool { self.blocks.jit_active() }
     fn code_cache_stats(&self) -> Option<(u64, u64, u64, usize)> { Some((self.blocks.builds, self.blocks.flushes, self.blocks.compiled, self.blocks.code_bytes())) }
     fn regs(&self, out: &mut Vec<(&'static str, u32)>) {
         for (i, n) in AR.iter().enumerate() { out.push((n, self.get_ar(i as u8))); }

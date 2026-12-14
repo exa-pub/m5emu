@@ -145,6 +145,10 @@ pub trait Core {
     fn flush_caches(&mut self) {}
     /// Enable/disable native code generation, if the core has it (`--no-jit`: the interpreter is the oracle).
     fn set_jit(&mut self, _on: bool) {}
+    /// Whether the core has a native code generator for this host.
+    fn jit_available(&self) -> bool { false }
+    /// Whether blocks are being compiled: enabled, and the host gave the core executable memory.
+    fn jit_active(&self) -> bool { false }
     /// (blocks built, cache flushes, blocks compiled, native code bytes) for the end-of-run report.
     fn code_cache_stats(&self) -> Option<(u64, u64, u64, usize)> { None }
     /// Registers worth printing in a trace line, in the core's conventional order.
