@@ -98,6 +98,19 @@ impl Default for FastCacheLine {
     fn default() -> Self { Self { tag: u32::MAX, dirty: 0, valid: 0 } }
 }
 
+/// Where generated code can read the timing penalty a bus has collected since the last
+/// `Bus::take_timing_penalty` (see `Bus::timing_penalty_view`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PenaltyView {
+    /// The bus may collect penalties it does not show: nothing can run past a dispatch boundary
+    /// that the machine charges penalties at.
+    Unknown,
+    /// The bus never collects any.
+    Zero,
+    /// The running total, valid while the bus is borrowed by the dispatch.
+    At(*const u32),
+}
+
 pub trait Bus {
     fn read8(&mut self, addr: u32) -> Result<u8, Fault>;
     fn read16(&mut self, addr: u32) -> Result<u16, Fault>;
@@ -162,6 +175,14 @@ pub trait Bus {
     /// the accessors. `None` (the default) means unknown: code compiled to charge the
     /// approximate timing model then makes no inline memory access at all.
     fn priced_sources(&self) -> Option<u32> { None }
+    /// The penalty `take_timing_penalty` would return, for cores that run several blocks in one
+    /// dispatch and must know when the machine's charge would reach a timer.
+    fn timing_penalty_view(&mut self) -> PenaltyView { PenaltyView::Unknown }
+    /// True when nothing outside the core needs the machine before the next block runs: no
+    /// interrupt line may have changed and no reset or host event is pending. A core may then
+    /// run several blocks in one dispatch. The default never allows it.
+    #[inline(always)]
+    fn chain_allowed(&self) -> bool { false }
     /// Copy guest memory at `addr` into `out` in one piece when the whole range is plain
     /// memory with no device behind it. `false` changes nothing and means the caller must use
     /// the per-access reads, which also report where a fault is. A fast path for vector loads.

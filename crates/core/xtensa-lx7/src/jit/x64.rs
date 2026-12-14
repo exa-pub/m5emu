@@ -81,7 +81,8 @@ const H_READ8: i32 = 0; const H_READ16: i32 = 8; const H_READ32: i32 = 16;
 const H_WRITE8: i32 = 24; const H_WRITE16: i32 = 32; const H_WRITE32: i32 = 40;
 const H_EXEC: i32 = 48; const H_RAISE_MEM: i32 = 56; const H_OVERFLOW: i32 = 64; const H_PIE: i32 = 72; const H_STRADDLE: i32 = 80; const H_FETCH: i32 = 88;
 
-/// Loads return the value in the low word, bit 32 = fault, bit 33 = the bus wants the block to end.
+/// Loads return the value in the low word, bit 32 = fault, bit 33 = the bus wants the block to end,
+/// bit 34 = the bus needs the machine before another block runs (`Bus::chain_allowed`).
 macro_rules! read_helper {
     ($name:ident, $f:ident) => {
         extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, pc: u32) -> u64 {
@@ -89,21 +90,21 @@ macro_rules! read_helper {
             // helper returns before generated code resumes.
             let bus = unsafe { &mut *bus };
             bus.note_pc(pc);
-            match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33, Err(_) => 1 << 32 }
+            match bus.$f(addr) { Ok(v) => v as u64 | (bus.block_break() as u64) << 33 | (!bus.chain_allowed() as u64) << 34, Err(_) => 1 << 32 }
         }
     };
 }
 read_helper!(h_read8, read8);
 read_helper!(h_read16, read16);
 read_helper!(h_read32, read32);
-/// Stores return bit 0 = fault, bit 1 = block must end.
+/// Stores return bit 0 = fault, bit 1 = block must end, bit 2 = no chaining (as bit 34 of a load).
 macro_rules! write_helper {
     ($name:ident, $f:ident, $t:ty) => {
         extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
             // SAFETY: as for the read helpers.
             let bus = unsafe { &mut *bus };
             bus.note_pc(pc);
-            match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1, Err(_) => 1 }
+            match bus.$f(addr, v as $t) { Ok(()) => (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2, Err(_) => 1 }
         }
     };
 }
@@ -111,7 +112,7 @@ write_helper!(h_write8, write8, u8);
 write_helper!(h_write16, write16, u16);
 write_helper!(h_write32, write32, u32);
 /// Run one instruction through the interpreter, priced as the block interpreter prices it.
-/// Bit 0 = trap (stored in `cpu.jit_trap`), bit 1 = block must end.
+/// Bit 0 = trap (stored in `cpu.jit_trap`), bit 1 = block must end, bit 2 = no chaining.
 extern "C" fn h_exec<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, pc: u32) -> u32 {
     // SAFETY: The CPU and bus pointers are the exclusive pointers supplied to `run`, and the
     // instruction points into the stable block arena; it is copied before Cpu is borrowed.
@@ -126,7 +127,7 @@ extern "C" fn h_exec<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn,
                 cpu.timing_extra += crate::exec::control_price(i.insn.op, taken)
                     + u32::from(taken && crate::exec::transfers(i.insn.op) && crate::exec::straddles(bus, cpu.pc));
             }
-            (bus.block_break() as u32) << 1
+            (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2
         }
         Err(t) => { cpu.jit_trap = Some(t); 1 }
     }
@@ -143,7 +144,7 @@ extern "C" fn h_pie<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, 
             let mut next = pc.wrapping_add(i.insn.len as u32);
             if next == cpu.lend && cpu.lcount != 0 { cpu.lcount = cpu.lcount.wrapping_sub(1); next = cpu.lbeg; }
             cpu.pc = next;
-            (bus.block_break() as u32) << 1
+            (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2
         }
         Err(t) => { cpu.jit_trap = Some(t); 1 }
     }
@@ -204,6 +205,31 @@ const _: () = {
     assert!(std::mem::offset_of!(Helpers, fetch) == H_FETCH as usize);
 };
 
+// ------------------------------------------------------------------ chaining
+/// What generated code needs to go on into the next block without returning (block linking):
+/// built by `block.rs` for each dispatch.
+#[repr(C)]
+pub struct ChainCtx {
+    /// `BlockCache::entries`, and the code cache base minus `CHAIN_ENTRY`
+    pub entries: *const u8, pub code: *const u8,
+    /// the timing penalty the bus has collected (`Bus::timing_penalty_view`)
+    pub penalty: *const u32,
+    /// nonzero when this dispatch may run several blocks
+    pub ok: u32,
+    /// cycles from CCOUNT at dispatch start to the nearest comparator that the machine's charge
+    /// for `timing_extra` and the penalty could reach (u32::MAX when it charges nothing)
+    pub deadline: u32,
+}
+const CTX_ENTRIES: i32 = std::mem::offset_of!(ChainCtx, entries) as i32;
+const CTX_CODE: i32 = std::mem::offset_of!(ChainCtx, code) as i32;
+const CTX_PENALTY: i32 = std::mem::offset_of!(ChainCtx, penalty) as i32;
+const CTX_OK: i32 = std::mem::offset_of!(ChainCtx, ok) as i32;
+const CTX_DEADLINE: i32 = std::mem::offset_of!(ChainCtx, deadline) as i32;
+/// The chain entry of a block sits this many bytes before the entry `compile` returns.
+pub const CHAIN_ENTRY: usize = 16;
+/// What compiled code needs to know of the block cache it lives in.
+pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8] }
+
 // ------------------------------------------------------------------ the compiler
 const OFF_PC: i32 = std::mem::offset_of!(Cpu, pc) as i32;
 const OFF_AR: i32 = std::mem::offset_of!(Cpu, ar) as i32;
@@ -221,6 +247,9 @@ const OFF_FR: i32 = std::mem::offset_of!(Cpu, fr) as i32;
 const OFF_MEMO_LINE: i32 = (std::mem::offset_of!(Cpu, fetch_memo) + std::mem::offset_of!((u32, u64), 0)) as i32;
 const OFF_MEMO_VER: i32 = (std::mem::offset_of!(Cpu, fetch_memo) + std::mem::offset_of!((u32, u64), 1)) as i32;
 const OFF_FETCH_VER: i32 = std::mem::offset_of!(Cpu, fetch_version_addr) as i32;
+const OFF_BLOOM: i32 = std::mem::offset_of!(Cpu, boundary_bloom) as i32;
+const OFF_CUT_EI: i32 = std::mem::offset_of!(Cpu, blocks.cut_ei) as i32;
+const OFF_CUT_K: i32 = std::mem::offset_of!(Cpu, blocks.cut_k) as i32;
 
 const TLB_LO: i32 = std::mem::offset_of!(TlbEntry, lo) as i32;
 const TLB_HI: i32 = std::mem::offset_of!(TlbEntry, hi) as i32;
@@ -240,9 +269,11 @@ const CPU: Reg = RBX; const BUS: Reg = R15; const TLB: Reg = RBP; const LEFT: Re
 const IDX: Reg = R11;
 /// "the bus wants the block to end", set by every memory access and fallback
 const FLAG: Reg = R10;
-const FRAME: i32 = 40; const F_HELP: i32 = 0; const F_PVER: i32 = 8; const F_BUDGET: i32 = 16; const F_SCRATCH: i32 = 24;
-/// The seventh argument (write versions), above the six saved registers and the return address.
-const ARG7: i32 = FRAME + 6 * 8 + 8;
+const FRAME: i32 = 40; const F_HELP: i32 = 0; const F_PVER: i32 = 8; const F_BUDGET: i32 = 16; const F_NOCHAIN: i32 = 20;
+const F_SCRATCH: i32 = 24; const F_CTX: i32 = 32;
+/// The seventh and eighth arguments (write versions, chaining), above the six saved registers
+/// and the return address.
+const ARG7: i32 = FRAME + 6 * 8 + 8; const ARG8: i32 = ARG7 + 8;
 const EXIT_END: u32 = 0; const EXIT_LEFT: u32 = 1; const EXIT_TRAP: u32 = 2; const EXIT_CUT: u32 = 3; const EXIT_TRAP_PRE: u32 = 4;
 /// Most code one block can need, with slack; the cache is flushed when less than this is free.
 pub const MAX_BLOCK_CODE: usize = 32 * 1024;
@@ -252,10 +283,20 @@ type Stub<'a> = Box<dyn FnOnce(&mut Asm) + 'a>;
 struct Gen<'a> {
     a: Asm,
     exit_trap: Label, exit_trap_pre: Label, exit_left: Label,
-    /// shared tails: eax holds the pc to store, then leave with EXIT_CUT / EXIT_LEFT
-    cut_eax: Label, left_eax: Label,
+    /// shared tails: eax holds the pc to store, then leave with EXIT_CUT / EXIT_LEFT, or go on
+    /// into the block at that pc (`chain_eax`)
+    cut_eax: Label, left_eax: Label, chain_eax: Label,
     pc0: u32,
     stubs: Vec<Stub<'a>>,
+}
+
+/// After a helper whose result is in eax/rax: if bit `bit` says the bus needs the machine, no block
+/// may follow in this dispatch.
+fn nochain_bit(a: &mut Asm, bit: u8) {
+    let ok = a.label();
+    a.bt_imm_x(RAX, bit); a.jcc(Cond::Ae, ok);
+    a.store_imm(mem(RSP, F_NOCHAIN), 1);
+    a.bind(ok);
 }
 
 impl<'a> Gen<'a> {
@@ -264,8 +305,20 @@ impl<'a> Gen<'a> {
     fn ld_ar(&mut self, dst: Reg, n: u8) { self.idx(n); self.a.load(dst, Self::ar()); }
     fn st_ar(&mut self, n: u8, src: Reg) { debug_assert!(src != IDX); self.idx(n); self.a.store(Self::ar(), src); }
     fn call(&mut self, h: i32) { self.a.load_x(RAX, mem(RSP, F_HELP)); self.a.call_mem(mem(RAX, h)); }
-    /// Out-of-line stub that leaves the block at `pc` with EXIT_LEFT, adding `price` cycles.
+    /// Out-of-line stub for a taken transfer to `pc`, adding `price` cycles: on into that block
+    /// if it may be chained, else leave with EXIT_LEFT.
     fn left_stub(&mut self, pc: u32, price: u32) -> Label {
+        let l = self.a.label();
+        let tail = self.chain_eax;
+        self.stubs.push(Box::new(move |a: &mut Asm| {
+            a.bind(l);
+            if price != 0 { a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), price as i32); }
+            a.mov_imm(RAX, pc); a.jmp(tail);
+        }));
+        l
+    }
+    /// Leave at `pc` with EXIT_LEFT whatever comes next (the bus asked the block to end).
+    fn left_nochain(&mut self, pc: u32, price: u32) -> Label {
         let l = self.a.label();
         let tail = self.left_eax;
         self.stubs.push(Box::new(move |a: &mut Asm| {
@@ -278,7 +331,7 @@ impl<'a> Gen<'a> {
     /// Out of line: the instruction through the interpreter (for the cases the inline code does
     /// not handle: a disabled coprocessor, an illegal window state, an exception), then back to
     /// `back`, exactly as the inline fallback continues. `insn` stays valid while the code can run.
-    fn fallback_stub(&mut self, insn: *const BlockInsn, pc: u32, next: u32, back: Label) -> Label {
+    fn fallback_stub(&mut self, insn: *const BlockInsn, pc: u32, next: u32, back: Label, extra: u32) -> Label {
         let l = self.a.label();
         let (tr, el, pc0) = (self.exit_trap, self.exit_left, self.pc0);
         self.stubs.push(Box::new(move |a: &mut Asm| {
@@ -286,7 +339,9 @@ impl<'a> Gen<'a> {
             a.mov_x(RDI, CPU); a.mov_x(RSI, BUS); a.mov_imm64(RDX, insn as u64); a.mov_imm(RCX, pc);
             a.load_x(RAX, mem(RSP, F_HELP)); a.call_mem(mem(RAX, H_EXEC));
             a.test_imm(RAX, 1); a.jcc(Cond::Ne, tr);
-            a.mov(FLAG, RAX); a.shift_imm(Shift::Shr, FLAG, 1);
+            nochain_bit(a, 2);
+            if extra != 0 { a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), extra as i32); }
+            a.mov(FLAG, RAX); a.shift_imm(Shift::Shr, FLAG, 1); a.alu_imm(Alu::And, FLAG, 1);
             a.load(WB4, mem(CPU, OFF_WB)); a.shift_imm(Shift::Shl, WB4, 2);
             a.load(LOFF, mem(CPU, OFF_LEND)); a.alu_imm(Alu::Sub, LOFF, pc0 as i32);
             a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_PC), next as i32); a.jcc(Cond::Ne, el);
@@ -309,12 +364,13 @@ impl<'a> Gen<'a> {
             self.a.load(RSI, mem(RSP, F_SCRATCH));
             self.a.bind(skip);
         }
-        self.a.mov(RAX, RSI); let l = self.left_eax; self.a.jmp(l);
+        self.a.mov(RAX, RSI); let l = self.chain_eax; self.a.jmp(l);
     }
-    fn cut_stub(&mut self, pc: u32) -> Label {
+    /// Cut by the budget before the instruction at arena index `k`, which a later dispatch resumes.
+    fn cut_stub(&mut self, pc: u32, k: u32) -> Label {
         let l = self.a.label();
         let tail = self.cut_eax;
-        self.stubs.push(Box::new(move |a: &mut Asm| { a.bind(l); a.mov_imm(RAX, pc); a.jmp(tail); }));
+        self.stubs.push(Box::new(move |a: &mut Asm| { a.bind(l); a.store_imm(mem(CPU, OFF_CUT_K), k); a.mov_imm(RAX, pc); a.jmp(tail); }));
         l
     }
     fn reload_after_helper(&mut self) {
@@ -347,19 +403,23 @@ impl<'a> Gen<'a> {
 /// start (the entry-point argument of `run`) and returns the code's offset in the cache.
 /// `price`: emit the control prices of taken branches; `priced`: TLB sources the bus prices,
 /// whose accesses must go through the helpers.
-pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool, price: bool, priced: u32) -> Option<u32> {
+pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool, price: bool, priced: u32, link: Link) -> Option<u32> {
     if cc.remaining() < MAX_BLOCK_CODE { return None; }
     let mut a = Asm::new();
     let (exit, exit_trap, exit_trap_pre, exit_left) = (a.label(), a.label(), a.label(), a.label());
-    let body = a.label();
+    let (body, chain_prep) = (a.label(), a.label());
+    // the chain entry, CHAIN_ENTRY bytes before the ordinary one
+    a.jmp(chain_prep);
+    while a.here() < CHAIN_ENTRY { a.nop(); }
     // prologue
     for r in [RBP, RBX, R12, R13, R14, R15] { a.push(r); }
     a.alu_imm_x(Alu::Sub, RSP, FRAME);
     a.mov_x(CPU, RDI); a.mov_x(BUS, RSI); a.store_x(mem(RSP, F_HELP), RDX);
     a.mov(LEFT, RCX); a.store(mem(RSP, F_BUDGET), RCX);
     a.mov_x(TLB, R9); a.load_x(RAX, mem(RSP, ARG7)); a.store_x(mem(RSP, F_PVER), RAX);
-    let (cut_eax, left_eax) = (a.label(), a.label());
-    let mut g = Gen { a, exit_trap, exit_trap_pre, exit_left, cut_eax, left_eax, pc0, stubs: Vec::new() };
+    a.load_x(RAX, mem(RSP, ARG8)); a.store_x(mem(RSP, F_CTX), RAX); a.store_imm(mem(RSP, F_NOCHAIN), 0);
+    let (cut_eax, left_eax, chain_eax) = (a.label(), a.label(), a.label());
+    let mut g = Gen { a, exit_trap, exit_trap_pre, exit_left, cut_eax, left_eax, chain_eax, pc0, stubs: Vec::new() };
     g.reload_after_helper();
     g.a.mov(R8, R8);                                  // zero-extend the entry offset
     g.a.lea_rip(RAX, body); g.a.alu_x(Alu::Add, RAX, R8); g.a.jmp_reg(RAX);
@@ -370,13 +430,18 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
     let taken_price = |i: &BlockInsn| if price { crate::exec::control_price(i.insn.op, true) + u32::from(i.straddle) } else { 0 };
 
     let mut pc = pc0;
-    for block_insn in insns.iter_mut() {
+    let count = insns.len();
+    let mut last_fallback = false;
+    for (idx, block_insn) in insns.iter_mut().enumerate() {
         let i = block_insn.insn;
         let max_ar = block_insn.max_ar;
         let next = pc.wrapping_add(i.len as u32);
         block_insn.off = (g.a.here() - body_at) as u32;
         // budget: cut before this instruction if none left
-        let cut = g.cut_stub(pc);
+        let cut = g.cut_stub(pc, link.start + idx as u32);
+        // what the instruction waits beyond its cycle (load-use, FP results), charged when it completes
+        let extra = if price { link.extras.get(idx).copied().unwrap_or(0) as u32 } else { 0 };
+        let mut extra_done = false;
         g.a.test(LEFT, LEFT); g.a.jcc(Cond::E, cut);
         // window overflow pre-check (exact decision in the helper); windowstart cannot change
         // between two instructions of a block unless a helper ran
@@ -528,7 +593,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 let (h, size) = match i.op { L8ui => (H_READ8, 1), L16ui | L16si => (H_READ16, 2), _ => (H_READ32, 4) };
                 // LSI loads into an FP register, with the coprocessor enabled
                 let fr_dst = i.op == Lsi;
-                if fr_dst { let fb = g.fallback_stub(&raw const *block_insn, pc, next, after); g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb); }
+                if fr_dst { let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra); g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb); }
                 // address in esi (kept intact for the slow path)
                 if i.op == L32r { g.a.mov_imm(RSI, immu); } else { g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm); }
                 let (slow, done) = (g.a.label(), g.a.label());
@@ -548,7 +613,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     a.load_x(RAX, mem(RSP, F_HELP)); a.call_mem(mem(RAX, h));
                     let fault = a.label();
                     a.bt_imm_x(RAX, 32); a.jcc(Cond::B, fault);
-                    a.mov_x(FLAG, RAX); a.shift_imm_x(Shift::Shr, FLAG, 33);
+                    nochain_bit(a, 34);
+                    a.mov_x(FLAG, RAX); a.shift_imm_x(Shift::Shr, FLAG, 33); a.alu_imm(Alu::And, FLAG, 1);
                     if op == Op::L16si { a.sext16(RAX, RAX); }
                     if fr_dst { a.store(fr(t), RAX); } else { a.lea(IDX, mem(WB4, t as i32)); a.alu_imm(Alu::And, IDX, 63); a.store(mem_idx(CPU, IDX, 4, OFF_AR), RAX); }
                     a.jmp(done);
@@ -562,7 +628,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
             S8i | S16i | S32i | S32iN | S32ri | Ssi => {
                 let (h, size) = match i.op { S8i => (H_WRITE8, 1), S16i => (H_WRITE16, 2), _ => (H_WRITE32, 4) };
-                if i.op == Ssi { let fb = g.fallback_stub(&raw const *block_insn, pc, next, after); g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb); }
+                if i.op == Ssi { let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra); g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb); }
                 g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm);          // esi = address, edx = value
                 if i.op == Ssi { g.a.load(RDX, fr(t)); } else { g.ld_ar(RDX, t); }
                 let (slow, done) = (g.a.label(), g.a.label());
@@ -590,7 +656,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     a.load_x(RAX, mem(RSP, F_HELP)); a.call_mem(mem(RAX, h));
                     let fault = a.label();
                     a.test_imm(RAX, 1); a.jcc(Cond::Ne, fault);
-                    a.mov(FLAG, RAX); a.shift_imm(Shift::Shr, FLAG, 1);
+                    nochain_bit(a, 2);
+                    a.mov(FLAG, RAX); a.shift_imm(Shift::Shr, FLAG, 1); a.alu_imm(Alu::And, FLAG, 1);
                     a.jmp(done);
                     a.bind(fault);
                     a.mov_x(RDI, CPU); a.mov_imm(RSI, exc::STORE_PROHIBITED);
@@ -602,10 +669,11 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
 
             // ---- control transfers
-            J => { let tk = g.left_stub(immu, taken_price(block_insn)); g.a.jmp(tk); fell_through = false; }
+            J => { let tk = g.left_stub(immu, taken_price(block_insn) + extra); g.a.jmp(tk); fell_through = false; extra_done = true; }
             Beqz | BeqzN | Bnez | BnezN | Bltz | Bgez | Beqi | Bnei | Blti | Bgei | Bltui | Bgeui
             | Bnone | Bany | Ball | Bnall | Beq | Bne | Blt | Bge | Bltu | Bgeu | Bbc | Bbs | Bbci | Bbsi | Bf | Bt => {
-                let tk = g.left_stub(immu, taken_price(block_insn));
+                // taken: the transfer's price and the extra; not taken: the extra below
+                let tk = g.left_stub(immu, taken_price(block_insn) + extra);
                 match i.op {
                     Beqz | BeqzN | Bnez | BnezN | Bltz | Bgez => {
                         g.ld_ar(RCX, s); g.a.test(RCX, RCX);
@@ -629,7 +697,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
 
             // ---- FPU register moves and the arithmetic Rust's f32 compiles to the same SSE for
             Wfr | Rfr | MovS | AddS | SubS | MulS => {
-                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after);
+                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
                 g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb);
                 match i.op {
                     Wfr => { g.ld_ar(RAX, s); g.a.store(fr(r), RAX); }
@@ -645,24 +713,24 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
 
             // ---- windowed calls and returns; anything illegal or an underflow goes to the interpreter
             Call4 | Call8 | Call12 | Callx4 | Callx8 | Callx12 => {
-                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after);
+                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
                 g.a.test_mem_imm(mem(CPU, OFF_PS), ps::WOE); g.a.jcc(Cond::E, fb);
                 let n = match i.op { Call4 | Callx4 => 1u32, Call8 | Callx8 => 2, _ => 3 };
                 let dynamic = matches!(i.op, Callx4 | Callx8 | Callx12);
                 if dynamic { g.ld_ar(RSI, s); }                         // the target, read before a(4n) changes
                 g.a.load(RAX, mem(CPU, OFF_PS)); g.a.alu_imm(Alu::And, RAX, !ps::CALLINC_MASK as i32); g.a.alu_imm(Alu::Or, RAX, (n << ps::CALLINC_SHIFT) as i32); g.a.store(mem(CPU, OFF_PS), RAX);
                 g.a.mov_imm(RAX, (n << 30) | (next & 0x3fff_ffff)); g.st_ar((n * 4) as u8, RAX);
-                if dynamic { g.left_dynamic(crate::exec::control_price(i.op, true), price); }
-                else { let tk = g.left_stub(immu, taken_price(block_insn)); g.a.jmp(tk); }
-                fell_through = false;
+                if dynamic { g.left_dynamic(crate::exec::control_price(i.op, true) + extra, price); }
+                else { let tk = g.left_stub(immu, taken_price(block_insn) + extra); g.a.jmp(tk); }
+                fell_through = false; extra_done = true;
             }
             Ret | RetN | Jx => {
                 g.ld_ar(RSI, if i.op == Jx { s } else { 0 });
-                g.left_dynamic(crate::exec::control_price(i.op, true), price);
-                fell_through = false;
+                g.left_dynamic(crate::exec::control_price(i.op, true) + extra, price);
+                fell_through = false; extra_done = true;
             }
             Entry if s <= 3 => {
-                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after);
+                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
                 g.a.test_mem_imm(mem(CPU, OFF_PS), ps::WOE); g.a.jcc(Cond::E, fb);
                 g.ld_ar(RSI, s); g.a.alu_imm(Alu::Sub, RSI, imm);       // the new stack pointer
                 // windowbase += callinc; windowstart |= 1 << windowbase
@@ -675,7 +743,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 checked_w = 0;
             }
             Retw | RetwN => {
-                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after);
+                let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
                 g.a.test_mem_imm(mem(CPU, OFF_PS), ps::WOE); g.a.jcc(Cond::E, fb);
                 g.ld_ar(RAX, 0);
                 g.a.mov(R9, RAX); g.a.shift_imm(Shift::Shr, R9, 30); g.a.jcc(Cond::E, fb);   // n = 0: illegal
@@ -689,8 +757,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 g.a.store(mem(CPU, OFF_WB), RDX);
                 g.a.load(RAX, mem(CPU, OFF_PS)); g.a.alu_imm(Alu::And, RAX, !ps::CALLINC_MASK as i32);
                 g.a.shift_imm(Shift::Shl, R9, ps::CALLINC_SHIFT as u8); g.a.alu(Alu::Or, RAX, R9); g.a.store(mem(CPU, OFF_PS), RAX);
-                g.left_dynamic(crate::exec::control_price(i.op, true), price);
-                fell_through = false;
+                g.left_dynamic(crate::exec::control_price(i.op, true) + extra, price);
+                fell_through = false; extra_done = true;
             }
 
             // ---- everything else: the interpreter
@@ -700,7 +768,13 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 g.a.mov_imm(RCX, pc);
                 g.call(if i.op == Op::Pie { H_PIE } else { H_EXEC });
                 g.a.test_imm(RAX, 1); g.a.jcc(Cond::Ne, g.exit_trap);
-                g.a.mov(FLAG, RAX); g.a.shift_imm(Shift::Shr, FLAG, 1);
+                nochain_bit(&mut g.a, 2);
+                if extra != 0 { g.a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), extra as i32); }
+                extra_done = true;
+                // what the interpreter ran may change interrupt state; such instructions end
+                // blocks, and the block that ends with one does not chain
+                last_fallback = idx + 1 == count;
+                g.a.mov(FLAG, RAX); g.a.shift_imm(Shift::Shr, FLAG, 1); g.a.alu_imm(Alu::And, FLAG, 1);
                 g.reload_after_helper();
                 g.a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_PC), next as i32); g.a.jcc(Cond::Ne, g.exit_left);
                 g.a.test(FLAG, FLAG); g.a.jcc(Cond::Ne, g.exit_left);
@@ -709,6 +783,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
         }
 
+        if !extra_done && extra != 0 { g.a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), extra as i32); }
         // zero-overhead loop back-edge on fall-through, then the bus's request to stop
         if fell_through {
             // At LEND with LCOUNT left the loop goes back to LBEG. When that is the next
@@ -717,7 +792,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             let (cont, back) = (g.a.label(), g.a.label());
             g.a.alu_imm(Alu::Cmp, LOFF, next.wrapping_sub(pc0) as i32); g.a.jcc(Cond::E, back);
             g.a.bind(cont);
-            let left = g.left_eax;
+            let left = g.chain_eax;
             g.stubs.push(Box::new(move |a: &mut Asm| {
                 a.bind(back);
                 a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_LCOUNT), 0); a.jcc(Cond::E, cont);
@@ -725,20 +800,67 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_LBEG), next as i32); a.jcc(Cond::E, cont);
                 a.load(RAX, mem(CPU, OFF_LBEG)); a.jmp(left);
             }));
-            if flag { let nx = g.left_stub(next, 0); g.a.test(FLAG, FLAG); g.a.jcc(Cond::Ne, nx); }
+            if flag { let nx = g.left_nochain(next, 0); g.a.test(FLAG, FLAG); g.a.jcc(Cond::Ne, nx); }
         }
         g.a.bind(after);
         pc = next;
     }
-    // fell off the end of the block
-    g.a.store_imm(mem(CPU, OFF_PC), pc); g.a.mov_imm(RAX, EXIT_END); g.a.jmp(exit);
+    // fell off the end of the block: on into the next one, unless the interpreter ran the last
+    // instruction
+    if last_fallback { g.a.store_imm(mem(CPU, OFF_PC), pc); g.a.mov_imm(RAX, EXIT_END); g.a.jmp(exit); }
+    else { g.a.mov_imm(RAX, pc); g.a.jmp(chain_eax); }
+
+    // entered from another block: this block's code must still be what is in memory
+    g.a.bind(chain_prep);
+    {
+        let stale = g.a.label();
+        g.a.load_x(RAX, mem(RSP, F_PVER));
+        g.a.alu_mem_imm(Alu::Cmp, mem(RAX, 4 * link.vidx[0] as i32), link.ver[0] as i32); g.a.jcc(Cond::Ne, stale);
+        if link.vidx[1] != link.vidx[0] { g.a.alu_mem_imm(Alu::Cmp, mem(RAX, 4 * link.vidx[1] as i32), link.ver[1] as i32); g.a.jcc(Cond::Ne, stale); }
+        g.reload_after_helper();
+        g.a.jmp(body);
+        g.a.bind(stale); g.a.mov_imm(RAX, EXIT_LEFT); g.a.jmp(exit);        // the pc is already ours
+    }
+
+    // the next block, when the dispatch may go on into it: eax = its pc
+    g.a.bind(chain_eax);
+    {
+        let (out, no_cap) = (g.a.label(), g.a.label());
+        g.a.store(mem(CPU, OFF_PC), RAX);
+        g.a.alu_mem_imm(Alu::Cmp, mem(RSP, F_NOCHAIN), 0); g.a.jcc(Cond::Ne, out);
+        g.a.load_x(RDX, mem(RSP, F_CTX));
+        g.a.alu_mem_imm(Alu::Cmp, mem(RDX, CTX_OK), 0); g.a.jcc(Cond::E, out);
+        g.a.test(LEFT, LEFT); g.a.jcc(Cond::E, out);
+        // a stub or probe there: the machine looks at every block start
+        g.a.mov(RCX, RAX); g.a.shift_imm(Shift::Shr, RCX, 2); g.a.load_x(R8, mem(CPU, OFF_BLOOM)); g.a.bt_x(R8, RCX); g.a.jcc(Cond::B, out);
+        // the cycles the machine will charge (instructions, extras, the bus's penalty) must not
+        // reach a comparator before the next block, which may only run up to it
+        g.a.load(RCX, mem(RSP, F_BUDGET)); g.a.alu(Alu::Sub, RCX, LEFT);
+        g.a.alu_load(Alu::Add, RCX, mem(CPU, OFF_EXTRA));
+        g.a.load_x(R8, mem(RDX, CTX_PENALTY)); g.a.alu_load(Alu::Add, RCX, mem(R8, 0));
+        g.a.load(R8, mem(RDX, CTX_DEADLINE)); g.a.alu(Alu::Cmp, RCX, R8); g.a.jcc(Cond::Ae, out);
+        g.a.alu(Alu::Sub, R8, RCX); g.a.alu(Alu::Cmp, R8, LEFT); g.a.jcc(Cond::Ae, no_cap);
+        g.a.mov(RCX, LEFT); g.a.alu(Alu::Sub, RCX, R8);
+        g.a.load(R9, mem(RSP, F_BUDGET)); g.a.alu(Alu::Sub, R9, RCX); g.a.store(mem(RSP, F_BUDGET), R9);
+        g.a.mov(LEFT, R8);
+        g.a.bind(no_cap);
+        // the block at that pc, compiled, chainable (not a CCOUNT reader)
+        g.a.mov(RCX, RAX); g.a.shift_imm(Shift::Shr, RCX, 1); g.a.mov(R8, RAX); g.a.shift_imm(Shift::Shr, R8, 16);
+        g.a.alu(Alu::Xor, RCX, R8); g.a.alu_imm(Alu::And, RCX, crate::block::entry_layout::MASK as i32);
+        g.a.shift_imm_x(Shift::Shl, RCX, crate::block::entry_layout::SHIFT); g.a.alu_load_x(Alu::Add, RCX, mem(RDX, CTX_ENTRIES));
+        g.a.alu_load(Alu::Cmp, RAX, mem(RCX, crate::block::entry_layout::PC)); g.a.jcc(Cond::Ne, out);
+        g.a.load8u(R8, mem(RCX, crate::block::entry_layout::CHAIN)); g.a.test(R8, R8); g.a.jcc(Cond::E, out);
+        g.a.load(R8, mem(RCX, crate::block::entry_layout::CODE)); g.a.alu_imm(Alu::Cmp, R8, NONE as i32); g.a.jcc(Cond::E, out);
+        g.a.alu_load_x(Alu::Add, R8, mem(RDX, CTX_CODE)); g.a.jmp_reg(R8);
+        g.a.bind(out); g.a.mov_imm(RAX, EXIT_LEFT); g.a.jmp(exit);
+    }
 
     // shared exits
     g.a.bind(exit_trap); g.a.mov_imm(RAX, EXIT_TRAP); g.a.jmp(exit);
     g.a.bind(exit_trap_pre); g.a.mov_imm(RAX, EXIT_TRAP_PRE); g.a.jmp(exit);
     g.a.bind(exit_left); g.a.mov_imm(RAX, EXIT_LEFT); g.a.jmp(exit);
     g.a.bind(left_eax); g.a.store(mem(CPU, OFF_PC), RAX); g.a.mov_imm(RAX, EXIT_LEFT); g.a.jmp(exit);
-    g.a.bind(cut_eax); g.a.store(mem(CPU, OFF_PC), RAX); g.a.mov_imm(RAX, EXIT_CUT); g.a.jmp(exit);
+    g.a.bind(cut_eax); g.a.store(mem(CPU, OFF_PC), RAX); g.a.store_imm(mem(CPU, OFF_CUT_EI), link.ei); g.a.mov_imm(RAX, EXIT_CUT); g.a.jmp(exit);
     g.a.bind(exit);
     g.a.shift_imm(Shift::Shl, RAX, 16);
     g.a.load(RCX, mem(RSP, F_BUDGET)); g.a.alu(Alu::Sub, RCX, LEFT); g.a.alu(Alu::Or, RAX, RCX);
@@ -748,7 +870,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
     for s in std::mem::take(&mut g.stubs) { s(&mut g.a); }
     let bytes = g.a.finish();
     debug_assert!(bytes.len() <= MAX_BLOCK_CODE);
-    cc.write(&bytes)
+    cc.write(&bytes).map(|off| off + CHAIN_ENTRY as u32)
 }
 
 /// Run compiled code. Returns `done | code << 16`; see the EXIT_* codes.
@@ -758,12 +880,12 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
 /// `compile`, `entry` an instruction offset recorded by it, the cache and the `BlockInsn` slice
 /// must stay alive and unmoved while the code can run, `h` must come from `Helpers::new::<B>()`,
 /// and code compiled with `fast` needs `Some(fm)` describing `bus` for the duration of the call.
-pub unsafe fn run<B: Bus>(code: *const u8, cpu: &mut Cpu, bus: &mut B, h: &Helpers, budget: u32, entry: u32, fm: Option<FastMem>) -> u32 {
+pub unsafe fn run<B: Bus>(code: *const u8, cpu: &mut Cpu, bus: &mut B, h: &Helpers, budget: u32, entry: u32, fm: Option<FastMem>, chain: &ChainCtx) -> u32 {
     // SAFETY: The caller guarantees that `code` names a live compiled entry point with this ABI.
-    let f: extern "C" fn(*mut Cpu, *mut B, *const Helpers, u32, u32, *const TlbEntry, *mut u32) -> u32 = unsafe { std::mem::transmute(code) };
+    let f: extern "C" fn(*mut Cpu, *mut B, *const Helpers, u32, u32, *const TlbEntry, *mut u32, *const ChainCtx) -> u32 = unsafe { std::mem::transmute(code) };
     let (tlb, pv) = match fm { Some(m) => (m.tlb, m.page_ver), None => (std::ptr::null(), std::ptr::null_mut()) };
     cpu.fetch_version_addr = cpu.fetch_cache.version_addr();
-    f(cpu, bus, h, budget, entry, tlb, pv)
+    f(cpu, bus, h, budget, entry, tlb, pv, chain)
 }
 pub const CODE_END: u32 = EXIT_END; pub const CODE_LEFT: u32 = EXIT_LEFT; pub const CODE_TRAP: u32 = EXIT_TRAP;
 pub const CODE_CUT: u32 = EXIT_CUT; pub const CODE_TRAP_PRE: u32 = EXIT_TRAP_PRE;

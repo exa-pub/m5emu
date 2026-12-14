@@ -621,6 +621,9 @@ mod native;
 
 pub use native::*;
 
+/// Whether compiled blocks go on into the next one (block linking) instead of returning.
+pub const LINKS: bool = cfg!(all(target_arch = "x86_64", target_os = "linux"));
+
 /// Whether a new core compiles blocks: wherever a backend exists (`Core::set_jit(false)`, m5emu's
 /// `--no-jit`, makes the interpreter run instead, the oracle the backends are tested against).
 pub const DEFAULT_ON: bool = AVAILABLE;
