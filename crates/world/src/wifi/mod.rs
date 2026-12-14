@@ -186,6 +186,8 @@ pub struct VirtualAp {
     pub seq_tid0: u16,
     /// the block-ack agreement for TID 0: None, requested (dialog token), or its window size
     pub ba: BaState,
+    /// when the ADDBA request went out
+    pub ba_requested_us: u64,
 }
 
 /// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
@@ -197,7 +199,13 @@ pub enum BaState {
     Requested(u8),
     /// the window the station's ADDBA response granted
     Active(u16),
+    /// the station did not answer in time, or refused: no aggregation with it
+    Refused,
 }
+
+/// How long the access point waits for the ADDBA response, holding the TID's data meanwhile:
+/// mac80211's `ADDBA_RESP_INTERVAL` (1 s).
+pub const ADDBA_RESPONSE_US: u64 = 1_000_000;
 
 /// The window the access point asks for in its ADDBA request: mac80211's
 /// `IEEE80211_MAX_AMPDU_BUF_HT` (64).
@@ -215,7 +223,7 @@ impl VirtualAp {
         }
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None }
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0 }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
         let mut f = Vec::with_capacity(128);
@@ -244,6 +252,17 @@ impl VirtualAp {
     /// The next sequence number of QoS data, TID 0: mac80211 numbers a frame when it leaves the
     /// queue for the driver, so a frame dropped in the queue leaves no gap.
     pub fn take_qos_seq(&mut self) -> u16 { let s = self.seq_tid0; self.seq_tid0 = (s + 1) & 0xfff; s }
+    /// Whether QoS data waits for the ADDBA response: mac80211 keeps a TID's frames in its pending
+    /// queue until the agreement is operational (`ieee80211_tx_prep_agg`), so the first one goes
+    /// with the starting sequence number the request announced. After `ADDBA_RESPONSE_US` it
+    /// gives up and sends without aggregation.
+    pub fn holding_for_addba(&mut self, now_us: u64) -> bool {
+        if let BaState::Requested(_) = self.ba {
+            if now_us.saturating_sub(self.ba_requested_us) < ADDBA_RESPONSE_US { return true; }
+            self.ba = BaState::Refused;
+        }
+        false
+    }
     /// The station is an HT station with a block-ack agreement the access point aggregates into.
     pub fn aggregating(&self) -> Option<u16> { match self.ba { BaState::Active(w) if self.sta_ampdu_max.is_some() => Some(w), _ => None } }
     /// The ADDBA request for TID 0 starting at the next QoS sequence number (IEEE 802.11-2020
@@ -258,6 +277,7 @@ impl VirtualAp {
         f.extend_from_slice(&param.to_le_bytes()); f.extend_from_slice(&0u16.to_le_bytes());
         f.extend_from_slice(&(self.seq_tid0 << 4).to_le_bytes());
         self.ba = BaState::Requested(token);
+        self.ba_requested_us = now_us;
         self.send(now_us, f);
     }
     /// A BlockAckReq for TID 0 moving the station's window to `ssn` (IEEE 802.11-2020 9.3.1.7:
@@ -388,7 +408,7 @@ impl VirtualAp {
                     if t == f[26] && param >> 2 & 0xf == 0 {
                         // a buffer size of 0 leaves it to the originator (9.4.1.14)
                         let size = param >> 6;
-                        self.ba = if status == 0 { BaState::Active(if size == 0 { BA_WINDOW_REQUEST } else { size.min(BA_WINDOW_REQUEST) }) } else { BaState::None };
+                        self.ba = if status == 0 { BaState::Active(if size == 0 { BA_WINDOW_REQUEST } else { size.min(BA_WINDOW_REQUEST) }) } else { BaState::Refused };
                         if self.log { eprintln!("[wifi] ADDBA response: status {status}, window {size}"); }
                     }
                 }

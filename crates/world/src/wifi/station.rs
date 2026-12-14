@@ -334,7 +334,7 @@ impl Station {
             let phy = self.ap_phy(&frame);
             let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
             (vec![frame], Kind::Single { tries: 0, unicast }, phy)
-        } else if { self.aqm(now_us); !self.txq.is_empty() } {
+        } else if { self.aqm(now_us); !self.txq.is_empty() && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
             let (phy, rate) = self.data_rate(now_us);
             // A-MPDUs only in HT PPDUs, within the window, the station's length and the profile's airtime
             let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && matches!(phy, Phy::Ht { .. }));
