@@ -29,6 +29,8 @@ pub mod csr {
     pub const JVT: u32 = 0x017;
     /// The P4's hardware loops (TRM v1.0 § 2.7.1.6): start, end and count of loop 0 and loop 1,
     /// and the state register whose STATE field 0 turns the unit off.
+    /// The PIE unit's state (0 off, 1 initial, 2 clean, 3 dirty), ESP-IDF `csr_pie.h`.
+    pub const PIE_STATE: u32 = 0x7F2;
     pub const MHWLOOP0_START: u32 = 0x7C6; pub const MHWLOOP1_COUNT: u32 = 0x7CB; pub const MHWLOOP_STATE: u32 = 0x7F1;
 }
 
@@ -124,6 +126,10 @@ pub struct Cpu {
     /// `mhartid`, and where the core starts after a reset (the mask ROM's first word)
     pub hartid: u32,
     pub reset_pc: u32,
+    /// the PIE unit, on cores that have one (`pie.rs`); `CSR_PIE_STATE_REG` (0x7F2) bits 1:0
+    /// turn it off (0) as FreeRTOS does per task, and any use makes it dirty
+    pub pie: Option<(crate::pie::PieVersion, Box<crate::pie::PieState>)>,
+    pub pie_state: u32,
 }
 
 impl Default for Cpu {
@@ -137,7 +143,7 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -172,12 +178,13 @@ impl Cpu {
         // monotonic and firmware reads its reset-relative value.
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
         let (hartid, reset_pc) = (self.hartid, self.reset_pc);
+        let pie = self.pie.as_ref().map(|(v, _)| (*v, Box::default()));
         // (the F registers come out of reset undefined; zero is as good as any)
         *self = Cpu::new();
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
-        self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc;
+        self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc; self.pie = pie;
     }
 
     #[inline(always)]
@@ -199,6 +206,7 @@ impl Cpu {
             JVT => self.jvt,
             MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (n - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
             MHWLOOP_STATE => self.hwlp_state,
+            PIE_STATE if self.pie.is_some() => self.pie_state,
             MIE => self.mie,
             MTVEC => self.mtvec,
             MSCRATCH => self.mscratch,
@@ -236,6 +244,7 @@ impl Cpu {
                 if self.hwlp_state & 3 != 0 { self.hwlp_state |= 3; }
             }
             MHWLOOP_STATE => self.hwlp_state = v & 7,
+            PIE_STATE if self.pie.is_some() => self.pie_state = v & 3,
             MTVEC => self.mtvec = v,
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,
