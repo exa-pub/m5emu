@@ -1,8 +1,16 @@
 # M5Stack Cardputer Adv
 
-ESP32-S3 board with a 1.14" 240x135 TFT LCD (ST7789V2, SPI) display; audio: ES8311 + NS4150B. 2 variants below.
+`cardputer`, the M5Stack Cardputer (v1): an ESP32-S3 device with a 1.14" 240x135 TFT LCD (ST7789V2,
+SPI); audio: NS4168 and a PDM microphone. 2 variants below.
 
-Research records: `m5stack-cardputer-adv`, `m5stack-cardputer` (fit poor). Not emulated yet.
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and M5GFX's Cardputer data)
+
+Emulated: the Cardputer with its 56-key keyboard on the 74HC138. UIFlow2 v2.5.5 boots to its
+screen; xiaozhi v2.6.0 boots to WiFi configuration and plays its prompt through the NS4168; the
+User Demo v1.1 starts on a key press, but draws its picture without the panel's offsets (its
+older M5GFX does not take the board for a Cardputer here; cause not found). Not yet: the
+Cardputer Adv (its TCA8418 keyboard controller has no model).
 
 ## Common to all variants
 

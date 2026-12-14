@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh atom_echos3r` downloads it into
-# firmware/m5stack/atom_echos3r/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/m5stack/atom_echos3r/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Atom EchoS3R USB UAC Demo latest-windows"
