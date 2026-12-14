@@ -1,8 +1,18 @@
 # ESP32-S3-EYE
 
-ESP32-S3 board with a 1.3" 240x240 TFT LCD (ST7789, SPI) display; audio: unnamed; camera: OV2640.
+`esp32-s3-eye`, an ESP32-S3 device with a 1.3" 240x240 TFT LCD (ST7789, SPI); audio: an I2S MEMS
+microphone; camera: OV2640.
 
-Research records: `espressif-esp32-s3-eye` (fit partial). Not emulated yet.
+- Product page: <https://www.espressif.com/en/products/devkits/esp-s3-eye/overview>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; from esp-bsp `esp32_s3_eye`
+  and the getting-started guide)
+
+Emulated: the ESP-WHO default firmware v0.2.0 (v2.2 build) boots, finds the OV2640 over SCCB and
+streams its picture (the page's test card, a picture or the webcam) to the LCD, with the
+wake-word engine listening on the microphone. Not modelled: the QMA7981 accelerometer and the
+microSD slot (SDMMC). Guesses: the key ladder rests at 3.3 V; ESP-WHO's names for the four
+ladder keys follow esp-bsp's order.
 
 ## Summary
 

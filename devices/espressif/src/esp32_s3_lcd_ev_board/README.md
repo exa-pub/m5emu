@@ -1,8 +1,16 @@
 # Espressif ESP32-S3-LCD-EV-Board (1, 2)
 
-ESP32-S3 board with a 3.95" 480x480 TFT LCD (GC9503CV, RGB) display; audio: ES8311 + ES7210 + NS4150. 2 variants below.
+`esp32-s3-lcd-ev-board` (main board v1.5) and `esp32-s3-lcd-ev-board-v1.4`, ESP32-S3 devices with
+sub board 2: a 3.95" 480x480 TFT LCD (GC9503CV, RGB); audio: ES8311 + ES7210 + NS4150.
 
-Research records: `espressif-esp32-s3-lcd-ev-board--lcd-ev-board-sub-board-1-4-1-5`, `espressif-esp32-s3-lcd-ev-board--lcd-ev-board-2` (fit ideal). Not emulated yet.
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from esp-bsp `esp32_s3_lcd_ev_board`)
+
+Emulated with sub board 2: the LVGL demos (v5.5) run on the RGB panel, which they configure over
+a 3-wire SPI bit-banged through the TCA9554, and take touches; xiaozhi v2.6.0 (1p4 build) boots
+to its WiFi configuration screen and plays its prompt. The looks are approximate (no dimension
+drawing read). Not yet: sub board 3 (LCD-EV-Board-2: 800 x 480 ST7262 with GT1151). The
+"Factory 1.0.3" image is a USB OTG device test without a display.
 
 ## Common to all variants
 

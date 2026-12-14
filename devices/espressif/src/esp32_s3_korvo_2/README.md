@@ -1,8 +1,19 @@
 # Espressif ESP32-S3-Korvo-2 V3.0
 
-ESP32-S3 board with a 2.4" 320x240 TFT LCD (ILI9341, SPI) display; audio: ES8311 + ES7210 + NS4150; camera: yes, sensor unnamed.
+`esp32-s3-korvo-2`, an ESP32-S3 device with the ESP32-S3-Korvo-2-LCD board: a 2.4" 320x240 TFT LCD
+on SPI; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `espressif-esp32-s3-korvo-2` (fit good). Not emulated yet.
+- Product page: <https://docs.espressif.com/projects/esp-adf/en/latest/design-guide/dev-boards/user-guide-esp32-s3-korvo-2-v3.0.html>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; from the ADF guide's pin and
+  IO-expander tables and esp-bsp `esp32_s3_korvo_2`)
+
+Emulated: the esp-brookesia chatbot (esp-board-manager) boots to its UI with the LCD selected,
+reset and lit through the TCA9554, and the touch interrupt read through it. xiaozhi v2.6.0 is
+built for the LCD board with an ST7789 280 x 240 (its default Kconfig choice) and draws turned and
+offset on the modelled panel. Guesses: the panel is taken as an ILI9342C (the ADF guide says
+ILI9341, but every driver treats it as 320 columns wide and sends the ILI9342's C8h); the key
+ladder rests at 3.3 V; 8 MB PSRAM. Not modelled: the camera connector, the microSD slot (SDMMC).
 
 ## Summary
 

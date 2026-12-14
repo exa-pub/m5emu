@@ -44,11 +44,12 @@ pub struct Station {
     cw: u64,
     /// what the air did, for the end-of-run report
     pub stats: AirStats,
-    /// the access point's rate control for the station, its current retry chain and the failed
-    /// attempts made along it
+    /// the access point's rate control for the station, and the hardware's run through the
+    /// rate series of the aggregate on the air
     rc: Option<RateCtl>,
-    chain: Vec<Stage>,
-    chain_failed: u32,
+    series: Option<Series>,
+    /// the first rate of the last series formed, for `--debug air`
+    last_rate: Option<Phy>,
     /// CoDel's state for the station's queue (RFC 8289)
     codel: Codel,
     /// print what the access point's transmitter does (`--debug air`): rate changes, missing
@@ -100,6 +101,23 @@ pub const SUBFRAME_TRIES: u32 = super::profile::OPENWRT_ATH9K.subframe_tries;
 /// when it was queued.
 #[derive(Clone, Debug)]
 struct Mpdu { seq: Option<u16>, frame: Vec<u8>, tries: u32, queued_us: u64 }
+
+/// The hardware sending one aggregate (or one MPDU) along a multi-rate retry series: ath9k hands
+/// the descriptor the rate series the rate control chose when the aggregate was formed
+/// (`ath_buf_set_rate`: each series entry's `Tries` is the rate control's `count`), and the MAC
+/// sends the same subframes again at the next try until a block-ack (or ACK) comes or the
+/// series is used up. Only then does the driver see the result (`ath_tx_complete_aggr`).
+#[derive(Clone, Debug)]
+struct Series { chain: Vec<Stage>, sent: u32, n: usize }
+
+impl Series {
+    fn total(&self) -> u32 { self.chain.iter().map(|s| s.tries).sum() }
+    /// The series entry the next try goes at.
+    fn stage(&self) -> Stage {
+        let mut k = self.sent;
+        *self.chain.iter().find(|s| { if k < s.tries { true } else { k -= s.tries; false } }).unwrap_or(&self.chain[self.chain.len() - 1])
+    }
+}
 
 /// CoDel's state (RFC 8289, section 5).
 #[derive(Clone, Copy, Debug, Default)]
@@ -156,7 +174,7 @@ impl Station {
     }
     fn seed_draws(&mut self) {
         self.cw = self.profile().cw_min;
-        self.rc = None; self.chain.clear(); self.chain_failed = 0;
+        self.rc = None; self.series = None;
         self.ap_backoff = self.clock.stream(1, "ap-backoff");
         self.sta_backoff = self.clock.stream(2, "sta-backoff");
     }
@@ -208,10 +226,9 @@ impl Station {
     fn backoff_us(rng: &mut SplitMix64, cw: u64) -> u64 { rng.below(cw + 1) * SLOT_US }
     /// The access point's profile.
     fn profile(&self) -> Profile { self.ap.as_ref().map_or_else(Profile::default, |ap| ap.cfg.profile) }
-    /// The rate of the next data PPDU and its index in the rate set: the stage of the retry chain
-    /// the failed attempts so far have reached; a new chain from the rate control once it is used up.
-    fn data_rate(&mut self, now_us: u64) -> (Phy, usize) {
-        let Some(ap) = &self.ap else { return (LOWEST_BASIC, 0) };
+    /// The rate control, made when the first data needs it.
+    fn rate_ctl(&mut self, now_us: u64) -> Option<&mut RateCtl> {
+        let ap = self.ap.as_ref()?;
         let p = ap.cfg.profile;
         let rc = self.rc.get_or_insert_with(|| {
             let ht = ap.sta_ampdu_max.is_some();
@@ -222,13 +239,7 @@ impl Station {
                 RateControl::Fixed => RateCtl::Fixed(vec![if ht { Phy::Ht { mcs: ap.cfg.mcs, sgi: false, bw40: false } } else { ap.cfg.rate }]),
             }
         });
-        // every attempt asks the rate control again (mac80211 asks per frame, ath9k per aggregate it
-        // forms), and takes the stage the failed attempts so far have reached
-        self.chain = rc.chain(now_us, p.max_rate_tries);
-        let total: u32 = self.chain.iter().map(|s| s.tries).sum::<u32>().max(1);
-        let mut k = self.chain_failed % total;
-        let stage = *self.chain.iter().find(|s| { if k < s.tries { true } else { k -= s.tries; false } }).unwrap_or(&self.chain[0]);
-        (rc.rates()[stage.rate], stage.rate)
+        Some(rc)
     }
     /// The rate data goes at now, for the report.
     pub fn data_rate_now(&self) -> Option<Phy> { self.rc.as_ref().map(RateCtl::current) }
@@ -334,10 +345,24 @@ impl Station {
             let phy = self.ap_phy(&frame);
             let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
             (vec![frame], Kind::Single { tries: 0, unicast }, phy)
+        } else if let Some(s) = self.series.clone() {
+            // the hardware's next try of the aggregate on the air: the same subframes, the series'
+            // rate for this try
+            let stage = s.stage();
+            let phy = self.rc.as_ref().map_or(LOWEST_BASIC, |rc| rc.rates()[stage.rate]);
+            (self.txq.iter().take(s.n).map(|m| m.frame.clone()).collect(), Kind::Queue { n: s.n, rate: stage.rate }, phy)
         } else if { self.aqm(now_us); !self.txq.is_empty() && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
-            let (phy, rate) = self.data_rate(now_us);
-            // A-MPDUs only in HT PPDUs, within the window, the station's length and the profile's airtime
-            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && matches!(phy, Phy::Ht { .. }));
+            let max_rate_tries = self.profile().max_rate_tries;
+            let Some(rc) = self.rate_ctl(now_us) else { return };
+            let chain = rc.chain(now_us, max_rate_tries);
+            let rates: Vec<Phy> = chain.iter().map(|s| rc.rates()[s.rate]).collect();
+            let (phy, rate) = (rates[0], chain[0].rate);
+            // ath9k aggregates only when every series entry is an HT rate and the PPDU is no rate
+            // control probe (`ath_lookup_rate`), and fits the aggregate in 4 ms at the slowest of them
+            let probe = matches!(rc, RateCtl::Minstrel(m) if m.sampling);
+            let all_ht = rates.iter().all(|r| matches!(r, Phy::Ht { .. }));
+            let slowest = *rates.iter().max_by_key(|&&r| airtime_us(r, 1538)).unwrap_or(&phy);
+            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && all_ht && !probe);
             let ampdu_max_us = self.profile().ampdu_max_us;
             let ap = self.ap.as_mut().expect("a queue needs an access point");
             let number = |m: &mut Mpdu, ap: &mut VirtualAp| {
@@ -351,7 +376,7 @@ impl Station {
                     let mut n = 1;
                     while n < self.txq.len() && (self.txq[n].seq.unwrap_or(ap.seq_tid0).wrapping_sub(first) & 0xfff) < w {
                         let len = ampdu_length(self.txq.iter().take(n + 1).map(|m| m.frame.len() + 4));
-                        if len > max_len || airtime_us(phy, len) > ampdu_max_us { break; }
+                        if len > max_len || airtime_us(slowest, len) > ampdu_max_us { break; }
                         number(&mut self.txq[n], ap);
                         n += 1;
                     }
@@ -359,6 +384,12 @@ impl Station {
                 }
                 None => 1,
             };
+            if self.log_air && self.last_rate != Some(phy) && !probe {
+                let series: Vec<String> = chain.iter().zip(&rates).map(|(s, r)| format!("{:.1}x{}", super::phy::rate_100kbps(*r) as f64 / 10.0, s.tries)).collect();
+                eprintln!("[air] {now_us} us: data at {:.1} Mbit/s, series {}", super::phy::rate_100kbps(phy) as f64 / 10.0, series.join(" "));
+                self.last_rate = Some(phy);
+            }
+            self.series = Some(Series { chain, sent: 0, n });
             (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n, rate }, phy)
         } else { return };
         let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
@@ -391,33 +422,18 @@ impl Station {
                 if accepted & 1 != 0 { self.rx_frames += 1; self.stats.bars += 1; self.bar = None; } else { self.rx_dropped += 1; failed = true; }
             }
             Kind::Queue { n, rate } => {
-                // the rate control learns from every attempt: a missing block-ack is n failures
                 let acked = (accepted & ((1u64 << n) - 1)).count_ones();
-                let before = self.rc.as_ref().map(RateCtl::current);
-                if let Some(rc) = &mut self.rc { rc.feedback(rate, n as u32, acked, end_us); }
-                if self.log_air {
-                    if acked == 0 { eprintln!("[air] {end_us} us: no {} for {n} MPDUs at {:.1} Mbit/s", if n > 1 { "block-ack" } else { "ACK" }, super::phy::rate_100kbps(phy) as f64 / 10.0); }
-                    let after = self.rc.as_ref().map(RateCtl::current);
-                    if after != before { if let (Some(b), Some(a)) = (before, after) { eprintln!("[air] {end_us} us: data rate {:.1} -> {:.1} Mbit/s", super::phy::rate_100kbps(b) as f64 / 10.0, super::phy::rate_100kbps(a) as f64 / 10.0); } }
-                }
-                if acked == 0 { self.chain_failed += 1; } else { self.chain_failed = 0; }
-                let mut kept = VecDeque::with_capacity(self.txq.len());
-                let mut gave_up = false;
-                let limit = if self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some()) { profile.subframe_tries } else { profile.max_rate_tries };
-                for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
-                    if i >= n { kept.push_back(m); continue; }
-                    if accepted & (1 << i) != 0 { self.rx_frames += 1; continue; }
-                    self.rx_dropped += 1;
-                    m.tries += 1;
-                    if m.tries >= limit { self.stats.given_up += 1; gave_up = true; } else { self.stats.retries += 1; kept.push_back(m); }
-                }
-                self.txq = kept;
-                if accepted == 0 { failed = true; if n > 1 { self.stats.missing_ba += 1; } }
-                // the recipient's window moves past what was given up (ath9k `ath_send_bar`)
-                if gave_up && self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some()) {
-                    let next = self.ap.as_ref().map_or(0, |ap| ap.seq_tid0);
-                    self.bar = Some(self.txq.front().and_then(|m| m.seq).unwrap_or(next));
-                    if self.log_air { eprintln!("[air] {end_us} us: subframes given up after {limit} tries; BlockAckReq to {}", self.bar.unwrap_or(0)); }
+                self.rx_frames += acked as u64; self.rx_dropped += (n as u32 - acked) as u64;
+                if acked == 0 { failed = true; if n > 1 { self.stats.missing_ba += 1; } }
+                let Some(mut s) = self.series.take() else { return };
+                s.sent += 1;
+                if self.log_air && acked == 0 { eprintln!("[air] {end_us} us: no {} for {n} MPDUs at {:.1} Mbit/s (try {} of {})", if n > 1 { "block-ack" } else { "ACK" }, super::phy::rate_100kbps(phy) as f64 / 10.0, s.sent, s.total()); }
+                if acked == 0 && s.sent < s.total() {
+                    // the hardware tries again along its series; the driver sees nothing yet
+                    self.stats.retries += 1;
+                    self.series = Some(s);
+                } else {
+                    self.complete_series(s, accepted, acked, rate, end_us, profile);
                 }
             }
         }
@@ -427,6 +443,47 @@ impl Station {
             self.cw = (2 * self.cw + 1).min(profile.cw_max);
         } else {
             self.cw = profile.cw_min;
+        }
+    }
+
+    /// The driver's view once the hardware is done with an aggregate (ath9k
+    /// `ath_tx_complete_aggr`): the rate control learns how many tries went at each series entry
+    /// (`ath_tx_rc_status`; Minstrel counts tries × subframes as attempts and the acknowledged
+    /// subframes as successes of the last entry), each unacknowledged subframe adds the series'
+    /// tries to its retries (`ath_tx_set_retry`) and is sent again in a later aggregate, or, past
+    /// the profile's limit (`ATH_MAX_SW_RETRIES`), given up; a BlockAckReq then moves the
+    /// recipient's window to one past the last subframe given up (`ath_send_bar`). Without a
+    /// block-ack agreement there is no software retry: what the series did not deliver is lost.
+    fn complete_series(&mut self, s: Series, accepted: u64, acked: u32, rate: usize, end_us: u64, profile: Profile) {
+        let n = s.n;
+        let before = self.rc.as_ref().map(RateCtl::current);
+        if let Some(rc) = &mut self.rc {
+            let mut left = s.sent;
+            for st in &s.chain {
+                let count = left.min(st.tries);
+                if count == 0 { break; }
+                left -= count;
+                rc.feedback(st.rate, count * n as u32, if left == 0 { acked } else { 0 }, n as u32, end_us);
+            }
+        }
+        let _ = rate;
+        if self.log_air {
+            let after = self.rc.as_ref().map(RateCtl::current);
+            if after != before { if let (Some(b), Some(a)) = (before, after) { eprintln!("[air] {end_us} us: data rate {:.1} -> {:.1} Mbit/s", super::phy::rate_100kbps(b) as f64 / 10.0, super::phy::rate_100kbps(a) as f64 / 10.0); } }
+        }
+        let aggregating = self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some());
+        let mut kept = VecDeque::with_capacity(self.txq.len());
+        let mut last_given_up: Option<u16> = None;
+        for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
+            if i >= n || accepted & (1 << i) != 0 { if i >= n { kept.push_back(m); } continue; }
+            m.tries += s.sent;
+            if aggregating && m.tries < profile.subframe_tries { self.stats.retries += 1; kept.push_back(m); }
+            else { self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
+        }
+        self.txq = kept;
+        if let (Some(seq), true) = (last_given_up, aggregating) {
+            self.bar = Some((seq + 1) & 0xfff);
+            if self.log_air { eprintln!("[air] {end_us} us: subframes given up after {} tries; BlockAckReq to {}", profile.subframe_tries, (seq + 1) & 0xfff); }
         }
     }
 
@@ -513,6 +570,7 @@ impl Air for Station {
 
     fn rx_result(&mut self, ppdu: PpduId, accepted: u64, _now_us: u64) {
         let Some((id, kind, end, phy)) = self.delivered.take() else { return };
+        let _ = &self.series;
         if id != ppdu { return; }
         // a frame that arrived, or ran out of tries, does not go again
         let max_tries = self.profile().max_rate_tries;

@@ -29,6 +29,12 @@ pub struct SpiBus {
     pub miso_level: bool,
 }
 
+/// A transaction reaches a slave whose select the controller drives, or whose select something
+/// besides the SoC holds low (`EXT_PIN` and up: an IO expander's output).
+fn selected(t: &SpiTransfer, cs: u8, cs_level: bool) -> bool {
+    if cs >= crate::EXT_PIN { cs != NO_PIN && !cs_level } else { t.pins.cs & (1u64 << cs) != 0 }
+}
+
 impl SpiBus {
     pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true } }
     /// A display controller with its select and D/C pins (`NO_PIN` for none).
@@ -167,7 +173,7 @@ impl SpiBus {
         let rx_bytes = t.rx_bits.div_ceil(8);
         for slave in &mut self.slaves {
             match slave {
-                SpiSlave::Panel(p) if t.pins.cs & (1u64 << p.cs) != 0 => {
+                SpiSlave::Panel(p) if selected(t, p.cs, p.cs_level) => {
                     if !alive.panel { return Some(vec![0xff; rx_bytes]); }
                     let panel = &mut p.panel;
                     // a full-duplex transfer while the panel answers a read command is the master clocking
@@ -185,7 +191,7 @@ impl SpiBus {
                     if p.cs_level && !t.cs_keep { p.panel.deselect(); }
                     return Some(rx);
                 }
-                SpiSlave::Card(c) if t.pins.cs & (1u64 << c.cs) != 0 => {
+                SpiSlave::Card(c) if selected(t, c.cs, c.cs_level) => {
                     let software_cs = !c.cs_level;
                     let Some(card) = c.card.as_mut().filter(|_| alive.card) else { return Some(vec![0xff; rx_bytes]) };
                     for &b in &t.pre[..(t.pre_bits / 8).min(t.pre.len())] { card.xfer(b); }
@@ -235,6 +241,19 @@ mod tests {
         bus.exchange(&transfer(12, &[0x02, 0, 0x28, 0], false), ON);
         bus.exchange(&transfer(12, &[0x02, 0, 0x29, 0], false), ON);
         assert!(bus.panel_ref().unwrap().status().on);
+    }
+
+    #[test]
+    fn a_select_an_expander_holds_low_takes_the_controller_s_transfers() {
+        let (cs, dc) = (crate::EXT_PIN + 3, 5u8);
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::ILI9342C, cs, dc);
+        let mut t = transfer(0, &[0x29], false);
+        t.pins.cs = 0;                                             // the controller drives no select
+        bus.pin_change(dc, false, ON, &mut Vec::new());
+        assert!(bus.exchange(&t, ON).is_none(), "deselected: not ours");
+        bus.pin_change(cs, false, ON, &mut Vec::new());
+        assert!(bus.exchange(&t, ON).is_some());
+        assert!(bus.panel_ref().unwrap().status().on, "DISPON reached the panel");
     }
 
     #[test]
