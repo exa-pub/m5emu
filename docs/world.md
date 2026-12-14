@@ -64,9 +64,9 @@ trait Air {
 // ampdu: Option<(count, index)>, channel, secondary, timestamp_us }
 ```
 
-**The receive path today.** The classic ESP32 (`crates/esp32/src/bus.rs`, `wifi_air_step` /
+**The receive path today.** The classic ESP32 (`crates/soc/esp32/src/bus.rs`, `wifi_air_step` /
 `wifi_rx_deliver`) treats the ring as busy only when `rx_next == 0`. The S3, C3 and C6
-(`esp32s3/src/bus.rs` from esp32sim) treat it as busy while the *last delivered* descriptor still
+(`crates/soc/esp32s3/src/bus.rs`, from esp32sim) treat it as busy while the *last delivered* descriptor still
 has `has_data`, which allows one frame in flight. That pacing works around the S3 library dropping
 frames when several filled descriptors are pending. `StationLink::next_rx` delivers at most one
 frame per `RX_GAP_US` (400 µs, whatever the size or rate). It waits while the ring is busy and
@@ -141,11 +141,11 @@ with realistic timing running a different number of instructions each run.
 
 | Leak | Where | Replacement |
 |---|---|---|
-| hardware RNG seeded from `SystemTime` nanoseconds | `crates/esp32/src/periph.rs` (`Wdev::new`) | a world RNG stream (`soc-rng`), the same on every chip |
-| RTC starts at the host time | `crates/chips/src/bm8563.rs` | `world.epoch` |
-| NTP answers with the host time | `esp-soc/src/net.rs` (`ntp`) | `world.epoch` + emulated time |
-| NAT: connects finish, bytes arrive and DNS answers at wall-clock moments | `esp-soc/src/nat.rs`, `host_resolver()` | boundary 1 |
-| page, API and camera input arrive at wall-clock moments | `machine/web.rs`, `rt_pace` | boundary 2 |
+| hardware RNG seeded from `SystemTime` nanoseconds | `crates/soc/esp32/src/periph.rs` (`Wdev::new`) | a world RNG stream (`soc-rng`), the same on every chip |
+| RTC starts at the host time | `crates/chips/src/rtc/bm8563/mod.rs` | `world.epoch` |
+| NTP answers with the host time | `crates/core/esp-soc/src/net.rs` (`ntp`) | `world.epoch` + emulated time |
+| NAT: connects finish, bytes arrive and DNS answers at wall-clock moments | `crates/core/esp-soc/src/nat.rs`, `host_resolver()` | boundary 1 |
+| page, API and camera input arrive at wall-clock moments | `crates/core/esp-soc/src/machine/web.rs`, `rt_pace` | boundary 2 |
 
 The RNG seed alone can change control flow even offline: in the TCP stack, in TLS, in MicroPython's
 hashing. It may well matter more than the NAT, so remove it first and measure again.
@@ -303,7 +303,7 @@ APs (one sniffer and a test station that withholds BAs).
 
 ## BLE
 
-The controller stays the packet-level replacement in `esp-soc/src/ble.rs`. The world adds peers
+The controller stays the packet-level replacement in `crates/core/esp-soc/src/ble.rs`. The world adds peers
 with positions, TX power, advertising interval and data, and connection parameters. RSSI in
 advertising reports, losses and the supervision timeout (disconnect reason 0x08) come from the
 same medium at 2402–2480 MHz. Advertising events are generated only while the controller scans.
