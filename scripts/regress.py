@@ -18,11 +18,18 @@ newer, unless --bin names one. Every run starts from the same seed and epoch wit
 the host's network, so that it repeats. Its screenshot and console go to --out (default
 target/regress/<device>/). Exits non-zero when a proof fails.
 
+Proofs of the same firmware on the same device (and with the same options) boot once: m5emu
+runs them as branches of one run (`--branches`), forked from it just before each proof's first
+scripted input or its end, or at its `boot` time; each branch repeats its own uninterrupted run
+exactly (docs/snapshots.md). --branch never runs every proof on its own, --branch always
+branches even a firmware's only proof (to check the branches against the goldens).
+
 Needs Python 3.11 or later (tomllib); nothing outside the standard library.
 """
 import argparse
 import concurrent.futures
 import fnmatch
+import json
 import os
 import pathlib
 import re
@@ -30,6 +37,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 import zlib
@@ -42,7 +50,7 @@ PIXELS = 0.08         # share of the picture's pixels allowed to differ by more 
 DIFF = 64             # what counts as a differing pixel (largest channel difference)
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
-PROOF_FIELDS = {"device", "name", "seconds", "script", "args", "coprocessor", "console", "absent",
+PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "console", "absent",
                 "screen", "tolerance", "pixels", "notes"}
 
 
@@ -98,6 +106,8 @@ def check_proofs(fw_path, firmware, devices):
             seen.add((dev, p.get("name")))
             if not isinstance(p.get("seconds"), (int, float)) or p["seconds"] <= 0:
                 errors.append(f"{where}: seconds must be a positive number")
+            elif "boot" in p and (not isinstance(p["boot"], (int, float)) or not 0 <= p["boot"] < p["seconds"]):
+                errors.append(f"{where}: boot must be a number of seconds before the end")
             for key in ("console", "absent", "args"):
                 if not all(isinstance(s, str) for s in p.get(key, [])):
                     errors.append(f"{where}: {key} must be a list of strings")
@@ -225,56 +235,44 @@ def find_bin():
     return max(found, key=lambda p: p.stat().st_mtime) if found else None
 
 
-def run_proof(p, args):
-    """Run one proof; returns the proof with its result."""
-    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0)
-    image = image_path(p["vendor"], p["family"], p["file"], p["format"])
-    if not image.exists():
-        return dict(r, status="FAIL" if args.strict else "missing", why=f"no {image}")
-    out = pathlib.Path(args.out) / p["device"]
-    out.mkdir(parents=True, exist_ok=True)
-    shot = out / f"{p['name']}.png"
-    shot.unlink(missing_ok=True)
-    cmd = [str(args.bin), "--device", p["device"], "--no-web", "--fast", "--seconds", str(p["seconds"]),
-           "--seed", SEED, "--epoch", EPOCH, "--no-internet"]
-    if p.get("screen", True):
-        cmd += ["--screenshot", str(shot)]
+def image_args(p):
+    """The firmware (and co-processor) arguments of a proof's run, or (None, why) when a file is missing."""
+    cmd = []
     if p.get("coprocessor"):
         co = image_path(p["vendor"], p["family"], p["coprocessor"], p["coprocessor_format"])
         if not co.exists():
-            return dict(r, status="FAIL" if args.strict else "missing", why=f"no {co}")
+            return None, f"no {co}"
         cmd += ["--coprocessor", str(co)]
-    script = None
-    if p.get("script"):
-        script = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
-        script.write(p["script"])
-        script.close()
-        cmd += ["--script", script.name]
     cmd += list(p.get("args", []))
     if p["parts"]:
         # a split image: every part at its offset
         for offset, file in p["parts"] + [(p["offset"], p["file"])]:
             path = image_path(p["vendor"], p["family"], file, "app-bin")
             if not path.exists():
-                return dict(r, status="FAIL" if args.strict else "missing", why=f"no {path}")
+                return None, f"no {path}"
             cmd.append(f"{offset:#x}:{path}")
     else:
+        image = image_path(p["vendor"], p["family"], p["file"], p["format"])
+        if not image.exists():
+            return None, f"no {image}"
         cmd.append(str(image))
-    start = time.monotonic()
-    try:
-        proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout, cwd=ROOT)
-        log = proc.stdout.decode(errors="replace") + proc.stderr.decode(errors="replace")
-        code = proc.returncode
-    except subprocess.TimeoutExpired as e:
-        log = (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
-        code = "timeout"
-    finally:
-        if script:
-            os.unlink(script.name)
-    r["wall"] = time.monotonic() - start
-    (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n{log}")
+    return cmd, ""
+
+
+def group_key(p):
+    """Proofs with the same key run the same machine up to their first input: they can branch."""
+    return (p["device"], p["vendor"], p["family"], p["file"], tuple(p["parts"]), p.get("coprocessor"), tuple(p.get("args", [])))
+
+
+def base_cmd(args, device):
+    return [str(args.bin), "--device", device, "--no-web", "--fast", "--seed", SEED, "--epoch", EPOCH, "--no-internet"]
+
+
+def check(p, args, log, code, out, r):
+    """Judge a finished run by its log, exit code and screenshot; returns the result."""
+    shot = out / f"{p['name']}.png"
     m = re.search(r"\[emu\] ([\d.]+) s emulated, (\d+) instructions", log)
-    if m:
+    if m and r["wall"] > 0:
         r["emulated"], r["mips"] = float(m.group(1)), int(m.group(2)) / r["wall"] / 1e6
     problems = []
     if code != 0:
@@ -310,6 +308,122 @@ def run_proof(p, args):
     return r
 
 
+def prepare(p, args):
+    """The result record of a proof and its output directory, with last run's files gone."""
+    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0, branched=False)
+    out = pathlib.Path(args.out) / p["device"]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{p['name']}.png").unlink(missing_ok=True)
+    return r, out
+
+
+def run_proof(p, args):
+    """Run one proof on its own; returns the proof with its result."""
+    r, out = prepare(p, args)
+    images, why = image_args(p)
+    if images is None:
+        return dict(r, status="FAIL" if args.strict else "missing", why=why)
+    cmd = base_cmd(args, p["device"]) + ["--seconds", str(p["seconds"])]
+    if p.get("screen", True):
+        cmd += ["--screenshot", str(out / f"{p['name']}.png")]
+    script = None
+    if p.get("script"):
+        script = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        script.write(p["script"])
+        script.close()
+        cmd += ["--script", script.name]
+    cmd += images
+    start = time.monotonic()
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout, cwd=ROOT)
+        log = proc.stdout.decode(errors="replace") + proc.stderr.decode(errors="replace")
+        code = proc.returncode
+    except subprocess.TimeoutExpired as e:
+        log = (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
+        code = "timeout"
+    finally:
+        if script:
+            os.unlink(script.name)
+    r["wall"] = time.monotonic() - start
+    (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n{log}")
+    return check(p, args, log, code, out, r)
+
+
+def branch_point(p):
+    """Where a proof leaves the boot it shares: its `boot`, else its first scripted input or its end."""
+    if "boot" in p:
+        return p["boot"]
+    times = [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]
+    return min(times + [p["seconds"]])
+
+
+def run_group(group, args, jobs):
+    """Run the proofs of one firmware as branches of one m5emu run (`--branches`): the boot is
+    emulated once, and each proof is forked from it. Returns their results."""
+    results, ready = [], []
+    for p in group:
+        r, out = prepare(p, args)
+        images, why = image_args(p)
+        if images is None:
+            results.append(dict(r, status="FAIL" if args.strict else "missing", why=why))
+        else:
+            ready.append((p, r, out))
+    if not ready:
+        return results
+    with tempfile.TemporaryDirectory(prefix="m5emu-regress-") as tmp:
+        tmp = pathlib.Path(tmp)
+        lines = []
+        for k, (p, r, out) in enumerate(ready):
+            spec = {"name": p["name"], "seconds": p["seconds"], "stdout": str(tmp / f"{k}.out"), "stderr": str(tmp / f"{k}.err")}
+            if p.get("screen", True):
+                spec["screenshot"] = str(out / f"{p['name']}.png")
+            if p.get("script"):
+                (tmp / f"{k}.txt").write_text(p["script"])
+                spec["script"] = str(tmp / f"{k}.txt")
+            if "boot" in p:
+                spec["at"] = p["boot"]
+            lines.append((branch_point(p), json.dumps(spec)))
+        # the trunk only runs forward: the branches in the order they leave it
+        (tmp / "branches").write_text("".join(line + "\n" for _, line in sorted(lines, key=lambda x: x[0])))
+        cmd = base_cmd(args, ready[0][0]["device"]) + ["--branches", str(tmp / "branches"), "--branch-jobs", str(jobs)] + image_args(ready[0][0])[0]
+        start, started = time.monotonic(), time.time()
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout * len(ready), cwd=ROOT)
+            trunk, status = proc.stderr.decode(errors="replace"), proc.returncode
+        except subprocess.TimeoutExpired as e:
+            trunk, status = (e.stderr or b"").decode(errors="replace"), "timeout"
+        wall = time.monotonic() - start
+        exits = dict(re.findall(r"^\[branch\] (.+?): (exit \d+|signal \d+)$", trunk, re.M))
+        for k, (p, r, out) in enumerate(ready):
+            logs = [tmp / f"{k}.out", tmp / f"{k}.err"]
+            # as bytes: the console's \r\n must reach the checks as a single run's pipe gives it
+            log = "".join(f.read_bytes().decode(errors="replace") for f in logs if f.exists())
+            how = exits.get(p["name"])
+            code = 0 if how == "exit 0" else int(how.split()[1]) if how and how.startswith("exit") else (status if status == "timeout" else how or "no branch")
+            # the wall time of a branch: from the trunk's start until its output was last written
+            ends = [f.stat().st_mtime for f in logs if f.exists()]
+            r.update(branched=True, wall=max(ends) - started if ends else wall)
+            (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n# branch {p['name']}{' (trunk: ' + trunk.strip()[-300:] + ')' if code != 0 else ''}\n{log}")
+            results.append(check(p, args, log, code, out, r))
+    return results
+
+
+class Tokens:
+    """The runs allowed at once (-j), shared by every worker; a branched group takes several."""
+    def __init__(self, n):
+        self.free, self.cond = n, threading.Condition()
+
+    def take(self, n):
+        with self.cond:
+            self.cond.wait_for(lambda: self.free >= n)
+            self.free -= n
+
+    def give(self, n):
+        with self.cond:
+            self.free += n
+            self.cond.notify_all()
+
+
 def select(all_proofs, args):
     def hit(p, pats):
         return any(fnmatch.fnmatch(k, pat) for pat in pats for k in (p["device"], p["family"], p["vendor"], f"{p['device']}/{p['name']}"))
@@ -337,6 +451,8 @@ def main():
     ap.add_argument("--update", action="store_true", help="write the goldens of the selected proofs from this run (those that pass otherwise)")
     ap.add_argument("--strict", action="store_true", help="a proof whose firmware is missing fails")
     ap.add_argument("--list", action="store_true", help="list the selected proofs and their firmware, and exit")
+    ap.add_argument("--branch", choices=("auto", "always", "never"), default="auto",
+                    help="boot a firmware's proofs once and branch them (auto: where it has more than one; always; never)")
     args = ap.parse_args()
 
     chosen = select(list(proofs()), args)
@@ -350,16 +466,42 @@ def main():
     args.bin = args.bin or find_bin()
     if not args.bin or not args.bin.exists():
         sys.exit("no m5emu binary: cargo build --profile fast -p m5emu, or --bin PATH")
-    print(f"{len(chosen)} proofs, {args.jobs} at a time, with {args.bin}", flush=True)
+    groups = {}
+    for p in chosen:
+        groups.setdefault(group_key(p), []).append(p)
+    tasks = []
+    branching = [g for g in groups.values() if args.branch == "always" or (args.branch == "auto" and len(g) > 1)]
+    # A group's trunk and branches take one slot and run one after the other, which spends no
+    # slot idle while the trunk boots; slots no other run wants go to the branches.
+    spare = max(1, args.jobs // max(1, sum(len(g) for g in groups.values() if g not in branching) + len(branching)))
+    for group in groups.values():
+        if group in branching:
+            n = min(len(group), spare)
+            # the emulated time of the trunk and of every branch after its point
+            work = max(branch_point(p) for p in group) + sum(p["seconds"] - branch_point(p) for p in group)
+            tasks.append((work, n, lambda g=group, n=n: run_group(g, args, n)))
+        else:
+            tasks.extend((p["seconds"], 1, lambda p=p: [run_proof(p, args)]) for p in group)
+    branched = sum(len(g) for g in branching)
+    print(f"{len(chosen)} proofs ({branched} of them branched from a shared boot), {args.jobs} at a time, with {args.bin}", flush=True)
     start = time.monotonic()
     results = []
+    tokens = Tokens(args.jobs)
+
+    def run(n, job):
+        tokens.take(n)
+        try:
+            return job()
+        finally:
+            tokens.give(n)
+
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         # the longest runs first, so that the pool ends together
-        futures = [pool.submit(run_proof, p, args) for p in sorted(chosen, key=lambda p: -p["seconds"])]
+        futures = [pool.submit(run, n, job) for _, n, job in sorted(tasks, key=lambda t: -t[0])]
         for f in concurrent.futures.as_completed(futures):
-            r = f.result()
-            results.append(r)
-            print(f"  {r['status']:7} {r['device']}/{r['name']} ({r['wall']:.0f} s){'  ' + r['why'] if r['why'] else ''}", flush=True)
+            for r in f.result():
+                results.append(r)
+                print(f"  {r['status']:7} {r['device']}/{r['name']} ({r['wall']:.0f} s{', branched' if r['branched'] else ''}){'  ' + r['why'] if r['why'] else ''}", flush=True)
     results.sort(key=lambda r: (r["vendor"], r["device"], r["name"]))
     wd = max(len(r["device"]) for r in results)
     wf = min(48, max(len(f"{r['name']}: {r['firmware']}") for r in results))
