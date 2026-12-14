@@ -7,10 +7,13 @@
 //! board's own `examples/factory/spiffs/c6/esp_hosted-3.0.10.bin`.
 //! The GT911 touch sits on I2C (SDA 7, SCL 8) without its INT routed: the firmware polls it
 //! (waveshare_boards ea1460dd, `boards/esp32_p4_wifi6_touch_lcd_4b/board_devices.yaml`).
-//! Not modelled yet: the ES8311/ES7210 codecs and the amplifier; the backlight (LEDC on GPIO 26,
-//! not modelled on the P4) is taken as on.
+//! The ES8311 (I2C 0x18) plays what I2S1 sends on GPIO 9 and the ES7210 (I2C 0x40) records onto
+//! GPIO 11 (`board_peripherals.yaml`: I2S port 1, MCLK 13, BCLK 12, WS 10, DOUT 9, DIN 11). Not
+//! modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26, not
+//! modelled on the P4) is taken as on.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
 use chips::display::{st7703::ST7703_720X720, Panel};
+use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
 use std::sync::OnceLock;
@@ -19,6 +22,8 @@ pub const PIN_BOOT: u8 = 35;
 pub const PIN_C6_ENABLE: u8 = 54;
 pub const PIN_I2C_SDA: u8 = 7;
 pub const PIN_I2C_SCL: u8 = 8;
+pub const PIN_I2S_DOUT: u8 = 9;
+pub const PIN_I2S_DIN: u8 = 11;
 
 pub fn family() -> &'static Family {
     static FAMILY: OnceLock<Family> = OnceLock::new();
@@ -37,8 +42,11 @@ pub fn board() -> Board {
     let touch = shared(Gt911::new(Variant::Gt911, 720, 720));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
+    let (codec, adc) = (shared(Es8311::new()), shared(Es7210::new()));
+    let i2c = i2c.chip(es8311::address(false), &codec).chip(0x40, &adc);
     Board::new(family().device("esp32-p4-wifi6-touch-lcd-4b"), Lcd4bWiring).with_display(&panel).with_touch(&touch, None, 720, 720)
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
+        .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()
 }

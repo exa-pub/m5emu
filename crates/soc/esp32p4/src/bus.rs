@@ -281,6 +281,7 @@ impl SocBus {
         if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
         self.advance_gdma(cycles as u64);
         self.advance_coprocessor();
+        self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }

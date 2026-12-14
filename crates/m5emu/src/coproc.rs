@@ -73,27 +73,37 @@ fn enter<S: Soc>(m: &mut Machine<S>) {
 }
 
 /// The co-processor `wiring` names, running `firmware`, with its SDIO card for the main chip.
-pub fn build(wiring: &CoprocessorWiring, firmware: &[u8], rom: &[u8], mac: [u8; 6], clock: &world::Clock,
+pub fn build(wiring: &CoprocessorWiring, firmware: &[u8], rom_option: Option<&str>, mac: [u8; 6], clock: &world::Clock,
              wifi: Option<(world::wifi::ApConfig, Option<world::net::nat::Nat>)>) -> Result<(Box<dyn Coprocessor>, Box<dyn SdCard + Send>), String> {
-    if wiring.soc != "esp32c6" { return Err(format!("no {} co-processor yet", wiring.soc)); }
-    let mut m = esp32c6::machine(mac, (wiring.flash_mb as usize) << 20);
-    m.bus.set_flash_size((wiring.flash_mb as usize) << 20);
-    m.load_rom(rom)?;
-    // a merged image starts with the bootloader at 0; an app image goes behind a partition table
-    if firmware.first() == Some(&0xe9) && firmware.len() > APP_OFFSET && firmware.get(0x8000..0x8002) == Some(&[0xaa, 0x50]) {
-        m.write_flash(0, firmware)?;
-    } else {
-        m.write_flash(0x8000, &partition_table(PARTITIONS))?;
-        m.write_flash(APP_OFFSET, firmware)?;
+    let flash = (wiring.flash_mb as usize) << 20;
+    // the SoCs that have the SDIO slave: their machine, then the same steps for each
+    macro_rules! on {
+        ($soc:ty, $m:expr) => {{
+            let mut m = $m;
+            m.bus.set_flash_size(flash);
+            m.load_rom(&crate::find_rom(rom_option, <$soc as Soc>::ROM_ELF)?)?;
+            // a merged image carries its partition table at 0x8000; an app image goes behind one
+            if firmware.get(0x8000..0x8002) == Some(&[0xaa, 0x50]) {
+                m.write_flash(0, firmware)?;
+            } else {
+                m.write_flash(0x8000, &partition_table(PARTITIONS))?;
+                m.write_flash(APP_OFFSET, firmware)?;
+            }
+            let link = sdio_slave::link();
+            m.bus.periph.sdio = SdioSlave::new(link.clone());
+            if esp_soc::DebugFlags::from_env().has("sdio") { esp_periph::Device::debug(&mut m.bus.periph.sdio, true); }
+            m.bus.set_world(clock);
+            if let Some((cfg, nat)) = wifi { m.bus.attach_wifi(cfg, nat)?; }
+            m.boot_rom();
+            enter(&mut m);
+            Ok((Box::new(MachineCoprocessor::new(m, enter::<$soc>)) as Box<dyn Coprocessor>, Box::new(HostCard::new(link)) as Box<dyn SdCard + Send>))
+        }};
     }
-    let link = sdio_slave::link();
-    m.bus.periph.sdio = SdioSlave::new(link.clone());
-    if esp_soc::DebugFlags::from_env().has("sdio") { esp_periph::Device::debug(&mut m.bus.periph.sdio, true); }
-    m.bus.set_world(clock);
-    if let Some((cfg, nat)) = wifi { m.bus.attach_wifi(cfg, nat)?; }
-    m.boot_rom();
-    enter(&mut m);
-    Ok((Box::new(MachineCoprocessor::new(m, enter::<esp32c6::C6>)), Box::new(HostCard::new(link))))
+    match wiring.soc {
+        "esp32c6" => on!(esp32c6::C6, esp32c6::machine(mac, flash)),
+        "esp32c5" => on!(esp32c5::C5, esp32c5::machine(mac, flash, 0)),
+        other => Err(format!("no {other} co-processor yet (the SDIO slave is modelled on the C6 and C5)")),
+    }
 }
 
 #[cfg(test)]

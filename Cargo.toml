@@ -28,6 +28,7 @@ members = [
     "devices/nologo",
     "devices/genjutech",
     "devices/generic",
+    "devices/wireless_tag",
 ]
 
 [workspace.package]
@@ -71,6 +72,7 @@ freenove   = { path = "devices/freenove" }
 nologo     = { path = "devices/nologo" }
 genjutech  = { path = "devices/genjutech" }
 generic    = { path = "devices/generic" }
+wireless_tag = { path = "devices/wireless_tag" }
 
 [profile.release]
 opt-level = 3

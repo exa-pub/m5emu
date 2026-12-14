@@ -21,6 +21,7 @@ board-kit.workspace = true
 m5stack.workspace = true
 waveshare.workspace = true
 espressif.workspace = true
+wireless_tag.workspace = true
 lilygo.workspace = true
 dfrobot.workspace = true
 guition.workspace = true

@@ -8,6 +8,7 @@
 pub mod bus;
 pub mod periph;
 pub mod dsi;
+mod i2s;
 pub mod soc;
 
 pub use esp_soc::Stop;

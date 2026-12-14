@@ -16,6 +16,7 @@ pub fn all() -> Vec<Device> {
     v.extend(nologo::devices());
     v.extend(genjutech::devices());
     v.extend(generic::devices());
+    v.extend(wireless_tag::devices());
     v
 }
 

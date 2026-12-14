@@ -247,6 +247,7 @@ dependencies = [
  "raspiaudio",
  "spotpear",
  "waveshare",
+ "wireless_tag",
  "world",
  "xtensa-lx7",
 ]
@@ -449,6 +450,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "wireless_tag"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
