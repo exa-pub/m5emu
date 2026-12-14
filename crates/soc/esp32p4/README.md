@@ -162,8 +162,8 @@ card: high (the board's pull-up) unless the card interrupts. The host's SDIO int
 is set on DAT1's falling edge, as on silicon.
 
 Co-processor pairings: the 4B's (P4 host and C6 slave both ESP-Hosted 3.0.10) runs Wi-Fi end to
-end. Wireless-Tag's WTP4C5MP07S (P4 factory image, C5 network adapter)
-waits for the C5, which stops in BT init. The Function EV board has its C6 on slot 1 (enable on GPIO 54);
+end. Wireless-Tag's WTP4C5MP07S (P4 factory image with host 3.0.7, the
+C5's network adapter 2.0.13) also runs Wi-Fi end to end, through its settings page. The Function EV board has its C6 on slot 1 (enable on GPIO 54);
 Espressif publishes its ESP-Hosted slave as source only, and a C6 slave built from esp-hosted-mcu
 v2.13.1 (`slave/`, defaults: SDIO streaming) boots there to its SDIO slave. Neither EV-board image
 brings the link up yet: xiaozhi (host 2.13.1) panics on the LVGL rotation buffer below before

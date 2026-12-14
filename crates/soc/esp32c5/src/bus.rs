@@ -181,6 +181,7 @@ impl SocBus {
         let old_drive = (gpio.enable, gpio.out);
         self.periph.write32(a, v);
         if self.periph.sdio.needs_service() { self.service_sdio(); }
+        if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
         let g = &mut self.periph.gpio.0;
         // A pin that starts to be driven is an edge for the board even when it is driven low:
         // the shared model reports changes of `out & enable`, which a low pin coming out of
@@ -316,6 +317,7 @@ impl SocBus {
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.0, &mut self.gpio_events, self.cycles); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         if self.periph.sdio.needs_service() { self.service_sdio(); }
+        if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         self.deliver_board_events();
     }

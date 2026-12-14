@@ -9,6 +9,7 @@
 //! lines, the GPIO matrix's new register layout, the cache controller, PCR's clock fields, the
 //! analog I2C master and the eFuse block's chip-revision fields.
 pub mod bus;
+pub mod bt;
 mod i2s;
 pub mod modem;
 mod wifi;
