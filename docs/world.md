@@ -63,24 +63,40 @@ and each one is listed in the README's known discrepancies when it ships.
   documented rules (EWMA 75 % every 50 ms, sampling every 20 ms, tries per 6 ms segment and 2
   under 20 %, the fast downgrade after more than 30 attempts under 25 %, CCK at the bottom).
   QoS sequence numbers are assigned when a frame first leaves the queue, so queue and AQM drops
-  leave no hole. `rate=` or `mcs=` fixes the rate. `--debug air` prints rate changes, missing
-  block-acks and subframes given up. Each attempt asks the rate control again and walks its
-  retry chain by the failures so far: hardware retries within one MRR series are modelled as
-  separate PPDUs (an approximation; ath9k's split between hardware and software retries of an
-  A-MPDU is not modelled).
+  leave no hole. `rate=` or `mcs=` fixes the rate. `--debug air` prints rate changes, the retry
+  series, missing block-acks and subframes given up.
+
+  Retries follow ath9k's split (`drivers/net/wireless/ath/ath9k/xmit.c`): an aggregate goes to
+  the hardware with the rate series the rate control chose when it was formed (`ath_buf_set_rate`:
+  each entry's tries are Minstrel's `count`, sized to its 6 ms segment for the average A-MPDU, 2
+  under 20 %), and the MAC sends the same subframes again along the series until a block-ack comes
+  or the series is used up. Only then does the driver count: Minstrel gets tries × subframes as
+  attempts per entry and the acknowledged subframes as successes of the last (`ath_tx_rc_status`,
+  `minstrel_ht_tx_status`), and every unacknowledged subframe adds the series' tries to its
+  retries (`ath_tx_set_retry`) and goes into a later aggregate until `ATH_MAX_SW_RETRIES` (30),
+  then is given up with a BlockAckReq to one past the last given up (`ath_send_bar`). An aggregate
+  is formed only when every series rate is HT and the PPDU is no Minstrel probe, and it must fit
+  4 ms at the slowest series rate (`ath_lookup_rate`). Frames outside an agreement get no
+  software retry.
 
   **Validation case run** (MicroStation's Core2 `bringup` image built from its tree, joined
-  through its console, `nget` of 8 MB from a host server, profile `bench`). With the firmware's
-  own TCP window (24 kB at the emulator's short round trip) 20 and 30 ms holds hardly reach the
-  access point: 4 missing block-acks, MCS 7 throughout. With the 128 kB window MicroStation
-  reaches on a 110 ms path (`tcpcfg 131072`), the ring overflows: at a 20 ms limit Minstrel falls
-  to 26-39 Mbit/s and subframes are given up after 30 tries from about 25 ms; at 30 ms it reached
-  1 Mbit/s once and climbed back to MCS 7 over about 400 ms; at the production 15 ms limit 7
-  subframes were still given up (holds come back to back). MicroStation measured 6 Mbit/s within
-  20 ms, 1 Mbit/s from 30 ms, recovery within 150 ms and frames given up from about 24 ms. The
-  give-up time matches; the collapse is milder at 20 ms and the recovery slower at 30 ms. Not
-  tuned: the likely causes are the hardware/software retry split above and Minstrel's sampling
-  and update details, to be checked against a capture.
+  through its console, `nget` of 8 MB from a host server, profile `bench`, its TCP window raised
+  to the 128 kB it reaches on a 110 ms path with `tcpcfg 131072`; with its own 24 kB at the
+  emulator's short round trip the holds hardly reach the access point). With the ath9k retry
+  split above:
+
+  | Hold limit | Lowest data rate | Subframes given up (BARs) | Missing block-acks | Download |
+  |---|---|---|---|---|
+  | 15 ms (production) | 39 Mbit/s | 21 (15) | 231 | 2.8 MB/s |
+  | 20 ms | 26 Mbit/s | 26 (18) | 265 | 3.0 MB/s |
+  | 30 ms | 39 Mbit/s | 27 (16) | 226 | 3.0 MB/s |
+
+  The rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
+  falling to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from 30 ms, climbing back over up to
+  150 ms, and giving frames up from about 24 ms. The model gives frames up in that range but its
+  collapse stays far milder and its recovery faster. Not tuned: either `bench` is not ath9k, or
+  Minstrel's sampling and statistics (its groups, the per-group downgrade, the probe pacing) need
+  a closer reading than the documented rules give; a capture of the real access point decides.
 
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not

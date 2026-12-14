@@ -63,6 +63,8 @@ pub struct Minstrel {
     rng: SplitMix64,
     /// the average number of MPDUs per PPDU (EWMA), for the throughput of a rate
     avg_ampdu: f64,
+    /// the last chain leads with a sampled rate: its PPDU is a rate control probe, sent alone
+    pub sampling: bool,
 }
 
 impl Minstrel {
@@ -70,7 +72,7 @@ impl Minstrel {
     pub fn new(rates: Vec<Phy>, max_rate_tries: u32, mrr_rates: usize, rng: SplitMix64, now_us: u64) -> Self {
         let n = rates.len();
         Minstrel { stats: vec![Stats::default(); n], max_tp: [n - 1, n.saturating_sub(2)], max_prob: 0, max_rate_tries, mrr_rates,
-                   last_update_us: now_us, last_sample_us: now_us, rng, avg_ampdu: 1.0, rates }
+                   last_update_us: now_us, last_sample_us: now_us, rng, avg_ampdu: 1.0, sampling: false, rates }
     }
     fn prob(&self, i: usize) -> f64 { self.stats[i].prob.unwrap_or(0.0) }
     /// Bytes per µs a rate moves at its probability, A-MPDUs of the average length.
@@ -81,9 +83,11 @@ impl Minstrel {
         let bytes = 1538.0 * n;
         p.min(0.90) * bytes / airtime_us(self.rates[i], bytes as usize) as f64
     }
-    /// Tries that fit in the 6 ms segment, at most `max_rate_tries`, 2 below 20 % (`minstrel_calc_retransmit`).
+    /// Tries of an average PPDU that fit in the 6 ms segment, at most `max_rate_tries`, 2 below
+    /// 20 % (`minstrel_calc_retransmit`, `minstrel_ht_set_rate`).
     fn tries(&self, i: usize) -> u32 {
-        let fit = (SEGMENT_US / airtime_us(self.rates[i], 1538).max(1)) as u32;
+        let n = if matches!(self.rates[i], Phy::Ht { .. }) { self.avg_ampdu.max(1.0) } else { 1.0 };
+        let fit = (SEGMENT_US / airtime_us(self.rates[i], (1538.0 * n) as usize).max(1)) as u32;
         let t = fit.clamp(1, self.max_rate_tries);
         if self.stats[i].prob.is_some() && self.prob(i) < 0.20 { t.min(2) } else { t }
     }
@@ -91,6 +95,7 @@ impl Minstrel {
     pub fn chain(&mut self, now_us: u64) -> Vec<Stage> {
         self.update(now_us);
         let mut chain = Vec::with_capacity(self.mrr_rates);
+        self.sampling = false;
         if now_us.saturating_sub(self.last_sample_us) >= SAMPLE_US {
             self.last_sample_us = now_us;
             // a rate faster than the best one: what might do better
@@ -98,21 +103,22 @@ impl Minstrel {
             if !candidates.is_empty() {
                 let i = candidates[self.rng.below(candidates.len() as u64) as usize];
                 chain.push(Stage { rate: i, tries: 1 });
+                self.sampling = true;
             }
         }
         for i in [self.max_tp[0], self.max_tp[1], self.max_prob] {
             if chain.len() < self.mrr_rates && chain.last().is_none_or(|s: &Stage| s.rate != i) { chain.push(Stage { rate: i, tries: self.tries(i) }); }
         }
-        // the lowest rate as the last resort, as mac80211 completes a chain
-        if chain.len() < self.mrr_rates && chain.last().is_some_and(|s| s.rate != 0) { chain.push(Stage { rate: 0, tries: self.tries(0) }); }
         chain
     }
-    /// A PPDU of `mpdus` went at rate `i`; `acked` of them were acknowledged (0: no ACK or BA).
-    pub fn feedback(&mut self, i: usize, mpdus: u32, acked: u32, now_us: u64) {
+    /// What one series entry did for a PPDU of `ampdu_len` MPDUs: `attempts` (its tries ×
+    /// `ampdu_len`) and the subframes acknowledged at it (the last entry tried; 0 otherwise),
+    /// as `minstrel_ht_tx_status` counts them.
+    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
         let s = &mut self.stats[i];
-        s.attempts += mpdus;
+        s.attempts += attempts;
         s.success += acked;
-        if mpdus > 1 { self.avg_ampdu = self.avg_ampdu * EWMA_OLD + mpdus as f64 * (1.0 - EWMA_OLD); }
+        if ampdu_len > 1 { self.avg_ampdu = self.avg_ampdu * EWMA_OLD + ampdu_len as f64 * (1.0 - EWMA_OLD); }
         // fast downgrade of the best-throughput rate
         let s = self.stats[i];
         if i == self.max_tp[0] && s.attempts > 30 && s.success * 4 < s.attempts {
@@ -176,14 +182,13 @@ impl Stepper {
         Stepper { rates, current, fail_ppdus, per_down, per_up, up_after_us, max_rate_tries, failed_run: 0, sent: 0, lost: 0, since_us: now_us }
     }
     pub fn chain(&mut self) -> Vec<Stage> {
-        let mut c = vec![Stage { rate: self.current, tries: self.max_rate_tries }];
-        if self.current > 0 { c.push(Stage { rate: self.current - 1, tries: self.max_rate_tries }); }
-        if self.current > 1 { c.push(Stage { rate: 0, tries: self.max_rate_tries }); }
-        c
+        // the current rate and the two below it (**guess**)
+        (0..3).filter_map(|k| self.current.checked_sub(k)).map(|rate| Stage { rate, tries: self.max_rate_tries }).collect()
     }
     fn set(&mut self, i: usize, now_us: u64) { self.current = i; self.failed_run = 0; self.sent = 0; self.lost = 0; self.since_us = now_us; }
-    pub fn feedback(&mut self, i: usize, mpdus: u32, acked: u32, now_us: u64) {
+    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
         if i != self.current { return; }
+        let mpdus = if acked > 0 { ampdu_len } else { attempts };
         self.sent += mpdus; self.lost += mpdus - acked;
         self.failed_run = if acked == 0 { self.failed_run + 1 } else { 0 };
         let per = self.lost as f64 / self.sent.max(1) as f64;
@@ -205,8 +210,8 @@ impl RateCtl {
     pub fn chain(&mut self, now_us: u64, max_rate_tries: u32) -> Vec<Stage> {
         match self { RateCtl::Minstrel(m) => m.chain(now_us), RateCtl::Stepper(s) => s.chain(), RateCtl::Fixed(_) => vec![Stage { rate: 0, tries: max_rate_tries }] }
     }
-    pub fn feedback(&mut self, i: usize, mpdus: u32, acked: u32, now_us: u64) {
-        match self { RateCtl::Minstrel(m) => m.feedback(i, mpdus, acked, now_us), RateCtl::Stepper(s) => s.feedback(i, mpdus, acked, now_us), RateCtl::Fixed(_) => {} }
+    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
+        match self { RateCtl::Minstrel(m) => m.feedback(i, attempts, acked, ampdu_len, now_us), RateCtl::Stepper(s) => s.feedback(i, attempts, acked, ampdu_len, now_us), RateCtl::Fixed(_) => {} }
     }
     /// The rate data goes at now (the chain's first stage), for the report.
     pub fn current(&self) -> Phy {
@@ -238,7 +243,7 @@ mod tests {
             let c = m.chain(t * 5_000);
             let first = c.iter().find(|s| s.rate == top).copied().expect("the fastest rate in the chain");
             assert!(first.tries >= 1 && first.tries <= 10);
-            m.feedback(top, 6, 6, t * 5_000);
+            m.feedback(top, 6, 6, 6, t * 5_000);
         }
         assert_eq!(m.max_tp[0], top);
         assert!(m.probability(top).unwrap() > 0.99);
@@ -248,13 +253,13 @@ mod tests {
     fn the_ewma_keeps_three_quarters_of_the_old_probability_every_50_ms() {
         let mut m = minstrel();
         let top = m.rates.len() - 1;
-        m.feedback(top, 10, 10, 1_000);
-        m.feedback(top, 1, 1, 50_000);                       // the update: 11/11
+        m.feedback(top, 10, 10, 10, 1_000);
+        m.feedback(top, 1, 1, 1, 50_000);                       // the update: 11/11
         assert_eq!(m.probability(top), Some(1.0));
-        m.feedback(top, 10, 5, 60_000);
-        m.feedback(top, 10, 5, 99_999);                      // within the interval: no change yet
+        m.feedback(top, 10, 5, 10, 60_000);
+        m.feedback(top, 10, 5, 10, 99_999);                      // within the interval: no change yet
         assert_eq!(m.probability(top), Some(1.0));
-        m.feedback(top, 0, 0, 100_000);                      // 10/20 enters at 25 %
+        m.feedback(top, 0, 0, 0, 100_000);                      // 10/20 enters at 25 %
         assert!((m.probability(top).unwrap() - (0.75 + 0.25 * 0.5)).abs() < 1e-9);
     }
 
@@ -263,14 +268,14 @@ mod tests {
         let mut m = minstrel();
         let top = m.rates.len() - 1;
         // five unanswered A-MPDUs of 6 = 30 attempts: not yet
-        for k in 0..5 { m.feedback(top, 6, 0, 1_000 + k); }
+        for k in 0..5 { m.feedback(top, 6, 0, 6, 1_000 + k); }
         assert_eq!(m.max_tp[0], top, "30 attempts are not more than 30");
-        m.feedback(top, 6, 0, 1_010);
+        m.feedback(top, 6, 0, 6, 1_010);
         assert!(m.max_tp[0] < top, "down without waiting for the 50 ms update");
         assert_eq!(mcs(&m, m.max_tp[0]), Phy::Ht { mcs: 6, sgi: false, bw40: false });
         // and again, one A-MPDU set at a time, as long as nothing is answered: down to CCK
         let mut t = 2_000;
-        while m.max_tp[0] > 0 { let r = m.max_tp[0]; for _ in 0..6 { m.feedback(r, 6, 0, t); t += 1; } }
+        while m.max_tp[0] > 0 { let r = m.max_tp[0]; for _ in 0..6 { m.feedback(r, 6, 0, 6, t); t += 1; } }
         assert_eq!(mcs(&m, 0), Phy::Dsss { rate_100kbps: 10, short_preamble: false }, "1 Mbit/s at the bottom");
         assert!(t < 50_000, "all within one update interval");
     }
@@ -279,7 +284,7 @@ mod tests {
     fn a_rate_under_20_percent_gets_two_tries() {
         let mut m = minstrel();
         let i = 5;
-        m.feedback(i, 10, 1, 1_000);
+        m.feedback(i, 10, 1, 10, 1_000);
         m.chain(60_000);
         assert!(m.tries(i) <= 2);
         assert!(m.tries(m.rates.len() - 1) <= 10);
@@ -299,13 +304,13 @@ mod tests {
     fn the_stepper_steps_down_on_failures_and_probes_up_later() {
         let mut s = Stepper::new(rate_set(true), 2, 0.30, 0.10, 100_000, 7, 0);
         let top = s.current;
-        s.feedback(top, 4, 0, 1_000);
+        s.feedback(top, 4, 0, 4, 1_000);
         assert_eq!(s.current, top);
-        s.feedback(top, 4, 0, 2_000);
+        s.feedback(top, 4, 0, 4, 2_000);
         assert_eq!(s.current, top - 1, "two failed PPDUs in a row");
-        s.feedback(top - 1, 4, 4, 50_000);
+        s.feedback(top - 1, 4, 4, 4, 50_000);
         assert_eq!(s.current, top - 1);
-        s.feedback(top - 1, 4, 4, 102_000);
+        s.feedback(top - 1, 4, 4, 4, 102_000);
         assert_eq!(s.current, top, "100 ms clean: one up");
     }
 }
