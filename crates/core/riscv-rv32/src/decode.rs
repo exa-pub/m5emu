@@ -36,6 +36,9 @@ pub enum Op {
     // absolute start or end address, or the count; `rs1` the count register; setupi packs the
     // count into bits 31:20 of `raw`
     LpStarti, LpEndi, LpCount, LpCounti, LpSetup, LpSetupi,
+    /// Xesppie: one of the custom opcode spaces; the instruction is looked up in the core's
+    /// PIE table when it executes or is disassembled (`pie.rs`)
+    Pie,
 }
 
 /// Which compressed form an instruction was written as (`None` = a real 32-bit instruction).
@@ -192,7 +195,7 @@ fn decode32(pc: u32, w: u32) -> Insn {
                 3 if (w >> 8) & 0x1f == 0 && rs1 == 0 => Insn::new(Op::LpCounti, id, 0, 0, count12, 4, w),
                 4 if (w >> 8) & 0xf == 0 => Insn::new(Op::LpSetup, id, rs1, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
                 5 => {
-                    let off9 = ((((w >> 15) & 0x1f) << 1) | (((w >> 8) & 0xf) << 6)) as u32;
+                    let off9 = (((w >> 15) & 0x1f) << 1) | (((w >> 8) & 0xf) << 6);
                     Insn::new(Op::LpSetupi, id, 0, 0, pc.wrapping_add(off9) as i32, 4, w)
                 }
                 _ => mk(Op::Illegal, 0),
@@ -219,6 +222,7 @@ fn decode32(pc: u32, w: u32) -> Insn {
             5 => mk(Op::Csrrwi, (w >> 20) as i32), 6 => mk(Op::Csrrsi, (w >> 20) as i32), 7 => mk(Op::Csrrci, (w >> 20) as i32),
             _ => mk(Op::Illegal, 0),
         },
+        _ if crate::pie::is_pie_space(w) => mk(Op::Pie, 0),
         _ => mk(Op::Illegal, 0),
     }
 }

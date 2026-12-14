@@ -1079,7 +1079,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
                 ScriptAction::Board(cmd) => {
-                    if let Err(e) = self.bus.board().host_command(&cmd) { eprintln!("[script] board: {e}"); }
+                    if let Err(e) = self.bus.board_command(&cmd) { eprintln!("[script] board: {e}"); }
                     *self.bus.irq_dirty() = true;
                 }
                 ScriptAction::Analog(pin, mut src) => {

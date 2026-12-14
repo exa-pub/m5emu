@@ -11,6 +11,7 @@ pub mod decode;
 pub mod disasm;
 pub mod exec;
 pub mod fpu;
+pub mod pie;
 pub mod state;
 
 pub use emu_core::{Bus, Core, Fault, FlatRam};
