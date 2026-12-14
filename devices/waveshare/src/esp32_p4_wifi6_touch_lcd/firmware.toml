@@ -15,6 +15,43 @@ notes = "flash 32 MB (image header); ESP32-P4 v1.x (bootloader accepts 1.00-1.99
 name = "factory"
 seconds = 10
 coprocessor = "esp_hosted-3.0.10.bin"
+console = ["FACTORY READY"]
+
+[[firmware.proof]]
+name = "wifi"
+seconds = 22
+coprocessor = "esp_hosted-3.0.10.bin"
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+notes = "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates and the P4 gets its address over ESP-Hosted"
+console = ["Total APs scanned = 1", "wifi:connected with M5EMU", "got ip:10.0.2.15"]
+script = """
+5.0 touch 450 520 1
+5.15 touch 450 520 0
+6.5 touch 360 220 1
+6.65 touch 360 220 0
+9.0 touch 637 212 1
+9.15 touch 637 212 0
+13.5 touch 360 360 1
+13.65 touch 360 360 0
+14.20 touch 124 428 1
+14.28 touch 124 428 0
+14.45 touch 174 428 1
+14.53 touch 174 428 0
+14.70 touch 224 428 1
+14.78 touch 224 428 0
+14.95 touch 274 428 1
+15.03 touch 274 428 0
+15.20 touch 324 428 1
+15.28 touch 324 428 0
+15.45 touch 374 428 1
+15.53 touch 374 428 0
+15.70 touch 424 428 1
+15.78 touch 424 428 0
+15.95 touch 474 428 1
+16.03 touch 474 428 0
+16.40 touch 632 657 1
+16.48 touch 632 657 0
+"""
 
 [[firmware]]
 name = "ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)"
