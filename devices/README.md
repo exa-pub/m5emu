@@ -24,12 +24,14 @@ src/<family>/
   README.md       links: product page, the files here, the chips it uses
 ```
 
-- **`mod.rs`** — the chips from `crates/chips` put on buses (`I2cBus::new(sda, scl).chip(0x34, &pmic)`,
-  `SpiBus::new(sclk, mosi, miso).panel(spec, cs, dc).card(cs, …)`), keys on pins, LED strips, the
-  pin of a speaker; and its `Wiring`, the one piece of logic that is the device's own: how the
-  outputs of its power chip, of an IO expander and of the SoC's pins become the supply, reset and
-  backlight of the parts (`Rails`), and which inputs the board drives. It ends with `devices()`,
-  the entries for the emulator's list, and tests. No protocol or interface code.
+- **`mod.rs`** — the chips from `crates/chips` put on buses (`I2cBus::new(sda, scl).chip(0x34,
+  &pmic)`, `SpiBus::new(sclk, mosi, miso).panel(spec, cs, dc).card(cs, …)`), keys on pins, LED
+  strips, the pin of a speaker, a camera sensor on the DVP port (`.with_camera(&sensor, pwdn,
+  reset)`, its SCCB side on an I2C bus as well); and its `Wiring`, the one piece of logic that is
+  the device's own: how the outputs of its power chip, of an IO expander and of the SoC's pins
+  become the supply, reset and backlight of the parts (`Rails`), and which inputs the board
+  drives. It ends with `devices()`, the entries for the emulator's list, and tests. No protocol or
+  interface code.
 - **`device.toml`** — read at build time (`include_str!`) by `Family::parse`. `[family]` names the
   vendor and the documentation, `[common]` is merged into every `[[device]]` (tables member by
   member, other values replaced). A device has `id`, `aliases`, `title`, `summary`, `chip`
@@ -69,15 +71,17 @@ Names are snake_case for modules and directories, kebab-case for device ids.
 ## Adding a chip
 
 A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`power`, `motion`, `rtc`, `touch`,
-`display`, `storage`, `led`, `io_expander`; a new function is a new directory with a `mod.rs`).
+`display`, `storage`, `led`, `io_expander`, `camera`; a new function is a new directory with a
+`mod.rs`).
 The directory name is the lower-case part number, and it is what `components` in a
 `device.toml` refers to. A chip model knows nothing about boards:
 
 - bus access: `esp_periph::i2c::I2cDevice` for an I2C chip (`RegPtr` covers the usual register
   pointer); a display controller is a `PanelSpec` for `chips::display::Panel`;
 - the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
-  `RealTimeClock`, `TouchPanel` — so that the generic board offers web controls for it with no
-  further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;
+  `RealTimeClock`, `TouchPanel`, `CameraSensor` — so that the generic board offers web controls
+  for it with no further code; an IO expander implements `IoExpander`, through which a device's
+  wiring follows it;
 - unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
   says which parts are guesses. A model that only answers what drivers need to start begins its
   documentation with "Stub". The directory may hold a `README.md` with links.
