@@ -105,7 +105,23 @@ pub trait Wiring {
 pub struct AlwaysOn;
 impl Wiring for AlwaysOn { fn rails(&self, _: &Lines) -> Rails { Rails { backlight: 1.0, ..Rails::default() } } }
 
-pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool }
+pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool, mount: TouchMount }
+/// How a touch panel is mounted over the display: its axes swapped and mirrored against the
+/// display's (the flags drivers undo, as esp_lcd_touch's `swap_xy`, `mirror_x`, `mirror_y`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TouchMount { pub swap_xy: bool, pub mirror_x: bool, pub mirror_y: bool }
+impl TouchPort {
+    /// The panel's own coordinates of a touch at display pixel (`x`, `y`): esp_lcd_touch mirrors
+    /// first and swaps after, so this swaps first and mirrors after.
+    pub fn panel_point(&self, x: i64, y: i64) -> (u16, u16) {
+        let (mut x, mut y) = if self.mount.swap_xy { (y, x) } else { (x, y) };
+        x = x.clamp(0, self.width as i64 - 1);
+        y = y.clamp(0, self.height as i64 - 1);
+        if self.mount.mirror_x { x = self.width as i64 - 1 - x; }
+        if self.mount.mirror_y { y = self.height as i64 - 1 - y; }
+        (x as u16, y as u16)
+    }
+}
 /// A push key between a pin and ground: a pin of the SoC, or (`expander`) an input of an IO
 /// expander, whose `pin` is then `NO_PIN`.
 pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool, pub expander: Option<(Shared<dyn IoExpander>, u8)> }
@@ -194,7 +210,12 @@ impl Board {
     /// A touch controller whose panel is `width` × `height` in its own coordinates.
     pub fn with_touch<T: TouchPanel + 'static>(mut self, chip: &Shared<T>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
         let c: Shared<dyn TouchPanel> = chip.clone();
-        self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true });
+        self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true, mount: TouchMount::default() });
+        self
+    }
+    /// The touch panel (added before) sits swapped or mirrored against the display.
+    pub fn touch_mounted(mut self, mount: TouchMount) -> Self {
+        if let Some(t) = &mut self.touch { t.mount = mount; }
         self
     }
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
@@ -424,7 +445,7 @@ impl BoardModel for Board {
     }
 
     fn touch(&mut self, x: u16, y: u16, down: bool) {
-        if let Some(t) = &self.touch { t.chip.lock().unwrap().touch(0, x.min(t.width - 1), y.min(t.height - 1), down); }
+        if let Some(t) = &self.touch { let (x, y) = t.panel_point(x as i64, y as i64); t.chip.lock().unwrap().touch(0, x, y, down); }
         // the interrupt may reach the SoC through another chip (an IO expander): the wiring says
         self.refresh();
     }
@@ -509,7 +530,7 @@ impl BoardModel for Board {
             "touch" => {
                 let t = self.touch.as_ref().ok_or_else(|| no("touch panel"))?;
                 let id = cmd.i64_or("id", 0).clamp(0, 1) as usize;
-                let (x, y) = (cmd.i64_or("x", 0).clamp(0, t.width as i64 - 1) as u16, cmd.i64_or("y", 0).clamp(0, t.height as i64 - 1) as u16);
+                let (x, y) = t.panel_point(cmd.i64_or("x", 0), cmd.i64_or("y", 0));
                 t.chip.lock().unwrap().touch(id, x, y, flag(cmd, "down").unwrap_or(false));
             }
             // {"t":"env","temperature":23,"humidity":45,"pressure":1013.25,"gas":50} — °C, %RH, hPa, kΩ
@@ -704,6 +725,16 @@ parts = ["env", "light", "mag"]
 chip = { soc = "esp32", package = "ESP32", flash_mb = 4, psram_mb = 0 }
 look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 1.0, 1.0], pixels = [1, 1] }
 "##;
+
+    #[test]
+    fn a_mirrored_or_swapped_touch_panel_reports_in_its_own_axes() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let port = |mount| { let b = Board::new(&family.devices[0], AlwaysOn).with_touch(&shared(chips::touch::cst816::Cst816::new(chips::touch::cst816::Variant::Cst816s)), None, 100, 200).touch_mounted(mount); b.touch.unwrap() };
+        assert_eq!(port(TouchMount::default()).panel_point(10, 20), (10, 20));
+        assert_eq!(port(TouchMount { mirror_x: true, mirror_y: true, ..Default::default() }).panel_point(10, 20), (89, 179));
+        // esp_lcd_touch mirrors the panel's X, then swaps: display (20, 10) is panel (99 - 10, 20)
+        assert_eq!(port(TouchMount { swap_xy: true, mirror_x: true, ..Default::default() }).panel_point(20, 10), (89, 20));
+    }
 
     #[test]
     fn the_page_sets_environment_light_and_field() {

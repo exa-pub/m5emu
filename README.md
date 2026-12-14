@@ -163,6 +163,8 @@ Known discrepancies:
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
   guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83);
   an amplifier's enable is taken to be pulled low while its GPIO floats.
+- Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
+  0x3FF1C050 as it starts; the cause is not known.
 
 ## Scripting
 

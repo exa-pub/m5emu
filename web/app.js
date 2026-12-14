@@ -119,6 +119,14 @@ const pct = (v, total) => `${(v / total * 100).toFixed(3)}%`;
 function place(el, [x, y, w, h], look) {
   el.style.left = pct(x, look.width); el.style.top = pct(y, look.height); el.style.width = pct(w, look.width); el.style.height = pct(h, look.height);
 }
+/** The centre of rectangle `at` lies outside the body's rounded outline (a key on the rim of a
+ *  round device sticks out there although its rectangle is inside the bounding box). */
+function offBody([x, y, w, h], look) {
+  const r = Math.min(look.corner, look.width / 2, look.height / 2);
+  const cx = x + w / 2, cy = y + h / 2;
+  const dx = Math.max(r - cx, cx - (look.width - r), 0), dy = Math.max(r - cy, cy - (look.height - r), 0);
+  return dx * dx + dy * dy > r * r;
+}
 /** For an emulator that sends no description: a bare screen. */
 function fallbackDevice(m) {
   const [w, h] = m.lcd && m.lcd[0] ? m.lcd : [320, 240];
@@ -161,7 +169,7 @@ function setDevice(d) {
       continue;
     }
     const key = document.createElement('button');
-    const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height;
+    const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height || offBody(k.at, look);
     key.className = `key${side ? ' side' : ''}`;
     key.textContent = side ? '' : k.label;
     key.title = k.id === 'power' ? 'Power key' : `Key ${k.label}`;
