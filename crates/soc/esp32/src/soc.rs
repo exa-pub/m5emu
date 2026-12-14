@@ -20,6 +20,22 @@ pub struct ChipConfig { pub flash_bytes: usize, pub psram_bytes: usize, /// EFUS
     pub package: u32 }
 impl Default for ChipConfig { fn default() -> Self { ChipConfig { flash_bytes: FLASH_SIZE, psram_bytes: PSRAM_SIZE, package: 0 } } }
 
+/// EFUSE_RD_CHIP_VER_PKG for a package, by Espressif's name for it (the `-V3` of a chip
+/// revision may be left out).
+pub fn package_code(name: &str) -> Option<u32> {
+    let name = name.to_ascii_uppercase();
+    Some(match name.strip_suffix("-V3").unwrap_or(&name) {
+        "ESP32-D0WDQ6" => 0,
+        "ESP32-D0WD" | "ESP32-D0WDQ5" => 1,
+        "ESP32-D2WD" | "ESP32-D2WDQ5" => 2,
+        "ESP32-D0WDR2" => 3,
+        "ESP32-U4WDH" => 4,
+        "ESP32-PICO-D4" => 5,
+        "ESP32-PICO-V3-02" | "ESP32-PICO-V3" => 6,
+        _ => return None,
+    })
+}
+
 /// A machine with 16 MB of flash, 8 MB of PSRAM and nothing on the pins (`bus.set_board` adds a board).
 pub fn machine(mac: [u8; 6]) -> Machine { machine_with(mac, ChipConfig::default()) }
 pub fn machine_with(mac: [u8; 6], chip: ChipConfig) -> Machine {

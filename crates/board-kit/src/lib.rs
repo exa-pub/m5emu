@@ -98,7 +98,7 @@ pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool }
 pub struct StripPort { pub id: &'static str, pub pin: u8, pub strip: Strip }
 
 pub struct Board {
-    pub info: DeviceInfo,
+    pub info: &'static DeviceInfo,
     pub i2c: Vec<I2cBus>,
     pub spi: Vec<SpiBus>,
     pub pmic: Option<Shared<dyn PowerChip>>,
@@ -134,7 +134,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 }
 
 impl Board {
-    pub fn new(info: DeviceInfo, wiring: impl Wiring + 'static) -> Self {
+    pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
@@ -209,7 +209,7 @@ impl Board {
 }
 
 impl BoardModel for Board {
-    fn name(&self) -> &'static str { self.info.id }
+    fn name(&self) -> &'static str { &self.info.id }
 
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
@@ -302,7 +302,7 @@ impl BoardModel for Board {
 
     fn host_command(&mut self, cmd: &Json) -> Result<(), String> {
         let kind = cmd.get("t").and_then(Json::as_str).unwrap_or_default().to_string();
-        let id = self.info.id;
+        let id: &'static str = &self.info.id;
         let no = move |part: &str| format!("{id} has no {part}");
         match kind.as_str() {
             // {"t":"power","usb":true,"bus5v":false}
@@ -380,7 +380,7 @@ impl BoardModel for Board {
                 if data.len() < 1 << 20 { return Err("a card image is at least 1 MiB".into()); }
                 let mut data = data;
                 data.resize(data.len().div_ceil(sdcard::BLOCK) * sdcard::BLOCK, 0);
-                let id = self.info.id;
+                let id: &'static str = &self.info.id;
                 *self.card_slot().ok_or_else(|| format!("{id} has no card slot"))? = Some(SdCard::new(sdcard::Backing::Memory(data)));
                 self.state_version += 1;
                 Ok(())

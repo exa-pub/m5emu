@@ -14,7 +14,8 @@
 //! | 15   | LCD data (3-wire)      | 39   | key B, on the side               |
 //!
 //! AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 = microphone supply, EXTEN = 5 V out.
-use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, Shared, SpiBus, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
+use std::sync::OnceLock;
 use chips::power::axp192::Axp192;
 use chips::rtc::bm8563::Bm8563;
 use chips::motion::mpu6886::Mpu6886;
@@ -49,30 +50,13 @@ impl Wiring for StickWiring {
     fn load_ma(&self, r: &Rails) -> f64 { 45.0 + 25.0 * r.backlight }
 }
 
-fn info(model: Model) -> DeviceInfo {
-    let plus = model == Model::Plus;
-    let mut parts = vec!["power", "battery", "imu", "rtc", "mic", "wifi"];
-    if plus { parts.push("speaker"); }
-    DeviceInfo {
-        id: if plus { "stickc-plus" } else { "stickc" },
-        title: if plus { "M5StickC Plus" } else { "M5StickC" },
-        summary: if plus { "ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2 135 × 240, PDM microphone, buzzer" } else { "ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7735S 80 × 160, PDM microphone" },
-        chip: ChipInfo { package: Package::PicoD4, flash_mb: 4, psram_mb: 0 },
-        look: Look {
-            width: 25.5, height: 48.2, corner: 3.0, color: "#f2711c",
-            screen: if plus { rect(5.3, 5.0, 14.9, 26.5) } else { rect(7.4, 7.0, 10.8, 21.6) },
-            pixels: if plus { (135, 240) } else { (80, 160) }, touch: None,
-            keys: vec![KeyLook { id: "A", label: "M5", kind: KeyKind::Push, at: rect(7.2, 35.0, 11.0, 8.5), touch: None },
-                       KeyLook { id: "B", label: "B", kind: KeyKind::Push, at: rect(25.0, 12.0, 1.5, 6.0), touch: None },
-                       KeyLook { id: "power", label: "PWR", kind: KeyKind::Push, at: rect(-1.0, 30.0, 1.5, 6.0), touch: None }],
-            lamps: vec![LampLook { source: "led".into(), at: rect(3.0, 1.6, 1.3, 1.3), color: "#ef4444" }],
-            label: "", label_at: (0.0, 0.0),
-        },
-        parts,
-        panels: vec![if plus { "ST7789V2" } else { "ST7735S" }],
-        expansion: vec![(32, "Grove SDA"), (33, "Grove SCL"), (26, "HAT G26"), (36, "HAT G36"), (0, "HAT G0")],
-    }
+/// The family's descriptions, from `device.toml`.
+pub fn family() -> &'static Family {
+    static FAMILY: OnceLock<Family> = OnceLock::new();
+    FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
+
+fn id(model: Model) -> &'static str { match model { Model::Plus => "stickc-plus", Model::StickC => "stickc" } }
 
 pub fn board(model: Model) -> Board {
     let plus = model == Model::Plus;
@@ -80,15 +64,14 @@ pub fn board(model: Model) -> Board {
     let (imu, rtc) = (shared(Mpu6886::new()), shared(Bm8563::new()));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x68, &imu).chip(0x51, &rtc);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(if plus { ST7789V2_135X240 } else { ST7735S_80X160 }, PIN_LCD_CS, PIN_LCD_DC);
-    let mut board = Board::new(info(model), StickWiring { pmic: pmic.clone() }).with_pmic(&pmic).with_imu(&imu).with_rtc(&rtc).with_key("A", PIN_KEY_A).with_key("B", PIN_KEY_B);
+    let mut board = Board::new(family().device(id(model)), StickWiring { pmic: pmic.clone() }).with_pmic(&pmic).with_imu(&imu).with_rtc(&rtc).with_key("A", PIN_KEY_A).with_key("B", PIN_KEY_B);
     if plus { board = board.with_speaker(PIN_BUZZER); }
     board.with_i2c(i2c).with_spi(spi).ready()
 }
 
 pub fn devices() -> Vec<Device> {
-    let dev = |model: Model, aliases: &'static [&'static str], build: fn() -> Board| { let i = info(model); Device { id: i.id, aliases, title: i.title, summary: i.summary, build } };
-    vec![dev(Model::Plus, &["stickcplus", "m5stickc-plus", "stick-c-plus"], || board(Model::Plus)),
-         dev(Model::StickC, &["m5stickc", "stick-c"], || board(Model::StickC))]
+    let dev = |model: Model, build: fn() -> Board| Device { info: family().device(id(model)), build };
+    vec![dev(Model::Plus, || board(Model::Plus)), dev(Model::StickC, || board(Model::StickC))]
 }
 
 #[cfg(test)]
@@ -130,11 +113,12 @@ mod tests {
 
     #[test]
     fn both_models_describe_themselves() {
+        board_kit::check_family(family(), &devices());
         for d in devices() {
             let b = (d.build)();
-            assert_eq!(parse_json(&b.host_info()).unwrap().get("id").and_then(|j| j.as_str()), Some(d.id));
+            assert_eq!(parse_json(&b.host_info()).unwrap().get("id").and_then(|j| j.as_str()), Some(d.id()));
             assert!(parse_json(&format!("{{{}}}", b.host_state())).is_ok());
-            assert_eq!(b.speaker_pin().is_some(), d.id == "stickc-plus");
+            assert_eq!(b.speaker_pin().is_some(), d.id() == "stickc-plus");
         }
     }
 }

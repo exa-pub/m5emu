@@ -538,14 +538,26 @@ components:
       required: [id, title, summary, chip, look, parts, panels, expansion]
       properties:
         id: { type: string, examples: [core2-v1.3] }
+        aliases: { type: array, items: { type: string }, description: Other names the command line accepts. }
         title: { type: string }
         summary: { type: string, description: What is on the board, in one line. }
         chip:
           type: object
+          required: [soc, package, flash_mb, psram_mb]
           properties:
-            package: { type: string }
+            soc: { type: string, description: "Which SoC the emulator builds: esp32, esp32s3, ...", examples: [esp32, esp32s3] }
+            package: { type: string, description: The chip's package as Espressif names it., examples: [ESP32-D0WDQ6-V3, ESP32-S3R8] }
+            module: { type: string, description: The module the chip sits in, when it is one. }
             flash_mb: { type: integer }
             psram_mb: { type: integer }
+        components:
+          type: array
+          description: The chips on the board, by the name of their model where there is one.
+          items: { type: string }
+        passive:
+          type: array
+          description: Parts without a control interface, covered by what the SoC models (an I2S amplifier, a PDM microphone).
+          items: { type: string }
         parts:
           type: array
           description: What the device has and the page offers controls for.
@@ -610,6 +622,35 @@ components:
                   source: { type: string, description: "An entry of `outputs`, or `strip:<id>:<n>` for an LED of a strip." }
                   at: { $ref: "#/components/schemas/Rect" }
                   color: { type: string }
+            ports:
+              type: array
+              description: Connectors on the body, drawn and named.
+              items:
+                type: object
+                required: [id, label, kind, at]
+                properties:
+                  id: { type: string }
+                  label: { type: string }
+                  kind: { type: string, examples: [grove, usb-c, microsd, header, mbus] }
+                  at: { $ref: "#/components/schemas/Rect" }
+                  pins:
+                    type: array
+                    description: The GPIOs it carries, as [GPIO, signal].
+                    items:
+                      type: array
+                      prefixItems: [{ type: integer }, { type: string }]
+                  color: { type: string }
+            holes:
+              type: array
+              description: Openings and features of the enclosure (microphone, speaker grille, camera, light sensor, screws).
+              items:
+                type: object
+                required: [kind, at, shape]
+                properties:
+                  kind: { type: string, examples: [mic, speaker, camera, light, screw] }
+                  at: { $ref: "#/components/schemas/Rect" }
+                  shape: { type: string, enum: [round, rect] }
+                  label: { type: string }
             label: { type: string }
             label_at:
               type: array

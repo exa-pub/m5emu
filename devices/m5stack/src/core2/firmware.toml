@@ -1,0 +1,33 @@
+# Official firmware for the Core2. `sh scripts/fetch-firmware.sh core2` downloads it into
+# firmware/m5stack/core2/. Fields: name, devices (ids; all of the family when absent), kind,
+# format, offset, url, file (the name to save it as), sha256, notes.
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 (M5Burner)"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin"
+file = "uiflow2-v2.5.5-core2-m5burner.bin"
+sha256 = "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105"
+notes = "M5Burner's build of UIFlow2 for Core2, Core2 v1.1 and Tough. Boots to its menu on every revision."
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 (GitHub release)"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin"
+sha256 = "69a1635b93f9831844803d9f0619916d08dc4fdbd5f62e2427f5402585121cde"
+notes = "The same version as the M5Burner image, built separately."
+
+[[firmware]]
+name = "Core2 factory test v2.2"
+devices = ["core2-v1.0", "core2-v1.1"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin"
+file = "core2-factory-test-v2.2.bin"
+sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
+notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader."

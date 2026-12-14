@@ -1,14 +1,18 @@
 #!/bin/sh
-# Fetch the ESP32 mask ROM the emulator boots from: esp32_rev300_rom.elf, published by Espressif
-# (Apache-2.0) in github.com/espressif/esp-rom-elfs. The release tarball is pinned by SHA-256.
+# Fetch the mask ROMs the emulator boots from, published by Espressif (Apache-2.0) in
+# github.com/espressif/esp-rom-elfs: one ELF per SoC. The release tarball and every ROM taken
+# from it are pinned by SHA-256.
 #   scripts/fetch-rom.sh [DIR]        (default: rom/)
 set -e
 DIR=${1:-rom}
 RELEASE=20260528
 TARBALL_SHA=caa463d3cbef2430a5a35847c1d9f2f152403b17a802050927ff60c8da54fe46
-NAME=esp32_rev300_rom.elf
-ROM_SHA=920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31
 URL=https://github.com/espressif/esp-rom-elfs/releases/download/$RELEASE/esp-rom-elfs-$RELEASE.tar.gz
+# name and SHA-256 of each ROM the emulator's SoCs boot (`Soc::ROM_ELF`)
+ROMS="esp32_rev300_rom.elf:920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31
+esp32s3_rev0_rom.elf:c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd
+esp32c3_rev3_rom.elf:19ac22e08707df926fb0cf4c54795d4067b983fae8635f396ded173a6d78fc3c
+esp32c6_rev0_rom.elf:788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551"
 
 # The digest is computed and compared here rather than with `-c`: check mode differs between
 # the GNU tool and the BSD one that macOS ships, reading a file from standard input does not.
@@ -20,7 +24,12 @@ sha256_of() {
 sha256_ok() { [ -f "$1" ] && [ "$(sha256_of "$1")" = "$2" ]; }
 
 mkdir -p "$DIR"
-if sha256_ok "$DIR/$NAME" "$ROM_SHA"; then echo "mask ROM already in $DIR"; exit 0; fi
+missing=""
+for entry in $ROMS; do
+  name=${entry%%:*}; sha=${entry#*:}
+  sha256_ok "$DIR/$name" "$sha" || missing="$missing $entry"
+done
+if [ -z "$missing" ]; then echo "mask ROMs already in $DIR"; exit 0; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 echo "fetching $URL"
@@ -28,8 +37,11 @@ curl -fsSL --retry 3 "$URL" -o "$tmp/rom.tar.gz"
 sha256_ok "$tmp/rom.tar.gz" "$TARBALL_SHA" || { echo "$URL: SHA-256 is $(sha256_of "$tmp/rom.tar.gz"), expected $TARBALL_SHA" >&2; exit 1; }
 mkdir "$tmp/x"
 tar -xzf "$tmp/rom.tar.gz" -C "$tmp/x"
-f=$(find "$tmp/x" -name "$NAME" | head -n 1)
-[ -n "$f" ] || { echo "$NAME is not in the release" >&2; exit 1; }
-sha256_ok "$f" "$ROM_SHA" || { echo "$NAME: SHA-256 is $(sha256_of "$f"), expected $ROM_SHA" >&2; exit 1; }
-cp "$f" "$DIR/$NAME"
-echo "mask ROM in $DIR/$NAME"
+for entry in $missing; do
+  name=${entry%%:*}; sha=${entry#*:}
+  f=$(find "$tmp/x" -name "$name" | head -n 1)
+  [ -n "$f" ] || { echo "$name is not in the release" >&2; exit 1; }
+  sha256_ok "$f" "$sha" || { echo "$name: SHA-256 is $(sha256_of "$f"), expected $sha" >&2; exit 1; }
+  cp "$f" "$DIR/$name"
+  echo "mask ROM in $DIR/$name"
+done

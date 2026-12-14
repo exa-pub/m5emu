@@ -28,3 +28,4 @@ rustc-ice-*.txt
 *.tmp
 *.img
 /dist
+/firmware

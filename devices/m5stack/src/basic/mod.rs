@@ -16,7 +16,8 @@
 //! The red key on the side belongs to the IP5306: a click switches the board on, two clicks
 //! switch it off. Nothing else is switched by a chip here: the display is powered whenever the
 //! board is, and firmware resets it and lights it with two pins.
-use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, SpiBus, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
+use std::sync::OnceLock;
 use chips::power::ip5306::Ip5306;
 use chips::motion::mpu6886::Mpu6886;
 use chips::display::ILI9342C;
@@ -53,58 +54,27 @@ impl Wiring for CoreWiring {
     fn inputs(&self, _: &Rails, panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { vec![(PIN_LCD_RESET, panel.is_none_or(|p| p.ips))] }
 }
 
-fn info(model: Model) -> DeviceInfo {
-    let (id, title, summary, color, psram_mb) = match model {
-        Model::Basic => ("core-basic", "M5Stack Basic", "IP5306, ILI9342C, microSD, three keys, speaker on the DAC", "#3a3d42", 0),
-        Model::Gray => ("core-gray", "M5Stack Gray", "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC", "#8d9197", 0),
-        Model::M5go => ("m5go", "M5GO", "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC, 10 SK6812 LEDs", "#e9e9e6", 0),
-        Model::Fire => ("fire", "M5Stack Fire", "IP5306, MPU6886, 8 MB PSRAM, ILI9342C, microSD, three keys, speaker on the DAC, 10 SK6812 LEDs", "#26282c", 8),
-    };
-    let key = |id, x: f32| KeyLook { id, label: id, kind: KeyKind::Push, at: rect(x, 44.6, 9.0, 4.6), touch: None };
-    let mut lamps = Vec::new();
-    let mut parts = vec!["power", "battery", "sd", "speaker", "wifi"];
-    if model != Model::Basic { parts.push("imu"); }
-    if matches!(model, Model::M5go | Model::Fire) {
-        parts.push("leds");
-        // LEDs 0..4 run down the right side, 5..9 back up the left
-        for n in 0..LED_COUNT {
-            let (x, row) = if n < 5 { (54.6, n) } else { (-2.0, 9 - n) };
-            lamps.push(LampLook { source: format!("strip:side:{n}"), at: rect(x, 8.0 + row as f32 * 8.4, 1.4, 5.0), color: "" });
-        }
-    }
-    DeviceInfo {
-        id, title, summary,
-        chip: ChipInfo { package: Package::D0wdq6, flash_mb: 16, psram_mb },
-        look: Look {
-            width: 54.0, height: 54.0, corner: 5.0, color,
-            screen: rect(6.6, 5.5, 40.8, 30.6), pixels: (320, 240), touch: None,
-            keys: vec![key("A", 8.5), key("B", 22.5), key("C", 36.5),
-                       KeyLook { id: "power", label: "PWR", kind: KeyKind::Push, at: rect(-1.0, 12.0, 1.6, 6.5), touch: None }],
-            lamps,
-            label: "M5STACK", label_at: (27.0, 40.5),
-        },
-        parts,
-        panels: vec!["ILI9342C", "ILI9342C-TN"],
-        expansion: { let mut pins = vec![(21, "Port A SDA"), (22, "Port A SCL"), (26, "M-Bus DAC"), (35, "M-Bus ADC"), (36, "M-Bus ADC"), (2, "M-Bus GPIO"), (5, "M-Bus GPIO"), (12, "M-Bus GPIO"), (13, "M-Bus GPIO")]; if psram_mb == 0 { pins.extend([(16, "M-Bus RXD2"), (17, "M-Bus TXD2")]); } pins },
-    }
+/// The family's descriptions, from `device.toml`.
+pub fn family() -> &'static Family {
+    static FAMILY: OnceLock<Family> = OnceLock::new();
+    FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
+
+fn id(model: Model) -> &'static str { match model { Model::Basic => "core-basic", Model::Gray => "core-gray", Model::M5go => "m5go", Model::Fire => "fire" } }
 
 pub fn board(model: Model) -> Board {
     let pmic = shared(Ip5306::new());
     let mut i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x75, &pmic);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
-    let mut board = Board::new(info(model), CoreWiring).with_pmic(&pmic).with_key("A", PIN_KEY_A).with_key("B", PIN_KEY_B).with_key("C", PIN_KEY_C).with_speaker(PIN_SPEAKER);
+    let mut board = Board::new(family().device(id(model)), CoreWiring).with_pmic(&pmic).with_key("A", PIN_KEY_A).with_key("B", PIN_KEY_B).with_key("C", PIN_KEY_C).with_speaker(PIN_SPEAKER);
     if model != Model::Basic { let imu = shared(Mpu6886::new()); i2c = i2c.chip(0x68, &imu); board = board.with_imu(&imu); }
     if matches!(model, Model::M5go | Model::Fire) { board = board.with_strip("side", PIN_LEDS, LED_COUNT); }
     board.with_i2c(i2c).with_spi(spi).ready()
 }
 
 pub fn devices() -> Vec<Device> {
-    let dev = |model: Model, aliases: &'static [&'static str], build: fn() -> Board| { let i = info(model); Device { id: i.id, aliases, title: i.title, summary: i.summary, build } };
-    vec![dev(Model::Basic, &["basic", "core", "m5stack-basic"], || board(Model::Basic)),
-         dev(Model::Gray, &["gray", "grey", "m5stack-gray"], || board(Model::Gray)),
-         dev(Model::M5go, &["go"], || board(Model::M5go)),
-         dev(Model::Fire, &["m5stack-fire"], || board(Model::Fire))]
+    let dev = |model: Model, build: fn() -> Board| Device { info: family().device(id(model)), build };
+    vec![dev(Model::Basic, || board(Model::Basic)), dev(Model::Gray, || board(Model::Gray)), dev(Model::M5go, || board(Model::M5go)), dev(Model::Fire, || board(Model::Fire))]
 }
 
 #[cfg(test)]
@@ -151,9 +121,10 @@ mod tests {
 
     #[test]
     fn every_model_describes_itself() {
+        board_kit::check_family(family(), &devices());
         for d in devices() {
             let b = (d.build)();
-            assert_eq!(parse_json(&b.host_info()).unwrap().get("id").and_then(|j| j.as_str()), Some(d.id));
+            assert_eq!(parse_json(&b.host_info()).unwrap().get("id").and_then(|j| j.as_str()), Some(d.id()));
             assert!(parse_json(&format!("{{{}}}", b.host_state())).is_ok());
         }
     }

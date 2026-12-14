@@ -228,8 +228,9 @@ fn run() -> Result<(), String> {
     let rom = find_rom(o.rom.as_deref())?;
     let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
     let board = (device.build)();
-    let (chip, has_card) = (board.info.chip, board.info.parts.contains(&"sd"));
-    let mut m = esp32::machine_with(o.mac, esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package: chip.package.efuse_code() });
+    let (chip, has_card) = (&board.info.chip, board.info.has_part("sd"));
+    let package = esp32::package_code(&chip.package).ok_or_else(|| format!("{}: unknown ESP32 package {}", device.id(), chip.package))?;
+    let mut m = esp32::machine_with(o.mac, esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package });
     m.bus.set_board(Box::new(board));
     m.host.version = VERSION;
     if !o.ideal_timing {
@@ -262,7 +263,7 @@ fn run() -> Result<(), String> {
         let cmd = esp_soc::json::parse_json(&json)?;
         m.bus.board().host_command(&cmd)
     };
-    if !has_card { if o.no_sd || o.sd.is_some() { return Err(format!("{} has no card slot", device.id)); } }
+    if !has_card { if o.no_sd || o.sd.is_some() { return Err(format!("{} has no card slot", device.id())); } }
     else if o.no_sd { board_command(&mut m, "{\"t\":\"sd\",\"action\":\"eject\"}".into())?; }
     else if let Some(path) = &o.sd { board_command(&mut m, format!("{{\"t\":\"sd\",\"action\":\"insert\",\"path\":\"{}\"}}", esp_soc::web::json_escape(path)))?; }
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }

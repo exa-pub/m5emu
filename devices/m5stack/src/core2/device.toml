@@ -1,0 +1,67 @@
+# M5Stack Core2: what each revision is built around and what it looks like. The schema is
+# described at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "Core2"
+docs = ["https://docs.m5stack.com/en/core/core2", "https://docs.m5stack.com/en/core/Core2%20v1.1"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["ILI9342C", "ILI9342E"]
+expansion = [[32, "Port A SDA"], [33, "Port A SCL"], [19, "M-Bus GPIO"], [27, "M-Bus GPIO"], [13, "M-Bus RXD2"], [14, "M-Bus TXD2"],
+             [25, "M-Bus DAC"], [26, "M-Bus DAC"], [35, "M-Bus ADC"], [36, "M-Bus ADC"]]
+passive = ["ns4168", "spm1423"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WDQ6-V3"
+flash_mb = 16
+psram_mb = 8
+
+[common.look]
+width = 54.0
+height = 54.0
+corner = 5.0
+color = "#2b2d31"
+screen = [6.6, 5.5, 40.8, 30.6]
+pixels = [320, 240]
+# the touch panel is taller than the display: rows 240..279 are the button strip
+touch = [320, 280]
+label = "M5STACK · CORE2"
+label_at = [34.0, 50.2]
+keys = [
+  { id = "A", label = "A", kind = "touch", at = [12.4125, 37.7, 2.4, 2.4], touch = [55, 262] },
+  { id = "B", label = "B", kind = "touch", at = [25.8, 37.7, 2.4, 2.4], touch = [160, 262] },
+  { id = "C", label = "C", kind = "touch", at = [39.1875, 37.7, 2.4, 2.4], touch = [265, 262] },
+  { id = "power", label = "PWR", kind = "push", at = [-1.0, 17.0, 1.6, 6.5] },
+]
+lamps = [{ source = "led", at = [2.2, 50.0, 1.4, 1.4], color = "#4ade80" }]
+# positions on the sides are approximate
+ports = [
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [-1.2, 38.0, 1.2, 8.0], color = "#d33", pins = [[32, "SDA"], [33, "SCL"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [54.0, 23.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 26.0, 0.8, 11.0] },
+]
+
+[[device]]
+id = "core2-v1.3"
+aliases = ["core2", "core2v13", "m5stack-core2"]
+title = "M5Stack Core2 v1.3"
+summary = "AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
+components = ["axp192", "bmi270", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+
+[[device]]
+id = "core2-v1.1"
+aliases = ["core2v11"]
+title = "M5Stack Core2 v1.1"
+summary = "AXP2101 + INA3221, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
+components = ["axp2101", "ina3221", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+look.lamps = [{ source = "led", at = [2.2, 50.0, 1.4, 1.4], color = "#3b82f6" }]
+
+[[device]]
+id = "core2-v1.0"
+aliases = ["core2v10", "core2-v1"]
+title = "M5Stack Core2 v1.0"
+summary = "AXP192, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
+components = ["axp192", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]

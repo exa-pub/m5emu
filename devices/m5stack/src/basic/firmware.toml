@@ -1,0 +1,65 @@
+# Official firmware for Basic, Gray, M5GO and Fire. `sh scripts/fetch-firmware.sh basic`
+# downloads it into firmware/m5stack/basic/. Fields as in core2/firmware.toml.
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 Basic, 16 MB"
+devices = ["core-basic", "core-gray", "m5go"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin"
+sha256 = "d0236ca1bac3e346c99da591c00d6e5ad2dcfbfa93cdf33269a31a7b79eb4be7"
+notes = "Boots to its menu."
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 Basic, 4 MB"
+devices = ["core-basic", "core-gray", "m5go"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin"
+sha256 = "8f195f07535ba2e3af292a585482135b7abc207e8364fe5fd1696d20acb2c5d8"
+notes = "For the older Basic with 4 MB of flash."
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 Fire"
+devices = ["fire"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-fire-v2.5.5-20261118.bin"
+sha256 = "a7479f07c0d39bc001918c2fb7b62dd3934abbccc39e4cbfc24b9ae676499d93"
+notes = "Boots to its menu."
+
+[[firmware]]
+name = "Core factory test v0.4"
+devices = ["core-basic", "core-gray"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin"
+file = "core-factory-test-v0.4.bin"
+sha256 = "fe8fb0305384e6b4b5c4b8ff497bf12323a7f8ed68ef218966886e5ab85a1d05"
+notes = "M5Burner \"Core Factory Test\" (Arduino)."
+
+[[firmware]]
+name = "UIFlow1 v1.10.6.1 M5GO"
+devices = ["m5go"]
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/62529487faef4388e025b72f9e2a69b9.bin"
+file = "uiflow1-v1.10.6.1-m5go.bin"
+sha256 = "9b5e590db2f5a823a6713c8916b942d8fec04a2e6f7399f5616c310c025e2d7c"
+notes = "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies)."
+
+[[firmware]]
+name = "UIFlow1 v1.15.5 Fire"
+devices = ["fire"]
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/0d2fae5f7eef1df4b5262269021e814b.bin"
+file = "uiflow1-v1.15.5-fire.bin"
+sha256 = "a8a01323f7a0f2d032e784a99ad82e64882278e28b40ae95843f612ea5f93328"
+notes = "M5Burner \"UIFlow_Fire\"."

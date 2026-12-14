@@ -9,3 +9,6 @@ description = "What boards are assembled with: buses that carry chips on named p
 esp-periph.workspace = true
 esp-soc.workspace = true
 chips.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

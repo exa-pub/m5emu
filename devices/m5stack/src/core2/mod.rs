@@ -22,7 +22,8 @@
 //!
 //! AXP2101: BLDO1 = backlight, ALDO4 = LCD and SD supply, DLDO1 = vibration motor, ALDO3 =
 //! amplifier enable, ALDO2 = LCD and touch reset (off = in reset), BLDO2 = 5 V boost.
-use board_kit::{rect, shared, Board, ChipInfo, Device, DeviceInfo, I2cBus, KeyKind, KeyLook, LampLook, Lines, Look, Package, Rails, Shared, SpiBus, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
+use std::sync::OnceLock;
 use chips::power::axp192::Axp192;
 use chips::power::axp2101::{Axp2101, Ldo};
 use chips::rtc::bm8563::Bm8563;
@@ -90,29 +91,13 @@ impl Wiring for Axp2101Wiring {
 }
 fn output(r: &Rails, name: &str) -> f64 { r.outputs.iter().find(|o| o.0 == name).map_or(0.0, |o| o.1) }
 
-fn info(revision: Revision) -> DeviceInfo {
-    let (id, title, summary) = match revision {
-        Revision::V10 => ("core2-v1.0", "M5Stack Core2 v1.0", "AXP192, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"),
-        Revision::V11 => ("core2-v1.1", "M5Stack Core2 v1.1", "AXP2101 + INA3221, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"),
-        Revision::V13 => ("core2-v1.3", "M5Stack Core2 v1.3", "AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"),
-    };
-    let touch_key = |id, label, x: u16| KeyLook { id, label, kind: KeyKind::Touch, at: rect(6.6 + x as f32 * 40.8 / 320.0 - 1.2, 37.7, 2.4, 2.4), touch: Some((x, 262)) };
-    DeviceInfo {
-        id, title, summary,
-        chip: ChipInfo { package: Package::D0wdq6, flash_mb: 16, psram_mb: 8 },
-        look: Look {
-            width: 54.0, height: 54.0, corner: 5.0, color: "#2b2d31",
-            screen: rect(6.6, 5.5, 40.8, 30.6), pixels: (320, 240), touch: Some((TOUCH_WIDTH, TOUCH_HEIGHT)),
-            keys: vec![touch_key("A", "A", 55), touch_key("B", "B", 160), touch_key("C", "C", 265),
-                       KeyLook { id: "power", label: "PWR", kind: KeyKind::Push, at: rect(-1.0, 17.0, 1.6, 6.5), touch: None }],
-            lamps: vec![LampLook { source: "led".into(), at: rect(2.2, 50.0, 1.4, 1.4), color: if revision == Revision::V11 { "#3b82f6" } else { "#4ade80" } }],
-            label: "M5STACK · CORE2", label_at: (34.0, 50.2),
-        },
-        parts: vec!["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"],
-        panels: vec!["ILI9342C", "ILI9342E"],
-        expansion: vec![(32, "Port A SDA"), (33, "Port A SCL"), (19, "M-Bus GPIO"), (27, "M-Bus GPIO"), (13, "M-Bus RXD2"), (14, "M-Bus TXD2"), (25, "M-Bus DAC"), (26, "M-Bus DAC"), (35, "M-Bus ADC"), (36, "M-Bus ADC")],
-    }
+/// The family's descriptions, from `device.toml`.
+pub fn family() -> &'static Family {
+    static FAMILY: OnceLock<Family> = OnceLock::new();
+    FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
+
+fn id(revision: Revision) -> &'static str { match revision { Revision::V10 => "core2-v1.0", Revision::V11 => "core2-v1.1", Revision::V13 => "core2-v1.3" } }
 
 pub fn board(revision: Revision) -> Board {
     let touch = shared(Ft6336u::new());
@@ -123,12 +108,12 @@ pub fn board(revision: Revision) -> Board {
         Revision::V11 => {
             let (pmic, monitor) = (shared(Axp2101::new()), shared(Ina3221::new()));
             i2c = i2c.chip(0x34, &pmic).chip(0x40, &monitor);
-            Board::new(info(revision), Axp2101Wiring { pmic: pmic.clone(), monitor }).with_pmic(&pmic)
+            Board::new(family().device(id(revision)), Axp2101Wiring { pmic: pmic.clone(), monitor }).with_pmic(&pmic)
         }
         _ => {
             let pmic = shared(Axp192::new());
             i2c = i2c.chip(0x34, &pmic);
-            Board::new(info(revision), Axp192Wiring { pmic: pmic.clone() }).with_pmic(&pmic)
+            Board::new(family().device(id(revision)), Axp192Wiring { pmic: pmic.clone() }).with_pmic(&pmic)
         }
     };
     let board = match revision {
@@ -139,10 +124,8 @@ pub fn board(revision: Revision) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    let dev = |revision: Revision, aliases: &'static [&'static str], build: fn() -> Board| { let i = info(revision); Device { id: i.id, aliases, title: i.title, summary: i.summary, build } };
-    vec![dev(Revision::V13, &["core2", "core2v13", "m5stack-core2"], || board(Revision::V13)),
-         dev(Revision::V11, &["core2v11"], || board(Revision::V11)),
-         dev(Revision::V10, &["core2v10", "core2-v1"], || board(Revision::V10))]
+    let dev = |revision: Revision, build: fn() -> Board| Device { info: family().device(id(revision)), build };
+    vec![dev(Revision::V13, || board(Revision::V13)), dev(Revision::V11, || board(Revision::V11)), dev(Revision::V10, || board(Revision::V10))]
 }
 
 #[cfg(test)]
@@ -205,10 +188,11 @@ mod tests {
 
     #[test]
     fn every_revision_describes_itself() {
+        board_kit::check_family(family(), &devices());
         for d in devices() {
             let b = (d.build)();
             let info = parse_json(&b.host_info()).unwrap();
-            assert_eq!(info.get("id").and_then(|j| j.as_str()), Some(d.id));
+            assert_eq!(info.get("id").and_then(|j| j.as_str()), Some(d.id()));
             assert!(parse_json(&format!("{{{}}}", b.host_state())).is_ok(), "{}", b.host_state());
         }
     }

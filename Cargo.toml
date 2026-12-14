@@ -24,6 +24,9 @@ emu-core   = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f
 xtensa-lx7 = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
 esp-periph = { git = "https://github.com/joakimeriksson/esp32sim-dev", rev = "2f9443a90a8cfbd81764af7fdabcbd8d33eaf283" }
 esp-soc    = { path = "third_party/esp-soc" }
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml       = "0.8"
 # ours
 soc-esp32  = { path = "crates/soc/esp32" }
 chips      = { path = "crates/chips" }

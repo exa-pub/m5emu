@@ -115,7 +115,7 @@ function place(el, [x, y, w, h], look) {
 function fallbackDevice(m) {
   const [w, h] = m.lcd && m.lcd[0] ? m.lcd : [320, 240];
   return { id: m.board, title: m.board, summary: '', parts: [], panels: [], expansion: [],
-    look: { width: 54, height: 54 * h / w + 14, corner: 4, color: '#2b2d31', screen: [5, 5, 44, 44 * h / w], pixels: [w, h], touch: null, keys: [], lamps: [], label: '', label_at: [0, 0] } };
+    look: { width: 54, height: 54 * h / w + 14, corner: 4, color: '#2b2d31', screen: [5, 5, 44, 44 * h / w], pixels: [w, h], touch: null, keys: [], lamps: [], ports: [], holes: [], label: '', label_at: [0, 0] } };
 }
 function setDevice(d) {
   dev = d;
@@ -123,7 +123,7 @@ function setDevice(d) {
   document.title = `${d.title} — emulator`;
   $('title').textContent = d.title;
   $('title').title = [d.summary, d.chip ? `${d.chip.package}, ${d.chip.flash_mb} MB flash${d.chip.psram_mb ? `, ${d.chip.psram_mb} MB PSRAM` : ''}` : '', version ? `m5emu ${version}` : ''].filter(Boolean).join('\n');
-  for (const old of el.querySelectorAll('.key, .mark, .lamp, .brand')) old.remove();
+  for (const old of el.querySelectorAll('.key, .mark, .lamp, .brand, .port, .hole')) old.remove();
   const scale = Math.min(400 / look.width, 430 / look.height);            // pixels per millimetre
   el.style.width = `${Math.round(look.width * scale)}px`;
   el.style.aspectRatio = `${look.width} / ${look.height}`;
@@ -157,6 +157,19 @@ function setDevice(d) {
     const lamp = document.createElement('span');
     lamp.className = 'lamp'; lamp.dataset.source = m.source; lamp.dataset.color = m.color || '';
     place(lamp, m.at, look); el.append(lamp);
+  }
+  // connectors and openings of the enclosure: drawn and named, nothing else
+  for (const p of look.ports || []) {
+    const port = document.createElement('span');
+    port.className = `port ${p.kind}`; port.dataset.kind = p.kind;
+    port.title = `${p.label}${p.pins && p.pins.length ? ': ' + p.pins.map(([pin, name]) => `${name} G${pin}`).join(', ') : ''}`;
+    if (p.color) port.style.setProperty('--port', p.color);
+    place(port, p.at, look); el.append(port);
+  }
+  for (const h of look.holes || []) {
+    const hole = document.createElement('span');
+    hole.className = `hole ${h.kind} ${h.shape || 'round'}`; hole.title = h.label || h.kind;
+    place(hole, h.at, look); el.append(hole);
   }
   if (look.label) {
     const brand = document.createElement('span');

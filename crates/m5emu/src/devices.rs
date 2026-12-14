@@ -10,11 +10,11 @@ pub fn all() -> Vec<Device> {
 
 /// A device by its id or one of its other names, case ignored.
 pub fn find(name: &str) -> Option<Device> {
-    all().into_iter().find(|d| d.id.eq_ignore_ascii_case(name) || d.aliases.iter().any(|a| a.eq_ignore_ascii_case(name)))
+    all().into_iter().find(|d| d.is_named(name))
 }
 
 pub fn list() -> String {
-    all().iter().map(|d| format!("{:<12} {} — {}\n", d.id, d.title, d.summary)).collect()
+    all().iter().map(|d| format!("{:<12} {} — {}\n", d.info.id, d.info.title, d.info.summary)).collect()
 }
 
 #[cfg(test)]
@@ -23,15 +23,15 @@ mod tests {
     #[test]
     fn names_are_unique_and_every_device_builds() {
         let devices = all();
-        let mut names: Vec<String> = devices.iter().flat_map(|d| std::iter::once(d.id).chain(d.aliases.iter().copied())).map(|n| n.to_ascii_lowercase()).collect();
+        let mut names: Vec<String> = devices.iter().flat_map(|d| std::iter::once(&d.info.id).chain(d.info.aliases.iter())).map(|n| n.to_ascii_lowercase()).collect();
         let count = names.len();
         names.sort(); names.dedup();
         assert_eq!(names.len(), count, "a name is used twice");
         for d in &devices {
             let board = (d.build)();
-            assert_eq!(board.info.id, d.id);
-            assert!(find(d.id).is_some());
+            assert_eq!(board.info.id, d.info.id);
+            assert!(find(d.id()).is_some());
         }
-        assert_eq!(find("CORE2").map(|d| d.id), Some("core2-v1.3"));
+        assert_eq!(find("CORE2").map(|d| d.id()), Some("core2-v1.3"));
     }
 }
