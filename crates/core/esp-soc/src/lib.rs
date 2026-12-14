@@ -17,8 +17,6 @@ pub mod image;
 pub mod json;
 pub mod load;
 pub mod machine;
-pub mod nat;
-pub mod net;
 pub mod observe;
 pub mod observers;
 pub mod picture;
@@ -28,8 +26,9 @@ pub mod soc;
 pub mod uart;
 pub mod usb_host;
 pub mod web;
-pub mod wifi;
 
+/// The world around the chip (`crates/world`): the air, the network behind the access point.
+pub use world;
 pub use board::{Board, BoardModel, NoBoard, SpiTransfer};
 pub use debug::DebugFlags;
 pub use load::LoadKind;

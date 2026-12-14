@@ -417,11 +417,11 @@ pub struct WifiMac {
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub now_cycles: u64,
     /// the access point, the network behind it and the counters, shared with the other chips
-    pub link: esp_soc::wifi::StationLink,
+    pub air: world::wifi::Station,
 }
 impl Default for WifiMac { fn default() -> Self { Self::new() } }
 impl WifiMac {
-    pub fn new() -> Self { WifiMac { ram: RegRam::new(), log: false, events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), rx_base: 0, rx_next: 0, rx_last: 0, now_cycles: 0, link: Default::default() } }
+    pub fn new() -> Self { WifiMac { ram: RegRam::new(), log: false, events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), rx_base: 0, rx_next: 0, rx_last: 0, now_cycles: 0, air: Default::default() } }
     pub fn irq(&self) -> bool { self.events != 0 }
     fn slot_of(off: u32) -> Option<u8> { if off <= 0xd20 && (0xd20 - off) % 8 == 0 && (0xd20 - off) / 8 < 5 { Some(((0xd20 - off) / 8) as u8) } else { None } }
     /// The station's own address as the driver programmed it into filter slot 0 (0x040 / 0x044).

@@ -278,11 +278,11 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
 
     if let Some(spec) = &o.wifi {
-        let cfg = esp_soc::wifi::ApConfig::parse(spec)?;
+        let cfg = world::wifi::ApConfig::parse(spec)?;
         m.host_log(format!("WiFi access point \"{}\"{} on channel {}{}", cfg.ssid, cfg.psk.as_ref().map_or(" (open)".to_string(), |p| format!(", password \"{p}\"")), cfg.channel,
                   if o.internet { ", with access to the host's network" } else { ", isolated" }));
         let net_log = esp_soc::DebugFlags::from_env().has("net");
-        m.bus.attach_wifi(cfg, o.internet.then(|| esp_soc::nat::Nat::new(net_log)))?;
+        m.bus.attach_wifi(cfg, o.internet.then(|| world::net::nat::Nat::new(net_log)))?;
     }
 
     // without a run, map the application so that code in the flash windows can be disassembled

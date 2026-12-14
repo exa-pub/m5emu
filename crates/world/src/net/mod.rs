@@ -8,6 +8,7 @@
 //! Outbound traffic to the real world needs a NAT backend (docs/networking-plan.md); until then this
 //! answers everything on the local subnet.
 
+pub mod nat;
 pub(crate) mod packet;
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
@@ -19,7 +20,7 @@ pub struct VirtualNet {
     pub mask: [u8; 4],
     pub log: bool,
     /// user-mode NAT to the host's network; None keeps everything inside the emulated subnet
-    pub nat: Option<crate::nat::Nat>,
+    pub nat: Option<nat::Nat>,
     pub dhcp_acks: u64,
     pub dns_answers: u64,
     pub ntp_answers: u64,
@@ -28,6 +29,14 @@ pub struct VirtualNet {
     pub pings: u64,
     pub unhandled: u64,
     now_us: u64,
+}
+
+/// The host's clock in ms since the Unix epoch.
+fn host_unix_ms() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    { 0 }
+    #[cfg(not(target_arch = "wasm32"))]
+    { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
 }
 
 fn be16(b: &[u8]) -> u16 { u16::from_be_bytes([b[0], b[1]]) }
@@ -218,7 +227,7 @@ impl VirtualNet {
     #[allow(clippy::identity_op, reason = "the zero leap-indicator field remains visible in the packed header")]
     fn ntp(&mut self, q: &[u8], src: &[u8; 6], sip: &[u8; 4], dip: &[u8; 4], sport: u16) -> Vec<Vec<u8>> {
         if q.len() < 48 { return Vec::new(); }
-        let now = std::time::Duration::from_millis(crate::host::unix_time_ms());
+        let now = std::time::Duration::from_millis(host_unix_ms());
         let secs = (now.as_secs() + 2_208_988_800) as u32;               // seconds since 1900
         let frac = ntp_fraction(now.subsec_nanos());
         let mut r = vec![0u8; 48];
@@ -267,7 +276,7 @@ mod tests {
     #[test]
     fn malformed_ip_udp_and_icmp_are_rejected_before_dispatch() {
         let mut net = VirtualNet::new(false);
-        net.nat = Some(crate::nat::Nat::new(false));
+        net.nat = Some(nat::Nat::new(false));
         for proto in [1, 17] {
             for len in 0..8 {
                 let mut body = vec![0; len];

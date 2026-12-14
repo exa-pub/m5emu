@@ -43,25 +43,25 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
-    fn attach_wifi(&mut self, cfg: esp_soc::wifi::ApConfig, nat: Option<esp_soc::nat::Nat>) -> Result<(), String> {
-        self.periph.wifi.link.attach_new(cfg, nat, &self.debug);
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+        self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         self.periph.refresh_work();
         Ok(())
     }
     fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> {
-        self.periph.wifi.link.set_relay(enabled);
+        self.periph.wifi.air.set_relay(enabled);
         self.periph.refresh_work();
         Ok(())
     }
     fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> {
-        self.periph.wifi.link.take_relay_frames()
+        self.periph.wifi.air.take_relay_frames()
     }
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> {
-        self.periph.wifi.link.receive_relay_frame(frame)
+        self.periph.wifi.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn report(&self) -> String {
-        self.periph.wifi.link.report()
+        self.periph.wifi.air.report()
     }
     fn next_deadline(&self) -> Option<u64> {
         if self.pins_active { return self.pin_deadline(); }
@@ -119,7 +119,7 @@ impl esp_soc::SocBus for SocBus {
         let cause = self.periph.rtc.reset_cause;
         let mut old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
-        p.wifi.link = old.wifi.link.surviving_reboot(); p.wifi.log = old.wifi.log;
+        p.wifi.air = old.wifi.air.surviving_reboot(); p.wifi.log = old.wifi.log;
         if old.ble_lc.enabled() {
             p.enable_ble_full(old.ble_lc.observing());
             p.ble_lc.keep_observations(&mut old.ble_lc);
@@ -204,7 +204,7 @@ impl esp_soc::SocBus for SocBus {
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
     fn flash_image(&self) -> &[u8] { &self.flash }
-    fn wifi_state(&self) -> String { self.periph.wifi.link.host_state() }
+    fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intc.map[s] == line).collect() }
 }
 

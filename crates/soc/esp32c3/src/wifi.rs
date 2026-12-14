@@ -22,8 +22,10 @@ pub struct WifiMac {
     pub rx_base: u32,
     pub rx_next: u32,
     pub rx_last: u32,
-    /// the access point, the network and the counts, shared with the other chips
-    pub link: esp_soc::wifi::StationLink,
+    /// the descriptor the hardware filled last, 0 before the first
+    pub rx_filled_desc: u32,
+    /// the air: the access point, the network and the counts, shared with the other chips
+    pub air: world::wifi::Station,
 }
 
 impl WifiMac {
@@ -43,7 +45,8 @@ impl WifiMac {
             txq_complete: 0,
             txq_error: 0,
             tx_pending: Vec::new(),
-            link: Default::default(),
+            rx_filled_desc: 0,
+            air: Default::default(),
         }
     }
     pub fn irq(&self) -> bool {

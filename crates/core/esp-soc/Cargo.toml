@@ -8,6 +8,7 @@ description = "The machine around an Espressif SoC: scheduler, device time, cons
 [dependencies]
 emu-core.workspace = true
 esp-periph.workspace = true
+world.workspace = true
 
 [features]
 wasm-cpu-profile = []

@@ -8,5 +8,6 @@ description = "ESP32-C6 SoC model: memory map, peripherals, machine"
 [dependencies]
 emu-core.workspace = true
 esp-periph.workspace = true
+world.workspace = true
 riscv-rv32.workspace = true
 esp-soc.workspace = true

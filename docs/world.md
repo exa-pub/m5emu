@@ -1,11 +1,18 @@
 # The world around the device
 
-Design, not yet built (December 2026). It describes how the emulator grows from one virtual
+Design, partly built (December 2026; what is built is listed under [Status](#status)). It describes how the emulator grows from one virtual
 access point into a simulated environment: access points that behave like real ones at the
 802.11 MAC level, a radio medium, BLE peers, and the physical quantities sensor chips read. All
 of it can be scripted, runs the same way every time for a given seed, and can be changed live
 from the page. Values marked **guess** are not backed by a source. Each one becomes a parameter,
 and each one is listed in the README's known discrepancies when it ships.
+
+## Status
+
+- **Step 0** (built): `crates/world` holds the access point, the network and the NAT that were
+  `esp-soc`'s `wifi.rs`, `net.rs` and `nat.rs`, behind the `Air` trait (`crates/world/src/air.rs`).
+  `world::wifi::Station` replaces `StationLink`; the four chips' MAC adapters call `Air` only.
+  UIFlow2 on Core2 and on CoreS3 give byte-identical `--debug wifi-frames` traces before and after.
 
 ## Principles
 
