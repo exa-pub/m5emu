@@ -3,6 +3,9 @@
 //! talks to its PMIC through `PowerChip`, whichever chip it is.
 pub mod axp192;
 pub mod axp2101;
+pub mod bq27220;
+pub mod eta6098;
+pub mod ina226;
 pub mod ina3221;
 pub mod ip5306;
 
