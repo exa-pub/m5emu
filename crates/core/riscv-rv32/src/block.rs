@@ -1,8 +1,9 @@
 //! Blocks: the core decodes a straight run of instructions once, remembers it in an entry table
 //! (`emu_core::blocks`), and runs it again without fetching and decoding each instruction —
 //! compiled to native code where a backend exists (`jit`), else interpreted from the decoded
-//! arena. `Core::run` goes through here; `--no-jit` (`Cpu::set_jit(false)`) keeps the
-//! single-step interpreter of `exec.rs`, which is the oracle.
+//! arena (on other hosts, and for blocks the backend does not take). `Core::run` goes through
+//! here; `--no-jit` (`Cpu::set_jit(false)`) keeps the single-step interpreter of `exec.rs`,
+//! which is the oracle.
 //!
 //! What stays exactly as the single-step interpreter has it:
 //! - **Dispatches** stop where `exec::run_steps` stops: after a trap, after an instruction that
@@ -37,13 +38,13 @@ pub struct BlockInsn {
 }
 
 /// log2 of the entry table's size
-pub(crate) const ENTRY_BITS: u32 = 17;
+pub(crate) const ENTRY_BITS: u32 = if cfg!(target_arch = "wasm32") { 15 } else { 17 };
 const ENTRIES: usize = 1 << ENTRY_BITS;
 /// Instructions per block: at most 128 bytes, so a block spans at most two 256-byte version pages.
 pub const MAX_LEN: usize = 32;
 /// Arena size at which decoded blocks are thrown away. The arena never reallocates: compiled
 /// code holds pointers into it.
-const ARENA_MAX: usize = 1 << 19;
+const ARENA_MAX: usize = if cfg!(target_arch = "wasm32") { 1 << 17 } else { 1 << 19 };   // 2.5 MB per core in the browser
 /// Native code cache size (address space; pages are committed as code is written).
 const CODE_SIZE: usize = 128 << 20;
 
@@ -59,6 +60,8 @@ pub struct BlockCache {
     pub(crate) cut_ei: u32,
     pub(crate) cut_k: u32,
     code: Option<crate::jit::CodeCache>,
+    /// blocks on (`Core::set_jit`); they are compiled where the host has a backend and gives
+    /// executable memory, interpreted from the arena otherwise
     pub jit_enabled: bool,
     /// the boundary bloom the blocks were built for
     bloom: u64,
@@ -76,7 +79,7 @@ impl BlockCache {
     pub fn new() -> Self {
         BlockCache {
             entries: Vec::new(), victims: Default::default(), arena: Vec::new(), resume: (0, 0, 1), cut_ei: 0, cut_k: 0,
-            code: None, jit_enabled: crate::jit::AVAILABLE, bloom: 0, builds: 0, flushes: 0, compiled: 0, jit_instructions: 0,
+            code: None, jit_enabled: true, bloom: 0, builds: 0, flushes: 0, compiled: 0, jit_instructions: 0,
         }
     }
     /// Allocate the entry table, the arena and the code memory, once.
@@ -84,9 +87,9 @@ impl BlockCache {
         if !self.entries.is_empty() { return; }
         self.entries = vec![Entry::EMPTY; ENTRIES];
         self.arena = Vec::with_capacity(ARENA_MAX + MAX_LEN);
-        self.code = crate::jit::CodeCache::new(CODE_SIZE);
-        // a host that refuses executable memory interprets
-        if self.code.is_none() { self.jit_enabled = false; }
+        // a host that refuses executable memory interprets the blocks; so does a run with
+        // M5EMU_INTERPRET_BLOCKS set, which tells a block bug from a code-generation bug
+        if crate::jit::AVAILABLE && std::env::var_os("M5EMU_INTERPRET_BLOCKS").is_none() { self.code = crate::jit::CodeCache::new(CODE_SIZE); }
     }
     pub fn flush(&mut self) {
         if self.entries.is_empty() { return; }
@@ -99,7 +102,7 @@ impl BlockCache {
     }
     /// Turn blocks on or off. The code cache is mapped on first use.
     pub fn set_enabled(&mut self, on: bool) {
-        self.jit_enabled = on && crate::jit::AVAILABLE;
+        self.jit_enabled = on;
         if self.jit_enabled { self.ensure(); } else if !self.entries.is_empty() { self.flush(); }
     }
     /// Whether blocks are compiled: enabled, and the host gave executable memory.
@@ -215,7 +218,6 @@ pub fn run<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap
     // a bus that cannot say when code changes gets no blocks
     if !cpu.blocks.jit_enabled || bus.page_versions().is_empty() { return crate::exec::run_steps(cpu, bus, budget); }
     cpu.blocks.ensure();
-    if !cpu.blocks.jit_enabled { return crate::exec::run_steps(cpu, bus, budget); }
     // one instruction when the bus already wants the machine, as the interpreter stops after it
     if bus.block_break() { return crate::exec::run_steps(cpu, bus, budget.min(1)); }
     if cpu.blocks.bloom != cpu.boundary_bloom { cpu.blocks.flush(); cpu.blocks.bloom = cpu.boundary_bloom; }

@@ -164,10 +164,11 @@ impl Gen {
     }
     /// Cut by the budget before the instruction at arena index `k`, which a later dispatch
     /// resumes; `prev` ran last (a cut never comes before the first instruction of a call).
+    /// The budget went below zero taking this instruction: back to zero.
     fn cut_stub(&mut self, pc: u32, k: u32, prev: u32) -> Label {
         let l = self.a.label();
         let tail = self.cut_eax;
-        self.stubs.push(Box::new(move |a: &mut Asm| { a.bind(l); a.store_imm(mem(CPU, OFF_LAST), prev); a.store_imm(mem(CPU, OFF_CUT_K), k); a.mov_imm(RAX, pc); a.jmp(tail); }));
+        self.stubs.push(Box::new(move |a: &mut Asm| { a.bind(l); a.alu_imm(Alu::Add, LEFT, 1); a.store_imm(mem(CPU, OFF_LAST), prev); a.store_imm(mem(CPU, OFF_CUT_K), k); a.mov_imm(RAX, pc); a.jmp(tail); }));
         l
     }
     /// Out of line: the instruction through the interpreter (for the cases the inline code does
@@ -235,8 +236,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
         let next = pc.wrapping_add(i.len as u32);
         block_insn.off = (g.a.here() - body_at) as u32;
         let cut = g.cut_stub(pc, g.link.start + idx as u32, prev);
-        g.a.test(LEFT, LEFT); g.a.jcc(Cond::E, cut);
-        g.a.alu_imm(Alu::Sub, LEFT, 1);
+        // one instruction from the budget, or the cut when none was left (the borrow)
+        g.a.alu_imm(Alu::Sub, LEFT, 1); g.a.jcc(Cond::B, cut);
         let (rd, rs1, rs2, imm) = (i.rd, i.rs1, i.rs2, i.imm);
         let immu = imm as u32;
         // whether FLAG holds "the bus wants the block to end" after this instruction
