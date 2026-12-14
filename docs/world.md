@@ -124,6 +124,22 @@ and each one is listed in the README's known discrepancies when it ships.
   API in real time (Ctrl-C, `print(6*7)`, a touch) replays under `--fast` with the same
   instruction count. A replay needs the page server running, as the recording had: it shapes when
   input is polled.
+- **Step 7, 802.11k/v** (built; 802.11r not yet): the `enterprise` profile advertises RM
+  Enabled Capabilities with neighbour reports and Extended Capabilities with BSS Transition
+  (802.11-2020 9.4.2.44, 9.4.2.26). It answers a Neighbor Report Request with the other access
+  points of its SSID (operating class 81, HT), and `world ap AP1 btm AP2 [disassoc=N]` sends a
+  BSS Transition Management Request with AP2 as the preferred candidate and disassociation
+  imminent. After N beacon intervals (`N * beacon_int * 128/125` ms, hostapd wnm_ap.c
+  `set_disassoc_timer`) the access point disassociates with reason 2 (sta_info.c
+  `ap_handle_timer`). The station's BTM response is logged. Proof: no firmware at hand turns 11k/v
+  on. UIFlow2 sets neither `rm_enabled` nor `btm_enabled`, so it does not answer the request; it
+  is disassociated when the timer runs out and authenticates with AP1 again at once. On AP loss
+  UIFlow2 roams: with AP2 of the same SSID on channel 11, `world ap AP1 off` makes it lose
+  AP1's beacons, scan, and associate with AP2 (status connected, channel 11, -51 dBm at 15 m)
+  about 9.7 s later. xiaozhi's C5 firmware has the supplicant's WNM code but no stored network,
+  so it was not tried. ESP-IDF's `examples/wifi/roaming` was not built: there is no ESP-IDF on
+  the machine and not enough disk for one. 802.11r FT (MDIE/FTIE, PMK-R0/R1 with KDF-SHA256) is
+  open.
 - **Step 6** (built): several access points (`world ap AP2 ssid=Lab psk=... chan=11 at 30,0`;
   the first is AP1), each with its own position on the medium, switched off and on (`ap AP1
   off`), and deauthenticating on command (`ap AP1 deauth reason=3`). The station's channel is

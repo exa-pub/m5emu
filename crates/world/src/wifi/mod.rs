@@ -197,6 +197,11 @@ pub struct VirtualAp {
     pub eapol_tries: u32,
     /// frames from the station whose MIC did not verify (a wrong passphrase)
     pub mic_failures: u64,
+    /// the last BSS transition request's dialog token, and what the station answered (status)
+    pub btm_token: u8,
+    pub btm_status: Option<u8>,
+    /// when the station is disassociated after a BSS transition request that said it would be
+    pub btm_disassoc_at: Option<u64>,
 }
 
 /// hostapd's EAPOL-Key timers (`wpa_auth.c`: `eapol_key_timeout_first` 100 ms, then
@@ -206,6 +211,9 @@ pub const EAPOL_FIRST_TIMEOUT_US: u64 = 100_000;
 pub const EAPOL_TIMEOUT_US: u64 = 1_000_000;
 pub const EAPOL_TRIES: u32 = 4;
 pub const REASON_4WAY_HANDSHAKE_TIMEOUT: u16 = 15;
+/// IEEE 802.11 reason 2, Previous authentication no longer valid: what hostapd disassociates with
+/// when a BSS transition's disassociation timer runs out (sta_info.c `ap_handle_timer`).
+pub const REASON_PREV_AUTH_NOT_VALID: u16 = 2;
 
 /// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
 /// 11.5): mac80211 starts it on the first QoS data (`minstrel_aggr_check`).
@@ -241,7 +249,7 @@ impl VirtualAp {
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0,
                     queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
-                    name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0 }
+                    name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0, btm_token: 0, btm_status: None, btm_disassoc_at: None }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
         let mut f = Vec::with_capacity(128);
@@ -261,11 +269,52 @@ impl VirtualAp {
         if self.cfg.psk.is_some() { f.extend_from_slice(RSN_IE); }                          // RSN: WPA2-PSK, CCMP
         self.ht_ies(f);
     }
-    /// HT capabilities, HT operation (primary channel, 20 MHz, no protection) and WMM parameters.
+    /// HT capabilities, HT operation (primary channel, 20 MHz, no protection) and WMM parameters;
+    /// with roaming, RM Enabled Capabilities (neighbour report, IEEE 802.11-2020 9.4.2.44) and
+    /// Extended Capabilities with BSS Transition (bit 19, 9.4.2.26).
     fn ht_ies(&self, f: &mut Vec<u8>) {
         f.extend_from_slice(HT_CAPABILITIES_IE);
         f.extend_from_slice(&[61, 22, self.cfg.channel]); f.extend_from_slice(&[0; 21]);
         f.extend_from_slice(WMM_PARAMETER_IE);
+        if self.cfg.profile.roaming {
+            f.extend_from_slice(&[70, 5, 0x02, 0, 0, 0, 0]);
+            f.extend_from_slice(&[127, 3, 0, 0, 0x08]);
+        }
+    }
+    #[cfg(test)]
+    pub fn clone_ies_for_test(&self, f: &mut Vec<u8>) { self.ht_ies(f) }
+    /// A Neighbor Report element for this access point (IEEE 802.11-2020 9.4.2.36): reachable,
+    /// security and key scope as ours, QoS and HT; operating class 81 (2.4 GHz, 20 MHz), PHY type
+    /// HT; with `preference`, the BSS Transition Candidate Preference subelement.
+    pub fn neighbor_element(&self, preference: Option<u8>) -> Vec<u8> {
+        let info: u32 = 0x3 | 0x4 | 0x8 | 1 << 5 | 1 << 11;
+        let mut body = Vec::with_capacity(16);
+        body.extend_from_slice(&self.cfg.bssid); body.extend_from_slice(&info.to_le_bytes());
+        body.extend_from_slice(&[81, self.cfg.channel, 7]);
+        if let Some(p) = preference { body.extend_from_slice(&[3, 1, p]); }
+        let mut e = vec![52, body.len() as u8]; e.extend(body); e
+    }
+    /// A Neighbor Report Response (Radio Measurement action 5, 9.6.6.7) answering `token` with
+    /// these neighbour elements.
+    pub fn neighbor_report(&mut self, token: u8, neighbors: &[Vec<u8>], now_us: u64) {
+        let (sta, bssid) = (self.sta, self.cfg.bssid);
+        let mut f = self.hdr(13 << 4, &sta, &bssid);
+        f.extend_from_slice(&[5, 5, token]);
+        for n in neighbors { f.extend_from_slice(n); }
+        self.send(now_us + 200, f);
+    }
+    /// A BSS Transition Management Request (WNM action 7, 9.6.13.9): the candidate list, and
+    /// disassociation imminent within `disassoc_tbtt` beacon intervals.
+    pub fn btm_request(&mut self, candidates: &[Vec<u8>], disassoc_tbtt: u16, now_us: u64) {
+        let (sta, bssid) = (self.sta, self.cfg.bssid);
+        let mut f = self.hdr(13 << 4, &sta, &bssid);
+        self.btm_token = self.btm_token.wrapping_add(1).max(1);
+        f.extend_from_slice(&[10, 7, self.btm_token, 0x01 | 0x04]);           // preferred list, disassociation imminent
+        f.extend_from_slice(&disassoc_tbtt.to_le_bytes()); f.push(255);           // timer, validity
+        for c in candidates { f.extend_from_slice(c); }
+        self.send(now_us, f);
+        // hostapd: `disassoc_timer * beacon_int * 128 / 125` ms (wnm_ap.c `set_disassoc_timer`)
+        if disassoc_tbtt > 0 { self.btm_disassoc_at = Some(now_us + disassoc_tbtt as u64 * self.cfg.profile.beacon_tu as u64 * 128_000 / 125); }
     }
     /// The next sequence number of QoS data, TID 0: mac80211 numbers a frame when it leaves the
     /// queue for the driver, so a frame dropped in the queue leaves no gap.
@@ -319,10 +368,13 @@ impl VirtualAp {
     }
     /// Deauthenticate the station with `reason` (IEEE 802.11-2020 9.3.3.12): it is no longer
     /// authenticated nor associated, and the handshake stops.
-    pub fn deauth(&mut self, reason: u16, now_us: u64) {
+    pub fn deauth(&mut self, reason: u16, now_us: u64) { self.leave(12, reason, now_us) }
+    /// Disassociate the station (subtype 10) or deauthenticate it (12) with `reason`.
+    fn leave(&mut self, subtype: u16, reason: u16, now_us: u64) {
         let (sta, bssid) = (self.sta, self.cfg.bssid);
         if self.state == StaState::Idle { return; }
-        let mut f = self.hdr(12 << 4, &sta, &bssid);
+        self.btm_disassoc_at = None;
+        let mut f = self.hdr(subtype << 4, &sta, &bssid);
         f.extend_from_slice(&reason.to_le_bytes());
         self.state = StaState::Idle;
         self.wpa.state = WpaState::Idle;
@@ -341,6 +393,12 @@ impl VirtualAp {
     /// Time-driven behaviour (beacons). Returns frames due at or before `now_us`.
     pub fn step(&mut self, now_us: u64) -> Vec<AirFrame> {
         if !self.enabled { self.queue.clear(); self.next_beacon_us = now_us + self.beacon_interval_us; return Vec::new(); }
+        // hostapd's BSS transition disassociation timer (wnm_ap.c `set_disassoc_timer`, then
+        // sta_info.c `ap_handle_timer`): disassociation with reason 2
+        if self.btm_disassoc_at.is_some_and(|t| now_us >= t) {
+            if self.log { eprintln!("[wifi] BSS transition: the disassociation timer ran out"); }
+            self.leave(10, REASON_PREV_AUTH_NOT_VALID, now_us);
+        }
         if self.wpa.state == WpaState::AwaitingMessage2 && self.eapol_retry_at.is_some_and(|t| now_us >= t) {
             if self.eapol_tries < EAPOL_TRIES {
                 self.wpa.replay += 1;
@@ -411,6 +469,11 @@ impl VirtualAp {
             }
             (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; self.ba = BaState::None; self.wpa.state = WpaState::Idle; self.eapol_retry_at = None; }
             (0, 13) if to_us(&f[4..10]) && f.len() >= 27 && f[24] == 3 => self.on_block_ack_action(f, now_us),
+            // a BSS Transition Management Response (WNM action 8): its status (0 accept)
+            (0, 13) if to_us(&f[4..10]) && f.len() >= 28 && f[24] == 10 && f[25] == 8 => {
+                self.btm_status = Some(f[27]);
+                if self.log { eprintln!("[wifi] BSS transition response: status {}", f[27]); }
+            }
             (2, _) if self.state == StaState::Associated && f[4..10] == self.cfg.bssid => {  // data to the DS
                 if st == 4 || st == 12 { return None; }                                       // null frames (power save)
                 let hdr = if st & 8 != 0 { 26 } else { 24 };

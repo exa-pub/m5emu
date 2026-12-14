@@ -549,7 +549,20 @@ impl Station {
     }
     /// Station `frame` at access point `i` (it arrived there at `end`); the one the station
     /// associates with becomes the serving access point, and the one it leaves forgets it.
+    /// Neighbour elements for every other access point with the serving one's SSID.
+    fn neighbors(&self, of: usize, preference: bool) -> Vec<Vec<u8>> {
+        let Some(me) = self.ap_ref(of) else { return Vec::new() };
+        (0..self.ap_count()).filter(|&i| i != of).filter_map(|i| self.ap_ref(i))
+            .filter(|ap| ap.enabled && ap.cfg.ssid == me.cfg.ssid).map(|ap| ap.neighbor_element(preference.then_some(255))).collect()
+    }
     fn deliver_to_ap(&mut self, i: usize, frame: &[u8], end: u64) -> Option<Vec<u8>> {
+        // an 802.11k Neighbor Report Request (Radio Measurement action 4) to an access point that
+        // offers neighbour reports: the response lists the other access points of its SSID
+        if frame.len() >= 27 && frame[0] == 0xd0 && frame[24] == 5 && frame[25] == 4 && self.ap_ref(i).is_some_and(|ap| ap.cfg.profile.roaming && ap.state == super::StaState::Associated) {
+            let n = self.neighbors(i, false);
+            if let Some(ap) = self.ap_at(i) { ap.neighbor_report(frame[26], &n, end); }
+            return None;
+        }
         let out = self.ap_at(i)?.on_station_tx(frame, end);
         if i > 0 && self.others[i - 1].state == super::StaState::Associated {
             let new = self.others.remove(i - 1);
@@ -580,7 +593,7 @@ impl Station {
     /// - `pathloss tgax` or `pathloss logdist N`;
     /// - `medium off`: back to the fixed link;
     /// - `ap NAME [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]`: another access point (the
-    ///   serving one is AP1), `ap NAME off|on`, `ap NAME deauth [reason=N]`, `move ap NAME to X,Y`;
+    ///   serving one is AP1), `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME btm TARGET [disassoc=N]`, `move ap NAME to X,Y`;
     /// - `net captive on|off`: a captive portal in front of the network.
     ///
     /// The first command makes the medium: the access point at the origin, the device 2 m east.
@@ -621,6 +634,17 @@ impl Station {
                 net.captive = *on == "on";
                 if net.captive { net.endpoints.reopen_portal(); }
                 Ok(format!("captive portal {on}"))
+            }
+            ["ap", name, "btm", target, rest @ ..] => {
+                // 802.11v: ask the station to move to `target` within `disassoc=N` beacon intervals
+                let disassoc: u16 = match rest { [d, ..] => d.trim_start_matches("disassoc=").parse().map_err(|_| format!("{d}: disassoc=N"))?, [] => 10 };
+                let t = (0..self.ap_count()).find(|&i| self.ap_ref(i).is_some_and(|a| a.name == *target)).ok_or_else(|| format!("no access point {target}"))?;
+                let cand = self.ap_ref(t).unwrap().neighbor_element(Some(255));
+                let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?;
+                if !ap.cfg.profile.roaming { return Err(format!("{name}'s profile ({}) has no BSS transition management", ap.cfg.profile.name)); }
+                if ap.state != super::StaState::Associated { return Err(format!("the station is not with {name}")); }
+                ap.btm_request(&[cand], disassoc, now_us);
+                Ok(format!("{name} asks the station to move to {target}"))
             }
             ["ap", name, "off"] => { let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?; ap.enabled = false; Ok(format!("{name} off the air")) }
             ["ap", name, "on"] => { let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?; ap.enabled = true; Ok(format!("{name} on the air")) }
@@ -1239,5 +1263,45 @@ fn far_from_the_access_point_frames_are_lost_and_sent_again() {
     assert!(seen.iter().any(|s| s.accepted != 0) || l.stats.given_up > 0);
     let at = l.ap().unwrap().at;
     assert!(l.medium.as_ref().unwrap().rssi_dbm(&at, 0) < -80.0);
+}
+
+#[test]
+fn an_enterprise_access_point_reports_neighbours_and_asks_for_a_transition() {
+    let mut cfg = config();
+    cfg.profile = super::super::profile::ENTERPRISE;
+    let mut l = Station::default();
+    let mut ap = VirtualAp::new(cfg, false);
+    ap.next_beacon_us = u64::MAX;
+    ap.state = super::super::StaState::Associated;
+    ap.sta = [2, 3, 4, 5, 6, 7];
+    l.attach(Some(ap), None);
+    l.command("ap AP2 chan=11 at 30,0", 0).unwrap();
+    l.command("ap AP3 ssid=other chan=1", 0).unwrap();
+    l.others.iter_mut().for_each(|a| a.next_beacon_us = u64::MAX);
+    let mut beacon = Vec::new(); l.ap().unwrap().clone_ies_for_test(&mut beacon);
+    assert!(beacon.windows(3).any(|w| w == [70, 5, 0x02]) && beacon.windows(5).any(|w| w == [127, 3, 0, 0, 0x08]), "RM capabilities and BSS transition in the beacon");
+    // a neighbour report request from the station
+    let mut req = vec![0xd0, 0, 0, 0];
+    req.extend_from_slice(&config().bssid); req.extend_from_slice(&[2, 3, 4, 5, 6, 7]); req.extend_from_slice(&config().bssid);
+    req.extend_from_slice(&[0, 0, 5, 4, 9]);
+    l.station_tx(&req, TxVector::default(), 1_000);
+    let resp = l.ap().unwrap().queue.iter().find(|f| f.frame.len() > 26 && f.frame[24] == 5 && f.frame[25] == 5).expect("a neighbour report").frame.clone();
+    assert_eq!(resp[26], 9, "the request's dialog token");
+    assert_eq!(&resp[27..29], &[52, 13], "one neighbour: AP2, the same SSID; not AP3");
+    assert_eq!(&resp[29..35], &[0x02, 0x53, 0x49, 0x4d, 0x00, 0x02]);
+    assert_eq!(&resp[39..42], &[81, 11, 7], "operating class 81, channel 11, HT");
+    // a BSS transition request to AP2
+    l.command("ap AP1 btm AP2", 2_000).unwrap();
+    let btm = l.ap().unwrap().queue.iter().find(|f| f.frame.len() > 26 && f.frame[24] == 10 && f.frame[25] == 7).expect("a BTM request").frame.clone();
+    assert_eq!(btm[27], 0x05, "a preferred candidate list, disassociation imminent");
+    assert_eq!(&btm[31..33], &[52, 16], "the candidate with its preference subelement");
+    assert!(l.command("ap AP3 btm AP2", 0).is_err(), "the station is not with AP3");
+    // ten beacon intervals later (hostapd: 10 * 100 TU * 128/125 ms) the station is disassociated
+    let ap = l.ap_mut().unwrap();
+    ap.queue.clear();
+    assert!(ap.step(1_025_000).iter().all(|f| f.frame[0] != 0xa0));
+    let late = ap.step(1_026_000);
+    let dis = late.iter().find(|f| f.frame[0] == 0xa0).expect("a disassociation");
+    assert_eq!(&dis.frame[24..26], &[2, 0], "reason 2");
 }
 }
