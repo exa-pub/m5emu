@@ -1,0 +1,12 @@
+[package]
+name = "minsi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minsi (敏思科技) devices: the K08 dual-network xiaozhi speaker"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

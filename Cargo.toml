@@ -29,6 +29,8 @@ members = [
     "devices/genjutech",
     "devices/generic",
     "devices/wireless_tag",
+    "devices/minsi",
+    "devices/nulllab",
 ]
 
 [workspace.package]
@@ -73,6 +75,8 @@ nologo     = { path = "devices/nologo" }
 genjutech  = { path = "devices/genjutech" }
 generic    = { path = "devices/generic" }
 wireless_tag = { path = "devices/wireless_tag" }
+minsi      = { path = "devices/minsi" }
+nulllab    = { path = "devices/nulllab" }
 
 [profile.release]
 opt-level = 3
