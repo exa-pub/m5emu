@@ -8,6 +8,8 @@
 pub mod cst816;
 pub mod cst820;
 pub mod ft6336u;
+pub mod gt1151;
+pub mod gt911;
 
 /// The host-facing side of a touch controller.
 pub trait TouchPanel {
