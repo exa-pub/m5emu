@@ -180,6 +180,9 @@ pub struct Board {
     /// the sound the host's microphone hears
     pub air: Air,
     pub camera: Option<CameraPort>,
+    /// lines of the board's buses that IO expander outputs drive (`with_expander_lines`): the
+    /// expander, and (its pin, the line's number on the bus, the level last seen)
+    expander_lines: Vec<(Shared<dyn chips::io_expander::IoExpander + Send>, Vec<(u8, u8, bool)>)>,
     /// how many I2C controllers the SoC has: every chip answers each of them (set by the
     /// emulator from the SoC before the board is attached)
     pub i2c_controllers: u8,
@@ -230,7 +233,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, display_turns: 0 }
     }
@@ -306,6 +309,16 @@ impl Board {
         self.camera = Some(CameraPort::new(c, pwdn_pin, reset_pin));
         self
     }
+    /// Bus lines driven by an IO expander's outputs (a panel's 3-wire SPI bit-banged through
+    /// it): `lines` pairs the expander's pins with the numbers the lines have on the board's
+    /// buses, numbers no SoC pin uses (64 and up). A pin that is an input reads high (pulled up).
+    /// When firmware changes several at once, they move in the order given here: list the
+    /// select first and the clock last.
+    pub fn with_expander_lines<T: chips::io_expander::IoExpander + Send + 'static>(mut self, chip: &Shared<T>, lines: &[(u8, u8)]) -> Self {
+        let c: Shared<dyn chips::io_expander::IoExpander + Send> = chip.clone();
+        self.expander_lines.push((c, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
+        self
+    }
     /// Assembled: bring the parts in line with the wiring's power-on state.
     pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
 
@@ -343,7 +356,8 @@ impl Board {
                 if let Some(t) = &self.touch {
                     let mut chip = t.chip.lock().unwrap();
                     // a strap the chip latches from its interrupt line when reset ends (Goodix address)
-                    chip.int_driven(t.int_pin.and_then(|pin| self.lines.driven(pin)));
+                    // (an interrupt line that does not reach a SoC pin is the wiring's to tell)
+                    if let Some(pin) = t.int_pin { chip.int_driven(self.lines.driven(pin)); }
                     chip.set_reset(rails.touch_reset);
                 }
             }
@@ -351,6 +365,7 @@ impl Board {
             if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
         }
+        self.follow_expander_lines();
         if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered, self.wiring.camera_lines(&self.rails)); }
         let spec = self.with_shown(|p| *p.spec());
         let inputs = self.wiring.inputs(&self.rails, spec.as_ref());
@@ -359,6 +374,18 @@ impl Board {
             self.extra_inputs = inputs;
         }
         self.update_touch_int();
+    }
+    /// What the expanders' outputs drive onto bus lines reaches the buses as pin changes.
+    fn follow_expander_lines(&mut self) {
+        let mut changes = Vec::new();
+        for (chip, lines) in &mut self.expander_lines {
+            let chip = chip.lock().unwrap();
+            for (pin, line, last) in lines.iter_mut() {
+                let level = chip.output(*pin).unwrap_or(true);
+                if level != *last { *last = level; changes.push((*line, level)); }
+            }
+        }
+        for (line, level) in changes { self.pin_change(line, level); }
     }
     fn update_touch_int(&mut self) {
         let Some(t) = &mut self.touch else { return };
