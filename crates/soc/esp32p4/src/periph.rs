@@ -3,7 +3,7 @@
 //! block each, numbered from 0x5000_0000.
 
 use emu_core::{ClockDomain, ClockTree};
-use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
@@ -23,6 +23,8 @@ pub const TCP_END: u32 = 0x3FF2_0000;
 /// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`).
 pub mod src {
     pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
+    /// I2S0..2 (0x6C..0x74), the AHB DMA's IN channels 0..2 (0xE0..) and OUT channels 0..2 (0xEC..)
+    pub const I2S0: usize = 27; pub const AHB_DMA_IN0: usize = 56; pub const AHB_DMA_OUT0: usize = 59;
     pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24;
     /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0)
     pub const DMA2D_IN0: usize = 104;
@@ -181,6 +183,10 @@ pub struct Peripherals {
     pub io_mux: RegRam,
     pub i2c: esp_periph::i2c::I2c,
     pub i2c1: esp_periph::i2c::I2c,
+    /// I2S0..2: the S3's model, its clock dividers mirrored in from HP_SYS_CLKRST
+    pub i2s: [esp_periph::I2s; 3],
+    /// the AHB DMA (the C5's: GDMA with full-width link address registers)
+    pub ahb_dma: esp32c5::periph::AhbDma,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -216,6 +222,7 @@ pub struct Peripherals {
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 22), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2400), (ClockDomain::Cpu, 1)];
     0x81 "DMAC" (gdma) => [src::GDMA];
     0x83 "SDMMC" (sdmmc) => [src::SDIO_HOST];
+    0x85 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x88 "DMA2D" (dma2d) => [src::DMA2D_IN0, src::DMA2D_IN0 + 1, src::DMA2D_IN0 + 2, src::DMA2D_IN0 + 3, src::DMA2D_IN0 + 4];
     0xa0 "DSI" (dsi) => [];
     0x8c "FLASH_SPI0" (flash0) => [];
@@ -229,6 +236,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc3 "TIMG1" (timg[1]) => [src::TG1_T0];
     0xc4 "I2C0" (i2c) => [src::I2C0];
     0xc5 "I2C1" (i2c1) => [src::I2C0 + 1];
+    0xc6 "I2S0" (i2s[0]) => [src::I2S0];
+    0xc7 "I2S1" (i2s[1]) => [src::I2S0 + 1];
+    0xc8 "I2S2" (i2s[2]) => [src::I2S0 + 2];
     0xca "UART0" (uart[0]) => [src::UART0];
     0xcb "UART1" (uart[1]) => [src::UART1];
     0xd0 "SPI2" (spi2) => [src::SPI2];
@@ -258,7 +268,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
@@ -302,6 +312,22 @@ impl Peripherals {
             if i2c.has_pinned_devices() { i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+        // HP_SYS_CLKRST_PERI_CLK_CTRL14..17 (0x50..0x5C) hold I2S1's clocks (`hp_sys_clkrst_reg.h`):
+        // RX enable 14[20], source 14[22:21], divider 14[30:23], x/y/z/yn1 in 15[27:0]; TX enable
+        // 15[28], source 15[30:29], divider 16[7:0], x 16[16:8], y 16[25:17], z 17[8:0], yn1 17[9].
+        // The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
+        // PLL_F160M) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at 0x38/0x3C.
+        // The P4's source 0 is XTAL, 1 APLL (not modelled), 3 PLL_F160M (`i2s_ll_get_clk_src`).
+        if (0x500E_6050..=0x500E_605C).contains(&addr) {
+            let r = |p: &mut Self, o: u32| p.clkrst.read(o);
+            let (c14, c15, c16, c17) = (r(self, 0x50), r(self, 0x54), r(self, 0x58), r(self, 0x5c));
+            let sel = |s: u32| match s { 0 => 0, 3 => 2, _ => 3 };
+            let rx_clkm = ((c14 >> 23) & 0xff) | ((c14 >> 20) & 1) << 26 | sel((c14 >> 21) & 3) << 27;
+            let tx_clkm = (c16 & 0xff) | ((c15 >> 28) & 1) << 26 | sel((c15 >> 29) & 3) << 27;
+            let rx_div = ((c15 >> 18) & 0x1ff) | ((c15 >> 9) & 0x1ff) << 9 | (c15 & 0x1ff) << 18 | ((c15 >> 27) & 1) << 27;
+            let tx_div = (c17 & 0x1ff) | ((c16 >> 17) & 0x1ff) << 9 | ((c16 >> 8) & 0x1ff) << 18 | ((c17 >> 9) & 1) << 27;
+            for (o, w) in [(0x30, rx_clkm), (0x34, tx_clkm), (0x38, rx_div), (0x3c, tx_div)] { Device::write(&mut self.i2s[1], o, w); }
+        }
     }
 
     pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }

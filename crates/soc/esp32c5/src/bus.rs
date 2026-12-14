@@ -177,6 +177,7 @@ impl SocBus {
         let gpio = &self.periph.gpio.0;
         let old_drive = (gpio.enable, gpio.out);
         self.periph.write32(a, v);
+        if self.periph.sdio.needs_service() { self.service_sdio(); }
         let g = &mut self.periph.gpio.0;
         // A pin that starts to be driven is an edge for the board even when it is driven low:
         // the shared model reports changes of `out & enable`, which a low pin coming out of
@@ -310,7 +311,28 @@ impl SocBus {
         self.periph.gpio.0.input_changes.clear();
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.0, &mut self.gpio_events, self.cycles); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        if self.periph.sdio.needs_service() { self.service_sdio(); }
         self.deliver_board_events();
+    }
+}
+
+impl SocBus {
+    /// The SDIO slave's DMA, through memory as the SLC sees it.
+    fn service_sdio(&mut self) {
+        let mut s = std::mem::replace(&mut self.periph.sdio, esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()));
+        if s.service(self) { self.irq_dirty = true; }
+        self.periph.sdio = s;
+    }
+}
+
+impl esp_periph::sdmmc::DmaMemory for SocBus {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+        for (i, b) in buf.iter_mut().enumerate() { match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, _)) => *b = m[o], None => return false } }
+        true
+    }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+        for (i, &b) in data.iter().enumerate() { match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, true)) => m[o] = b, _ => return false } }
+        true
     }
 }
 

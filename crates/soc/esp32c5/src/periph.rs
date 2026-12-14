@@ -31,6 +31,8 @@ pub mod src {
     pub const LP_WDT: usize = 18;
     /// `INTPRI_CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield
     pub const FROM_CPU0: usize = 23;
+    /// `INTERRUPT_CORE0_SLC0_INTR_MAP_REG` at 0x114
+    pub const SLC0: usize = 69;
     pub const GPIO: usize = 31; pub const MSPI: usize = 44; pub const I2S: usize = 45;
     pub const UART0: usize = 47; pub const UART1: usize = 48; pub const LEDC: usize = 49;
     pub const USB_SERIAL_JTAG: usize = 54; pub const RMT: usize = 55; pub const I2C_EXT0: usize = 56;
@@ -428,6 +430,8 @@ pub struct Peripherals {
     pub ledc: Ledc,
     /// I2S0 (0x6000C000): the S3's model; its clock dividers are mirrored in from PCR
     pub i2s: I2s,
+    /// the SDIO slave (the C6's IP at the same addresses, `reg_base.h`): a host's co-processor
+    pub sdio: esp_periph::sdio_slave::SdioSlave,
     /// MODEM0 (0x600A0000, 48 KB): the PHY's calibration handshakes (`modem.rs`)
     pub modem: crate::modem::Modem,
     /// the 802.11 MAC (0x600A4000), the C6's model (`wifi.rs`)
@@ -469,6 +473,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
     0x10 "INTMTX" (intmtx) => [];
+    0x16 "HINF" (sdio) => [src::SLC0];
+    0x17 "SLC" alias (sdio) delta 0x1000 => [];
+    0x18 "SLCHOST" alias (sdio) delta 0x2000 => [];
     // three channels; the model numbers its sources out 0..4 then in 0..4
     0x80 "AHB_DMA" (gdma) => [src::DMA_OUT_CH0, src::DMA_OUT_CH0 + 1, src::DMA_OUT_CH0 + 2, NO_SOURCE, NO_SOURCE, src::DMA_IN_CH0, src::DMA_IN_CH0 + 1, src::DMA_IN_CH0 + 2, NO_SOURCE, NO_SOURCE];
     0x81 "SPI2" (spi2) => [src::GPSPI2];
@@ -513,7 +520,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), modem: crate::modem::Modem::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
