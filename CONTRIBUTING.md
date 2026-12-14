@@ -110,10 +110,15 @@ change touches, and say in the delivery what failed. A change that is meant to a
 (a fixed colour, a panel turned the right way) comes with its golden, written with `--update`
 and looked at. A new device comes with a proof; `scripts/catalog.py --check` fails without one.
 
-Most of a proof's time is the boot, repeated by every proof of the same firmware. m5emu has no
-snapshot of a running machine yet; one (written at the end of a boot, loaded with the input
-script) would let proofs that differ only in their input start from the boot, and would be the
-largest saving here.
+Most of a proof's time is the boot. Proofs of the same firmware on the same device (with the
+same `args` and co-processor) boot once: the suite runs them as branches of one m5emu run
+(`--branches`), each forked from the booted machine just before its first scripted input or
+its end, or at its `boot` time, and each repeats its own uninterrupted run byte for byte
+([docs/snapshots.md](docs/snapshots.md)). So a second scenario of a firmware that has a proof
+costs only its time after the boot: add one rather than lengthening a script. `--branch never`
+runs every proof on its own, `--branch always` branches even a firmware's only proof. A change
+to the run loop or the scheduler (`Machine::run`, `pause_at`) is checked with the branch test,
+`crates/m5emu/tests/branch.rs`, which compares branches with uninterrupted runs on every SoC.
 
 ## Where things go
 
