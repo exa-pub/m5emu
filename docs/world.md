@@ -98,6 +98,23 @@ and each one is listed in the README's known discrepancies when it ships.
   Minstrel's sampling and statistics (its groups, the per-group downgrade, the probe pacing) need
   a closer reading than the documented rules give; a capture of the real access point decides.
 
+- **Step 4** (built, one access point): `crates/world/src/radio.rs`. The first world command
+  (`world <cmd>` in `--script`, `{"t":"world","cmd":...}` on the page and the API) puts the access
+  point at the origin and the device 2 m east on a radio medium; until then the link stays the
+  fixed one. Positions in metres and floors, straight-line movement at a speed, walls with a
+  material, TGax or single-slope log-distance path loss, σ 5 dB shadowing per link from the seed,
+  thermal noise with a 7 dB noise figure plus interferers on overlapping channels (above -82 dBm
+  they hold the medium), and per-MPDU errors from the SNR: 10 % PER at the standard's minimum
+  sensitivity for each rate, a logistic waterfall around it, scaled by length. The firmware's
+  `rx_ctrl` RSSI and noise floor come from the medium, frames lost on it are not delivered (no
+  ACK, no block-ack: the access point retries and Minstrel reacts), and the station's frames reach
+  the access point by the same PER with up to 7 tries (**guess**). The page's WiFi tab takes
+  world commands and shows RSSI, SNR, positions and the data rate; the API's state carries them.
+  Proof: UIFlow2 on Core2 walking away at 5 m/s from 2 m reports `w.status('rssi')` -26, -55,
+  -66, -76, -83, -87, -90, -93 dBm as the model gives, down to the noise. Not reached: the beacon
+  timeout (reason 200) at the cell edge. The firmware keeps the last RSSI and stays associated
+  for minutes without a beacon: its beacon-loss detection (likely a MAC timer or the transmit
+  error bits of its null frames) is not modelled.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need

@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
 use crate::clock::SplitMix64;
+use crate::radio::{wall_loss, Interferer, Medium, PathLoss, Pos, Wall};
 use crate::net::{nat::Nat, VirtualNet};
 
 /// The station's side of the air, the same behind every chip's MAC: the access point it hears, the
@@ -55,6 +56,13 @@ pub struct Station {
     /// print what the access point's transmitter does (`--debug air`): rate changes, missing
     /// block-acks, subframes given up, drops
     pub log_air: bool,
+    /// the radio medium between the access point and the device, once a command placed them;
+    /// without it the link is the configuration's fixed one and nothing is lost
+    pub medium: Option<Medium>,
+    /// which MPDUs of the PPDU handed out arrived (their indices in it)
+    arrived: Vec<usize>,
+    /// the last emulated µs the air saw, for the host's view
+    now_us: u64,
     /// when the medium is idle again: the end of the last exchange, its ACK included
     medium_free_us: u64,
     /// the access point's and the station's backoff draws
@@ -134,6 +142,9 @@ enum Kind {
     Bar { ssn: u16 },
 }
 
+/// Tries of a unicast frame the station sends on the medium (**guess**).
+const STA_TRIES: u32 = 7;
+
 /// A PPDU of the access point's, from the moment it is chosen until its end.
 #[derive(Clone, Debug)]
 struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64 }
@@ -162,7 +173,7 @@ impl Station {
     /// queues, pacing and counts start again; the relay mode and the world's clock stay.
     pub fn attach(&mut self, ap: Option<VirtualAp>, mut net: Option<VirtualNet>) {
         if let Some(n) = &mut net { n.clock = self.clock; }
-        *self = Station { ap, net, relay: self.relay, clock: self.clock, ..Default::default() };
+        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, ..Default::default() };
         self.seed_draws();
     }
     /// The world's seed and epoch: NTP answers from this epoch, and the backoff draws come from
@@ -189,7 +200,7 @@ impl Station {
     /// What a guest reboot keeps: the host's access point, network and relay mode. The queues, the
     /// pacing and the counts start again.
     pub fn surviving_reboot(self) -> Self {
-        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, ..Default::default() };
+        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, ..Default::default() };
         s.seed_draws();
         s
     }
@@ -394,6 +405,7 @@ impl Station {
         } else { return };
         let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
         let start = now_us.max(self.medium_free_us + aifs_us(self.profile().aifsn) + Self::backoff_us(&mut self.ap_backoff, self.cw));
+        let start = start.max(self.busy_until(start));
         let end_us = start + airtime_us(phy, len);
         let unicast = !matches!(kind, Kind::Single { unicast: false, .. });
         // the medium carries the PPDU and the station's ACK or BlockAck
@@ -487,6 +499,80 @@ impl Station {
         }
     }
 
+    /// The channel the access point is on.
+    fn channel(&self) -> u8 { self.ap.as_ref().map_or(1, |ap| ap.cfg.channel) }
+    /// Until when an interferer above the CCA threshold holds the medium at `at_us` (or `at_us`).
+    fn busy_until(&self, at_us: u64) -> u64 { self.medium.as_ref().and_then(|m| m.busy_until(self.channel(), at_us)).unwrap_or(at_us) }
+    fn medium_mut(&mut self) -> &mut Medium {
+        let rng = self.clock.stream(4, "medium");
+        self.medium.get_or_insert_with(|| Medium::new(2.0, rng))
+    }
+
+    /// A scenario command for the world (docs/world.md, "Scenarios and live control"), at `now_us`:
+    ///
+    /// - `device at X,Y [floor N]`, `ap at X,Y [floor N]`: put it there (metres);
+    /// - `move device|ap to X,Y [speed M/S]`: go there in a straight line (at once without a speed);
+    /// - `wall X1,Y1 X2,Y2 [drywall|brick|concrete|NdB]`;
+    /// - `interference chan=N power=DBM for T[ms|s]`: something else on the air from now;
+    /// - `pathloss tgax` or `pathloss logdist N`;
+    /// - `medium off`: back to the fixed link.
+    ///
+    /// The first command makes the medium: the access point at the origin, the device 2 m east.
+    /// Returns what it did, for the log.
+    pub fn command(&mut self, cmd: &str, now_us: u64) -> Result<String, String> {
+        let w: Vec<&str> = cmd.split_whitespace().collect();
+        let point = |s: &str| -> Result<Pos, String> {
+            let (x, y) = s.split_once(',').ok_or_else(|| format!("{s}: expected X,Y in metres"))?;
+            Ok(Pos::new(x.parse().map_err(|_| format!("{x}: not a number"))?, y.parse().map_err(|_| format!("{y}: not a number"))?))
+        };
+        let floor = |rest: &[&str]| -> Result<i32, String> {
+            match rest { ["floor", f, ..] => f.parse().map_err(|_| format!("{f}: not a floor")), _ => Ok(0) }
+        };
+        match w.as_slice() {
+            ["medium", "off"] => { self.medium = None; Ok("the fixed link again".into()) }
+            [who @ ("device" | "ap"), "at", p, rest @ ..] => {
+                let mut pos = point(p)?; pos.floor = floor(rest)?;
+                let m = self.medium_mut();
+                if *who == "device" { m.device.move_to(pos, 0.0, now_us) } else { m.ap.move_to(pos, 0.0, now_us) }
+                Ok(format!("{who} at {},{} floor {}", pos.x, pos.y, pos.floor))
+            }
+            ["move", who @ ("device" | "ap"), "to", p, rest @ ..] => {
+                let pos = point(p)?;
+                let speed = match rest { ["speed", v, ..] => v.parse().map_err(|_| format!("{v}: not a speed"))?, _ => 0.0 };
+                let m = self.medium_mut();
+                let track = if *who == "device" { &mut m.device } else { &mut m.ap };
+                let floor = track.pos(now_us).floor;
+                track.move_to(Pos { floor, ..pos }, speed, now_us);
+                Ok(format!("{who} moving to {},{} at {speed} m/s", pos.x, pos.y))
+            }
+            ["wall", a, b, rest @ ..] => {
+                let (a, b) = (point(a)?, point(b)?);
+                let loss_db = wall_loss(rest.first().copied().unwrap_or("wall")).ok_or_else(|| format!("{}: a material (drywall, brick, concrete) or dB", rest[0]))?;
+                self.medium_mut().walls.push(Wall { a, b, loss_db });
+                Ok(format!("a wall of {loss_db} dB"))
+            }
+            ["interference", args @ ..] => {
+                let (mut channel, mut power, mut dur) = (self.channel(), None, None);
+                let mut it = args.iter();
+                while let Some(a) = it.next() {
+                    if let Some(v) = a.strip_prefix("chan=").or_else(|| a.strip_prefix("channel=")) { channel = v.parse().map_err(|_| format!("{v}: not a channel"))?; }
+                    else if let Some(v) = a.strip_prefix("power=") { power = Some(v.trim_end_matches("dBm").parse::<f64>().map_err(|_| format!("{v}: not dBm"))?); }
+                    else if *a == "for" {
+                        let v = it.next().ok_or("for: how long")?;
+                        let us = if let Some(ms) = v.strip_suffix("ms") { ms.parse::<f64>().map(|x| x * 1e3) } else { v.trim_end_matches('s').parse::<f64>().map(|x| x * 1e6) };
+                        dur = Some(us.map_err(|_| format!("{v}: not a duration"))? as u64);
+                    } else { return Err(format!("interference: {a}?")); }
+                }
+                let (power_dbm, d) = (power.ok_or("interference needs power=DBM")?, dur.ok_or("interference needs for DURATION")?);
+                self.medium_mut().interferers.push(Interferer { channel, power_dbm, from_us: now_us, until_us: now_us + d });
+                Ok(format!("interference on channel {channel} at {power_dbm} dBm for {} ms", d / 1000))
+            }
+            ["pathloss", "tgax"] => { self.medium_mut().model = PathLoss::Tgax; Ok("TGax path loss".into()) }
+            ["pathloss", "logdist", n] => { let exponent = n.parse().map_err(|_| format!("{n}: not an exponent"))?; self.medium_mut().model = PathLoss::LogDistance { exponent }; Ok(format!("log-distance path loss, exponent {exponent}")) }
+            _ => Err(format!("unknown world command {cmd:?}")),
+        }
+    }
+
     /// Switch the host's Ethernet relay on or off; a change empties both queues.
     pub fn set_relay(&mut self, enabled: bool) {
         if self.relay != enabled { self.eth_tx.clear(); self.eth_rx.clear(); self.relay = enabled; }
@@ -511,8 +597,18 @@ impl Station {
     pub fn host_state(&self) -> String {
         let report = self.report();
         match self.ap() {
-            Some(ap) => format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"report\":\"{}\"", crate::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
-                                self.net().is_some(), crate::json_escape(&report)),
+            Some(ap) => {
+                let link = match &self.medium {
+                    Some(m) => {
+                        let (a, d) = m.positions(self.now_us);
+                        format!(",\"rssi\":{:.0},\"snr\":{:.1},\"ap_at\":[{:.2},{:.2},{}],\"device_at\":[{:.2},{:.2},{}]", m.rssi_dbm(self.now_us), m.snr_db(ap.cfg.channel, self.now_us), a.x, a.y, a.floor, d.x, d.y, d.floor)
+                    }
+                    None => format!(",\"rssi\":{}", ap.cfg.rssi_dbm),
+                };
+                let rate = self.data_rate_now().map_or(String::new(), |p| format!(",\"rate_mbps\":{:.1}", super::phy::rate_100kbps(p) as f64 / 10.0));
+                format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"profile\":\"{}\"{link}{rate},\"report\":\"{}\"", crate::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
+                        self.net().is_some(), ap.cfg.profile.name, crate::json_escape(&report))
+            }
             None => "\"ssid\":null".to_string(),
         }
     }
@@ -558,20 +654,38 @@ impl Air for Station {
         if self.on_air.as_ref().is_none_or(|p| now_us < p.end_us) { return None; }
         let p = self.on_air.take()?;
         self.last_rx_us = p.end_us;
-        let (channel, rssi_dbm) = self.ap.as_ref().map_or((1, -40), |ap| (ap.cfg.channel, ap.cfg.rssi_dbm));
-        // a fixed link: the configured RSSI over the noise floor
+        self.now_us = now_us;
+        let channel = self.channel();
+        // the fixed link: the configured RSSI over the noise floor; the medium: what the path
+        // loss leaves of the transmit power, and each MPDU arrives or not by its PER
+        let (rssi_dbm, noise_dbm, arrived) = match &mut self.medium {
+            Some(m) => {
+                let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(p.phy, channel, p.mpdus[i].len() + 4, p.end_us)).collect();
+                (m.rssi_dbm(p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
+            }
+            None => (self.ap.as_ref().map_or(-40, |ap| ap.cfg.rssi_dbm), NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
+        };
         let ampdu = (p.mpdus.len() > 1).then_some((p.mpdus.len() as u8, 0));
-        let meta = RxMeta { rssi_dbm, noise_dbm: NOISE_FLOOR_DBM, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
+        let meta = RxMeta { rssi_dbm, noise_dbm, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
         // a single frame that fails goes again first
         if let (Kind::Single { tries, unicast: true }, Some(f)) = (&p.kind, p.mpdus.first()) { self.retry = Some((f.clone(), *tries)); }
         self.delivered = Some((p.id, p.kind.clone(), p.end_us, p.phy));
-        Some(Ppdu { id: p.id, mpdus: p.mpdus, meta })
+        if arrived.is_empty() {
+            // nothing reached the station: no ACK, no block-ack
+            self.arrived.clear();
+            self.rx_result(p.id, 0, now_us);
+            return None;
+        }
+        let mpdus = arrived.iter().map(|&i| p.mpdus[i].clone()).collect();
+        self.arrived = arrived;
+        Some(Ppdu { id: p.id, mpdus, meta })
     }
 
     fn rx_result(&mut self, ppdu: PpduId, accepted: u64, _now_us: u64) {
         let Some((id, kind, end, phy)) = self.delivered.take() else { return };
-        let _ = &self.series;
         if id != ppdu { return; }
+        // the adapter's bitmap counts the MPDUs that arrived; back to their places in the PPDU
+        let accepted = std::mem::take(&mut self.arrived).iter().enumerate().filter(|(k, _)| accepted & (1 << k) != 0).fold(0u64, |a, (_, &i)| a | 1 << i);
         // a frame that arrived, or ran out of tries, does not go again
         let max_tries = self.profile().max_rate_tries;
         if let Kind::Single { tries, .. } = kind { if accepted & 1 != 0 || tries + 1 >= max_tries { self.retry = None; } else if let Some(r) = &mut self.retry { r.1 = tries + 1; } }
@@ -580,17 +694,34 @@ impl Air for Station {
 
     /// The station's frame goes on the air once the medium is idle (after AIFS and a backoff), the
     /// access point hears it at its end and acknowledges a unicast frame; what it passes on as data
-    /// goes to the network or the relay. Every frame arrives.
+    /// goes to the network or the relay. On the fixed link every frame arrives; on the medium the
+    /// access point receives it by its PER at the same path loss, and an unacknowledged unicast
+    /// frame is tried again, `STA_TRIES` times in all (**guess**: the blob's `lmac` retry limit is
+    /// not known), each after an ACK timeout and a backoff.
     fn station_tx(&mut self, frame: &[u8], tx: TxVector, now_us: u64) -> TxOutcome {
         self.tx_frames += 1;
+        self.now_us = now_us;
         // which rate the PLCP words ask for is not decoded yet (step 5): taken to be the link's
         // for unicast data and the lowest basic rate for the rest (**guess**)
         let phy = tx.phy.unwrap_or_else(|| self.ap_phy(frame));
-        let start = now_us.max(self.medium_free_us + aifs_us(STA_AIFSN) + Self::backoff_us(&mut self.sta_backoff, CW_MIN));
-        let end = start + airtime_us(phy, frame.len() + 4);
         let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
-        let done = TxOutcome { acked: true, done_at_us: end + if unicast { ack_us(phy) } else { 0 } };
-        self.medium_free_us = done.done_at_us;
+        let channel = self.channel();
+        let mut at = now_us;
+        let mut cw = CW_MIN;
+        let mut tries = 0;
+        let (end, arrived) = loop {
+            tries += 1;
+            let start = at.max(self.medium_free_us + aifs_us(STA_AIFSN) + Self::backoff_us(&mut self.sta_backoff, cw));
+            let start = start.max(self.busy_until(start));
+            let end = start + airtime_us(phy, frame.len() + 4);
+            let ok = self.medium.as_mut().is_none_or(|m| m.arrives(phy, channel, frame.len() + 4, end));
+            self.medium_free_us = end + if unicast && ok { ack_us(phy) } else if unicast { super::phy::SIFS_US + SLOT_US + 25 } else { 0 };
+            if ok || !unicast || tries >= STA_TRIES { break (end, ok); }
+            at = self.medium_free_us;
+            cw = (2 * cw + 1).min(1023);
+        };
+        let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us };
+        if !arrived { return done; }
         let Some(ap) = &mut self.ap else { return done };
         let Some(eth) = ap.on_station_tx(frame, end).and_then(|data| data_to_eth(&data)) else { return done };
         if !self.relay || (eth.len() <= RELAY_FRAME_MAX && self.eth_tx.len() < RELAY_QUEUE) { self.eth_tx.push(eth); } else { self.tx_dropped += 1; }
@@ -938,5 +1069,36 @@ fn a_full_queue_drops_new_packets_and_codel_drops_old_ones() {
     l.ingest(0);
     l.aqm(300_001);
     assert_eq!(l.stats.aqm_drops, 10);
+}
+
+#[test]
+fn world_commands_place_move_and_wall_and_refuse_nonsense() {
+    let mut l = aggregating_link(6, 0);
+    assert!(l.medium.is_none(), "a fixed link until a command");
+    l.command("device at 10,0", 0).unwrap();
+    let near = l.medium.as_ref().unwrap().rssi_dbm(0);
+    l.command("move device to 60,0 speed 10", 1_000_000).unwrap();
+    let far = l.medium.as_ref().unwrap().rssi_dbm(6_000_000);
+    assert!(far < near - 20.0, "{near} dBm at 10 m, {far} at 60 m");
+    l.command("wall 30,-5 30,5 concrete", 6_000_000).unwrap();
+    assert!((l.medium.as_ref().unwrap().rssi_dbm(6_000_000) - (far - 15.0)).abs() < 1e-9);
+    l.command("interference chan=6 power=-50 for 200ms", 7_000_000).unwrap();
+    assert_eq!(l.busy_until(7_100_000), 7_200_000, "a strong interferer holds the medium");
+    assert!(l.command("teleport device", 0).is_err());
+    assert!(l.command("device at x,0", 0).is_err());
+    l.command("medium off", 0).unwrap();
+    assert!(l.medium.is_none());
+}
+
+#[test]
+fn far_from_the_access_point_frames_are_lost_and_sent_again() {
+    let mut l = aggregating_link(6, 30);
+    l.command("device at 150,0", 0).unwrap();
+    l.medium.as_mut().unwrap().shadowing_db = 0.0;
+    let seen = run_station(&mut l, (0, 0), 64, 3_000_000);
+    assert!(l.stats.retries > 0, "MCS 7 does not reach 150 m");
+    assert!(seen.iter().any(|s| s.accepted != 0) || l.stats.given_up > 0);
+    let p = l.medium.as_ref().unwrap();
+    assert!(p.rssi_dbm(0) < -80.0);
 }
 }

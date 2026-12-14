@@ -94,6 +94,13 @@ impl Soc for Esp32 {
 }
 
 impl esp_soc::SocBus for SocBus {
+    fn world_command(&mut self, cmd: &str) -> Result<String, String> {
+        self.flush_ticks();
+        let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
+        let r = self.periph.wifi.air.command(cmd, now_us);
+        self.refresh_tick_budget();
+        r
+    }
     fn set_world(&mut self, clock: &world::Clock) {
         self.flush_ticks();
         let seed = clock.stream(0, "soc-rng").next_u64();

@@ -273,6 +273,10 @@ impl<S: Soc> Machine<S> {
                     let (pin, raw) = (number("pin").unwrap_or(-1), number("raw").unwrap_or(-1));
                     if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { self.host_log(format!("adc: pin {pin} raw {raw} not accepted")); }
                 }
+                "world" => match text("cmd") {
+                    Some(cmd) => match self.bus.world_command(&cmd) { Ok(done) => self.host_log(format!("world: {done}")), Err(e) => self.host_log(format!("world: {e}")) },
+                    None => self.host_log("world message without cmd"),
+                },
                 "wifi" => {
                     let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None,
                                                           rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS,

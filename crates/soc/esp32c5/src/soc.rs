@@ -41,6 +41,13 @@ impl Soc for C5 {
 }
 
 impl esp_soc::SocBus for SocBus {
+    fn world_command(&mut self, cmd: &str) -> Result<String, String> {
+        self.flush_ticks();
+        let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
+        let r = self.periph.wifi_mac.air.command(cmd, now_us);
+        
+        r
+    }
     fn set_world(&mut self, clock: &world::Clock) { self.periph.wifi_mac.air.set_clock(*clock); }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
         self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));

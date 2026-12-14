@@ -22,7 +22,10 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
     /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
-    WaitUart0(String, u64, u64) }
+    WaitUart0(String, u64, u64),
+    /// A scenario command for the world around the device (`world <command>`: `device at 3,0`,
+    /// `move device to 30,0 speed 1`, `wall ...`, `interference ...`).
+    World(String) }
 
 /// The stop conditions that are not observers.
 pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u64 }
@@ -1089,6 +1092,10 @@ impl<S: Soc> Machine<S> {
                 }
                 ScriptAction::WaitUart0(..) => {}
                 ScriptAction::Ble(command) => { if let Err(error) = self.bus.ble_command(&command) { eprintln!("[ble] {error}"); } }
+                ScriptAction::World(command) => match self.bus.world_command(&command) {
+                    Ok(done) => if self.script.log { eprintln!("[world] {done}"); },
+                    Err(error) => eprintln!("[world] {error}"),
+                },
             }
         }
         stopped
@@ -1176,6 +1183,8 @@ impl<S: Soc> Machine<S> {
                 "poke" => { let mut p = rest.split_whitespace(); let a = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; let v = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; ev.push((c, ScriptAction::Poke(a, v))); }
                 "touch" => { let mut p = rest.split_whitespace(); let x: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let d = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Touch(x, y, d))); }
                 "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
+                // world <command>: the world around the device (positions, walls, interference)
+                "world" => ev.push((c, ScriptAction::World(rest.to_string()))),
                 // mic <hz> <seconds> [amplitude 0..1]: a tone for the microphones, in 10 ms pieces as the page sends sound
                 "mic" => { let mut p = rest.split_whitespace();
                            let mut num = |name: &str, default: Option<f64>| p.next().and_then(|x| x.parse::<f64>().ok()).or(default).ok_or_else(|| format!("line {}: mic <hz> <seconds> [amplitude]: no {name}", ln + 1));

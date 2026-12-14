@@ -364,6 +364,11 @@ function onState(s) {
   }
   if (b.rtc != null) $('rtc-now').textContent = new Date(b.rtc * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
   $('wifi-report').textContent = s.wifi && s.wifi.ssid ? (s.wifi.report || 'no traffic yet').replace(/\[emu\] /g, '') : 'no access point';
+  if (s.wifi && s.wifi.ssid) {
+    const w = s.wifi, at = p => p ? `${p[0].toFixed(1)}, ${p[1].toFixed(1)} m, floor ${p[2]}` : '—';
+    table('world-table', [['Profile', w.profile || '—'], ['Signal', w.rssi != null ? `${Math.round(w.rssi)} dBm` : '—'], ['SNR', w.snr != null ? `${w.snr.toFixed(1)} dB` : 'fixed link'],
+                          ['Data rate', w.rate_mbps != null ? `${w.rate_mbps} Mbit/s` : '—'], ['Access point', at(w.ap_at)], ['Device', at(w.device_at)]]);
+  }
   if (b.sd) table('sd-table', b.sd.present ? [['Card', fmtBytes(b.sd.bytes)], ['Blocks read', b.sd.reads], ['Blocks written', b.sd.writes]] : [['Card', 'slot empty']]);
   if (b.lcd && !isHeld('lcd-variant')) $('lcd-variant').value = b.lcd.variant;
 
@@ -437,8 +442,10 @@ for (const a of ['x', 'y', 'z']) {
 
 // ------------------------------------------------------------------ WiFi
 $('wifi-apply').addEventListener('click', () => {
-  send({ t: 'wifi', ssid: $('wifi-ssid').value, psk: $('wifi-psk').value, channel: Number($('wifi-chan').value) || 6, internet: $('wifi-inet').checked });
+  send({ t: 'wifi', ssid: $('wifi-ssid').value, psk: $('wifi-psk').value, channel: Number($('wifi-chan').value) || 6, internet: $('wifi-inet').checked, profile: $('wifi-profile').value });
 });
+$('world-send').addEventListener('click', () => { const cmd = $('world-cmd').value.trim(); if (cmd) send({ t: 'world', cmd }); });
+$('world-cmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('world-send').click(); });
 
 // ------------------------------------------------------------------ audio out
 let audio = null, gain = null, playAt = 0;

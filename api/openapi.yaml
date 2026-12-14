@@ -230,6 +230,7 @@ components:
         - $ref: "#/components/schemas/GpioCommand"
         - $ref: "#/components/schemas/AdcCommand"
         - $ref: "#/components/schemas/WifiCommand"
+        - $ref: "#/components/schemas/WorldCommand"
         - $ref: "#/components/schemas/BoardCommand"
       discriminator:
         propertyName: t
@@ -242,6 +243,7 @@ components:
           gpio: "#/components/schemas/GpioCommand"
           adc: "#/components/schemas/AdcCommand"
           wifi: "#/components/schemas/WifiCommand"
+          world: "#/components/schemas/WorldCommand"
           board: "#/components/schemas/BoardCommand"
 
     TouchCommand:
@@ -329,6 +331,23 @@ components:
           description: >-
             The access point's implementation (docs/world.md, "AP profiles"): its timers, rate
             control, retries and queue limits.
+
+    WorldCommand:
+      description: >-
+        A scenario command for the world around the device (docs/world.md), applied at the
+        emulated time it arrives; the log says what it did. The first one puts the access point
+        at the origin and the device 2 m east on a radio medium; until then the link is fixed.
+      type: object
+      required: [t, cmd]
+      properties:
+        t: { const: world }
+        cmd:
+          type: string
+          description: >-
+            One of: `device at X,Y [floor N]`, `ap at X,Y [floor N]`, `move device|ap to X,Y
+            [speed M/S]`, `wall X1,Y1 X2,Y2 [drywall|brick|concrete|NdB]`, `interference chan=N
+            power=DBM for T[ms|s]`, `pathloss tgax`, `pathloss logdist N`, `medium off`. Metres.
+          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms"]
 
     BoardCommand:
       description: A message for the device's own parts. Parts a device lacks are refused (see the log).
@@ -625,6 +644,22 @@ components:
         channel: { type: integer }
         secured: { type: boolean }
         internet: { type: boolean }
+        profile: { type: string, description: The access point's profile (see WifiCommand). }
+        rssi: { type: number, description: The access point's signal at the device in dBm (the fixed link's, or the medium's). }
+        snr: { type: number, description: Signal over noise and interference in dB, on the medium. }
+        ap_at:
+          type: array
+          description: The access point's position on the medium, metres east and north, and floor.
+          items: { type: number }
+          minItems: 3
+          maxItems: 3
+        device_at:
+          type: array
+          description: The device's position on the medium.
+          items: { type: number }
+          minItems: 3
+          maxItems: 3
+        rate_mbps: { type: number, description: The rate the access point sends data at now. }
         report: { type: string, description: Counters of the access point and of the network behind it, as text. }
 
     Hello:

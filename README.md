@@ -131,6 +131,12 @@ Known discrepancies:
   `bench` is taken to be ath9k. Hardware retries of one rate series are modelled as separate
   transmissions, so a full receive ring brings Minstrel's rate down more slowly than on the
   measured access point.
+- WiFi radio medium (`world` commands): the receiver's noise figure, the wall materials, the
+  adjacent-channel rejection, the shape of the error curve around each rate's sensitivity and
+  the station's 7 transmit tries are guesses; both ends send at 20 dBm. A station far from the
+  access point stops hearing it, but the firmware is not told that its own frames go
+  unacknowledged and does not notice the missing beacons: it stays associated (no beacon
+  timeout), because the MAC's transmit error bits and beacon-loss detection are not modelled.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
