@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_2_06` downloads it into
-# firmware/waveshare/esp32_s3_touch_amoled_2_06/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_touch_amoled_2_06/; the fields are described in devices/README.md. Both run in
+# m5emu: the factory image to its launcher, xiaozhi to Wi-Fi configuration.
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-2.06_FactoryOnly_20261016"
