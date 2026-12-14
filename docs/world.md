@@ -118,19 +118,64 @@ unbounded, nothing is acknowledged or retried, `rx_ctrl` always says −40 dBm a
   station is tuned to their channel. Expected cost at full WiFi throughput: about 2000 PPDUs/s
   × (a cached path loss, a table PER lookup, one RNG draw per MPDU), plus Minstrel's update every
   50 ms. That is well under 1 % of a CPU-bound run (**to be measured** in step 1).
-- **Determinism.** Fix the seed and the scenario, and the run is the same. RNG streams are SplitMix64
-  over (seed, entity id, purpose), so adding a BLE peer does not change WiFi losses. Collections
-  are ordered (`BTreeMap`/`Vec`). Live commands from the page are applied at the next emulated
-  µs and written to a journal with that time, and `--world-record FILE` saves the journal as a
-  replayable script. NTP answers (`net.rs` reads the host clock today) and the RTC's start
-  (`bm8563.rs` reads `SystemTime`) take `world.epoch`: the host clock by default, fixed with
-  `--epoch`. Floating point is deterministic per binary. Traces may differ by an ulp across
-  libm implementations unless the `libm` crate is used (open question).
+- **Determinism.** Fix the seed and the scenario, and the run is the same (next section). RNG
+  streams are SplitMix64 over (seed, entity id, purpose), so adding a BLE peer does not change
+  WiFi losses. Collections are ordered (`BTreeMap`/`Vec`). Floating point is deterministic per
+  binary. Traces may differ by an ulp across libm implementations unless the `libm` crate is
+  used (open question).
 - **`--fast` changes nothing in the world**: it only stops pacing emulated time to the wall clock.
   It matters for the NAT to the real internet, whose peers answer in wall time. Deterministic tests
   therefore use **virtual endpoints** instead: in-world TCP/UDP servers (sink, source at a rate,
   echo, RTP-like stream) bound at addresses the NAT routes to the world. A WAN link model
   (delay, bandwidth, loss) sits between the AP and every endpoint, the real NAT included.
+
+## Determinism and the real-network boundary
+
+A run is a function of the firmware, the flash and card images, the seed, the epoch, the
+scenario and the **boundary log**. The host's clock, entropy and network reach the guest only
+through the named boundaries below. Each one stamps what it hands in with the emulated µs it
+takes effect at. That makes a live session recordable and replayable.
+
+**Where host state leaks in today**, and what replaces it. Measurements show UIFlow2 on Core2
+with realistic timing running a different number of instructions each run.
+
+| Leak | Where | Replacement |
+|---|---|---|
+| hardware RNG seeded from `SystemTime` nanoseconds | `crates/esp32/src/periph.rs` (`Wdev::new`) | a world RNG stream (`soc-rng`), the same on every chip |
+| RTC starts at the host time | `crates/chips/src/bm8563.rs` | `world.epoch` |
+| NTP answers with the host time | `esp-soc/src/net.rs` (`ntp`) | `world.epoch` + emulated time |
+| NAT: connects finish, bytes arrive and DNS answers at wall-clock moments | `esp-soc/src/nat.rs`, `host_resolver()` | boundary 1 |
+| page, API and camera input arrive at wall-clock moments | `machine/web.rs`, `rt_pace` | boundary 2 |
+
+The RNG seed alone can change control flow even offline: in the TCP stack, in TLS, in MicroPython's
+hashing. It may well matter more than the NAT, so remove it first and measure again.
+
+**Boundaries:**
+
+1. **Real network**: the NAT relay, the host resolver and the Ethernet relay. Host threads do
+   socket work in wall time. What they produce enters the world only at the next network poll
+   (a fixed emulated period, today `NET_POLL_US`), as an event: connect result, received bytes,
+   DNS answer, ICMP error. A record holds the flow, the emulated µs and the payload.
+2. **Live input**: page, API, camera, microphone. Applied at the next emulated µs and journaled
+   like a scenario line.
+3. **Epoch**: the host clock when the run starts, unless `--epoch` fixes it. The value is
+   recorded.
+
+**Modes:**
+
+- **Closed** (`--net virtual` with virtual endpoints, `--seed`, `--epoch`): no boundary is open.
+  The run is bit-for-bit repeatable, including under `--fast`. CI and the world's tests use this
+  mode.
+- **Live**: boundaries are open. The seed is drawn at random and printed, and `--record FILE`
+  writes the seed, the epoch and every boundary event.
+- **Replay** (`--replay FILE`): the NAT opens no sockets. It plays the recorded events back at
+  their emulated µs and compares the guest's outbound bytes per flow with the recording. On the
+  first difference it reports the µs and the flow, then either stops or goes live (option).
+  TLS replays too, because the guest's randomness comes from the recorded seed, so it sends the
+  same ClientHello and the recorded server bytes still match.
+
+Acceptance test: run UIFlow2 twice in closed mode, and twice live-then-replay. All four runs
+should have equal instruction counts and equal `--debug wifi-frames` traces.
 
 ## WiFi: the access point at the MAC level
 
@@ -322,6 +367,7 @@ shows it.
 | # | Change | Proof |
 |---|---|---|
 | 0 | `crates/world` with clock, seed and journal; `Air` trait; `wifi.rs`/`net.rs`/`nat.rs` moved in behind it unchanged; SoC buses call `Air` instead of `StationLink` | `--debug wifi-frames` traces byte-identical before and after |
+| 0b | Determinism: SoC RNG, RTC and NTP from the world; NAT events stamped at the poll boundary; `--record`/`--replay` | UIFlow2 on Core2: equal instruction counts in closed mode and under replay |
 | 1 | Airtime-timed PPDUs replace `RX_GAP_US`; `rx_ctrl` from `RxMeta` (fixed link); TX completes after airtime; tick budget from `next_event_us`; measure cost | an iperf-style TCP download firmware gets ESP32-like rates ([Espressif iperf numbers][idf-perf]); `esp_wifi_sta_get_ap_info` RSSI matches; emulation speed within 2 % |
 | 2 | Descriptor capacity and per-MPDU acceptance on ESP32; AP queue, ADDBA, A-MPDU ≤ BA window, BA/no BA, software retries, drop + BAR (`openwrt-ath9k`, fixed rate) | world unit test with a synthetic station that withholds BAs: retry/drop timeline as in ath9k; MicroStation firmware loses no segment with holds shorter than the retry budget |
 | 3 | Minstrel-HT and the vendor stepper; profiles; virtual endpoints (bulk TCP source) | validation case below; unit tests pin Minstrel against the documented rules (fast downgrade at >30 attempts / <25 %) |
