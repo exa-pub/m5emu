@@ -81,6 +81,14 @@ with and without `--jit`.
 | `--jit`, AArch64 op set | 6.12 s, 6.16 s (1.37×) | 5.62 s, 5.65 s (1.31×) |
 | `--jit`, plus calls, `entry`/`retw` and FPU moves inline | 5.61 s, 5.47 s (**1.51×**) | 5.03 s, 5.20 s (**1.44×**) |
 
+UIFlow2 2.5.5 on the Core2 (`--no-wifi`) and paced to real time:
+
+| run | interpreter | `--jit` | gain |
+| --- | --- | --- | --- |
+| UIFlow2, realistic, `--fast` | 7.29 s, 7.26 s | 5.02 s, 5.09 s | 1.44× |
+| UIFlow2, ideal, `--fast` | 6.15 s, 6.21 s | 4.41 s, 4.31 s | 1.42× |
+| factory firmware paced to real time: host CPU per 10 emulated s | 8.55 s | 4.48 s | 1.91× |
+
 On a quieter machine an hour earlier the interpreter took 7.54–7.99 s realistic and 7.03–7.07 s
 ideal. Compare the rows of the table with each other, not with those runs.
 
