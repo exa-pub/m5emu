@@ -3,12 +3,14 @@
 use board_kit::Device;
 
 pub mod esp32_c5_touch_lcd_1_69;
+pub mod esp32_s3_touch_lcd_1_54;
 pub mod esp32_s3_touch_lcd_1_83;
 
 /// Every Waveshare device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(esp32_c5_touch_lcd_1_69::devices());
+    v.extend(esp32_s3_touch_lcd_1_54::devices());
     v.extend(esp32_s3_touch_lcd_1_83::devices());
     v
 }

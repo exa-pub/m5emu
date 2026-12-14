@@ -129,6 +129,12 @@ pub struct Look {
     /// the corner radius of a rectangular glass's visible area, mm: the page masks the corners
     #[serde(default)]
     pub screen_corner: f32,
+    /// the dark cover glass around the screen, where it reaches beyond a narrow frame, and its
+    /// corner radius (mm)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<Rect>,
+    #[serde(default)]
+    pub cover_corner: f32,
     /// `backlit` (the default), `emissive` (OLED), `reflective` (memory LCD) or `epaper`: whether
     /// the backlight dims the picture and whether it stays without power
     #[serde(default = "backlit")]
