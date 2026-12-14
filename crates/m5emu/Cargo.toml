@@ -32,13 +32,16 @@ nologo.workspace = true
 genjutech.workspace = true
 generic.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
-libc = { version = "0.2", optional = true }
+
+# fork() and descriptors for --branches
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [features]
 # put the mask ROM into the binary (see build.rs)
 embed-rom = []
 # `--profile-jit`: where the time of a run goes, by phase of the run loop and by compiled op
-profile = ["dep:xtensa-lx7", "dep:libc", "emu-core/profile", "esp-soc/profile", "esp32/profile", "xtensa-lx7/profile"]
+profile = ["dep:xtensa-lx7", "emu-core/profile", "esp-soc/profile", "esp32/profile", "xtensa-lx7/profile"]
 
 [dev-dependencies]
 xtensa-lx7.workspace = true
