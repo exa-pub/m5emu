@@ -68,11 +68,15 @@ impl SocBus {
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
         const RX_CTRL: usize = 92;
         let mac = &self.periph.wifi_mac;
-        if mac.rx_next == 0 { return false; }
+        let log = mac.air.logs_frames();
+        if mac.rx_next == 0 { if log { eprintln!("[wifi] RX: no descriptor for {}", world::wifi::describe(frame)); } return false; }
         let desc = mac.addr(mac.rx_next);
         let (dw0, buf, next) = (self.peek32(desc), self.peek32(desc.wrapping_add(4)), self.peek32(desc.wrapping_add(8)));
         let total = RX_CTRL + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total { return false; }
+        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total {
+            if log { eprintln!("[wifi] RX: descriptor {desc:#010x} ({dw0:#010x}) cannot take {}", world::wifi::describe(frame)); }
+            return false;
+        }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
         words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };
@@ -86,6 +90,7 @@ impl SocBus {
         let filled = (dw0 & !(0x3fff << 14)) | (total as u32) << 14 | 1 << 30;
         self.store(desc, &filled.to_le_bytes());
         self.periph.wifi_mac.rx_filled(desc, next);
+        if log { eprintln!("[wifi] RX -> desc {:#010x} buf {:#010x} {}", desc, buf, world::wifi::describe(frame)); }
         self.irq_dirty = true;
         true
     }
