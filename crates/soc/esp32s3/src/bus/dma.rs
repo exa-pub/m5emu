@@ -137,6 +137,19 @@ impl SocBus {
         if !self.periph.gpio.changes.is_empty() { self.flush_gpio_changes(); }
         let pins = self.spi_pins[spi_host_index(host)].take();
         let rx = self.spi_board_exchange(host, &transfer, pins);
+        // DMA_RX_ENA: the received bytes also go through the host's GDMA in-channel (peripheral
+        // 0 for SPI2, 1 for SPI3), the descriptor closed with SUC_EOF when the transaction ends
+        if transfer.dma_rx && transfer.rx_len > 0 {
+            if let Some(ch) = self.periph.gdma.in_channel_for(spi_host_index(host) as u32) {
+                let data: Vec<u8> = (0..transfer.rx_len).map(|i| rx.get(i).copied().unwrap_or(0xff)).collect();
+                if self.scatter_dma_in(ch, &data, None, true).is_err() {
+                    let r = &mut self.periph.gdma.inp[ch];
+                    if r.desc != 0 { r.int_raw |= 1 << 3; }
+                    r.running = false;
+                }
+                self.irq_dirty = true;
+            }
+        }
         self.periph.gpspi(host).finish_transfer(transfer, &rx);
     }
 
