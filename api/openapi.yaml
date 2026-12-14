@@ -698,6 +698,7 @@ components:
             module: { type: string, description: The module the chip sits in, when it is one. }
             flash_mb: { type: integer }
             psram_mb: { type: integer }
+            flash_id: { type: string, description: "The flash chip's JEDEC ID (manufacturer, type, capacity) in hex, when the board says which chip it carries.", examples: [c84019] }
         components:
           type: array
           description: The chips on the board, by the name of their model where there is one.

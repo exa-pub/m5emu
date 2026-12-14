@@ -11,6 +11,7 @@
 //! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD.
 pub mod dcs;
 pub mod ek79007;
+pub mod st7703;
 
 pub mod axs15231b;
 pub mod co5300;
@@ -229,7 +230,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 /// Every spec the chip directories define, for selection by name.
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
-    for list in [ek79007::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
+    for list in [ek79007::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
                  axs15231b::SPECS, nv3041a::SPECS, st7701s::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS] {
         v.extend_from_slice(list);
     }

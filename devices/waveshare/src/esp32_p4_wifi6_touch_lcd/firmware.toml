@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_p4_wifi6_touch_lcd` downloads it into
-# firmware/waveshare/esp32_p4_wifi6_touch_lcd/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_p4_wifi6_touch_lcd/; the fields are described in devices/README.md. The 4B runs
+# as --device esp32-p4-wifi6-touch-lcd-4b, its C6 with --coprocessor and the ESP-Hosted image below.
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209"
@@ -9,7 +9,16 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
 sha256 = "9474156ee0f4416ad3a4e81970e20ed988a84f869b4ecfd5d41dd2846ea795bf"
-notes = "flash 32 MB (image header)"
+notes = "flash 32 MB (image header); ESP32-P4 v1.x (bootloader accepts 1.00-1.99)"
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)"
+kind = "coprocessor"
+format = "app-bin"
+offset = 0x10000
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/3baa421773102df589fb338c4ec1ab8d94eafe4b/examples/factory/spiffs/c6/esp_hosted-3.0.10.bin"
+sha256 = "79c319a4da846472fcb18093a22f9d79bdf00bf0e0845a8a3310451f0bb8f91f"
+notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor (source commit 2e3f6c8b of esp-hosted-mcu, per the json next to it)"
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106"

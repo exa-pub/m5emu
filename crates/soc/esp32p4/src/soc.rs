@@ -48,6 +48,10 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         // the PIE of the core: xespv2p1 before v3, xespv2p2 from v3 (ESP-IDF builds with
         // _xespv2p1 / _xespv2p2 per CONFIG_ESP32P4_SELECTS_REV_LESS_V3, components/soc/project_include.cmake)
         c.pie = Some((if V3 { riscv_rv32::pie::PieVersion::V2p2 } else { riscv_rv32::pie::PieVersion::V2p1 }, Box::default()));
+        // before v3 the CLIC is the older draft: mintstatus at CSR 0x346, the threshold in the
+        // CLIC's memory-mapped CLIC_INT_THRESH (bits 31:24) rather than the mintthresh CSR
+        // (ESP-IDF `soc/esp32p4/include/soc/interrupt_reg.h`, `riscv/csr_clic.h`)
+        c.mintstatus_p4v1 = !V3;
         c.reset_pc = RESET_VECTOR;
         c.pc = RESET_VECTOR;
         c
@@ -59,8 +63,12 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         c.x[2] = 0x4FF3_C000;                 // a stack the bootloader would have left us
     }
     fn irqs(bus: &SocBus, out: &mut [Option<u32>]) {
-        out[0] = bus.periph.clic[0].pending();
-        out[1] = bus.periph.clic[1].pending();
+        for (core, o) in out.iter_mut().enumerate().take(2) {
+            let clic = &bus.periph.clic[core];
+            *o = clic.pending();
+            // v1: an interrupt must be above the memory-mapped threshold too
+            if !V3 { if let Some(irq) = *o { if (irq >> 16) & 0xff <= clic.thresh >> 24 { *o = None; } } }
+        }
     }
     /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
     fn core_state(_bus: &SocBus, _core: usize) -> CoreState { CoreState::Running }

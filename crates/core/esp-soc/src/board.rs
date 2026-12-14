@@ -136,6 +136,8 @@ pub trait BoardModel {
     /// A packet from the SoC's MIPI-DSI host: its data type and payload (the two parameter bytes
     /// of a short packet). A read request returns the panel's answer, `read_len` bytes at most.
     fn dsi_packet(&mut self, _data_type: u8, _payload: &[u8], _read_len: usize) -> Vec<u8> { Vec::new() }
+    /// A second chip with its own firmware on the board (a Wi-Fi co-processor), and how it is wired.
+    fn coprocessor(&self) -> Option<crate::coproc::CoprocessorWiring> { None }
     /// The board's display for the UI/PNG: (width, height, RGB565 pixels, change counter).
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> { None }
     /// Completed display frames (for the UI's statistics line).
