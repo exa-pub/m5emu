@@ -15,6 +15,7 @@ pub mod io_expander;
 pub mod led;
 pub mod motion;
 pub mod power;
+pub mod radio;
 pub mod rtc;
 pub mod sensor;
 pub mod storage;
@@ -39,6 +40,20 @@ impl<T: I2cDevice> I2cDevice for OnBus<T> {
     fn write(&mut self, b: u8) -> bool { self.chip.lock().unwrap().write(b) }
     fn read(&mut self) -> u8 { self.chip.lock().unwrap().read() }
     fn stop(&mut self) { self.chip.lock().unwrap().stop() }
+}
+
+/// An SPI slave that is not a display or a storage card (a radio, a co-processor): what it
+/// shifts out for what it is sent while its select is low. A transaction ends at `deselect`.
+pub trait SpiDevice: Send {
+    /// `tx` shifted in; returns the `rx_len` bytes shifted out: in full duplex one for each byte
+    /// of `tx` (`rx_len` is `tx.len()`), otherwise the bytes clocked out after `tx`.
+    fn transfer(&mut self, tx: &[u8], rx_len: usize, full_duplex: bool) -> Vec<u8>;
+    /// The select went high.
+    fn deselect(&mut self) {}
+    /// The level of its BUSY (or ready, or interrupt) output, where it has one.
+    fn busy(&self) -> bool { false }
+    /// Time passes (`now` in ns).
+    fn advance(&mut self, _now: u64) {}
 }
 
 /// The usual I2C register pointer: the first byte written after a write-addressed start selects
