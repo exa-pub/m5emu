@@ -54,7 +54,9 @@ src/<family>/
   a device works, and how to see it; `python3 scripts/regress.py` runs them all (see
   [CONTRIBUTING](../CONTRIBUTING.md#regression-suite)). Every emulated device has at least one.
   Fields: `device` (needed when the firmware is for more than one), `name` (lower case, unique per
-  device), `seconds` (emulated), and optionally `script` (timed input as for `--script`: touch,
+  device), `seconds` (emulated), and optionally `boot` (where the proof may leave the boot it
+  shares with the firmware's other proofs on the device, in seconds; by default just before its
+  first scripted input or its end), `script` (timed input as for `--script`: touch,
   `board` keys, `knob`, `serial`, `mic`, `adc`, …), `args` (more m5emu options, e.g.
   `["--lcd", "ILI9342E"]`), `coprocessor` (the `file` of another entry, passed as
   `--coprocessor`), `console` (text the console must print), `absent` (text it must not), `screen`
