@@ -2,7 +2,16 @@
 
 ESP32 board with a 128x128 TFT LCD (ST7735, SPI) display; audio: MAX98357 module. 2 variants below.
 
-Research records: `wdmomo-esp32-cgc--esp32-cgc`, `wdmomo-esp32-cgc--esp32-cgc-144-1-44-plug-in` (fit poor). Not emulated yet.
+Research records: `wdmomo-esp32-cgc--esp32-cgc`, `wdmomo-esp32-cgc--esp32-cgc-144-1-44-plug-in` (fit poor). Emulated as `--device esp32-cgc` and `--device esp32-cgc-144` ([mod.rs](mod.rs),
+[device.toml](device.toml)) on the classic ESP32: the 128 x 128 panel, the INMP441 and MAX98357
+modules on I2S, BOOT and ASR keys, on the CGC-144 the inverted backlight and the charger's status
+on GPIO 36. Proven with xiaozhi v2.6.0 (`wdmomo-esp32-cgc`, `wdmomo-esp32-cgc-144`): both boot to
+the Wi-Fi configuration screen and play its prompt; BOOT starts the audio test.
+
+Known discrepancies: the panel is taken to be an ST7735S with 132 x 132 of RAM, its glass at
+(2, 1) turned half round, from xiaozhi's offsets and mirrors; the lamp on GPIO 12, the ASR-PRO
+module and the battery ADC are not modelled; the CGC-144 is taken to be on USB and charging; the
+plug-in dev board's module (and so the package) depends on the builder; the looks are guesses.
 
 ## Variants
 
@@ -41,7 +50,7 @@ Other parts: ASR-PRO (optional offline wake-word module (maker not checked))
 - firmware: xiaozhi boards [esp32-cgc](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc), [esp32-cgc-144](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc-144)
 - sources: [xiaozhi-esp32: esp32-cgc/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc/config.h), [xiaozhi-esp32: esp32-cgc/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc/README.md), [xiaozhi-esp32: esp32-cgc-144/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/config.h), [xiaozhi-esp32: esp32-cgc-144/esp32_cgc_144_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/esp32_cgc_144_board.cc), [xiaozhi-esp32: esp32-cgc-144/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/wdmomo/esp32-cgc-144/README.md)
 
-## Looks (from the research only)
+## Looks
 
 - ESP32-CGC: inputs: BOOT button GPIO0; ASR button GPIO13 (ASR-PRO offline wake module socket); MCP demo lamp GPIO12
 - ESP32-CGC: battery: 18650 holder

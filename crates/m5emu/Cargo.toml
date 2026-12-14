@@ -45,6 +45,7 @@ lckfb.workspace = true
 rymcu.workspace = true
 xorigin.workspace = true
 yunliao.workspace = true
+wdmomo.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 

@@ -31,6 +31,7 @@ pub fn all() -> Vec<Device> {
     v.extend(rymcu::devices());
     v.extend(xorigin::devices());
     v.extend(yunliao::devices());
+    v.extend(wdmomo::devices());
     v
 }
 
