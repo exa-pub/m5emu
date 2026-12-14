@@ -1,10 +1,10 @@
 # OV5640
 
-OmniVision camera sensor, DVP, I2C address 0x3C (SCCB).
+OmniVision 5 MP camera sensor, DVP or MIPI-CSI, SCCB address 0x3C ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L65)).
 
 ## For the model
 
-- 5 MP DVP/MIPI sensor, 16-bit register addresses; chip ID 0x300A/0x300B reads 0x56/0x40.
+- 16-bit register addresses; chip ID 0x300A/0x300B reads 0x56/0x40 ([esp32-camera ov5640.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/ov5640.c#L1076), [linux ov5640.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/media/i2c/ov5640.c#L3837)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,9 +14,9 @@ OmniVision camera sensor, DVP, I2C address 0x3C (SCCB).
 
 ## Reference drivers
 
-- [esp32-camera: sensors/ov5640.c](https://github.com/espressif/esp32-camera/blob/master/sensors/ov5640.c)
-- [esp-video-components: sensors/ov5640](https://github.com/espressif/esp-video-components/tree/master/esp_cam_sensor/sensors/ov5640)
-- [linux: i2c/ov5640.c](https://github.com/torvalds/linux/blob/master/drivers/media/i2c/ov5640.c)
+- [esp32-camera ov5640.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/ov5640.c)
+- [esp_cam_sensor ov5640](https://github.com/espressif/esp-video-components/tree/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/ov5640/)
+- [linux ov5640.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/media/i2c/ov5640.c)
 
 ## Devices using it (6 families, 7 variants)
 
