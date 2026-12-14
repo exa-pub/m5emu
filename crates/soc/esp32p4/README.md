@@ -7,7 +7,65 @@ Espressif SoC.
 - Wi-Fi comes from an ESP32-C6/C5 co-processor through ESP-Hosted ([esp-hosted-mcu README](https://github.com/espressif/esp-hosted-mcu/blob/d064eadda3c4d9395d65ecc952affd87d395f68c/README.md#L124-L131)).
 - Dual-core RISC-V with FPU, 400 MHz (360 MHz on silicon before v3) ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32p4.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32p4/Kconfig.cpu#L1-L16), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32p4/include/soc/soc_caps.h#L183-L191)).
 - No radio (soc_caps.h has no SOC_WIFI_SUPPORTED / SOC_BT_SUPPORTED); MIPI-DSI, SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32p4/include/soc/soc_caps.h#L44-L105)).
-- m5emu: not modelled; this directory holds only these notes.
+- m5emu: being modelled; the design is below.
+
+## Design
+
+Pinned sources: esp-idf [2ef4b3a9](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38)
+(`components/soc/esp32p4/register/hw_ver1` for silicon before v3, `hw_ver3` for v3), the mask ROMs
+`esp32p4_rev0_rom.elf` (v0.x/v1.x) and `esp32p4_rev300_rom.elf` (v3) of
+[esp-rom-elfs 20260528](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528), and the
+PIE opcode tables of Espressif's binutils
+([espressif/binutils-gdb deb799c3](https://github.com/espressif/binutils-gdb/tree/deb799c313903e97320804a9fafc8dbaba94fde9),
+`opcodes/esp/espv2p1/riscv-opc.c` and `espv2p2/riscv-opc.c`, `include/opcode/esp/riscv_xespv2p*.h`).
+
+**Two firmware builds.** xiaozhi and the vendors ship `p4` images (`min_chip_rev_full` 100..199,
+ROM rev0, PIE `xespv2p1`) and `p4x` images (301..399, ROM rev300, PIE `xespv2p2` plus Zba/Zbb/Zbs:
+the v3 core has bit manipulation, found by disassembling the v2.6.0 function-EV-board images).
+The chip revision in the eFuses decides which ROM a device boots; a device names its revision.
+
+**CPU.** Two HP cores, RV32IMAFC (the ROMs' `Tag_RISCV_arch` is `rv32i2p0_m2p0_a2p0_f2p0_c2p0`)
+with Zca/Zcb/Zcf/Zcmp/Zcmt (`SOC_CPU_HAS_ZC_EXTENSIONS`), the custom Xesppie SIMD unit and Xesploop
+hardware loops (`SOC_CPU_HAS_PIE`, `SOC_CPU_HAS_HWLOOP`, `soc_caps.h` lines 183-214), at 360 MHz
+(400 MHz on v3). FP state follows `mstatus.FS`; PIE and the loops have Espressif CSRs that enable
+them (`CSR_PIE_STATE_REG` 0x7F2, `CSR_HWLP_STATE_REG` 0x7F1, loop registers 0x7C6..0x7CB,
+`components/riscv/include/riscv/csr_pie.h`, `csr_hwlp.h`): FreeRTOS turns each off per task and
+saves it lazily on the illegal-instruction trap, so the model must trap while a unit is off. In
+`riscv-rv32`: F with fcsr, the Zc* forms, Zb*, the loop CSRs, and Xesppie decoded from the opcode
+tables (operands checked against objdump); semantics of the SIMD instructions come one class at a
+time, an unimplemented one stops the machine with its name. An LP core (RV32IMAC) runs only what
+ULP programs load into LP RAM; it is not modelled.
+
+**Interrupts.** A CLIC per HP core (`soc/clic_reg.h`, NLBITS 3, 0x2080_0000), behind an interrupt
+matrix per core (`DR_REG_INTERRUPT_CORE0_BASE` 0x500D_6000, core 1 at +0x800) routing ~130 sources
+(`soc/interrupts.h`) to CLIC lines 16..47. The C5's CLIC model (levels, thresholds, hardware
+vectors) applies unchanged; the core side is `riscv_rv32::Cpu::clic`.
+
+**Memory map** (`include/soc/soc.h`, `ext_mem_defs.h`): mask ROM 0x4FC0_0000 (128 KB); L2MEM
+0x4FF0_0000..0x4FFC_0000 (768 KB, the ROM keeps its stack and data at the top);
+TCM 0x3010_0000 (8 KB); LP ROM 0x5010_0000, LP RAM 0x5010_8000 (32 KB); flash through the cache
+at 0x4000_0000 and PSRAM at 0x4800_0000, each 64 MB through its own 1024-entry MMU (entry bits:
+flash valid 12, PSRAM valid 11, page in the low bits); HP peripherals 0x5000_0000..0x5010_0000,
+LP peripherals 0x5011_0000..0x5013_0000; the CPU's own blocks (cache controller, trace, bus
+monitor) at 0x3FF0_0000.
+
+**Peripherals, in the order firmware needs them.** Boot: LP_AON/LP_CLKRST/LP_WDT (reset cause,
+software reset, RTC timer), HP_SYS and HP_SYS_CLKRST (clock gates, core 1 reset/stall), eFuse
+(chip revision), the flash MSPI (`FLASH_SPI0/1`, 0x5008_C000) and the cache controller, the
+PSRAM MSPI (`PSRAM_MSPI0/1`, 0x5008_E000), UART0, USB-Serial/JTAG (0x500D_2000), systimer
+(0x500E_2000), timer groups. Then the board's buses: GPIO matrix and IO_MUX, I2C0/1, GP-SPI2/3,
+the AHB and AXI GDMA (the AXI one with separate link-address registers like the C5's AHB DMA),
+I2S0..2, LEDC. Displays: MIPI-DSI host and bridge (0x500A_0000) fed by the DPI from the 2D-DMA and
+PSRAM frame buffers — the model reads the frame buffer and gives it to the board's panel, the
+DSI link itself is not simulated beyond the DCS commands panels are initialised with. Cameras:
+MIPI-CSI and the ISP, later. Storage and WiFi: SDMMC host (0x5008_3000) with the card on the
+board, and the ESP-Hosted link to the C6/C5 co-processor (SDIO on most boards): the co-processor
+is a second machine whose SDIO slave the P4's SDMMC host talks to.
+
+**Not planned first:** H.264, JPEG, PPA, USB OTG HS, Ethernet MAC, the LP core.
+
+The quick reference of what the board firmware touches is `--log-periph`: the first access to
+each register nothing models.
 
 ## Datasheets
 
