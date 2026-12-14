@@ -318,6 +318,29 @@ fn idf_shaped_read_uses_ms_dlen_and_a_following_cpu_transfer_completes() {
     assert_eq!(events.lock().expect("probe mutex poisoned").last().map(String::as_str), Some("spi:2:[a5]:0"));
 }
 
+/// IDF's spi_master on a bus with DMA reads into the transaction's buffer through the GDMA
+/// in-channel bound to SPI2 (peripheral 0): DMA_CONF.DMA_RX_ENA, the received bytes land in the
+/// IN descriptor's buffer, which is closed with SUC_EOF.
+#[test]
+fn a_read_with_dma_rx_ena_lands_in_the_in_descriptor() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
+    bus.board = Box::new(ProbeBoard { events: events.clone() });
+    let (in0, buf) = (0x3fc9_0200u32, 0x3fc9_0300u32);
+    m2m_desc(&mut bus, in0, (1 << 31) | 16, buf, 0);
+    bus.write32(GDMA + 0x48, 0).unwrap();                               // IN_PERI_SEL: SPI2
+    bus.write32(GDMA + 0x20, (1 << 22) | (in0 & 0xf_ffff)).unwrap();    // IN_LINK start
+    bus.write32(SPI2 + 0x30, 1 << 27).expect("DMA_RX_ENA");
+    bus.write32(SPI2 + 0x10, (1 << 31) | (1 << 28)).unwrap();           // command, MISO
+    bus.write32(SPI2 + 0x18, (7 << 28) | 0x04).unwrap();
+    bus.write32(SPI2 + 0x1c, 31).unwrap();                              // 32 bits
+    bus.write32(SPI2, 1 << 24).unwrap();
+    assert_eq!(bus.read32(buf).unwrap(), u32::from_le_bytes([0x50, 0x51, 0x52, 0x53]));
+    let d0 = bus.read32(in0).unwrap();
+    assert_eq!(((d0 >> 12) & 0xfff, d0 >> 30), (4, 1), "length 4, SUC_EOF, owner cpu");
+    assert_ne!(bus.periph.gdma.inp[0].int_raw & (1 << 1), 0, "IN_SUC_EOF");
+}
+
 #[test]
 fn cpu_command_does_not_replace_a_parked_dma_transfer_on_the_bus() {
     let events = Arc::new(Mutex::new(Vec::new()));

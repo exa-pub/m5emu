@@ -1,8 +1,15 @@
 # M5Stack AtomS3R + Echo Base
 
-ESP32-S3 board with a 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI) display; audio: ES8311 + NS4150B.
+`atoms3r-echo-base`, an ESP32-S3 device with a 0.85" 128x128 IPS LCD (ST7735S on the current V1B,
+GC9107 on earlier units: `--lcd GC9107-128x128`); audio: ES8311 + NS4150B on the Atomic Echo Base.
 
-Research records: `m5stack-atoms3r-echo-base` (fit ideal). Not emulated yet.
+- Product pages: <https://docs.m5stack.com/en/core/AtomS3R>, <https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and M5GFX's AtomS3R data)
+
+Emulated: the AtomS3R User Demo v0.3 boots and pages on the screen key; xiaozhi v2.6.0 reads the
+panel's ID, takes it for the ST7735S, boots to WiFi configuration and plays its prompt; the
+backlight is the LP5562's W channel. The looks are approximate.
 
 ## Summary
 

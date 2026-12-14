@@ -8,10 +8,9 @@ NS4150B on the Atomic Echo Base.
 - Parts on pins and wiring: [mod.rs](mod.rs) (from M5GFX's AtomS3 data, the Echo Base schematic
   and the xiaozhi board)
 
-Emulated: the AtomS3 UserDemo v0.1 boots and pages on the screen key; xiaozhi v2.6.0 boots to its
-WiFi configuration screen and plays its prompt through the ES8311 and NS4150B. Not yet: xiaozhi's
-panel ID read (a 3-wire read with D/C left as an input) returns 0 here, so it falls back to the
-GC9107 it would detect anyway.
+Emulated: the AtomS3 UserDemo v0.1 boots and pages on the screen key; xiaozhi v2.6.0 reads the
+panel's ID (GC9107), boots to its WiFi configuration screen and plays its prompt through the
+ES8311 and NS4150B.
 
 ## Summary
 
