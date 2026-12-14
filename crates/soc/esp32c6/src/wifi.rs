@@ -89,6 +89,8 @@ pub struct WifiMac {
     pub events: u32,
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub txq_complete: u32, pub tx_pending: Vec<(u8, u32)>,
+    /// transmissions on the air: (µs the exchange ends, queue)
+    pub tx_completing: Vec<(u64, u8)>,
     /// the descriptor the hardware filled last, 0 before the first
     pub rx_filled_desc: u32,
     /// the air: the access point, the network and the counts, shared with the other chips
@@ -118,7 +120,7 @@ const SRAM_HIGH: u32 = 0x4080_0000;
 
 impl WifiMac {
     pub fn new() -> Self {
-        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), rx_filled_desc: 0, air: Default::default() }
+        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() }
     }
     /// A descriptor address from the 20 bits a register holds.
     pub fn addr(&self, low: u32) -> u32 { SRAM_HIGH | (low & 0xf_ffff) }

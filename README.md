@@ -117,6 +117,11 @@ Known discrepancies:
   acknowledges the part it took (a partial BlockAck); whether the MAC does that, and whether it
   has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
   agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
+- WiFi access point profiles: the vendor ones (`openwrt-mt7915`, `consumer-broadcom`,
+  `enterprise`) are guesses throughout (rate stepping, retries, queue size, packet lifetime), and
+  `bench` is taken to be ath9k. Hardware retries of one rate series are modelled as separate
+  transmissions, so a full receive ring brings Minstrel's rate down more slowly than on the
+  measured access point.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
@@ -174,8 +179,11 @@ Known discrepancies:
 - ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so
   firmware that mounts its card through SDMMC (Waveshare's BSPs) finds none.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
-  guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83);
+  guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
+  AMOLED-1.75; ALDO1 and ALDO2, the AMOLED's power enable, on the AMOLED-2.06);
   an amplifier's enable is taken to be pulled low while its GPIO floats.
+- Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
+  0x3FF1C050 as it starts; the cause is not known.
 
 ## Scripting
 

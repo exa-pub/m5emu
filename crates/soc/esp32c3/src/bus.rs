@@ -269,10 +269,20 @@ impl SocBus {
             let len = ((dw0 >> 12) & 0xfff) as usize;
             let frame = self.sram_bytes(pkt, len).unwrap_or_default().to_vec();
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
-            self.periph.wifi.tx_done(slot);
-            self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            // the slot completes when its exchange is over
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot));
+        }
+    }
+
+    /// Complete the transmissions whose exchange (contention, airtime, SIFS, ACK) is over.
+    fn wifi_tx_complete(&mut self) {
+        let now_us = self.now_us();
+        let w = &mut self.periph.wifi;
+        let mut i = 0;
+        while i < w.tx_completing.len() {
+            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
         }
     }
 
@@ -359,6 +369,7 @@ impl SocBus {
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
         self.periph.refresh_work();
     }

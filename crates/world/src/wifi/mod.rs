@@ -4,6 +4,8 @@
 //! link to it, behind the [`Air`](crate::Air) seam.
 
 pub mod phy;
+pub mod profile;
+pub mod rate;
 mod station;
 #[cfg(test)]
 mod tests;
@@ -64,6 +66,9 @@ pub struct ApConfig {
     pub rssi_dbm: i8, pub rate: Phy,
     /// the HT MCS (one stream, 20 MHz, long guard interval) of data to an HT station
     pub mcs: u8,
+    /// the access point's implementation: timers, EDCA, rate control, retries, queue limits.
+    /// A `rate` or `mcs` option fixes the rate instead of the profile's rate control.
+    pub profile: profile::Profile,
 }
 
 /// What a link is unless the configuration says otherwise: a strong signal, 54 Mbit/s.
@@ -88,8 +93,9 @@ impl ApConfig {
     pub fn parse(spec: &str) -> Result<Self, String> {
         let mut cfg = Self {
             ssid: "esp32sim".into(), bssid: [0x02, 0x53, 0x49, 0x4d, 0x00, 0x01], channel: 6, psk: None,
-            rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS,
+            rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS, profile: profile::Profile::default(),
         };
+        let mut fixed = false;
         if spec.is_empty() { return Ok(cfg); }
         for entry in spec.split(',') {
             let (key, value) = entry.split_once('=')
@@ -105,8 +111,10 @@ impl ApConfig {
                     cfg.rssi_dbm = value.parse::<i8>().ok().filter(|r| (-100..=-10).contains(r))
                         .ok_or_else(|| format!("invalid RSSI '{value}': expected -100 through -10 (dBm)"))?;
                 }
-                "mcs" => cfg.mcs = value.parse::<u8>().ok().filter(|m| *m < 8).ok_or_else(|| format!("invalid MCS '{value}': expected 0 through 7"))?,
-                "rate" => cfg.rate = parse_rate(value).ok_or_else(|| format!("invalid rate '{value}': expected 1, 2, 5.5, 11, 6, 9, 12, 18, 24, 36, 48 or 54"))?,
+                "mcs" => { cfg.mcs = value.parse::<u8>().ok().filter(|m| *m < 8).ok_or_else(|| format!("invalid MCS '{value}': expected 0 through 7"))?; fixed = true; }
+                "rate" => { cfg.rate = parse_rate(value).ok_or_else(|| format!("invalid rate '{value}': expected 1, 2, 5.5, 11, 6, 9, 12, 18, 24, 36, 48 or 54"))?; fixed = true; }
+                "profile" => cfg.profile = profile::Profile::by_name(value).ok_or_else(|| format!("unknown access point profile '{value}': expected one of {}",
+                                                                                                 profile::PROFILES.iter().map(|p| p.name).collect::<Vec<_>>().join(", ")))?,
                 "bssid" => {
                     let invalid = || format!("invalid WiFi BSSID '{value}': expected six hexadecimal octets");
                     let mut octets = value.split(':');
@@ -120,13 +128,14 @@ impl ApConfig {
                 _ => return Err(format!("unknown WiFi option '{key}'")),
             }
         }
+        if fixed { cfg.profile.rate_control = profile::RateControl::Fixed; }
         Ok(cfg)
     }
 }
 
 #[cfg(test)]
 pub(crate) fn config_for_tests() -> ApConfig {
-    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS }
+    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS, profile: profile::Profile::default() }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -163,6 +172,8 @@ pub struct VirtualAp {
     pub next_beacon_us: u64,
     pub beacon_interval_us: u64,
     pub seq: u16,
+    /// beacons until the next DTIM beacon
+    pub dtim_count: u8,
     pub queue: Vec<AirFrame>,
     pub log: bool,
     pub stats: (u64, u64, u64),   // beacons, probe responses, data frames from the station
@@ -175,6 +186,8 @@ pub struct VirtualAp {
     pub seq_tid0: u16,
     /// the block-ack agreement for TID 0: None, requested (dialog token), or its window size
     pub ba: BaState,
+    /// when the ADDBA request went out
+    pub ba_requested_us: u64,
 }
 
 /// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
@@ -186,7 +199,13 @@ pub enum BaState {
     Requested(u8),
     /// the window the station's ADDBA response granted
     Active(u16),
+    /// the station did not answer in time, or refused: no aggregation with it
+    Refused,
 }
+
+/// How long the access point waits for the ADDBA response, holding the TID's data meanwhile:
+/// mac80211's `ADDBA_RESP_INTERVAL` (1 s).
+pub const ADDBA_RESPONSE_US: u64 = 1_000_000;
 
 /// The window the access point asks for in its ADDBA request: mac80211's
 /// `IEEE80211_MAX_AMPDU_BUF_HT` (64).
@@ -202,8 +221,9 @@ impl VirtualAp {
             for i in 0..32 { wpa.anonce[i] = seed[i % 20] ^ (i as u8); }
             for i in 0..16 { wpa.gtk[i] = seed[(i + 3) % 20] ^ 0x5a; }
         }
-        VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us: 102_400, seq: 0,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None }
+        let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
+        VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0,
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0 }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
         let mut f = Vec::with_capacity(128);
@@ -217,7 +237,7 @@ impl VirtualAp {
         f.push(0); f.push(self.cfg.ssid.len() as u8); f.extend_from_slice(self.cfg.ssid.as_bytes());
         f.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]);      // supported rates 1 2 5.5 11 (basic) 6 9 12 18
         f.extend_from_slice(&[3, 1, self.cfg.channel]);                                     // DS parameter set
-        f.extend_from_slice(&[5, 4, 0, 1, 0, 0]);                                           // TIM
+        f.extend_from_slice(&[5, 4, self.dtim_count, self.cfg.profile.dtim.max(1), 0, 0]);   // TIM: DTIM count and period
         f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 1, 13, 20]);                          // country
         f.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);                              // extended rates 24 36 48 54
         if self.cfg.psk.is_some() { f.extend_from_slice(RSN_IE); }                          // RSN: WPA2-PSK, CCMP
@@ -228,6 +248,20 @@ impl VirtualAp {
         f.extend_from_slice(HT_CAPABILITIES_IE);
         f.extend_from_slice(&[61, 22, self.cfg.channel]); f.extend_from_slice(&[0; 21]);
         f.extend_from_slice(WMM_PARAMETER_IE);
+    }
+    /// The next sequence number of QoS data, TID 0: mac80211 numbers a frame when it leaves the
+    /// queue for the driver, so a frame dropped in the queue leaves no gap.
+    pub fn take_qos_seq(&mut self) -> u16 { let s = self.seq_tid0; self.seq_tid0 = (s + 1) & 0xfff; s }
+    /// Whether QoS data waits for the ADDBA response: mac80211 keeps a TID's frames in its pending
+    /// queue until the agreement is operational (`ieee80211_tx_prep_agg`), so the first one goes
+    /// with the starting sequence number the request announced. After `ADDBA_RESPONSE_US` it
+    /// gives up and sends without aggregation.
+    pub fn holding_for_addba(&mut self, now_us: u64) -> bool {
+        if let BaState::Requested(_) = self.ba {
+            if now_us.saturating_sub(self.ba_requested_us) < ADDBA_RESPONSE_US { return true; }
+            self.ba = BaState::Refused;
+        }
+        false
     }
     /// The station is an HT station with a block-ack agreement the access point aggregates into.
     pub fn aggregating(&self) -> Option<u16> { match self.ba { BaState::Active(w) if self.sta_ampdu_max.is_some() => Some(w), _ => None } }
@@ -243,6 +277,7 @@ impl VirtualAp {
         f.extend_from_slice(&param.to_le_bytes()); f.extend_from_slice(&0u16.to_le_bytes());
         f.extend_from_slice(&(self.seq_tid0 << 4).to_le_bytes());
         self.ba = BaState::Requested(token);
+        self.ba_requested_us = now_us;
         self.send(now_us, f);
     }
     /// A BlockAckReq for TID 0 moving the station's window to `ssn` (IEEE 802.11-2020 9.3.1.7:
@@ -259,7 +294,7 @@ impl VirtualAp {
         let bssid = self.cfg.bssid;
         let mut f = self.hdr(subtype << 4, dst, &bssid);
         f.extend_from_slice(&now_us.to_le_bytes());                                         // timestamp
-        f.extend_from_slice(&100u16.to_le_bytes());                                          // beacon interval (TU)
+        f.extend_from_slice(&self.cfg.profile.beacon_tu.to_le_bytes());                     // beacon interval (TU)
         f.extend_from_slice(&self.capability().to_le_bytes());
         self.common_ies(&mut f);
         f
@@ -279,6 +314,7 @@ impl VirtualAp {
             self.next_beacon_us += self.beacon_interval_us;
             if self.next_beacon_us <= now_us { self.next_beacon_us = now_us + self.beacon_interval_us; }
             let b = self.beacon_like(8, &[0xff; 6], now_us); self.stats.0 += 1;
+            self.dtim_count = if self.dtim_count == 0 { self.cfg.profile.dtim.max(1) - 1 } else { self.dtim_count - 1 };
             self.queue.push(AirFrame { at_us: now_us, frame: b });
         }
         let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.queue).into_iter().partition(|a| a.at_us <= now_us);
@@ -372,7 +408,7 @@ impl VirtualAp {
                     if t == f[26] && param >> 2 & 0xf == 0 {
                         // a buffer size of 0 leaves it to the originator (9.4.1.14)
                         let size = param >> 6;
-                        self.ba = if status == 0 { BaState::Active(if size == 0 { BA_WINDOW_REQUEST } else { size.min(BA_WINDOW_REQUEST) }) } else { BaState::None };
+                        self.ba = if status == 0 { BaState::Active(if size == 0 { BA_WINDOW_REQUEST } else { size.min(BA_WINDOW_REQUEST) }) } else { BaState::Refused };
                         if self.log { eprintln!("[wifi] ADDBA response: status {status}, window {size}"); }
                     }
                 }
@@ -484,9 +520,9 @@ impl VirtualAp {
         let mut f = self.hdr((2 << 2) | if qos { 0x80 } else { 0 } | 0x0200 | protected, &dst, &src);   // (QoS) data, from-DS
         f[16..22].copy_from_slice(&src); f[10..16].copy_from_slice(&bssid);
         if qos {
+            // the sequence number comes when the frame first leaves the queue (`take_qos_seq`)
             self.seq = self.seq.wrapping_sub(1);                                                 // not from the shared counter
-            f[22..24].copy_from_slice(&(self.seq_tid0 << 4).to_le_bytes());
-            self.seq_tid0 = (self.seq_tid0 + 1) & 0xfff;
+            f[22..24].copy_from_slice(&[0, 0]);
             f.extend_from_slice(&[0, 0]);                                                        // QoS control: TID 0, normal ack
         }
         if ccmp_hdr {
