@@ -1,10 +1,11 @@
 # CST820
 
-Hynitron touch controller, I2C, I2C address 0x15.
+Hynitron touch controller, I2C.
 
 ## For the model
 
-- Hynitron touch controller close to the CST816; the research leaves open whether one model can serve both.
+- Same register map as the CST816: SensorLib's CST816 driver accepts chip ID 0xB7 for the CST820 at 0xA7 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.hpp#L114)), so one model can serve both. I2C 0x15.
+- xiaozhi drives the CST820B with the esp-bsp CST816S driver ([amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L18)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,8 +15,8 @@ Hynitron touch controller, I2C, I2C address 0x15.
 
 ## Reference drivers
 
-- [SensorLib: src/TouchDrvCSTXXX.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/TouchDrvCSTXXX.hpp)
-- [LovyanGFX: touch/Touch_CSTxxx.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/touch/Touch_CSTxxx.hpp)
+- [SensorLib: TouchDrvCST816.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.cpp)
+- [esp-bsp: esp_lcd_touch_cst816s](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_cst816s)
 
 ## Devices using it (6 families, 6 variants)
 

@@ -1,10 +1,14 @@
 # FT6336
 
-FocalTech touch controller, I2C, I2C address 0x38.
+FocalTech touch controller, I2C.
 
 ## For the model
 
-- TD_STATUS at 0x02 (point count), points from 0x03 in 6-byte records; chip ID at 0xA3, vendor ID at 0xA8. m5emu models the FT6336U (Core2); the model also stands for the FT5x06/FT6x36 family.
+- I2C 0x38 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/include/esp_lcd_touch_ft5x06.h#L39))).
+- 8-bit registers: point count at 0x02, then 6-byte point records from 0x03 (0x03, 0x09, 0x0F, ...) ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L24)); chip ID (`CIPHER`) at 0xA3, vendor ID at 0xA8 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L69), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L238)).
+- FT6336U chip ID 0x64, vendor ID 0x11 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L219)). esp-iot-solution also knows an alternate module address 0x48 ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_ft6336u/include/esp_lcd_touch_ft6336u.h#L28)).
+- M5GFX tells the Core2 apart by probing 0x38 and waits 300 ms after power-up for it ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/esp32_d0wdq6.inl#L128)).
+- m5emu models the FT6336U (Core2); the model also stands for the FT5x06/FT6x36 family.
 
 ## Datasheets
 
@@ -13,11 +17,9 @@ FocalTech touch controller, I2C, I2C address 0x38.
 
 ## Reference drivers
 
-- [esp-bsp: lcd_touch/esp_lcd_touch_ft5x06](https://github.com/espressif/esp-bsp/tree/master/components/lcd_touch/esp_lcd_touch_ft5x06)
-- [esp-iot-solution: lcd_touch/esp_lcd_touch_ft6336u](https://github.com/espressif/esp-iot-solution/tree/master/components/display/lcd_touch/esp_lcd_touch_ft6336u)
-- [linux: touchscreen/edt-ft5x06.c](https://github.com/torvalds/linux/blob/master/drivers/input/touchscreen/edt-ft5x06.c)
-- [SensorLib: src/TouchDrvFT6X36.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/TouchDrvFT6X36.hpp)
-- [LovyanGFX: touch/Touch_FT5x06.hpp](https://github.com/lovyan03/LovyanGFX/blob/master/src/lgfx/v1/touch/Touch_FT5x06.hpp)
+- [esp-bsp: esp_lcd_touch_ft5x06](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06)
+- [SensorLib: TouchDrvFT6X36.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.cpp)
+- [esp-iot-solution: esp_lcd_touch_ft6336u](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_ft6336u)
 
 ## Devices using it (12 families, 12 variants)
 

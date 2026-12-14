@@ -1,20 +1,22 @@
 # GT1151
 
-Goodix touch controller, I2C, I2C address 0x14.
+Goodix touch controller, I2C.
 
 ## For the model
 
-- Goodix touch controller (GT911-like protocol).
+- I2C 0x14 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt1151/include/esp_lcd_touch_gt1151.h#L38)).
+- GT911-like: product ID at 0x8140, status/points at 0x814E, 8-byte points, up to 10 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt1151/esp_lcd_touch_gt1151.c#L23)). Differs in config: 240 bytes at 0x8050 with a 16-bit checksum ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L70)).
 - m5emu: not modelled.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- [GT1151 datasheet (datasheetspdf copy, linked by esp-bsp)](https://datasheetspdf.com/pdf-file/954783/GOODIX/GT1151/1)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
 
 ## Reference drivers
 
-- [esp-bsp: lcd_touch/esp_lcd_touch_gt1151](https://github.com/espressif/esp-bsp/tree/master/components/lcd_touch/esp_lcd_touch_gt1151)
-- [linux: touchscreen/goodix.c](https://github.com/torvalds/linux/blob/master/drivers/input/touchscreen/goodix.c)
+- [esp-bsp: esp_lcd_touch_gt1151](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt1151)
+- [linux: goodix.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c)
 
 ## Devices using it (2 families, 2 variants)
 

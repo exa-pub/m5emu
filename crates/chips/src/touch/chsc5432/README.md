@@ -1,10 +1,11 @@
 # CHSC5432
 
-maker unknown touch controller, I2C.
+Chipsemi touch controller (maker inferred from the CHSC prefix, unverified), I2C.
 
 ## For the model
 
-- Chipsemi touch controller.
+- No driver for the CHSC5432 found in SensorLib, LovyanGFX, M5GFX, esp-bsp, esp-iot-solution or xiaozhi; address and registers unverified.
+- Nearest relative with a driver: the CHSC5816 at I2C 0x2E with 32-bit register addresses ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCHSC5816.hpp#L37)); whether the CHSC5432 shares it is unverified.
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,7 +14,7 @@ maker unknown touch controller, I2C.
 
 ## Reference drivers
 
-- [SensorLib: src/TouchDrvChipshine.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/TouchDrvChipshine.hpp)
+- [SensorLib: TouchDrvCHSC5816.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCHSC5816.cpp) (sibling part)
 
 ## Devices using it (1 families, 1 variants)
 
