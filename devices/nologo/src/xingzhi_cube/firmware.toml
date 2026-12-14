@@ -21,6 +21,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nolog
 sha256 = "c3fbdd3e6e9ff88116f9ab54751ac518fcc578a7d3b7c6b1d6d1883b2e7195ce"
 notes = "zip holds merged-binary.bin (9603233 B, sha256 d927e08e8d3e57fde83d50ea047a862ba835578d5f8b0e7df5bed096a4bbb850), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307"
 devices = ["xingzhi-cube-0.96oled"]
@@ -41,6 +45,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nolog
 sha256 = "4f94f69a81cd7cda2f05870b05dce7b98b4387b558ff7ebaec49fd6fbed43853"
 notes = "zip holds merged-binary.bin (8949709 B, sha256 d0a7744770d27d90247c7e45440736d6e95d65ea61624112b894633920ae191c), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307"
 devices = ["xingzhi-cube-1.54tft"]
@@ -60,6 +68,10 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-wifi.zip"
 sha256 = "cba97e37e1d9bd07404fcf03729b6fc10263bd97ac4c101a2e76a6e398af3840"
 notes = "zip holds merged-binary.bin (10164289 B, sha256 ba582a984e5ce0d5fb7fd812bd36f000ef9127ef923bf1cdd1b01b093843f6a1), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06"

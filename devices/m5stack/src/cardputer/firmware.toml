@@ -33,6 +33,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5sta
 sha256 = "e147891d7d34f6ecce46877d7a998850db6377ec0981de470295936a3ec4c30a"
 notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
 devices = ["cardputer-adv"]
@@ -53,6 +57,10 @@ url = "https://m5burner-cdn.m5stack.com/firmware/f49af80047e9c9c89171b4bc7d6e7c7
 file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8"
 notes = "Variant cardputer. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
 
 [[firmware]]
 name = "UIFlow2.0 Cardputer-Adv v2.5.5"

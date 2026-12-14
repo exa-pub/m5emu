@@ -20,6 +20,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5sta
 sha256 = "c90bd904a4cfa24c9385edf444ee8cae46dd87c9bda87d6b0ca4604af7ca916c"
 notes = "image: merged-binary.bin (6852557 bytes, sha256 9d21ffc53b79d873..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["main_task: Calling app_main()"]
+screen = false
+
 [[firmware]]
 name = "ESPHome voice satellite"
 kind = "esphome"

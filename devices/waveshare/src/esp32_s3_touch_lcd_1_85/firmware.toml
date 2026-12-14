@@ -21,6 +21,10 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B/raw/main/firmwa
 sha256 = "10dbcd2655fe44249840ff2b8879ff11152a7d73e1d6a3ebd8311c1f8e2b3b05"
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022"
 devices = ["esp32-s3-touch-lcd-1.85c"]
@@ -30,6 +34,10 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/raw/main/firmware/ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022.bin"
 sha256 = "441d34526d7f10798a3fa07e102628fde5ff8a636389d067dbdbd0dd440adeed"
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6"
@@ -69,3 +77,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85c.zip"
 sha256 = "d4351c6b2511d2b7e1a73056fe913ba9c37e670feabe925b02fa21a404959182"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

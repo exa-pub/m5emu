@@ -32,6 +32,10 @@ file = "stickc-plus-factory-test-v1.0.bin"
 sha256 = "fcbf94c10c4dc93a2cdb395db185a63628869c9bba981c5b930f3899d3e0c9f5"
 notes = "Needs Bluetooth, which is not emulated: it does not get past its start."
 
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+
 [[firmware]]
 name = "M5StickC factory test v0.0.1"
 devices = ["stickc"]
@@ -41,6 +45,10 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin"
 file = "stickc-factory-test-v0.0.1.bin"
 sha256 = "8bd01902abdc0f0f6bfbf36a563de027d01cc9640e59c30756cc7315b06ccb03"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
 
 [[firmware]]
 name = "UIFlow2.0 StickC Plus v2.5.5"

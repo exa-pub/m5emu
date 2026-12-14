@@ -9,3 +9,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_hu-087.zip"
 sha256 = "cdb2a22c714561ca27cad3710ad2e636205c5228961752b428c31d5e074af41a"
 notes = "zip holds merged-binary.bin (8949709 B, sha256 866ce47cdfcc1e918f752b76c2de90869cf39fa7390387aedffe7035c66dbba9), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

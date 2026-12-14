@@ -30,6 +30,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "5f4c2adc6eee1024bb01980fb96474ef97d0413a591e915c02ab899c867b0a3d"
 notes = "Variant V1. image inside: merged-binary.bin (merged, flash 16 MB)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-3.49-v2"
 devices = ["esp32-s3-touch-lcd-3.49-v2"]
@@ -39,3 +43,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.49-v2.zip"
 sha256 = "ac9d3c80ce5e5aec55ba455ea88372ed18723999debf1898cf2a0b0c0eb1398d"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

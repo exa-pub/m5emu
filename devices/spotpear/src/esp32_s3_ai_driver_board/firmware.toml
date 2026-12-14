@@ -40,6 +40,10 @@ offset = 0x0
 url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-LCD-1.28-BOX-THIN/CN-ESP32-S3-1.28-BOX-Touch-Clock-250516.bin"
 sha256 = "632ca57944563d5b0c6db6690f7d2b5cf185ec3340068565f858bd6393483dae"
 
+[[firmware.proof]]
+name = "clock"
+seconds = 20
+
 [[firmware]]
 name = "1.54 MUMA weather clock"
 devices = ["sp-esp32-s3-1.54-muma"]
@@ -48,6 +52,10 @@ format = "merged-bin"
 offset = 0x0
 url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/esp32-s3-1.54-muma/esp32-S3_firmware_1.54MUMA-WTC.bin"
 sha256 = "a409098c591d33a5f7b5da251b159c11d35988bfcbe26f8841f3a5e589bf9b2a"
+
+[[firmware.proof]]
+name = "clock"
+seconds = 20
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)"
@@ -59,6 +67,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotp
 sha256 = "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7"
 notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma)"
 devices = ["sp-esp32-s3-1.54-muma"]
@@ -68,3 +80,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.54-muma.zip"
 sha256 = "6e1605f2f4da27497c3bf738017ddead79a3f49f058cc342b5105844548d8be7"
 notes = "image: merged-binary.bin (9603233 bytes, sha256 c9168b6d8dcf2cb5..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

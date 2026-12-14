@@ -12,6 +12,28 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmwar
 sha256 = "5d8ac232da18c7779d4060361b6e09dd9fbe6979b83088a79760566d7f65a8c5"
 notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); same image as firmware/ESP32-S3-LCD-1.54_FactoryOnly_20260319.bin (non-touch version)"
 
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "factory"
+seconds = 12
+script = """
+8.0 board {"t":"key","name":"plus","down":true}
+8.3 board {"t":"key","name":"plus","down":false}
+"""
+console = ["PLUS KEY BUTTON_SINGLE_CLICK"]
+notes = "The image cycles red, green and blue until the + key leaves the colour test for its pages."
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-1.54"
+name = "factory"
+seconds = 12
+script = """
+8.0 board {"t":"key","name":"plus","down":true}
+8.3 board {"t":"key","name":"plus","down":false}
+"""
+console = ["PLUS KEY BUTTON_SINGLE_CLICK"]
+notes = "The image cycles red, green and blue until the + key leaves the colour test for its pages."
+
 [[firmware]]
 name = "02_button_example"
 kind = "demo"
@@ -56,3 +78,8 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.54.zip"
 sha256 = "6c50de226b9ebf004c78332dc11d1be3d50433fdf21ab5c35e9150c335d96f4e"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "xiaozhi"
+seconds = 15

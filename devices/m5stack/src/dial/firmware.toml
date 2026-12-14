@@ -12,3 +12,11 @@ url = "https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd
 file = "m5burner_uiflow2_dial_v2.5.5.bin"
 sha256 = "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e"
 notes = "M5Burner UIFlow2.0, category dial"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 12
+script = """
+8.0 knob cw 1
+"""
+notes = "A step of the encoder turns to the settings page."

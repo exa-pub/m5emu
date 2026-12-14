@@ -10,6 +10,10 @@ url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-1_2_4.bin"
 sha256 = "1ade71ad6ce70d87a978741478d828f1ba5464cf9b68a5f7a61c3ae24bbaa818"
 notes = "esp-box launchpad config"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 15
+
 [[firmware]]
 name = "Demo V0.5.0 (EN)"
 kind = "factory"
