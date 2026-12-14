@@ -316,6 +316,7 @@ dependencies = [
  "nulllab",
  "raspiaudio",
  "rymcu",
+ "seeed",
  "spotpear",
  "waveshare",
  "wireless_tag",
@@ -428,6 +429,16 @@ dependencies = [
 
 [[package]]
 name = "rymcu"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "seeed"
 version = "0.1.0"
 dependencies = [
  "board-kit",

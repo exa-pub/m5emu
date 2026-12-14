@@ -4,6 +4,7 @@
 pub mod aw9523b;
 pub mod pca9557;
 pub mod pi4ioe5v6408;
+pub mod tca8418;
 pub mod tca9554;
 pub mod tca9555;
 pub mod xl9535;
