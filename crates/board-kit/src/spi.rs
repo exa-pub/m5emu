@@ -29,15 +29,24 @@ pub struct SpiBus {
     pub miso_level: bool,
 }
 
+/// A transaction reaches a slave whose select the controller drives, or whose select something
+/// besides the SoC holds low (`EXT_PIN` and up: an IO expander's output).
+fn selected(t: &SpiTransfer, cs: u8, cs_level: bool) -> bool {
+    if cs >= crate::EXT_PIN { cs != NO_PIN && !cs_level } else { t.pins.cs & (1u64 << cs) != 0 }
+}
+
 impl SpiBus {
     pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true } }
-    /// A display controller with its select and D/C pins (`NO_PIN` for none).
+    /// A display controller with its select and D/C pins (`NO_PIN` for none: a select tied low
+    /// keeps the controller selected, it takes every transaction on the bus's clock; such a panel
+    /// is taken to be driven by the SPI controller only, so that the clock's idle level changes
+    /// between transactions do not shift bits into it).
     pub fn panel(self, spec: PanelSpec, cs: u8, dc: u8) -> Self { self.display(display::build(spec), cs, dc, None) }
     /// A display controller with a BUSY output on `busy` (an e-paper).
     pub fn panel_with_busy(self, spec: PanelSpec, cs: u8, dc: u8, busy: u8) -> Self { self.display(display::build(spec), cs, dc, Some(busy)) }
     pub fn display(mut self, panel: Box<dyn Display>, cs: u8, dc: u8, busy: Option<u8>) -> Self {
         let busy_level = panel.busy().unwrap_or(false);
-        self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, te: None, cs_level: true, busy_level, te_level: false }));
+        self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, te: None, cs_level: cs != NO_PIN, busy_level, te_level: false }));
         self
     }
     /// The panel added last drives its tearing-effect output onto `te`.
@@ -80,7 +89,7 @@ impl SpiBus {
                 SpiSlave::Panel(p) => {
                     if pin == p.cs { ours = true; p.cs_level = level; if level { p.panel.deselect(); } }
                     if pin == p.dc { ours = true; p.panel.set_dc(level); }
-                    if rising && !p.cs_level && alive.panel {
+                    if rising && !p.cs_level && p.cs != NO_PIN && alive.panel {
                         // the panel answers on its data line as well as on SDO: firmware reads either
                         if let Some(out) = p.panel.clock(mosi) { edges.push((mosi_pin, out)); }
                     }
@@ -167,7 +176,7 @@ impl SpiBus {
         let rx_bytes = t.rx_bits.div_ceil(8);
         for slave in &mut self.slaves {
             match slave {
-                SpiSlave::Panel(p) if t.pins.cs & (1u64 << p.cs) != 0 => {
+                SpiSlave::Panel(p) if p.cs == NO_PIN || selected(t, p.cs, p.cs_level) => {
                     if !alive.panel { return Some(vec![0xff; rx_bytes]); }
                     let panel = &mut p.panel;
                     // a full-duplex transfer while the panel answers a read command is the master clocking
@@ -185,7 +194,7 @@ impl SpiBus {
                     if p.cs_level && !t.cs_keep { p.panel.deselect(); }
                     return Some(rx);
                 }
-                SpiSlave::Card(c) if t.pins.cs & (1u64 << c.cs) != 0 => {
+                SpiSlave::Card(c) if selected(t, c.cs, c.cs_level) => {
                     let software_cs = !c.cs_level;
                     let Some(card) = c.card.as_mut().filter(|_| alive.card) else { return Some(vec![0xff; rx_bytes]) };
                     for &b in &t.pre[..(t.pre_bits / 8).min(t.pre.len())] { card.xfer(b); }
@@ -238,6 +247,19 @@ mod tests {
     }
 
     #[test]
+    fn a_select_an_expander_holds_low_takes_the_controller_s_transfers() {
+        let (cs, dc) = (crate::EXT_PIN + 3, 5u8);
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::ILI9342C, cs, dc);
+        let mut t = transfer(0, &[0x29], false);
+        t.pins.cs = 0;                                             // the controller drives no select
+        bus.pin_change(dc, false, ON, &mut Vec::new());
+        assert!(bus.exchange(&t, ON).is_none(), "deselected: not ours");
+        bus.pin_change(cs, false, ON, &mut Vec::new());
+        assert!(bus.exchange(&t, ON).is_some());
+        assert!(bus.panel_ref().unwrap().status().on, "DISPON reached the panel");
+    }
+
+    #[test]
     fn a_panel_pulses_te_once_a_frame_after_teon() {
         let mut bus = SpiBus::new(11, 4, None).panel(chips::display::co5300::CO5300, 12, NO_PIN).te(13);
         let mut edges = Vec::new();
@@ -250,6 +272,22 @@ mod tests {
         bus.update_te(fall, ON, &mut edges);
         assert_eq!(edges.last(), Some(&(13, false)));
         assert_eq!(bus.next_te_edge(fall, ON), Some(chips::display::TE_FRAME_NS), "and high again a frame later");
+    }
+
+    /// A select tied low: the panel takes the transactions without a CS pin (Freenove's 1.14"
+    /// media board) and keeps its command state between them.
+    #[test]
+    fn a_panel_without_a_select_line_takes_every_transaction() {
+        let dc = 5u8;
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::st7789::ST7789, NO_PIN, dc);
+        let mut edges = Vec::new();
+        let none = SpiTransfer { host: 3, pins: SpiPins { sclk: 1 << 11, mosi: 1 << 4, miso: None, cs: 0 }, pre: &[], pre_bits: 0, dummy_bits: 0, tx: &[0x11], tx_bits: 8, rx_bits: 0, full_duplex: false, cs_keep: false };
+        bus.pin_change(dc, false, ON, &mut edges);
+        assert!(bus.exchange(&none, ON).is_some());
+        bus.exchange(&SpiTransfer { tx: &[0x29], ..none }, ON);
+        // the clock's level changing between transactions shifts nothing in
+        bus.pin_change(11, true, ON, &mut edges); bus.pin_change(11, false, ON, &mut edges);
+        assert!(bus.panel_ref().unwrap().status().on);
     }
 
     #[test]

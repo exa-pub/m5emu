@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_lcd_ev_board` downloads it into
-# firmware/espressif/esp32_s3_lcd_ev_board/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/espressif/esp32_s3_lcd_ev_board/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Factory 1.0.3"

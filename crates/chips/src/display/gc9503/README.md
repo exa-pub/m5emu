@@ -2,10 +2,11 @@
 
 GalaxyCore display controller, RGB (a MIPI-DSI variant also exists).
 
+Modelled in m5emu: [mod.rs](mod.rs) (3-wire commands, the RGB stream; the vendor tables are accepted and ignored).
+
 ## For the model
 
 - 3-wire SPI for commands plus parallel RGB for pixels ([esp-bsp README](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_gc9503/README.md#L24)).
-- m5emu: not modelled.
 
 ## Datasheets
 

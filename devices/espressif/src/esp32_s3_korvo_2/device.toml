@@ -1,0 +1,68 @@
+# ESP32-S3-Korvo-2 V3 with its LCD board. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-Korvo-2"
+docs = ["https://docs.espressif.com/projects/esp-adf/en/latest/design-guide/dev-boards/user-guide-esp32-s3-korvo-2-v3.0.html"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["ILI9342C"]
+# the header beside the module (ADF guide: UART and I2C) and the camera connector's pins
+expansion = [[43, "U0TXD"], [44, "U0RXD"], [17, "I2C SDA"], [18, "I2C SCL"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1"
+flash_mb = 16
+psram_mb = 8
+
+# From the ADF guide's top view of the main board (esp32-s3-korvo-2-v3.0.png, about 6.8 px per
+# mm, the board taken as 98 x 68 mm: approximate) and its photo with the LCD board on standoffs
+# over the middle: the glass and its home circle there, the module and camera connector to the
+# upper left, the microSD slot lower left, Boot, Reset and the six keys along the bottom, the
+# speaker, UART and power connectors and the battery socket on the right.
+[common.look]
+width = 98.0
+height = 68.0
+corner = 2.5
+color = "#1c1d20"
+screen = [31.5, 12.0, 48.96, 36.72]
+pixels = [320, 240]
+touch = [320, 240]
+keys = [
+  { id = "vol+", label = "VOL+", kind = "push", at = [35.4, 62.3, 4.0, 4.0] },
+  { id = "vol-", label = "VOL-", kind = "push", at = [41.9, 62.3, 4.0, 4.0] },
+  { id = "set", label = "SET", kind = "push", at = [48.1, 62.3, 4.0, 4.0] },
+  { id = "play", label = "PLAY", kind = "push", at = [54.4, 62.3, 4.0, 4.0] },
+  { id = "mute", label = "MUTE", kind = "push", at = [60.7, 62.3, 4.0, 4.0] },
+  { id = "rec", label = "REC", kind = "push", at = [66.9, 62.3, 4.0, 4.0] },
+  # the red circle of the LCD board: a CapSense button of the TT21100
+  { id = "home", label = "Home", kind = "touch", at = [53.6, 51.0, 4.8, 4.8] },
+]
+ports = [
+  { id = "spk", label = "Speaker (2.00 mm)", kind = "jst", at = [98.0, 13.0, 1.0, 5.0] },
+  { id = "uart", label = "Micro-USB UART (CP2102N)", kind = "micro-usb", at = [98.0, 24.5, 1.0, 5.0] },
+  { id = "power", label = "Micro-USB power", kind = "micro-usb", at = [98.0, 37.5, 1.0, 5.0] },
+  { id = "bat", label = "Battery", kind = "jst", at = [98.0, 45.5, 1.0, 5.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [6.0, 55.0, 12.0, 1.0] },
+  { id = "camera", label = "Camera connector", kind = "fpc", at = [14.0, 25.0, 2.0, 11.0] },
+]
+holes = [
+  { kind = "key", at = [21.1, 62.3, 4.0, 4.0], shape = "rect", label = "Boot key (GPIO0)" },
+  { kind = "key", at = [27.7, 62.3, 4.0, 4.0], shape = "rect", label = "RST key (EN): the page's reset button" },
+  { kind = "mic", at = [30.5, 1.7, 1.0, 1.0], label = "left microphone" },
+  { kind = "mic", at = [84.5, 1.7, 1.0, 1.0], label = "right microphone" },
+  { kind = "screw", at = [24.0, 9.5, 2.5, 2.5], label = "standoff of the LCD board" },
+  { kind = "screw", at = [84.0, 9.5, 2.5, 2.5], label = "standoff of the LCD board" },
+]
+
+[[device]]
+id = "esp32-s3-korvo-2"
+aliases = ["korvo-2", "esp32-s3-korvo-2-v3"]
+title = "ESP32-S3-Korvo-2 V3 with LCD board"
+summary = "ESP32-S3, ES8311 + NS4150, ES7210, TCA9554, six keys on an ADC ladder; the LCD board's 320 x 240 panel and TT21100"
+components = ["es8311", "es7210", "ns4150b", "tca9554", "ili9342c", "tt21100", "ADC081C02x", "AP5056", "CP2102N"]
+passive = ["MSM381A3729H9BPC microphones"]
