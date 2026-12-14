@@ -1,0 +1,67 @@
+# Guition JC4827W543. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Guition"
+name = "JC4827W543"
+docs = ["https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board"]
+
+[common]
+parts = ["sd", "speaker", "wifi"]
+panels = ["NV3041A"]
+expansion = [[5, "P2 (battery ADC)"], [9, "P2"], [14, "P2"], [46, "P2"], [6, "P3"], [7, "P3"], [15, "P3"], [16, "P3"],
+             [17, "UART1 TXD"], [18, "UART1 RXD"]]
+passive = ["NS4168", "IP5306"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N4R8"
+flash_mb = 4
+psram_mb = 8
+
+# The front of the module as in the vendor photo, with the panel's flex cable at the bottom edge:
+# the black PCB (112.6 x 62.1 mm between its mounting ears, 120 x 70.2 mm over them, vendor
+# drawing) almost covered by the 4.3" glass. The keys, the USB-C socket and the microSD slot are on
+# the back (the vendor's drawing of it is turned over top to bottom), drawn at the edges they are
+# nearest to. Positions from the vendor drawing, approximate.
+[common.look]
+width = 112.6
+height = 62.1
+corner = 1.5
+color = "#16171a"
+screen = [9.9, 4.9, 95.04, 53.86]
+pixels = [480, 272]
+label = "JC4827W543"
+label_at = [56.3, 61.0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [-1.0, 16.0, 1.2, 3.5] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [112.6, 29.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [31.0, -0.8, 13.0, 0.8] },
+  { id = "speaker", label = "SPEAK", kind = "jst", at = [70.0, 62.1, 5.0, 0.8] },
+  { id = "battery", label = "BAT", kind = "jst", at = [97.0, 62.1, 5.0, 0.8] },
+]
+holes = [
+  { kind = "screw", at = [0.6, 0.6, 3.0, 3.0] },
+  { kind = "screw", at = [109.0, 0.6, 3.0, 3.0] },
+  { kind = "screw", at = [0.6, 58.5, 3.0, 3.0] },
+  { kind = "screw", at = [109.0, 58.5, 3.0, 3.0] },
+]
+
+[[device]]
+id = "jc4827w543"
+aliases = ["jc4827w543c", "guition-jc4827w543", "esp32-4827a043"]
+title = "Guition JC4827W543 (capacitive touch)"
+summary = "ESP32-S3, NV3041A 480x272 on QSPI, GT911, NS4168, microSD"
+parts = ["touch", "sd", "speaker", "wifi"]
+components = ["nv3041a", "gt911", "sdcard"]
+look = { touch = [480, 272] }
+
+[[device]]
+id = "jc4827w543n"
+aliases = ["guition-jc4827w543n"]
+title = "Guition JC4827W543 (no touch)"
+summary = "ESP32-S3, NV3041A 480x272 on QSPI, NS4168, microSD"
+components = ["nv3041a", "sdcard"]

@@ -23,6 +23,8 @@ waveshare.workspace = true
 espressif.workspace = true
 lilygo.workspace = true
 dfrobot.workspace = true
+guition.workspace = true
+spotpear.workspace = true
 
 [features]
 # put the mask ROM into the binary (see build.rs)

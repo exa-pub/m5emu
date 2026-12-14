@@ -9,6 +9,8 @@ pub fn all() -> Vec<Device> {
     v.extend(espressif::devices());
     v.extend(lilygo::devices());
     v.extend(dfrobot::devices());
+    v.extend(guition::devices());
+    v.extend(spotpear::devices());
     v
 }
 

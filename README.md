@@ -76,6 +76,8 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
+| `jc4827w543`, `jc4827w543n` | Guition JC4827W543 (capacitive, no touch) | ESP32-S3, NV3041A 480 × 272 on QSPI, GT911, NS4168, microSD | stock LVGL demo, xiaozhi |
+| `spotpear-tv` | Spotpear ESP32-S3 3.5" LCD TV | ESP32-S3, ST7796S 480 × 320 (landscape), GT911, ES8311, ES7210, OV5640 | factory xiaozhi build |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
@@ -97,7 +99,7 @@ downloads a device's into `firmware/`.
 | Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
-Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
+Not emulated: Bluetooth, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
 the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi but no

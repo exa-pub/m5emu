@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh tv` downloads it into
-# firmware/spotpear/tv/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/spotpear/tv/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Factory firmware (EN)"
