@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/movecall/cuican/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 movecall-cuican-esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-cuican-esp32s3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "585d4c86488e940987eada3c9d1dd0e764114bead32c966160663b3ef8dfd55f"
+size = 2683225
+notes = "zip holds merged-binary.bin (7955725 B, sha256 1f678f42821c046a9fbdd95584c2d01cbcd3030f1e885fec44c5390dd2625aad), flash from 0x0, bootloader at 0x0, 8 MB flash; extracted copy ai.tmp/firmware/movecall/cuican/v2.6.0_movecall-cuican-esp32s3.bin"

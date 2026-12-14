@@ -1,0 +1,25 @@
+# GT911
+
+Goodix touch controller, I2C.
+
+## For the model
+
+- I2C 0x5D, or 0x14 as backup ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911/include/esp_lcd_touch_gt911.h#L42)); the address is latched from INT during reset: INT high gives 0x14 ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L787)).
+- 16-bit registers: product ID "911" at 0x8140, status at 0x814E (bit 7 = buffer ready, host writes 0 to clear), 8-byte points from 0x814F, keys at 0x8093 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911/esp_lcd_touch_gt911.c#L24), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.h#L53)).
+- Config: 186 bytes from 0x8047 with an 8-bit checksum ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L39)), so it ends at 0x8100 (checksum 0x80FF, "config fresh" 0x8100).
+- m5emu: not modelled.
+
+## Datasheets
+
+- [GT911_Datasheet.pdf](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/GT911_Datasheet.pdf) (cdn.static.spotpear.com copy, from the research)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
+
+## Reference drivers
+
+- [esp-bsp: esp_lcd_touch_gt911](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt911)
+- [linux: goodix.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c)
+- [SensorLib: TouchDrvGT911.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvGT911.cpp)
+
+## Devices using it (17 families, 17 variants)
+
+[espressif/esp32_p4_function_ev_board](../../../../../devices/espressif/src/esp32_p4_function_ev_board), [m5stack/tab5](../../../../../devices/m5stack/src/tab5), [espressif/esp32_s3_box_3](../../../../../devices/espressif/src/esp32_s3_box_3) (option), [espressif/esp32_s3_korvo_2](../../../../../devices/espressif/src/esp32_s3_korvo_2) (option), [guition/jc1060p470](../../../../../devices/guition/src/jc1060p470), [rymcu/bigsmart](../../../../../devices/rymcu/src/bigsmart), [spotpear/tv](../../../../../devices/spotpear/src/tv), [waveshare/esp32_p4_86_panel](../../../../../devices/waveshare/src/esp32_p4_86_panel), [waveshare/esp32_p4_wifi6_touch_lcd](../../../../../devices/waveshare/src/esp32_p4_wifi6_touch_lcd), [waveshare/esp32_s3_touch_lcd_4_3c](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_4_3c), [waveshare/esp32_s3_touch_lcd_4b](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_4b), [waveshare/esp32_s3_touch_lcd_7c](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_7c), [wireless_tag/wtp4c5mp07s](../../../../../devices/wireless_tag/src/wtp4c5mp07s), [chd/esp32_s3_box](../../../../../devices/chd/src/esp32_s3_box) (option), [guition/jc4827w543](../../../../../devices/guition/src/jc4827w543), [guition/jc4880p443](../../../../../devices/guition/src/jc4880p443), [seeed/reterminal_sticky](../../../../../devices/seeed/src/reterminal_sticky)

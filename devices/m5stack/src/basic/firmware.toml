@@ -63,3 +63,36 @@ url = "https://m5burner-cdn.m5stack.com/firmware/0d2fae5f7eef1df4b5262269021e814
 file = "uiflow1-v1.15.5-fire.bin"
 sha256 = "a8a01323f7a0f2d032e784a99ad82e64882278e28b40ae95843f612ea5f93328"
 notes = "M5Burner \"UIFlow_Fire\"."
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5-16MB"
+devices = ["core-basic", "core-gray"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin"
+file = "m5burner_uiflow2.0_v2.5.5-16MB.bin"
+sha256 = "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 Fire v2.5.5"
+devices = ["fire"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/2c134b13fad7a2dc04bcb80a4ce4ddfc.bin"
+file = "m5burner_uiflow2.0_fire_v2.5.5.bin"
+sha256 = "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow v1.15.5"
+devices = ["core-basic"]
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/0aaddd0b9dfca7d1e355ff64e675dd58.bin"
+file = "m5burner_uiflow_v1.15.5.bin"
+sha256 = "8558f670ce0db612b5dbe8f8dfc89be4c52b6efd2fa0d307b2ac4dd3ae96dc9c"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

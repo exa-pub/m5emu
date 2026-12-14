@@ -31,3 +31,13 @@ url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531d
 file = "core2-factory-test-v2.2.bin"
 sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
 notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader."
+
+[[firmware]]
+name = "UIFlow_Core2 v1.15.5"
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin"
+file = "m5burner_uiflow_core2_v1.15.5.bin"
+sha256 = "3b389eea45b2c1a45b65c29e6de969635e19c486cd5876a048724d6c551f7d1b"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

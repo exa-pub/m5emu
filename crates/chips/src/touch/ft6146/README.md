@@ -1,0 +1,24 @@
+# FT6146
+
+FocalTech touch controller, I2C.
+
+## For the model
+
+- I2C 0x38 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/include/esp_lcd_touch_ft5x06.h#L39))).
+- 8-bit registers: point count at 0x02, then 6-byte point records from 0x03 (0x03, 0x09, 0x0F, ...) ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L24)); chip ID (`CIPHER`) at 0xA3, vendor ID at 0xA8 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06/esp_lcd_touch_ft5x06.c#L69), [SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L238)).
+- Chip ID value for the FT6146: not found in the drivers checked (unverified).
+- xiaozhi's Waveshare 2.06" boards probe 0x38 (FT6146) and 0x15 (CST820B) after a touch reset and use whichever answers, FT6146 through the FT5x06 driver ([amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L29)).
+- m5emu: chips/ft6336u.rs.
+
+## Datasheets
+
+- No official datasheet from the maker linked yet.
+
+## Reference drivers
+
+- [esp-bsp: esp_lcd_touch_ft5x06](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_ft5x06)
+- [xiaozhi: amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h)
+
+## Devices using it (2 families, 2 variants)
+
+[waveshare/esp32_c6_touch_amoled_1_43](../../../../../devices/waveshare/src/esp32_c6_touch_amoled_1_43), [waveshare/esp32_c6_touch_amoled_1_8](../../../../../devices/waveshare/src/esp32_c6_touch_amoled_1_8) (option)

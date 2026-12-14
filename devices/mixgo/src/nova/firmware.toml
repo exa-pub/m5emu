@@ -1,0 +1,21 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/mixgo/nova/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 mixgo-nova"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_mixgo-nova.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "b85ed5edb19c4ab7edddb3269e855893af15f67b03211c02308efba77c1c44ad"
+size = 2428798
+notes = "zip holds merged-binary.bin (7506081 B, sha256 a480cb7fe5b6f632bf3df59962415a9270405305d95b33185d8bd76b6ae899a9), flash from 0x0, bootloader at 0x0, 8 MB flash; extracted copy ai.tmp/firmware/mixgo/nova/v2.6.0_mixgo-nova.bin"
+
+[[firmware]]
+name = "Mixly MicroPython board library"
+url = "https://github.com/mixly/Mixly_Arduino/tree/master/boards/default_src/micropython_esp32s3/origin/build/lib"
+kind = "other"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "board driver for Mixly MicroPython; firmware ships inside the Mixly IDE"

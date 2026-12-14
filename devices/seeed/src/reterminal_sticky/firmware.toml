@@ -1,0 +1,13 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/seeed/reterminal_sticky/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Official firmware v1.2.0"
+url = "https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/releases/download/firmware-official-v1.2.0/reterminal_sticky_1_2_0.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "5cd55031ddee26cf32ed9e01dd89ed8d820bdbfe752d0140b136177fab26a2a2"
+size = 33292288
+notes = "release also has manifest.json (ESP Web Tools)"

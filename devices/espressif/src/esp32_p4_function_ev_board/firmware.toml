@@ -1,0 +1,56 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/espressif/esp32_p4_function_ev_board/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Brookesia chatbot (P4)"
+url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32p4"
+variant = "ESP32-P4 rev <3"
+sha256 = "847ca8b7b8213942308f9acd71bc66cc13cf79d74425c297e2f46973fe3a2936"
+size = 11824547
+notes = "esp-brookesia GitHub Pages; a p4x build (chip rev 3) sits next to it"
+
+[[firmware]]
+name = "Brookesia chatbot (P4X)"
+url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32p4"
+variant = "ESP32-P4X (rev 3)"
+sha256 = "03afb227fd93625851679f573add58277937b7478fa14a35e1c48b1c2737a425"
+size = 16018851
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4-function-ev-board.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32p4"
+variant = "espressif-esp32-p4-function-ev-board"
+sha256 = "bbf3cf23f734f67afb3b6696a319a2799f706a62d923791b5ea65765762856cc"
+size = 2236624
+notes = "image: merged-binary.bin (8949709 bytes, sha256 d50f5228c98bf6ff..., merged, bootloader at 0x2000)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4x-function-ev-board.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32p4"
+variant = "espressif-esp32-p4x-function-ev-board"
+sha256 = "892a680e94fd9c2979a7f633f0a5ae86d41453e79947b50b00ae2d90b6e2f719"
+size = 2234256
+notes = "image: merged-binary.bin (8949709 bytes, sha256 cdb448d679a4ff98..., merged, bootloader at 0x2000)"
+
+[[firmware]]
+name = "esp-dev-kits examples"
+url = "https://github.com/espressif/esp-dev-kits/tree/master/examples/esp32-p4-function-ev-board"
+kind = "bsp-example"
+format = "source"
+chip = "esp32p4"

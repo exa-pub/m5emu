@@ -8,3 +8,51 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32s3-spiram-16mb-cores3-v2.5.5-20261118.bin"
 sha256 = "8fd4e6e0f210a774a6f64a5decf1b25945948f23da772cc3524ebd5baee643d0"
+
+[[firmware]]
+name = "CoreS3 UserDemo v0.12"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/814dba58deaf2918cc19b8088e3f602f.bin"
+file = "m5burner_cores3_userdemo_v0.12.bin"
+sha256 = "b85af8bd116897ee71e00b5111b8b5643754f18990fcf322bd15638f98a6c5ea"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "CoreS3SE UserDemo v0.6"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/fed93812db65b5347b706d1f237021b9.bin"
+file = "m5burner_cores3se_userdemo_v0.6.bin"
+sha256 = "c6990a38bd3c42ab85ad77d377ebf47118b43a126c7623022e102f9f4d60063a"
+notes = "Variant CoreS3 SE. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-core-s3)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-core-s3.zip"
+sha256 = "b12e049086f0a22b25624ee4bfaa3cdccaf1667b80b9cd2b544a2f942d40323e"
+notes = "image: merged-binary.bin (10052877 bytes, sha256 f9eda57e63251938..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "ESPHome voice assistant"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin"
+sha256 = "006e05c5a64ce79aa33c3ad4390ab7cc5df534c6bb42aff822c0d9e5830656de"
+notes = "M5Stack esphome-yaml 2026.3.0"
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin"
+file = "m5burner_uiflow2.0_v2.5.5.bin"
+sha256 = "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

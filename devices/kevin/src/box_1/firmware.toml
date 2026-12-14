@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/kevin/box_1/
+
+[[firmware]]
+name = "xiaozhi v1.9.4 kevin-box-1"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v1.9.4/v1.9.4_kevin-box-1.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "3171d14f65d3d0148d6113744441f1ecba81e2c49b547370ee1996ddbe27435a"
+size = 1349606
+notes = "zip holds merged-binary.bin (2992624 B, sha256 b46a8076f5b89d839cde95b80eadcd605bf19a1351987213aefdd9f1050821ad), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/kevin/box_1/v1.9.4_kevin-box-1.bin"

@@ -1,0 +1,35 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/atom_echo/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Atom Voice BT Audio v1.0.0"
+url = "https://m5burner-cdn.m5stack.com/firmware/776bd8c3e6b5b3ca14ea7ef8c0da304a.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "fa9a4c4491a83fa5b60310ee35b14e3cef71bfeac5e1cd0883b84448f6923951"
+size = 2097152
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "ESPHome voice assistant"
+url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/m5stack-atom-echo-esp32.factory.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "4d4b6779699d000977b7bb139b9af20a772bed0b8111bc5b75f358831556f12e"
+size = 1535216
+notes = "ESPHome wake-word-voice-assistants 26.6.1; HA web installer uses the same image"
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5-ATOM-ECHO"
+url = "https://m5burner-cdn.m5stack.com/firmware/fc3506f77e739da0abdcfb9c6aab2292.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "840aa9e64e479c8c8b4bec158775a3c651bc65e39bb7eacadb6eb785802de29e"
+size = 4186112
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

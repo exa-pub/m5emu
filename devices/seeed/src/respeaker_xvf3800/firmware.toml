@@ -1,0 +1,24 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/seeed/respeaker_xvf3800/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_seeed-xiao-esp32s3-respeaker-xvf3800.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "f9da8b004bd2fb5db3f147e2f98ede9d47a824000ed1ab8ee5b5591429866c7f"
+size = 1640650
+notes = "image: merged-binary.bin (6852557 bytes, sha256 02dc1d34c74507f9..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "formatBCE ESPHome (XVF3800)"
+url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/xvf3800-firmware-esp32s3-2026.12.5.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "63710472abf4e38540ff36af7db77d2f18a64537669d5f75d3635243c4cf9a83"
+size = 3620720
+notes = "ESP32 side only; XVF3800 firmware in respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY xmos_firmwares"

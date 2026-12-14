@@ -1,0 +1,38 @@
+# RaspiAudio Muse Radio
+
+ESP32-S3 board with a 320x240 TFT LCD (ST7789V, SPI) display; audio: ES8388.
+
+Research records: `raspiaudio-muse-radio` (fit good). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
+- Display: 320x240 TFT LCD (ST7789V, SPI)
+- Audio: ES8388; mics: 2 x unnamed; duplex full, echo reference software-only
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8388](../../../../crates/chips/src/audio/es8388) | I2C + I2S |
+| display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
+
+## Links
+
+- product: https://raspiaudio.com/product/muse-radio/
+- wiki: https://forum.raspiaudio.com/t/muse-radio-installation-documentation/1091
+- firmware: [RASPIAUDIO esphomeRadio (Assist + Music Assistant, AEC)](https://github.com/RASPIAUDIO/esphomeRadio)
+- firmware: [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
+- firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
+- runnable images: [firmware.toml](firmware.toml)
+
+## Looks
+
+- inputs: 2 clickable rotary encoders; 3 buttons; IR remote receiver (included remote)
+- battery: 2 x 18650, 4000 mAh ("to confirm" on vendor page)
+- ports and extras: SD slot, stereo headphone jack
+
+## Confidence
+
+medium - Codec/display/pins from the vendor ESPHome YAML; memory and power from the product page. Unknown: module part, display size and panel maker, amp part, mic part/type, charger IC. No schematic published.

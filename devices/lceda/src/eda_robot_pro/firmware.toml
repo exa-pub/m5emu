@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/lceda/eda_robot_pro/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-robot-pro.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "7ff89e328e6f3725659edf3120856ad19f263e17aca8395d2ab44c448c4a45fe"
+size = 1808937
+notes = "zip holds merged-binary.bin (3623392 B, sha256 fb75cf23429f44533e34bdf97fd1ed2b8fff93bbc309f2e4506d97de929c1d36), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lceda/eda_robot_pro/v2.6.0_lceda-course-examples-eda-robot-pro.bin"

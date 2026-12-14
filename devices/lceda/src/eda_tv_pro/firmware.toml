@@ -1,0 +1,12 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/lceda/eda_tv_pro/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "cdda35ca98c4b7da47d348fe660fbe745bd7f8948d2437cacfb389381bd0435f"
+size = 1938296
+notes = "zip holds merged-binary.bin (8949709 B, sha256 2066d9c6bf6eaabf6a11fd6b958931a644043dfae88f66c165e9d4d53bfa32f8), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lceda/eda_tv_pro/v2.6.0_lceda-course-examples-eda-tv-pro.bin"

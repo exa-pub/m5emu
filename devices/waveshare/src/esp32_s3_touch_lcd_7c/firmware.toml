@@ -1,0 +1,23 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_lcd_7c/
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/firmware/ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "30e28ce5f7ab6510f8675fbec62141369ffb80c2c392063d299320cf8cd55e42"
+size = 21726045
+notes = "flash 32 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-7c"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-7c.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "6b1259e4aacda743b27ae9c7138665a33b8d20bbd9808f35c920fcb4a781e68d"
+size = 3109338
+notes = "image inside: merged-binary.bin (merged, flash 32 MB)"

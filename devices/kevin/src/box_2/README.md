@@ -1,0 +1,39 @@
+# Kevin Box 2 (Tudouzi)
+
+ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + ES7210.
+
+Research records: `kevin-box-2` (fit partial). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
+- Display: 128x64 OLED (SSD1306, I2C)
+- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback (unverified)
+- Note: Tudouzi config.h is byte-identical to kevin/box-2 (groups 4, 5).
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| display | [SSD1306](../../../../crates/chips/src/display/ssd1306) | I2C |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |
+| modem | [ML307](../../../../crates/chips/src/radio/ml307) | UART (AT) |
+
+## Links
+
+- firmware images to test with: [firmware.toml](firmware.toml)
+- firmware: [xiaozhi board kevin/box-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/box-2)
+- firmware: [104gogo xiaozhi fork (tudouzi)](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/tudouzi)
+- sources: [xiaozhi-esp32: box-2/kevin_box_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/kevin_box_board.cc), [xiaozhi-esp32: box-2/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/config.json), [104gogo/xiaozhi-esp32](https://github.com/104gogo/xiaozhi-esp32), [xiaozhi-esp32: tudouzi/config.h](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/config.h), [xiaozhi-esp32: tudouzi/kevin_box_board.cc](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/kevin_box_board.cc) (+2 more in the research)
+
+## Looks (from the research only)
+
+- inputs: BOOT button GPIO0; volume up GPIO1; volume down GPIO2; AXP2101 PWRON key (4 s hold = off)
+- battery: 1S Li-ion (capacity not stated)
+
+## Confidence
+
+low - Board code only; no vendor listing or schematic found. Module, PSRAM/flash sizes, mic count and amp unverified (empty sdkconfig_append implies octal PSRAM and >=16 MB flash). 'tudouzi' is the same hardware under its legacy name.

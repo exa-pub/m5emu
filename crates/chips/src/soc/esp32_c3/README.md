@@ -1,0 +1,25 @@
+# ESP32-C3
+
+Espressif SoC.
+
+## For the model
+
+- Single-core RISC-V, up to 160 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32c3.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32c3/Kconfig.cpu#L11-L14), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L129)).
+- Wi-Fi 4 + BLE ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L34-L40), [BLE](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L400)).
+- m5emu: not modelled.
+
+## Datasheets
+
+- [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf)
+- [Technical reference manual (register map)](https://www.espressif.com/sites/default/files/documentation/esp32-c3_technical_reference_manual_en.pdf)
+- [Product page](https://www.espressif.com/en/products/socs/esp32-c3)
+
+## Reference drivers
+
+- [esp-idf: components/soc/esp32c3](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3) (register headers, soc_caps.h)
+- [esp-rs/esp-hal: esp-metadata/devices](https://github.com/esp-rs/esp-hal/tree/c2a815462da3d8a1091ca64a7fc6fca7c4aad1a8/esp-metadata/devices) (per-chip peripheral metadata)
+- [espressif/qemu: hw/riscv/esp32c3.c](https://github.com/espressif/qemu/blob/093b0c343e5457f16ead57d89cf2a75361cf3acf/hw/riscv/esp32c3.c) (a working machine model)
+
+## Devices using it (7 families, 10 variants)
+
+[espressif/esp_hi](../../../../../devices/espressif/src/esp_hi), [folotoy/ai_passport](../../../../../devices/folotoy/src/ai_passport), [generic/surfer_c3_1_14_tft](../../../../../devices/generic/src/surfer_c3_1_14_tft), [kevin/kevin_c3](../../../../../devices/kevin/src/kevin_c3), [lckfb/szpi_esp32_c3](../../../../../devices/lckfb/src/szpi_esp32_c3), [magiclick/magiclick_c3](../../../../../devices/magiclick/src/magiclick_c3), [xmini/xmini_c3](../../../../../devices/xmini/src/xmini_c3)

@@ -1,0 +1,32 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/zectrix/s3_epaper_4_2/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 zectrix-s3-epaper-4.2"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "795a3c1d6af3ed0af955caf3549cac395039f0158f991228aae27e9cf676ca5c"
+size = 3017714
+notes = "zip holds merged-binary.bin (11289221 B, sha256 14ca6054bbde6b5bee6d4faf45774a0540fa36ba46734788d54640a8daa3eda0), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/zectrix/s3_epaper_4_2/v2.6.0_zectrix-s3-epaper-4.2.bin"
+
+[[firmware]]
+name = "Zectrix Note4 EPD demo v1.0.0"
+url = "https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "a3649af0692987bd21ec815b224166c36bd91aa266657c7628a393cad1318072"
+size = 1074896
+notes = "vendor e-paper/hardware reference demo; bootloader at 0x0, 16 MB flash; local copy ai.tmp/firmware/zectrix/s3_epaper_4_2/zectrix-note4-epd-demo-v1.0.0.bin"
+
+[[firmware]]
+name = "xiaozhi-zectrix (dual boot)"
+url = "https://github.com/cattei/xiaozhi-zectrix/tree/zectrix"
+kind = "xiaozhi"
+format = "source"
+offset = 0x0
+chip = "esp32s3"
+notes = "no release binaries"

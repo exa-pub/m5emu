@@ -1,0 +1,51 @@
+# Spotpear "TV"
+
+ESP32-S3 board with a 3.5" 480x320 TFT LCD (ST7796S, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308 (0.3 MP) or OV5640 (5 MP) per Spotpear wiki.
+
+Research records: `spotpear-tv` (fit ideal). Not emulated yet.
+
+## Summary
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (in-package) PSRAM
+- Display: 3.5" 480x320 TFT LCD (ST7796S, SPI); touch GT911 (Goodix) per Spotpear wiki datasheet link; on an 8-pin CTP connector
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x AOS3729A-T42; duplex full, echo reference board-loopback
+- Camera: GC0308 (0.3 MP) or OV5640 (5 MP) per Spotpear wiki
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/chips/src/soc/esp32_s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| mic | [AOS3729A-T42](../../../../crates/chips/src/audio/aos3729a_t42) | analog |
+| display | [ST7796](../../../../crates/chips/src/display/st7796) | SPI |
+| touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| camera | [GC0308](../../../../crates/chips/src/camera/gc0308) | DVP |
+| camera (alt) | [OV5640](../../../../crates/chips/src/camera/ov5640) | DVP |
+| power | [MP2636](../../../../crates/chips/src/power/mp2636) | none |
+
+Other parts: W25Q128 (16 MB SPI flash); SAM8108 (power on/off controller (power key)); WS2812B (RGB LED); TF slot (SPI) (storage); XC6206 2.8 V / 1.5 V (camera rails); header (offline wake-word module header (唤醒词模块))
+
+## Links
+
+- product: https://spotpear.com/shop/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html
+- wiki: https://spotpear.com/wiki/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html
+- schematic: https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/ESP32S3-3.5inch-AI-1.pdf
+- datasheet: https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/ST7796S_Datasheet.pdf
+- datasheet: https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/GT911_Datasheet.pdf
+- firmware: [Spotpear factory firmware ESP32S3-MAX35-TV-EN.bin (closed) and xiaozhi 3.0.0 source, menuconfig 'Spotpear ESP32-S3-3.5-LCD-cam'](https://spotpear.com/wiki/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html)
+- firmware: [ESPHome YAML (RealDeco, under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/SENDSPIN/Spotpear_TV.yaml)
+- sources: [xiaozhi-esphome: HW/spotpear-tv_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/spotpear-tv_hw.yaml)
+- runnable images: [firmware.toml](firmware.toml)
+
+## Looks
+
+- "mini TV box" shell with 3.5" LCD, camera, SD slot, USB-C, one button (wake, boot, Wi-Fi setup) and power control; two SKUs -TV-W and -TV-B (white and black, estimate from the suffix); dimensions only as an image on the [shop page](https://spotpear.com/shop/ESP32-S3-3.5-inch-LCD-TV-Display-Deepseek.html)
+- inputs: BOOT key ('4-B button': wake, interrupt, flash, Wi-Fi setup); power key; capacitive touch (touch version)
+- battery: LiPo connector (capacity not published)
+
+## Confidence
+
+high - Product identified: Spotpear 'ESP32-S3 3.5inch LCD TV Display' (ESP32S3-MAX35-TV), a mini TV-box enclosure. Chips read from Spotpear's schematic; every pin in RealDeco's YAML matches it. GT911 and ST7796S only from the wiki's datasheet links (not printed on the schematic). Mic maker, speaker spec and battery capacity unknown. Not in upstream xiaozhi at the census commit (Spotpear ships its own xiaozhi build).

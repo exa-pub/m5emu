@@ -41,3 +41,25 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin"
 file = "stickc-factory-test-v0.0.1.bin"
 sha256 = "8bd01902abdc0f0f6bfbf36a563de027d01cc9640e59c30756cc7315b06ccb03"
+
+[[firmware]]
+name = "UIFlow2.0 StickC Plus v2.5.5"
+devices = ["stickc-plus"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/48dcd08d6596f7644e33c948a5943f90.bin"
+file = "m5burner_uiflow2.0_stickc_plus_v2.5.5.bin"
+sha256 = "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow_StickC v1.15.5"
+devices = ["stickc"]
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/9e8d8663e4a4fd46a3aa60fe1453c0df.bin"
+file = "m5burner_uiflow_stickc_v1.15.5.bin"
+sha256 = "e8a30919737f30edeb74dff631745d34a83e5786afdc7d0247e53054a97a79fe"
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

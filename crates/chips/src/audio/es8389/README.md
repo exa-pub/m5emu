@@ -1,0 +1,23 @@
+# ES8389
+
+Everest Semiconductor stereo codec, I2C + I2S. I2C address 0x10 ([esp_codec_dev es8389_codec.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/include/es8389_codec.h#L19), 8-bit 0x20).
+
+## For the model
+
+- Chip ID registers 0xFD/0xFE ([linux es8389.h](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8389.h#L101), [esp_codec_dev es8389_reg.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es8389/es8389_reg.h#L139)); values unverified.
+- m5emu: not modelled.
+
+## Datasheets
+
+- [Product brief (Everest)](http://www.everest-semi.com/pdf/ES8389%20PB.pdf)
+- [ES8389_DS.pdf](https://files.waveshare.com/wiki/common/ES8389_DS.pdf) (files.waveshare.com copy, from the research)
+
+## Reference drivers
+
+- [esp_codec_dev es8389.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es8389/es8389.c)
+- [linux es8389.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8389.c)
+- [xiaozhi-esp32 es8389_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/audio/codecs/es8389_audio_codec.cc)
+
+## Devices using it (3 families, 3 variants)
+
+[espressif/esp32_s31_korvo_1](../../../../../devices/espressif/src/esp32_s31_korvo_1), [alientek/atk_dnesp32s3_box2](../../../../../devices/alientek/src/atk_dnesp32s3_box2), [waveshare/esp32_s3_touch_lcd_7c](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_7c)

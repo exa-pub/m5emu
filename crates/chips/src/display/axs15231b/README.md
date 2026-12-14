@@ -1,0 +1,24 @@
+# AXS15231B
+
+AXS display controller with integrated touch, QSPI (also SPI, I80, MIPI-DSI per esp-iot-solution).
+
+## For the model
+
+- QSPI framing: each transfer starts with a 32-bit word `opcode<<24 | cmd<<8`; opcode 0x02 writes a command, 0x32 writes pixels on four lines, 0x0B reads ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/esp_lcd_axs15231b.c#L28)).
+- Touch on I2C 0x3B ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/include/esp_lcd_axs15231b.h#L282)); read by writing an 11-byte command starting `B5 AB A5 5A` and then reading the points ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b/esp_lcd_axs15231b.c#L493)).
+- Panel size varies: Arduino_GFX defaults to 360x640 ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_AXS15231B.h#L10)), esp-iot-solution ships a 240x960 DSI timing.
+- m5emu: not modelled.
+
+## Datasheets
+
+- [AXS15231B datasheet V0.5 (Espressif copy)](https://dl.espressif.com/AE/esp_iot_solution/AXS15231B_Datasheet_V0.5_20230306.pdf)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
+
+## Reference drivers
+
+- [esp-iot-solution: esp_lcd_axs15231b](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_axs15231b)
+- [Arduino_GFX: Arduino_AXS15231B.cpp](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_AXS15231B.cpp)
+
+## Devices using it (2 families, 3 variants)
+
+[waveshare/esp32_s3_touch_lcd_3_49](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_3_49), [waveshare/esp32_s3_touch_lcd_3_5](../../../../../devices/waveshare/src/esp32_s3_touch_lcd_3_5)

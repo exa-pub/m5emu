@@ -1,0 +1,34 @@
+# Firmware to test this family with; binaries cached under ai.tmp/firmware/magiclick/magiclick_2p5/
+
+[[firmware]]
+name = "xiaozhi v2.6.0 magiclick-2p5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "79c35f2f8457bdb0499edaf71ac1bd82246ab9851d0cb2bd0d7c9b582eb6f921"
+size = 2525459
+notes = "zip holds merged-binary.bin (9651365 B, sha256 3a220c9b3cc47f87d6398a686b6589f53d358d68df59cf8cedf707d35cbc4f2f), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/magiclick/magiclick_2p5/v2.6.0_magiclick-2p5.bin"
+
+[[firmware]]
+name = "MagiClick TinyUF2 bootloader hw 2.5"
+url = "https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.5/bootloader/combined.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "1c854a0c831867887a3aafc94423ef0a3990d459deef755b024596d4677bd955"
+size = 4475264
+notes = "vendor TinyUF2 combined image; ota_0 empty, boots into the UF2 loader; bootloader at 0x0, 16 MB flash; local copy ai.tmp/firmware/magiclick/magiclick_2p5/circuitpython-hw2.5-combined.bin"
+
+[[firmware]]
+name = "MagiClick CircuitPython 9.2.8 hw 2.5"
+url = "https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.5/9.x/9.2.8.uf2"
+kind = "factory"
+format = "app-bin"
+offset = 0x10000
+chip = "esp32s3"
+sha256 = "7ae597bad5765b5176ba075cb5dcd9d3ced46a79739f79e7f695aa7293390922"
+size = 1678848
+notes = "converted from the UF2 (UF2 sha256 cbd3a75b51174defe07d9f28a03bef1d4c6cbb2bace9b0bfa439c908828b1a12); write over the TinyUF2 combined image at ota_0 0x10000; local copy ai.tmp/firmware/magiclick/magiclick_2p5/circuitpython-9.2.8-hw2.5.app.bin"

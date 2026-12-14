@@ -1,0 +1,21 @@
+# ST7102
+
+Sitronix display controller, MIPI-DSI.
+
+## For the model
+
+- Init sequence and DSI setup for the CoreP4X in xiaozhi board code ([m5stack_corep4x.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/corep4x/m5stack_corep4x.cc#L26)); the `esp_lcd_st7102` component it includes was not checked.
+- m5emu: not modelled.
+
+## Datasheets
+
+- [ST7102.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/ST7102.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)
+- No official datasheet from the maker linked yet (the copies above are mirrors).
+
+## Reference drivers
+
+- [xiaozhi: m5stack_corep4x.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/corep4x/m5stack_corep4x.cc)
+
+## Devices using it (1 families, 1 variants)
+
+[m5stack/corep4x](../../../../../devices/m5stack/src/corep4x)

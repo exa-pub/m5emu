@@ -1,0 +1,23 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c5_touch_lcd_3_5/
+
+[[firmware]]
+name = "ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022"
+url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32c5"
+sha256 = "4aaac1808cfc5fe7f7e518e5a700dcd2df49395875427f9bc96d76f36b766aec"
+size = 8580095
+notes = "flash 32 MB (image header); needs the 32 MB flash of the WROOM-1U-N32R8"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 c5-touch-lcd-3.5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c5"
+sha256 = "61decb753511c800ec9d1897a7a6b434a3a0312d75d012776f869c387e203519"
+size = 2488412
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
