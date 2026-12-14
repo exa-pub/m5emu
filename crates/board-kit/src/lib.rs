@@ -19,6 +19,7 @@ pub use info::*;
 pub use spi::{Alive, SpiBus, SpiSlave, NO_PIN};
 
 use chips::display::{self as panel, Display};
+use chips::io_expander::IoExpander;
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
@@ -95,14 +96,19 @@ pub trait Wiring {
     /// Levels the board puts on input pins besides what the shared parts drive. `panel` is the
     /// display fitted, for boards where it can be told by a pin.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
+    /// The camera's PWDN (active high) and RESETB (asserted = `true`) where something besides
+    /// SoC pins drives them — an IO expander's output, a power chip's rail: `(power_down, reset)`,
+    /// or'ed with what the pins given to `Board::with_camera` say.
+    fn camera_lines(&self, _rails: &Rails) -> Option<(bool, bool)> { None }
 }
 /// For a board with nothing switched: everything is on while the supply is.
 pub struct AlwaysOn;
 impl Wiring for AlwaysOn { fn rails(&self, _: &Lines) -> Rails { Rails { backlight: 1.0, ..Rails::default() } } }
 
 pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool }
-/// A push key between a pin and ground.
-pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool }
+/// A push key between a pin and ground: a pin of the SoC, or (`expander`) an input of an IO
+/// expander, whose `pin` is then `NO_PIN`.
+pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool, pub expander: Option<(Shared<dyn IoExpander>, u8)> }
 pub struct StripPort { pub id: &'static str, pub pin: u8, pub strip: Strip }
 /// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
 pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
@@ -194,7 +200,15 @@ impl Board {
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
     /// put it on its bus too). It is the one the board shows.
     pub fn with_display<T: Display + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Display> = chip.clone(); self.display_chip = Some(c); self }
-    pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false }); self }
+    pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false, expander: None }); self }
+    /// A key between input `n` of an IO expander and ground (the wiring passes the expander's
+    /// interrupt on, where it reaches the SoC).
+    pub fn with_expander_key<T: IoExpander + 'static>(mut self, id: &'static str, expander: &Shared<T>, n: u8) -> Self {
+        let e: Shared<dyn IoExpander> = expander.clone();
+        e.lock().unwrap().set_input(n, true);
+        self.keys.push(Key { id, pin: NO_PIN, down: false, expander: Some((e, n)) });
+        self
+    }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
@@ -270,7 +284,7 @@ impl Board {
             if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
         }
-        if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered); }
+        if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered, self.wiring.camera_lines(&self.rails)); }
         let spec = self.with_shown(|p| *p.spec());
         let inputs = self.wiring.inputs(&self.rails, spec.as_ref());
         if inputs != self.extra_inputs {
@@ -289,7 +303,13 @@ impl Board {
     }
     fn set_key(&mut self, id: &str, down: bool) -> bool {
         let Some(k) = self.keys.iter_mut().find(|k| k.id.eq_ignore_ascii_case(id)) else { return false };
-        if k.down != down { k.down = down; let pin = k.pin; self.edge(pin, !down); self.state_version += 1; }
+        if k.down == down { return true; }
+        k.down = down;
+        self.state_version += 1;
+        match &k.expander {
+            Some((e, n)) => { e.lock().unwrap().set_input(*n, !down); self.refresh(); }
+            None => { let pin = k.pin; self.edge(pin, !down); }
+        }
         true
     }
     fn pin_change(&mut self, pin: u8, level: bool) {
@@ -360,7 +380,7 @@ impl BoardModel for Board {
         Ok(())
     }
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
-    fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name)).map(|k| k.pin) }
+    fn named_pin(&self, name: &str) -> Option<u8> { self.keys.iter().find(|k| k.id.eq_ignore_ascii_case(name) && k.expander.is_none()).map(|k| k.pin) }
 
     /// Every chip answers whichever controller the firmware routes to its pins.
     fn i2c_devices(&mut self) -> Vec<(u8, u8, Box<dyn I2cDevice>)> {
@@ -410,7 +430,7 @@ impl BoardModel for Board {
     }
 
     fn input_levels(&self) -> Vec<(u8, bool)> {
-        let mut v: Vec<(u8, bool)> = self.keys.iter().map(|k| (k.pin, !k.down)).collect();
+        let mut v: Vec<(u8, bool)> = self.keys.iter().filter(|k| k.expander.is_none()).map(|k| (k.pin, !k.down)).collect();
         if let Some(TouchPort { int_pin: Some(pin), int_level, .. }) = &self.touch { v.push((*pin, *int_level)); }
         for bus in &self.spi { bus.input_levels(&mut v); }
         v.extend(self.extra_inputs.iter().copied());

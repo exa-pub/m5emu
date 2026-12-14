@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 2.8" 240x320 TFT LCD (ILI9341, SPI) display; audio: ES7243E + NS4168; camera: GC2145.
 
-Research records: `dfrobot-df-k10` (fit ideal). Not emulated yet.
+Research records: `dfrobot-df-k10` (fit ideal). Emulated as `--device unihiker-k10`
+([mod.rs](mod.rs), [device.toml](device.toml)): panel, XL9535 with backlight, camera reset and
+keys A and B, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, three WS2812, microSD and BOOT.
+Proven with xiaozhi v2.6.0 (`dfrobot-df-k10`): it boots to its WiFi configuration screen, the
+LEDs light, and holding key A raises the volume.
+
+Known discrepancies: the glass is taken to have its gate lines reversed (both xiaozhi and
+DFRobot's library set MADCTL.MY alone for an upright picture); the NS4168 is taken to play the
+left slot; the library's amplifier gain switch on the expander is not modelled; the expander's
+interrupt is taken not to reach the SoC; the I2S clock pins differ between the sources and are
+not modelled; the looks are estimated from product photos (where keys A and B sit is a guess).
 
 ## Summary
 

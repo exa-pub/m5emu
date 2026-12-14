@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh t_cameraplus_s3` downloads it into
-# firmware/lilygo/t_cameraplus_s3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/lilygo/t_cameraplus_s3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Lvgl_UI factory (V1.0-V1.1)"
+devices = ["t-cameraplus-s3"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -13,6 +13,7 @@ sha256 = "91dd92582d2310669aa1705f9d05cce9e4c3b4f43114f9bf23586470609a83c1"
 
 [[firmware]]
 name = "Lvgl_UI factory (V1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -22,6 +23,7 @@ sha256 = "25b77114190ffef9b1c71532eb919fbea4e113076e9f837c0803835ad52acb0a"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3)"
+devices = ["t-cameraplus-s3"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -31,6 +33,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 d8d384fea34dfd5a..., m
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3-v1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -40,6 +43,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 3f789cb2bee1078a..., m
 
 [[firmware]]
 name = "LilyGO xiaozhi V2.1.0 (V1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0

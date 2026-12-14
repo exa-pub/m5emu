@@ -20,11 +20,14 @@ impl Wiring for EvWiring {
     fn load_ma(&self, _: &Rails) -> f64 { 150.0 }
 }
 
-pub fn board() -> Board {
-    Board::new(family().device("esp32-p4-function-ev-board"), EvWiring).with_key("boot", PIN_BOOT).ready()
-}
+pub fn board() -> Board { build("esp32-p4-function-ev-board") }
+pub fn board_v3() -> Board { build("esp32-p4x-function-ev-board") }
+fn build(id: &str) -> Board { Board::new(family().device(id), EvWiring).with_key("boot", PIN_BOOT).ready() }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-p4-function-ev-board"), build: board }] }
+pub fn devices() -> Vec<Device> {
+    vec![Device { info: family().device("esp32-p4-function-ev-board"), build: board },
+         Device { info: family().device("esp32-p4x-function-ev-board"), build: board_v3 }]
+}
 
 #[cfg(test)]
 mod tests {

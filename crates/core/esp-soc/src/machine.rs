@@ -17,6 +17,8 @@ mod web;
 pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
     /// Sound for the board's microphones, as the page sends it: rate and mono samples.
     Mic(u32, Vec<i16>),
+    /// A command for the board, as the page sends it inside `{"t":"board","cmd":…}`.
+    Board(crate::json::Json),
     /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
@@ -1075,6 +1077,10 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
+                ScriptAction::Board(cmd) => {
+                    if let Err(e) = self.bus.board().host_command(&cmd) { eprintln!("[script] board: {e}"); }
+                    *self.bus.irq_dirty() = true;
+                }
                 ScriptAction::Analog(pin, mut src) => {
                     // a waveform plays from when it is applied: a `waituart0` before it moves `t`, so the start moves too
                     if let esp_periph::AnalogSource::Wave { start_cycles, .. } = &mut src { *start_cycles = t; }
@@ -1146,7 +1152,7 @@ impl<S: Soc> Machine<S> {
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
     ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
-    ///   mic <hz> <seconds> [amplitude]   stop
+    ///   mic <hz> <seconds> [amplitude]   board <json>   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1190,6 +1196,8 @@ impl<S: Soc> Machine<S> {
                                let text = std::fs::read_to_string(f).map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
                                let samples: Vec<f32> = text.split(|ch: char| ch == ',' || ch.is_whitespace()).filter(|s| !s.is_empty()).map(|s| s.parse::<f32>()).collect::<Result<_, _>>().map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
                                ev.push((c, ScriptAction::Analog(pn, esp_periph::AnalogSource::Wave { samples: std::sync::Arc::new(samples), rate_hz: rate, start_cycles: c }))); }
+                // board <json>: a command for the board, as the page sends it (`board {"t":"key","name":"a","down":true}`)
+                "board" => ev.push((c, ScriptAction::Board(crate::json::parse_json(rest).map_err(|e| format!("line {}: board: {e}", ln + 1))?))),
                 "uart0" | "uart1" => ev.push((c, ScriptAction::Uart(if cmd == "uart0" { 0 } else { 1 }, format!("{}\r\n", rest)))),
                 "knob" => {
                     let mut p = rest.split_whitespace(); let dir = p.next().unwrap_or("cw"); let n: usize = p.next().map(|x| x.parse().unwrap_or(1)).unwrap_or(1);

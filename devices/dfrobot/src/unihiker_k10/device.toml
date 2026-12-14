@@ -1,0 +1,62 @@
+# DFRobot UNIHIKER K10. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "DFRobot"
+name = "UNIHIKER K10"
+docs = ["https://www.dfrobot.com/product-2904.html", "https://wiki.dfrobot.com/dfr0992-en/", "https://www.unihiker.com/wiki/K10/"]
+
+[common]
+parts = ["imu", "env", "light", "sd", "speaker", "mic", "leds", "wifi", "camera"]
+panels = ["ILI9341"]
+# the micro:bit-style edge connector's big pads (DFRobot pins_arduino.h: P0 = GPIO1, P1 = GPIO2)
+expansion = [[1, "P0"], [2, "P1"]]
+passive = ["NS4168", "WS2812"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The front as in DFRobot's product photos: a dark board almost covered by the 2.8" glass, a
+# strip above it with the microphones and the light sensor, the three LEDs shining through below
+# the picture, the micro:bit-style edge connector at the bottom. 51.6 x 83 mm (wiki); the camera
+# looks out of the back. Positions estimated from the photos.
+[common.look]
+width = 51.6
+height = 83.0
+corner = 2.5
+color = "#26282c"
+screen = [4.2, 16.5, 43.2, 57.6]
+pixels = [240, 320]
+label = "UNIHIKER K10"
+label_at = [25.8, 12.0]
+keys = [
+  { id = "a", label = "A", kind = "push", at = [-1.0, 22.0, 1.2, 5.0] },
+  { id = "b", label = "B", kind = "push", at = [51.4, 22.0, 1.2, 5.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [51.4, 36.0, 1.2, 3.5] },
+]
+lamps = [
+  { source = "strip:rgb:0", at = [19.6, 74.6, 2.0, 1.2] },
+  { source = "strip:rgb:1", at = [24.8, 74.6, 2.0, 1.2] },
+  { source = "strip:rgb:2", at = [30.0, 74.6, 2.0, 1.2] },
+]
+ports = [
+  { id = "edge", label = "0 · 1 · 2 · 3V · GND", kind = "header", at = [2.0, 76.5, 47.6, 6.5], color = "#c9a227", pins = [[1, "P0"], [2, "P1"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [36.0, -1.0, 9.0, 1.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 58.0, 0.8, 11.0] },
+]
+holes = [
+  { kind = "mic", at = [5.0, 3.0, 1.0, 1.0], label = "microphone" },
+  { kind = "light", at = [40.0, 2.8, 1.4, 1.4], label = "LTR-303ALS light sensor" },
+  { kind = "mic", at = [45.5, 3.0, 1.0, 1.0], label = "microphone" },
+]
+
+[[device]]
+id = "unihiker-k10"
+aliases = ["k10", "df-k10", "dfrobot-unihiker-k10"]
+title = "DFRobot UNIHIKER K10"
+summary = "ESP32-S3, ILI9341 240x320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD"
+components = ["ili9341", "xl9535", "es7243e", "gc2145", "sc7a20", "ltr_303als", "aht20", "sdcard"]

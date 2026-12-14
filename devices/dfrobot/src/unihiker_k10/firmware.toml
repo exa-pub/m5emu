@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh unihiker_k10` downloads it into
-# firmware/dfrobot/unihiker_k10/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/dfrobot/unihiker_k10/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (dfrobot-df-k10)"
+devices = ["unihiker-k10"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
