@@ -1,8 +1,13 @@
 # M5Stack Atom EchoS3R / Atom VoiceS3R
 
-ESP32-S3 board without a display; audio: ES8311 + NS4150B.
+`atom-echos3r`, an ESP32-S3 device without a display; audio: ES8311 + NS4150B.
 
-Research records: `m5stack-atom-echos3r` (fit ideal). Not emulated yet.
+- Product page: <https://docs.m5stack.com/en/core/Atom_VoiceS3R>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from the schematics and xiaozhi's board)
+
+Emulated: xiaozhi v2.6.0 boots to WiFi configuration, plays its prompts through the ES8311 and
+NS4150B and takes the key (it moves on to its audio test).
 
 ## Summary
 

@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh cardputer` downloads it into
-# firmware/m5stack/cardputer/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/m5stack/cardputer/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Cardputer User Demo v1.1"
