@@ -66,8 +66,9 @@ Results (December 2026, 6 s per run; 12 s for the Dial with its knob turn at 8 s
 on the ESP32 (Core2 factory test), the S3 (Dial, UIFlow2 with a scripted knob turn), the C5
 (ESP32-C5-Touch-LCD-1.69 factory), the P4 v3 (P4X Function EV board, xiaozhi), the P4 with an
 ESP32-C6 co-processor (ESP32-P4-WIFI6-Touch-LCD-4B, ESP-Hosted) and the P4 with an ESP32-C5
-co-processor (WTP4C5MP07S). A run of the whole regression suite with `--branch always`, which
-forks every proof 1 ms before its end or its first input, passes against the same goldens.
+co-processor (WTP4C5MP07S). The whole regression suite run with `--branch always`, which forks
+every proof 1 ms before its end or its first input, passes against the same goldens, and its
+90 logs and screenshots are identical to those of the same suite run with `--branch never`.
 
 ## Using it
 
@@ -110,8 +111,17 @@ earlier. A group takes one of the `-j` slots and runs its branches one after the
 (`--branch-jobs 1`), so no slot waits idle while the trunk boots; slots that no other run
 wants go to the branches.
 
-The suite of December 2026 has 90 proofs on 90 different (device, firmware, options), so it
-boots nothing twice and its wall time does not change (see the delivery notes for the numbers).
+The suite of December 2026 has its proofs on as many different (device, firmware, options), so
+it boots nothing twice and its time does not change. Measured with `-j 4` on the 90 proofs of
+14 December, on an 8-core host shared with other builds (load 8 to 13, so the spread between
+runs of the same work is some 15 %):
+
+| run | wall | sum of the runs |
+|---|---|---|
+| before (no branches) | 486 s | 1801 s |
+| after, `--branch auto` (no group to branch) | 458 s | 1691 s |
+| after, `--branch always` (every proof forked from its own trunk) | 507 s | 1845 s |
+| after, `--branch never` | 564 s | 2123 s |
 The gain is in proofs to come: a second scenario of a firmware that is already proven costs
 only its time after the boot. Four scripted scenarios of the Dial's UIFlow2 (12 s each, knob
 turns from 8 s on), on an 8-core host shared with other work:
