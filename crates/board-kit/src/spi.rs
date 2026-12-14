@@ -29,11 +29,12 @@ pub struct SpiBus {
     pub miso_level: bool,
 }
 
-/// A transaction reaches a slave whose select the controller drives, or whose select something
-/// besides the SoC holds low (`EXT_PIN` and up: an IO expander's output).
-fn selected(t: &SpiTransfer, cs: u8, cs_level: bool) -> bool {
-    if cs >= crate::EXT_PIN { cs != NO_PIN && !cs_level } else { t.pins.cs & (1u64 << cs) != 0 }
-}
+/// A transaction reaches the slave whose select the controller drives; failing that, one whose
+/// select is held low by other means — a GPIO (a driver that selects the panel itself and gives
+/// the controller no select) or something besides the SoC (`EXT_PIN` and up: an IO expander's
+/// output): a selected slave sees every clock on the bus.
+fn driven(t: &SpiTransfer, cs: u8) -> bool { cs < crate::EXT_PIN && t.pins.cs & (1u64 << cs) != 0 }
+fn held(cs: u8, cs_level: bool) -> bool { cs != NO_PIN && !cs_level }
 
 impl SpiBus {
     pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true } }
@@ -171,9 +172,13 @@ impl SpiBus {
     pub fn exchange(&mut self, t: &SpiTransfer, alive: Alive) -> Option<Vec<u8>> {
         if t.pins.sclk != 0 && t.pins.sclk & (1u64 << self.sclk) == 0 { return None; }
         let rx_bytes = t.rx_bits.div_ceil(8);
-        for slave in &mut self.slaves {
+        let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level) };
+        let target = self.slaves.iter().position(|s| driven(t, cs_of(s).0))
+            .or_else(|| if t.pins.cs == 0 { self.slaves.iter().position(|s| { let (cs, level) = cs_of(s); held(cs, level) }) } else { None });
+        let Some(target) = target else { return None };
+        if let Some(slave) = self.slaves.get_mut(target) {
             match slave {
-                SpiSlave::Panel(p) if selected(t, p.cs, p.cs_level) => {
+                SpiSlave::Panel(p) => {
                     if !alive.panel { return Some(vec![0xff; rx_bytes]); }
                     let panel = &mut p.panel;
                     // a full-duplex transfer while the panel answers a read command is the master clocking
@@ -191,7 +196,7 @@ impl SpiBus {
                     if p.cs_level && !t.cs_keep { p.panel.deselect(); }
                     return Some(rx);
                 }
-                SpiSlave::Card(c) if selected(t, c.cs, c.cs_level) => {
+                SpiSlave::Card(c) => {
                     let software_cs = !c.cs_level;
                     let Some(card) = c.card.as_mut().filter(|_| alive.card) else { return Some(vec![0xff; rx_bytes]) };
                     for &b in &t.pre[..(t.pre_bits / 8).min(t.pre.len())] { card.xfer(b); }
@@ -210,7 +215,6 @@ impl SpiBus {
                     if !software_cs && !t.cs_keep { card.deselect(); }
                     return Some(rx);
                 }
-                _ => {}
             }
         }
         None
