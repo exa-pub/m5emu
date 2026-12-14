@@ -141,7 +141,7 @@ impl esp_soc::SocBus for SocBus {
         self.ble.reset();
         self.flush_ticks();
         self.cancel_spi2_timing();
-        self.spi2_idle_high = false;          // SPI_MISC resets: the clock idles low
+        self.spi_idle_high = [false; 2];      // SPI_MISC resets: the clocks idle low
         let cause = self.periph.rtc.reset_cause;
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;

@@ -257,6 +257,11 @@ impl BoardModel for Board {
     fn gpio_output_at(&mut self, cycle: u64, changes: &[(u8, bool)], enabled: u64, output: u64) {
         self.cycle = self.cycle.max(cycle);
         let lines_changed = ((enabled ^ self.lines.out_enable) | (output ^ self.lines.out_level)) & self.watched != 0;
+        // A pin the SoC takes as an output at level 0 is no change of `out & enable`, so it is not
+        // among `changes`; but until then the line was the board's (a pull-up, a slave's output),
+        // and parts on it now see it low. The CoreS3's D/C line is the microSD card's MISO until
+        // the display driver takes it, driving low for its first command.
+        let taken_low = enabled & !self.lines.out_enable & !output;
         self.lines.out_enable = enabled; self.lines.out_level = output;
         if self.rails.powered {
             let released = |pin: u8| !(enabled & (1u64 << pin) != 0 && output & (1u64 << pin) == 0);
@@ -264,6 +269,7 @@ impl BoardModel for Board {
             for bus in &mut self.i2c { if let Some(low) = bus.lines(released(bus.scl), released(bus.sda)) { holds.push((bus.sda, low)); } }
             for (sda, low) in holds { if low { self.edge(sda, false); } else { self.released.push(sda); } }
         }
+        for pin in (0..64u8).filter(|&p| taken_low & (1u64 << p) != 0) { self.pin_change(pin, false); }
         if !changes.is_empty() { self.gpio_changes(changes); }
         if lines_changed { self.refresh(); }
     }

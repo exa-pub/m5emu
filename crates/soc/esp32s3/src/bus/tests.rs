@@ -259,7 +259,7 @@ fn spi2_dma_without_a_bound_channel_aborts_and_accepts_cpu_commands() {
 }
 
 fn assert_dma_fault_and_recovery(bus: &mut SocBus, expected: DmaDescriptorFault) {
-    assert_eq!(bus.spi2_dma_fault, Some(expected));
+    assert_eq!(bus.spi_dma_fault[0], Some(expected));
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xf, 1 << 2);
     assert!(!bus.periph.gdma.out[0].running);
     assert_ne!(bus.periph.spi2.int_raw & (1 << 12), 0);
@@ -278,7 +278,7 @@ fn assert_dma_fault_and_recovery(bus: &mut SocBus, expected: DmaDescriptorFault)
     bus.write32(SPI2 + 0x1c, 7).expect("CPU data length setup failed");
     bus.write32(SPI2 + 0x98, 0xa5).expect("CPU data setup failed");
     bus.write32(SPI2, 1 << 24).expect("recovery transaction failed");
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.spi2.transfers, 1);
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[a5]:0"]);
 }
@@ -418,7 +418,7 @@ fn timed_spi2_descriptor_collection_dirties_interrupts() {
     assert_eq!(bus.periph.cpu_lines_both().0 & (1 << LINE), 0);
     bus.irq_dirty = false;
     bus.write32(SPI2, 1 << 24).unwrap();
-    assert!(bus.spi2_scheduled.is_some() && bus.periph.spi2.transfers == 0, "still on the wire");
+    assert!(bus.spi_scheduled[0].is_some() && bus.periph.spi2.transfers == 0, "still on the wire");
     assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x22], "the next word read the FIFO");
     assert!(bus.periph.usb.irq(), "the queued packet raised RECV_PKT");
     assert!(bus.irq_dirty && bus.block_break(), "USB moved during submission: interrupts are dirty now");
@@ -461,7 +461,7 @@ fn dma_payload_crosses_a_tlb_mapping_boundary() {
     start_dma(&mut bus, 32);
 
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22, 33, 44]:0"]);
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
 }
 
 #[test]
@@ -476,7 +476,7 @@ fn dma_payload_reports_the_first_unmapped_address() {
     start_dma(&mut bus, 16);
 
     let expected = DmaDescriptorFault::BufferRead { descriptor: FIRST_DESC, address: DRAM_HIGH, fault: Fault::Unmapped };
-    assert_eq!(bus.spi2_dma_fault, Some(expected));
+    assert_eq!(bus.spi_dma_fault[0], Some(expected));
     assert_eq!(bus.last_fault, Some((DRAM_HIGH, false)));
     assert_dma_fault_and_recovery(&mut bus, expected);
 }
@@ -544,7 +544,7 @@ fn out_descriptor_length_is_not_limited_by_size() {
 
     start_dma(&mut bus, 16);
 
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
     assert_eq!(bus.periph.spi2.transfers, 1);
 }
@@ -610,7 +610,7 @@ fn short_ms_dlen_retires_an_overlong_eof_descriptor() {
 
     start_dma(&mut bus, 16);
 
-    assert_eq!(bus.spi2_dma_fault, None);
+    assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
     assert_eq!(bus.periph.gdma.out[0].eof_desc, FIRST_DESC);
     assert!(!bus.periph.gdma.out[0].running);

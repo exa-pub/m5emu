@@ -53,53 +53,53 @@ impl DescriptorWalk {
 }
 
 impl SocBus {
-    pub(super) fn complete_spi2_dma(&mut self) {
-        if let Some((deadline, _)) = &self.spi2_scheduled {
+    pub(super) fn complete_spi_dma(&mut self, host: u8) {
+        if let Some((deadline, _)) = &self.spi_scheduled[spi_host_index(host)] {
             if self.cycles < *deadline { return; }
-            let (_, completion) = self.spi2_scheduled.take().unwrap();
-            self.commit_spi2_dma(completion);
+            let (_, completion) = self.spi_scheduled[spi_host_index(host)].take().unwrap();
+            self.commit_spi_dma(host, completion);
             return;
         }
-        if self.periph.spi2.dma_tx_pending.is_none() {
+        if self.periph.gpspi(host).dma_tx_pending.is_none() {
             return;
         }
-        let channel = self.periph.gdma.out_channel_for(0);
-        if channel.is_none() && !self.periph.gdma.out.iter().any(|c| c.peri_sel == 0 && c.desc != 0) {
+        let channel = self.periph.gdma.out_channel_for(spi_host_index(host) as u32);
+        if channel.is_none() && !self.periph.gdma.out.iter().any(|c| c.peri_sel as usize == spi_host_index(host) && c.desc != 0) {
             // A DMA command without a bound channel cannot progress. Abort it just
             // like a descriptor failure so firmware can issue a later CPU command.
             // A stopped channel with a descriptor remains bound and can be restarted.
-            self.periph.spi2.fail_dma_tx();
+            self.periph.gpspi(host).fail_dma_tx();
             self.irq_dirty = true;
             return;
         }
-        if self.periph.spi2.sct_enabled() { self.spi2_sct(); return; }
-        match self.spi2_dma_completion() {
+        if self.periph.gpspi(host).sct_enabled() { self.spi_sct(host); return; }
+        match self.spi_dma_completion(host) {
             Ok(Some(completion)) => {
                 if self.spi2_timing {
                     // Rough wire-time floor, assuming the normal 80 MHz SPI source.
                     // Payload is snapshotted at submission; no progressive SRAM reads yet.
-                    let cycles = self.periph.spi2.wire_source_cycles() * (crate::periph::CPU_HZ / 80_000_000);
-                    self.spi2_scheduled = Some((self.cycles.saturating_add(cycles), completion));
+                    let cycles = self.periph.gpspi(host).wire_source_cycles() * (crate::periph::CPU_HZ / 80_000_000);
+                    self.spi_scheduled[spi_host_index(host)] = Some((self.cycles.saturating_add(cycles), completion));
                     // Collection reads descriptor words through the bus, and one may be another
                     // device's register (mmio-s1 compares only SPI2/GDMA sources; review blocker).
                     self.irq_dirty = true;
                 } else {
-                    self.commit_spi2_dma(completion);
+                    self.commit_spi_dma(host, completion);
                 }
             }
             Ok(None) => {}
             Err(fault) => {
                 if let Some(channel) = channel {
-                    self.fail_spi2_dma(channel, fault);
+                    self.fail_spi_dma(host, channel, fault);
                 }
             }
         }
     }
 
-    fn commit_spi2_dma(&mut self, completion: Spi2DmaCompletion) {
+    fn commit_spi_dma(&mut self, host: u8, completion: Spi2DmaCompletion) {
         for (descriptor, control) in completion.descriptor_writebacks {
             if let Err(fault) = self.write32_unpriced(descriptor, control) {
-                self.fail_spi2_dma(completion.channel, DmaDescriptorFault::Writeback { descriptor, fault });
+                self.fail_spi_dma(host, completion.channel, DmaDescriptorFault::Writeback { descriptor, fault });
                 return;
             }
         }
@@ -113,25 +113,25 @@ impl SocBus {
         channel.running = channel.running && completion.running;
         if let Some(descriptor) = completion.eof_desc { channel.eof_desc = descriptor; }
         channel.int_raw |= completion.raised_interrupts;
-        self.periph.spi2.complete_dma_tx(&completion.payload);
+        self.periph.gpspi(host).complete_dma_tx(&completion.payload);
         self.irq_dirty = true;
     }
 
-    fn fail_spi2_dma(&mut self, channel: usize, fault: DmaDescriptorFault) {
-        if self.periph.spi2.log { eprintln!("[spi2] DMA descriptor fault: {fault:?}"); }
-        self.spi2_dma_fault = Some(fault);
+    fn fail_spi_dma(&mut self, host: u8, channel: usize, fault: DmaDescriptorFault) {
+        if self.periph.gpspi(host).log { eprintln!("[spi{host}] DMA descriptor fault: {fault:?}"); }
+        self.spi_dma_fault[spi_host_index(host)] = Some(fault);
         let gdma = &mut self.periph.gdma.out[channel];
         gdma.running = false;
         gdma.int_raw |= 1 << 2;                                         // OUT_DSCR_ERR
-        self.periph.spi2.fail_dma_tx();
+        self.periph.gpspi(host).fail_dma_tx();
         self.irq_dirty = true;
     }
 
-    pub(super) fn deliver_spi2_transfer(&mut self) {
-        if self.periph.spi2.dma_tx_pending.is_some() {
+    pub(super) fn deliver_spi_transfer(&mut self, host: u8) {
+        if self.periph.gpspi(host).dma_tx_pending.is_some() {
             return;
         }
-        let Some(transfer) = self.periph.spi2.take_transfer() else { return };
+        let Some(transfer) = self.periph.gpspi(host).take_transfer() else { return };
         // Chip select and command/data lines are GPIOs. The board must see their preceding edges
         // before it receives the transaction.
         if !self.periph.gpio.changes.is_empty() {
@@ -144,25 +144,25 @@ impl SocBus {
             self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
-        let pins = self.spi2_pins.take();
-        let rx = self.spi2_board_exchange(&transfer, pins);
-        self.periph.spi2.finish_transfer(transfer, &rx);
+        let pins = self.spi_pins[spi_host_index(host)].take();
+        let rx = self.spi_board_exchange(host, &transfer, pins);
+        self.periph.gpspi(host).finish_transfer(transfer, &rx);
     }
 
     /// One GP-SPI2 transaction on the wires: what the board answers.
-    fn spi2_board_exchange(&mut self, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
+    fn spi_board_exchange(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         match pins {
             // the transaction phase by phase, for boards whose devices care about dummy clocks,
             // bit counts or duplex; the default flattens it into `spi_transfer_pins`
             Some(pins) => {
                 let pre = transfer.pre_len.min(transfer.tx.len());
                 self.board.spi_exchange(&esp_soc::board::SpiTransfer {
-                    host: 2, pins, pre: &transfer.tx[..pre], pre_bits: pre * 8, dummy_bits: transfer.dummy_bits,
+                    host, pins, pre: &transfer.tx[..pre], pre_bits: pre * 8, dummy_bits: transfer.dummy_bits,
                     tx: &transfer.tx[pre..], tx_bits: if transfer.mosi { transfer.data_bits.min((transfer.tx.len() - pre) * 8) } else { 0 },
                     rx_bits: if transfer.rx_len > 0 { transfer.data_bits } else { 0 }, full_duplex: transfer.full_duplex,
                 })
             }
-            None => self.board.spi_transfer(2, &transfer.tx, transfer.rx_len),
+            None => self.board.spi_transfer(host, &transfer.tx, transfer.rx_len),
         }
     }
 
@@ -171,13 +171,13 @@ impl SocBus {
     /// selected) followed by the segment's data. The controller loads the registers, runs the
     /// segment, and goes on while USER.USR_CONF_NXT is set; USR stays busy until the last one.
     /// Segments are delivered to the board at once, as the non-SCT path does.
-    fn spi2_sct(&mut self) {
-        self.periph.spi2.abort_transfer();                  // what CMD.USR queued was the CONF phase
-        let Some(index) = self.periph.gdma.out_channel_for(0) else { self.periph.spi2.fail_dma_tx(); self.irq_dirty = true; return };
+    fn spi_sct(&mut self, host: u8) {
+        self.periph.gpspi(host).abort_transfer();                  // what CMD.USR queued was the CONF phase
+        let Some(index) = self.periph.gdma.out_channel_for(spi_host_index(host) as u32) else { self.periph.gpspi(host).fail_dma_tx(); self.irq_dirty = true; return };
         let mut stream = OutStream { ch: self.periph.gdma.out[index], fault: false };
         stream.ch.int_raw = 0;
-        let magic = self.periph.spi2.sct_magic();
-        let pins = self.spi2_pins.take().or_else(|| self.board.uses_spi_pins().then(|| self.periph.spi2_pins()));
+        let magic = self.periph.gpspi(host).sct_magic();
+        let pins = self.spi_pins[spi_host_index(host)].take().or_else(|| self.board.uses_spi_pins().then(|| self.periph.spi_pins(host)));
         if !self.periph.gpio.changes.is_empty() {
             self.board.gpio_output_at(self.cycles, &self.periph.gpio.changes, self.periph.gpio.enable, self.periph.gpio.out);
             self.periph.gpio.changes.clear();
@@ -185,37 +185,37 @@ impl SocBus {
         let mut segments = 0u32;
         loop {
             let Some(head) = stream.word(self) else { break };
-            if head >> 28 != magic { self.periph.spi2.int_raw |= 1 << 10; break; }   // SEG_MAGIC_ERR
+            if head >> 28 != magic { self.periph.gpspi(host).int_raw |= 1 << 10; break; }   // SEG_MAGIC_ERR
             let mut ok = true;
             for (i, &reg) in esp_periph::GpSpi::SCT_REGS.iter().enumerate() {
                 if head & (1 << i) == 0 { continue; }
-                match stream.word(self) { Some(v) => self.periph.spi2.write(reg, v), None => { ok = false; break; } }
+                match stream.word(self) { Some(v) => self.periph.gpspi(host).write(reg, v), None => { ok = false; break; } }
             }
             if !ok { break; }
-            self.periph.spi2.start_segment();
-            if let Some(bits) = self.periph.spi2.dma_tx_pending {
+            self.periph.gpspi(host).start_segment();
+            if let Some(bits) = self.periph.gpspi(host).dma_tx_pending {
                 let mut data = Vec::new();
-                if !stream.bytes(self, (bits as usize).div_ceil(8), &mut data) { self.periph.spi2.abort_transfer(); break; }
-                self.periph.spi2.complete_dma_tx(&data);
+                if !stream.bytes(self, (bits as usize).div_ceil(8), &mut data) { self.periph.gpspi(host).abort_transfer(); break; }
+                self.periph.gpspi(host).complete_dma_tx(&data);
             }
-            let Some(transfer) = self.periph.spi2.take_transfer() else { break };
-            let rx = self.spi2_board_exchange(&transfer, pins);
-            self.periph.spi2.finish_transfer(transfer, &rx);
+            let Some(transfer) = self.periph.gpspi(host).take_transfer() else { break };
+            let rx = self.spi_board_exchange(host, &transfer, pins);
+            self.periph.gpspi(host).finish_transfer(transfer, &rx);
             segments += 1;
-            if !self.periph.spi2.sct_next() { break; }
+            if !self.periph.gpspi(host).sct_next() { break; }
         }
         if stream.fault { stream.ch.running = false; stream.ch.int_raw |= 1 << 2; }      // OUT_DSCR_ERR
         self.periph.gdma.out[index] = stream.ch;
-        self.periph.spi2.int_raw |= (1 << 11) | (1 << 12);                                 // SEG_TRANS_DONE, TRANS_DONE
-        if self.periph.spi2.log { eprintln!("[spi2] segmented transfer: {segments} segments"); }
+        self.periph.gpspi(host).int_raw |= (1 << 11) | (1 << 12);                                 // SEG_TRANS_DONE, TRANS_DONE
+        if self.periph.gpspi(host).log { eprintln!("[spi{host}] segmented transfer: {segments} segments"); }
         self.irq_dirty = true;
     }
 
     /// Collect one GP-SPI2 data phase and its GDMA completion without partially committing a
     /// malformed descriptor chain.
-    fn spi2_dma_completion(&mut self) -> Result<Option<Spi2DmaCompletion>, DmaDescriptorFault> {
-        let Some(bits) = self.periph.spi2.dma_tx_pending else { return Ok(None) };
-        let Some(channel_index) = self.periph.gdma.out_channel_for(0) else { return Ok(None) };
+    fn spi_dma_completion(&mut self, host: u8) -> Result<Option<Spi2DmaCompletion>, DmaDescriptorFault> {
+        let Some(bits) = self.periph.gpspi(host).dma_tx_pending else { return Ok(None) };
+        let Some(channel_index) = self.periph.gdma.out_channel_for(spi_host_index(host) as u32) else { return Ok(None) };
         let wanted = (bits as usize).div_ceil(8);
         let mut payload = Vec::with_capacity(wanted);
         let mut visited = HashSet::new();
