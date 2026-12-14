@@ -172,8 +172,11 @@ Known discrepancies:
 - ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so
   firmware that mounts its card through SDMMC (Waveshare's BSPs) finds none.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
-  guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83);
+  guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
+  AMOLED-1.75; ALDO1 and ALDO2, the AMOLED's power enable, on the AMOLED-2.06);
   an amplifier's enable is taken to be pulled low while its GPIO floats.
+- Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
+  0x3FF1C050 as it starts; the cause is not known.
 
 ## Scripting
 
