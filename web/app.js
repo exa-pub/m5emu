@@ -187,6 +187,20 @@ function setDevice(d) {
       }
       continue;
     }
+    if (k.kind === 'encoder') {
+      // a knob or wheel: under the bezel and the glass, so that only its rim outside them takes the
+      // mouse; the wheel turns it a detent per notch (down = clockwise), a click on its right half
+      // turns it clockwise, on its left half counter-clockwise
+      const knob = document.createElement('button');
+      knob.className = 'key encoder';
+      knob.title = `${k.label}: turn with the mouse wheel, or click its left / right half`;
+      if (Math.abs(k.at[2] - k.at[3]) < 0.5) knob.classList.add('round');
+      place(knob, k.at, look);
+      knob.addEventListener('wheel', (e) => { e.preventDefault(); if (e.deltaY) board({ t: 'encoder', name: k.id, steps: e.deltaY > 0 ? 1 : -1 }); }, { passive: false });
+      knob.addEventListener('pointerdown', (e) => { const r = knob.getBoundingClientRect(); board({ t: 'encoder', name: k.id, steps: e.clientX >= r.left + r.width / 2 ? 1 : -1 }); });
+      el.prepend(knob);
+      continue;
+    }
     const key = document.createElement('button');
     const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height || offBody(k.at, look);
     // a key under the glass (a screen that is pressed as a whole): see-through, over the picture
@@ -239,6 +253,7 @@ function setDevice(d) {
   const marks = look.keys.filter((k) => k.kind === 'touch').map((k) => k.label);
   if (marks.length) hints.push(`The marks under it are the ${marks.join(' / ')} buttons.`);
   if (look.keys.some((k) => k.kind === 'push')) hints.push('Keys are pressed for as long as the mouse button is held.');
+  if (look.keys.some((k) => k.kind === 'encoder')) hints.push('Turn a knob with the mouse wheel over its rim, or click its left or right half.');
   hints.push('Drop a firmware image anywhere on the page to flash it.');
   $('stage-hint').textContent = hints.join(' ');
   buildGpio(d.expansion || []);

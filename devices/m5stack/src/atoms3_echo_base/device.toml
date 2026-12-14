@@ -39,7 +39,7 @@ holes = [
 
 [[device]]
 id = "atoms3-echo-base"
-aliases = ["atoms3", "atomic-echo-base"]
+aliases = ["atomic-echo-base"]
 title = "M5Stack AtomS3 + Atomic Echo Base"
 summary = "ESP32-S3FN8, GC9107 128 x 128, MPU6886; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
 components = ["gc9107", "mpu6886", "es8311", "ns4150b", "pi4ioe5v6408"]
