@@ -21,6 +21,7 @@ members = [
     "devices/espressif",
     "devices/lilygo",
     "devices/dfrobot",
+    "devices/seeed",
     "devices/guition",
     "devices/spotpear",
     "devices/raspiaudio",
@@ -71,6 +72,7 @@ waveshare  = { path = "devices/waveshare" }
 espressif  = { path = "devices/espressif" }
 lilygo     = { path = "devices/lilygo" }
 dfrobot    = { path = "devices/dfrobot" }
+seeed      = { path = "devices/seeed" }
 guition    = { path = "devices/guition" }
 spotpear   = { path = "devices/spotpear" }
 raspiaudio = { path = "devices/raspiaudio" }

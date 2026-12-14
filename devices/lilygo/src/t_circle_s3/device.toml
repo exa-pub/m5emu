@@ -1,0 +1,48 @@
+# LILYGO T-Circle-S3 V1.0 and V1.1. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LILYGO"
+name = "T-Circle-S3"
+docs = ["https://github.com/Xinyuan-LilyGO/T-Circle-S3", "https://lilygo.cc/products/t-circle-s3"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["GC9D01N"]
+expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [40, "IO40"], [41, "IO41"], [42, "IO42"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The round black housing seen from the front (vendor photo `image/12.jpg`): the 0.75" round
+# glass under the CST816D in the middle of a wide bezel; the header (IO1-3, IO40-42) is on the
+# back. The BOOT key and USB-C on the edge; the diameter (32 mm) and the positions are a guess
+# from the product photos; the APA102 LED is not drawn (it has no model).
+[common.look]
+width = 32.0
+height = 32.0
+corner = 16.0
+color = "#1d1f22"
+screen = [6.5, 6.5, 19.0, 19.0]
+screen_shape = "round"
+pixels = [160, 160]
+touch = [160, 160]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [28.6, 14.0, 1.6, 4.0] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [12.0, 31.2, 8.0, 1.0] }]
+holes = [{ kind = "mic", at = [15.5, 3.0, 1.0, 1.0], label = "microphone" }]
+
+[[device]]
+id = "t-circle-s3"
+aliases = ["t-circle-s3-v1.0"]
+title = "LILYGO T-Circle-S3 V1.0"
+summary = "ESP32-S3R8, GC9D01N 160 x 160 round, CST816D, MAX98357A, MSM261S4030H0R I2S microphone"
+components = ["gc9d01n", "cst816", "max98357a", "msm261s4030h0r", "APA102"]
+
+[[device]]
+id = "t-circle-s3-v1.1"
+title = "LILYGO T-Circle-S3 V1.1"
+summary = "ESP32-S3R8, GC9D01N 160 x 160 round, CST816D, MAX98357A, MP34DT05-A PDM microphone"
+components = ["gc9d01n", "cst816", "max98357a", "mp34dt05_a", "APA102"]

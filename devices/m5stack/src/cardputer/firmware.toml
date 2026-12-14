@@ -3,6 +3,7 @@
 
 [[firmware]]
 name = "Cardputer User Demo v1.1"
+devices = ["cardputer"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -13,6 +14,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "Cardputer-Adv User Demo v0.3"
+devices = ["cardputer-adv"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -21,8 +23,24 @@ file = "m5burner_cardputer-adv_user_demo_v0.3.bin"
 sha256 = "7bb1532427c875445b16186b6139afa371f67ddbdc83ae5bfe4a9089c7883b74"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo-keys"
+seconds = 13
+script = """
+5.0 board {"t":"key","name":"space","down":true}
+5.1 board {"t":"key","name":"space","down":false}
+7.0 board {"t":"key","name":"slash","down":true}
+7.1 board {"t":"key","name":"slash","down":false}
+8.0 board {"t":"key","name":"slash","down":true}
+8.1 board {"t":"key","name":"slash","down":false}
+"""
+console = ["[Autodetect] board_M5CardputerADV"]
+absent = ["init tca8418 failed"]
+notes = "The demo detects the Cardputer-Adv by its I2C pull-ups, starts on a key through the TCA8418 and moves through its launcher."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer)"
+devices = ["cardputer"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -36,6 +54,7 @@ seconds = 15
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
+devices = ["cardputer-adv"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -45,6 +64,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., me
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
+devices = ["cardputer"]
 kind = "uiflow2"
 format = "merged-bin"
 offset = 0x0
@@ -56,3 +76,14 @@ notes = "Variant cardputer. M5Burner catalogue (https://m5burner-api.m5stack.com
 [[firmware.proof]]
 name = "uiflow2"
 seconds = 10
+
+[[firmware]]
+name = "UIFlow2.0 Cardputer-Adv v2.5.5"
+devices = ["cardputer-adv"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/26678df51e1f2eb2ee9600b514bd70aa.bin"
+file = "m5burner_uiflow2_cardputer_adv_v2.5.5.bin"
+sha256 = "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7"
+notes = "M5Burner UIFlow2.0 Cardputer-Adv"
