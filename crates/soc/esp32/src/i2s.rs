@@ -5,8 +5,14 @@
 //! guest memory at the pace of the programmed sample clock.
 //!
 //! Transmitted samples are collected as 16-bit PCM (`pcm`, with `sample_rate` and `channels`);
-//! received ones are taken from `mic`, which the host fills. LCD / camera parallel modes and
-//! the built-in DAC / ADC routing are not modelled.
+//! received ones are taken from `mic`, which the host fills.
+//!
+//! Camera mode (CONF2 LCD_EN and CAMERA_EN, as esp32-camera's `target/esp32/ll_cam.c` sets
+//! them): the receiver takes the bytes of a camera frame instead, one byte a PCLK, packed into
+//! FIFO words by RX_FIFO_MOD as that driver describes its sampling modes (3: `00 s1 00 00`,
+//! 1: `00 s1 00 s2`, 0: `00 s1 00 s2, 00 s2 00 s3`); IN_SUC_EOF follows RXEOF_NUM words. The
+//! frame and its VSYNC come from the bus (`camera` here holds where it is). The LCD output mode
+//! and the built-in DAC / ADC routing are not modelled.
 use esp_periph::{Device, RegRam, WriteEffect};
 use std::collections::VecDeque;
 
@@ -22,6 +28,29 @@ const CONF_RX_MSB_RIGHT: u32 = 1 << 17;
 const LINK_STOP: u32 = 1 << 28;
 const LINK_START: u32 = 1 << 29;
 const LINK_RESTART: u32 = 1 << 30;
+/// CONF2 (0xA8): CAMERA_EN bit 0, LCD_EN bit 5 (soc/i2s_reg.h)
+const CONF2_CAMERA_EN: u32 = 1 << 0;
+const CONF2_LCD_EN: u32 = 1 << 5;
+
+/// A camera frame on its way into the receiver.
+#[derive(Default)]
+pub struct CameraRx {
+    /// the frame on the bus, and how many of its bytes have been clocked in or lost
+    pub frame: Option<std::sync::Arc<Vec<u8>>>,
+    pub pos: usize,
+    /// CPU cycles into the frame period
+    pub acc: u64,
+    /// VSYNC is high, on `pin` (the GPIO routed to I2S0I_V_SYNC)
+    pub vsync: bool,
+    pub pin: Option<u8>,
+    /// bytes of FIFO words written since the last IN_SUC_EOF
+    pub since_eof: u32,
+    /// SM_0A0B_0B0C keeps the previous byte for the next word
+    pub last: Option<u8>,
+    pub frames: u64,
+    pub lost: u64,
+    pub delivered: u64,
+}
 
 pub struct I2s {
     pub index: u8,
@@ -44,6 +73,7 @@ pub struct I2s {
     mic_phase: f64, mic_last: i16,
     /// 16-bit single channel: the earlier sample of a FIFO word, waiting to follow the later one
     rx_held: Option<i16>,
+    pub camera: CameraRx,
     pub log: bool,
 }
 
@@ -58,12 +88,39 @@ impl I2s {
         ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
         ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
         I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0,
-              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic: VecDeque::new(), mic_rate: 16_000, mic_phase: 0.0, mic_last: 0, rx_held: None, log: false }
+              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic: VecDeque::new(), mic_rate: 16_000, mic_phase: 0.0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     fn conf(&self) -> u32 { self.ram.read(0x08) }
     pub fn tx_running(&self) -> bool { self.conf() & CONF_TX_START != 0 && self.tx_started && self.tx_desc != 0 }
     pub fn rx_running(&self) -> bool { self.conf() & CONF_RX_START != 0 && self.rx_started && self.rx_desc != 0 }
+    /// LCD_EN and CAMERA_EN: the receiver samples a camera's parallel bus.
+    pub fn camera_mode(&self) -> bool { self.ram.read(0xa8) & (CONF2_CAMERA_EN | CONF2_LCD_EN) == CONF2_CAMERA_EN | CONF2_LCD_EN }
+    /// RXEOF_NUM: FIFO words between IN_SUC_EOF interrupts.
+    pub fn rx_eof_num(&self) -> u32 { self.ram.read(0x24).max(1) }
+    /// Camera bytes as FIFO words in memory order, by RX_FIFO_MOD (FIFO_CONF bits 18:16):
+    /// esp32-camera ll_cam.c `i2s_sampling_mode_t` — byte s1 in bits 23:16, s2 in bits 7:0.
+    pub fn camera_words(&mut self, bytes: &[u8]) -> Vec<u8> {
+        let mode = (self.ram.read(0x20) >> 16) & 7;
+        let mut out = Vec::with_capacity(bytes.len() * 4);
+        match mode {
+            1 => {
+                // SM_0A0B_0C0D: two bytes a word; an odd byte waits for its partner
+                for &b in bytes {
+                    match self.camera.last.take() { Some(a) => out.extend_from_slice(&[b, 0, a, 0]), None => self.camera.last = Some(b) }
+                }
+            }
+            0 => {
+                // SM_0A0B_0B0C: every byte starts a word that also holds the next one
+                for &b in bytes {
+                    if let Some(a) = self.camera.last { out.extend_from_slice(&[b, 0, a, 0]); }
+                    self.camera.last = Some(b);
+                }
+            }
+            _ => for &b in bytes { out.extend_from_slice(&[0, 0, b, 0]); },
+        }
+        out
+    }
 
     /// The master clock after CLKM: 160 MHz (PLL / 2) divided by N + b / a.
     fn clkm_hz(&self) -> f64 {
@@ -205,7 +262,7 @@ impl I2s {
             }
             0x60 => {
                 // LC_CONF: IN_RST (0) / OUT_RST (1) reset the DMA state machines
-                if v & 1 != 0 { self.rx_started = false; self.rx_desc = 0; self.rx_pos = 0; }
+                if v & 1 != 0 { self.rx_started = false; self.rx_desc = 0; self.rx_pos = 0; self.camera.since_eof = 0; self.camera.last = None; }
                 if v & 2 != 0 { self.tx_started = false; self.tx_desc = 0; self.tx_pos = 0; }
                 self.ram.write(off, v);
             }
@@ -224,6 +281,25 @@ impl Device for I2s {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn camera_bytes_are_packed_as_esp32_camera_samples_them() {
+        let mut i = I2s::new(0);
+        assert!(!i.camera_mode());
+        i.write(0xa8, CONF2_LCD_EN | CONF2_CAMERA_EN);       // ll_cam_config
+        assert!(i.camera_mode());
+        i.write(0x20, (3 << 16) | (1 << 20));               // SM_0A00_0B00
+        assert_eq!(i.camera_words(&[0x11, 0x22]), [0, 0, 0x11, 0, 0, 0, 0x22, 0]);
+        i.write(0x20, (1 << 16) | (1 << 20));               // SM_0A0B_0C0D
+        assert_eq!(i.camera_words(&[0x11, 0x22, 0x33]), [0x22, 0, 0x11, 0]);
+        assert_eq!(i.camera_words(&[0x44]), [0x44, 0, 0x33, 0], "an odd byte waits for the next");
+        let mut i = I2s::new(0);
+        i.write(0x20, 1 << 20);                              // SM_0A0B_0B0C
+        assert_eq!(i.camera_words(&[1, 2, 3]), [2, 0, 1, 0, 3, 0, 2, 0]);
+        // esp32-camera's filters read sample1 (bits 23:16) and sample2 (bits 7:0) back
+        let w = u32::from_le_bytes([2, 0, 1, 0]);
+        assert_eq!(((w >> 16) & 0xff, w & 0xff), (1, 2));
+    }
 
     #[test]
     fn rates_follow_the_dividers_for_pcm_and_pdm() {
