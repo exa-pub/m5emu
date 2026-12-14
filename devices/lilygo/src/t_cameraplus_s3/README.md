@@ -33,9 +33,12 @@ Other parts: AP1511B (IR-cut filter driver); microSD slot (SD card)
 - datasheet: https://github.com/Xinyuan-LilyGO/T-CameraPlus-S3/tree/main/information
 - firmware: [LilyGO examples + factory Lvgl_UI and xiaozhi V2.1.0 binaries](https://github.com/Xinyuan-LilyGO/T-CameraPlus-S3)
 - firmware: [xiaozhi board lilygo/t-cameraplus-s3 (builds lilygo-t-cameraplus-s3, -v1.2)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-cameraplus-s3)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 1.3" 240x240 touch screen, OV2640 camera, KEY1 and BOOT buttons ([repo](https://github.com/Xinyuan-LilyGO/T-CameraPlus-S3))
+- 3D: [PCB STEP V1.0-V1.1 and V1.2](https://github.com/Xinyuan-LilyGO/T-CameraPlus-S3/tree/arduino-esp32-libs_V2.0.14/structure)
 - inputs: BOOT button (GPIO0); KEY1 button; capacitive touch (CST816)
 - battery: LiPo connector (capacity not stated)
 

@@ -39,9 +39,11 @@ Other parts: IP101GRI (Ethernet PHY); TPS2051C (USB power switch)
 - firmware: [xiaozhi board espressif/esp32-p4-function-ev-board (builds P4 and P4X)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-p4-function-ev-board)
 - firmware: [esp-brookesia boards esp32_p4_function_ev / esp32_p4x_function_ev](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/espressif)
 - sources: [esp-dev-kits: esp32-p4-function-ev-board/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-p4-function-ev-board/user_guide.rst), [dl.espressif.com](https://dl.espressif.com/dl/schematics/display_driver_chip_EK79007AD_datasheet.pdf), [raw.githubusercontent.com](https://raw.githubusercontent.com/espressif/esp-dev-kits/master/docs/en/esp32-p4x-function-ev-board/ordering-info.inc)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- bare board: [dimensions DXF](https://dl.espressif.com/dl/schematics/esp32-p4-function-ev-board-dimensions.dxf), [PDF](https://dl.espressif.com/dl/schematics/esp32-p4-function-ev-board-dimensions.pdf); v1.4: [DXF](https://dl.espressif.com/dl/schematics/esp32-p4-function-ev-board-v1.4-dimensions.dxf)
 - inputs: touch: GT911 (Goodix) - on 7-inch panel; button: BOOT, RESET
 - battery: none (USB 5 V)
 

@@ -43,9 +43,13 @@ Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI))
 - firmware: [M5Stack ESPHome voice satellite (cores3.factory.yaml)](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/cores3.factory.yaml)
 - firmware: [M5Unified / M5GFX (board_M5StackCoreS3)](https://github.com/m5stack/M5Unified)
 - sources: [esphome-yaml: common/cores3-satellite-base.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/cores3-satellite-base.yaml), [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cores3-esp32s3-iotdevelopment-kit)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- CoreS3 54.0 x 54.0 x 15.5 mm; with DinBase 69.0 x 54.0 x 31.5 mm; 72.7 g ([docs](https://docs.m5stack.com/en/core/CoreS3))
+- GC0308 camera and LTR-553 proximity sensor above the screen; ports: USB-C, Port A on the unit; DinBase adds Port B, Port C and a DC 9-24 V 5521 jack
+- drawing: [cores3.dxf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/CoreS3/cores3.dxf); 3D models: [CoreS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128_CoreS3/Structures), [SE STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128-SE_CoreS3-SE/Structures)
 - inputs: touch: FT6336U (FocalTech) - capacitive touch panel; imu: BMI270 (Bosch Sensortec) - 6-axis; imu: BMM150 (Bosch Sensortec) - 3-axis magnetometer; sensor: LTR-553ALS-WA (Lite-On) - proximity and ambient light; button: power and reset buttons; no user button
 - battery: 500 mAh Li-ion (internal)
 

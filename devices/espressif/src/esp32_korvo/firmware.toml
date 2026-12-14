@@ -1,0 +1,14 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/espressif/esp32_korvo/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "ESP-Skainet default firmware (Korvo v1.1)"
+url = "https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "v1.1"
+sha256 = "e60f6c08c359b2fffd25beb32fcff2550421bf65ad84eea3d896cc8b2285332e"
+size = 2505952
+notes = "flash at 0x0 per tools/default_firmware/README.md"

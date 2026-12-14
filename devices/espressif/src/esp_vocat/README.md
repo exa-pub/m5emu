@@ -38,8 +38,9 @@ Other parts: SAM8108 (power on/off); microSD slot (storage (SPI))
 - firmware: [esp-brookesia boards esp_vocat_board_v1_0 / v1_2](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/espressif)
 - firmware: [ESP Board Manager esp_vocat_1_0 / 1_2](https://github.com/espressif/esp-board-manager/tree/main/esp_boards)
 - sources: [esp-dev-kits: esp-vocat/user_guide_v1.2.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp-vocat/user_guide_v1.2.rst), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_LinkMems-LMA3729T381-OY3S_C7587897.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: touch: CST816T (Hynitron) - screen touch, INT GPIO10; touch: ESP32-S3 touch pads (Espressif) - copper-foil head touch: 1 pad on v1.0, 2 pads (slide) on v1.2; button: BOOT, RST, POWER; imu: BMI270 (Bosch Sensortec)
 - battery: 3.7 V Li-ion (capacity not stated)

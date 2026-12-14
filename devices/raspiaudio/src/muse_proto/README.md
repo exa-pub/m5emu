@@ -28,8 +28,9 @@ Other parts: WS2812 (RGB LED (GPIO22))
 - firmware: [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
 - firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
 - firmware: [ESP-NOW walkie-talkie](https://github.com/RASPIAUDIO/esp32-walkie-talkie)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: 1 programmable button; battery voltage ADC (GPIO33); SD card detect (GPIO34)
 - battery: 18650 Li-ion (not included), JST-PH 2 mm

@@ -39,8 +39,9 @@ Other parts: WS2812 RGB LED (status LED GPIO48); SD card slot (storage (no card 
 - firmware: [Spotpear wiki firmware (xiaozhi V1/V2, weather clock, SD player)](https://spotpear.cn/wiki/ESP32-S3-AI-1.54-inch-LCD-Display-TouchScreen-N16R8-muma-DeepSeek.html)
 - firmware: [ESPHome YAML (RealDeco Muma)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Spotpear%20Muma/Muma.yaml)
 - sources: [xiaozhi-esp32: sp-esp32-s3-1.28-box/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box/config.h), [xiaozhi-esp32: sp-esp32-s3-1.28-box/sp-esp32-s3-1.28-box.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box/sp-esp32-s3-1.28-box.cc), [xiaozhi-esp32: sp-esp32-s3-1.28-box/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box/README.md), [xiaozhi-esphome: HW/ball_v2_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v2_hw.yaml), [xiaozhi-esp32: sp-esp32-s3-1.54-muma/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.54-muma/config.h) (+4 more in the research)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT key (GPIO0): wake/interrupt/flash/Wi-Fi setup; power key; capacitive touch (Touch SKU)
 - battery: optional LiPo (-Bat SKUs); capacity not published

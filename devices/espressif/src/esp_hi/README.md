@@ -29,8 +29,9 @@ Other parts: LMV321IDBVR (mic preamp); WS2812B-4020 (RGB LEDs (x4)); SG92R servo
 - firmware: [xiaozhi board espressif/esp-hi](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-hi)
 - firmware: [ESP Friends source (gitee)](https://gitee.com/esp-friends)
 - firmware: [esp_friends_boards (ESP Board Manager) esp_hi](https://components.espressif.com/components/espressif/esp_friends_boards)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: button: BOOT GPIO9, MOVE_WAKE GPIO0, AUDIO_WAKE GPIO1; sensor: mercury tilt switch - shake detection; not fitted by default since V1.1
 - battery: LiPo 702040 500 mAh (in dog base)

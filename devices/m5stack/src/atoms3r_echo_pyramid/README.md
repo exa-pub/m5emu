@@ -41,9 +41,12 @@ Other parts: Si5351A-B-GTR (clock generator @0x60, audio MCLK); WS2812C-2020 (RG
 - firmware: [M5Stack ESPHome base package](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-pyramid-satellite.yaml)
 - firmware: [M5Echo-Pyramid Arduino library](https://github.com/m5stack/M5Echo-Pyramid)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/echo-pyramid-smart-speaker-base-without-m5atom), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_LinkMems-LMA3729T381-OY3S_C7587897.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- Echo Pyramid 83.6 x 83.6 x 56.7 mm, 100.7 g, one HY2.0-4P port; the AtomS3R (24.0 x 24.0 x 12.9 mm) sits on top ([docs](https://docs.m5stack.com/en/atom/Echo_Pyramid))
+- 3D model: [AtomS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126_AtomS3R/Structures) (none published for the pyramid)
 - inputs: touch: PT2042AD4 x2 (via STM32G030F6P6 @0x1A) - 4 capacitive touch points, two slider zones (one per side); button: AtomS3R screen button (G41); imu: BMI270 (Bosch Sensortec) - in the AtomS3R; ir: AtomS3R IR transmitter
 
 ## Confidence

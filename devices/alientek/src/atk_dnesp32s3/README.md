@@ -32,8 +32,9 @@ Research records: `alientek-atk-dnesp32s3` (fit good). Not emulated yet.
 - firmware: [Alientek standard examples (ESP-IDF / Arduino / MicroPython), Baidu pan A盘](https://pan.baidu.com/s/1A19N218T66hs4PgRgdTqgQ)
 - firmware: [TuyaOpen board support (ATK-DNESP32S3)](https://tuyaopen.ai/dev-boards)
 - sources: [cnblogs.com](https://www.cnblogs.com/zdyz/p/18715431), [cnblogs.com](https://www.cnblogs.com/zdyz/p/19144928)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: BOOT (GPIO0), RESET, KEY0-KEY3 on XL9555 IO1_7..IO1_4; other: Buzzer on XL9555; user LED on GPIO1; potentiometer RV1 on board photo
 - ports and extras: ATK-MODULE and wireless headers, UART headers

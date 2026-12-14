@@ -25,8 +25,9 @@ Research records: `raspiaudio-muse-radio` (fit good). Not emulated yet.
 - firmware: [RASPIAUDIO esphomeRadio (Assist + Music Assistant, AEC)](https://github.com/RASPIAUDIO/esphomeRadio)
 - firmware: [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
 - firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: 2 clickable rotary encoders; 3 buttons; IR remote receiver (included remote)
 - battery: 2 x 18650, 4000 mAh ("to confirm" on vendor page)

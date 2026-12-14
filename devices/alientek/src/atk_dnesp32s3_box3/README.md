@@ -35,8 +35,9 @@ Research records: `alientek-atk-dnesp32s3-box3` (fit ideal). Not emulated yet.
 - firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3-box3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box3)
 - firmware: [Alientek BOX3 examples (ESP-IDF), Baidu pan A盘](https://pan.baidu.com/s/1slfQOCkChnzDvnDPGHloVA?pwd=fbcw)
 - sources: [wiki.alientek.com](https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/recoding)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: K0 (GPIO0/BOOT), K1 and K2 on AW9523B P0.0/P0.1, RESET; touch: capacitive touch panel (CHSC5432); imu: SC7A20H 3-axis accelerometer (Silan); other: red/blue LED on AW9523B
 - ports and extras: 2x PH2.0 (5 V, UART/I2C/GPIO), 22-GPIO header (Pmod-style), CA-C03 antenna

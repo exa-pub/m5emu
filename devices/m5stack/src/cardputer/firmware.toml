@@ -1,0 +1,62 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/cardputer/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Cardputer User Demo v1.1"
+url = "https://m5burner-cdn.m5stack.com/firmware/7c269fa466d3b5069e891ba6dce8fe8f.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "cardputer"
+sha256 = "66576b6f670a2a1a75c181948aaadad89c4f1be61747acff8a5031187d043b27"
+size = 3020384
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "Cardputer-Adv User Demo v0.3"
+url = "https://m5burner-cdn.m5stack.com/firmware/4ed4ab3a388a74e805971f37d6adcc9f.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "cardputer-adv"
+sha256 = "7bb1532427c875445b16186b6139afa371f67ddbdc83ae5bfe4a9089c7883b74"
+size = 2690480
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-cardputer)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-cardputer.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "m5stack-cardputer"
+sha256 = "e147891d7d34f6ecce46877d7a998850db6377ec0981de470295936a3ec4c30a"
+size = 2422412
+notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-cardputer-adv.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "m5stack-cardputer-adv"
+sha256 = "99cc9116b1aa4ca7054dc8549a996b8219034f8b4c439b79f939af0b80db1d6b"
+size = 2445728
+notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/f49af80047e9c9c89171b4bc7d6e7c7b.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "cardputer"
+sha256 = "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8"
+size = 8384512
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

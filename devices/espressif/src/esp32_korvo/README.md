@@ -30,8 +30,9 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (storage); PJ-393-A (earpho
 - schematic: https://dl.espressif.com/dl/schematics/ESP32-KORVO-MIC_V1.1_schematics.pdf
 - firmware: [ESP-Skainet default firmware](https://github.com/espressif/esp-skainet/blob/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin)
 - firmware: [ESP-Skainet](https://github.com/espressif/esp-skainet)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: button: 6 function buttons (PLAY, SET, VOL-, VOL+, MODE, REC) on an ADC ladder (BT_ARRAY_ADC), plus Reset and Boot; other: WS2812C (Worldsemi) - 12 addressable RGB LEDs on mic sub-board
 - battery: optional Li-ion via battery port

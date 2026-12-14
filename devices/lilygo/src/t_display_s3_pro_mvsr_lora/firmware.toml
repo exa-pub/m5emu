@@ -1,0 +1,36 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/lilygo/t_display_s3_pro_mvsr_lora/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Original_Test (LR1121 870 MHz)"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora/main/firmware/(rtc界面添加电池信息)[T-Display-S3-Pro-MVSRLora_V1.0][Original_Test(lr1121_870mhz)]_firmware_202603311030.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "V1.0"
+sha256 = "d17537be5a191423d17b261aad413261805a6cc007dab6c9ee9a91a4fe37a4f5"
+size = 2041360
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (lilygo-t-display-s3-pro-mvsrlora)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-display-s3-pro-mvsrlora.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "7886edcac18170babde671f34a19737a0d32808c818065db1d7df6a52e575537"
+size = 2659192
+notes = "image: merged-binary.bin (10052877 bytes, sha256 c523bcc4d5d79cf8..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "LilyGO xiaozhi V1.6.1"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora/main/firmware/[T-Display-S3-Pro-MVSRLora_V1.0][xiaozhi_V1.6.1]_firmware_202504291103.bin"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "V1.0"
+sha256 = "ccda3f51c5e3d00dcfded4f4ff60b6e41f5a34c2075510083f29853063205341"
+size = 4633904
+notes = "a No_Battery build sits next to it"

@@ -31,9 +31,12 @@ Other parts: ZB25VQ32 (XMOS boot flash (4 MB)); ZB25VQ128 / W25Q256JV (alternati
 - firmware: [XMOS XU316 firmware (voice-kit-xmos-firmware)](https://github.com/esphome/voice-kit-xmos-firmware)
 - firmware: [Web installer](https://firmware.nabucasa.com/install/voice-pe/)
 - sources: [home-assistant-voice-pe: hardware/KiCad](https://github.com/esphome/home-assistant-voice-pe/tree/dev/hardware/KiCad), [home-assistant-voice-pe: home-assistant-voice.yaml](https://github.com/esphome/home-assistant-voice-pe/blob/dev/home-assistant-voice.yaml), [home-assistant-voice-pe: home-assistant-voice.8mb.yaml](https://github.com/esphome/home-assistant-voice-pe/blob/dev/home-assistant-voice.8mb.yaml), [voice-kit-xmos-firmware: ffva/ffva_int.cmake](https://github.com/esphome/voice-kit-xmos-firmware/blob/dev/src/ffva/ffva_int.cmake), [voice-kit-xmos-firmware: src/app_conf.h](https://github.com/esphome/voice-kit-xmos-firmware/blob/dev/src/ffva/src/app_conf.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 84 x 84 x 21 mm, 96 g; white and semi-transparent; LED ring around a rotary dial with the centre button ([product](https://www.home-assistant.io/voice-pe/))
+- mute switch on the side; USB-C (5 V 2 A) and 3.5 mm out on the back; Grove port on the bottom
 - inputs: center button (GPIO0); rotary dial / encoder (GPIO16, GPIO18); mic mute slide switch (cuts mic power in hardware); 3.5 mm jack detect
 - ports and extras: U.FL footprint and chip antenna; Grove I2C port (TXS0102 level shifter)
 

@@ -31,9 +31,12 @@ Research records: `espressif-esp32-s3-box-lite` (fit good). Not emulated yet.
 - firmware: [ESPHome voice assistant YAML](https://github.com/esphome/wake-word-voice-assistants/tree/main/esp32-s3-box-lite)
 - firmware: [xiaozhi esp32-s3-box-lite](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-box-lite)
 - sources: [esp-box: _table/specs_for_lite.md](https://github.com/espressif/esp-box/blob/master/docs/_static/_table/specs_for_lite.md), [esp-box: bom/BOM(V0.2)_ESP32-S3-BOX-Lite_MB_XX_TTNNVV.xlsx](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_lite_MB_V1.1/bom/BOM(V0.2)_ESP32-S3-BOX-Lite_MB_XX_TTNNVV.xlsx), [esp-box: bom/BOM(V0.1)_ESP32-S3-BOX-Lite_MIC_XX_TTNNVV.xlsx](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_lite_MIC_V1.0/bom/BOM(V0.1)_ESP32-S3-BOX-Lite_MIC_XX_TTNNVV.xlsx), [esp-box: schematic/SCH_ESP32-S3-BOX-Lite_MB_V1.1_20211221.pdf](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_lite_MB_V1.1/schematic/SCH_ESP32-S3-BOX-Lite_MB_V1.1_20211221.pdf), [xiaozhi-esp32: esp32-s3-box-lite/box_audio_codec_lite.cc](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-box-lite/box_audio_codec_lite.cc)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 62.6 x 52.2 x 9.5 mm as the spec table says ([specs](https://github.com/espressif/esp-box/blob/master/docs/_static/_table/specs_for_lite.md)); USB-C, 2 Pmod headers
+- 3D: [shell STEP](https://github.com/espressif/esp-box/tree/master/hardware/esp32_s3_box_lite_shell_step), [button board DXF](https://github.com/espressif/esp-box/tree/master/hardware/esp32_s3_box_lite_Button_V1.1/pcb)
 - inputs: button: 3 front buttons (Prev/Enter/Next) on an ADC ladder (GPIO1), plus Boot and Reset; mute supported per spec
 - battery: none (USB-C 5 V)
 

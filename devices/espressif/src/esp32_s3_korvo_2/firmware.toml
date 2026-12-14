@@ -1,0 +1,45 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/espressif/esp32_s3_korvo_2/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Brookesia chatbot (Korvo-2 v3)"
+url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "v3"
+sha256 = "06a0833cc16e5e060b819f8763935396fe3a1752211d6039602bbe5d9139ce15"
+size = 16018850
+notes = "esp-brookesia GitHub Pages image"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "espressif-esp32s3-korvo2-v3"
+sha256 = "28431bd97de0c70deea87e817082bb57b546b1e7873c36eaa9cb6fb80157c421"
+size = 2731009
+notes = "image: merged-binary.bin (10052877 bytes, sha256 4d04b90c34cb328f..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3-rndis.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "espressif-esp32s3-korvo2-v3-rndis"
+sha256 = "bcf154b2264ac28ff872db4697b0896d8800dc25c3e0ffdcb1e4e5b386ae468a"
+size = 2450396
+notes = "image: merged-binary.bin (10052877 bytes, sha256 0c2680c6da00b17f..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "ESP-ADF examples"
+url = "https://github.com/espressif/esp-adf/tree/master/examples"
+kind = "bsp-example"
+format = "source"
+chip = "esp32s3"

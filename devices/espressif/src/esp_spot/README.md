@@ -28,8 +28,9 @@ Other parts: WS2812 (RGB status LED)
 - firmware: [xiaozhi board espressif/esp-spot (build esp-spot-c5)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-spot)
 - firmware: [esp_friends_boards esp32_c5_spot](https://components.espressif.com/components/espressif/esp_friends_boards)
 - sources: [docs.espressif.com](https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp32_c5_spot.html), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_ZILLTEK-ZTS6216_C481302.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: button: KEY (C5 GPIO5) and BOOT (C5 GPIO28); imu: BMI270 (Bosch Sensortec) - INT C5 GPIO3; a 3-axis magnetometer is mentioned without part number; touch: ESP32-S3 touch pads (Espressif) - S3 build only (5 touch channels); ESP32-C5 has no touch sensor
 - battery: LiPo 3.7 V 300 mAh (702025)

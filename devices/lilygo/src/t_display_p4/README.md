@@ -40,9 +40,12 @@ Other parts: ICM20948 (9-axis IMU); AW86224AFCR (haptic driver); SD slot (SD car
 - firmware: [T-Display-P4 ESP-IDF examples](https://github.com/Xinyuan-LilyGO/T-Display-P4)
 - firmware: [xiaozhi board lilygo/t-display-p4 (no config.json; not in Kconfig at census commit)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-display-p4)
 - sources: [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- screen options: 4.05" 540x1168 TFT (HI8561) or 4.1" 568x1232 AMOLED (RM69A10); MMCX LoRa antenna jack; SD slot
+- 3D: [structure folder](https://github.com/Xinyuan-LilyGO/T-Display-P4/tree/main/structure) (H753.stp, K270.stp, PCB DXF)
 - inputs: BOOT button (GPIO35); capacitive touch; IMU ICM20948; vibration (AW86224AFCR); optional keyboard board (TCA8418)
 - battery: 1000 mAh TW504045 (doc in repo); 21700 on keyboard board
 - ports and extras: LoRa SX1262 or LR2021 (Semtech); GPS L76K (Quectel)

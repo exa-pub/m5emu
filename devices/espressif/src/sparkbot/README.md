@@ -32,9 +32,11 @@ Other parts: ESP32-C2 (tank chassis controller (optional accessory), 2x N20 moto
 - firmware: [xiaozhi board espressif/esp-sparkbot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-sparkbot)
 - firmware: [esp_sparkbot BSP component](https://components.espressif.com/components/espressif2022/esp_sparkbot)
 - sources: [docs.espressif.com](https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp_sparkbot.html)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 1.3" 240x240 LCD; OV2640 camera on a fold-out arm on top ([dev blog](https://developer.espressif.com/blog/2025/04/esp32-s3-sparkbot/)); USB-C; about 100 x 90 x 40 mm (estimate from a retailer listing); hardware design on [oshwhub](https://oshwhub.com/esp-college/esp-sparkbot)
 - inputs: touch: ESP32-S3 touch pads (Espressif) - capacitive keys on top and sides via FPC; button: BOOT GPIO0; imu: BMI270 (Bosch Sensortec) - 0x68
 - battery: LiPo 3.7 V (dev blog: 2000 mAh; oshwhub: small cell, low capacity listed as known issue)
 

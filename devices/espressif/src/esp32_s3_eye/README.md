@@ -32,9 +32,12 @@ Other parts: microSD slot (storage)
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-EYE_SUB_V1.1_20210913.pdf
 - firmware: [ESP-WHO default firmware](https://github.com/espressif/esp-who/tree/master/default_bin/esp32-s3-eye)
 - firmware: [esp-bsp esp32_s3_eye](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_eye)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- bare main board (OV2640 camera, Micro-USB, microSD, green power and red charge LEDs) plus sub board with the 1.3" LCD; no enclosure sold
+- dimension drawings (PDF/DXF) in the [getting started guide](https://github.com/espressif/esp-who/blob/master/docs/en/get-started/ESP32-S3-EYE_Getting_Started_Guide.md); 3D-print case: [top](https://github.com/espressif/esp-who/blob/master/docs/_static/get-started/ESP32-S3-EYE_3dpcase_top.STL), [bottom](https://github.com/espressif/esp-who/blob/master/docs/_static/get-started/ESP32-S3-EYE_3dpcase_btm.STL)
 - inputs: button: six function buttons incl. RST; imu: QMA7981 (QST) - 3-axis accelerometer
 - battery: optional Li-ion via solder points
 

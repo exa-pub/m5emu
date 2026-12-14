@@ -27,8 +27,9 @@ Other parts: buzzer (IO21); RGB LED (IO16)
 
 - firmware: [xiaozhi board labplus/ledong-v2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/labplus/ledong-v2)
 - firmware: [Labplus MicroPython firmware (port/boards/labplus_Ledong_v2)](https://github.com/labplus-cn/mpython_esp32s3/tree/dev/port/boards/labplus_Ledong_v2)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: A button (IO0); B button (IO46); touch keys P Y T H O N (I2C); 6-axis IMU (I2C); magnetometer (I2C); light sensor (I2C); sound trigger (IO6)
 - battery: battery level read through the STM8 coprocessor (3.3-4.2 V range)

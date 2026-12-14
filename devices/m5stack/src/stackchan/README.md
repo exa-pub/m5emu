@@ -49,9 +49,12 @@ Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI)); PY32L020 (base
 - firmware: [StackChan-BSP (Arduino)](https://github.com/m5stack/StackChan-BSP)
 - firmware: [M5Stack ESPHome stackchan-voice-assistant.factory.yaml](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/stackchan-voice-assistant.factory.yaml)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/stackchan-core-esp32-s3)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 61.5 x 70.5 x 54.0 mm, 187.2 g; CoreS3-style head with 2.0" 320x240 screen and GC0308 camera ([docs](https://docs.m5stack.com/en/StackChan))
+- 3D models: [StackChan STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan/Structures) (body, base, servo parts, light guides)
 - inputs: touch: FT6336U (FocalTech) - capacitive touch panel; imu: BMI270 (Bosch Sensortec) - 6-axis; imu: BMM150 (Bosch Sensortec) - 3-axis magnetometer; sensor: LTR-553ALS-WA (Lite-On) - proximity and ambient light; button: power and reset buttons; no user button; touch: Si12T - 3-zone touch on top of the base (I2C 0x68); ir: IRM-56384 receiver + IR LED - IR TX G5, RX G10 (base); other: SCS0009 x2 (Feetech) - serial-bus feedback servos (pan 360 continuous, tilt 90); TX G6 / RX G7, 1 Mbaud per xiaozhi
 - battery: 550 mAh in the base; host battery not stated for StackChan Core
 

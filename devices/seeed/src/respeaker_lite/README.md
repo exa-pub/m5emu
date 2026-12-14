@@ -45,8 +45,9 @@ Other parts: SPI flash (Winbond in photo; firmware 1.0.8 adds ZB25VQ32D support)
 - firmware: [Koala Satellite ESPHome (formatBCE)](https://github.com/formatBCE/Respeaker-ESPHome-integration/blob/main/config/koala-satellite.yaml)
 - firmware: [Koala web installer](https://formatbce.github.io/Respeaker-ESPHome-integration/koala/)
 - sources: [wiki.seeedstudio.com](https://wiki.seeedstudio.com/respeaker_lite_faq/), [respeaker/ReSpeaker_Lite](https://github.com/respeaker/ReSpeaker_Lite), [Respeaker-ESPHome-integration: respeaker-lite/hardware.yaml](https://github.com/formatBCE/Respeaker-ESPHome-integration/blob/main/packages/respeaker-lite/hardware.yaml), [hackster.io](https://www.hackster.io/news/seeed-studio-s-respeaker-lite-and-voice-assistant-kit-offer-low-power-on-device-voice-control-25ff3cb53cd5), [wiki.seeedstudio.com](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) (+2 more in the research)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - ReSpeaker Lite kit (XIAO ESP32-S3): inputs: USR button (D2/GPIO3 in formatBCE); Mute button (XMOS; state read over I2C, GPIO4 toggle); XIAO BOOT/RST; 3.5 mm jack detect (mutes JST speaker)
 - ReSpeaker Lite kit (XIAO ESP32-S3): ports and extras: XMOS USB-C port: USB Audio Class 2.0 with USB firmware, DFU

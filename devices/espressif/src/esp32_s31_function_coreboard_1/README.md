@@ -28,9 +28,11 @@ Other parts: YT8531DC (Gigabit Ethernet PHY); CP2102N-A02-GQFN28 (USB-UART bridg
 - firmware: [xiaozhi board espressif/esp32-s31-function-coreboard-1 (preview, IDF >=6.1)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s31-function-coreboard-1)
 - firmware: [ESP Board Manager](https://components.espressif.com/components/espressif/esp_board_manager)
 - sources: [esp-dev-kits: esp32-s31-function-coreboard-1/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s31-function-coreboard-1/user_guide.rst), [documentation.espressif.com](https://documentation.espressif.com/esp32-s31_datasheet_en.pdf)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- bare board: [dimensions DXF](https://dl.espressif.com/schematics/esp32-s31-function-coreboard-1-dimensions.dxf), [PDF](https://dl.espressif.com/schematics/esp32-s31-function-coreboard-1-dimensions.pdf)
 - inputs: button: BOOT GPIO61, RESET
 - battery: none (USB 5 V)
 

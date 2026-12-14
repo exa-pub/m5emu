@@ -32,8 +32,9 @@ Research records: `alientek-atk-dnesp32s3m` (fit good). Not emulated yet.
 - firmware: [Alientek DNESP32S3M materials, Baidu pan A盘](https://pan.baidu.com/s/1U8Yf3EYqsFpm-hPGnAWKDw)
 - firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3m-wifi (no release build in config.json)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3m-wifi)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/538), [cnblogs.com](https://www.cnblogs.com/zdyz/p/18715431)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: buttons: BOOT (GPIO0, push-to-talk in Wi-Fi build), VOL_UP (GPIO48), VOL_DN (GPIO47), RESET; other: headphone-plug detect GPIO3; LED GPIO1
 - ports and extras: TF card slot on the back of DNESP32S3M

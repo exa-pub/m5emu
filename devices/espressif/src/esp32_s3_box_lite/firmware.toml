@@ -1,0 +1,35 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/espressif/esp32_s3_box_lite/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Factory demo 1.2.4"
+url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-Lite-1_2_4.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "fa63767cafa1950fa24b38f21ecb059dd54748083dad87b47161b68fc6648e94"
+size = 15157656
+notes = "esp-box launchpad config"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-box-lite)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box-lite.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "5ea305349157b278f9ebc5e218460d13ab9dd0173459dd16f71f4704bb6f7d2a"
+size = 2789397
+notes = "image: merged-binary.bin (10164289 bytes, sha256 dd108037e1bb058e..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "ESPHome voice assistant"
+url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-lite-esp32s3.factory.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "064fb02c2d167137a03eb23baca03dd8daf4ea0fcc38c2ade1ea065122d145d5"
+size = 4853648
+notes = "ESPHome wake-word-voice-assistants 26.6.1"

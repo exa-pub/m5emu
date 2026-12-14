@@ -34,9 +34,11 @@ Other parts: W25Q64JV (XMOS flash (8 MB)); WS2812E-1313 (LED ring, 24 LEDs per v
 - firmware: [Satellite1-ESPHome](https://github.com/FutureProofHomes/Satellite1-ESPHome)
 - firmware: [Satellite1-XMOS firmware](https://github.com/FutureProofHomes/Satellite1-XMOS)
 - sources: [FutureProofHomes/Satellite1-Hardware](https://github.com/FutureProofHomes/Satellite1-Hardware), [Satellite1-ESPHome: config](https://github.com/FutureProofHomes/Satellite1-ESPHome/tree/develop/config), [Documentation: docs/satellite1-introduction.md](https://github.com/FutureProofHomes/Documentation/blob/main/docs/satellite1-introduction.md), [Documentation: docs/satellite1-faqs.md](https://github.com/FutureProofHomes/Documentation/blob/main/docs/satellite1-faqs.md), [cnx-software.com](https://www.cnx-software.com/2025/05/16/satellite1-dev-kit-is-an-home-assistant-compatible-diy-voice-assistant-with-esp32-s3-module-xmos-xu316-audio-processor/) (+1 more in the research)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 3D: [STEP of core, HAT, shim and shoe boards](https://github.com/FutureProofHomes/Satellite1-Hardware)
 - inputs: 4 tactile buttons (nets BTN_2..4 wired to the XMOS); encoder nets ENC_1..3 on the HAT; optional HiLink LD2410 / LD2450 mmWave over UART (GPIO43/44); LTR-303ALS light sensor; AHT20 temperature/humidity (I2C 0x38); headphone jack switch
 - ports and extras: 2x Hirose FX23L-80P 80-pin expansion connectors; two USB-C (CORE/ESP and XMOS/SNDCARD)
 

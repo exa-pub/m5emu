@@ -36,9 +36,12 @@ Other parts: WS2813-Mini (RGB LED); microSD slot (SD card (shares SPI with Himax
 - firmware: [SenseCAP Watcher factory firmware (ESP-IDF)](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware)
 - firmware: [xiaozhi board sensecap-watcher](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/sensecap-watcher)
 - sources: [Seeed-Studio/OSHW-SenseCAP-Watcher](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher), [SenseCAP-Watcher-Firmware: include/sensecap-watcher.h](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/blob/main/components/sensecap-watcher/include/sensecap-watcher.h)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 1.45" 412x412 round touch screen, OV5647 camera (120 degree), scroll wheel that is also a button, one RGB LED, 1 W speaker, one mic ([hardware overview](https://wiki.seeedstudio.com/watcher_hardware_overview/))
+- ports: USB-C on the back (power only), USB-C on the bottom (power and programming), reset in a hole on the bottom, Grove I2C, 2x4 female header, microSD; 360 degree bracket on the back
 - inputs: scroll wheel with push (encoder GPIO41/42, button on expander); capacitive touch; reset button
 - battery: 3.7 V 400 mAh Li-ion (backup)
 

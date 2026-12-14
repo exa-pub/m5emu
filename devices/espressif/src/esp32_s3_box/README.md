@@ -35,9 +35,12 @@ Other parts: SN74LVC2G74 (mute latch); SN74LVC1G126 / SN74LVC1G17 (buffers (mute
 - firmware: [ESPHome voice assistant YAML](https://github.com/esphome/wake-word-voice-assistants/tree/main/esp32-s3-box)
 - firmware: [xiaozhi esp32-s3-box](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-box)
 - sources: [esp-box: _table/specs_for_box.md](https://github.com/espressif/esp-box/blob/master/docs/_static/_table/specs_for_box.md), [esp-box: bom/BOM_ESP32-S3-BOX_V2.5_20211011.xlsx](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_v2.5/bom/BOM_ESP32-S3-BOX_V2.5_20211011.xlsx), [esp-box: bom/BOM_ESP32-S3-BOX-SUB_V2.2_20210909.xlsx](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_sub_v2.2/bom/BOM_ESP32-S3-BOX-SUB_V2.2_20210909.xlsx), [esp-box: schematic/SCH_ESP32-S3-BOX_V2.5_20211011.pdf](https://github.com/espressif/esp-box/blob/master/hardware/esp32_s3_box_v2.5/schematic/SCH_ESP32-S3-BOX_V2.5_20211011.pdf), [wake-word-voice-assistants: esp32-s3-box/esp32-s3-box.yaml](https://github.com/esphome/wake-word-voice-assistants/blob/main/esp32-s3-box/esp32-s3-box.yaml) (+1 more in the research)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 66.1 x 61.2 x 17.6 mm ([specs](https://github.com/espressif/esp-box/blob/master/docs/_static/_table/specs_for_box.md)); ports: USB-C, 2 Pmod headers on the back ([ports](https://github.com/espressif/esp-box/blob/master/docs/_static/_table/ports.md))
+- 3D: [shell STEP](https://github.com/espressif/esp-box/tree/master/hardware/esp32_s3_box_shell_step)
 - inputs: button: Reset, Boot, Mute (hardware mic mute via SN74LVC2G74 flip-flop, MUTE_PWR net); touch: TT21100 - capacitive, 10 points per spec; red-circle touch area used as home button; imu: ICM-42607-P (TDK InvenSense) - 3-axis gyro + 3-axis accel (BOM)
 - battery: none (USB-C 5 V)
 

@@ -38,9 +38,11 @@ Other parts: CH343P (USB-UART bridge (per community YAML)); microSD slot (SD car
 - firmware: [ESPHome epaper_spi model seeed-reterminal-sticky](https://github.com/esphome/esphome/blob/dev/esphome/components/epaper_spi/models/seeed_sticky.py)
 - firmware: [Community voice companion YAML (sira-fiinikkusu)](https://github.com/sira-fiinikkusu/reterminal-sticky-voice-companion)
 - sources: [seeedstudio.com](https://www.seeedstudio.com/sticky/docs/en/device-guide/esp-basics), [cnx-software.com](https://www.cnx-software.com/2026/07/31/reterminal-sticky-3-97-inch-magnetic-touch-epaper-display-is-supported-by-four-open-source-firmware-projects/), [github.com](https://github.com/esphome/esphome/pull/16950)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 800x480 e-paper with touch, microSD; 3D: [reTerminal_Sticky_3D.stp](https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/tree/main/hardware/mechanical)
 - inputs: 3 buttons: POWER/OK/AI (GPIO4), UP (GPIO5), DOWN (GPIO6); capacitive touch (GT911); IMU LSM6DS3TR-C
 - battery: 750 mAh Li-ion
 

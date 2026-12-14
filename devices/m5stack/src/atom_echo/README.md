@@ -33,9 +33,12 @@ Other parts: SK6812 (1 RGB status LED (G27))
 - firmware: [M5Atom Arduino Echo examples](https://github.com/m5stack/M5Atom/tree/master/examples/Echo)
 - firmware: [M5Unified (board_M5AtomVoice)](https://github.com/m5stack/M5Unified)
 - sources: [home-assistant.io](https://www.home-assistant.io/voice_control/thirteen-usd-voice-remote/), [M5Unified: src/M5Unified.inl](https://github.com/m5stack/M5Unified/blob/master/src/M5Unified.inl), [shop.m5stack.com](https://shop.m5stack.com/products/atom-echo-smart-speaker-dev-kit)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- size 24.0 x 24.0 x 16.8 mm, 9.0 g ([docs](https://docs.m5stack.com/en/atom/atomecho)); 3D model: [Atom Echo STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C008-C_Atom_Voice/Structures)
+- one programmable button (the top face) and a reset button; IR LED; speaker and PDM mic inside; USB-C
 - inputs: button: 1 programmable button (G39, under the top) + reset button; ir: IR transmitter (IR-TX)
 
 ## Confidence

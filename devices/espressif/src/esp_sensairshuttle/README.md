@@ -33,8 +33,9 @@ Other parts: LMV321IDBVR (mic preamp); WS2812B (RGB LED); SAM8108 (power on/off)
 - firmware: [xiaozhi board espressif/esp-sensairshuttle](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-sensairshuttle)
 - firmware: [ESP Board Manager esp_sensairshuttle](https://github.com/espressif/esp-board-manager/tree/main/esp_boards/esp_sensairshuttle)
 - sources: [esp-dev-kits: esp-sensairshuttle/user_guide_v1.0.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp-sensairshuttle/user_guide_v1.0.rst)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: touch: CST816T (Hynitron) - I2C 0x15; button: BOOT GPIO28, POWER (SAM8108); imu: BMI270 (Bosch Sensortec) - on ShuttleBoard-BMI270&BMM350 daughterboard; sensor: BMM350 (Bosch Sensortec) - magnetometer, daughterboard; sensor: BME690 (Bosch Sensortec) - gas/temp/humidity/pressure, ShuttleBoard-BME690
 - battery: external 3.7 V Li-ion via HC-1.25-2P (not included per guide)

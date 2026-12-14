@@ -31,10 +31,13 @@ Other parts: WS2812 x12 (LED ring driven by the XVF3800 (power on X0D33)); ampli
 - firmware: [Seeed XVF3800 XMOS firmwares](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/tree/master/xmos_firmwares)
 - firmware: [xiaozhi seeed/xiao-esp32s3-respeaker-xvf3800](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/seeed/xiao-esp32s3-respeaker-xvf3800)
 - firmware: [formatBCE ESPHome integration (xvf3800 packages)](https://github.com/formatBCE/Respeaker-ESPHome-integration)
-- sources: [respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY), [reSpeaker_XVF3800_ESPHome_Assistant: respeaker_xvf3800_assistant.yaml](https://github.com/respeaker/reSpeaker_XVF3800_ESPHome_Assistant/blob/main/respeaker_xvf3800_assistant.yaml), [hackster.io](https://www.hackster.io/news/seeed-studio-taps-xmos-xvf3800-for-a-new-ai-powered-respeaker-microphone-array-512d822b3962), [cnx-software.com](https://www.cnx-software.com/2025/07/29/respeaker-xmos-xvf3800-4-mic-array-board-features-esp32-s3-module-works-over-usb/)
+- sources: [respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY), [reSpeaker_XVF3800_ESPHome_Assistant: respeaker_xvf3800_assistant.yaml](https://github.com/respeaker/reSpeaker_XVF3800_ESPHome_Assistant/blob/master/respeaker_xvf3800_assistant.yaml), [hackster.io](https://www.hackster.io/news/seeed-studio-taps-xmos-xvf3800-for-a-new-ai-powered-respeaker-microphone-array-512d822b3962), [cnx-software.com](https://www.cnx-software.com/2025/07/29/respeaker-xmos-xvf3800-4-mic-array-board-features-esp32-s3-module-works-over-usb/)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
+- 4 PDM mics on a 66 mm square (estimate from the AEC geometry, +-0.033 m), ring of 12 WS2812, red mute LED; USB-C, 3.5 mm jack, JST speaker
+- [2D drawing](https://files.seeedstudio.com/wiki/respeaker_xvf3800_usb/respeaker_xvf3800_2d_mechanical_drawing.pdf), [STEP with XIAO](https://files.seeedstudio.com/wiki/respeaker_xvf3800_usb/3d/respeaker_mic_array_xvf3800_1_with-xiao-0820.stp), case [top](https://files.seeedstudio.com/wiki/respeaker_xvf3800_usb/3d/1-up.stp) / [bottom](https://files.seeedstudio.com/wiki/respeaker_xvf3800_usb/3d/1-down.stp)
 - inputs: mute button (XMOS X1D09; mute handled in the DSP); reset button; XIAO BOOT (GPIO0); DoA / beam direction over I2C
 - ports and extras: XVF3800 USB-C (UAC 2.0 with USB firmware, DFU)
 

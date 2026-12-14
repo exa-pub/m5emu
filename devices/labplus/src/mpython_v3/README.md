@@ -34,8 +34,9 @@ Other parts: GD25Q128ES1G (16 MB flash); RGB LED x3 (status LEDs); buzzer (IO21 
 - pinout: https://mpython-esp32s3-doc.readthedocs.io/zh-cn/latest/1_hardware/1_3_IO.html
 - firmware: [xiaozhi board labplus/mpython-v3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/labplus/mpython-v3)
 - firmware: [Labplus MicroPython firmware (port/boards/mpython_pro)](https://github.com/labplus-cn/mpython_esp32s3)
+- runnable images: [firmware.toml](firmware.toml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: A button (IO0); B button (IO46); reset; 6 capacitive touch pads P Y T H O N; QMI8658C IMU; MMC5603NJ magnetometer; LTR-308ALS light sensor
 
