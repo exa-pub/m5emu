@@ -2,7 +2,15 @@
 
 ESP32 board without a display; audio: ES8388.
 
-Research records: `raspiaudio-muse-luxe` (fit poor). Not emulated yet.
+Research records: `raspiaudio-muse-luxe` (fit poor). Emulated as `--device muse-luxe`
+([mod.rs](mod.rs), [device.toml](device.toml)): ES8388, IP5306, the amplifier mute on GPIO 21,
+WS2812 and the Play, Volume + and Volume - keys. Proven with RaspiAudio's ESPHome image
+`luxe.bin`: it sets up the codec and the battery manager, lights the LED, and its Play key reaches
+the media player.
+
+Known discrepancies: the amplifier is taken to follow the ES8388's OUT1; the headphone detect, the
+microSD slot, the Grove port and the battery ADC are not modelled; the looks are estimated (no
+drawing is published).
 
 ## Summary
 

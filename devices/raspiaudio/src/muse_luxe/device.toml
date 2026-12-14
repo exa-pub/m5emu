@@ -1,0 +1,52 @@
+# RaspiAudio Muse Luxe. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "RaspiAudio"
+name = "Muse Luxe"
+docs = ["https://raspiaudio.com/product/esp-muse-luxe/", "https://github.com/RASPIAUDIO/esphomeLuxe"]
+
+[common]
+parts = ["power", "battery", "speaker", "mic", "leds", "wifi"]
+expansion = []
+passive = ["WS2812"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WD-V3"
+module = "ESP32-WROVER"
+flash_mb = 4
+psram_mb = 8
+
+# The front of the bar speaker, 23 x 8 cm (product page): the two 52 mm speakers behind it, the
+# Volume -, Play and Volume + keys on its top, the light between the speakers. The power switch,
+# AUX jack, USB-C, Grove port and microSD slot are on the back and not drawn. No display.
+# Positions estimated; the product page gives no drawing.
+[common.look]
+width = 230.0
+height = 80.0
+corner = 10.0
+color = "#232325"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+label = "MUSE LUXE"
+label_at = [115.0, 66.0]
+keys = [
+  { id = "vol-", label = "−", kind = "push", at = [92.0, -1.5, 10.0, 1.5] },
+  { id = "play", label = "▶", kind = "push", at = [110.0, -1.5, 10.0, 1.5] },
+  { id = "vol+", label = "+", kind = "push", at = [128.0, -1.5, 10.0, 1.5] },
+]
+lamps = [
+  { source = "strip:led:0", at = [111.0, 36.0, 8.0, 8.0] },
+]
+holes = [
+  { kind = "speaker", at = [30.0, 14.0, 52.0, 52.0], label = "52 mm speaker" },
+  { kind = "speaker", at = [148.0, 14.0, 52.0, 52.0], label = "52 mm speaker" },
+]
+
+[[device]]
+id = "muse-luxe"
+aliases = ["raspiaudio-muse-luxe", "esp-muse-luxe"]
+title = "RaspiAudio Muse Luxe"
+summary = "ESP32-WROVER, ES8388, IP5306, WS2812, three keys, stereo speakers"
+components = ["es8388", "ip5306"]
