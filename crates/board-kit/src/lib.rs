@@ -335,7 +335,9 @@ impl Board {
     fn alive(&self) -> Alive {
         Alive { panel: self.rails.powered && self.rails.panel_power && !self.rails.panel_reset, card: self.rails.powered && self.rails.card_power }
     }
-    fn edge(&mut self, pin: u8, level: bool) { self.edges.push(BoardEdge { cycle: self.cycle, pin, level }); }
+    /// A level a part puts on a SoC pin. Lines from `EXT_PIN` up do not reach the SoC (an
+    /// expander's pin a part answers on is read through the expander, not modelled).
+    fn edge(&mut self, pin: u8, level: bool) { if pin < EXT_PIN { self.edges.push(BoardEdge { cycle: self.cycle, pin, level }); } }
 
     /// Ask the wiring what the parts get now and apply what changed.
     fn refresh(&mut self) {

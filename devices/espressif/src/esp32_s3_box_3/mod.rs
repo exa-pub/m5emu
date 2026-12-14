@@ -87,9 +87,11 @@ impl Wiring for BoxWiring {
 }
 
 /// The audio parts on I2C and I2S, as on all the BOXes with an ES8311 and ES7210.
-pub(crate) fn audio(i2c: I2cBus) -> (I2cBus, Shared<Es8311>, Shared<Es7210>, Shared<Ns4150b>) {
+pub(crate) fn audio(i2c: I2cBus) -> (I2cBus, Shared<Es8311>, Shared<Es7210>, Shared<Ns4150b>) { audio_at(i2c, 0x40) }
+/// The same with the ES7210 strapped to `es7210` (0x40-0x43 by its AD pins).
+pub(crate) fn audio_at(i2c: I2cBus, es7210: u8) -> (I2cBus, Shared<Es8311>, Shared<Es7210>, Shared<Ns4150b>) {
     let (codec, adc, amp) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()));
-    (i2c.chip(es8311::address(false), &codec).chip(0x40, &adc), codec, adc, amp)
+    (i2c.chip(es8311::address(false), &codec).chip(es7210, &adc), codec, adc, amp)
 }
 
 fn build(id: &str, tt21100: bool) -> Board {

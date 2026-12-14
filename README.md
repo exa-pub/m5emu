@@ -78,6 +78,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `esp32-s3-box-lite` | Espressif ESP32-S3-BOX-Lite | ESP32-S3, ST7789V turned landscape, ES8156 + NS4150 speaker, ES7243E microphones, three keys on an ADC ladder | factory demo |
 | `esp32-s3-eye` | ESP32-S3-EYE | ESP32-S3, ST7789 240 × 240, OV2640 camera, I2S microphone, four keys on an ADC ladder (QMA7981 and SDMMC card not yet) | ESP-WHO default firmware: the camera picture on the LCD |
 | `esp32-s3-korvo-2` | ESP32-S3-Korvo-2 V3 with its LCD board | ESP32-S3, ES8311 + NS4150, ES7210, TCA9554 holding the LCD's select, reset and backlight, TT21100, six keys on an ADC ladder | esp-brookesia chatbot |
+| `esp32-s3-lcd-ev-board`, `-v1.4` | ESP32-S3-LCD-EV-Board with sub board 2 (main board v1.5, v1.4) | ESP32-S3, GC9503CV 480 × 480 RGB panel configured through a TCA9554, FT5x06, ES8311 + NS4150, ES7210 | LVGL demos, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
