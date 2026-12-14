@@ -1,0 +1,52 @@
+# Waveshare ESP32-S3-Touch-AMOLED-2.06, a watch. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-AMOLED-2.06"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.06"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-410x502"]
+expansion = [[14, "I2C SCL"], [15, "I2C SDA"], [43, "U0TXD"], [44, "U0RXD"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 32
+psram_mb = 8
+
+# The wiki's dimension drawing: a black case 42.0 x 50.8 mm, the visible area 33.09 x 40.51 mm
+# 4.6 mm from the left and 4.8 mm from the top, with rounded corners (marked R9.2; about 5 mm as
+# drawn, which is what is used). On the right edge from the top: a microphone hole, BOOT, the
+# USB-C port, PWR, the other microphone hole; 22 mm strap lugs at the top and bottom. Positions
+# along the edge are measured off the drawing (approximate).
+[common.look]
+width = 42.0
+height = 50.8
+corner = 6.0
+color = "#18191b"
+screen = [4.56, 4.84, 33.09, 40.51]
+screen_corner = 5.0
+screen_kind = "emissive"
+pixels = [410, 502]
+touch = [410, 502]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [42.0, 13.1, 0.9, 3.5] },
+  { id = "power", label = "PWR", kind = "push", at = [42.0, 34.1, 0.9, 3.8] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [42.0, 18.8, 0.6, 13.5] },
+]
+holes = [
+  { kind = "mic", at = [41.4, 8.1, 0.6, 0.6], label = "microphone" },
+  { kind = "mic", at = [41.4, 42.2, 0.6, 0.6], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-s3-touch-amoled-2.06"
+aliases = ["waveshare-esp32-s3-touch-amoled-2.06", "s3-amoled-2.06"]
+title = "Waveshare ESP32-S3-Touch-AMOLED-2.06"
+summary = "ESP32-S3R8 (32 MB flash, 8 MB PSRAM), CO5300 410 × 502 AMOLED on QSPI, FT3168 touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, motor, microSD"
+components = ["axp2101", "co5300", "ft3168", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]
