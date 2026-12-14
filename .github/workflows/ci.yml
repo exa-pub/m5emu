@@ -87,6 +87,9 @@ jobs:
       - name: Test
         run: cargo test --release --workspace --locked
 
+      - name: Catalog up to date
+        run: python3 scripts/catalog.py --check
+
   # Release binaries with the mask ROM built in: statically linked on Linux, native on macOS.
   dist:
     needs: version

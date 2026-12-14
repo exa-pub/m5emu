@@ -3,11 +3,26 @@
 ## Build, test, run
 
 ```sh
-sh scripts/fetch-rom.sh rom                      # the ESP32 mask ROM, once
+sh scripts/fetch-rom.sh rom                      # the mask ROMs (ESP32, S3, C3, C6), once
+sh scripts/fetch-firmware.sh cores3              # official firmware of a device, into firmware/
 cargo test --release --workspace
 cargo run --release -p m5emu -- firmware.bin     # the page on http://127.0.0.1:8080
 docker build -t m5emu .                          # the image, compiled from this checkout
 ```
+
+The release profile links with fat LTO into one code unit, which is slow to build. For
+iterating there is the `fast` profile: thin LTO, 16 code units, incremental, line tables only —
+the same optimisation level, a fraction of the link time, and a binary nearly as fast:
+
+```sh
+cargo build --profile fast -p m5emu              # target/fast/m5emu
+cargo test --profile fast --workspace
+```
+
+`fetch-firmware.sh` takes a vendor, family, device id or firmware kind (`m5stack`, `core2`,
+`fire`, `uiflow2`), `-n` lists instead of downloading. `python3 scripts/catalog.py` regenerates
+`docs/catalog.md` from the device and firmware files and the chip directories (`--check` fails
+when it is out of date); run it after changing any of them.
 
 A model is finished when real firmware runs on it. Without the browser:
 
@@ -19,15 +34,19 @@ m5emu --log-periph …                  # the first access to each register noth
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
 
-Timing is the machine's approximate mode: the CPU core prices control flow, and
-`crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM. Every run ends with a
+Timing is the machine's approximate mode: the CPU core prices control flow, and on the ESP32
+`crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM (the S3 has no cache
+model yet). Every run ends with a
 line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
 when firmware behaves differently than expected.
 
 ## Where things go
 
-The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device is described in
-[devices/README.md](devices/README.md). The protocol between the page and the emulator is
+The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described
+in [devices/README.md](devices/README.md); which devices and chips exist is in
+[docs/catalog.md](docs/catalog.md). A new SoC is a crate in `crates/soc`, an `impl Chip` in
+`crates/m5emu/src/chip.rs`, an arm in `run` of `main.rs`, and its ROM in `scripts/fetch-rom.sh`
+and `crates/m5emu/build.rs`. The protocol between the page and the emulator is
 documented at the top of `crates/core/esp-soc/src/machine/web.rs`; the HTTP API accepts the same
 messages and is described in `api/openapi.yaml`. Keep that file in step with the code: a new
 message, endpoint or member of the state belongs in it.
