@@ -1,12 +1,16 @@
 #!/bin/sh
 # Download the official firmware every device's firmware.toml lists, into firmware/ (ignored by
-# git): firmware/<vendor>/<family>/<file>. An entry with a sha256 is checked against it.
+# git): firmware/<vendor>/<family>/<file>. An entry with a sha256 is checked against it, and a
+# file already there with the right sha256 is not fetched again. A zip archive (format "zip")
+# is kept, and the one .bin image in it is written next to it as <archive name>.bin.
 #   scripts/fetch-firmware.sh [-n] [WHAT ...]
 # WHAT selects by vendor, family, device id or firmware kind (m5stack, core2, fire, uiflow2);
-# without it everything is fetched. -n lists what would be fetched. Needs python3 (3.11 or
-# later, for its TOML reader) and curl.
+# without it everything is fetched. -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
+# the files somewhere else than firmware/ (an existing download cache, for instance). Needs
+# python3 (3.11 or later, for its TOML reader) and curl.
 set -e
 cd "$(dirname "$0")/.."
+DEST="${M5EMU_FIRMWARE_DIR:-firmware}"
 DRY=
 [ "$1" = "-n" ] && { DRY=1; shift; }
 
@@ -16,13 +20,16 @@ sha256_of() {
   else openssl dgst -sha256 -r < "$1"; fi | cut -d' ' -f1
 }
 
-# one line per entry: directory, file name, sha256 (or -), url
-python3 -I - "$@" <<'PY' > "${TMPDIR:-/tmp}/m5emu-firmware.$$"
+# one line per entry: directory, file name, sha256 (or -), format, url
+python3 -I - "$DEST" "$@" <<'PY' > "${TMPDIR:-/tmp}/m5emu-firmware.$$"
 import pathlib, sys, tomllib
-want = [w.lower() for w in sys.argv[1:]]
+dest = sys.argv[1]
+want = [w.lower() for w in sys.argv[2:]]
 for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
     vendor, family = path.parts[1], path.parts[3]
-    device = tomllib.loads((path.parent / "device.toml").read_text())
+    # a family that is documented but not emulated yet has no device.toml
+    device_toml = path.parent / "device.toml"
+    device = tomllib.loads(device_toml.read_text()) if device_toml.exists() else {}
     ids = [d["id"] for d in device.get("device", [])]
     for fw in tomllib.loads(path.read_text()).get("firmware", []):
         keys = {vendor, family, fw.get("kind", "")} | set(fw.get("devices", ids))
@@ -30,7 +37,7 @@ for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
             continue
         url = fw["url"]
         name = fw.get("file") or url.rsplit("/", 1)[-1]
-        print(f"firmware/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{url}")
+        print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}")
 PY
 list="${TMPDIR:-/tmp}/m5emu-firmware.$$"
 trap 'rm -f "$list"' EXIT
@@ -38,10 +45,27 @@ trap 'rm -f "$list"' EXIT
 
 tab=$(printf '\t')
 status=0
-while IFS="$tab" read -r dir name sha url; do
+# The one .bin image of a zip archive, written next to it as <archive>.bin.
+unzip_image() {
+  python3 -I - "$1" "${1%.zip}.bin" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    bins = [n for n in z.namelist() if n.endswith(".bin")]
+    if len(bins) != 1:
+        sys.exit(f"{sys.argv[1]}: {len(bins)} .bin images inside, not unpacked")
+    with open(sys.argv[2], "wb") as out:
+        out.write(z.read(bins[0]))
+PY
+}
+
+while IFS="$tab" read -r dir name sha format url; do
   out="$dir/$name"
   if [ -n "$DRY" ]; then echo "$out <- $url"; continue; fi
-  if [ -f "$out" ] && { [ "$sha" = "-" ] || [ "$(sha256_of "$out")" = "$sha" ]; }; then echo "have $out"; continue; fi
+  if [ -f "$out" ] && { [ "$sha" = "-" ] || [ "$(sha256_of "$out")" = "$sha" ]; }; then
+    echo "have $out"
+    if [ "$format" = zip ] && [ ! -f "${out%.zip}.bin" ]; then unzip_image "$out" || status=1; fi
+    continue
+  fi
   mkdir -p "$dir"
   echo "fetching $out"
   if ! curl -fsSL --retry 3 "$url" -o "$out.part"; then echo "$url: download failed" >&2; rm -f "$out.part"; status=1; continue; fi
@@ -49,5 +73,6 @@ while IFS="$tab" read -r dir name sha url; do
     echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha" >&2; rm -f "$out.part"; status=1; continue
   fi
   mv "$out.part" "$out"
+  if [ "$format" = zip ]; then unzip_image "$out" || status=1; fi
 done < "$list"
 exit $status
