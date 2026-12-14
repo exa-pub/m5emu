@@ -905,7 +905,9 @@ impl Bus for SocBus {
         emu_core::bus::PenaltyView::At(&self.approximate_cache_pending)
     }
     #[inline(always)]
-    fn chain_allowed(&self) -> bool { !self.irq_dirty && !self.periph.rtc.sw_reset && self.approximate_cache.is_none() }
+    /// The cache model's pending stall is visible to linked code (`timing_penalty_view`); only a
+    /// miss that asks the block to yield needs the machine.
+    fn chain_allowed(&self) -> bool { !self.block_break() && !self.periph.rtc.sw_reset }
     fn add_timing_penalty(&mut self, cycles: u32) {
         self.approximate_cache_pending = self.approximate_cache_pending.saturating_add(cycles);
     }

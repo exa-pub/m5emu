@@ -325,8 +325,9 @@ impl Panel {
             if flip { out.extend(line.iter().map(|p| !p)); } else { out.extend_from_slice(line); }
         }
         out.resize(sp.width * sp.height, 0);
+        if sp.swap_xy { out = (0..sp.width).flat_map(|x| (0..sp.height).map(move |y| (x, y))).map(|(x, y)| out[y * sp.width + x]).collect(); }
         if sp.upside_down { out.reverse(); }
-        if sp.rows_reversed { out = out.chunks(sp.width).rev().flatten().copied().collect(); }
+        if sp.rows_reversed { out = out.chunks(sp.shown().0).rev().flatten().copied().collect(); }
         if sp.emissive && self.brightness != 0xff { dim(&mut out, self.brightness); }
         out
     }

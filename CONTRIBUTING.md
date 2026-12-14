@@ -70,6 +70,15 @@ M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin \
     cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 ```
 
+To see where the host time of a run goes, build with the `profile` feature and pass
+`--profile-jit`. The run then reports its time by phase of the run loop (machine, block lookup,
+generated code, helpers, device time) and the samples of generated code by guest op:
+
+```sh
+cargo build --release -p m5emu --features profile
+target/release/m5emu --device core2 --no-web --fast --seconds 10 --profile-jit fw.bin
+```
+
 ## Where things go
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described

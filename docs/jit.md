@@ -107,7 +107,12 @@ alternate between binaries.
 | JIT with the AArch64 op set | 6.1 s (1.37×) | 5.6 s (1.31×) |
 | plus calls, `entry`/`retw` and FPU moves inline | 5.5 s (1.51×) | 5.1 s (1.44×) |
 | plus block linking | 4.75 s | 4.17 s |
-| plus cheaper device time (GPIO interrupt masks, I2S rates, SPI2/SPI3 registers) and inline flash/PSRAM cache hits | **3.7–4.0 s (2.2×)** | **3.9–4.0 s (1.95×)** |
+| plus cheaper device time (GPIO interrupt masks, I2S rates, SPI2/SPI3 registers) and inline flash/PSRAM cache hits | 3.7–4.0 s (2.2×) | 3.9–4.0 s (1.95×) |
+| plus `l32r` literals resolved while compiling (about 4 %) | 3.7–3.85 s | |
+| plus I2S and WiFi device time at their own deadlines instead of a 256-cycle cadence | **3.24–3.32 s user (2.4×)** | **3.26–3.30 s user (2.1×)** |
+
+On the CoreS3 (UIFlow2 2.5.5, realistic), linking compiled blocks while the S3's cache model is
+on took 10 emulated seconds from 17.1–19.6 s to 13.4–15.2 s, with the same instruction count.
 
 UIFlow2 2.5.5 on the Core2 (`--no-wifi`) and paced to real time, at the third row:
 
@@ -175,12 +180,15 @@ and therefore cycle prices. The x86-64 backend follows the interpreter.
 
 1. **Device time.** Devices should advance only when one of their registers is touched or at
    their own deadline, not all of them at every register access. The SPI change showed the
-   pattern: millions of accesses need no time at all.
+   pattern: millions of accesses need no time at all. I2S and the air now have deadlines; the
+   device set's tick (timers, UART, LEDC) is the next 5 %.
 2. **Rounds when one core is idle.** The virtual-quantum path (one budget across several
-   rounds, bit-identical by construction) also for approximate timing. That needs the deferral
-   guard in the JIT helpers.
-3. **Generated code.** Guest registers in host registers within a block. A compile-time
-   resolved `l32r`: the literal's line and host address are known.
+   rounds, bit-identical by construction) also for approximate timing. The ESP32 bus has no
+   deferral guard yet (only the S3's has), and the JIT helpers would need one too.
+3. **Generated code.** Guest registers in host registers within a block. Addressing AR through
+   the window base without the `& 63` would save two instructions per register access, but 12 %
+   of block runs on the factory firmware touch a register past the wrap, so it needs a second
+   variant of those blocks.
 4. **The rest of the FPU** (`madd.s` needs FMA or a helper), RSR/WSR of the registers that are
    exact anywhere in a block, and `quou`/`remu`.
 5. **The same pricing and linking in the AArch64 backend.**

@@ -490,7 +490,8 @@ impl BoardModel for Board {
         let alive = self.alive().panel;
         let (w, h, frame) = self.with_shown(|p| {
             let sp = p.spec();
-            (sp.width as u32, sp.height as u32, if alive || p.keeps_picture() { p.frame() } else { vec![0; sp.width * sp.height] })
+            let (w, h) = sp.shown();
+            (w as u32, h as u32, if alive || p.keeps_picture() { p.frame() } else { vec![0; w * h] })
         })?;
         let (w, h, frame) = turned(w, h, frame, self.display_turns);
         Some((w, h, frame, self.display_version()))

@@ -21,6 +21,8 @@ members = [
     "devices/espressif",
     "devices/lilygo",
     "devices/dfrobot",
+    "devices/guition",
+    "devices/spotpear",
 ]
 
 [workspace.package]
@@ -57,6 +59,8 @@ waveshare  = { path = "devices/waveshare" }
 espressif  = { path = "devices/espressif" }
 lilygo     = { path = "devices/lilygo" }
 dfrobot    = { path = "devices/dfrobot" }
+guition    = { path = "devices/guition" }
+spotpear   = { path = "devices/spotpear" }
 
 [profile.release]
 opt-level = 3
