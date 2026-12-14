@@ -466,7 +466,8 @@ components:
             reset: { type: boolean }
             "on": { type: boolean }
             sleeping: { type: boolean }
-            frames: { type: integer }
+            frames: { type: integer, description: RAM writes started, or refreshes of an e-paper glass. }
+            busy: { type: boolean, description: The BUSY output of a controller that has one (e-paper), high while it works. }
         touch:
           type: array
           description: Fingers on the panel.
@@ -586,6 +587,25 @@ components:
             pixels:
               type: array
               items: { type: integer }
+              minItems: 2
+              maxItems: 2
+            screen_shape:
+              type: string
+              enum: [rect, round]
+              description: The outline of the glass; a round one is masked to the circle in the screen rectangle.
+            screen_kind:
+              type: string
+              enum: [backlit, emissive, reflective, epaper]
+              description: >
+                How the glass makes its picture: lit from behind (the board's backlight dims it),
+                emitting (OLED: the picture carries its own brightness), reflecting room light
+                (memory LCD), or e-paper (reflective and keeping its picture without power).
+            palette:
+              type: array
+              description: >
+                For a monochrome glass, the colours of an unlit and a lit pixel ([dark, light],
+                CSS colours); the frame's luminance is mapped between them.
+              items: { type: string }
               minItems: 2
               maxItems: 2
             touch:
