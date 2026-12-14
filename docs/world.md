@@ -21,6 +21,20 @@ and each one is listed in the README's known discrepancies when it ships.
   DNS, NTP, an HTTPS GET) runs twice closed and twice live-then-replay with equal instruction
   counts and `--debug wifi-frames` traces. Not yet: boundary 2 (page/API input) is not journaled,
   and a divergence closes the network rather than going live.
+- **Step 1** (built): the access point's frames contend for the medium (AIFS and a seeded
+  backoff once it is busy), take their airtime (`crates/world/src/wifi/phy.rs`) and arrive at
+  their end; `RX_GAP_US` is gone. Management, group and EAPOL frames go at 1 Mbit/s, unicast
+  data at the link's rate (`--wifi ...,rssi=-61,rate=24`). `rx_ctrl` comes from `RxMeta` on all
+  four chips (RSSI, noise floor, rate, HT fields). On the ESP32 a transmission completes when its
+  exchange (contention, airtime, SIFS, ACK) is over, and the bus's tick budget follows
+  `next_event_us` instead of polling the air every 256 cycles. Proof: UIFlow2 reports the
+  configured RSSI on Core2 and CoreS3 (`w.status('rssi')`, which is `esp_wifi_sta_get_ap_info`);
+  emulation got faster, not slower (5.6 s against 9.0 s user for 20 s of UIFlow2 on Core2 with
+  the REPL network script), because WiFi no longer forces the short tick. Not reached: an
+  ESP32-like TCP download rate. A 1 MB download from a host server in the UIFlow2 REPL runs at
+  1.6 Mbit/s (1.0 before): the NAT relay keeps 5840 bytes in flight and probes a zero window
+  every 300 ms, and MicroPython reads slowly; that is step 3's bulk source, not the air. The S3,
+  C3 and C6 still complete transmissions at once.
 
 ## Principles
 

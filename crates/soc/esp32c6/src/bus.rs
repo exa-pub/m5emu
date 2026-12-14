@@ -261,7 +261,7 @@ impl SocBus {
         let Some(ppdu) = self.periph.wifi_mac.air.rx_due(now_us, &rx) else { return };
         let mut accepted = 0u64;
         for (i, frame) in ppdu.mpdus.iter().enumerate() {
-            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+            if self.wifi_rx_deliver(frame, &ppdu.meta) { accepted |= 1 << i; }
         }
         self.periph.wifi_mac.air.rx_result(ppdu.id, accepted, now_us);
     }
@@ -273,7 +273,7 @@ impl SocBus {
     /// of a channel-estimate dump), that dump, then 8 bytes with the frame length (14 bits, FCS
     /// included) and the receive state, then the frame and its FCS. No channel estimate is
     /// produced, so the header is 92 bytes. The library writes the channel into byte 21 itself.
-    fn wifi_rx_deliver(&mut self, frame: &[u8], _meta: &RxMeta, now_us: u64) -> bool {
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
         const RX_CTRL: usize = 92;
         let mac = &self.periph.wifi_mac;
         if mac.rx_next == 0 { return false; }
@@ -285,9 +285,10 @@ impl SocBus {
         if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total { return false; }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
-        words[0] = 0xd8 | 1 << 28 | if group { 0 } else { 1 << 29 };   // rssi -40 dBm, 1 Mbps legacy; match 0, and match 1 for our own address
-        words[3] = now_us as u32;                                       // timestamp
-        words[5] = 0xa6;                                                // noise floor -90 dBm
+        // the rate fields of this header are not known: only the RSSI and the noise floor come from the air
+        words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };   // RSSI; match 0, and match 1 for our own address
+        words[3] = meta.timestamp_us as u32;                            // timestamp
+        words[5] = meta.noise_dbm as u8 as u32;                         // noise floor
         words[21] = (frame.len() as u32 + 4) & 0x3fff;                  // byte 84: the frame's length with its FCS
         words[22] = 0;                                                  // byte 88: receive state, 0 = good
         let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();

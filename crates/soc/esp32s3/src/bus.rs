@@ -623,14 +623,14 @@ impl SocBus {
         let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
         let mut accepted = 0u64;
         for (i, frame) in ppdu.mpdus.iter().enumerate() {
-            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+            if self.wifi_rx_deliver(frame, &ppdu.meta) { accepted |= 1 << i; }
         }
         self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
 
     /// Write one received frame into the next RX descriptor (rx_ctrl header + frame + FCS) and raise the RX event.
     #[allow(clippy::identity_op, reason = "rx_state zero remains visible in the packed descriptor layout")]
-    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta, now_us: u64) -> bool {
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
         let desc = self.periph.wifi.rx_next | crate::periph::DMA_ADDR_BASE;
         if desc == 0 { return false; }
         let dw0 = self.read32_unpriced(desc).unwrap_or(0); let buf = self.read32_unpriced(desc + 4).unwrap_or(0); let next = self.read32_unpriced(desc + 8).unwrap_or(0);
@@ -649,11 +649,13 @@ impl SocBus {
         // filter-match nibble: bit 28 is the "accepted by the address filter" bit the blob's RX path
         // requires (silicon: a broadcast beacon reads 0x111b20ad); unicast frames add bit 29.
         let fm = if bcast { 1u32 << 28 } else { (1u32 << 28) | (1u32 << 29) };
-        let w0: u32 = fm | (0xd8u32 & 0xff);   // rssi -40 dBm, 1 Mbps, legacy
-        let w2: u32 = (chan << 16) | (chan << 20);                                        // channel, secondary
-        let w5: u32 = 0xa6;                                                                // noise floor -90
+        // signed RSSI in dBm in the low byte, the rate and HT fields as `wifi_pkt_rx_ctrl_t`
+        let (phy0, w1) = esp_soc::rx_ctrl::phy_words(meta.phy, meta.ampdu);
+        let w0: u32 = fm | phy0 | (meta.rssi_dbm as u8 as u32);
+        let w2: u32 = (meta.ampdu.map_or(0, |(n, _)| n as u32) << 8) | (chan << 16) | (chan << 20);   // ampdu_cnt, channel, secondary
+        let w5: u32 = meta.noise_dbm as u8 as u32;                                         // noise floor (signed dBm)
         let w11: u32 = ((frame.len() + 4) as u32 & 0xfff) | (0 << 24);                    // sig_len (incl. FCS), rx_state OK
-        for w in [w0, 0, w2, now_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
+        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
         b.extend_from_slice(frame); b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
         let mut i = 0usize;
         while i + 4 <= b.len() { let v = u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]); let _ = self.write32_unpriced(buf + i as u32, v); i += 4; }

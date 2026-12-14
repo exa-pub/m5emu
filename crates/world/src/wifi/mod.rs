@@ -3,11 +3,13 @@
 //! four-way handshake; data frames go to the network behind it. [`Station`] is the station's
 //! link to it, behind the [`Air`](crate::Air) seam.
 
+pub mod phy;
 mod station;
 #[cfg(test)]
 mod tests;
 
-pub use station::{Station, RX_DESC_HAS_DATA};
+pub use station::{Station, NOISE_FLOOR_DBM, RX_DESC_HAS_DATA};
+use crate::air::Phy;
 
 pub fn mac_str(m: &[u8]) -> String { m.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(":") }
 
@@ -42,7 +44,27 @@ pub fn is_beacon(f: &[u8]) -> bool { f.len() >= 2 && f[0] & 0x0c == 0 && (f[0] >
 pub const RSN_IE: &[u8] = &[48, 20, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 2, 0, 0];
 
 #[derive(Clone, Debug)]
-pub struct ApConfig { pub ssid: String, pub bssid: [u8; 6], pub channel: u8, pub psk: Option<String> }
+pub struct ApConfig {
+    pub ssid: String, pub bssid: [u8; 6], pub channel: u8, pub psk: Option<String>,
+    /// the link to the station: the RSSI it receives the access point at, and the PHY rate of
+    /// unicast data (a fixed link until the radio medium and rate control exist)
+    pub rssi_dbm: i8, pub rate: Phy,
+}
+
+/// What a link is unless the configuration says otherwise: a strong signal, 54 Mbit/s.
+pub const DEFAULT_RSSI_DBM: i8 = -40;
+pub const DEFAULT_RATE: Phy = Phy::Ofdm { mbps: 54 };
+
+/// A legacy rate in Mbit/s as the access point advertises them (1, 2, 5.5, 11, 6 ... 54).
+pub fn parse_rate(value: &str) -> Option<Phy> {
+    Some(match value {
+        "1" => Phy::Dsss { rate_100kbps: 10, short_preamble: false },
+        "2" => Phy::Dsss { rate_100kbps: 20, short_preamble: false },
+        "5.5" => Phy::Dsss { rate_100kbps: 55, short_preamble: false },
+        "11" => Phy::Dsss { rate_100kbps: 110, short_preamble: false },
+        m => { let mbps: u8 = m.parse().ok()?; [6, 9, 12, 18, 24, 36, 48, 54].contains(&mbps).then_some(Phy::Ofdm { mbps })? }
+    })
+}
 
 impl ApConfig {
     /// Parse the shared CLI/browser AP configuration. Unknown keys are errors so a
@@ -50,6 +72,7 @@ impl ApConfig {
     pub fn parse(spec: &str) -> Result<Self, String> {
         let mut cfg = Self {
             ssid: "esp32sim".into(), bssid: [0x02, 0x53, 0x49, 0x4d, 0x00, 0x01], channel: 6, psk: None,
+            rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE,
         };
         if spec.is_empty() { return Ok(cfg); }
         for entry in spec.split(',') {
@@ -62,6 +85,11 @@ impl ApConfig {
                         .ok_or_else(|| format!("invalid WiFi channel '{value}': expected 1 through 14"))?;
                 }
                 "psk" | "password" | "pass" => cfg.psk = Some(value.to_string()),
+                "rssi" => {
+                    cfg.rssi_dbm = value.parse::<i8>().ok().filter(|r| (-100..=-10).contains(r))
+                        .ok_or_else(|| format!("invalid RSSI '{value}': expected -100 through -10 (dBm)"))?;
+                }
+                "rate" => cfg.rate = parse_rate(value).ok_or_else(|| format!("invalid rate '{value}': expected 1, 2, 5.5, 11, 6, 9, 12, 18, 24, 36, 48 or 54"))?,
                 "bssid" => {
                     let invalid = || format!("invalid WiFi BSSID '{value}': expected six hexadecimal octets");
                     let mut octets = value.split(':');
@@ -81,7 +109,7 @@ impl ApConfig {
 
 #[cfg(test)]
 pub(crate) fn config_for_tests() -> ApConfig {
-    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None }
+    ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -270,7 +270,8 @@ impl<S: Soc> Machine<S> {
                     if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { self.host_log(format!("adc: pin {pin} raw {raw} not accepted")); }
                 }
                 "wifi" => {
-                    let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None };
+                    let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None,
+                                                          rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE };
                     if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
                         if psk.len() < 8 || psk.len() > 63 { self.host_log("wifi: a WPA2 passphrase has 8 to 63 characters"); continue; }
                         cfg.psk = Some(psk);
