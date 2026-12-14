@@ -9,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-super-bear.zip"
 sha256 = "ac3867ee49f842324fc4ea1b8c1c45baa79dac4e9976b935287a66189d2ac607"
 notes = "zip holds merged-binary.bin (3136352 B, sha256 4402303a545e71591d76540f33cccfa24e26d770aa2c440968a857cd3a407d33), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+screen = false
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
