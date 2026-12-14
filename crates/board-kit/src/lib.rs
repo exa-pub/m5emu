@@ -181,7 +181,14 @@ impl Board {
             let card_lost = (old.powered && !rails.powered) || (old.card_power && !rails.card_power);
             if panel_lost { if let Some(p) = self.panel_mut() { p.reset(); } }
             if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
-            if old.touch_reset != rails.touch_reset { if let Some(t) = &self.touch { t.chip.lock().unwrap().set_reset(rails.touch_reset); } }
+            if old.touch_reset != rails.touch_reset {
+                if let Some(t) = &self.touch {
+                    let mut chip = t.chip.lock().unwrap();
+                    // a strap the chip latches from its interrupt line when reset ends (Goodix address)
+                    chip.int_driven(t.int_pin.and_then(|pin| self.lines.driven(pin)));
+                    chip.set_reset(rails.touch_reset);
+                }
+            }
         }
         let inputs = self.wiring.inputs(&self.rails, self.panel().map(|p| &p.spec));
         if inputs != self.extra_inputs {
@@ -298,6 +305,7 @@ impl BoardModel for Board {
         if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
         self.advanced_ns = now.max(1);
         if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
+        if let Some(t) = &self.touch { t.chip.lock().unwrap().advance(now); }
         self.refresh();
         if let Some(c) = &self.rtc { c.lock().unwrap().advance(now); }
         if let Some(c) = &self.imu { c.lock().unwrap().advance(now); }
