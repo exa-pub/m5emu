@@ -1,10 +1,11 @@
 # ESP32-C3
 
-Espressif soC.
+Espressif SoC.
 
 ## For the model
 
-- single RISC-V 160 MHz, Wi-Fi 4 + BLE.
+- Single-core RISC-V, up to 160 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32c3.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32c3/Kconfig.cpu#L11-L14), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L129)).
+- Wi-Fi 4 + BLE ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L34-L40), [BLE](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3/include/soc/soc_caps.h#L400)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -15,9 +16,9 @@ Espressif soC.
 
 ## Reference drivers
 
-- [espressif/esp-idf](https://github.com/espressif/esp-idf)
-- [esp-rs/esp-hal](https://github.com/esp-rs/esp-hal)
-- [espressif/qemu](https://github.com/espressif/qemu)
+- [esp-idf: components/soc/esp32c3](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c3) (register headers, soc_caps.h)
+- [esp-rs/esp-hal: esp-metadata/devices](https://github.com/esp-rs/esp-hal/tree/c2a815462da3d8a1091ca64a7fc6fca7c4aad1a8/esp-metadata/devices) (per-chip peripheral metadata)
+- [espressif/qemu: hw/riscv/esp32c3.c](https://github.com/espressif/qemu/blob/093b0c343e5457f16ead57d89cf2a75361cf3acf/hw/riscv/esp32c3.c) (a working machine model)
 
 ## Devices using it (7 families, 10 variants)
 
