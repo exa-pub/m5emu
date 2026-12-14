@@ -45,8 +45,12 @@ impl SpiBus {
     pub fn panel(self, spec: PanelSpec, cs: u8, dc: u8) -> Self { self.display(display::build(spec), cs, dc, None) }
     /// A display controller with a BUSY output on `busy` (an e-paper).
     pub fn panel_with_busy(self, spec: PanelSpec, cs: u8, dc: u8, busy: u8) -> Self { self.display(display::build(spec), cs, dc, Some(busy)) }
-    pub fn display(mut self, panel: Box<dyn Display>, cs: u8, dc: u8, busy: Option<u8>) -> Self {
+    pub fn display(mut self, mut panel: Box<dyn Display>, cs: u8, dc: u8, busy: Option<u8>) -> Self {
         let busy_level = panel.busy().unwrap_or(false);
+        // a D/C line nothing drives yet reads low, a command (guess: taken as pulled down;
+        // xiaozhi reads the AtomS3 / AtomS3R panels' IDs before it configures D/C, and that works
+        // on the devices)
+        if dc != NO_PIN { panel.set_dc(false); }
         self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, te: None, cs_level: cs != NO_PIN, busy_level, te_level: false }));
         self
     }
