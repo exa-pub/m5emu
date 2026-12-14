@@ -4,8 +4,19 @@ use crate::regram::RegRam;
 
 /// One complete transfer waiting for the board attached to a GP-SPI host.
 pub struct GpSpiTransfer {
+    /// command and address bytes, then the MOSI data
     pub tx: Vec<u8>,
     pub rx_len: usize,
+    /// how many bytes of `tx` are the command and address phases
+    pub pre_len: usize,
+    /// clocks of the dummy phase between the address and the data
+    pub dummy_bits: usize,
+    /// length of the data phase, bits (MOSI, MISO or both)
+    pub data_bits: usize,
+    /// the data phase shifts MOSI out
+    pub mosi: bool,
+    /// DOUTDIN: MOSI and MISO in the same clocks
+    pub full_duplex: bool,
     data_len: usize,
     rx_word_base: usize,
 }
@@ -53,6 +64,8 @@ impl GpSpi {
             let bits = (user1 >> 27) + 1; let n = bits.div_ceil(8); let a = self.regs.read(0x04);
             for i in 0..n { tx.push((a >> (24 - 8 * i)) as u8); }
         }
+        let pre_len = tx.len();
+        let dummy_bits = if user & (1 << 29) != 0 { ((user1 & 0xff) + 1) as usize } else { 0 };
         let mut data_len = 0;
         if user & (1 << 27) != 0 {                                        // MOSI data phase from W0.. (or W8.. with HIGHPART)
             let n = data_bits.div_ceil(8) as usize;
@@ -67,10 +80,24 @@ impl GpSpi {
         }
         let rx_len = if user & (1 << 28) != 0 { data_bits.div_ceil(8) as usize } else { 0 };
         let rx_word_base = if user & (1 << 24) != 0 { 8 } else { 0 };
-        self.pending = Some(GpSpiTransfer { tx, rx_len, data_len, rx_word_base });
+        self.pending = Some(GpSpiTransfer { tx, rx_len, pre_len, dummy_bits, data_bits: data_bits as usize, mosi: user & (1 << 27) != 0, full_duplex: user & 1 != 0, data_len, rx_word_base });
     }
 
     pub fn has_pending_transfer(&self) -> bool { self.pending.is_some() }
+
+    // ---- segmented configure transfer (SCT, ESP32-S3 TRM "Configurable Segmented Transfer")
+    /// The registers a CONF phase may load, in the order of its bitmap: ADDR, CTRL, CLOCK, USER,
+    /// USER1, USER2, MS_DLEN, MISC, DIN_MODE, DIN_NUM, DOUT_MODE, DMA_CONF, DMA_INT_ENA, DMA_INT_CLR.
+    pub const SCT_REGS: [u32; 14] = [0x04, 0x08, 0x0c, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30, 0x34, 0x38];
+    /// SLAVE.USR_CONF with DMA_CONF.DMA_TX_ENA: the transfer starts with a CONF phase read from
+    /// the DMA stream, and every segment whose USER.USR_CONF_NXT is set is followed by another.
+    pub fn sct_enabled(&self) -> bool { self.regs.read(0xe0) & (1 << 28) != 0 && self.regs.read(0x30) & (1 << 28) != 0 }
+    /// SLAVE.DMA_SEG_MAGIC_VALUE: the top nibble every CONF buffer must start with.
+    pub fn sct_magic(&self) -> u32 { (self.regs.read(0xe0) >> 22) & 0xf }
+    /// The segment just configured continues the transfer with another CONF phase.
+    pub fn sct_next(&self) -> bool { self.regs.read(0x10) & (1 << 15) != 0 }
+    /// Start the data phases of one segment from the registers as they are now (what CMD.USR does).
+    pub fn start_segment(&mut self) { self.pending = None; self.transfer(); }
 
     /// S3 SPI_CLOCK, SPI_USER and SPI_CTRL wire clocks at the SPI source frequency.
     /// Normal SDR command/address/data phases only; this is a wire-time floor,

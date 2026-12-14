@@ -1,0 +1,10 @@
+# Official firmware for the CoreS3. `sh scripts/fetch-firmware.sh cores3` downloads it into
+# firmware/m5stack/cores3/. Fields as in core2/firmware.toml.
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 CoreS3"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32s3-spiram-16mb-cores3-v2.5.5-20261118.bin"
+sha256 = "8fd4e6e0f210a774a6f64a5decf1b25945948f23da772cc3524ebd5baee643d0"

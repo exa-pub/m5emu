@@ -533,6 +533,16 @@ impl StationLink {
     /// The end-of-run lines, one per line without a final newline: what the station sent and
     /// received, what the access point saw, and what the network behind it answered. Empty when
     /// the station never used the radio and there is no network.
+    /// The access point and its network for the host UI: the members of a JSON object, without
+    /// the braces (`SocBus::wifi_state`).
+    pub fn host_state(&self) -> String {
+        let report = self.report();
+        match self.ap() {
+            Some(ap) => format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"report\":\"{}\"", crate::web::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
+                                self.net().is_some(), crate::web::json_escape(&report)),
+            None => "\"ssid\":null".to_string(),
+        }
+    }
     pub fn report(&self) -> String {
         let mut lines = Vec::new();
         if self.tx_frames + self.rx_frames > 0 { lines.push(format!("[emu] wifi: {} frames sent by the station, {} received ({} dropped: no descriptor){}", self.tx_frames, self.rx_frames, self.rx_dropped, self.ap.as_ref().map_or(String::new(), |ap| format!("; AP: {} beacons, {} probe responses, {} data frames from the station, state {:?}", ap.stats.0, ap.stats.1, ap.stats.2, ap.state)))); }

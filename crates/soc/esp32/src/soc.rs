@@ -279,15 +279,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { for dev in &mut self.periph.i2s { dev.mic_input(rate, samples); } }
     fn flash_image(&self) -> &[u8] { &self.flash }
-    fn wifi_state(&self) -> String {
-        let link = &self.periph.wifi.link;
-        let report = link.report();
-        match link.ap() {
-            Some(ap) => format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"report\":\"{}\"", esp_soc::web::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
-                                link.net().is_some(), esp_soc::web::json_escape(&report)),
-            None => "\"ssid\":null".to_string(),
-        }
-    }
+    fn wifi_state(&self) -> String { self.periph.wifi.link.host_state() }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..NUM_SOURCES).filter(|&s| self.periph.dport.map[core][s] == line).collect() }
 }
 

@@ -117,6 +117,9 @@ dependencies = [
  "esp-periph",
  "esp-soc",
  "esp32",
+ "esp32c3",
+ "esp32c6",
+ "esp32s3",
  "m5stack",
 ]
 

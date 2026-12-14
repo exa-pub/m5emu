@@ -1,0 +1,52 @@
+# M5Stack CoreS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "CoreS3"
+docs = ["https://docs.m5stack.com/en/core/CoreS3"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "wifi"]
+panels = ["ILI9342C"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"], [9, "Port B"], [8, "Port B"], [18, "Port C RXD"], [17, "Port C TXD"],
+             [5, "M-Bus GPIO"], [6, "M-Bus GPIO"], [7, "M-Bus GPIO"], [10, "M-Bus GPIO"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+[common.look]
+width = 54.0
+height = 54.0
+corner = 5.0
+color = "#2b2d31"
+screen = [6.6, 7.4, 40.8, 30.6]
+pixels = [320, 240]
+touch = [320, 240]
+label = "M5STACK · CORES3"
+label_at = [27.0, 46.0]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [-1.0, 17.0, 1.6, 6.5] },
+]
+# positions approximate
+ports = [
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [-1.2, 38.0, 1.2, 8.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [54.0, 23.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 26.0, 0.8, 11.0] },
+]
+holes = [
+  { kind = "camera", at = [26.0, 2.3, 2.2, 2.2], label = "GC0308 camera" },
+  { kind = "light", at = [30.0, 2.8, 1.2, 1.2], label = "LTR-553 light and proximity sensor" },
+  { kind = "mic", at = [10.0, 3.0, 0.8, 0.8], label = "microphone" },
+  { kind = "mic", at = [43.2, 3.0, 0.8, 0.8], label = "microphone" },
+]
+
+[[device]]
+id = "cores3"
+aliases = ["core-s3", "m5stack-cores3"]
+title = "M5Stack CoreS3"
+summary = "ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker and microphones, camera"
+components = ["axp2101", "aw9523b", "bmi270", "bmm150", "ft6336u", "bm8563", "ili9342c", "sdcard", "aw88298", "es7210", "ltr553", "gc0308"]

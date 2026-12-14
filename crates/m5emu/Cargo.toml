@@ -11,6 +11,9 @@ emu-core.workspace = true
 esp-periph.workspace = true
 esp-soc.workspace = true
 esp32.workspace = true
+esp32s3.workspace = true
+esp32c3.workspace = true
+esp32c6.workspace = true
 board-kit.workspace = true
 m5stack.workspace = true
 

@@ -38,8 +38,8 @@ fn ns(cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / CYCLES_PER_SECOND as
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
 /// which carry a PWM signal.
 #[derive(Clone)]
-pub struct Lines { pub out_enable: u64, pub out_level: u64, pub pwm: [Option<(f64, f64)>; 40] }
-impl Default for Lines { fn default() -> Self { Lines { out_enable: 0, out_level: 0, pwm: [None; 40] } } }
+pub struct Lines { pub out_enable: u64, pub out_level: u64, pub pwm: [Option<(f64, f64)>; 64] }
+impl Default for Lines { fn default() -> Self { Lines { out_enable: 0, out_level: 0, pwm: [None; 64] } } }
 impl Lines {
     /// The level the SoC drives `pin` to; `None` while it does not drive it.
     pub fn driven(&self, pin: u8) -> Option<bool> { (self.out_enable & (1u64 << pin) != 0).then_some(self.out_level & (1u64 << pin) != 0) }
@@ -108,6 +108,9 @@ pub struct Board {
     pub keys: Vec<Key>,
     pub strips: Vec<StripPort>,
     pub speaker_pin: Option<u8>,
+    /// how many I2C controllers the SoC has: every chip answers each of them (set by the
+    /// emulator from the SoC before the board is attached)
+    pub i2c_controllers: u8,
     wiring: Box<dyn Wiring>,
     pub lines: Lines,
     pub rails: Rails,
@@ -135,7 +138,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, touch: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -246,9 +249,12 @@ impl BoardModel for Board {
     /// Every chip answers whichever controller the firmware routes to its pins.
     fn i2c_devices(&mut self) -> Vec<(u8, u8, Box<dyn I2cDevice>)> {
         let mut v = Vec::new();
-        for bus in &self.i2c { bus.endpoints(0, &mut v); bus.endpoints(1, &mut v); }
+        for bus in &self.i2c { for controller in 0..self.i2c_controllers { bus.endpoints(controller, &mut v); } }
         v
     }
+    /// The SoC is to say which pins a transaction of its SPI controller drives, so that it
+    /// reaches the slave whose select is low.
+    fn uses_spi_pins(&self) -> bool { true }
     fn spi_exchange(&mut self, t: &SpiTransfer) -> Vec<u8> {
         self.spi_transfers += 1;
         let alive = self.alive();
@@ -268,7 +274,8 @@ impl BoardModel for Board {
 
     fn touch(&mut self, x: u16, y: u16, down: bool) {
         if let Some(t) = &self.touch { t.chip.lock().unwrap().touch(0, x.min(t.width - 1), y.min(t.height - 1), down); }
-        self.update_touch_int();
+        // the interrupt may reach the SoC through another chip (an IO expander): the wiring says
+        self.refresh();
     }
 
     fn input_levels(&self) -> Vec<(u8, bool)> {

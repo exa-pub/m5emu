@@ -1,7 +1,7 @@
 # m5emu
 
-An emulator of ESP32 boards — M5Stack Core2, Basic, Gray, M5GO, Fire, M5StickC. It runs
-**unmodified firmware** on the real ESP32 mask ROM and shows the device in a web page: screen,
+An emulator of ESP32 boards — M5Stack Core2, CoreS3, Basic, Gray, M5GO, Fire, M5StickC. It runs
+**unmodified firmware** on the real mask ROM of the ESP32 or ESP32-S3 and shows the device in a web page: screen,
 touch, keys, power, sensors, WiFi with internet access, sound, microphone, storage.
 
 ![The emulator's page: an M5Stack Core2 running its factory firmware, with the sensors panel open](docs/screenshot.png)
@@ -61,26 +61,31 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
+| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD | UIFlow2 |
 
-"Runs" lists the unmodified firmware that boots to its user interface.
+"Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
+each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
+downloads a device's into `firmware/`.
 
 ## What is emulated
 
 | Part | Model |
 | --- | --- |
-| CPU and memory | 2 × Xtensa LX6, mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
+| CPU and memory | ESP32: 2 × Xtensa LX6; ESP32-S3: 2 × Xtensa LX7; mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
 | Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
-| Buses | UART0-2, SPI0-3 with DMA, I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
+| Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
 | Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
-| Chips | AXP192, AXP2101, IP5306, INA3221, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
+| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
 Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
-microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device.
+microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
+CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
+the bus). The ESP32-C3 and C6 can be built but no device uses them yet.
 
 Known discrepancies:
 
@@ -97,6 +102,12 @@ Known discrepancies:
   instruction, all memory equally fast).
 - Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
   instructions per second than the real chip.
+- ESP32-S3: there is no model of its flash and PSRAM cache, so external memory costs what SRAM
+  does; the page gets no microphone, and a PWM signal (LEDC) does not reach the board, so a
+  backlight dimmed by PWM stays as the pin's static level makes it. The USB OTG controller is
+  absent: UIFlow2's REPL, which it uses, is not reachable.
+- CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
+  voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 
 ## Scripting
 

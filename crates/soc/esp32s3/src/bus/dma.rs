@@ -72,6 +72,7 @@ impl SocBus {
             self.irq_dirty = true;
             return;
         }
+        if self.periph.spi2.sct_enabled() { self.spi2_sct(); return; }
         match self.spi2_dma_completion() {
             Ok(Some(completion)) => {
                 if self.spi2_timing {
@@ -143,12 +144,71 @@ impl SocBus {
             self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
-        let rx = if let Some(pins) = self.spi2_pins.take() {
-            self.board.spi_transfer_pins(2, pins, &transfer.tx, transfer.rx_len)
-        } else {
-            self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
-        };
+        let pins = self.spi2_pins.take();
+        let rx = self.spi2_board_exchange(&transfer, pins);
         self.periph.spi2.finish_transfer(transfer, &rx);
+    }
+
+    /// One GP-SPI2 transaction on the wires: what the board answers.
+    fn spi2_board_exchange(&mut self, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
+        match pins {
+            // the transaction phase by phase, for boards whose devices care about dummy clocks,
+            // bit counts or duplex; the default flattens it into `spi_transfer_pins`
+            Some(pins) => {
+                let pre = transfer.pre_len.min(transfer.tx.len());
+                self.board.spi_exchange(&esp_soc::board::SpiTransfer {
+                    host: 2, pins, pre: &transfer.tx[..pre], pre_bits: pre * 8, dummy_bits: transfer.dummy_bits,
+                    tx: &transfer.tx[pre..], tx_bits: if transfer.mosi { transfer.data_bits.min((transfer.tx.len() - pre) * 8) } else { 0 },
+                    rx_bits: if transfer.rx_len > 0 { transfer.data_bits } else { 0 }, full_duplex: transfer.full_duplex,
+                })
+            }
+            None => self.board.spi_transfer(2, &transfer.tx, transfer.rx_len),
+        }
+    }
+
+    /// A segmented configure transfer (SCT): the GDMA stream holds, for every segment, a CONF
+    /// buffer (a word with the magic nibble and a bitmap of registers, then one word per register
+    /// selected) followed by the segment's data. The controller loads the registers, runs the
+    /// segment, and goes on while USER.USR_CONF_NXT is set; USR stays busy until the last one.
+    /// Segments are delivered to the board at once, as the non-SCT path does.
+    fn spi2_sct(&mut self) {
+        self.periph.spi2.abort_transfer();                  // what CMD.USR queued was the CONF phase
+        let Some(index) = self.periph.gdma.out_channel_for(0) else { self.periph.spi2.fail_dma_tx(); self.irq_dirty = true; return };
+        let mut stream = OutStream { ch: self.periph.gdma.out[index], fault: false };
+        stream.ch.int_raw = 0;
+        let magic = self.periph.spi2.sct_magic();
+        let pins = self.spi2_pins.take().or_else(|| self.board.uses_spi_pins().then(|| self.periph.spi2_pins()));
+        if !self.periph.gpio.changes.is_empty() {
+            self.board.gpio_output_at(self.cycles, &self.periph.gpio.changes, self.periph.gpio.enable, self.periph.gpio.out);
+            self.periph.gpio.changes.clear();
+        }
+        let mut segments = 0u32;
+        loop {
+            let Some(head) = stream.word(self) else { break };
+            if head >> 28 != magic { self.periph.spi2.int_raw |= 1 << 10; break; }   // SEG_MAGIC_ERR
+            let mut ok = true;
+            for (i, &reg) in esp_periph::GpSpi::SCT_REGS.iter().enumerate() {
+                if head & (1 << i) == 0 { continue; }
+                match stream.word(self) { Some(v) => self.periph.spi2.write(reg, v), None => { ok = false; break; } }
+            }
+            if !ok { break; }
+            self.periph.spi2.start_segment();
+            if let Some(bits) = self.periph.spi2.dma_tx_pending {
+                let mut data = Vec::new();
+                if !stream.bytes(self, (bits as usize).div_ceil(8), &mut data) { self.periph.spi2.abort_transfer(); break; }
+                self.periph.spi2.complete_dma_tx(&data);
+            }
+            let Some(transfer) = self.periph.spi2.take_transfer() else { break };
+            let rx = self.spi2_board_exchange(&transfer, pins);
+            self.periph.spi2.finish_transfer(transfer, &rx);
+            segments += 1;
+            if !self.periph.spi2.sct_next() { break; }
+        }
+        if stream.fault { stream.ch.running = false; stream.ch.int_raw |= 1 << 2; }      // OUT_DSCR_ERR
+        self.periph.gdma.out[index] = stream.ch;
+        self.periph.spi2.int_raw |= (1 << 11) | (1 << 12);                                 // SEG_TRANS_DONE, TRANS_DONE
+        if self.periph.spi2.log { eprintln!("[spi2] segmented transfer: {segments} segments"); }
+        self.irq_dirty = true;
     }
 
     /// Collect one GP-SPI2 data phase and its GDMA completion without partially committing a
@@ -754,4 +814,38 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
+}
+
+/// An out-channel read byte by byte, for a stream whose parts the peripheral interprets (SCT):
+/// unlike a data phase, a descriptor is not drained when only part of it is read.
+struct OutStream { ch: esp_periph::gdma::GdmaOutCh, fault: bool }
+impl OutStream {
+    fn bytes(&mut self, bus: &mut SocBus, mut n: usize, out: &mut Vec<u8>) -> bool {
+        let mut steps = 0;
+        while n > 0 {
+            if !self.ch.running || self.ch.desc == 0 { return false; }
+            steps += 1;
+            if steps > 4096 { self.fault = true; return false; }
+            let Ok((_, d)) = bus.try_dma_desc(self.ch.desc) else { self.fault = true; return false };
+            if !d.owner_dma { self.fault = true; return false; }
+            let left = d.length.saturating_sub(self.ch.buf_pos) as usize;
+            let take = left.min(n);
+            if take > 0 {
+                if bus.append_mapped_bytes(d.buf.wrapping_add(self.ch.buf_pos), take, out).is_err() { self.fault = true; return false; }
+                self.ch.buf_pos += take as u32;
+                n -= take;
+            }
+            if self.ch.buf_pos >= d.length {
+                self.ch.int_raw |= 1 << 0;                               // OUT_DONE
+                if d.eof { self.ch.int_raw |= 1 << 1; self.ch.eof_desc = self.ch.desc; }
+                if d.next == 0 { self.ch.running = false; self.ch.desc = 0; self.ch.int_raw |= 1 << 3; } else { self.ch.desc = d.next; }
+                self.ch.buf_pos = 0;
+            }
+        }
+        true
+    }
+    fn word(&mut self, bus: &mut SocBus) -> Option<u32> {
+        let mut b = Vec::with_capacity(4);
+        self.bytes(bus, 4, &mut b).then(|| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
 }

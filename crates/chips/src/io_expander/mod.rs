@@ -1,0 +1,14 @@
+//! I2C GPIO expanders. Boards hang resets, enables and interrupt lines on them; each chip
+//! implements `IoExpander`, through which a device's wiring reads what it drives and feeds
+//! what drives its inputs.
+pub mod aw9523b;
+
+pub trait IoExpander {
+    /// What pin `n` drives: `Some(level)` while it is an output, `None` while it is an input.
+    /// An open-drain output driven high is released: `Some(true)` as the pull-up makes it.
+    fn output(&self, n: u8) -> Option<bool>;
+    /// The level something on the board puts on pin `n`.
+    fn set_input(&mut self, n: u8, level: bool);
+    /// The expander's interrupt output is asserted (pulled low).
+    fn int_low(&self) -> bool;
+}

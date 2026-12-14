@@ -4,12 +4,14 @@ use board_kit::Device;
 
 pub mod basic;
 pub mod core2;
+pub mod cores3;
 pub mod stickc;
 
 /// Every M5Stack device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(core2::devices());
+    v.extend(cores3::devices());
     v.extend(basic::devices());
     v.extend(stickc::devices());
     v

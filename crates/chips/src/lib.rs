@@ -7,6 +7,7 @@
 //! `MotionSensor`, `RealTimeClock`, `TouchPanel`), through which the generic board offers web
 //! controls for any chip of that kind.
 pub mod display;
+pub mod io_expander;
 pub mod led;
 pub mod motion;
 pub mod power;

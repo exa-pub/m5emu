@@ -186,6 +186,8 @@ impl esp_soc::SocBus for SocBus {
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn flash_image(&self) -> &[u8] { &self.flash }
+    fn wifi_state(&self) -> String { self.periph.wifi_mac.link.host_state() }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[s] == line).collect() }
     fn report(&self) -> String {
         let mut r = Vec::new();

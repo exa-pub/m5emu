@@ -1,4 +1,4 @@
-//! m5emu — an M5Stack Core2 that runs unmodified firmware and is operated from a web page.
+//! m5emu — ESP32 boards that run unmodified firmware and are operated from a web page.
 //!
 //!     m5emu firmware.bin                      # then open http://127.0.0.1:8080
 //!
@@ -6,8 +6,8 @@
 //! 0x1000, partition table at 0x8000), a bare application image (booted directly), or several
 //! `OFFSET:FILE` pairs. Everything else — the display, touch, the power key, battery and USB,
 //! the IMU, the SD card, sound in and out, the WiFi access point the board sees — is on the page.
-use esp32::{Esp32, Machine};
-use esp_soc::{HostRequest, Soc, SocBus, Stop};
+use chip::Chip;
+use esp_soc::{HostRequest, Machine, Soc, SocBus, Stop};
 use std::time::Duration;
 
 /// The web UI, compiled in so the binary is all there is to start.
@@ -18,16 +18,14 @@ const ASSETS: &[(&str, &[u8])] = &[
     ("/api/openapi.yaml", include_bytes!("../../../api/openapi.yaml")),
 ];
 
+mod chip;
 mod devices;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
 
-/// The mask ROM built into the binary (`embed-rom` feature).
-#[cfg(feature = "embed-rom")]
-const EMBEDDED_ROM: Option<&[u8]> = Some(include_bytes!(env!("M5EMU_ROM_FILE")));
-#[cfg(not(feature = "embed-rom"))]
-const EMBEDDED_ROM: Option<&[u8]> = None;
+// The mask ROMs built into the binary (`embed-rom` feature): `EMBEDDED_ROMS`, (file name, bytes).
+include!(concat!(env!("OUT_DIR"), "/embedded_roms.rs"));
 
 const USAGE: &str = "\
 usage: m5emu [options] [FIRMWARE | OFFSET:FILE ...]
@@ -37,7 +35,7 @@ usage: m5emu [options] [FIRMWARE | OFFSET:FILE ...]
 
 options:
   --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all
-  --rom PATH            mask ROM ELF (esp32_rev300_rom.elf) or the directory holding it
+  --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
   --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N] (default ssid=M5EMU,psk=m5emu-wifi)
@@ -148,15 +146,14 @@ fn parse_args() -> Result<Options, String> {
 
 /// The mask ROM: where the option says, where the environment says, next to the working
 /// directory, next to the executable, or where ESP-IDF's tools put it.
-fn find_rom(option: Option<&str>) -> Result<Vec<u8>, String> {
-    let name = Esp32::ROM_ELF;
+fn find_rom(option: Option<&str>, name: &str) -> Result<Vec<u8>, String> {
     let mut candidates: Vec<std::path::PathBuf> = Vec::new();
     let mut add = |p: std::path::PathBuf| { if p.is_dir() { candidates.push(p.join(name)); } else { candidates.push(p); } };
     if let Some(p) = option { add(p.into()); }
     if let Ok(p) = std::env::var("M5EMU_ROM") { add(p.into()); }
     // a ROM named explicitly comes before the one built in; the places searched come after it
     for c in &candidates { if let Ok(bytes) = std::fs::read(c) { eprintln!("[emu] mask ROM: {}", c.display()); return Ok(bytes); } }
-    if let Some(rom) = EMBEDDED_ROM { return Ok(rom.to_vec()); }
+    if let Some((_, rom)) = EMBEDDED_ROMS.iter().find(|(n, _)| *n == name) { return Ok(rom.to_vec()); }
     let mut candidates: Vec<std::path::PathBuf> = Vec::new();
     let mut add = |p: std::path::PathBuf| { if p.is_dir() { candidates.push(p.join(name)); } else { candidates.push(p); } };
     for dir in ["rom", "."] { add(dir.into()); }
@@ -169,7 +166,7 @@ fn find_rom(option: Option<&str>) -> Result<Vec<u8>, String> {
         }
     }
     for c in &candidates { if let Ok(bytes) = std::fs::read(c) { eprintln!("[emu] mask ROM: {}", c.display()); return Ok(bytes); } }
-    Err(format!("the ESP32 mask ROM ({name}) was not found.\nIt is published by Espressif in github.com/espressif/esp-rom-elfs; run scripts/fetch-rom.sh, or point --rom at the file."))
+    Err(format!("the mask ROM {name} was not found.\nIt is published by Espressif in github.com/espressif/esp-rom-elfs; run scripts/fetch-rom.sh, or point --rom at the file."))
 }
 
 /// How the chip comes up after a reset.
@@ -186,27 +183,28 @@ enum Boot {
 /// What kind of image this is, by its contents: a whole flash image has a bootloader at
 /// 0x1000 and a partition table at 0x8000; anything else that starts with the image magic is
 /// an application.
-fn default_offset(data: &[u8]) -> Result<u32, String> {
-    let merged = data.len() > 0x8002 && data[0x1000] == 0xe9 && data[0x8000..0x8002] == [0xaa, 0x50];
-    if merged { Ok(0) } else if data.first() == Some(&0xe9) { Ok(0x1_0000) } else { Err("not an ESP32 flash image or application image (no image magic at 0 or 0x1000)".into()) }
+fn default_offset<S: Soc>(data: &[u8]) -> Result<u32, String> {
+    let merged = data.len() > 0x8002 && data[S::BOOTLOADER_OFFSET] == 0xe9 && data[0x8000..0x8002] == [0xaa, 0x50];
+    if merged { Ok(0) } else if data.first() == Some(&0xe9) { Ok(0x1_0000) }
+    else { Err(format!("not a flash image or application image for the {} (no image magic at {:#x}, no application header)", S::NAME, S::BOOTLOADER_OFFSET)) }
 }
 
-fn write_image(m: &mut Machine, offset: Option<u32>, data: &[u8]) -> Result<u32, String> {
-    let offset = match offset { Some(o) => o, None => default_offset(data)? };
+fn write_image<S: Soc>(m: &mut Machine<S>, offset: Option<u32>, data: &[u8]) -> Result<u32, String> {
+    let offset = match offset { Some(o) => o, None => default_offset::<S>(data)? };
     m.write_flash(offset as usize, data).map_err(|e| format!("{e} ({} bytes at {:#x})", data.len(), offset))?;
     Ok(offset)
 }
 
 /// Decide how to boot from what is in flash now.
-fn boot_mode(m: &Machine) -> Boot {
+fn boot_mode<S: Soc>(m: &Machine<S>) -> Boot {
     let flash = m.bus.flash_image();
-    if flash.get(0x1000) == Some(&0xe9) { Boot::Rom }
+    if flash.get(S::BOOTLOADER_OFFSET) == Some(&0xe9) { Boot::Rom }
     else if flash.get(0x1_0000) == Some(&0xe9) { Boot::App(0x1_0000) }
     else { Boot::Empty }
 }
 
 /// Bring the chip up after a reset has put the cores at the reset vector.
-fn enter(m: &mut Machine, boot: Boot) {
+fn enter<S: Soc>(m: &mut Machine<S>, boot: Boot) {
     match boot {
         Boot::Rom => {}
         Boot::App(offset) => match m.boot_app(offset) {
@@ -217,28 +215,30 @@ fn enter(m: &mut Machine, boot: Boot) {
     }
 }
 
-fn save_flash(m: &Machine, path: &str) {
+fn save_flash<S: Soc>(m: &Machine<S>, path: &str) {
     if let Err(e) = std::fs::write(path, m.bus.flash_image()) { eprintln!("[emu] {path}: {e}"); }
 }
 
 fn run() -> Result<(), String> {
     let o = parse_args()?;
     if let Some(areas) = &o.debug { std::env::set_var("ESP_EMU_DEBUG", areas); }
-    let rom = find_rom(o.rom.as_deref())?;
     let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
-    let board = (device.build)();
-    let (chip, has_card) = (&board.info.chip, board.info.has_part("sd"));
-    let package = esp32::package_code(&chip.package).ok_or_else(|| format!("{}: unknown ESP32 package {}", device.id(), chip.package))?;
-    let mut m = esp32::machine_with(o.mac, esp32::ChipConfig { flash_bytes: (chip.flash_mb as usize) << 20, psram_bytes: (chip.psram_mb as usize) << 20, package });
-    m.bus.set_board(Box::new(board));
-    m.host.version = VERSION;
-    if !o.ideal_timing {
-        // The machine's approximate timing: one cycle per instruction plus what the CPU core
-        // charges for control flow and what the bus charges for misses of the external-memory cache.
-        m.set_approximate_jit_timing(1, 64)?;
-        for core in &mut m.cores { core.price_control = true; }
-        m.bus.ext_cache = Some(esp32::cache::ExtCache::new());
+    match device.info.chip.soc.as_str() {
+        "esp32" => run_on::<esp32::Esp32>(o, device),
+        "esp32s3" => run_on::<esp32s3::S3>(o, device),
+        "esp32c3" => run_on::<esp32c3::C3>(o, device),
+        "esp32c6" => run_on::<esp32c6::C6>(o, device),
+        other => Err(format!("{}: the emulator has no {other} yet", device.id())),
     }
+}
+
+fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> {
+    let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
+    let board = (device.build)();
+    let has_card = board.info.has_part("sd");
+    let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
+    m.host.version = VERSION;
+    if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
     m.bus.misc().log_unknown = o.log_periph;
@@ -258,7 +258,7 @@ fn run() -> Result<(), String> {
     }
 
     // what is in the slot and on the glass
-    let board_command = |m: &mut Machine, json: String| -> Result<(), String> {
+    let board_command = |m: &mut Machine<C>, json: String| -> Result<(), String> {
         let cmd = esp_soc::json::parse_json(&json)?;
         m.bus.board().host_command(&cmd)
     };
@@ -277,7 +277,7 @@ fn run() -> Result<(), String> {
 
     // without a run, map the application so that code in the flash windows can be disassembled
     if let (Some((addr, n)), Some(0.0)) = (o.disasm, o.seconds) {
-        if !(0x4000_0000..0x400c_2000).contains(&addr) { let _ = m.boot_app(0x1_0000); }
+        if !C::ROM_CODE.contains(&addr) { let _ = m.boot_app(0x1_0000); }
         print!("{}", m.disasm(addr, n));
         return Ok(());
     }
@@ -289,7 +289,7 @@ fn run() -> Result<(), String> {
         m.web_restart = true;
     }
     m.rt.enabled = !o.fast;
-    let limit = o.seconds.map_or(u64::MAX, |s| (s * Esp32::CPU_HZ as f64) as u64);
+    let limit = o.seconds.map_or(u64::MAX, |s| (s * C::CPU_HZ as f64) as u64);
 
     let mut boot = boot_mode(&m);
     m.boot_rom();
@@ -302,7 +302,7 @@ fn run() -> Result<(), String> {
                 Stop::SwReset => {
                     let button = m.take_button_reset();
                     let cause = m.reboot();
-                    if !o.ideal_timing { for core in &mut m.cores { core.price_control = true; } }
+                    if !o.ideal_timing { C::realistic_timing(&mut m, false)?; }
                     m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
                     enter(&mut m, boot);
                 }
@@ -322,7 +322,7 @@ fn run() -> Result<(), String> {
                 HostRequest::Power(false) => m.host_log("the board switched off"),
                 HostRequest::Power(true) => {
                     // a cold start: the chip comes out of power-on reset
-                    m.bus.request_reset(esp32::periph::RST_POWERON);
+                    m.bus.request_reset(chip::RST_POWERON);
                     m.reboot();
                     m.host.paused = false;
                     m.host_log("the board switched on");
@@ -332,7 +332,7 @@ fn run() -> Result<(), String> {
                     Ok(at) => {
                         m.host_log(format!("{} bytes written to flash at {at:#x}; restarting", data.len()));
                         boot = boot_mode(&m);
-                        m.bus.request_reset(esp32::periph::RST_POWERON);
+                        m.bus.request_reset(chip::RST_POWERON);
                         m.reboot();
                         m.host.paused = false;
                         enter(&mut m, boot);

@@ -1,39 +1,83 @@
 # Devices
 
-Each directory here is a crate that describes one family of devices. A device is not code of
-its own kind: it is a `board_kit::Board` assembled from shared parts.
+One crate per vendor, one module per family of devices; revisions and variants of a family live
+together. A device is not code of its own kind: it is a `board_kit::Board` assembled from shared
+parts, described by data.
 
 ```
-devices/m5stack-core2    Core2 v1.0, v1.1, v1.3
-devices/m5stack-core     Basic, Gray, M5GO, Fire
-devices/m5stack-stickc   M5StickC, M5StickC Plus
+devices/m5stack/src/core2     Core2 v1.0, v1.1, v1.3              (ESP32)
+devices/m5stack/src/basic     Basic, Gray, M5GO, Fire             (ESP32)
+devices/m5stack/src/stickc    M5StickC, M5StickC Plus             (ESP32-PICO-D4)
+devices/m5stack/src/cores3    CoreS3                              (ESP32-S3)
 ```
 
-What a device crate contains:
+`docs/catalog.md` lists every device with its chips and firmware (`python3 scripts/catalog.py`
+regenerates it).
 
-- **the parts and where they are wired** — chips from `crates/chips` put on buses
-  (`I2cBus::new(sda, scl).chip(0x34, &pmic)`, `SpiBus::new(sclk, mosi, miso).panel(spec, cs, dc).card(cs, …)`),
-  keys on pins, LED strips, the pin of a speaker;
-- **its `Wiring`** — the one piece of logic that is the device's own: how the outputs of its power
-  chip and of the SoC's pins become the supply, reset and backlight of the parts (`Rails`);
-- **its `DeviceInfo`** — the ESP32 package with its flash and PSRAM, and what the device looks like
-  in millimetres (body, screen, keys, lamps). The emulator sizes the SoC from the first; the web
-  page draws the device and lays out its controls from the second. Neither has per-device code;
-- **`pub fn devices() -> Vec<Device>`** — the entries for the emulator's list.
+## What a family directory holds
+
+```
+src/<family>/
+  mod.rs          the parts on pins and the wiring
+  device.toml     the description: ids, names, SoC with flash and PSRAM, the looks
+  firmware.toml   the official firmware for it
+  README.md       links: product page, the files here, the chips it uses
+```
+
+- **`mod.rs`** — the chips from `crates/chips` put on buses (`I2cBus::new(sda, scl).chip(0x34, &pmic)`,
+  `SpiBus::new(sclk, mosi, miso).panel(spec, cs, dc).card(cs, …)`), keys on pins, LED strips, the
+  pin of a speaker; and its `Wiring`, the one piece of logic that is the device's own: how the
+  outputs of its power chip, of an IO expander and of the SoC's pins become the supply, reset and
+  backlight of the parts (`Rails`), and which inputs the board drives. It ends with `devices()`,
+  the entries for the emulator's list, and tests. No protocol or interface code.
+- **`device.toml`** — read at build time (`include_str!`) by `Family::parse`. `[family]` names the
+  vendor and the documentation, `[common]` is merged into every `[[device]]` (tables member by
+  member, other values replaced). A device has `id`, `aliases`, `title`, `summary`, `chip`
+  (`soc` = `esp32`, `esp32s3`, `esp32c3` or `esp32c6`, `package`, `module`, `flash_mb`, `psram_mb`),
+  `parts` (the controls the page offers), `panels`, `expansion` (free GPIOs), `components` and
+  `passive` (for the catalog) and `look`: body, `screen`, `pixels`, `touch`, `keys`, `lamps`, `ports`,
+  `holes`, `label` — millimetres from the body's top left corner, rectangles as `[x, y, w, h]`. The
+  schema is documented in `crates/board-kit/src/info.rs`; it is also the JSON of `/api/device`,
+  and the page draws only from it.
+- **`firmware.toml`** — `[[firmware]]` entries: `name`, `devices` (ids; all of the family when absent),
+  `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, `esphome`, …), `format`
+  (`merged-bin`, `app-bin`, `elf`), `offset`, `url`, `file` (the name to save it as), `sha256`,
+  `notes`. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty file
+  says there is none.
 
 ## Adding a device
 
-1. If it is a variant of a family that exists, add a case there (see `Revision` in
-   `m5stack-core2`, `Model` in `m5stack-core`). Otherwise `cargo new --lib devices/<name>`, add it
-   to the workspace `members` and `[workspace.dependencies]` in the top-level `Cargo.toml`.
-2. Chips it needs that `crates/chips` lacks go there, not into the device: a chip model knows
-   nothing about boards. Implement `I2cDevice` for bus access and, where it applies, the
-   host-facing trait (`PowerChip`, `MotionSensor`, `RealTimeClock`, `TouchPanel`) — the generic
-   board then offers the web controls for it without further code. A display controller is a
-   `PanelSpec` in `chips::panel`.
-3. Write `board()`, `info()` and `devices()` (the smallest example is `m5stack-stickc`).
-4. List the crate in `crates/m5emu/Cargo.toml` and in `crates/m5emu/src/devices.rs`.
-5. Test it against real firmware: `m5emu --device <id> --no-web --fast --seconds 10 --screenshot out.png firmware.bin`.
+1. **A variant of a family that exists**: a `[[device]]` in its `device.toml` and a case in its
+   `mod.rs` (see `Revision` in `core2`, `Model` in `basic`).
+2. **A new family of a vendor that exists**: a directory `src/<family>/` with the four files (copy
+   `cores3` or `stickc`), and `pub mod <family>;` plus a line in `devices()` of the vendor's `lib.rs`.
+3. **A new vendor**: `cargo new --lib devices/<vendor>`, add it to `members` and
+   `[workspace.dependencies]` of the top-level `Cargo.toml`, to `crates/m5emu/Cargo.toml` and to
+   `crates/m5emu/src/devices.rs`.
+4. Run the tests (`cargo test --profile fast -p <vendor>`: `board_kit::check_family` checks that
+   `device.toml` and the code agree), regenerate the catalog, and run real firmware:
+   `m5emu --device <id> --no-web --fast --seconds 10 --screenshot out.png firmware.bin`.
 
-What the SoC side may still need for a new device is in `crates/esp32` (a peripheral the
-firmware uses that is not modelled shows up with `--log-periph`).
+Names are snake_case for modules and directories, kebab-case for device ids.
+
+## Adding a chip
+
+A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`power`, `motion`, `rtc`, `touch`,
+`display`, `storage`, `led`, `io_expander`; a new function is a new directory with a `mod.rs`).
+The directory name is the lower-case part number, and it is what `components` in a
+`device.toml` refers to. A chip model knows nothing about boards:
+
+- bus access: `esp_periph::i2c::I2cDevice` for an I2C chip (`RegPtr` covers the usual register
+  pointer); a display controller is a `PanelSpec` for `chips::display::Panel`;
+- the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
+  `RealTimeClock`, `TouchPanel` — so that the generic board offers web controls for it with no
+  further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;
+- unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
+  says which parts are guesses. A model that only answers what drivers need to start begins its
+  documentation with "Stub". The directory may hold a `README.md` with links.
+
+## The SoC side
+
+What a device needs of the SoC is in `crates/soc/<chip>`. A peripheral the firmware uses that is
+not modelled shows up with `--log-periph`. The run loop knows each SoC through `Chip` in
+`crates/m5emu/src/chip.rs`.

@@ -520,7 +520,7 @@ components:
       properties:
         t: { const: hello }
         board: { type: string, description: The device's id. }
-        chip: { type: string, examples: [ESP32] }
+        chip: { type: string, description: "The SoC the emulator runs.", examples: [esp32, esp32s3] }
         lcd:
           type: array
           description: Display width and height in pixels.
