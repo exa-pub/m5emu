@@ -8,6 +8,7 @@
 /// The touch part of the AXS15231B display controller (the chip's directory is the display's).
 #[path = "../display/axs15231b/touch.rs"]
 pub mod axs15231b;
+pub mod chsc5816;
 pub mod cst816;
 pub mod cst820;
 pub mod cst226se;
@@ -20,6 +21,7 @@ pub mod ft6146;
 pub mod ft6336u;
 pub mod gt1151;
 pub mod gt911;
+pub mod gt9895;
 pub mod mpr121;
 /// The touch part of the SPD2010 display controller (the chip's directory is the display's).
 #[path = "../display/spd2010/touch.rs"]
