@@ -23,6 +23,13 @@ pub mod csr {
     /// `components/riscv/include/riscv/csr_clic.h` (`MTVT_CSR`, `MINTSTATUS_CSR`, `MINTTHRESH_CSR`).
     pub const MTVT: u32 = 0x307; pub const MNXTI: u32 = 0x345; pub const MINTTHRESH: u32 = 0x347;
     pub const MSCRATCHCSW: u32 = 0x348; pub const MINTSTATUS: u32 = 0xFB1;
+    /// The F extension's flags, rounding mode and both together.
+    pub const FFLAGS: u32 = 0x001; pub const FRM: u32 = 0x002; pub const FCSR: u32 = 0x003;
+    /// Zcmt's jump-table base (`cm.jt`, `cm.jalt`).
+    pub const JVT: u32 = 0x017;
+    /// The P4's hardware loops (TRM v1.0 § 2.7.1.6): start, end and count of loop 0 and loop 1,
+    /// and the state register whose STATE field 0 turns the unit off.
+    pub const MHWLOOP0_START: u32 = 0x7C6; pub const MHWLOOP1_COUNT: u32 = 0x7CB; pub const MHWLOOP_STATE: u32 = 0x7F1;
 }
 
 pub mod exc {
@@ -37,6 +44,11 @@ pub mod mstatus {
     pub const MIE: u32 = 1 << 3;
     pub const MPIE: u32 = 1 << 7;
     pub const MPP: u32 = 3 << 11;
+    /// The FPU's state: 0 off (its instructions are illegal), 1 initial, 2 clean, 3 dirty.
+    pub const FS: u32 = 3 << 13;
+    pub const FS_DIRTY: u32 = 3 << 13;
+    /// FS dirty, summarised in the sign bit
+    pub const SD: u32 = 1 << 31;
 }
 
 /// Reset vector: the C3 and the C6 start executing in the mask ROM.
@@ -44,6 +56,8 @@ pub const RESET_VECTOR: u32 = 0x4000_0000;
 /// `misa` for the two cores: RV32IMC (bits I|M|C, MXL=1) and RV32IMAC.
 pub const MISA_RV32IMC: u32 = 0x4000_1104;
 pub const MISA_RV32IMAC: u32 = 0x4000_1105;
+/// RV32IMAFC (the P4's HP cores): I, M, A, F (bit 5) and C.
+pub const MISA_RV32IMAFC: u32 = 0x4000_1125;
 
 /// The interrupt a CLIC presents to the hart (`Cpu::irq` when `Cpu::clic` is on): the interrupt
 /// id in bits 11:0, selective hardware vectoring (`clicintattr.shv`) in bit 12, and the
@@ -98,6 +112,15 @@ pub struct Cpu {
     /// `mcause.mpil`, `mcause.minhv`: the level before the trap, and a vector-table fetch in progress
     pub mpil: u8,
     pub minhv: bool,
+    /// The F registers (single precision, as bits) and `fcsr` (frm in bits 7:5, fflags 4:0).
+    pub f: [u32; 32],
+    pub fcsr: u32,
+    /// Zcmt's `jvt`
+    pub jvt: u32,
+    /// Hardware loops 0 and 1: start, end (the last instruction), remaining iterations
+    pub hwlp: [[u32; 3]; 2],
+    /// `mhwloop_state_reg` (STATE in bits 1:0, URW bit 2)
+    pub hwlp_state: u32,
 }
 
 impl Default for Cpu {
@@ -111,12 +134,26 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
     /// An RV32IMAC core whose interrupts come from a CLIC (the C5's).
     pub fn new_rv32imac_clic() -> Self { let mut c = Cpu::new_rv32imac(); c.clic = true; c }
+    /// An RV32IMAFC core with a CLIC (the P4's HP cores).
+    pub fn new_rv32imafc_clic() -> Self { let mut c = Cpu::new_rv32imac_clic(); c.misa = MISA_RV32IMAFC; c }
+    /// Whether the core has the F extension (`misa.F`).
+    #[inline]
+    pub fn has_f(&self) -> bool { self.misa & (1 << 5) != 0 }
+    /// Whether F instructions may run: the core has the FPU and `mstatus.FS` is not off.
+    #[inline]
+    pub fn fpu_on(&self) -> bool { self.has_f() && self.mstatus & mstatus::FS != 0 }
+    /// An F register was written: the FPU state is dirty.
+    #[inline]
+    pub fn fpu_dirty(&mut self) { self.mstatus |= mstatus::FS_DIRTY; }
+    /// Raise exception flags in `fcsr`.
+    #[inline]
+    pub fn fflags(&mut self, flags: u32) { if flags != 0 { self.fcsr |= flags & 0x1f; self.fpu_dirty(); } }
 
     /// Whether a CLIC interrupt `irq` (`clic_irq`) may be taken now, `mstatus.MIE` aside: its
     /// level is above the hart's current level and the threshold. Without a CLIC any line may.
@@ -131,6 +168,7 @@ impl Cpu {
         // report a negative instruction rate). The architectural cycle counter is separately
         // monotonic and firmware reads its reset-relative value.
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
+        // (the F registers come out of reset undefined; zero is as good as any)
         *self = Cpu::new();
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
@@ -148,8 +186,14 @@ impl Cpu {
     pub fn read_csr(&mut self, n: u32) -> u32 {
         use csr::*;
         match n {
-            MSTATUS => self.mstatus,
+            MSTATUS => if self.mstatus & mstatus::FS == mstatus::FS_DIRTY { self.mstatus | mstatus::SD } else { self.mstatus & !mstatus::SD },
             MISA => self.misa,
+            FFLAGS if self.has_f() => self.fcsr & 0x1f,
+            FRM if self.has_f() => (self.fcsr >> 5) & 7,
+            FCSR if self.has_f() => self.fcsr & 0xff,
+            JVT => self.jvt,
+            MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (n - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
+            MHWLOOP_STATE => self.hwlp_state,
             MIE => self.mie,
             MTVEC => self.mtvec,
             MSCRATCH => self.mscratch,
@@ -175,8 +219,18 @@ impl Cpu {
     pub fn write_csr(&mut self, n: u32, v: u32) {
         use csr::*;
         match n {
-            MSTATUS => self.mstatus = v,
+            MSTATUS => self.mstatus = if self.has_f() { v & !mstatus::SD } else { v & !(mstatus::FS | mstatus::SD) },
             MIE => self.mie = v,
+            FFLAGS if self.has_f() => { self.fcsr = (self.fcsr & !0x1f) | (v & 0x1f); self.fpu_dirty(); }
+            FRM if self.has_f() => { self.fcsr = (self.fcsr & !0xe0) | (v & 7) << 5; self.fpu_dirty(); }
+            FCSR if self.has_f() => { self.fcsr = v & 0xff; self.fpu_dirty(); }
+            JVT => self.jvt = v & !0x3f,
+            MHWLOOP0_START..=MHWLOOP1_COUNT => {
+                let k = (n - MHWLOOP0_START) as usize;
+                self.hwlp[k / 3][k % 3] = if k % 3 == 2 { v & 0xff_ffff } else { v };
+                if self.hwlp_state & 3 != 0 { self.hwlp_state |= 3; }
+            }
+            MHWLOOP_STATE => self.hwlp_state = v & 7,
             MTVEC => self.mtvec = v,
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,
