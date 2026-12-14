@@ -205,6 +205,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
 
 [[package]]
+name = "kevin"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "lceda"
 version = "0.1.0"
 dependencies = [
@@ -250,6 +260,7 @@ dependencies = [
  "generic",
  "genjutech",
  "guition",
+ "kevin",
  "lceda",
  "libc",
  "lilygo",

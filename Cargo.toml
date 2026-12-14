@@ -34,6 +34,7 @@ members = [
     "devices/lceda",
     "devices/movecall",
     "devices/magiclick",
+    "devices/kevin",
 ]
 
 [workspace.package]
@@ -83,6 +84,7 @@ nulllab    = { path = "devices/nulllab" }
 lceda      = { path = "devices/lceda" }
 movecall   = { path = "devices/movecall" }
 magiclick  = { path = "devices/magiclick" }
+kevin      = { path = "devices/kevin" }
 
 [profile.release]
 opt-level = 3
