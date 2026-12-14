@@ -33,7 +33,8 @@ A model is finished when real firmware runs on it. Without the browser:
 ```sh
 m5emu --device fire --no-web --fast --seconds 10 --screenshot out.png firmware.bin
 m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`
-m5emu --debug wifi,i2c,spi3,net …     # what the models do; `mmio` prints every register access
+m5emu --debug wifi,i2c,spi3,net …     # what the models do; `mmio` prints every register access,
+                                      # `camera` each VSYNC and where the frame went
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
