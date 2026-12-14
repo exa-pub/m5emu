@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 7.0" 1024x600 TFT LCD (EK79007AD (source driver/TCON) + EK73217BCGA (gate), MIPI-DSI) display; audio: ES8311 + NS4150B; camera: optional 2MP MIPI-CSI module AS-AG638A32M2-50 (1/3-inch CMOS; BSP/xiaozhi support OV5647 and SC2336).
 
-Research records: `espressif-esp32-p4-function-ev-board` (fit good). Emulated as `--device esp32-p4-function-ev-board` ([mod.rs](mod.rs), [device.toml](device.toml)): the SoC (silicon before v3) and the BOOT key; the panel, touch, codec and the C6 are not modelled yet.
+Research records: `espressif-esp32-p4-function-ev-board` (fit good). Emulated as `--device esp32-p4-function-ev-board` ([mod.rs](mod.rs), [device.toml](device.toml)): the SoC (silicon before v3), the BOOT key, the EK79007 panel, and the ESP32-C6 on SD slot 1 (enable on GPIO 54), which runs an ESP-Hosted slave given with `--coprocessor` (Espressif publishes it as source only; built from esp-hosted-mcu's `slave/` it boots to its SDIO slave); touch and codec are not modelled yet.
 
 ## Summary
 

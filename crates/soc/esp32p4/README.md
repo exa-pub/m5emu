@@ -163,8 +163,13 @@ is set on DAT1's falling edge, as on silicon.
 
 Co-processor pairings: the 4B's (P4 host and C6 slave both ESP-Hosted 3.0.10) runs Wi-Fi end to
 end. Wireless-Tag's WTP4C5MP07S (P4 factory image, C5 network adapter)
-waits for the C5, which stops in BT init. The Function EV board's xiaozhi (host 2.13.1) has no
-matching published slave image (Espressif publishes the slave as source only), so it is not paired.
+waits for the C5, which stops in BT init. The Function EV board has its C6 on slot 1 (enable on GPIO 54);
+Espressif publishes its ESP-Hosted slave as source only, and a C6 slave built from esp-hosted-mcu
+v2.13.1 (`slave/`, defaults: SDIO streaming) boots there to its SDIO slave. Neither EV-board image
+brings the link up yet: xiaozhi (host 2.13.1) panics on the LVGL rotation buffer below before
+its transport starts, and the Brookesia chatbot starts ESP-Hosted's SDIO tasks but connects to the
+slave only once Wi-Fi is used, which needs provisioning through a touch panel the EV board model
+does not have yet.
 
 The LVGL rotation-buffer failure of xiaozhi on the P4X board: the heap regions are the ones the
 firmware computes and prints from its own memory layout (`heap/port/esp32p4/memory_layout.c` at
