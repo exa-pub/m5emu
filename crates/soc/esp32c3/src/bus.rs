@@ -199,8 +199,15 @@ impl SocBus {
     fn deliver_spi2_transfer(&mut self) {
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         let Some(transfer) = self.periph.spi2.take_transfer() else { return };
+        // the transaction phase by phase, as the S3 hands it over: a pin-aware board (board-kit's)
+        // takes it through `spi_exchange`, whose default flattens it into `spi_transfer_pins`
         let rx = if self.board.uses_spi_pins() {
-            self.board.spi_transfer_pins(2, self.periph.spi2_pins(), &transfer.tx, transfer.rx_len)
+            let (pins, pre) = (self.periph.spi2_pins(), transfer.pre_len.min(transfer.tx.len()));
+            self.board.spi_exchange(&esp_soc::board::SpiTransfer {
+                host: 2, pins, pre: &transfer.tx[..pre], pre_bits: pre * 8, dummy_bits: transfer.dummy_bits,
+                tx: &transfer.tx[pre..], tx_bits: if transfer.mosi { transfer.data_bits.min((transfer.tx.len() - pre) * 8) } else { 0 },
+                rx_bits: if transfer.rx_len > 0 { transfer.data_bits } else { 0 }, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep,
+            })
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
