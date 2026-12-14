@@ -124,6 +124,21 @@ and each one is listed in the README's known discrepancies when it ships.
   API in real time (Ctrl-C, `print(6*7)`, a touch) replays under `--fast` with the same
   instruction count. A replay needs the page server running, as the recording had: it shapes when
   input is polled.
+- **Step 6** (built): several access points (`world ap AP2 ssid=Lab psk=... chan=11 at 30,0`;
+  the first is AP1), each with its own position on the medium, switched off and on (`ap AP1
+  off`), and deauthenticating on command (`ap AP1 deauth reason=3`). The station's channel is
+  the one its last probe request names (DS parameter set) or the one of the access point it
+  addresses (an approximation: the RF registers are not decoded); it hears only access points
+  on it. The access point the station associates with becomes the serving one. A message 2
+  whose MIC does not verify is dropped, message 1 goes again after 100 ms and then every second,
+  four times in all, and then the station is deauthenticated with reason 15 (hostapd's
+  `wpa_auth.c` timers). `net captive on` puts a captive portal in front: every name resolves to
+  10.0.2.104, which answers HTTP with a 302 until a POST, and other traffic to the outside is
+  refused. Proof, UIFlow2 on Core2: `w.scan()` lists `M5EMU` on channel 6 at -34 dBm and `Lab`
+  on 11 at -59 dBm as the model gives for 5 m and 25 m; a wrong passphrase ends in status 15
+  (the firmware's own handshake timeout comes after three copies of message 1); with the
+  portal on a GET gets the 302, a POST gets in and the network is reachable again; `ap AP1
+  off` leaves the station disconnected and finding no access point (status 201).
 - **Step 5, second part** (built, ESP32): the outcome of each transmission reaches the WiFi
   library. `lmacProcessTxComplete` (libpp's `lmac.o`) reads a status word per TX slot at
   0x3FF7_4270 - 0x3C × slot (`hal_mac_get_txq_pmd`) and dispatches on bits 15:12: 0 success,

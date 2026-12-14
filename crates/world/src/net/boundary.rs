@@ -149,6 +149,10 @@ impl Boundary {
     /// The host side of the world's virtual endpoints (`endpoint`).
     pub fn virtual_endpoints() -> Self { Boundary { mode: Mode::Virtual { flows: BTreeMap::new() }, header: None, log: false } }
     fn endpoint(&mut self, flow: u64) -> Option<&mut Endpoint> { match &mut self.mode { Mode::Virtual { flows } => flows.get_mut(&flow), _ => None } }
+    /// Whether a captive portal endpoint took a POST.
+    pub fn portal_passed(&self) -> bool { matches!(&self.mode, Mode::Virtual { flows } if flows.values().any(|e| e.passed)) }
+    /// Forget that the portal was passed.
+    pub fn reopen_portal(&mut self) { if let Mode::Virtual { flows } = &mut self.mode { for e in flows.values_mut() { e.passed = false; } } }
     /// Record to `out`, starting with `header`.
     pub fn record(out: SharedLog, header: Header) -> io::Result<Self> {
         let r = header.resolver;

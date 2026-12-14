@@ -346,7 +346,10 @@ components:
           description: >-
             One of: `device at X,Y [floor N]`, `ap at X,Y [floor N]`, `move device|ap to X,Y
             [speed M/S]`, `wall X1,Y1 X2,Y2 [drywall|brick|concrete|NdB]`, `interference chan=N
-            power=DBM for T[ms|s]`, `pathloss tgax`, `pathloss logdist N`, `medium off`. Metres.
+            power=DBM for T[ms|s]`, `pathloss tgax`, `pathloss logdist N`, `medium off`, `ap NAME
+            [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]` (another access point; the first is AP1),
+            `ap NAME off|on`, `ap NAME deauth [reason=N]`, `move ap NAME to X,Y [speed M/S]`, `net
+            captive on|off`. Metres.
           examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms"]
 
     BoardCommand:
@@ -660,6 +663,20 @@ components:
           minItems: 3
           maxItems: 3
         rate_mbps: { type: number, description: The rate the access point sends data at now. }
+        aps:
+          type: array
+          description: Every access point on the air (`world ap NAME ...` adds more); the first is the one the station is with.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              ssid: { type: string }
+              bssid: { type: string }
+              channel: { type: integer }
+              on: { type: boolean, description: On the air (`world ap NAME off` takes it off). }
+              state: { type: string, description: "The station's state with it: Idle, Authenticated or Associated." }
+              rssi: { type: number }
+              at: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
         report: { type: string, description: Counters of the access point and of the network behind it, as text. }
 
     Hello:

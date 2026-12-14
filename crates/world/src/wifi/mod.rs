@@ -188,7 +188,24 @@ pub struct VirtualAp {
     pub ba: BaState,
     /// when the ADDBA request went out
     pub ba_requested_us: u64,
+    /// the name scenario commands use, where it stands, and whether it is on the air at all
+    pub name: String,
+    pub at: crate::radio::Track,
+    pub enabled: bool,
+    /// message 1 of the four-way handshake: when it goes again, and how often it went
+    pub eapol_retry_at: Option<u64>,
+    pub eapol_tries: u32,
+    /// frames from the station whose MIC did not verify (a wrong passphrase)
+    pub mic_failures: u64,
 }
+
+/// hostapd's EAPOL-Key timers (`wpa_auth.c`: `eapol_key_timeout_first` 100 ms, then
+/// `eapol_key_timeout_subseq` 1000 ms) and its retry count (`dot11RSNAConfigPairwiseUpdateCount`
+/// 4); then the station is deauthenticated with reason 15 (4-way handshake timeout).
+pub const EAPOL_FIRST_TIMEOUT_US: u64 = 100_000;
+pub const EAPOL_TIMEOUT_US: u64 = 1_000_000;
+pub const EAPOL_TRIES: u32 = 4;
+pub const REASON_4WAY_HANDSHAKE_TIMEOUT: u16 = 15;
 
 /// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
 /// 11.5): mac80211 starts it on the first QoS data (`minstrel_aggr_check`).
@@ -223,7 +240,8 @@ impl VirtualAp {
         }
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0 }
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
+                    name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0 }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
         let mut f = Vec::with_capacity(128);
@@ -299,6 +317,19 @@ impl VirtualAp {
         self.common_ies(&mut f);
         f
     }
+    /// Deauthenticate the station with `reason` (IEEE 802.11-2020 9.3.3.12): it is no longer
+    /// authenticated nor associated, and the handshake stops.
+    pub fn deauth(&mut self, reason: u16, now_us: u64) {
+        let (sta, bssid) = (self.sta, self.cfg.bssid);
+        if self.state == StaState::Idle { return; }
+        let mut f = self.hdr(12 << 4, &sta, &bssid);
+        f.extend_from_slice(&reason.to_le_bytes());
+        self.state = StaState::Idle;
+        self.wpa.state = WpaState::Idle;
+        self.eapol_retry_at = None;
+        self.ba = BaState::None;
+        self.send(now_us, f);
+    }
     fn send(&mut self, at_us: u64, frame: Vec<u8>) {
         if self.log { let d = describe(&frame); if d.contains("auth") || d.contains("assoc") || d.contains("888e") { eprintln!("[wifi] AP -> {}  hex={:02x?}", d, frame); } else { eprintln!("[wifi] AP -> {} (t+{} us)", d, at_us); } }
         self.queue.push(AirFrame { at_us, frame });
@@ -309,6 +340,19 @@ impl VirtualAp {
     pub fn idle_at(&self, now_us: u64) -> bool { self.queue.is_empty() && now_us < self.next_beacon_us }
     /// Time-driven behaviour (beacons). Returns frames due at or before `now_us`.
     pub fn step(&mut self, now_us: u64) -> Vec<AirFrame> {
+        if !self.enabled { self.queue.clear(); self.next_beacon_us = now_us + self.beacon_interval_us; return Vec::new(); }
+        if self.wpa.state == WpaState::AwaitingMessage2 && self.eapol_retry_at.is_some_and(|t| now_us >= t) {
+            if self.eapol_tries < EAPOL_TRIES {
+                self.wpa.replay += 1;
+                let m1 = self.eapol(0x008a, self.wpa.anonce, &[], None);
+                self.send(now_us, m1);
+                self.eapol_tries += 1;
+                self.eapol_retry_at = Some(now_us + EAPOL_TIMEOUT_US);
+            } else {
+                if self.log { eprintln!("[wifi] WPA2: no valid message 2 after {} tries of message 1: deauthenticated, reason 15", self.eapol_tries); }
+                self.deauth(REASON_4WAY_HANDSHAKE_TIMEOUT, now_us);
+            }
+        }
         let mgmt_pending = self.queue.iter().any(|a| !is_beacon(&a.frame));
         if now_us >= self.next_beacon_us && !mgmt_pending {
             self.next_beacon_us += self.beacon_interval_us;
@@ -323,7 +367,7 @@ impl VirtualAp {
     }
     /// The station transmitted `f` at `now_us`. Returns data frames (as 802.11) for the network backend.
     pub fn on_station_tx(&mut self, f: &[u8], now_us: u64) -> Option<Vec<u8>> {
-        if f.len() < 24 { return None; }
+        if f.len() < 24 || !self.enabled { return None; }
         let fc = u16::from_le_bytes([f[0], f[1]]);
         let (ty, st) = ((fc >> 2) & 3, (fc >> 4) & 0xf);
         let mut a2 = [0u8; 6]; a2.copy_from_slice(&f[10..16]);
@@ -361,9 +405,11 @@ impl VirtualAp {
                     let m1 = self.eapol(0x008a, self.wpa.anonce, &[], None);
                     self.send(now_us + 30_000, m1);
                     self.wpa.state = WpaState::AwaitingMessage2;
+                    self.eapol_tries = 1;
+                    self.eapol_retry_at = Some(now_us + 30_000 + EAPOL_FIRST_TIMEOUT_US);
                 }
             }
-            (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; self.ba = BaState::None; }
+            (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; self.ba = BaState::None; self.wpa.state = WpaState::Idle; self.eapol_retry_at = None; }
             (0, 13) if to_us(&f[4..10]) && f.len() >= 27 && f[24] == 3 => self.on_block_ack_action(f, now_us),
             (2, _) if self.state == StaState::Associated && f[4..10] == self.cfg.bssid => {  // data to the DS
                 if st == 4 || st == 12 { return None; }                                       // null frames (power save)
@@ -483,7 +529,11 @@ impl VirtualAp {
                     eprintln!("[wifi] WPA2 msg2: PTK derived, station MIC {} (recv {:02x?} calc {:02x?})",
                               if calc[..16] == recv { "VERIFIED" } else { "MISMATCH" }, &recv[..4], &calc[..4]);
                 }
+                // a MIC that does not verify means another passphrase: hostapd drops the message
+                // ("invalid MIC in msg 2/4") and message 1 goes again on its timer
+                if calc[..16] != recv { self.mic_failures += 1; return; }
             }
+            self.eapol_retry_at = None;
 
             // message 3: RSN IE + the group key, wrapped with the KEK
             let mut kd = Vec::new();

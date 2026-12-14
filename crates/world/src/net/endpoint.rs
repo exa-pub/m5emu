@@ -19,15 +19,18 @@ pub const FIRST: [u8; 4] = [10, 0, 2, 100];
 const UDP_SOURCE_BPS: u64 = 10_000_000;
 const UDP_DATAGRAM: usize = 1400;
 
-pub fn is_endpoint(ip: &[u8; 4]) -> bool { ip[..3] == FIRST[..3] && (FIRST[3]..FIRST[3] + 4).contains(&ip[3]) }
+/// The captive portal's address (`net captive on`).
+pub const PORTAL: [u8; 4] = [10, 0, 2, 104];
+
+pub fn is_endpoint(ip: &[u8; 4]) -> bool { ip[..3] == FIRST[..3] && (FIRST[3]..FIRST[3] + 5).contains(&ip[3]) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind { Source, Sink, Echo, Http }
+pub enum Kind { Source, Sink, Echo, Http, Portal }
 
 impl Kind {
     pub fn of(ip: &[u8; 4]) -> Option<Kind> {
         if !is_endpoint(ip) { return None; }
-        Some([Kind::Source, Kind::Sink, Kind::Echo, Kind::Http][(ip[3] - FIRST[3]) as usize])
+        Some([Kind::Source, Kind::Sink, Kind::Echo, Kind::Http, Kind::Portal][(ip[3] - FIRST[3]) as usize])
     }
 }
 
@@ -46,13 +49,15 @@ pub struct Endpoint {
     /// the UDP source's start and the bytes it has sent
     udp_start_us: Option<u64>,
     udp_datagrams: VecDeque<Vec<u8>>,
+    /// the portal took a POST: the station may pass
+    pub passed: bool,
 }
 
 fn pattern(from: u64, buf: &mut [u8]) { for (i, b) in buf.iter_mut().enumerate() { *b = (from + i as u64) as u8; } }
 
 impl Endpoint {
     pub fn new(kind: Kind, udp: bool) -> Self {
-        Endpoint { kind, udp, sent: 0, out: VecDeque::new(), request: Vec::new(), answered: false, udp_start_us: None, udp_datagrams: VecDeque::new() }
+        Endpoint { kind, udp, sent: 0, out: VecDeque::new(), request: Vec::new(), answered: false, udp_start_us: None, udp_datagrams: VecDeque::new(), passed: false }
     }
     /// The guest sent `data`: how much the endpoint takes.
     pub fn write(&mut self, data: &[u8], now_us: u64) -> usize {
@@ -60,6 +65,20 @@ impl Endpoint {
             (Kind::Echo, false) => self.out.extend(data),
             (Kind::Echo, true) => self.udp_datagrams.push_back(data.to_vec()),
             (Kind::Source, true) => { self.udp_start_us.get_or_insert(now_us); }
+            (Kind::Portal, false) if !self.answered => {
+                self.request.extend_from_slice(data);
+                if self.request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let post = self.request.starts_with(b"POST");
+                    let response: &[u8] = if post {
+                        self.passed = true;
+                        b"HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nlogged in"
+                    } else {
+                        b"HTTP/1.0 302 Found\r\nLocation: http://10.0.2.104/login\r\nContent-Length: 0\r\n\r\n"
+                    };
+                    self.out.extend(response);
+                    self.answered = true;
+                }
+            }
             (Kind::Http, false) if !self.answered => {
                 self.request.extend_from_slice(data);
                 if let Some(end) = self.request.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -101,8 +120,8 @@ impl Endpoint {
         match self.kind {
             Kind::Source => { pattern(self.sent, buf); self.sent += buf.len() as u64; Some(buf.len()) }
             Kind::Sink => None,
-            Kind::Echo | Kind::Http => {
-                if self.out.is_empty() { return if self.kind == Kind::Http && self.answered { Some(0) } else { None }; }
+            Kind::Echo | Kind::Http | Kind::Portal => {
+                if self.out.is_empty() { return if self.kind != Kind::Echo && self.answered { Some(0) } else { None }; }
                 let n = self.out.len().min(buf.len());
                 for (i, b) in self.out.drain(..n).enumerate() { buf[i] = b; }
                 Some(n)
@@ -119,7 +138,8 @@ mod tests {
     fn endpoints_by_address() {
         assert_eq!(Kind::of(&[10, 0, 2, 100]), Some(Kind::Source));
         assert_eq!(Kind::of(&[10, 0, 2, 103]), Some(Kind::Http));
-        assert_eq!(Kind::of(&[10, 0, 2, 104]), None);
+        assert_eq!(Kind::of(&[10, 0, 2, 104]), Some(Kind::Portal));
+        assert_eq!(Kind::of(&[10, 0, 2, 105]), None);
         assert_eq!(Kind::of(&[1, 1, 1, 1]), None);
     }
 

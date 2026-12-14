@@ -18,7 +18,14 @@ use crate::net::{nat::Nat, VirtualNet};
 /// refreshes the chip's own scheduling of WiFi work.
 #[derive(Default)]
 pub struct Station {
+    /// the access point the station is with (or would be): its frames carry the data
     ap: Option<VirtualAp>,
+    /// the other access points on the air: they beacon and answer probes, and the one the
+    /// station associates with becomes `ap`
+    others: Vec<VirtualAp>,
+    /// the channel the station's radio is on, as its last probe request or the access point it
+    /// addressed says (an approximation: the RF/PLL registers are not decoded); None at first
+    tuned: Option<u8>,
     net: Option<VirtualNet>,
     /// the host relays raw Ethernet (`set_ethernet_relay`) instead of the virtual network answering
     relay: bool,
@@ -37,8 +44,10 @@ pub struct Station {
     /// QoS data for the station (TID 0) not yet acknowledged, in sequence order: the access
     /// point's software queue (ath9k's `ath_atx_tid`)
     txq: VecDeque<Mpdu>,
-    /// a single frame that was not acknowledged, and its tries so far: it goes again first
+    /// a single frame that was not acknowledged, its tries so far and the access point sending it:
+    /// it goes again first
     retry: Option<(Vec<u8>, u32)>,
+    retry_from: usize,
     /// a BlockAckReq to send: the station's window is to move to this sequence number
     bar: Option<u16>,
     /// the access point's contention window: doubles on a failed exchange, back to CWmin on success
@@ -83,6 +92,22 @@ pub struct Station {
 
 /// The lowest basic rate this access point advertises: 1 Mbit/s DSSS, long preamble.
 const LOWEST_BASIC: Phy = Phy::Dsss { rate_100kbps: 10, short_preamble: false };
+
+/// One `key=value` of the access point configuration (`ApConfig::parse`).
+fn apply_option(cfg: &mut ApConfig, kv: &str) -> Result<(), String> {
+    let parsed = ApConfig::parse(kv)?;
+    let (key, _) = kv.split_once('=').ok_or_else(|| format!("{kv}: key=value"))?;
+    match key {
+        "ssid" => cfg.ssid = parsed.ssid,
+        "psk" | "password" | "pass" => cfg.psk = parsed.psk,
+        "chan" | "channel" | "ch" => cfg.channel = parsed.channel,
+        "profile" => cfg.profile = parsed.profile,
+        "rssi" => cfg.rssi_dbm = parsed.rssi_dbm,
+        "rate" | "mcs" => { cfg.rate = parsed.rate; cfg.mcs = parsed.mcs; cfg.profile.rate_control = parsed.profile.rate_control; }
+        _ => return Err(format!("{key}: not settable here")),
+    }
+    Ok(())
+}
 
 /// A receive descriptor's `has_data` bit (word 0 bit 30), the same on the S3, C3 and C6 MACs: the
 /// hardware filled it and software has not recycled it yet.
@@ -147,7 +172,7 @@ const STA_TRIES: u32 = 7;
 
 /// A PPDU of the access point's, from the moment it is chosen until its end.
 #[derive(Clone, Debug)]
-struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64 }
+struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64, from: usize }
 
 /// Counts of what happened on the air.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -173,7 +198,7 @@ impl Station {
     /// queues, pacing and counts start again; the relay mode and the world's clock stay.
     pub fn attach(&mut self, ap: Option<VirtualAp>, mut net: Option<VirtualNet>) {
         if let Some(n) = &mut net { n.clock = self.clock; }
-        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, ..Default::default() };
+        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, others: std::mem::take(&mut self.others), ..Default::default() };
         self.seed_draws();
     }
     /// The world's seed and epoch: NTP answers from this epoch, and the backoff draws come from
@@ -200,7 +225,7 @@ impl Station {
     /// What a guest reboot keeps: the host's access point, network and relay mode. The queues, the
     /// pacing and the counts start again.
     pub fn surviving_reboot(self) -> Self {
-        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, ..Default::default() };
+        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, others: self.others, ..Default::default() };
         s.seed_draws();
         s
     }
@@ -292,6 +317,7 @@ impl Station {
     /// Whether anything waits to go on the air now (not counting beacons).
     fn backlog(&self) -> bool {
         self.retry.is_some() || self.bar.is_some() || !self.txq.is_empty() || !self.eth_rx.is_empty() || self.ap.as_ref().is_some_and(|ap| !ap.queue.is_empty())
+            || self.others.iter().any(|ap| !ap.queue.is_empty())
     }
     /// What the network sent goes to the access point: QoS data for the station into its queue
     /// (and, the first time, an ADDBA request for an HT station), the rest as single frames. In
@@ -325,14 +351,20 @@ impl Station {
     /// anyway, as a real ring would overflow. Management responses (auth, assoc, probe) go before
     /// beacons, so a connect exchange is not crowded out by beacon traffic; the rest waits in the
     /// access point's queue.
-    fn next_rx(&mut self, now_us: u64) -> Option<Vec<u8>> {
-        let ap = self.ap.as_mut()?;
-        let mut due = ap.step(now_us);
+    fn next_rx(&mut self, now_us: u64) -> Option<(Vec<u8>, usize)> {
+        let mut due: Vec<(AirFrame, usize)> = Vec::new();
+        for i in 0..self.ap_count() {
+            let hears = self.hears(i);
+            let Some(ap) = self.ap_at(i) else { continue };
+            // an access point on another channel sends all the same; the station does not hear it
+            let frames = ap.step(now_us);
+            if hears { due.extend(frames.into_iter().map(|f| (f, i))); }
+        }
         if due.is_empty() { return None; }
-        due.sort_by_key(|a| (is_beacon(&a.frame), a.at_us));
-        let first = due.remove(0);
-        ap.queue.extend(due);
-        Some(first.frame)
+        due.sort_by_key(|(a, i)| (is_beacon(&a.frame), a.at_us, *i));
+        let (first, from) = due.remove(0);
+        for (f, i) in due { if let Some(ap) = self.ap_at(i) { ap.queue.push(f); } }
+        Some((first.frame, from))
     }
 
     /// Put the next PPDU on the air if something is due and the medium lets it: it starts after
@@ -345,14 +377,17 @@ impl Station {
         if self.on_air.is_some() || now_us < self.medium_free_us { return; }
         if rx.paced && rx.free_descriptors == 0 && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return; }
         self.ingest(now_us);
+        let mut from = 0;
         let (mpdus, kind, phy) = if let Some((frame, tries)) = self.retry.take() {
             let phy = self.ap_phy(&frame);
+            from = self.retry_from;
             (vec![frame], Kind::Single { tries, unicast: true }, phy)
         } else if let Some(ssn) = self.bar {
             let Some(ap) = &self.ap else { return };
             let f = ap.block_ack_req(ssn);
             (vec![f], Kind::Bar { ssn }, LOWEST_BASIC)
-        } else if let Some(frame) = self.next_rx(now_us) {
+        } else if let Some((frame, i)) = self.next_rx(now_us) {
+            from = i;
             let phy = self.ap_phy(&frame);
             let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
             (vec![frame], Kind::Single { tries: 0, unicast }, phy)
@@ -412,7 +447,7 @@ impl Station {
         self.medium_free_us = end_us + if !unicast { 0 } else if mpdus.len() > 1 { block_ack_us(phy) } else { ack_us(phy) };
         if mpdus.len() > 1 { self.stats.ampdus += 1; self.stats.ampdu_mpdus += mpdus.len() as u64; }
         self.next_id += 1;
-        self.on_air = Some(OnAir { id: self.next_id, mpdus, kind, phy, end_us });
+        self.on_air = Some(OnAir { id: self.next_id, mpdus, kind, phy, end_us, from });
     }
 
     /// What the station's MAC took of the PPDU: an ACK or a (partial) BlockAck when it took
@@ -499,8 +534,36 @@ impl Station {
         }
     }
 
-    /// The channel the access point is on.
+    /// The channel the serving access point is on.
     fn channel(&self) -> u8 { self.ap.as_ref().map_or(1, |ap| ap.cfg.channel) }
+    /// Access point `i`: 0 the serving one, then the others.
+    fn ap_ref(&self, i: usize) -> Option<&VirtualAp> { if i == 0 { self.ap.as_ref() } else { self.others.get(i - 1) } }
+    fn ap_at(&mut self, i: usize) -> Option<&mut VirtualAp> { if i == 0 { self.ap.as_mut() } else { self.others.get_mut(i - 1) } }
+    fn ap_count(&self) -> usize { 1 + self.others.len() }
+    /// Whether the station hears access point `i`: on its channel, and switched on.
+    fn hears(&self, i: usize) -> bool { self.ap_ref(i).is_some_and(|ap| ap.enabled && self.tuned.is_none_or(|c| c == ap.cfg.channel)) }
+    /// The access point with this name.
+    fn ap_named(&mut self, name: &str) -> Option<&mut VirtualAp> {
+        if self.ap.as_ref().is_some_and(|ap| ap.name == name) { return self.ap.as_mut(); }
+        self.others.iter_mut().find(|ap| ap.name == name)
+    }
+    /// Station `frame` at access point `i` (it arrived there at `end`); the one the station
+    /// associates with becomes the serving access point, and the one it leaves forgets it.
+    fn deliver_to_ap(&mut self, i: usize, frame: &[u8], end: u64) -> Option<Vec<u8>> {
+        let out = self.ap_at(i)?.on_station_tx(frame, end);
+        if i > 0 && self.others[i - 1].state == super::StaState::Associated {
+            let new = self.others.remove(i - 1);
+            if let Some(mut old) = self.ap.replace(new) {
+                old.state = super::StaState::Idle; old.ba = super::BaState::None; old.wpa.state = super::WpaState::Idle; old.eapol_retry_at = None;
+                self.others.push(old);
+            }
+            // the data path starts again with the new access point
+            self.txq.clear(); self.retry = None; self.bar = None; self.series = None; self.rc = None;
+            if self.log_air { eprintln!("[air] {end} us: associated with {}", self.ap.as_ref().map_or("?", |ap| ap.name.as_str())); }
+            return None;
+        }
+        if i == 0 { out } else { None }
+    }
     /// Until when an interferer above the CCA threshold holds the medium at `at_us` (or `at_us`).
     fn busy_until(&self, at_us: u64) -> u64 { self.medium.as_ref().and_then(|m| m.busy_until(self.channel(), at_us)).unwrap_or(at_us) }
     fn medium_mut(&mut self) -> &mut Medium {
@@ -515,7 +578,10 @@ impl Station {
     /// - `wall X1,Y1 X2,Y2 [drywall|brick|concrete|NdB]`;
     /// - `interference chan=N power=DBM for T[ms|s]`: something else on the air from now;
     /// - `pathloss tgax` or `pathloss logdist N`;
-    /// - `medium off`: back to the fixed link.
+    /// - `medium off`: back to the fixed link;
+    /// - `ap NAME [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]`: another access point (the
+    ///   serving one is AP1), `ap NAME off|on`, `ap NAME deauth [reason=N]`, `move ap NAME to X,Y`;
+    /// - `net captive on|off`: a captive portal in front of the network.
     ///
     /// The first command makes the medium: the access point at the origin, the device 2 m east.
     /// Returns what it did, for the log.
@@ -532,18 +598,64 @@ impl Station {
             ["medium", "off"] => { self.medium = None; Ok("the fixed link again".into()) }
             [who @ ("device" | "ap"), "at", p, rest @ ..] => {
                 let mut pos = point(p)?; pos.floor = floor(rest)?;
-                let m = self.medium_mut();
-                if *who == "device" { m.device.move_to(pos, 0.0, now_us) } else { m.ap.move_to(pos, 0.0, now_us) }
+                self.medium_mut();
+                if *who == "device" { self.medium_mut().device.move_to(pos, 0.0, now_us) } else if let Some(ap) = self.ap.as_mut() { ap.at.move_to(pos, 0.0, now_us) }
                 Ok(format!("{who} at {},{} floor {}", pos.x, pos.y, pos.floor))
             }
-            ["move", who @ ("device" | "ap"), "to", p, rest @ ..] => {
+            ["move", who @ ("device" | "ap"), rest @ ..] => {
+                // `move device to X,Y`, `move ap to X,Y` (the serving one), `move ap NAME to X,Y`
+                let (name, rest) = match rest { ["to", ..] => (None, rest), [n, r @ ..] => (Some(*n), r), [] => (None, rest) };
+                let ["to", p, rest @ ..] = rest else { return Err("move ... to X,Y [speed M/S]".into()) };
                 let pos = point(p)?;
                 let speed = match rest { ["speed", v, ..] => v.parse().map_err(|_| format!("{v}: not a speed"))?, _ => 0.0 };
-                let m = self.medium_mut();
-                let track = if *who == "device" { &mut m.device } else { &mut m.ap };
+                self.medium_mut();
+                let track = if *who == "device" { &mut self.medium.as_mut().unwrap().device }
+                    else if let Some(n) = name { &mut self.ap_named(n).ok_or_else(|| format!("no access point {n}"))?.at }
+                    else { &mut self.ap.as_mut().ok_or("no access point")?.at };
                 let floor = track.pos(now_us).floor;
                 track.move_to(Pos { floor, ..pos }, speed, now_us);
-                Ok(format!("{who} moving to {},{} at {speed} m/s", pos.x, pos.y))
+                Ok(format!("{} moving to {},{} at {speed} m/s", name.unwrap_or(who), pos.x, pos.y))
+            }
+            ["net", "captive", on @ ("on" | "off")] => {
+                let net = self.net.as_mut().ok_or("no network")?;
+                net.captive = *on == "on";
+                if net.captive { net.endpoints.reopen_portal(); }
+                Ok(format!("captive portal {on}"))
+            }
+            ["ap", name, "off"] => { let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?; ap.enabled = false; Ok(format!("{name} off the air")) }
+            ["ap", name, "on"] => { let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?; ap.enabled = true; Ok(format!("{name} on the air")) }
+            ["ap", name, "deauth", rest @ ..] => {
+                let reason = match rest { [r, ..] => r.trim_start_matches("reason=").parse().map_err(|_| format!("{r}: reason=N"))?, [] => 3 };
+                let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?;
+                ap.deauth(reason, now_us);
+                Ok(format!("{name} deauthenticates the station, reason {reason}"))
+            }
+            ["ap", name, args @ ..] if *name != "at" => {
+                // `ap NAME [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]`: a new access point, or
+                // changes to one (its configuration starts as the serving one's)
+                let mut it = args.iter();
+                let mut pos = None;
+                let mut spec = Vec::new();
+                while let Some(a) = it.next() {
+                    if *a == "at" { pos = Some(point(it.next().ok_or("at X,Y")?)?); } else { spec.push(*a); }
+                }
+                let exists = self.ap_named(name).is_some();
+                if !exists {
+                    let base = self.ap.as_ref().ok_or("no access point to copy")?.cfg.clone();
+                    let n = self.others.len() as u8 + 2;
+                    let mut cfg = ApConfig { bssid: [0x02, 0x53, 0x49, 0x4d, 0x00, n], ..base };
+                    for kv in &spec { apply_option(&mut cfg, kv)?; }
+                    let log = self.logs_frames();
+                    let mut ap = VirtualAp::new(cfg, log);
+                    ap.name = name.to_string();
+                    ap.next_beacon_us = now_us + 1_000 + 7_919 * n as u64;   // beacons not in step with the others
+                    self.others.push(ap);
+                } else if !spec.is_empty() {
+                    return Err(format!("{name} exists: only `at`, `on`, `off` and `deauth` change it"));
+                }
+                if let Some(p) = pos { self.medium_mut(); self.ap_named(name).unwrap().at.move_to(p, 0.0, now_us); }
+                let ap = self.ap_named(name).unwrap();
+                Ok(format!("{name}: \"{}\" on channel {}, BSSID {}", ap.cfg.ssid, ap.cfg.channel, super::mac_str(&ap.cfg.bssid)))
             }
             ["wall", a, b, rest @ ..] => {
                 let (a, b) = (point(a)?, point(b)?);
@@ -600,11 +712,18 @@ impl Station {
             Some(ap) => {
                 let link = match &self.medium {
                     Some(m) => {
-                        let (a, d) = m.positions(self.now_us);
-                        format!(",\"rssi\":{:.0},\"snr\":{:.1},\"ap_at\":[{:.2},{:.2},{}],\"device_at\":[{:.2},{:.2},{}]", m.rssi_dbm(self.now_us), m.snr_db(ap.cfg.channel, self.now_us), a.x, a.y, a.floor, d.x, d.y, d.floor)
+                        let (a, d) = (ap.at.pos(self.now_us), m.device.pos(self.now_us));
+                        format!(",\"rssi\":{:.0},\"snr\":{:.1},\"ap_at\":[{:.2},{:.2},{}],\"device_at\":[{:.2},{:.2},{}]", m.rssi_dbm(&ap.at, self.now_us), m.snr_db(&ap.at, ap.cfg.channel, self.now_us), a.x, a.y, a.floor, d.x, d.y, d.floor)
                     }
                     None => format!(",\"rssi\":{}", ap.cfg.rssi_dbm),
                 };
+                let aps: Vec<String> = (0..self.ap_count()).filter_map(|i| self.ap_ref(i)).map(|a| {
+                    let rssi = self.medium.as_ref().map_or(a.cfg.rssi_dbm as f64, |m| m.rssi_dbm(&a.at, self.now_us));
+                    let at = a.at.pos(self.now_us);
+                    format!("{{\"name\":\"{}\",\"ssid\":\"{}\",\"bssid\":\"{}\",\"channel\":{},\"on\":{},\"state\":\"{:?}\",\"rssi\":{:.0},\"at\":[{:.2},{:.2},{}]}}",
+                            crate::json_escape(&a.name), crate::json_escape(&a.cfg.ssid), super::mac_str(&a.cfg.bssid), a.cfg.channel, a.enabled, a.state, rssi, at.x, at.y, at.floor)
+                }).collect();
+                let link = format!("{link},\"aps\":[{}]", aps.join(","));
                 let rate = self.data_rate_now().map_or(String::new(), |p| format!(",\"rate_mbps\":{:.1}", super::phy::rate_100kbps(p) as f64 / 10.0));
                 format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"profile\":\"{}\"{link}{rate},\"report\":\"{}\"", crate::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
                         self.net().is_some(), ap.cfg.profile.name, crate::json_escape(&report))
@@ -643,7 +762,7 @@ impl Air for Station {
         };
         let rx = match (&self.on_air, &self.ap) {
             (Some(p), _) => Some(p.end_us),
-            (None, Some(ap)) => Some(self.medium_free_us.max(if self.backlog() { 0 } else { ap.next_beacon_us })),
+            (None, Some(ap)) => Some(self.medium_free_us.max(if self.backlog() { 0 } else { self.others.iter().filter(|o| o.enabled).map(|o| o.next_beacon_us).fold(ap.next_beacon_us, u64::min) })),
             (None, None) => None,
         };
         match (rx, net) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) }
@@ -655,20 +774,20 @@ impl Air for Station {
         let p = self.on_air.take()?;
         self.last_rx_us = p.end_us;
         self.now_us = now_us;
-        let channel = self.channel();
+        let (channel, track, fixed_rssi) = self.ap_ref(p.from).map_or((1, crate::radio::Track::at_origin(), -40), |ap| (ap.cfg.channel, ap.at, ap.cfg.rssi_dbm));
         // the fixed link: the configured RSSI over the noise floor; the medium: what the path
-        // loss leaves of the transmit power, and each MPDU arrives or not by its PER
+        // loss from the sending access point leaves of its power, and each MPDU arrives or not
         let (rssi_dbm, noise_dbm, arrived) = match &mut self.medium {
             Some(m) => {
-                let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(p.phy, channel, p.mpdus[i].len() + 4, p.end_us)).collect();
-                (m.rssi_dbm(p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
+                let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(&track, p.phy, channel, p.mpdus[i].len() + 4, p.end_us)).collect();
+                (m.rssi_dbm(&track, p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
             }
-            None => (self.ap.as_ref().map_or(-40, |ap| ap.cfg.rssi_dbm), NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
+            None => (fixed_rssi, NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
         };
         let ampdu = (p.mpdus.len() > 1).then_some((p.mpdus.len() as u8, 0));
         let meta = RxMeta { rssi_dbm, noise_dbm, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
         // a single frame that fails goes again first
-        if let (Kind::Single { tries, unicast: true }, Some(f)) = (&p.kind, p.mpdus.first()) { self.retry = Some((f.clone(), *tries)); }
+        if let (Kind::Single { tries, unicast: true }, Some(f)) = (&p.kind, p.mpdus.first()) { self.retry = Some((f.clone(), *tries)); self.retry_from = p.from; }
         self.delivered = Some((p.id, p.kind.clone(), p.end_us, p.phy));
         if arrived.is_empty() {
             // nothing reached the station: no ACK, no block-ack
@@ -705,7 +824,14 @@ impl Air for Station {
         // for unicast data and the lowest basic rate for the rest (**guess**)
         let phy = tx.phy.unwrap_or_else(|| self.ap_phy(frame));
         let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
-        let channel = self.channel();
+        // where the radio is: a probe request names its channel (DS parameter set); a frame to an
+        // access point is on that access point's channel
+        let addr1: Option<[u8; 6]> = frame.get(4..10).and_then(|a| a.try_into().ok());
+        let target = (0..self.ap_count()).find(|&i| self.ap_ref(i).is_some_and(|ap| Some(ap.cfg.bssid) == addr1));
+        if frame.len() >= 24 && frame[0] == 0x40 { if let Some((_, d)) = super::ies(frame, 24).into_iter().find(|(id, d)| *id == 3 && d.len() == 1) { self.tuned = Some(d[0]); } }
+        else if let Some(i) = target { self.tuned = self.ap_ref(i).map(|ap| ap.cfg.channel); }
+        let (channel, track) = match target.and_then(|i| self.ap_ref(i)) { Some(ap) => (ap.cfg.channel, ap.at), None => (self.tuned.unwrap_or(self.channel()), self.ap.as_ref().map_or(crate::radio::Track::at_origin(), |ap| ap.at)) };
+        let target_on = target.and_then(|i| self.ap_ref(i)).is_some_and(|ap| ap.enabled);
         let mut at = now_us;
         let mut cw = CW_MIN;
         let mut tries = 0;
@@ -714,16 +840,28 @@ impl Air for Station {
             let start = at.max(self.medium_free_us + aifs_us(STA_AIFSN) + Self::backoff_us(&mut self.sta_backoff, cw));
             let start = start.max(self.busy_until(start));
             let end = start + airtime_us(phy, frame.len() + 4);
-            let ok = self.medium.as_mut().is_none_or(|m| m.arrives(phy, channel, frame.len() + 4, end));
+            let ok = target_on && self.medium.as_mut().is_none_or(|m| m.arrives(&track, phy, channel, frame.len() + 4, end)) || !unicast;
             self.medium_free_us = end + if unicast && ok { ack_us(phy) } else if unicast { super::phy::SIFS_US + SLOT_US + 25 } else { 0 };
             if ok || !unicast || tries >= STA_TRIES { break (end, ok); }
             at = self.medium_free_us;
             cw = (2 * cw + 1).min(1023);
         };
         let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us };
+        if !unicast {
+            // a group frame (a probe request): every access point on the channel that receives it
+            for i in 0..self.ap_count() {
+                let Some(ap) = self.ap_ref(i) else { continue };
+                if !ap.enabled || ap.cfg.channel != channel { continue; }
+                let t = ap.at;
+                if self.medium.as_mut().is_none_or(|m| m.arrives(&t, phy, channel, frame.len() + 4, end)) {
+                    if let Some(eth) = self.deliver_to_ap(i, frame, end).and_then(|d| data_to_eth(&d)) { self.eth_tx.push(eth); }
+                }
+            }
+            return done;
+        }
         if !arrived { return done; }
-        let Some(ap) = &mut self.ap else { return done };
-        let Some(eth) = ap.on_station_tx(frame, end).and_then(|data| data_to_eth(&data)) else { return done };
+        let Some(i) = target else { return done };
+        let Some(eth) = self.deliver_to_ap(i, frame, end).and_then(|data| data_to_eth(&data)) else { return done };
         if !self.relay || (eth.len() <= RELAY_FRAME_MAX && self.eth_tx.len() < RELAY_QUEUE) { self.eth_tx.push(eth); } else { self.tx_dropped += 1; }
         done
     }
@@ -1076,12 +1214,13 @@ fn world_commands_place_move_and_wall_and_refuse_nonsense() {
     let mut l = aggregating_link(6, 0);
     assert!(l.medium.is_none(), "a fixed link until a command");
     l.command("device at 10,0", 0).unwrap();
-    let near = l.medium.as_ref().unwrap().rssi_dbm(0);
+    let at = l.ap().unwrap().at;
+    let near = l.medium.as_ref().unwrap().rssi_dbm(&at, 0);
     l.command("move device to 60,0 speed 10", 1_000_000).unwrap();
-    let far = l.medium.as_ref().unwrap().rssi_dbm(6_000_000);
+    let far = l.medium.as_ref().unwrap().rssi_dbm(&at, 6_000_000);
     assert!(far < near - 20.0, "{near} dBm at 10 m, {far} at 60 m");
     l.command("wall 30,-5 30,5 concrete", 6_000_000).unwrap();
-    assert!((l.medium.as_ref().unwrap().rssi_dbm(6_000_000) - (far - 15.0)).abs() < 1e-9);
+    assert!((l.medium.as_ref().unwrap().rssi_dbm(&at, 6_000_000) - (far - 15.0)).abs() < 1e-9);
     l.command("interference chan=6 power=-50 for 200ms", 7_000_000).unwrap();
     assert_eq!(l.busy_until(7_100_000), 7_200_000, "a strong interferer holds the medium");
     assert!(l.command("teleport device", 0).is_err());
@@ -1098,7 +1237,7 @@ fn far_from_the_access_point_frames_are_lost_and_sent_again() {
     let seen = run_station(&mut l, (0, 0), 64, 3_000_000);
     assert!(l.stats.retries > 0, "MCS 7 does not reach 150 m");
     assert!(seen.iter().any(|s| s.accepted != 0) || l.stats.given_up > 0);
-    let p = l.medium.as_ref().unwrap();
-    assert!(p.rssi_dbm(0) < -80.0);
+    let at = l.ap().unwrap().at;
+    assert!(l.medium.as_ref().unwrap().rssi_dbm(&at, 0) < -80.0);
 }
 }
