@@ -138,6 +138,8 @@ Known discrepancies:
   application image and starts it without a bootloader; its MAC is the main chip's with the top
   bit of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its
   answers on SDIO come up to that late. All guesses.
+- The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
+  are answered as done at once and their results read zero; what they measure is not documented.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a
   replay needs the page server on (the default), as the recording had, and ignores input from it.
 - WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the

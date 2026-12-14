@@ -182,6 +182,7 @@ impl esp_soc::SocBus for SocBus {
         self.debug = f.clone();
         for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
         self.periph.misc.log_all = f.has("mmio");
+        if f.has("pcs") { self.pc_hist = Some(Default::default()); }
     }
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
@@ -212,6 +213,11 @@ impl esp_soc::SocBus for SocBus {
         let b = self.board.report(); if !b.is_empty() { r.push(b); }
         let wifi = self.periph.wifi_mac.air.report();
         if !wifi.is_empty() { r.push(wifi); }
+        if let Some(h) = &self.pc_hist {
+            let mut v: Vec<_> = h.iter().collect();
+            v.sort_by(|a, b| b.1.cmp(a.1));
+            r.extend(v.iter().take(24).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)));
+        }
         r.join("\n")
     }
 }
