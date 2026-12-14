@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh xingzhi_cube` downloads it into
-# firmware/nologo/xingzhi_cube/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/nologo/xingzhi_cube/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-ml307"
+devices = ["xingzhi-cube-0.85tft"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -13,6 +13,7 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 d68b49e26e8ca0c0eab6ace1
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-wifi"
+devices = ["xingzhi-cube-0.85tft"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -22,6 +23,7 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 d927e08e8d3e57fde83d50ea
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307"
+devices = ["xingzhi-cube-0.96oled"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -31,6 +33,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 a2f594b740b9f992411904b4
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-wifi"
+devices = ["xingzhi-cube-0.96oled"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -40,6 +43,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 d0a7744770d27d90247c7e45
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307"
+devices = ["xingzhi-cube-1.54tft"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -49,6 +53,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 5ea3c8fb7aa3e04d8474f5b
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi"
+devices = ["xingzhi-cube-1.54tft"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -58,6 +63,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 ba582a984e5ce0d5fb7fd81
 
 [[firmware]]
 name = "TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06"
+devices = ["xingzhi-cube-1.54tft"]
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0

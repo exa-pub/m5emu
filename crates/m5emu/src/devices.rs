@@ -13,6 +13,9 @@ pub fn all() -> Vec<Device> {
     v.extend(spotpear::devices());
     v.extend(raspiaudio::devices());
     v.extend(freenove::devices());
+    v.extend(nologo::devices());
+    v.extend(genjutech::devices());
+    v.extend(generic::devices());
     v
 }
 

@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357A (MAX98357AEWL+T, WLP-9). 3 variants below.
 
-Research records: `nologo-xingzhi-cube--1-54-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-85-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-96-oled-wi-fi-4g-builds` (fit good). Not emulated yet.
+Research records: `nologo-xingzhi-cube--1-54-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-85-tft-wi-fi-4g-builds`, `nologo-xingzhi-cube--0-96-oled-wi-fi-4g-builds` (fit good). Emulated as `--device xingzhi-cube-1.54tft`, `xingzhi-cube-0.85tft` and `xingzhi-cube-0.96oled`
+([mod.rs](mod.rs), [device.toml](device.toml)): the display (ST7789, NV3023 or SSD1306), the
+INMP441 microphone and MAX98357A amplifier on I2S, the WS2812, BOOT and volume keys, the
+charger's status on GPIO 38. Proven with the xiaozhi v2.6.0 Wi-Fi builds of all three: each
+boots to the Wi-Fi configuration screen and plays its prompt; on the 1.54" volume + raises the
+volume.
+
+Known discrepancies: the ML307R has no model (the 4G builds wait for it); the board is taken to
+be on USB and charging (GPIO 38 high; the power latch on GPIO 21 does not switch it off); the
+battery ADC is not modelled; the NV3023 is a stub (RAM size from drivers) and the 0.85" glass's
+row direction and colour order are inferred from xiaozhi's MADCTL settings; the cube's size and
+the keys' places are estimated (no dimensions published).
 
 ## Common to all variants
 

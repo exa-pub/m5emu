@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh lc_s3_wifi_1_54_tft` downloads it into
-# firmware/generic/lc_s3_wifi_1_54_tft/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/generic/lc_s3_wifi_1_54_tft/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 lc-s3-wifi-1.54tft"
