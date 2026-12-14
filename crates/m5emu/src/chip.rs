@@ -54,6 +54,7 @@ impl Chip for esp32s3::S3 {
         m.bus.board = Box::new(board);
         m.bus.clear_i2c_devices();
         m.bus.attach_board_devices();
+        m.bus.sync_board_analog();
         Ok(m)
     }
     /// Control flow is priced as on the classic ESP32; misses of the ICache and the DCache cost
@@ -86,6 +87,7 @@ macro_rules! riscv_chip {
                 m.bus.set_flash_size(sized(chip.flash_mb));       // the JEDEC capacity follows the size
                 m.bus.board = Box::new(board);
                 m.bus.attach_board_devices();
+        m.bus.sync_board_analog();
                 Ok(m)
             }
             fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
@@ -107,6 +109,7 @@ impl Chip for esp32c5::C5 {
         m.bus.set_psram_size(sized(chip.psram_mb))?;
         m.bus.board = Box::new(board);
         m.bus.attach_board_devices();
+        m.bus.sync_board_analog();
         Ok(m)
     }
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
@@ -124,6 +127,7 @@ impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
         m.bus.set_psram_size(sized(chip.psram_mb))?;
         m.bus.board = Box::new(board);
         m.bus.attach_board_devices();
+        m.bus.sync_board_analog();
         Ok(m)
     }
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }

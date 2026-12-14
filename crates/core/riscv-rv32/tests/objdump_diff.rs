@@ -52,7 +52,12 @@ fn check(files: &str) -> usize {
             let mut bytes = [0u8; 4];
             for (i, byte) in bytes.iter_mut().enumerate().take(len) { *byte = ((word >> (8 * i)) & 0xff) as u8; }
             let insn = decode(addr, bytes);
-            let mine = disasm::format(&insn);
+            // RISCV_PIE=2p1 or 2p2 names the PIE table the listing was made with
+            let pie = match std::env::var("RISCV_PIE").as_deref() { Ok("2p1") => Some(riscv_rv32::pie::PieVersion::V2p1), Ok("2p2") => Some(riscv_rv32::pie::PieVersion::V2p2), _ => None };
+            let mine = match (insn.op, pie) {
+                (riscv_rv32::Op::Pie, Some(v)) => riscv_rv32::pie::lookup(v, insn.raw).map_or("unimp".to_string(), |op| riscv_rv32::pie::format(op, insn.raw)),
+                _ => disasm::format(&insn),
+            };
             total += 1;
 
             let (tm, to) = theirs.split_once(char::is_whitespace).unwrap_or((theirs, ""));

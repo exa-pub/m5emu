@@ -73,6 +73,9 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
 | `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
 | `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |
+| `esp32-s3-box-3-tt21100` | the same with the TT21100 of the first batches | TT21100 touch with the home key | factory demo |
+| `esp32-s3-box` | Espressif ESP32-S3-BOX | the BOX-3's parts with 8 MB PSRAM and a TT21100 | factory demo |
+| `esp32-s3-box-lite` | Espressif ESP32-S3-BOX-Lite | ESP32-S3, ST7789V turned landscape, ES8156 + NS4150 speaker, ES7243E microphones, three keys on an ADC ladder | factory demo |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
@@ -172,8 +175,11 @@ Known discrepancies:
   `ee.fft.vst.r32.decp`, `ee.bitrev`, `ee.ldxq.32` / `ee.stxq.32`) follow the TRM's pseudocode;
   their shifts are taken as arithmetic and their intermediate sums and products at full width
   before the result is cut to 16 bits, which the TRM leaves open.
-- ESP32-S3-BOX-3: the mute flip-flop is taken to start unmuted; the GT911's touch keys are read
-  where esp-bsp reads them (0x8093), their value 1 while held.
+- Keys on a resistor ladder (ESP32-S3-BOX-Lite) put the middle of the firmware's voltage window on
+  the pad; the ladder's resting voltage with no key held (3.3 V) is a guess.
+- ESP32-S3-BOX and BOX-3: the mute flip-flop is taken to start unmuted; the GT911's touch keys are
+  read where esp-bsp reads them (0x8093), their value 1 while held; a held TT21100 button reads a
+  signal of 0x0190.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 - ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so

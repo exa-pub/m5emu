@@ -3,12 +3,16 @@
 use board_kit::Device;
 
 pub mod esp32_p4_function_ev_board;
+pub mod esp32_s3_box;
 pub mod esp32_s3_box_3;
+pub mod esp32_s3_box_lite;
 
 /// Every Espressif device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(esp32_s3_box_3::devices());
+    v.extend(esp32_s3_box::devices());
+    v.extend(esp32_s3_box_lite::devices());
     v.extend(esp32_p4_function_ev_board::devices());
     v
 }
