@@ -57,6 +57,8 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// `--debug pcs`: instructions executed per 64-byte block of code, reported at the end
     pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
+    pwm: esp_soc::board::PwmPins,
+    board_edges: bool,
 }
 
 /// eFuse PSRAM_CAP for an in-package PSRAM of this many bytes: 0 none, 1 2 MB, 2 4 MB, 3 8 MB
@@ -67,9 +69,15 @@ impl SocBus {
     /// The hottest code blocks, for `--debug pcs`.
     pub fn pc_report(&self) -> String {
         let Some(h) = &self.pc_hist else { return String::new() };
+        let c = &self.periph.clic;
+        let lines: Vec<String> = (0..crate::periph::CLIC_LINES).filter(|&i| c.ctrl[i] & 0x101 != 0)
+            .map(|i| format!("{}:{}{}{:02x}", i, if c.ctrl[i] & 1 != 0 { "P" } else { "" }, if c.ctrl[i] & 0x100 != 0 { "E" } else { "" }, c.ctrl[i] >> 24)).collect();
+        let routed: Vec<String> = (0..crate::periph::src::COUNT).filter(|&s| self.periph.intmtx.map[s] != 0).map(|s| format!("{}->{}", s, self.periph.intmtx.map[s])).collect();
+        let st = &self.periph.systimer;
+        let head = format!("[emu] systimer conf {:08x} unit {:?} target {:x?} tconf {:08x?} ena {:x} raw {:x}\n", st.conf, st.unit, st.target, st.target_conf, st.int_ena, st.int_raw) + &format!("[emu] clic lines {} pending {:?}; routes {}; status {:08x?}", lines.join(" "), c.pending(), routed.join(" "), self.periph.intmtx.status);
         let mut v: Vec<_> = h.iter().collect();
         v.sort_by(|a, b| b.1.cmp(a.1));
-        v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
+        std::iter::once(head).chain(v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n))).collect::<Vec<_>>().join("\n")
     }
 
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
@@ -81,18 +89,20 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false,
         }
     }
 
     /// Attach the board's I2C devices and restore the inputs it drives.
     pub fn attach_board_devices(&mut self) {
+        self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() {
             if bus == 0 { self.periph.i2c.attach(address, device); }
         }
         for (pin, level) in self.board.input_levels() {
             self.irq_dirty |= self.periph.gpio.0.set_input(pin, level);
         }
+        for pin in self.board.released_inputs() { esp_soc::SocBus::gpio_release_input(self, pin); }
     }
 
     /// log2 of the MMU page size
@@ -174,6 +184,11 @@ impl SocBus {
         let started = g.enable & !old_drive.0 & !g.out & ((1u64 << crate::periph::GPIO_PINS) - 1);
         for pin in (0..64u8).filter(|p| started & (1 << p) != 0) { if !g.changes.iter().any(|&(q, _)| q == pin) { g.changes.push((pin, false)); } }
         if old_drive != (g.enable, g.out) { self.deliver_gpio_output(); }
+        // a LEDC or matrix write may have changed what PWM a pin carries
+        if (0x6000_7000..0x6000_8000).contains(&a) || (0x6009_1000..0x6009_2000).contains(&a) || a == 0x6009_604c {
+            let p = &self.periph;
+            self.pwm.deliver(&mut *self.board, |pin| p.pwm_output(pin));
+        }
         // a SPI flash/PSRAM command completes before the guest reads its result
         if self.periph.spi_exec { self.run_spi(); }
         // a GP-SPI transfer reaches the board now, after the GPIO edges that preceded it (the
@@ -223,10 +238,10 @@ impl SocBus {
         }
     }
     /// A word the DMA engines read (descriptors); 0 where nothing is mapped.
-    fn peek32(&self, addr: u32) -> u32 {
+    pub(crate) fn peek32(&self, addr: u32) -> u32 {
         match self.locate(addr) { Some((b, o)) if o + 4 <= b.len() => u32::from_le_bytes(b[o..o + 4].try_into().unwrap()), _ => 0 }
     }
-    fn peek_bytes(&self, addr: u32, n: usize) -> Option<Vec<u8>> {
+    pub(crate) fn peek_bytes(&self, addr: u32, n: usize) -> Option<Vec<u8>> {
         (0..n as u32).map(|i| self.locate(addr.wrapping_add(i)).and_then(|(b, o)| b.get(o).copied())).collect()
     }
 
@@ -287,7 +302,12 @@ impl SocBus {
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.periph.tick(cycles as u64);
+        self.i2s_step(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));
         self.periph.gpio.0.input_changes.clear();
+        if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.0, &mut self.gpio_events, self.cycles); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         self.deliver_board_events();
     }
