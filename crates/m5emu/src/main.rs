@@ -19,6 +19,8 @@ const ASSETS: &[(&str, &[u8])] = &[
     ("/api/openapi.yaml", include_bytes!("../../../api/openapi.yaml")),
 ];
 
+#[cfg(unix)]
+mod branch;
 mod chip;
 mod devices;
 #[cfg(feature = "profile")]
@@ -65,6 +67,11 @@ options:
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
   --no-jit              interpret instead of compiling the firmware to native code (same results, slower)
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
+  --branches FILE       boot once, then fork a run for every branch FILE lists (one JSON object per line:
+                        seconds, stdout, stderr, and optionally script, screenshot, at, name; - reads stdin);
+                        each repeats the uninterrupted run with its script (docs/snapshots.md)
+  --branch-jobs N       processes running at once with --branches, the trunk counted while it runs
+                        (default 1: the branches one after the other)
   --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
@@ -101,6 +108,8 @@ struct Options {
     profile_jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
+    branches: Option<String>,
+    branch_jobs: usize,
     debug: Option<String>,
     log_periph: bool,
     web_dir: String,
@@ -152,7 +161,7 @@ fn world_setup(o: &Options) -> Result<(world::Clock, world::net::boundary::Bound
 
 fn parse_args() -> Result<Options, String> {
     let mut o = Options { board: "core2-v1.3".into(), port: 8080, listen: "127.0.0.1".into(), web: true, wifi: Some("ssid=M5EMU,psk=m5emu-wifi".into()), internet: true,
-                          mac: [0x24, 0x0a, 0xc4, 0x4d, 0x35, 0x01], ..Default::default() };
+                          mac: [0x24, 0x0a, 0xc4, 0x4d, 0x35, 0x01], branch_jobs: 1, ..Default::default() };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
@@ -195,6 +204,8 @@ fn parse_args() -> Result<Options, String> {
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
+            "--branches" => o.branches = Some(value("--branches")?),
+            "--branch-jobs" => o.branch_jobs = value("--branch-jobs")?.parse().ok().filter(|&n| n > 0).ok_or("--branch-jobs needs a positive number")?,
             "--debug" => o.debug = Some(value("--debug")?),
             "--log-periph" => o.log_periph = true,
             "--dump-regs" => o.dump_regs = true,
@@ -311,7 +322,77 @@ fn run() -> Result<(), String> {
     }
 }
 
-fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> {
+/// Run the machine until `limit` (bus cycles), until it pauses at `m.pause_at`, or until it stops
+/// with nobody to resume it; meanwhile serve what the page asks for and reboot the chip when it
+/// resets.
+fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, saved_at: &mut std::time::Instant) -> Result<(), String> {
+    loop {
+        if !m.host.paused && m.host.powered {
+            m.max_cycles = limit;
+            match m.run(u64::MAX) {
+                Stop::SwReset => {
+                    let button = m.take_button_reset();
+                    let cause = m.reboot();
+                    if !o.ideal_timing { C::realistic_timing(m, false)?; }
+                    m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
+                    enter(m, *boot);
+                }
+                Stop::Halted | Stop::MaxInsns => {}
+                Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
+                other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
+            }
+        } else {
+            m.host_idle();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // what the page asked for between rounds
+        for request in std::mem::take(&mut m.host.requests) {
+            match request {
+                HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
+                HostRequest::Resume => { m.host.paused = false; }
+                HostRequest::Power(false) => m.host_log("the board switched off"),
+                HostRequest::Power(true) => {
+                    // a cold start: the chip comes out of power-on reset
+                    m.bus.request_reset(chip::RST_POWERON);
+                    m.reboot();
+                    m.host.paused = false;
+                    m.host_log("the board switched on");
+                    enter(m, *boot);
+                }
+                HostRequest::Flash { offset, data } => match write_image(m, offset, &data) {
+                    Ok(at) => {
+                        m.host_log(format!("{} bytes written to flash at {at:#x}; restarting", data.len()));
+                        *boot = boot_mode(m);
+                        m.bus.request_reset(chip::RST_POWERON);
+                        m.reboot();
+                        m.host.paused = false;
+                        enter(m, *boot);
+                    }
+                    Err(e) => m.host_log(format!("flash image rejected: {e}")),
+                },
+            }
+        }
+        if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at { break; }
+        // with nobody to resume it, a stopped machine is the end of the run
+        if !o.web && (m.host.paused || !m.host.powered) { break; }
+        if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(m, path); *saved_at = std::time::Instant::now(); } }
+    }
+    Ok(())
+}
+
+fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), String> {
+    // with branches, what the trunk prints is kept for the branches' logs
+    #[cfg(unix)]
+    let mut capture = match &o.branches {
+        Some(_) => {
+            branch::check_options(o.web, o.internet, o.wifi.is_some(), o.record.is_some(), o.replay.is_some(), o.flash_file.is_some(), o.sd.is_some(),
+                                  o.seconds.is_some(), o.script.is_some(), o.screenshot.is_some())?;
+            Some(branch::Capture::start()?)
+        }
+        None => None,
+    };
+    #[cfg(not(unix))]
+    if o.branches.is_some() { return Err("--branches needs fork(), which this system does not have".into()); }
     let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
     let board = (device.build)();
     let has_card = board.info.has_part("sd");
@@ -406,7 +487,6 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
         m.web_restart = true;
     }
     m.rt.enabled = !o.fast;
-    let limit = o.seconds.map_or(u64::MAX, |s| (s * C::CPU_HZ as f64) as u64);
 
     let mut boot = boot_mode(&m);
     m.boot_rom();
@@ -416,57 +496,24 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     let profiler = o.profile_jit.then(profile::Profiler::start);
     #[cfg(not(feature = "profile"))]
     if o.profile_jit { return Err("--profile-jit needs a build with the `profile` feature".into()); }
-    loop {
-        if !m.host.paused && m.host.powered {
-            m.max_cycles = limit;
-            match m.run(u64::MAX) {
-                Stop::SwReset => {
-                    let button = m.take_button_reset();
-                    let cause = m.reboot();
-                    if !o.ideal_timing { C::realistic_timing(&mut m, false)?; }
-                    m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
-                    enter(&mut m, boot);
-                }
-                Stop::Halted | Stop::MaxInsns => {}
-                Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
-                other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
+    // branches: the trunk runs to each branch point and forks; a child carries on here as that branch
+    #[cfg(unix)]
+    if let (Some(source), Some(trunk_output)) = (o.branches.clone(), &capture) {
+        match branch::trunk(&mut m, &source, o.branch_jobs, trunk_output, |m| drive(m, &o, &mut boot, u64::MAX, &mut saved_at))? {
+            branch::Role::Trunk(failed) => {
+                drop(capture.take());
+                if failed > 0 { return Err(format!("{failed} branches failed")); }
+                return Ok(());
             }
-        } else {
-            m.host_idle();
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        // what the page asked for between rounds
-        for request in std::mem::take(&mut m.host.requests) {
-            match request {
-                HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
-                HostRequest::Resume => { m.host.paused = false; }
-                HostRequest::Power(false) => m.host_log("the board switched off"),
-                HostRequest::Power(true) => {
-                    // a cold start: the chip comes out of power-on reset
-                    m.bus.request_reset(chip::RST_POWERON);
-                    m.reboot();
-                    m.host.paused = false;
-                    m.host_log("the board switched on");
-                    enter(&mut m, boot);
-                }
-                HostRequest::Flash { offset, data } => match write_image(&mut m, offset, &data) {
-                    Ok(at) => {
-                        m.host_log(format!("{} bytes written to flash at {at:#x}; restarting", data.len()));
-                        boot = boot_mode(&m);
-                        m.bus.request_reset(chip::RST_POWERON);
-                        m.reboot();
-                        m.host.paused = false;
-                        enter(&mut m, boot);
-                    }
-                    Err(e) => m.host_log(format!("flash image rejected: {e}")),
-                },
+            branch::Role::Branch(spec) => {
+                if let Some(path) = &spec.script { m.load_script(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?)?; }
+                o.seconds = Some(spec.seconds);
+                o.screenshot = spec.screenshot;
             }
         }
-        if m.bus.cycles() >= limit { break; }
-        // with nobody to resume it, a stopped machine is the end of the run
-        if !o.web && (m.host.paused || !m.host.powered) { break; }
-        if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(&m, path); saved_at = std::time::Instant::now(); } }
     }
+    let limit = o.seconds.map_or(u64::MAX, |s| (s * C::CPU_HZ as f64) as u64);
+    drive(&mut m, &o, &mut boot, limit, &mut saved_at)?;
 
     #[cfg(feature = "profile")]
     if let Some(p) = profiler { eprint!("{}", p.report()); }

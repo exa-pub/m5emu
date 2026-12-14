@@ -168,6 +168,12 @@ pub struct Machine<S: Soc> {
     /// at waiti, batches that ran the whole grant, granted rounds, batches the bound refused, reserved.
     pub bb_stats: [u64; 8],
     run_steps: u64,
+    /// `run` returns (`Stop::Halted`) at the first scheduling round boundary at or after this bus
+    /// cycle. Unlike `max_cycles` it shortens no round, so a run paused here and resumed repeats
+    /// the uninterrupted run exactly (m5emu's branches, docs/snapshots.md). `u64::MAX`: never.
+    pub pause_at: u64,
+    /// The scheduling count of the run that paused, which the next run continues.
+    resume_count: u64,
 }
 
 /// Default scheduling quantum; `Machine::quantum` can change it (not bit-exact with the default). q256: 256 on wasm32,
@@ -191,7 +197,7 @@ impl<S: Soc> Machine<S> {
         Machine {
             host: Host { powered: true, ..Default::default() }, web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
             cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
-            bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8],
+            bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8], pause_at: u64::MAX, resume_count: 0,
             bus, symbols: BTreeMap::new(),
             dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
             observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
@@ -603,11 +609,16 @@ impl<S: Soc> Machine<S> {
             && blocks && !slow_path && self.probes.0 == 0 && !self.rt.enabled;
         if self.web.is_some() { self.ws.push_interval = (S::CPU_HZ / self.bus.board_ref().display_push_hz().max(1)).max(1); }
         let trace = self.has_observer("trace");
-        let mut n = 0u64;
+        // the scheduling count drains the console every 64Ki steps; a run resumed after a pause
+        // continues the paused run's count, so the console is drained where it would have been
+        let start = std::mem::take(&mut self.resume_count);
+        let mut n = start;
         let mut on = [true; 4];
         let mut idle = [true; 4];
         loop {
-            if n >= max_insns { self.drain_console(); return Stop::MaxInsns; }
+            if n - start >= max_insns { self.drain_console(); return Stop::MaxInsns; }
+            // a pause leaves the console to the resumed run (see `start`)
+            if self.bus.cycles() >= self.pause_at { self.resume_count = n; return Stop::Halted; }
             self.apply_script_events();
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
@@ -627,7 +638,7 @@ impl<S: Soc> Machine<S> {
             if idle[..S::CORES].iter().all(|&x| x) && !slow_path {
                 // Stop at every known source of new work, including core-local timers. Device
                 // deadlines alone do not include CCOMPARE or host-script actions.
-                let limit = S::IDLE_CHUNK.min(max_insns - n).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
+                let limit = S::IDLE_CHUNK.min(max_insns - (n - start)).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
                 let chunk = self.idle_budget(limit, &on);
                 for (i, &enabled) in on.iter().enumerate().take(S::CORES) { if enabled { self.cores[i].idle_advance(chunk as u32); } }
                 n += chunk;
@@ -654,7 +665,7 @@ impl<S: Soc> Machine<S> {
                 }
             } else { usize::MAX };
             if busy != usize::MAX {
-                let k = self.vq_quanta(max_insns - n, &on, busy);
+                let k = self.vq_quanta(max_insns - (n - start), &on, busy);
                 if k > 1 {
                     let total = (k * self.quantum) as u32;
                     let mut left = total;
@@ -697,7 +708,7 @@ impl<S: Soc> Machine<S> {
                 let (mut enabled, mut all_busy) = (0u32, true);
                 for i in 0..S::CORES { if on[i] { enabled += 1; all_busy &= !idle[i]; } }
                 if all_busy && enabled > 1 {
-                    let k = self.bb_quanta(max_insns - n, n);
+                    let k = self.bb_quanta(max_insns - (n - start), n);
                     if k > 1 {
                         self.bb_stats[0] += 1; self.bb_stats[5] += k;
                         if let Err(stop) = self.bb_batch(k, &mut n, &on) { return stop; }
