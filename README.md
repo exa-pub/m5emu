@@ -175,6 +175,8 @@ Known discrepancies:
   guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
   AMOLED-1.75; ALDO1 and ALDO2, the AMOLED's power enable, on the AMOLED-2.06);
   an amplifier's enable is taken to be pulled low while its GPIO floats.
+- A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the
+  start of every 60 Hz frame; the frame rate and pulse width are guesses.
 - Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
   0x3FF1C050 as it starts; the cause is not known.
 
