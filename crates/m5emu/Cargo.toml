@@ -23,13 +23,10 @@ waveshare.workspace = true
 espressif.workspace = true
 lilygo.workspace = true
 dfrobot.workspace = true
-<<<<<<< HEAD
 guition.workspace = true
 spotpear.workspace = true
-=======
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
->>>>>>> dev/multi-soc
 
 [features]
 # put the mask ROM into the binary (see build.rs)

@@ -206,11 +206,8 @@ dependencies = [
  "esp32p4",
  "esp32s3",
  "espressif",
-<<<<<<< HEAD
  "guition",
-=======
  "libc",
->>>>>>> dev/multi-soc
  "lilygo",
  "m5stack",
  "spotpear",
