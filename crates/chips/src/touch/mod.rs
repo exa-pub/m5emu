@@ -17,7 +17,9 @@ pub mod ft6146;
 pub mod ft6336u;
 pub mod gt1151;
 pub mod gt911;
+pub mod mpr121;
 pub mod tt21100;
+pub mod xpt2046;
 
 /// The host-facing side of a touch controller.
 pub trait TouchPanel {
