@@ -26,6 +26,7 @@ pub fn all() -> Vec<Device> {
     v.extend(doit::devices());
     v.extend(diy::devices());
     v.extend(du::devices());
+    v.extend(lckfb::devices());
     v
 }
 

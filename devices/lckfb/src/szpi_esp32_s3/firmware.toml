@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh szpi_esp32_s3` downloads it into
-# firmware/lckfb/szpi_esp32_s3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/lckfb/szpi_esp32_s3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 lckfb-lichuang-dev"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lckfb-lichuang-dev.zip"
 sha256 = "c34b1c359e53324cff9b7d0a0f2b1904911b89a4ddee55f37fe2d418e7282af1"
 notes = "zip holds merged-binary.bin (10164289 B, sha256 0cd1a020fa9a94c9c5b4a29b164367b8599496029b030448a40cc216a872e398), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing", "self.camera.take_photo"]
+notes = "The GC0308 answers (the camera tool registers); BOOT starts the audio test."

@@ -255,6 +255,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lckfb"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -295,6 +305,7 @@ dependencies = [
  "guition",
  "kevin",
  "lceda",
+ "lckfb",
  "libc",
  "lilygo",
  "m5stack",

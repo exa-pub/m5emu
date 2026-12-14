@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 2.0" 320x240 IPS LCD (ST7789, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308.
 
-Research records: `lckfb-szpi-esp32s3` (fit ideal). Not emulated yet.
+Research records: `lckfb-szpi-esp32s3` (fit ideal). Emulated as `--device szpi-esp32s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789
+(selected through the PCA9557's P0), the FT6336 touch panel, the ES8311 with the NS4150B on the
+expander's P1, the ES7210, the GC0308 on the DVP port (powered through P2), the QMI8658 and BOOT.
+Proven with xiaozhi v2.6.0 (`lckfb-lichuang-dev`): it boots to the Wi-Fi configuration screen
+and plays its prompt, the camera answers and streams frames, BOOT starts the audio test.
+
+Known discrepancies: the QMI8658's address (0x6A) is not in the board code; the glass's mounting
+is what xiaozhi's swap and mirror imply; the microSD slot, USB hub and UART bridge are not
+modelled; the shell's sizes are read off a photo and the BOOT key's place is a guess.
 
 ## Summary
 
@@ -40,7 +48,7 @@ Other parts: CH334F (USB 2.0 hub); CH340K (USB-UART (2 Mbps)); TF card slot (1-b
 - firmware: [LCKFB ESP-IDF tutorial examples](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/open-source-software/)
 - firmware: [ESPHome community YAML (RealDeco Lichuang_s3_cam)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/Lichuang_s3_cam.yaml)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT/user button (IO0); reset button; capacitive touch; QMI8658 IMU
 

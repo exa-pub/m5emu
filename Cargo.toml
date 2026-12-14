@@ -38,6 +38,7 @@ members = [
     "devices/doit",
     "devices/diy",
     "devices/du",
+    "devices/lckfb",
 ]
 
 [workspace.package]
@@ -91,6 +92,7 @@ kevin      = { path = "devices/kevin" }
 doit       = { path = "devices/doit" }
 diy        = { path = "devices/diy" }
 du         = { path = "devices/du" }
+lckfb      = { path = "devices/lckfb" }
 
 [profile.release]
 opt-level = 3
