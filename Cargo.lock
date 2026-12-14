@@ -322,6 +322,7 @@ dependencies = [
  "world",
  "xorigin",
  "xtensa-lx7",
+ "yunliao",
 ]
 
 [[package]]
@@ -606,6 +607,16 @@ name = "xtensa-lx7"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+]
+
+[[package]]
+name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 2.8" 320x240 IPS LCD (ST7789, SPI) display; audio: ES8388.
 
-Research records: `yunliao-s3` (fit good). Not emulated yet.
+Research records: `yunliao-s3` (fit good). Emulated as `--device yunliao-s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789, the
+ES8388 with its amplifier enable, the key, USB presence on GPIO 47. Proven with xiaozhi v2.6.0
+(`yunliao-s3`): it boots to the Wi-Fi configuration screen (in its dark theme) and plays its
+prompt; a click of the key starts the audio test.
+
+Known discrepancies: the ML307R, the Bluetooth audio module (its link line reads low), the PMU's
+battery indicator and the 5 V boost are not modelled; the speaker is taken from the ES8388's
+first output pair; the glass's mounting is what xiaozhi's swap and mirror need; the looks are
+guesses.
 
 ## Summary
 
@@ -25,7 +33,7 @@ Research records: `yunliao-s3` (fit good). Not emulated yet.
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/yunliao-s3)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/1179)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: single button GPIO2 (power, wake, 4G/Wi-Fi switch, AEC mode, re-provision by click count)
 - battery: 2000 mAh (README)
