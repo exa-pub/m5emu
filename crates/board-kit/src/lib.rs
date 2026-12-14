@@ -212,6 +212,8 @@ pub struct Board {
     ext_levels: Vec<(u8, bool)>,
     /// quarter turns clockwise from the controller's scan to the picture as the glass is mounted
     display_turns: u8,
+    /// a second chip with its own firmware (a Wi-Fi co-processor) and its wiring
+    coprocessor: Option<esp_soc::coproc::CoprocessorWiring>,
 }
 
 /// A `w` × `h` picture turned `n` quarter turns clockwise.
@@ -244,7 +246,7 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0 }
+                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -272,6 +274,8 @@ impl Board {
     /// The glass is mounted `n` quarter turns clockwise from its controller's own scan (a
     /// portrait panel in a landscape device): the page shows the picture turned that way.
     pub fn with_display_turns(mut self, n: u8) -> Self { self.display_turns = n % 4; self }
+    /// A co-processor chip with its own firmware: its enable on a GPIO, its SDIO slave in a slot.
+    pub fn with_coprocessor(mut self, wiring: esp_soc::coproc::CoprocessorWiring) -> Self { self.coprocessor = Some(wiring); self }
     /// A resistor ladder on analog pad `pin` that rests at `idle` volts.
     pub fn with_ladder(mut self, pin: u8, idle: f32) -> Self { self.ladders.push((pin, idle)); self }
     /// A key on the ladder of `pin` that pulls the pad to `volts` while held.
@@ -543,6 +547,7 @@ impl BoardModel for Board {
     fn display_version(&self) -> u64 { self.with_shown(|p| p.version()).unwrap_or(0).wrapping_add(self.state_version << 32) }
     fn display_quiet_push(&self) -> bool { true }
     fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.with_shown(|p| p.gram()) }
+    fn coprocessor(&self) -> Option<esp_soc::coproc::CoprocessorWiring> { self.coprocessor.clone() }
     /// A DSI packet from the SoC's MIPI-DSI host: DCS and generic writes carry the command in
     /// their first byte and its parameters after it; reads return the panel's answer.
     fn dsi_packet(&mut self, dt: u8, payload: &[u8], read_len: usize) -> Vec<u8> {

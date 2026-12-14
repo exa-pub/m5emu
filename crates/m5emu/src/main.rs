@@ -25,6 +25,7 @@ mod devices;
 mod profile;
 #[cfg(test)]
 mod lockstep;
+mod coproc;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -57,6 +58,7 @@ options:
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
   --mac XX:XX:XX:XX:XX:XX   factory MAC address in the eFuses
   --elf FILE            symbols for traces and reports
+  --coprocessor FILE    firmware of the board's co-processor (an app image or a merged image)
   --seconds N           stop after N seconds of emulated time
   --fast                run as fast as the host allows instead of in real time (the network then lags)
   --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
@@ -91,6 +93,7 @@ struct Options {
     lcd: Option<String>,
     mac: [u8; 6],
     elf: Option<String>,
+    coprocessor: Option<String>,
     seconds: Option<f64>,
     fast: bool,
     ideal_timing: bool,
@@ -183,6 +186,7 @@ fn parse_args() -> Result<Options, String> {
                 o.mac = bytes.try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
             }
             "--elf" => o.elf = Some(value("--elf")?),
+            "--coprocessor" => o.coprocessor = Some(value("--coprocessor")?),
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
             "--no-jit" => o.no_jit = true,
@@ -354,12 +358,32 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     if (o.record.is_some() || o.replay.is_some()) && (o.wifi.is_none() || !o.internet) { return Err("--record and --replay need the access point and its way to the host's network".into()); }
     let mut boundary = Some(boundary);
 
+    let mut wifi = None;
     if let Some(spec) = &o.wifi {
         let cfg = world::wifi::ApConfig::parse(spec)?;
         m.host_log(format!("WiFi access point \"{}\"{} on channel {}{}", cfg.ssid, cfg.psk.as_ref().map_or(" (open)".to_string(), |p| format!(", password \"{p}\"")), cfg.channel,
                   if o.internet { ", with access to the host's network" } else { ", isolated" }));
         let net_log = esp_soc::DebugFlags::from_env().has("net");
         let nat = o.internet.then(|| world::net::nat::Nat::with_boundary(net_log, boundary.take().unwrap_or_default()));
+        wifi = Some((cfg, nat));
+    }
+    // a co-processor on the board takes the radio when it has firmware
+    match (m.bus.board_ref().coprocessor(), &o.coprocessor) {
+        (Some(w), Some(path)) => {
+            let fw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+            let rom = find_rom(o.rom.as_deref(), <esp32c6::C6 as Soc>::ROM_ELF)?;
+            // its own MAC: a guess, the main chip's with the top bit of the last byte flipped
+            let mut mac = o.mac;
+            mac[5] ^= 0x80;
+            let (cp, card) = coproc::build(&w, &fw, &rom, mac, &clock, wifi.take())?;
+            C::attach_coprocessor(&mut m, cp, card, &w)?;
+            m.host_log(format!("co-processor {} on SD slot {} (enable on GPIO {}): {path}", w.soc, w.sdio_slot, w.enable_pin));
+        }
+        (Some(w), None) => m.host_log(format!("the board's {} co-processor has no firmware (--coprocessor FILE): nothing answers in its slot", w.soc)),
+        (None, Some(_)) => return Err(format!("{} has no co-processor", device.id())),
+        (None, None) => {}
+    }
+    if let Some((cfg, nat)) = wifi {
         // a chip whose radio is not modelled yet runs without one rather than not at all
         if let Err(e) = m.bus.attach_wifi(cfg, nat) { m.host_log(format!("no access point: {e}")); }
     }

@@ -14,7 +14,7 @@
 //! docs = ["https://docs.m5stack.com/en/core/core2"]
 //!
 //! [common]                 # merged into every [[device]]: tables member by member, other values replaced
-//! chip = { soc = "esp32", package = "ESP32-D0WDQ6-V3", flash_mb = 16, psram_mb = 8 }
+//! chip = { soc = "esp32", package = "ESP32-D0WDQ6-V3", flash_mb = 16, psram_mb = 8 }   # flash_id = "c84019" optional
 //! [common.look]
 //! width = 54.0
 //! ...
@@ -45,6 +45,10 @@ pub struct ChipInfo {
     pub flash_mb: u32,
     #[serde(default)]
     pub psram_mb: u32,
+    /// the flash chip's JEDEC ID in hex (`c84019` for a GD25Q256), when the board says which part it
+    /// carries: firmware picks its flash driver by it (above 16 MB, only some drivers address it)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flash_id: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]

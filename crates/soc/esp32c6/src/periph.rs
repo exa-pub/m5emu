@@ -28,6 +28,8 @@ pub mod src {
     pub const LP_RTC_TIMER: usize = 15; pub const LP_WDT: usize = 18;
     /// software interrupts, raised by writing `INTPRI_CPU_INTR_FROM_CPU_n`: the FreeRTOS yield
     pub const FROM_CPU0: usize = 22;
+    /// `INTMTX_CORE0_SLC0_INTR_MAP_REG` at 0x100
+    pub const SLC0: usize = 64;
     pub const GPIO: usize = 30; pub const MSPI: usize = 40; pub const I2S: usize = 41;
     pub const UART0: usize = 43; pub const UART1: usize = 44; pub const LEDC: usize = 45;
     pub const USB_SERIAL_JTAG: usize = 48; pub const RMT: usize = 49; pub const I2C_EXT0: usize = 50;
@@ -288,6 +290,7 @@ impl Pcr {
         let mut p = Pcr { ram: RegRam::new() };
         p.ram.write(0x11c, 0x300);          // AHB_FREQ_CONF: AHB_HS_DIV_NUM = 3
         p.ram.write(0x128, 0x1f);           // PLL_DIV_CLK_EN: every PLL-derived clock on
+        p.ram.write(0x1c, 3 << 8);          // MSPI_CLK_CONF: MSPI_FAST_HS_DIV_NUM resets to 3 (pcr_reg.h)
         p
     }
     pub fn read(&self, off: u32) -> u32 {
@@ -348,6 +351,8 @@ pub struct Peripherals {
     pub modem_bb: ModemBb,
     /// the 802.11 MAC, as far as the WiFi library has asked for it (`wifi.rs`)
     pub wifi_mac: WifiMac,
+    /// the SDIO slave: the far end of a host's SD slot when the chip is a co-processor
+    pub sdio: esp_periph::sdio_slave::SdioSlave,
     pub intmtx: IntMatrix,
     pub intc: Intc,
     pub cache: Cache,
@@ -383,6 +388,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
     0x10 "INTMTX" (intmtx) => [];
     0x14 "MCPWM" optional (mcpwm) => [src::MCPWM0];
+    0x16 "HINF" (sdio) => [src::SLC0];
+    0x17 "SLC" alias (sdio) delta 0x1000 => [];
+    0x18 "SLCHOST" alias (sdio) delta 0x2000 => [];
     // three channels; the model numbers its sources out 0..4 then in 0..4
     0x80 "GDMA" (gdma) => [src::DMA_OUT_CH0, src::DMA_OUT_CH0 + 1, src::DMA_OUT_CH0 + 2, NO_SOURCE, NO_SOURCE, src::DMA_IN_CH0, src::DMA_IN_CH0 + 1, src::DMA_IN_CH0 + 2, NO_SOURCE, NO_SOURCE];
     0x81 "SPI2" (spi2) => [src::GPSPI2];
@@ -430,7 +438,7 @@ impl Peripherals {
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
-            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(),
+            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
             rng: Rng::new(), cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),

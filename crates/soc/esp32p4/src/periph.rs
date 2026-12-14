@@ -180,6 +180,7 @@ pub struct Peripherals {
     pub gpio: Gpio,
     pub io_mux: RegRam,
     pub i2c: esp_periph::i2c::I2c,
+    pub i2c1: esp_periph::i2c::I2c,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -227,6 +228,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc2 "TIMG0" (timg[0]) => [src::TG0_T0];
     0xc3 "TIMG1" (timg[1]) => [src::TG1_T0];
     0xc4 "I2C0" (i2c) => [src::I2C0];
+    0xc5 "I2C1" (i2c1) => [src::I2C0 + 1];
     0xca "UART0" (uart[0]) => [src::UART0];
     0xcb "UART1" (uart[1]) => [src::UART1];
     0xd0 "SPI2" (spi2) => [src::SPI2];
@@ -256,7 +258,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
@@ -289,6 +291,16 @@ impl Peripherals {
 
     pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
     pub fn write32(&mut self, addr: u32, v: u32) {
+        // I2Cn CTR.TRANS_START (bit 5), before the command list runs: the controller drives the pads whose GPIO_FUNCn_OUT_SEL_CFG
+        // (0x558 + 4n) selects its SCL and SDA signals, 68/69 for I2C0 and 70/71 for I2C1
+        // (`include/soc/gpio_sig_map.h`, `register/hw_ver1/soc/gpio_reg.h`)
+        if (addr == 0x500C_4004 || addr == 0x500C_5004) && v & (1 << 5) != 0 {
+            let base = if addr == 0x500C_4004 { 68 } else { 70 };
+            let pad = |p: &mut Self, sig: u32| (0..57u8).find(|&n| p.gpio.read(0x558 + 4 * n as u32) & 0x1ff == sig);
+            let (scl, sda) = (pad(self, base), pad(self, base + 1));
+            let i2c = if addr == 0x500C_4004 { &mut self.i2c } else { &mut self.i2c1 };
+            if i2c.has_pinned_devices() { i2c.set_pins(sda.zip(scl)); }
+        }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
     }
 

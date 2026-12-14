@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 4.0" 720x720 IPS LCD (ST7703, MIPI-DSI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-p4-wifi6-touch-lcd` (fit good). Not emulated yet.
+Research records: `waveshare-esp32-p4-wifi6-touch-lcd` (fit good). The 4B is emulated as `--device esp32-p4-wifi6-touch-lcd-4b` ([mod.rs](mod.rs), [device.toml](device.toml)): the P4 (v1.x), the ST7703 panel on MIPI-DSI, the GT911, and the ESP32-C6 co-processor on SDIO, which runs the board's own `esp_hosted-3.0.10.bin` given with `--coprocessor`; the codecs are not modelled.
 
 ## Summary
 

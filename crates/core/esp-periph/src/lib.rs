@@ -34,6 +34,7 @@ pub mod gpspi;
 pub mod rng;
 pub mod intmtx;
 pub mod sdmmc;
+pub mod sdio_slave;
 
 pub use device::{Device, WriteEffect};
 pub use mmio::{DeviceSet, Dispatch, Misc, NO_SOURCE};
