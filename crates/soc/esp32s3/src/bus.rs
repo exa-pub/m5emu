@@ -280,7 +280,7 @@ impl SocBus {
         if !self.board.uses_spi_pins() { return; }
         let sclk = self.periph.spi_pins(host).sclk;
         let changes: Vec<(u8, bool)> = (0..64u8).filter(|&p| sclk & (1u64 << p) != 0).map(|p| (p, high)).collect();
-        if !changes.is_empty() { self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, self.periph.gpio.out); }
+        if !changes.is_empty() { self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio_drive_enable(), self.periph.gpio.out); }
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -614,7 +614,7 @@ impl SocBus {
             if let Some(events) = &mut self.gpio_events {
                 for &(pin, level) in changes { events.push((self.cycles, pin, level)); }
             }
-            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
+            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio_drive_enable(), self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
         if let Some(port) = match a { 0x60000000 => Some(0), 0x60010000 => Some(1), 0x6002e000 => Some(2), _ => None } {
@@ -987,7 +987,7 @@ impl SocBus {
         if !self.periph.gpio.changes.is_empty() {
             let ch = &self.periph.gpio.changes;
             if let Some(ev) = &mut self.gpio_events { for &(pin, level) in ch { ev.push((self.cycles, pin, level)); } }
-            self.board.gpio_output_at(self.cycles, ch, self.periph.gpio.enable, self.periph.gpio.out);
+            self.board.gpio_output_at(self.cycles, ch, self.periph.gpio_drive_enable(), self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
         for host in [2, 3] { self.deliver_spi_transfer(host); }

@@ -141,7 +141,7 @@ impl SocBus {
                     events.push((self.cycles, pin, level));
                 }
             }
-            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
+            self.board.gpio_output_at(self.cycles, changes, self.periph.gpio_drive_enable(), self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
         let pins = self.spi_pins[spi_host_index(host)].take();
@@ -179,7 +179,7 @@ impl SocBus {
         let magic = self.periph.gpspi(host).sct_magic();
         let pins = self.spi_pins[spi_host_index(host)].take().or_else(|| self.board.uses_spi_pins().then(|| self.periph.spi_pins(host)));
         if !self.periph.gpio.changes.is_empty() {
-            self.board.gpio_output_at(self.cycles, &self.periph.gpio.changes, self.periph.gpio.enable, self.periph.gpio.out);
+            self.board.gpio_output_at(self.cycles, &self.periph.gpio.changes, self.periph.gpio_drive_enable(), self.periph.gpio.out);
             self.periph.gpio.changes.clear();
         }
         let mut segments = 0u32;

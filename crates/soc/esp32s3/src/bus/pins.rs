@@ -10,6 +10,20 @@ impl Peripherals {
         if host == 3 { return routes.spi_pins(&self.spi3, [66, 67, 68, 71, 72, 73, 0x1ff, 0x1ff, 0x1ff], 256, &[]); }
         routes.spi_pins(&self.spi2, [101, 102, 103, 110, 111, 112, 113, 114, 115], 256, &[(4, 12, 11, 13, &[10]), (2, 36, 35, 37, &[34])])
     }
+    /// GPIO_ENABLE as the board sees it: the pins driven as plain GPIOs. A pin whose matrix
+    /// output selects a peripheral signal (FUNC_OUT_SEL other than 256, e.g. a GP-SPI chip select)
+    /// is driven by that peripheral, whatever GPIO_OUT holds for it, as on the ESP32.
+    pub(crate) fn gpio_drive_enable(&self) -> u64 {
+        let routes = ChipPins::S3.routes(&self.gpio, &self.io_mux);
+        let mut enable = self.gpio.enable;
+        let mut rest = enable;
+        while rest != 0 {
+            let pin = rest.trailing_zeros() as usize;
+            rest &= rest - 1;
+            if pin < self.gpio.func_out_sel.len() && routes.function(pin, 1) && self.gpio.func_out_sel[pin] & 0x1ff != 0x100 { enable &= !(1u64 << pin); }
+        }
+        enable
+    }
     /// GP-SPI2 or GP-SPI3
     pub(crate) fn gpspi(&mut self, host: u8) -> &mut esp_periph::GpSpi { if host == 3 { &mut self.spi3 } else { &mut self.spi2 } }
 }
