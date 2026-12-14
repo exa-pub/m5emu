@@ -2,11 +2,13 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
+pub mod atk_dnesp32s3;
 pub mod atk_dnesp32s3_box0;
 
 /// Every Alientek device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(atk_dnesp32s3_box0::devices());
+    v.extend(atk_dnesp32s3::devices());
     v
 }

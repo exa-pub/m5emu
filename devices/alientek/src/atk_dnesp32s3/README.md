@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 2.4" 320x240 TFT LCD (ST7789V, SPI) display; audio: ES8388 + MD8002A; camera: OV2640.
 
-Research records: `alientek-atk-dnesp32s3` (fit good). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3` (fit good). Emulated as `--device atk-dnesp32s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789V module (its backlight on the XL9555's P1.0), the ES8388 with the amplifier enabled by
+P0.2, the OV2640 module on its own SCCB bus (PWDN and RESET on P0.4 and P0.5), the four keys on
+the expander, BOOT and the LED. Proven with xiaozhi v2.6.0 (`alientek-atk-dnesp32s3`): it finds
+the camera, boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio
+test.
+
+Known discrepancies: the roles of P0.2 and of port 1's keys come from Alientek's BSP, not the
+xiaozhi code; the buzzer, the RTC and the other expander lines are not modelled; the board's
+size and the places on it are estimates.
 
 ## Summary
 

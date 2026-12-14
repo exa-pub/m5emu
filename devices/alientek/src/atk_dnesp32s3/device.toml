@@ -1,0 +1,51 @@
+# Alientek ATK-DNESP32S3 development board. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Alientek"
+name = "ATK-DNESP32S3 (正点原子)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3"]
+
+[[device]]
+id = "atk-dnesp32s3"
+aliases = ["alientek-atk-dnesp32s3"]
+title = "Alientek ATK-DNESP32S3"
+summary = "ATK-MWS3S (ESP32-S3R8, 16 MB flash), ST7789V 320x240 module, ES8388 + MD8002A, OV2640 camera module, XL9555 with four keys, BOOT, LED"
+parts = ["speaker", "mic", "camera", "wifi"]
+panels = ["ST7789V-320x240-MD0240"]
+components = ["st7789", "es8388", "md8002a", "ov2640", "xl9555"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ATK-MWS3S"
+flash_mb = 16
+psram_mb = 8
+
+# The development board seen from the component side with the 2.4" module plugged in landscape
+# over its middle, the four keys and BOOT along the bottom edge, the camera module at the top
+# right, USB-C on the left. Alientek's drawing is not in the sources: sizes and places are
+# estimates around the 2.4" glass (48.96 x 36.72 mm active).
+[device.look]
+width = 90.0
+height = 70.0
+corner = 3.0
+color = "#1e4f8c"
+screen = [20.0, 12.0, 48.96, 36.72]
+cover = [17.0, 9.0, 55.0, 43.0]
+cover_corner = 1.0
+pixels = [320, 240]
+keys = [
+  { id = "key0", label = "KEY0", kind = "push", at = [14.0, 60.0, 6.0, 4.0] },
+  { id = "key1", label = "KEY1", kind = "push", at = [26.0, 60.0, 6.0, 4.0] },
+  { id = "key2", label = "KEY2", kind = "push", at = [38.0, 60.0, 6.0, 4.0] },
+  { id = "key3", label = "KEY3", kind = "push", at = [50.0, 60.0, 6.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [66.0, 60.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-0.6, 30.0, 0.6, 9.0] },
+]
+holes = [
+  { kind = "camera", at = [78.0, 6.0, 8.0, 8.0], label = "OV2640" },
+]
+lamps = [{ source = "led", at = [80.0, 60.0, 2.0, 2.0], color = "#ff3b30" }]
