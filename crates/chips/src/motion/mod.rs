@@ -2,6 +2,7 @@
 //! tilts and turns the board.
 pub mod bmi270;
 pub mod mpu6886;
+pub mod qmi8658;
 
 /// What a motion sensor is held in: acceleration in g, rotation in degrees per second.
 #[derive(Clone, Copy, Debug, PartialEq)]
