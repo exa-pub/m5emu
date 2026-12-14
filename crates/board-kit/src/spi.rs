@@ -239,6 +239,8 @@ impl SpiBus {
                     // in full duplex the data phase's bytes come back, not the command's and address's
                     let skip = tx.len() - (t.tx_bits / 8).min(t.tx.len());
                     let rx = if t.full_duplex {
+                        // a read with no data to send clocks out zeros for as long as it reads
+                        if tx.len() < skip + rx_bytes { tx.resize(skip + rx_bytes, 0); }
                         let all = dev.transfer(&tx, tx.len(), true);
                         let mut rx: Vec<u8> = all.into_iter().skip(skip).take(rx_bytes).collect();
                         rx.resize(rx_bytes, 0xff);
