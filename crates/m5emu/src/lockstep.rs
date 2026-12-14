@@ -85,7 +85,20 @@ fn lockstep<C: Repeatable>(device: &str, image: &[u8], realistic: bool, seconds:
         n += 1;
         compare(n, &jit, &interp)?;
         if format!("{sa:?}") != format!("{sb:?}") { return Err(format!("chunk {n}: stopped with {sa:?} (jit) and {sb:?} (interpreter)")); }
-        if !matches!(sa, esp_soc::Stop::MaxInsns | esp_soc::Stop::Halted) { break; }
+        match sa {
+            esp_soc::Stop::MaxInsns | esp_soc::Stop::Halted => {}
+            // a chip reset, as m5emu handles it
+            esp_soc::Stop::SwReset => for m in [&mut jit, &mut interp] {
+                m.take_button_reset();
+                m.reboot();
+                // a reboot re-creates the peripherals, the random number generator among them
+                C::repeatable(m);
+                if realistic { C::realistic_timing(m, false)?; }
+                let boot = crate::boot_mode(m);
+                crate::enter(m, boot);
+            },
+            _ => break,
+        }
     }
     let dir = std::env::temp_dir();
     let (pa, pb) = (dir.join(format!("lockstep-jit-{}.png", std::process::id())), dir.join(format!("lockstep-int-{}.png", std::process::id())));
