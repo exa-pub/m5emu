@@ -168,8 +168,20 @@ and each one is listed in the README's known discrepancies when it ships.
   Proof: MicroStation walking away at 5 m/s logs `wifi: disconnected, reason BeaconTimeout`
   after `cnx_beacon_timeout_process` and five `send_ap_probe` calls (traced with
   `M5EMU_TRACE_FN`), then finds no access point; UIFlow2's `w.status('rssi')` raises "Wifi Not
-  Connected" at the same point. Not yet: the rate the PLCP words ask for, and the outcome on the
-  S3, C3, C6 and C5, whose status words are not located.
+  Connected" at the same point. The S3, C3, C6 and C5 report the outcome the same way: their
+  `lmacProcessTxComplete` has the same jump table (0 success, 5 ACK timeout). The S3 and C3 read
+  the status word through `hal_mac_get_txq_pmd` at 0x6003_4320 - 76 × queue. The C6 and C5 read it
+  through `hal_mac_get_txq_complete` at 0x600A_54E8 - 116 × queue and 0x600A_5514 - 120 × queue.
+  Proof: UIFlow2 on the CoreS3, out of range at 400 m, reports status 200 (beacon timeout).
+  MicroPython 1.29 on the C5 board, after connecting, does the same (below). The C3 and C6 have
+  no board to run firmware on yet; their tests check the status word.
+  Making the C5 connect at all took three fixes:
+  - its receive header is MAC version 3's 64-byte `esp_wifi_rxctrl_t`, not the C6's 92 bytes,
+    so the library had read the frame length from the wrong word and dropped every frame;
+  - its PHY's channel switch waits for a done bit that the model now latches;
+  - its AES block now runs through the AHB DMA, which the supplicant needs to unwrap the group
+    key in message 3.
+  Not yet: the rate the PLCP words ask for.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need

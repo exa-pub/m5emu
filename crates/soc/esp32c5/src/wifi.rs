@@ -34,17 +34,27 @@ impl SocBus {
             let mac = &mut self.periph.wifi_mac;
             let out = mac.air.station_tx(&frame, TxVector::default(), now_us);
             // the queue completes when its exchange (contention, airtime, SIFS, ACK) is over
-            mac.tx_completing.push((out.done_at_us, queue));
+            mac.tx_completing.push((out.done_at_us, queue, out.acked));
         }
     }
 
     /// Complete the transmissions whose exchange is over.
     fn wifi_tx_complete(&mut self) {
         let now_us = self.now_us();
-        let w = &mut self.periph.wifi_mac;
         let mut i = 0;
-        while i < w.tx_completing.len() {
-            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
+        while i < self.periph.wifi_mac.tx_completing.len() {
+            if self.periph.wifi_mac.tx_completing[i].0 > now_us { i += 1; continue; }
+            let (_, q, acked) = self.periph.wifi_mac.tx_completing.remove(i);
+            // the result word `hal_mac_get_txq_complete` (libpp hal_mac_tx.o) reads at
+            // 0x600A5514 - 120 * queue, in a block no device here claims: bits 15:12 the status that
+            // `lmacProcessTxComplete` dispatches on (0 success, 5 ACK timeout, as on the ESP32),
+            // bits 23:16 the ACK's RSSI
+            let r = 0x514 - 120 * q as u32;
+            let block = self.periph.misc.generic.entry(0xa5).or_default();
+            let w = block.read(r) & !(0xf << 12);
+            block.write(r, w | if acked { 0 } else { 5 << 12 });
+            self.periph.wifi_mac.tx_done(q);
+            self.irq_dirty = true;
         }
     }
 
@@ -66,7 +76,12 @@ impl SocBus {
     }
 
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
-        const RX_CTRL: usize = 92;
+        // The C5's MAC is version 3 (ESP-IDF `SOC_WIFI_MAC_VERSION_NUM`), whose receive header is the
+        // 64-byte `esp_wifi_rxctrl_t` of `esp_wifi_he_types.h` (the C6's version 2 has 92 bytes):
+        // word 0 RSSI, rate, rxmatch0..3 in bits 28..31; word 2 bit 31 is_group; word 3 timestamp;
+        // word 5 noise floor; word 7 primary channel (8 bits); word 9 bits 15:12 the PPDU format;
+        // word 14 sig_len (bits 13:0) and dump_len (bits 29:16); word 15 rx_state, 0 = good.
+        const RX_CTRL: usize = 64;
         let mac = &self.periph.wifi_mac;
         let log = mac.air.logs_frames();
         if mac.rx_next == 0 { if log { eprintln!("[wifi] RX: no descriptor for {}", world::wifi::describe(frame)); } return false; }
@@ -79,10 +94,15 @@ impl SocBus {
         }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
+        let format = match meta.phy { world::Phy::Dsss { .. } => 0, world::Phy::Ofdm { .. } => 1, world::Phy::Ht { .. } => 2 };
         words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };
+        words[2] = (group as u32) << 31;
         words[3] = meta.timestamp_us as u32;
         words[5] = meta.noise_dbm as u8 as u32;
-        words[21] = (frame.len() as u32 + 4) & 0x3fff;
+        words[7] = meta.channel as u32 | (meta.secondary as u32) << 8;
+        words[9] = format << 12;
+        words[14] = (frame.len() as u32 + 4) & 0x3fff | (frame.len() as u32 & 0x3fff) << 16;
+        words[15] = 0;
         let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         b.extend_from_slice(frame);
         b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
