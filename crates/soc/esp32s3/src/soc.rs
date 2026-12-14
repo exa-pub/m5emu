@@ -54,24 +54,30 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
-    fn attach_wifi(&mut self, cfg: esp_soc::wifi::ApConfig, nat: Option<esp_soc::nat::Nat>) -> Result<(), String> {
+    fn set_world(&mut self, clock: &world::Clock) {
         self.flush_ticks();
-        self.periph.wifi.link.attach_new(cfg, nat, &self.debug);
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.wdev = crate::periph::Wdev::seeded(seed);
+        self.periph.wifi.air.set_clock(*clock);
+    }
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+        self.flush_ticks();
+        self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         self.refresh_tick_budget();
         Ok(())
     }
     fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> {
         self.flush_ticks();
-        self.periph.wifi.link.set_relay(enabled);
+        self.periph.wifi.air.set_relay(enabled);
         Ok(())
     }
     fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> {
         self.flush_ticks();
-        self.periph.wifi.link.take_relay_frames()
+        self.periph.wifi.air.take_relay_frames()
     }
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> {
         self.flush_ticks();
-        self.periph.wifi.link.receive_relay_frame(frame)
+        self.periph.wifi.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
@@ -145,7 +151,8 @@ impl esp_soc::SocBus for SocBus {
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
         // The host AP and network survive a guest reboot; only the MAC and relay queues reset.
-        p.wifi.link = old.wifi.link.surviving_reboot();
+        p.wifi.air = old.wifi.air.surviving_reboot();
+        p.wdev.continue_from(&old.wdev);
         // so does the computer on the USB cable: it sees the device go and come back
         p.usb_otg.host = old.usb_otg.host;
         // Host camera cadence and logging survive; guest capture state resets.
@@ -224,7 +231,7 @@ impl esp_soc::SocBus for SocBus {
         let p = &self.periph;
         let mut s = format!("[emu] i2s frames out: {} (i2s0 @ {} Hz) {} (i2s1 @ {} Hz)\n", p.i2s0.frames_out, p.i2s0.sample_rate, p.i2s1.frames_out, p.i2s1.sample_rate);
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
-        { let w = p.wifi.link.report(); if !w.is_empty() { s += &w; s += "\n"; } }
+        { let w = p.wifi.air.report(); if !w.is_empty() { s += &w; s += "\n"; } }
         { let u = p.usb_otg.host.report(); if !u.is_empty() { s += &u; s += "\n"; } }
         { let (a, sh, r) = (&p.aes, &p.sha, &p.rsa);
           if a.blocks + sh.blocks + r.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", a.blocks, sh.blocks, r.ops); } }
@@ -267,7 +274,7 @@ impl esp_soc::SocBus for SocBus {
     fn audio(&self) -> (&[i16], u32) { let a = self.periph.audio(); (&a.pcm, a.sample_rate) }
     fn camera_frames(&self) -> u64 { self.periph.lcd_cam.frames }
     fn flash_image(&self) -> &[u8] { &self.flash }
-    fn wifi_state(&self) -> String { self.periph.wifi.link.host_state() }
+    fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..NUM_SOURCES).filter(|&s| self.periph.intmatrix.map[core][s] == line).collect() }
 }
 

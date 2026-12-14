@@ -377,16 +377,17 @@ impl Device for Regs {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
-/// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time).
+/// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time). Real
+/// silicon draws on radio noise; here the seed comes from the world (`SocBus::set_world`), so a
+/// run repeats for a given seed. The host's clock is not read.
 pub struct Wdev { state: u64, ram: RegRam, pub now_cycles: u64 }
 impl Default for Wdev { fn default() -> Self { Self::new() } }
 impl Wdev {
-    pub fn new() -> Self {
-        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
-        Self::seeded(seed)
-    }
-    /// A generator with a fixed seed, for runs that must repeat exactly.
+    pub fn new() -> Self { Self::seeded(0) }
+    /// A generator from `seed`.
     pub fn seeded(seed: u64) -> Self { Wdev { state: seed | 0x9E37_79B9_7F4A_7C15, ram: RegRam::new(), now_cycles: 0 } }
+    /// Go on with `old`'s sequence: a chip reset does not restart the noise source.
+    pub fn continue_from(&mut self, old: &Wdev) { self.state = old.state; }
 }
 impl Device for Wdev {
     fn read(&mut self, off: u32) -> u32 {
@@ -417,11 +418,11 @@ pub struct WifiMac {
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub now_cycles: u64,
     /// the access point, the network behind it and the counters, shared with the other chips
-    pub link: esp_soc::wifi::StationLink,
+    pub air: world::wifi::Station,
 }
 impl Default for WifiMac { fn default() -> Self { Self::new() } }
 impl WifiMac {
-    pub fn new() -> Self { WifiMac { ram: RegRam::new(), log: false, events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), rx_base: 0, rx_next: 0, rx_last: 0, now_cycles: 0, link: Default::default() } }
+    pub fn new() -> Self { WifiMac { ram: RegRam::new(), log: false, events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), rx_base: 0, rx_next: 0, rx_last: 0, now_cycles: 0, air: Default::default() } }
     pub fn irq(&self) -> bool { self.events != 0 }
     fn slot_of(off: u32) -> Option<u8> { if off <= 0xd20 && (0xd20 - off) % 8 == 0 && (0xd20 - off) / 8 < 5 { Some(((0xd20 - off) / 8) as u8) } else { None } }
     /// The station's own address as the driver programmed it into filter slot 0 (0x040 / 0x044).

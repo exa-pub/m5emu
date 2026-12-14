@@ -3,12 +3,17 @@
 //! TCP uses bounded buffers in both directions. SYN, data and FIN share one retransmission queue,
 //! so a dropped virtual-air frame cannot discard acknowledged guest bytes or strand a handshake.
 //! This is a small relay, without window scaling, SACK or congestion control.
+//!
+//! Every result of the host's sockets passes through the [`Boundary`], which can record it or
+//! play a recording back instead (`--record`, `--replay`). The sockets are read only in `poll`,
+//! at the network's fixed emulated period.
 
 use std::collections::VecDeque;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use crate::net::boundary::{Boundary, HostTcp, HostUdp};
 use crate::net::packet::{ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
 const MSS: usize = 1400;
@@ -53,7 +58,8 @@ fn connect(addr: SocketAddr) -> Option<Receiver<io::Result<TcpStream>>> {
     Some(rx)
 }
 
-enum Transport { Connecting(Receiver<io::Result<TcpStream>>), Connected(TcpStream), TimeWait, Closed }
+/// A flow's host side: the connect worker's answer (None in replay), the socket (None in replay).
+enum Transport { Connecting(Option<Receiver<io::Result<TcpStream>>>), Connected(HostTcp), TimeWait, Closed }
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum GuestWrite { Open, Draining, Closed }
 
@@ -68,6 +74,8 @@ impl Sent {
 }
 
 struct Tcp {
+    /// the flow's number in the boundary's recording
+    id: u64,
     guest_mac: [u8; 6], guest_ip: [u8; 4], guest_port: u16, dst_ip: [u8; 4], dst_port: u16,
     transport: Transport,
     guest_write: GuestWrite,
@@ -164,9 +172,10 @@ fn flush_pending(writer: &mut impl Write, pending: &mut VecDeque<u8>) -> io::Res
 }
 
 struct Udp {
+    id: u64,
     guest_mac: [u8; 6], guest_ip: [u8; 4], guest_port: u16, dst_ip: [u8; 4], dst_port: u16,
     reply_src: [u8; 4], // DNS's guest-visible address, before host resolver redirection
-    sock: UdpSocket,
+    sock: HostUdp,
     last_activity_us: u64,
 }
 
@@ -174,6 +183,9 @@ pub struct Nat {
     tcp: Vec<Tcp>,
     udp: Vec<Udp>,
     isn: u32,
+    /// the number the next flow gets
+    next_flow: u64,
+    boundary: Boundary,
     pub resolver: [u8; 4],
     pub log: bool,
     pub tcp_opened: u64, pub tcp_refused: u64, pub udp_flows: u64,
@@ -182,8 +194,13 @@ pub struct Nat {
 }
 
 impl Nat {
-    pub fn new(log: bool) -> Self {
-        Self { tcp: Vec::new(), udp: Vec::new(), isn: 0x1000, resolver: host_resolver(), log,
+    /// A NAT to the host's network, live.
+    pub fn new(log: bool) -> Self { Self::with_boundary(log, Boundary::live()) }
+    /// A NAT whose host side is `boundary`: live, recording or replaying. The resolver is the one
+    /// the recording names, else the host's.
+    pub fn with_boundary(log: bool, boundary: Boundary) -> Self {
+        let resolver = boundary.header().map_or_else(host_resolver, |h| h.resolver);
+        Self { tcp: Vec::new(), udp: Vec::new(), isn: 0x1000, next_flow: 1, boundary, resolver, log,
             tcp_opened: 0, tcp_refused: 0, udp_flows: 0, udp_evicted: 0, udp_send_errors: 0, bytes_to_host: 0, bytes_to_guest: 0 }
     }
 
@@ -195,15 +212,19 @@ impl Nat {
         let idx = match idx {
             Some(i) => i,
             None => {
-                let Ok(sock) = UdpSocket::bind("0.0.0.0:0") else { return };
-                if sock.connect(address(dip, dport)).is_err() || sock.set_nonblocking(true).is_err() { return; }
+                let id = self.next_flow; self.next_flow += 1;
+                let open = || {
+                    let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
+                    (sock.connect(address(dip, dport)).is_ok() && sock.set_nonblocking(true).is_ok()).then_some(sock)
+                };
+                let Some(sock) = self.boundary.udp_open(id, now_us, open) else { return };
                 if self.udp.len() >= MAX_FLOWS {
                     let oldest = self.udp.iter().enumerate().max_by_key(|(_, f)| now_us.wrapping_sub(f.last_activity_us)).unwrap().0;
                     self.udp.remove(oldest);
                     self.udp_evicted += 1;
                     if self.log { eprintln!("[nat] UDP evicted least recently active flow (table full)"); }
                 }
-                self.udp.push(Udp { guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
+                self.udp.push(Udp { id, guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
                     reply_src: *reply_src, sock, last_activity_us: now_us });
                 self.udp_flows += 1;
                 if self.log { eprintln!("[nat] UDP {}:{} -> {}:{} ({} bytes)", ip(gip), sport, ip(dip), dport, payload.len()); }
@@ -212,7 +233,7 @@ impl Nat {
         };
         let flow = &mut self.udp[idx];
         flow.last_activity_us = now_us;
-        match flow.sock.send(payload) {
+        match self.boundary.udp_send(flow.id, now_us, &flow.sock, payload) {
             Ok(n) => self.bytes_to_host += n as u64,
             Err(e) => {
                 self.udp_send_errors += 1;
@@ -245,10 +266,11 @@ impl Nat {
                 let Some(i) = self.tcp.iter().position(|c| matches!(c.transport, Transport::TimeWait | Transport::Closed)) else { return Vec::new() };
                 Some(i)
             } else { None };
-            let Some(pending) = connector(address(dip, dport)) else { return Vec::new() };
+            let id = self.next_flow; self.next_flow += 1;
+            let Some(pending) = self.boundary.tcp_connect(id, now_us, || connector(address(dip, dport))) else { return Vec::new() };
             if let Some(i) = evict { self.tcp.remove(i); }
             self.isn = self.isn.wrapping_add(0x10000);
-            self.tcp.push(Tcp { guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
+            self.tcp.push(Tcp { id, guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
                 transport: Transport::Connecting(pending), guest_write: GuestWrite::Open, host_closed: false,
                 our_seq: self.isn, guest_seq: seq.wrapping_add(1), guest_window: window,
                 to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: now_us });
@@ -287,12 +309,12 @@ impl Nat {
                 c.last_activity_us = now_us;
             }
             if let Transport::Connecting(rx) = &c.transport {
-                let result = match rx.try_recv() {
+                let worker = || match rx.as_ref()?.try_recv() {
                     Ok(result) => Some(result),
                     Err(TryRecvError::Disconnected) => Some(Err(ErrorKind::ConnectionAborted.into())),
                     Err(TryRecvError::Empty) => None,
                 };
-                match result {
+                match self.boundary.tcp_ready(c.id, now_us, worker) {
                     Some(Ok(sock)) => {
                         c.transport = Transport::Connected(sock);
                         self.tcp_opened += 1;
@@ -311,12 +333,12 @@ impl Nat {
             if matches!(c.transport, Transport::Connected(_)) && !c.handshake_pending() {
                 let Transport::Connected(sock) = &mut c.transport else { unreachable!() };
                 let queued = c.to_host.len();
-                match flush_pending(sock, &mut c.to_host) {
+                match flush_pending(&mut self.boundary.tcp(c.id, now_us, sock), &mut c.to_host) {
                     Ok(n) => self.bytes_to_host += n as u64,
                     Err(_) => { out.push(c.segment(RST | ACK, &[], c.our_seq)); c.transport = Transport::Closed; continue; }
                 }
                 if c.guest_write == GuestWrite::Draining && c.to_host.is_empty() {
-                    let _ = sock.shutdown(std::net::Shutdown::Write);
+                    self.boundary.tcp(c.id, now_us, sock).shutdown_write();
                     c.guest_write = GuestWrite::Closed;
                 }
                 if c.to_host.len() < queued { out.push(c.segment(ACK, &[], c.our_seq)); } // reopen the receive window
@@ -327,7 +349,7 @@ impl Nat {
                     let room = send_window - c.in_flight();
                     let mut buf = [0; MSS];
                     let Transport::Connected(sock) = &mut c.transport else { break };
-                    match sock.read(&mut buf[..room.min(MSS)]) {
+                    match self.boundary.tcp(c.id, now_us, sock).read(&mut buf[..room.min(MSS)]) {
                         Ok(0) => { c.host_closed = true; out.push(c.send(FIN | ACK, Vec::new(), now_us)); }
                         Ok(n) => {
                             if self.log { eprintln!("[nat] TCP {}:{} -> guest {} bytes (seq {})", ip(&c.dst_ip), c.dst_port, n, c.our_seq); }
@@ -346,7 +368,7 @@ impl Nat {
         for flow in &mut self.udp {
             let mut buf = [0; 2048];
             for _ in 0..UDP_BATCH {
-                let Ok(n) = flow.sock.recv(&mut buf) else { break };
+                let Ok(n) = self.boundary.udp_recv(flow.id, now_us, &flow.sock, &mut buf) else { break };
                 if self.log { eprintln!("[nat] UDP reply {} bytes -> guest port {}", n, flow.guest_port); }
                 self.bytes_to_guest += n as u64;
                 flow.last_activity_us = now_us;
@@ -359,11 +381,13 @@ impl Nat {
             !c.closed() && now_us.wrapping_sub(c.last_activity_us) < timeout
         });
         self.udp.retain(|f| now_us.wrapping_sub(f.last_activity_us) < IDLE_CLOSE_US);
+        self.boundary.flush();
         out
     }
 }
 
-fn host_resolver() -> [u8; 4] {
+/// The host's DNS resolver: the first IPv4 `nameserver` of /etc/resolv.conf, else 1.1.1.1.
+pub fn host_resolver() -> [u8; 4] {
     if let Ok(conf) = std::fs::read_to_string("/etc/resolv.conf") {
         for line in conf.lines() {
             if let Some(rest) = line.trim().strip_prefix("nameserver ") {

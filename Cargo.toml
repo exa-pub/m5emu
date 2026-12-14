@@ -6,6 +6,7 @@ members = [
     "crates/core/riscv-rv32",
     "crates/core/esp-periph",
     "crates/core/esp-soc",
+    "crates/world",
     "crates/soc/esp32",
     "crates/soc/esp32s3",
     "crates/soc/esp32c3",
@@ -30,6 +31,7 @@ xtensa-lx7 = { path = "crates/core/xtensa-lx7" }
 riscv-rv32 = { path = "crates/core/riscv-rv32" }
 esp-periph = { path = "crates/core/esp-periph" }
 esp-soc    = { path = "crates/core/esp-soc" }
+world      = { path = "crates/world" }
 esp32      = { path = "crates/soc/esp32" }
 esp32s3    = { path = "crates/soc/esp32s3" }
 esp32c3    = { path = "crates/soc/esp32c3" }

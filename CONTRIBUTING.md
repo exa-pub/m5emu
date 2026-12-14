@@ -69,7 +69,10 @@ The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chi
 in [devices/README.md](devices/README.md); which devices and chips exist is in
 [docs/catalog.md](docs/catalog.md). The computer on the other end of a USB cable is `crates/core/esp-soc/src/usb_host.rs`: it
 enumerates whatever device controller model implements `esp_periph::UsbPort` and binds class
-drivers to the functions it finds — CDC-ACM now, HID or mass storage go there too. A new SoC is a crate in `crates/soc`, an `impl Chip` in
+drivers to the functions it finds — CDC-ACM now, HID or mass storage go there too. The world around a device (the access point and the network
+behind it, the NAT to the host, the seed and the epoch) is `crates/world`; it knows no chip, and a
+chip's WiFi MAC model talks to it only through its `Air` trait ([docs/world.md](docs/world.md)).
+A new SoC is a crate in `crates/soc`, an `impl Chip` in
 `crates/m5emu/src/chip.rs`, an arm in `run` of `main.rs`, and its ROM in `scripts/fetch-rom.sh`
 and `crates/m5emu/build.rs`. The protocol between the page and the emulator is
 documented at the top of `crates/core/esp-soc/src/machine/web.rs`; the HTTP API accepts the same

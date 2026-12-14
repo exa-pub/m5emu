@@ -19,5 +19,6 @@ pub mod soc;
 pub mod spi;
 pub mod timg;
 
-pub use esp_soc::{nat, net, wifi, Stop};
+pub use esp_soc::Stop;
+pub use world::{net, net::nat, wifi};
 pub use soc::{machine, machine_with, package_code, ChipConfig, Esp32, Machine};

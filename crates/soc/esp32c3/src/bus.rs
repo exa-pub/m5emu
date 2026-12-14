@@ -8,6 +8,7 @@ mod pins;
 
 use crate::periph::{Peripherals, PERIPH_BASE, PERIPH_END};
 use riscv_rv32::bus::{Bus, Fault};
+use world::{Air, RxMeta, RxView, TxVector};
 
 pub const SRAM_SIZE: usize = 400 * 1024;
 pub const IRAM_LOW: u32 = 0x4037_C000;
@@ -267,31 +268,39 @@ impl SocBus {
             let dw0 = self.sram32(desc); let pkt = self.sram32(desc.wrapping_add(4));
             let len = ((dw0 >> 12) & 0xfff) as usize;
             let frame = self.sram_bytes(pkt, len).unwrap_or_default().to_vec();
-            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, esp_soc::wifi::describe(&frame)); }
+            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             self.periph.wifi.tx_done(slot);
             self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.link.station_tx(&frame, now_us);
+            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
         }
     }
 
     /// The virtual air: beacons/responses from the AP and frames from the network backend land in the RX ring.
     fn wifi_air_step(&mut self) {
         let now_us = self.now_us();
-        if self.periph.wifi.link.nothing_due(now_us) { return; }
-        let busy = { let d = self.periph.wifi.link.last_rx_desc(); d != 0 && self.sram32(d) & esp_soc::wifi::RX_DESC_HAS_DATA != 0 };
-        if let Some(frame) = self.periph.wifi.link.next_rx(now_us, busy) { self.wifi_rx_deliver(&frame, now_us); }
+        if self.periph.wifi.air.next_event_us().is_none_or(|t| now_us < t) { return; }
+        // one frame in flight: the ring counts as full until software has recycled the
+        // descriptor filled last (`Station::next_rx`)
+        let busy = { let d = self.periph.wifi.rx_filled_desc; d != 0 && self.sram32(d) & world::wifi::RX_DESC_HAS_DATA != 0 };
+        let rx = RxView { free_descriptors: u32::from(!busy), free_bytes: 0 };
+        let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
+        let mut accepted = 0u64;
+        for (i, frame) in ppdu.mpdus.iter().enumerate() {
+            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+        }
+        self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
 
     /// Write one received frame into the next RX descriptor (rx_ctrl header + frame + FCS) and raise the RX event.
-    fn wifi_rx_deliver(&mut self, frame: &[u8], now_us: u64) {
-        if self.periph.wifi.rx_next == 0 { self.periph.wifi.link.drop_rx(); return; }
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta, now_us: u64) -> bool {
+        if self.periph.wifi.rx_next == 0 { return false; }
         let desc = self.periph.wifi.rx_next | esp_periph::DMA_ADDR_BASE;
         let dw0 = self.sram32(desc); let buf = self.sram32(desc.wrapping_add(4)); let next = self.sram32(desc.wrapping_add(8));
         let size = (dw0 & 0xfff) as usize;
         let total = 48 + frame.len() + 4;
-        if dw0 & (3 << 30) != 1 << 31 || buf == 0 || size < total { self.periph.wifi.link.drop_rx(); return; }
-        let (chan, log) = { let ap = self.periph.wifi.link.ap().unwrap(); (ap.cfg.channel as u32, ap.log) };
+        if dw0 & (3 << 30) != 1 << 31 || buf == 0 || size < total { return false; }
+        let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let mut b = Vec::with_capacity(total);
         let bcast = frame.len() >= 5 && frame[4] & 1 == 1;
         // filter-match nibble: bit 28 is the "accepted by the address filter" bit the blob's RX path
@@ -302,14 +311,15 @@ impl SocBus {
         let w5: u32 = 0xa6;                                                                // noise floor -90
         let w11: u32 = (frame.len() + 4) as u32 & 0xfff;                    // sig_len (incl. FCS), rx_state OK
         for w in [w0, 0, w2, now_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame); b.extend_from_slice(&esp_soc::wifi::fcs(frame).to_le_bytes());
-        if !self.sram_store(buf, &b) { self.periph.wifi.link.drop_rx(); return; }
+        b.extend_from_slice(frame); b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
+        if !self.sram_store(buf, &b) { return false; }
         let ndw0 = (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31);   // length; owner AND has_data set (S3-derived, checked with C3 firmware only)
         self.sram_store(desc, &ndw0.to_le_bytes());
         let w = &mut self.periph.wifi;
-        w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.link.rx_delivered(desc); w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last uses the S3-derived 0x01 prefix
-        if log { let d = esp_soc::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
+        w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.rx_filled_desc = desc; w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last uses the S3-derived 0x01 prefix
+        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
         self.irq_dirty = true;
+        true
     }
 
     pub fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> {
@@ -347,7 +357,7 @@ impl SocBus {
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
-        if self.periph.wifi.link.ap().is_some() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi.link.net_step(now_us); }
+        if self.periph.wifi.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
         self.periph.refresh_work();
     }
 

@@ -270,12 +270,12 @@ impl<S: Soc> Machine<S> {
                     if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { self.host_log(format!("adc: pin {pin} raw {raw} not accepted")); }
                 }
                 "wifi" => {
-                    let mut cfg = crate::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None };
+                    let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None };
                     if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
                         if psk.len() < 8 || psk.len() > 63 { self.host_log("wifi: a WPA2 passphrase has 8 to 63 characters"); continue; }
                         cfg.psk = Some(psk);
                     }
-                    let nat = flag(&message, "internet").unwrap_or(true).then(|| crate::nat::Nat::new(false));
+                    let nat = flag(&message, "internet").unwrap_or(true).then(|| world::net::nat::Nat::new(false));
                     let summary = format!("wifi: access point \"{}\" on channel {}, {}, {}", cfg.ssid, cfg.channel, if cfg.psk.is_some() { "WPA2-PSK" } else { "open" }, if nat.is_some() { "internet through the host" } else { "isolated" });
                     match self.bus.attach_wifi(cfg, nat) { Ok(()) => self.host_log(summary), Err(e) => self.host_log(format!("wifi: {e}")) }
                 }

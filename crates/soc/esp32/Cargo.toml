@@ -8,5 +8,6 @@ description = "The classic ESP32 (two Xtensa LX6 cores) as an esp-soc chip: memo
 [dependencies]
 emu-core.workspace = true
 esp-periph.workspace = true
+world.workspace = true
 esp-soc.workspace = true
 xtensa-lx7.workspace = true
