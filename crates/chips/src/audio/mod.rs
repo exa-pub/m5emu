@@ -5,6 +5,23 @@
 //! through it, as a [`Path`] per direction. That is the small internal interface the board's
 //! audio source and sink connect to; the chips themselves move no samples and know no board.
 pub mod es8311;
+pub mod i2s_amp;
+pub mod i2s_mic;
+pub mod ics_43434;
+pub mod inmp441;
+pub mod max98357a;
+pub mod mp34dt05_a;
+pub mod msm261d4030h1cpm;
+pub mod msm261dhp006;
+pub mod msm261s4030h0r;
+pub mod ns4150b;
+pub mod ns4168;
+pub mod pcm5100a;
+pub mod pcm5101a;
+pub mod pcm5102a;
+pub mod pdm_mic;
+pub mod sph0645lm4h_b;
+pub mod spm1423;
 
 /// How a serial audio port frames its words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
