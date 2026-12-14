@@ -24,6 +24,7 @@ pub mod ns4168;
 pub mod pcm5100a;
 pub mod pcm5101a;
 pub mod pcm5102a;
+pub mod pcm5122;
 pub mod pdm_mic;
 pub mod tlv320aic3204;
 pub mod sph0645lm4h_b;
