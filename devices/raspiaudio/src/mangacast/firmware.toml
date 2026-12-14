@@ -1,0 +1,13 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/raspiaudio/mangacast/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "esphomeMangaCast microWakeWord (merged)"
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeMangaCast/main/manga_microWW.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "7e6a7e1cfcfd8105c1b0209f3df57d2775b00055289151e956f45d67eca0313e"
+size = 4194304
+notes = "full 4 MB image"

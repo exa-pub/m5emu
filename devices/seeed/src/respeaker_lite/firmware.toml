@@ -1,0 +1,25 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/seeed/respeaker_lite/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "formatBCE ESPHome (ReSpeaker Lite)"
+url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/lite-firmware-esp32s3-2026.12.5.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "Lite kit (XIAO ESP32-S3)"
+sha256 = "8beec63605df4c8691b720d891ac580e827c70cb932a370075fc8167a40abca4"
+size = 3071200
+notes = "Seeed-endorsed; ESP32 side only, the XMOS XU316 runs its own firmware (respeaker/ReSpeaker_Lite xmos_firmwares)"
+
+[[firmware]]
+name = "formatBCE ESPHome (Koala satellite)"
+url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/koala-firmware-esp32s3-2026.12.5.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "Koala satellite"
+sha256 = "9426277f6fa0e9b1951d27291152cf6c7a0b0a821d9e6332a95acc8f82fb321b"
+size = 3080560

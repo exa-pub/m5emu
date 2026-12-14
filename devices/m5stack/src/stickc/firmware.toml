@@ -1,0 +1,62 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/stickc/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "M5StickC Factory Test V0.0.1"
+url = "https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "stickc"
+sha256 = "8bd01902abdc0f0f6bfbf36a563de027d01cc9640e59c30756cc7315b06ccb03"
+size = 1804704
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "M5StickCPlus-FactoryTest v1.0"
+url = "https://m5burner-cdn.m5stack.com/firmware/4c032a3757ed3cf2419f4bd7623afd2c.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "stickc-plus"
+sha256 = "fcbf94c10c4dc93a2cdb395db185a63628869c9bba981c5b930f3899d3e0c9f5"
+size = 1176256
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "M5StickCPlus2 UserDemo V0.1"
+url = "https://m5burner-cdn.m5stack.com/firmware/bdbc284c5b9215cc46494bef25be969f.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "stickc-plus2"
+sha256 = "a9f693bba513c4545a26b188572a81ab5c91a77681db258bf0767ce54bafca46"
+size = 2220144
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 StickC Plus v2.5.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/48dcd08d6596f7644e33c948a5943f90.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "stickc-plus"
+sha256 = "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
+size = 4186112
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow_StickC v1.15.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/9e8d8663e4a4fd46a3aa60fe1453c0df.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "stickc"
+sha256 = "e8a30919737f30edeb74dff631745d34a83e5786afdc7d0247e53054a97a79fe"
+size = 4186112
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

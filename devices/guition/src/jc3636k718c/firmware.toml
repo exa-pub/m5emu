@@ -1,0 +1,10 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/guition/jc3636k718c/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "ESPHome HA voice assistant (community)"
+url = "https://github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va"
+kind = "esphome"
+format = "source"
+chip = "esp32s3"
+notes = "vendor download (demos, vendor xiaozhi port) has no public direct link"

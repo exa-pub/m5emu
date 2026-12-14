@@ -1,0 +1,22 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/raspiaudio/muse_radio/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "esphomeRadio (merged)"
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeRadio/main/radio.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "2d62cb5b506b82cf832145df22c2336049269da445b8ac005a482e74b789e61b"
+size = 8388608
+notes = "full 8 MB image; update_firmware.bin in the repo is the OTA app"
+
+[[firmware]]
+name = "RaspiAudio USB loader"
+url = "https://apps.raspiaudio.com"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+notes = "web flasher with the other Muse firmwares (squeezelite, Arduino demos); not fetched"

@@ -1,0 +1,50 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/core/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Core Factory Test v0.4"
+url = "https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "basic"
+sha256 = "fe8fb0305384e6b4b5c4b8ff497bf12323a7f8ed68ef218966886e5ab85a1d05"
+size = 1302544
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5-16MB"
+url = "https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "basic/gray 16 MB"
+sha256 = "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2"
+size = 16773120
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 Fire v2.5.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/2c134b13fad7a2dc04bcb80a4ce4ddfc.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "fire"
+sha256 = "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435"
+size = 16773120
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow v1.15.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/0aaddd0b9dfca7d1e355ff64e675dd58.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+variant = "basic"
+sha256 = "8558f670ce0db612b5dbe8f8dfc89be4c52b6efd2fa0d307b2ac4dd3ae96dc9c"
+size = 12574720
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

@@ -1,0 +1,21 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/alientek/atk_dnesp32s3/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "f1023b357eebd70b179e0127f3bacd1cc66852e7bb15d9ee92aeedba40d37545"
+size = 2822428
+notes = "image: merged-binary.bin (10164289 bytes, sha256 20a8df9315dabcc7..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "Alientek standard examples (Baidu pan)"
+url = "https://pan.baidu.com/s/1A19N218T66hs4PgRgdTqgQ"
+kind = "bsp-example"
+format = "zip"
+chip = "esp32s3"
+notes = "Baidu account needed; not fetched"

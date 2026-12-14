@@ -1,0 +1,20 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/espressif/esp_spot/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-spot-c5)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-spot-c5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c5"
+sha256 = "978662aae24a332432d3d1158f5c33894e1bd351d6e3b57dcf6ea4626f2d27e6"
+size = 1510421
+notes = "image: merged-binary.bin (6687358 bytes, sha256 18d5a53f266fd00f..., merged, bootloader at 0x2000)"
+
+[[firmware]]
+name = "esp_friends_boards esp32_c5_spot"
+url = "https://components.espressif.com/components/espressif/esp_friends_boards"
+kind = "bsp-example"
+format = "source"
+chip = "esp32c5"

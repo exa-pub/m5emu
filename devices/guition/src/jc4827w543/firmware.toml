@@ -1,0 +1,60 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/guition/jc4827w543/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Stock firmware (capacitive touch)"
+url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock firmware/Burn files/JC4827W543C_I.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "C (capacitive)"
+sha256 = "41f1b26b3da14004a82e46594a3e94440012c220f46d7a3feaf20b02817b6a41"
+size = 2158000
+notes = "vendor package mirrored by profi-max"
+
+[[firmware]]
+name = "Stock firmware (resistive touch)"
+url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock firmware/Burn files/JC4827W543R_I.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "R (resistive)"
+sha256 = "08cd16198feaeaeecf708cb6357785eb7ffb9f80ba465a361830fe7095a6cc9d"
+size = 2144960
+
+[[firmware]]
+name = "Stock firmware (no touch)"
+url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock firmware/Burn files/JC4827W543N_I.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "N (no touch)"
+sha256 = "f421774ba3bed0f86989a465315bf6237a216fd7e3010ac00dbe7eaf9d931581"
+size = 2028368
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (guition-jc4827w543)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "guition-jc4827w543"
+sha256 = "36488c55141529f9b006dc2c5b2279100a4f614373e1922d4816a8b3265c9e36"
+size = 2272369
+notes = "image: merged-binary.bin (4117265 bytes, sha256 ea814028c2877180..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (guition-jc4827w543-ext-amp)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543-ext-amp.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "guition-jc4827w543-ext-amp"
+sha256 = "e70894aa72ff6e36359373e8d1f28827a625685d3a447f5978c6ffa7e3481b4b"
+size = 2272460
+notes = "image: merged-binary.bin (4117265 bytes, sha256 32bef940edd37229..., merged, bootloader at 0x0)"

@@ -1,0 +1,43 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/core2/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "Core2FactoryTest v2.2"
+url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
+size = 1552480
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5-CORE2"
+url = "https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105"
+size = 16773120
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "UIFlow_Core2 v1.15.5"
+url = "https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin"
+kind = "other"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32"
+sha256 = "3b389eea45b2c1a45b65c29e6de969635e19c486cd5876a048724d6c551f7d1b"
+size = 12574720
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "M5Unified examples"
+url = "https://github.com/m5stack/M5Unified/tree/master/examples"
+kind = "bsp-example"
+format = "source"
+chip = "esp32"
+notes = "Arduino / PlatformIO"

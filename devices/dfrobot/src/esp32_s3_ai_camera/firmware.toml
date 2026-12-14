@@ -1,0 +1,21 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/dfrobot/esp32_s3_ai_camera/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (dfrobot-df-s3-ai-cam)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-s3-ai-cam.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "33e48131c9eb42fa48cbd09fb7b237ba02079a2d7897f1cd6d4ec34b1cbf04ed"
+size = 1717552
+notes = "image: merged-binary.bin (8949709 bytes, sha256 d5cf365caa9905c0..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "DFRobot wiki examples"
+url = "https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM"
+kind = "demo"
+format = "source"
+chip = "esp32s3"
+notes = "Arduino sketches"

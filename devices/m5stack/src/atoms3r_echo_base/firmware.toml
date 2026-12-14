@@ -1,0 +1,37 @@
+# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
+# into ai.tmp/firmware/m5stack/atoms3r_echo_base/ (git-ignored). Format and chip come from the image header.
+
+[[firmware]]
+name = "AtomS3R User Demo v0.3"
+url = "https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "AtomS3R controller"
+sha256 = "d3242a0ba536024c735fe9ca4b1670e629f0f97435a06da8f2979c06ebbfe805"
+size = 5535503
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-atoms3r-echo-base)"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-base.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "25099263d9bf919dbe83cad7609c57a8cf8e3b79dc65d7456bd4c3c947136889"
+size = 2465388
+notes = "image: merged-binary.bin (7554213 bytes, sha256 81b9d8afac6e8c24..., merged, bootloader at 0x0)"
+
+[[firmware]]
+name = "ESPHome voice satellite (GC9107)"
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms3r-voice-base-satellite-gc9107.factory.bin"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "gc9107 screen"
+sha256 = "0f6a20fc08d0ab1911040c97580bb367dcdc24c9369eee1e80e259dadf1297a9"
+size = 3569296
+notes = "M5Stack esphome-yaml 2026.10.0; an st7735 build exists for older AtomS3R"
