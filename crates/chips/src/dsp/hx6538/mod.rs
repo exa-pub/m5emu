@@ -5,8 +5,8 @@
 //! The transport (`sscma_client_io_spi.c` L22-36): every packet is 256 bytes, a header of feature
 //! 10h, a command and a big-endian length, the payload, FFh FFh. WRITE (02h) carries command text;
 //! AVAILABLE (03h) is followed by a two-byte read of how many reply bytes wait (FFFFh reads as 0);
-//! READ (01h, length n) by a read of n of them; RESET (06h) drops what waits. SYNC, which the
-//! client reads through the Watcher's expander, stays low (no data request of the chip's own).
+//! READ (01h, length n) by a read of n of them; RESET (06h) drops what waits. SYNC is high while
+//! reply bytes wait: the client asks for them only then (`client_io_spi_available`, L448-466).
 //!
 //! The protocol on top (`sscma_client_commands.h`, `sscma_client_ops.c`): commands are lines
 //! `AT+NAME?`, `AT+NAME=args` ending in CR LF; the chip answers with JSON lines framed `\r{…}\n`:
@@ -70,6 +70,8 @@ impl Hx6538 {
         if !on { self.out.clear(); self.ready_at = None; } else if !self.powered && !self.in_reset { self.ready_at = Some(self.now + BOOT_NS); }
         self.powered = on;
     }
+    /// The SYNC line: high while reply bytes wait for the host.
+    pub fn data_ready(&self) -> bool { !self.out.is_empty() }
     fn alive(&self) -> bool { self.powered && !self.in_reset && self.ready_at.is_none() }
     fn send(&mut self, json: String) { self.out.extend(b"\r"); self.out.extend(json.into_bytes()); self.out.extend(b"\n"); }
     fn reply(&mut self, name: &str, code: i32, data: &str) { self.send(format!("{{\"type\": 0, \"name\": \"{name}\", \"code\": {code}, \"data\": {data}}}")); }
