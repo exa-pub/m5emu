@@ -102,6 +102,7 @@ impl esp_soc::SocBus for SocBus {
                     if idx >= MMU_ENTRIES { return Err("segment beyond the flash window".into()); }
                     self.flash_mmu[idx] = FLASH_VALID | (first + i);
                 }
+                self.mmu_changed();
             } else {
                 let data = self.flash[start..end].to_vec();
                 SocBus::load_bytes(self, s.load_addr, &data)?;
@@ -131,6 +132,7 @@ impl esp_soc::SocBus for SocBus {
         p.gpio.strap = old.gpio.strap;
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
+        self.mmu_changed();
         self.attach_board_devices();
         cause
     }
@@ -159,10 +161,12 @@ impl esp_soc::SocBus for SocBus {
     }
     fn set_flash_size(&mut self, bytes: usize) {
         self.flash = vec![0xff; bytes];
+        self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.flash1.0.jedec[2] = cap; self.periph.flash0.0.jedec[2] = cap;
     }
     fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
         self.psram = vec![0; bytes];
+        self.memory_resized();
         // PSRAM_CAP [15:13]: 0 none, 1 32 MB, 2 64 MB, 3 16 MB (`EFUSE_PSRAM_CAP`; a guess for the sizes)
         let cap = match bytes >> 20 { 0 => 0, 1..=16 => 3, 17..=32 => 1, _ => 2 };
         // the AP HEX PSRAM reports its density in MR2 bits 2:0 (1 32 Mbit, 3 64, 5 128, 7 256;

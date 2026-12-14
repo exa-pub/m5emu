@@ -9,6 +9,8 @@
 //! 0x4000_0000 higher (`SOC_NON_CACHEABLE_OFFSET_*`), which is the same memory here.
 
 use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
+use emu_core::bus::{FastMem, TlbEntry};
+use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
 
 pub const ROM_LOW: u32 = 0x4FC0_0000;
@@ -28,6 +30,9 @@ pub const MMU_ENTRIES: usize = 1024;
 pub const FLASH_VALID: u32 = 1 << 12;
 pub const PSRAM_VALID: u32 = 1 << 11;
 pub const UNCACHED: u32 = 0x4000_0000;
+/// The memories, as `PageMap` sources.
+const SRC_ROM: u32 = 0; const SRC_L2MEM: u32 = 1; const SRC_TCM: u32 = 2; const SRC_LP_ROM: u32 = 3; const SRC_LP_RAM: u32 = 4;
+const SRC_FLASH: u32 = 5; const SRC_PSRAM: u32 = 6;
 
 pub struct SocBus {
     pub rom: Vec<u8>,
@@ -56,6 +61,9 @@ pub struct SocBus {
     /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
     pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
     coproc_next_ns: u64,
+    /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
+    /// an MMU or a buffer's size must call `mmu_changed` or `memory_resized`
+    pages: PageMap,
 }
 
 /// How far the co-processor runs ahead in one turn: its answers on the SDIO bus come at most this
@@ -71,8 +79,9 @@ impl esp_periph::sdmmc::DmaMemory for SocBus {
     }
     fn write(&mut self, addr: u32, data: &[u8]) -> bool {
         for (i, &b) in data.iter().enumerate() {
-            match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, true)) => m[o] = b, _ => return false }
+            match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, true)) => m[o] = b, _ => { self.written_at(addr, i); return false } }
         }
+        self.written_at(addr, data.len());
         true
     }
 }
@@ -86,7 +95,62 @@ impl SocBus {
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0,
-        }
+            pages: PageMap::new(&[0; 7]),
+        }.with_pages()
+    }
+
+    fn with_pages(mut self) -> Self { self.memory_resized(); self }
+    /// A buffer was replaced: size the version table again.
+    pub fn memory_resized(&mut self) {
+        let sizes = [self.rom.len(), self.l2mem.len(), self.tcm.len(), self.lp_rom.len(), self.lp_ram.len(), self.flash.len(), self.psram.len()];
+        self.pages.resize(&sizes);
+    }
+    /// An MMU maps its window differently.
+    pub fn mmu_changed(&mut self) { self.pages.remapped(1 << SRC_FLASH | 1 << SRC_PSRAM); }
+
+    #[inline(always)]
+    fn buf(&self, src: u32) -> &[u8] {
+        match src { SRC_ROM => &self.rom, SRC_L2MEM => &self.l2mem, SRC_TCM => &self.tcm, SRC_LP_ROM => &self.lp_rom, SRC_LP_RAM => &self.lp_ram, SRC_FLASH => &self.flash, _ => &self.psram }
+    }
+    #[inline(always)]
+    fn buf_mut(&mut self, src: u32) -> &mut Vec<u8> {
+        match src { SRC_ROM => &mut self.rom, SRC_L2MEM => &mut self.l2mem, SRC_TCM => &mut self.tcm, SRC_LP_ROM => &mut self.lp_rom, SRC_LP_RAM => &mut self.lp_ram, SRC_FLASH => &mut self.flash, _ => &mut self.psram }
+    }
+    /// The mapping of `addr` from the TLB, filled from the memory map (as `resolve` reads it) on a miss.
+    #[inline(always)]
+    fn lookup(&mut self, addr: u32) -> Option<TlbEntry> {
+        match self.pages.get(addr) { Some(e) => Some(e), None => self.tlb_fill(addr) }
+    }
+    #[inline(never)]
+    fn tlb_fill(&mut self, addr: u32) -> Option<TlbEntry> {
+        // the uncached windows are the same memory
+        let alias = if (0x8FF0_0000..0x8FFC_0000).contains(&addr) || (0x8800_0000..0x8C00_0000).contains(&addr) { UNCACHED } else { 0 };
+        let a = addr - alias;
+        let page = a & !0xffff;
+        // a fixed region [lo, hi) of `src` from offset 0, clipped to this 64 KiB page
+        let region = |lo: u32, hi: u32, src: u32, w: bool| { let x = page.max(lo); (x, (page + 0x1_0000).min(hi), x - lo, src, w) };
+        let mmu = |e: u32, valid: u32, mask: u32, src: u32, w: bool, len: usize| {
+            if e & valid == 0 { return None; }
+            let off = (e & mask) << 16;
+            // a page the memory ends inside is left to `resolve`
+            (off as usize + 0x1_0000 <= len).then_some((page, page + 0x1_0000, off, src, w))
+        };
+        let (lo, hi, off, src, w) = match a {
+            L2MEM_LOW..=0x4FFB_FFFF => region(L2MEM_LOW, L2MEM_HIGH, SRC_L2MEM, true),
+            FLASH_LOW..=0x43FF_FFFF => mmu(self.flash_mmu[((a - FLASH_LOW) >> 16) as usize], FLASH_VALID, 0x7ff, SRC_FLASH, false, self.flash.len())?,
+            PSRAM_LOW..=0x4BFF_FFFF => mmu(self.psram_mmu[((a - PSRAM_LOW) >> 16) as usize], PSRAM_VALID, 0x3ff, SRC_PSRAM, true, self.psram.len())?,
+            ROM_LOW..=0x4FC1_FFFF => region(ROM_LOW, ROM_HIGH, SRC_ROM, false),
+            TCM_LOW..=0x3010_1FFF => region(TCM_LOW, TCM_HIGH, SRC_TCM, true),
+            LP_ROM_LOW..=0x5010_3FFF => region(LP_ROM_LOW, LP_ROM_LOW + 0x4000, SRC_LP_ROM, false),
+            LP_RAM_LOW..=0x5010_FFFF => region(LP_RAM_LOW, LP_RAM_HIGH, SRC_LP_RAM, true),
+            _ => return None,
+        };
+        let base = self.buf_mut(src).as_mut_ptr().wrapping_add(off as usize);
+        Some(self.pages.insert(lo + alias, hi + alias, base, off, src, w))
+    }
+    /// Bytes at `addr` changed behind the TLB's back (loaders, DMA, a store that crossed mappings).
+    fn written_at(&mut self, addr: u32, len: usize) {
+        for a in (0..len as u32).map(|i| addr.wrapping_add(i)) { if let Some(e) = self.lookup(a) { self.pages.bump(&e, a, 1); } }
     }
 
     pub fn attach_board_devices(&mut self) {
@@ -152,9 +216,9 @@ impl SocBus {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.write(a - 0x3FF1_0000, v),
             TCP_BASE..=0x3FF1_FFFF => self.periph.tcp.write(a - TCP_BASE, v),
-            0x5008_C37C => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; self.flash_mmu[i] = v & 0x3fff; }
+            0x5008_C37C => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; if self.flash_mmu[i] != v & 0x3fff { self.flash_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
             0x5008_C380 => self.flash_mmu_index = v & 0x3ff,
-            0x5008_E37C => { let i = self.psram_mmu_index as usize % MMU_ENTRIES; self.psram_mmu[i] = v & 0x3fff; }
+            0x5008_E37C => { let i = self.psram_mmu_index as usize % MMU_ENTRIES; if self.psram_mmu[i] != v & 0x3fff { self.psram_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
             0x5008_E380 => self.psram_mmu_index = v & 0x3ff,
             _ => {
                 self.periph.write32(a, v);
@@ -245,14 +309,16 @@ impl SocBus {
         self.periph.spi_exec = false;
         let mut none = Vec::new();
         self.periph.flash1.0.execute(&mut self.flash, &mut none);
-        self.periph.flash1.0.dirty.clear();
         self.periph.psram1.0.execute(&mut none, &mut self.psram);
-        self.periph.psram1.0.dirty.clear();
+        use esp_periph::spi_mem::DirtyMem;
+        let dirty: Vec<_> = std::mem::take(&mut self.periph.flash1.0.dirty).into_iter().chain(std::mem::take(&mut self.periph.psram1.0.dirty)).collect();
+        for (mem, off, len) in dirty { self.pages.written(if mem == DirtyMem::Flash { SRC_FLASH } else { SRC_PSRAM }, off, len); }
     }
 
     pub fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> {
         let target = self.flash.get_mut(offset..).and_then(|tail| tail.get_mut(..data.len())).ok_or("flash image too large")?;
         target.copy_from_slice(data);
+        self.pages.written(SRC_FLASH, offset, data.len());
         Ok(())
     }
 
@@ -266,6 +332,7 @@ impl SocBus {
                 _ => return Err(format!("load: address {:#010x} not mapped", a)),
             }
         }
+        self.written_at(addr, data.len());
         Ok(())
     }
 
@@ -298,42 +365,76 @@ macro_rules! rd {
     }};
 }
 
+/// A load through the TLB, when the access lies in one mapping.
+macro_rules! fast_rd {
+    ($self:ident, $addr:expr, $n:expr, $t:ty) => {
+        if let Some(e) = $self.lookup($addr) {
+            if e.hi - $addr >= $n {
+                let o = (e.off + ($addr - e.lo)) as usize;
+                return Ok(<$t>::from_le_bytes($self.buf(e.src)[o..o + $n].try_into().unwrap()));
+            }
+        }
+    };
+}
+/// A store through the TLB, when the access lies in one writable mapping.
+macro_rules! fast_wr {
+    ($self:ident, $addr:expr, $v:expr, $n:expr) => {
+        if let Some(e) = $self.lookup($addr) {
+            if e.writable != 0 && e.hi - $addr >= $n {
+                let o = (e.off + ($addr - e.lo)) as usize;
+                $self.buf_mut(e.src)[o..o + $n].copy_from_slice(&$v.to_le_bytes());
+                $self.pages.bump(&e, $addr, $n);
+                return Ok(());
+            }
+        }
+    };
+}
+
 impl Bus for SocBus {
-    fn note_code_page(&mut self, _vidx: u32) {}
+    fn note_code_page(&mut self, _vidx: u32) {}   // every store moves the versions of what it writes
     fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
+        fast_rd!(self, addr, 1, u8);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 1) as u8); }
         rd!(self, addr, 1, |b: &[u8]| b[0])
     }
     fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
+        fast_rd!(self, addr, 2, u16);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 2) as u16); }
         rd!(self, addr, 2, |b: &[u8]| u16::from_le_bytes(b.try_into().unwrap()))
     }
     fn read32(&mut self, addr: u32) -> Result<u32, Fault> {
+        fast_rd!(self, addr, 4, u32);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 4)); }
         rd!(self, addr, 4, |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap()))
     }
     fn write8(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 1);
         if Self::is_periph(addr) { self.periph_write(addr, v as u32, 1); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o < b.len() => { b[o] = v; Ok(()) }
+            Some((b, o, true)) if o < b.len() => { b[o] = v; self.written_at(addr, 1); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn write16(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 2);
         if Self::is_periph(addr) { self.periph_write(addr, v as u32, 2); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o + 2 <= b.len() => { b[o..o + 2].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            Some((b, o, true)) if o + 2 <= b.len() => { b[o..o + 2].copy_from_slice(&v.to_le_bytes()); self.written_at(addr, 2); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn write32(&mut self, addr: u32, v: u32) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 4);
         if Self::is_periph(addr) { self.periph_write(addr, v, 4); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o + 4 <= b.len() => { b[o..o + 4].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            Some((b, o, true)) if o + 4 <= b.len() => { b[o..o + 4].copy_from_slice(&v.to_le_bytes()); self.written_at(addr, 4); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn fetch(&mut self, pc: u32) -> Result<[u8; 4], Fault> {
+        if let Some(e) = self.lookup(pc) {
+            if e.hi - pc >= 4 { let o = (e.off + (pc - e.lo)) as usize; return Ok(self.buf(e.src)[o..o + 4].try_into().unwrap()); }
+        }
         match self.resolve(pc) {
             Some((b, o, _)) if o < b.len() => {
                 let mut r = [0u8; 4];
@@ -343,6 +444,13 @@ impl Bus for SocBus {
             _ => { self.last_fault = Some((pc, false)); Err(Fault::Unmapped) }
         }
     }
+    #[inline(always)]
+    fn page_versions(&self) -> &[u32] { self.pages.versions() }
+    fn code_page(&mut self, pc: u32) -> u32 { match self.lookup(pc) { Some(e) => PageMap::page_of(&e, pc), None => self.pages.unmapped() } }
+    fn fast_mem(&mut self) -> Option<FastMem> { Some(self.pages.fast_mem()) }
+    fn tlb_entry(&mut self, addr: u32) -> Option<TlbEntry> { self.lookup(addr) }
+    #[inline(always)]
+    fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
     fn tick(&mut self, cycles: u32) -> u32 { self.cycles += cycles as u64; self.devices(cycles); 1 }
     #[inline(always)]
     fn note_pc(&mut self, pc: u32) {
