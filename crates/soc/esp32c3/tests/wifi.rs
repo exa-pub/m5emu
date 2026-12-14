@@ -77,7 +77,7 @@ fn calibration_and_mac_events_follow_c3_registers() {
     assert_eq!(p.read32(0x6000e004), 0xa50362);
     p.write32(0x60033d14, 2);
     assert_eq!(p.read32(0x60033d14) & 3, 3);
-    p.wifi.tx_done(0);
+    p.wifi.tx_done(0, true);
     assert_ne!(p.read32(0x60033c3c) & (1 << 7), 0);
     p.write32(0x60033c40, 1 << 7);
     assert_eq!(p.read32(0x60033c3c), 0);
@@ -159,4 +159,16 @@ fn configured_ap_keeps_work_scheduled_across_reboot() {
     assert!(m.bus.periph.work_pending);
     m.bus.tick(16_000_000);
     assert_eq!(m.bus.periph.wifi.air.ap().unwrap().stats.0, 1);
+}
+
+/// The result word `hal_mac_get_txq_pmd` reads (0x60034320 - 76 * slot): status 5 (ACK timeout)
+/// in bits 15:12 when the frame was not acknowledged, 0 when it was; the other bits stay.
+#[test]
+fn a_transmission_reports_its_ack_timeout_in_the_result_word() {
+    let mut m = esp32c3::machine(STATION, 4 << 20);
+    m.bus.write32(0x6003_4320 - 76, 0x00ab_0000).unwrap();
+    m.bus.periph.wifi.tx_done(1, false);
+    assert_eq!(m.bus.read32(0x6003_4320 - 76).unwrap(), 0x00ab_5000);
+    m.bus.periph.wifi.tx_done(1, true);
+    assert_eq!(m.bus.read32(0x6003_4320 - 76).unwrap(), 0x00ab_0000);
 }

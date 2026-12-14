@@ -70,6 +70,9 @@ impl IntMatrix {
     }
 }
 
+/// The status code of a transmission that was not acknowledged (`lmacProcessTxComplete`).
+pub const TX_ACK_TIMEOUT: u32 = 5;
+
 pub const SRC_RSA: usize = 76;
 // ------------------------------------------------------------------ WiFi MAC (blocks 0x33/0x34)
 pub const SRC_WIFI_MAC: usize = 0;
@@ -89,7 +92,7 @@ pub struct WifiMac { pub ram: RegRam, pub ram2: RegRam, pub log: bool,
                      pub txq_complete: u32, pub txq_error: u32,
                      pub tx_pending: Vec<(u8, u32)>,
                      /// transmissions on the air: (µs the exchange ends, queue)
-                     pub tx_completing: Vec<(u64, u8)>,
+                     pub tx_completing: Vec<(u64, u8, bool)>,
                      /// RX descriptor ring: base written by the driver (0x088), the descriptor the hardware fills next, the last one filled
                      pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
                      /// the descriptor the hardware filled last, 0 before the first
@@ -158,12 +161,15 @@ impl WifiMac {
             (_, _) => self.ram2.write(off, v),
         }
     }
-    /// Hardware finished sending the frame in `queue`.
-    pub fn tx_done(&mut self, queue: u8) {
+    /// Hardware finished sending the frame in `queue`; the receiver acknowledged it or not.
+    pub fn tx_done(&mut self, queue: u8, acked: bool) {
         self.txq_complete |= 1 << queue; self.events |= 1 << 7;
         let o = 0xd08 - 8 * queue as u32; let v = self.ram.read(o); self.ram.write(o, v & !(3 << 30));
-        // result word (hal_mac_get_txq_pmd): bits 15:12 = status code, 0 = success (3 would trap the blob)
-        let r = 0x320 - 76 * queue as u32; let w = self.ram2.read(r); self.ram2.write(r, w & !(0xf << 12));
+        // result word (hal_mac_get_txq_pmd): bits 15:12 = status code. `lmacProcessTxComplete`
+        // (libpp lmac.o) dispatches 0 success, 1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK timeout
+        // (its jump table); 3 and above 5 assert
+        let r = 0x320 - 76 * queue as u32; let w = self.ram2.read(r) & !(0xf << 12);
+        self.ram2.write(r, w | if acked { 0 } else { TX_ACK_TIMEOUT << 12 });
     }
 }
 

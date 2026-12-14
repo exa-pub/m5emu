@@ -157,8 +157,7 @@ Known discrepancies:
   adjacent-channel rejection, the shape of the error curve around each rate's sensitivity and
   the station's 7 transmit tries are guesses; both ends send at 20 dBm. Out of range, the ESP32
   learns that its frames go unacknowledged and drops the connection after its beacon timeout
-  (reason 200); the S3, C3, C6 and C5 are still told every transmission succeeded, so they stay
-  associated.
+  (reason 200).
 - WiFi with several access points: the channel the station listens on is taken from its last
   probe request or from the access point it addresses, because the radio's tuning registers are
   not decoded. 802.11r fast transition is not modelled.
@@ -201,8 +200,9 @@ Known discrepancies:
   registers leave reset at the full 256 words.
 - ESP32-P4: core 1 runs the ROM from reset instead of being held; the strapping value and the
   eFuse PSRAM capacity codes are guesses; see [crates/soc/esp32p4/README.md](crates/soc/esp32p4/README.md).
-- ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports, and
-  that an edge-triggered CLIC interrupt stays pending until software clears it are guesses; see
+- ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports,
+  that an edge-triggered CLIC interrupt stays pending until software clears it, and that the
+  PHY's channel switch reports done at once are guesses; see
   [crates/soc/esp32c5/README.md](crates/soc/esp32c5/README.md).
 - ESP32-S3: reserved addresses of the peripheral bus (between the last register block and RTC
   FAST memory, and up to 0x6100_0000) read 0 and drop writes instead of raising an exception:

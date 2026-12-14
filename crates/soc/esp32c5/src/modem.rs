@@ -19,16 +19,31 @@ const HANDSHAKES: &[(u32, u32, u32, u32, u32)] = &[
     (0x450, 1 << 1, 0x47c, 1 << 16, 1 << 16),
 ];
 
-pub struct Modem { ram: RegRam }
+/// The channel switch: `phy_freq_chan_en_sw` (libphy `phy_hw_freq.o`, esp-wifi-sys) writes the
+/// channel index into MODEM0 + 0x1C bits 6:0 and pulses bit 17; `phy_set_freq_sw_start` then
+/// spins until MODEM0 + 0x28 bit 8 reads 1, after the pulse is over, so the done bit is a latch.
+/// MicroPython v1.29's PHY (ESP-IDF v5.5) starts it with bit 29 of the same register instead
+/// (its IRAM routine before the same poll). **Guess**: done at once, and it stays set.
+const FREQ_CTRL: u32 = 0x01c;
+const FREQ_START: u32 = 1 << 17 | 1 << 29;
+const FREQ_STATUS: u32 = 0x028;
+const FREQ_DONE: u32 = 1 << 8;
+
+pub struct Modem { ram: RegRam, freq_done: bool }
 impl Default for Modem { fn default() -> Self { Self::new() } }
-impl Modem { pub fn new() -> Self { Modem { ram: RegRam::new() } } }
+impl Modem { pub fn new() -> Self { Modem { ram: RegRam::new(), freq_done: false } } }
 impl Device for Modem {
     fn read(&mut self, off: u32) -> u32 {
         let mut v = self.ram.read(off);
         for &(ctrl, start, status, field, done) in HANDSHAKES {
             if status == off { v = (v & !field) | if self.ram.read(ctrl) & start != 0 { done } else { 0 }; }
         }
+        if off == FREQ_STATUS && self.freq_done { v |= FREQ_DONE; }
         v
     }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off == FREQ_CTRL && v & FREQ_START != 0 { self.freq_done = true; }
+        self.ram.write(off, v);
+        WriteEffect::NONE
+    }
 }

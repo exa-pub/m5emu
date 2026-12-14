@@ -389,7 +389,7 @@ mod tests {
     #[test]
     fn wifi_and_pin_sources_survive_interrupt_refresh() {
         let mut p = Peripherals::new([0; 6]);
-        p.wifi.tx_done(0);
+        p.wifi.tx_done(0, true);
         p.refresh_work();
         assert!(p.refresh_lines());
         assert_eq!(p.last_status[0], 1);
