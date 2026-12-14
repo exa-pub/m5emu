@@ -60,14 +60,17 @@ fetch cache on the S3. Every run ends with lines of cache statistics; `--debug c
 each change of the S3's cache configuration; `--timing ideal` turns the model off, which is the
 first thing to try when firmware behaves differently than expected.
 
-The Xtensa cores compile blocks to native code on x86-64 and AArch64 hosts; `--no-jit` runs the
-interpreter, the oracle the JIT is tested against and the first thing to try when bisecting. A
-host that refuses executable memory gets the interpreter, with a line saying so. After a change
-to the CPU core or its JIT, run the lockstep test on a few firmware images (it compares a JIT
-machine with an interpreting one every million instructions; see [docs/jit.md](docs/jit.md)):
+The Xtensa cores compile blocks to native code on x86-64 and AArch64 hosts, the RISC-V cores (C5,
+C6, P4, and a board's co-processor) on x86-64; `--no-jit` runs the interpreter, the oracle the JIT
+is tested against and the first thing to try when bisecting. A host that refuses executable
+memory gets the interpreter, with a line saying so. After a change to a CPU core, its JIT or a
+bus's memory map (the RISC-V buses keep a software TLB and code-page versions, `emu_core::pagemap`,
+which every write that can change code must move), run the lockstep test on a few firmware
+images (it compares a JIT machine with an interpreting one every million instructions; a third
+field is the image of the board's co-processor; see [docs/jit.md](docs/jit.md)):
 
 ```sh
-M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin \
+M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin,esp32-p4-wifi6-touch-lcd-4b:$PWD/p4.bin:$PWD/c6.bin \
     cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 ```
 
