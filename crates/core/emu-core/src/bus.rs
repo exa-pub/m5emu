@@ -157,6 +157,11 @@ pub trait Bus {
     fn deferred(&self) -> bool { false }
     /// Direct memory access for generated code, if the bus has a `TlbEntry` table.
     fn fast_mem(&mut self) -> Option<FastMem> { None }
+    /// The `TlbEntry::src` values (one bit each, below 32) whose CPU loads and stores this bus
+    /// prices, such as an external-memory cache model, so generated code must reach them through
+    /// the accessors. `None` (the default) means unknown: code compiled to charge the
+    /// approximate timing model then makes no inline memory access at all.
+    fn priced_sources(&self) -> Option<u32> { None }
     /// Copy guest memory at `addr` into `out` in one piece when the whole range is plain
     /// memory with no device behind it. `false` changes nothing and means the caller must use
     /// the per-access reads, which also report where a fault is. A fast path for vector loads.

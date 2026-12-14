@@ -15,6 +15,8 @@
 
 #[cfg(all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")))]
 pub use emu_core::jit_a64 as a64;
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+pub use emu_core::jit_x64 as x64asm;
 
 #[cfg(all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")))]
 mod native {
@@ -27,6 +29,8 @@ mod native {
     use std::ffi::{c_int, c_void};
 
     pub const AVAILABLE: bool = true;
+    /// Compiled code does not charge the approximate timing model: priced runs interpret.
+    pub const PRICES: bool = false;
     pub const NONE: u32 = u32::MAX;
 
     // ------------------------------------------------------------------ executable memory
@@ -294,7 +298,7 @@ mod native {
 
     /// Compile one block. Fills `insns[i].off` with each instruction's byte offset from the body
     /// start (the entry-point argument of `run`) and returns the code's offset in the cache.
-    pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool) -> Option<u32> {
+    pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool, _price: bool, _priced: u32) -> Option<u32> {
         if cc.remaining() < MAX_BLOCK_CODE { return None; }
         let mut a = Asm::new();
         let (exit, exit_trap, exit_trap_pre, exit_left) = (a.label(), a.label(), a.label(), a.label());
@@ -583,19 +587,24 @@ mod native {
     #[allow(dead_code)] fn _uses(_: Label, _: Trap) {}
 }
 
-#[cfg(not(any(target_arch = "wasm32", all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")))))]
+#[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+#[path = "x64.rs"]
+mod native;
+
+#[cfg(not(any(target_arch = "wasm32", all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")), all(target_arch = "x86_64", target_os = "linux"))))]
 mod native {
     use crate::block::BlockInsn;
     use crate::bus::Bus;
     use crate::state::Cpu;
     pub const AVAILABLE: bool = false;
+    pub const PRICES: bool = false;
     pub const NONE: u32 = u32::MAX;
     pub const MAX_BLOCK_CODE: usize = 0;
     pub struct CodeCache;
     impl CodeCache { pub fn entry_point(&self, _: u32) -> *const u8 { std::ptr::null() } pub fn new(_: usize) -> Option<CodeCache> { None } pub fn remaining(&self) -> usize { 0 } pub fn used(&self) -> usize { 0 } pub fn reset(&mut self) {} }
     pub struct Helpers;
     impl Helpers { pub fn new<B: Bus>() -> Helpers { Helpers } pub fn shared<B: Bus>() -> &'static Helpers { &Helpers } }
-    pub fn compile(_: &mut CodeCache, _: &mut [BlockInsn], _: u32, _: bool) -> Option<u32> { None }
+    pub fn compile(_: &mut CodeCache, _: &mut [BlockInsn], _: u32, _: bool, _: bool, _: u32) -> Option<u32> { None }
     /// The non-native implementation does not execute code.
     ///
     /// # Safety
@@ -609,6 +618,10 @@ mod native {
 mod native;
 
 pub use native::*;
+
+/// Whether a new core compiles blocks. The x86-64 backend is opt-in (`Core::set_jit(true)`,
+/// m5emu's `--jit`) until it has run the firmware set clean in lockstep with the interpreter.
+pub const DEFAULT_ON: bool = AVAILABLE && !cfg!(target_arch = "x86_64");
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn ready(_: &CodeCache, _: u32, _: u32) -> bool { true }

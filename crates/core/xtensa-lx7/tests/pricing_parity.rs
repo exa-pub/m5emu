@@ -109,7 +109,7 @@ fn default_native_execution_keeps_jit_enabled() {
     let (mut cpu, mut ram) = setup(&[0x22, 0xa0, 1, 0x86, 0, 0]);
     cpu.price_control = false;
     assert_eq!(cpu.run(&mut ram, 2), (2, None));
-    if xtensa_lx7::jit::AVAILABLE {
+    if xtensa_lx7::jit::DEFAULT_ON {
         assert_eq!(cpu.blocks.jit_instructions, 2);
     }
     assert_eq!(cpu.timing_extra, 0);
