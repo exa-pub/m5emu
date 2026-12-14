@@ -17,7 +17,7 @@ impl emu_core::Core for Cpu {
     fn waiting(&self) -> bool { self.waiting }
     fn insn_count(&self) -> u64 { self.insn_count }
     fn set_irq(&mut self, line: Option<u32>) { self.irq = line; }
-    fn irq_pending(&self) -> bool { self.irq.is_some() }
+    fn irq_pending(&self) -> bool { self.irq.is_some_and(|l| self.level_admits(l)) }
     fn irq_bits(irq: &Option<u32>) -> u32 { irq.map_or(0, |l| 1 << (l & 31)) }
     fn advance_cycles(&mut self, cycles: u32) { self.cycle_count += cycles as u64; }
     fn idle_advance(&mut self, cycles: u32) { self.insn_count += cycles as u64; self.cycle_count += cycles as u64; }

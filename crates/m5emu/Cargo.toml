@@ -15,8 +15,10 @@ esp32.workspace = true
 esp32s3.workspace = true
 esp32c3.workspace = true
 esp32c6.workspace = true
+esp32c5.workspace = true
 board-kit.workspace = true
 m5stack.workspace = true
+waveshare.workspace = true
 
 [features]
 # put the mask ROM into the binary (see build.rs)

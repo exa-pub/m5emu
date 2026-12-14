@@ -1,0 +1,363 @@
+//! ESP32-C5 memory map (`include/soc/soc.h`, `include/soc/ext_mem_defs.h`).
+//!
+//! One address space for instructions and data: the 320 KB mask ROM at `0x4000_0000`, 384 KB of
+//! HP SRAM at `0x4080_0000`, 16 KB of LP SRAM at `0x5000_0000`, and one 32 MB cache window at
+//! `0x4200_0000` behind a 512-entry MMU whose entries point at flash or PSRAM pages: bits 8:0 the
+//! page, bit 9 PSRAM, bit 10 valid (`SOC_MMU_ACCESS_SPIRAM`, `SOC_MMU_VALID`). The MMU is
+//! programmed through SPI0's item index / content registers, as on the C6.
+
+use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END};
+use esp_periph::read_desc;
+use riscv_rv32::bus::{Bus, Fault};
+
+/// The C5's GPIO matrix to the shared pin-route decoder: 29 pads, matrix input select at bit 8,
+/// OUT_SEL and OUT_INV in bits 9:0 (`register/soc/gpio_reg.h`).
+pub const PINS: esp_soc::pins::ChipPins = esp_soc::pins::ChipPins { valid: (1 << 29) - 1, input_select: 0x100, output_mask: 0x3ff };
+/// GP-SPI2's matrix signals CLK, Q (MISO), D (MOSI), CS0..CS5 (`include/soc/gpio_sig_map.h`) and
+/// the plain-GPIO output signal.
+const SPI2_SIGNALS: [u32; 9] = [56, 57, 58, 61, 101, 102, 103, 104, 105];
+const SIG_GPIO_OUT: u32 = 256;
+/// SPI2 on its IO_MUX pads, function 2: CLK GPIO6, D GPIO7, Q GPIO2, CS0 GPIO10 (`io_mux_reg.h`).
+const SPI2_NATIVE: &[(u32, usize, usize, usize, &[usize])] = &[(2, 6, 7, 2, &[10])];
+/// The AHB DMA peripheral number of SPI2 (`SOC_GDMA_TRIG_PERIPH_SPI2`, esp_hal_dma's `gdma_channel.h`).
+const GDMA_SPI2: u32 = 1;
+
+pub const ROM_LOW: u32 = 0x4000_0000;
+pub const ROM_HIGH: u32 = 0x4005_0000;
+pub const SRAM_LOW: u32 = 0x4080_0000;
+pub const SRAM_HIGH: u32 = 0x4086_0000;
+pub const LP_SRAM_LOW: u32 = 0x5000_0000;
+pub const LP_SRAM_HIGH: u32 = 0x5000_4000;
+pub const CACHE_LOW: u32 = 0x4200_0000;
+pub const CACHE_HIGH: u32 = 0x4400_0000;
+pub const MMU_ENTRIES: usize = 512;
+pub const MMU_VALID: u32 = 1 << 10;
+pub const MMU_PSRAM: u32 = 1 << 9;
+/// SPI0 registers the MMU is driven through (`SPI_MEM_MMU_ITEM_CONTENT_REG` etc.)
+pub const SPI_MMU_ITEM_CONTENT: u32 = 0x37c;
+pub const SPI_MMU_ITEM_INDEX: u32 = 0x380;
+pub const SPI_MMU_POWER_CTRL: u32 = 0x384;
+
+pub struct SocBus {
+    pub rom: Vec<u8>,
+    pub sram: Vec<u8>,
+    pub lp_sram: Vec<u8>,
+    pub flash: Vec<u8>,
+    pub psram: Vec<u8>,
+    pub mmu: [u32; MMU_ENTRIES],
+    pub mmu_index: u32,
+    /// SPI_MEM_MMU_POWER_CTRL: bits 4:3 select the page size (0 = 64 KB, 1 = 32, 2 = 16, 3 = 8)
+    pub mmu_power_ctrl: u32,
+    pub periph: Peripherals,
+    pub board: esp_soc::Board,
+    pub cycles: u64,
+    pub last_fault: Option<(u32, bool)>,
+    pub irq_dirty: bool,
+    pub gpio_events: Option<Vec<(u64, u8, bool)>>,
+    pub debug: esp_soc::DebugFlags,
+    /// `--debug pcs`: instructions executed per 64-byte block of code, reported at the end
+    pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
+}
+
+/// eFuse PSRAM_CAP for an in-package PSRAM of this many bytes: 0 none, 1 2 MB, 2 4 MB, 3 8 MB
+/// (`EFUSE_PSRAM_CAP`; the values are those of `esp_efuse_table.csv`'s comment, a guess beyond 8 MB).
+pub fn psram_cap(bytes: usize) -> u32 { match bytes >> 20 { 0 => 0, 1..=2 => 1, 3..=4 => 2, _ => 3 } }
+
+impl SocBus {
+    /// The hottest code blocks, for `--debug pcs`.
+    pub fn pc_report(&self) -> String {
+        let Some(h) = &self.pc_hist else { return String::new() };
+        let mut v: Vec<_> = h.iter().collect();
+        v.sort_by(|a, b| b.1.cmp(a.1));
+        v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
+    }
+
+    pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
+        SocBus {
+            rom: vec![0; (ROM_HIGH - ROM_LOW) as usize],
+            sram: vec![0; (SRAM_HIGH - SRAM_LOW) as usize],
+            lp_sram: vec![0; (LP_SRAM_HIGH - LP_SRAM_LOW) as usize],
+            flash: vec![0xff; flash_size],
+            psram: vec![0; psram_size],
+            mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
+            periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
+        }
+    }
+
+    /// Attach the board's I2C devices and restore the inputs it drives.
+    pub fn attach_board_devices(&mut self) {
+        for (bus, address, device) in self.board.i2c_devices() {
+            if bus == 0 { self.periph.i2c.attach(address, device); }
+        }
+        for (pin, level) in self.board.input_levels() {
+            self.irq_dirty |= self.periph.gpio.0.set_input(pin, level);
+        }
+    }
+
+    /// log2 of the MMU page size
+    #[inline]
+    pub fn page_shift(&self) -> u32 { 16 - ((self.mmu_power_ctrl >> 3) & 3) }
+
+    /// Resolve to (buffer, offset, writable). The cache window goes through the MMU.
+    fn resolve(&mut self, addr: u32) -> Option<(&mut Vec<u8>, usize, bool)> {
+        match addr {
+            SRAM_LOW..=0x4085_FFFF => Some((&mut self.sram, (addr - SRAM_LOW) as usize, true)),
+            ROM_LOW..=0x4004_FFFF => Some((&mut self.rom, (addr - ROM_LOW) as usize, false)),
+            LP_SRAM_LOW..=0x5000_3FFF => Some((&mut self.lp_sram, (addr - LP_SRAM_LOW) as usize, true)),
+            CACHE_LOW..=0x43FF_FFFF => {
+                let shift = self.page_shift();
+                let idx = ((addr - CACHE_LOW) >> shift) as usize;
+                if idx >= MMU_ENTRIES { return None; }
+                let entry = self.mmu[idx];
+                if entry & MMU_VALID == 0 { return None; }
+                let off = (((entry & 0x1ff) as usize) << shift) + (addr & ((1 << shift) - 1)) as usize;
+                if entry & MMU_PSRAM != 0 {
+                    if off < self.psram.len() { Some((&mut self.psram, off, true)) } else { None }
+                } else if off < self.flash.len() { Some((&mut self.flash, off, false)) } else { None }
+            }
+            _ => None,
+        }
+    }
+
+    #[inline]
+    fn is_periph(addr: u32) -> bool {
+        (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr)
+    }
+
+    fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
+        let a = addr & !3;
+        let w = if a < PERIPH_BASE {
+            self.periph.cpu_sub_read(a)
+        } else if (a & !0xfff) == PERIPH_BASE + 0x2000 && matches!(a & 0xfff, SPI_MMU_ITEM_CONTENT | SPI_MMU_ITEM_INDEX | SPI_MMU_POWER_CTRL) {
+            match a & 0xfff {
+                SPI_MMU_ITEM_CONTENT => self.mmu[(self.mmu_index as usize) & (MMU_ENTRIES - 1)],
+                SPI_MMU_ITEM_INDEX => self.mmu_index,
+                _ => self.mmu_power_ctrl,
+            }
+        } else {
+            self.periph.read32(a)
+        };
+        match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
+    }
+
+    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+        let a = addr & !3;
+        let merge = |old: u32| match size {
+            4 => v,
+            1 => { let sh = (addr & 3) * 8; (old & !(0xff << sh)) | ((v & 0xff) << sh) }
+            _ => { let sh = (addr & 2) * 8; (old & !(0xffff << sh)) | ((v & 0xffff) << sh) }
+        };
+        if a < PERIPH_BASE {
+            let old = self.periph.cpu_sub_read(a);
+            self.periph.cpu_sub_write(a, merge(old));
+            self.irq_dirty = true;
+            return;
+        }
+        if (a & !0xfff) == PERIPH_BASE + 0x2000 {
+            let i = (self.mmu_index as usize) & (MMU_ENTRIES - 1);
+            match a & 0xfff {
+                SPI_MMU_ITEM_CONTENT => { self.mmu[i] = merge(self.mmu[i]) & 0xfff; return; }
+                SPI_MMU_ITEM_INDEX => { self.mmu_index = merge(self.mmu_index) & 0x1ff; return; }
+                SPI_MMU_POWER_CTRL => { self.mmu_power_ctrl = merge(self.mmu_power_ctrl); return; }
+                _ => {}
+            }
+        }
+        let v = if size == 4 { v } else { merge(self.periph.read32(a)) };
+        let gpio = &self.periph.gpio.0;
+        let old_drive = (gpio.enable, gpio.out);
+        self.periph.write32(a, v);
+        let g = &mut self.periph.gpio.0;
+        // A pin that starts to be driven is an edge for the board even when it is driven low:
+        // the shared model reports changes of `out & enable`, which a low pin coming out of
+        // high impedance is not, and a display's D/C line is exactly that before the first command.
+        let started = g.enable & !old_drive.0 & !g.out & ((1u64 << crate::periph::GPIO_PINS) - 1);
+        for pin in (0..64u8).filter(|p| started & (1 << p) != 0) { if !g.changes.iter().any(|&(q, _)| q == pin) { g.changes.push((pin, false)); } }
+        if old_drive != (g.enable, g.out) { self.deliver_gpio_output(); }
+        // a SPI flash/PSRAM command completes before the guest reads its result
+        if self.periph.spi_exec { self.run_spi(); }
+        // a GP-SPI transfer reaches the board now, after the GPIO edges that preceded it (the
+        // display's D/C line is a GPIO set right before each transaction)
+        if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        if self.periph.spi2.has_pending_transfer() || !self.periph.gpio.0.changes.is_empty() { self.deliver_board_events(); }
+        self.irq_dirty = true;
+    }
+
+    /// GP-SPI2's MOSI data phase through the AHB DMA out-channel bound to it: walk the
+    /// descriptor chain in SRAM or PSRAM, hand the bytes to the SPI model, complete the channel.
+    fn spi2_dma_tx(&mut self) {
+        let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
+        let want = (bits as usize).div_ceil(8);
+        let Some(ch) = self.periph.gdma.inner.gdma.out_channel_for(GDMA_SPI2) else { return };   // not started yet: the round's end retries
+        let mut data = Vec::with_capacity(want);
+        let (mut desc, mut last) = (self.periph.gdma.inner.gdma.out[ch].desc, self.periph.gdma.inner.gdma.out[ch].desc);
+        let mut guard = 0;
+        while desc != 0 && data.len() < want && guard < 4096 {
+            guard += 1;
+            let d = read_desc(&|a| self.peek32(a), desc);
+            let n = (d.length as usize).min(want - data.len());
+            match self.peek_bytes(d.buf, n) { Some(b) => data.extend_from_slice(&b), None => break }
+            last = desc;
+            if d.eof { break; }
+            desc = d.next;
+        }
+        let c = &mut self.periph.gdma.inner.gdma.out[ch];
+        c.running = false; c.desc = 0; c.eof_desc = last;
+        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
+        self.periph.spi2.complete_dma_tx(&data);
+    }
+
+    /// Where a byte the DMA engines read lives: SRAM, LP SRAM or a mapped page of the cache window.
+    fn locate(&self, addr: u32) -> Option<(&[u8], usize)> {
+        match addr {
+            SRAM_LOW..=0x4085_FFFF => Some((&self.sram, (addr - SRAM_LOW) as usize)),
+            LP_SRAM_LOW..=0x5000_3FFF => Some((&self.lp_sram, (addr - LP_SRAM_LOW) as usize)),
+            CACHE_LOW..=0x43FF_FFFF => {
+                let shift = self.page_shift();
+                let entry = *self.mmu.get(((addr - CACHE_LOW) >> shift) as usize)?;
+                if entry & MMU_VALID == 0 { return None; }
+                let off = (((entry & 0x1ff) as usize) << shift) + (addr & ((1 << shift) - 1)) as usize;
+                Some((if entry & MMU_PSRAM != 0 { &self.psram } else { &self.flash }, off))
+            }
+            _ => None,
+        }
+    }
+    /// A word the DMA engines read (descriptors); 0 where nothing is mapped.
+    fn peek32(&self, addr: u32) -> u32 {
+        match self.locate(addr) { Some((b, o)) if o + 4 <= b.len() => u32::from_le_bytes(b[o..o + 4].try_into().unwrap()), _ => 0 }
+    }
+    fn peek_bytes(&self, addr: u32, n: usize) -> Option<Vec<u8>> {
+        (0..n as u32).map(|i| self.locate(addr.wrapping_add(i)).and_then(|(b, o)| b.get(o).copied())).collect()
+    }
+
+    /// GPIO edges precede SPI transfers.
+    fn deliver_board_events(&mut self) {
+        if !self.periph.gpio.0.changes.is_empty() { self.deliver_gpio_output(); }
+        if let Some(transfer) = self.periph.spi2.take_transfer() {
+            let rx = if self.board.uses_spi_pins() {
+                let pins = PINS.routes(&self.periph.gpio.0, &self.periph.io_mux.0).spi_pins(&self.periph.spi2, SPI2_SIGNALS, SIG_GPIO_OUT, SPI2_NATIVE);
+                if self.periph.spi2.log { eprintln!("[spi2] {:.6} s pins sclk {:#x} mosi {:#x} cs {:#x}", self.cycles as f64 / crate::periph::CPU_HZ as f64, pins.sclk, pins.mosi, pins.cs); }
+                let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
+                let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
+                self.board.spi_exchange(&esp_soc::board::SpiTransfer { host: 2, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
+                                                                    tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex })
+            } else {
+                self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
+            };
+            self.periph.spi2.finish_transfer(transfer, &rx);
+        }
+    }
+
+    fn deliver_gpio_output(&mut self) {
+        let g = &mut self.periph.gpio.0;
+        if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        if self.debug.has("gpio") { for &(pin, level) in &g.changes { eprintln!("[gpio] {:.6} s GPIO{pin} = {}", self.cycles as f64 / crate::periph::CPU_HZ as f64, level as u8); } }
+        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
+        g.changes.clear();
+    }
+
+    /// Execute a pending SPI1 command against the flash or PSRAM array.
+    fn run_spi(&mut self) {
+        self.periph.spi_exec = false;
+        self.periph.spi1.0.execute(&mut self.flash, &mut self.psram);
+        self.periph.spi1.0.dirty.clear();
+    }
+
+    /// Write straight into flash (image loaders, not the guest).
+    pub fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> {
+        let target = self.flash.get_mut(offset..).and_then(|tail| tail.get_mut(..data.len())).ok_or("flash image too large")?;
+        target.copy_from_slice(data);
+        Ok(())
+    }
+
+    pub fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> {
+        // the mask ROM ELF links its .eh_frame at address 0 (the C6's into the cache window);
+        // nothing reads it
+        if (CACHE_LOW..CACHE_HIGH).contains(&addr) || addr < CLINT_BASE { return Ok(()); }
+        for (i, b) in data.iter().enumerate() {
+            let a = addr.wrapping_add(i as u32);
+            match self.resolve(a) {
+                Some((buf, off, _)) if off < buf.len() => buf[off] = *b,
+                _ => return Err(format!("load: address {:#010x} not mapped", a)),
+            }
+        }
+        Ok(())
+    }
+
+    fn devices(&mut self, cycles: u32) {
+        if self.periph.spi_exec { self.run_spi(); }
+        self.periph.tick(cycles as u64);
+        self.periph.gpio.0.input_changes.clear();
+        if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        self.deliver_board_events();
+    }
+}
+
+macro_rules! rd {
+    ($self:ident, $addr:expr, $n:expr, $conv:expr) => {{
+        let addr = $addr;
+        match $self.resolve(addr) {
+            Some((b, o, _)) if b.len().saturating_sub(o) >= $n => Ok($conv(&b[o..o + $n])),
+            _ => { $self.last_fault = Some((addr, false)); Err(Fault::Unmapped) }
+        }
+    }};
+}
+
+impl Bus for SocBus {
+    fn note_code_page(&mut self, _vidx: u32) {}
+    fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
+        if Self::is_periph(addr) { return Ok(self.periph_read(addr, 1) as u8); }
+        rd!(self, addr, 1, |b: &[u8]| b[0])
+    }
+    fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
+        if Self::is_periph(addr) { return Ok(self.periph_read(addr, 2) as u16); }
+        rd!(self, addr, 2, |b: &[u8]| u16::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn read32(&mut self, addr: u32) -> Result<u32, Fault> {
+        if Self::is_periph(addr) { return Ok(self.periph_read(addr, 4)); }
+        rd!(self, addr, 4, |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn write8(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
+        if Self::is_periph(addr) { self.periph_write(addr, v as u32, 1); return Ok(()); }
+        match self.resolve(addr) {
+            Some((b, o, true)) if o < b.len() => { b[o] = v; Ok(()) }
+            _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
+        }
+    }
+    fn write16(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
+        if Self::is_periph(addr) { self.periph_write(addr, v as u32, 2); return Ok(()); }
+        match self.resolve(addr) {
+            Some((b, o, true)) if o + 2 <= b.len() => { b[o..o + 2].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
+        }
+    }
+    fn write32(&mut self, addr: u32, v: u32) -> Result<(), Fault> {
+        if Self::is_periph(addr) { self.periph_write(addr, v, 4); return Ok(()); }
+        match self.resolve(addr) {
+            Some((b, o, true)) if o + 4 <= b.len() => { b[o..o + 4].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
+        }
+    }
+    fn fetch(&mut self, pc: u32) -> Result<[u8; 4], Fault> {
+        match self.resolve(pc) {
+            Some((b, o, _)) if o < b.len() => {
+                let mut r = [0u8; 4];
+                for i in 0..4 { if o + i < b.len() { r[i] = b[o + i]; } }
+                Ok(r)
+            }
+            _ => { self.last_fault = Some((pc, false)); Err(Fault::Unmapped) }
+        }
+    }
+    fn tick(&mut self, cycles: u32) -> u32 {
+        self.cycles += cycles as u64;
+        self.devices(cycles);
+        1
+    }
+    #[inline(always)]
+    fn note_pc(&mut self, pc: u32) {
+        self.periph.misc.cur_pc = pc;
+        if let Some(h) = &mut self.pc_hist { *h.entry(pc & !0x3f).or_default() += 1; }
+    }
+    #[inline(always)]
+    fn block_break(&self) -> bool { self.irq_dirty }
+}

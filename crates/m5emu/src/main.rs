@@ -286,6 +286,7 @@ fn run() -> Result<(), String> {
         "esp32s3" => run_on::<esp32s3::S3>(o, device),
         "esp32c3" => run_on::<esp32c3::C3>(o, device),
         "esp32c6" => run_on::<esp32c6::C6>(o, device),
+        "esp32c5" => run_on::<esp32c5::C5>(o, device),
         other => Err(format!("{}: the emulator has no {other} yet", device.id())),
     }
 }
@@ -345,7 +346,8 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
                   if o.internet { ", with access to the host's network" } else { ", isolated" }));
         let net_log = esp_soc::DebugFlags::from_env().has("net");
         let nat = o.internet.then(|| world::net::nat::Nat::with_boundary(net_log, boundary.take().unwrap_or_default()));
-        m.bus.attach_wifi(cfg, nat)?;
+        // a chip whose radio is not modelled yet runs without one rather than not at all
+        if let Err(e) = m.bus.attach_wifi(cfg, nat) { m.host_log(format!("no access point: {e}")); }
     }
 
     // without a run, map the application so that code in the flash windows can be disassembled

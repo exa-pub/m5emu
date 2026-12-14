@@ -1,0 +1,13 @@
+[package]
+name = "esp32c5"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ESP32-C5 SoC model: memory map, CLIC, peripherals, machine"
+
+[dependencies]
+emu-core.workspace = true
+esp-periph.workspace = true
+riscv-rv32.workspace = true
+esp-soc.workspace = true
+esp32c6.workspace = true

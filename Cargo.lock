@@ -70,6 +70,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "esp32c5"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "esp32c6",
+ "riscv-rv32",
+]
+
+[[package]]
 name = "esp32c6"
 version = "0.1.0"
 dependencies = [
@@ -123,9 +134,11 @@ dependencies = [
  "esp-soc",
  "esp32",
  "esp32c3",
+ "esp32c5",
  "esp32c6",
  "esp32s3",
  "m5stack",
+ "waveshare",
  "world",
  "xtensa-lx7",
 ]
@@ -280,6 +293,16 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "waveshare"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
 
 [[package]]
 name = "winnow"
