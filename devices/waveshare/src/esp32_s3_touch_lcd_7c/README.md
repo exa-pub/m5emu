@@ -29,6 +29,7 @@ Other parts: SN74LVC1G08DBVR (AND gate: PA enable vs headphone detect); TF card 
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-7c-box.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-7C-BOX
 - schematic: https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/schematic/ESP32-S3-Touch-LCD-7C-schematic.pdf
@@ -36,8 +37,10 @@ Other parts: SN74LVC1G08DBVR (AND gate: PA enable vs headphone detect); TF card 
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-7c)
 
-## Looks (from the research only)
+## Looks
 
+- black box 195.34 x 113.14 x 23 mm, R9.08 corners, visible 154.88 x 86.72 mm; right edge: ON/OFF switch, mic, RESET, BOOT, microSD, speaker; left edge: POWER/CHARGE/STATUS LEDs, mic, USB-C, earphone, speaker; bottom: terminal block (7-36 V, I2C, EXIO); back: 4 x M4 on 50 x 50 mm; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-7C-BOX#dimensions)
+- mechanical: [PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/blob/main/schematic/ESP32-S3-Touch-LCD-7C-BOX-2D.pdf), [DXF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/blob/main/schematic/ESP32-S3-Touch-LCD-7C-BOX-2D.dxf)
 - inputs: BOOT button; RESET button; capacitive touch (5-point)
 - battery: PH2.0 2-pin Li-po header; RTC coin-cell holder
 - ports and extras: 7-36 V wide-voltage input, wide-voltage IO screw terminal

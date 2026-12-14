@@ -28,6 +28,7 @@ Other parts: PC817 / PC814 (optocouplers for isolated DI/DO); TF card slot (SPI 
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-4.3c.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3C
 - schematic: https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/raw/main/hardware/schematics/ESP32-S3-Touch-LCD-4.3C-Schematics.pdf
@@ -35,8 +36,10 @@ Other parts: PC817 / PC814 (optocouplers for isolated DI/DO); TF card slot (SPI 
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-4.3c)
 
-## Looks (from the research only)
+## Looks
 
+- black plastic case 116.3 x 79.0 x 18.0 mm, visible 95.54 x 54.36 mm (10.38 mm from left and top); right edge: microSD, USB-C, BOOT, RESET; bottom: 3.5 mm-pitch terminal block (6-36 V, I2C, 5 V, isolated DI/DO); back: 2 x M4 75 mm apart; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3C#dimensions)
+- mechanical: [PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/blob/main/hardware/dimensions/ESP32-S3-Touch-LCD-4.3C-2D.pdf), [STEP](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/blob/main/hardware/dimensions/ESP32-S3-Touch-LCD-4.3C-3D.stp)
 - inputs: BOOT button; RESET button; capacitive touch (5-point); 2 isolated digital inputs DI0/DI1 (optocoupler)
 - battery: MX1.25 3.7 V Li-po header (battery in the case+battery SKU)
 - ports and extras: 7-36 V wide-voltage input, 2 isolated DO outputs

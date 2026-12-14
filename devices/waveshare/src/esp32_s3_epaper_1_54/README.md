@@ -37,17 +37,19 @@ Other parts: TF-07F (microSD (TF) slot, 1-bit SD)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-epaper-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-ePaper-1.54
-- schematic: http://web.archive.org/web/2025id_/https://files.waveshare.com/wiki/ESP32-S3-ePaper-1.54/ESP32-S3-Touch-ePaper-1.54-Schematic.pdf
 - schematic: https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/raw/main/04_Hardware/Schematics/ESP32-S3-Touch-ePaper-1.54-Schematic.pdf
 - datasheet: https://files.waveshare.com/wiki/common/1.54inch_e-paper_V2_Datasheet.pdf
 - firmware: [Waveshare demos (ESP-IDF/Arduino, V1 and V2 folders)](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54)
 - firmware: [xiaozhi config (build esp32-s3-epaper-1.54-v1)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-epaper-1.54)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-ePaper-1.54/Resources-And-Documents), [web.archive.org](http://web.archive.org/web/20250914134928/https://www.waveshare.com/wiki/ESP32-S3-ePaper-1.54)
 
-## Looks (from the research only)
+## Looks
 
+- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top (14.3 mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back: 2x6 female header; [dimensions](https://docs.waveshare.com/ESP32-S3-ePaper-1.54#dimensions)
+- mechanical: [zip](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/blob/main/04_Hardware/Dimensions/ESP32-S3-ePaper-1.54.zip), [touch zip](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/blob/main/04_Hardware/Dimensions/ESP32-S3-touch-ePaper-1.54.zip)
 - Waveshare ESP32-S3-e-Paper-1.54 V2: inputs: BOOT button; PWR button (battery latch, GPIO18 sense)
 - Waveshare ESP32-S3-e-Paper-1.54 V2: battery: MX1.25 2-pin 3.7 V Li-po header (battery optional by SKU)
 - Waveshare ESP32-S3-e-Paper-1.54 V1: inputs: BOOT button; PWR button (battery latch, GPIO18 sense)

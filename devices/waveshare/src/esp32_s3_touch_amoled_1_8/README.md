@@ -39,6 +39,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD over SPI)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-amoled-1.8.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8
 - wiki: https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8
@@ -51,8 +52,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD over SPI)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.8-v2)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.8)
 
-## Looks (from the research only)
+## Looks
 
+- black watch-style case 37.6 x 45.2 x 15.0 mm, visible 28.70 x 34.94 mm; right edge: BOOT (top), USB-C, PWR (bottom) per the back label; left edge: microSD slot, speaker slit, mic hole (estimate from the photo); [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8#dimensions)
 - V2 (CO5300): inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658C (QST)
 - V2 (CO5300): battery: MX1.25 2-pin 3.7 V Li-po header (PH1.25 on schematic), RTC backup battery pads
 - V1 (SH8601): inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658C (QST)

@@ -28,6 +28,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (microSD over SPI (sha
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-touch-lcd-1.83.htm
 - wiki: https://www.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.83
 - wiki: https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.83
@@ -35,8 +36,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (microSD over SPI (sha
 - firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.83)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-lcd-1.83)
 
-## Looks (from the research only)
+## Looks
 
+- black watch-style case 37.2 x 44.2 x 19.0 mm (17.7 body), visible 29.9 x 35.3 mm; right edge: BOOT (top), USB-C (middle), PWR (bottom); back: 4 screws on 26.4 x 33.0 mm; [dimensions](https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.83#dimensions)
 - inputs: BOOT button; PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658C (QST)
 - battery: 1.2 mm 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); onboard chip antenna

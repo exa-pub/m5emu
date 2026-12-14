@@ -27,6 +27,7 @@ Other parts: TF-07F (microSD (TF) slot)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-rgb-matrix.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-RGB-Matrix
 - schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-S3-RGB-Matrix/main/hardware/schematics/ESP32-S3-RGB-Matrix-Schematics.pdf
@@ -35,8 +36,9 @@ Other parts: TF-07F (microSD (TF) slot)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-rgb-matrix)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-RGB-Matrix/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare HUB75 driver board; [dimensions](https://docs.waveshare.com/ESP32-S3-RGB-Matrix#dimensions); mechanical: [2D PDF](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/blob/main/hardware/dimensions/ESP32-S3-RGB-Matrix-2D.pdf)
 - inputs: BOOT button; RESET button; IMU QMI8658 (QST)
 - battery: none (SH1.0 RTC backup battery header only)
 - ports and extras: HUB75 output; 5 V power outputs for up to six 64x64 panels (5 V / 10 A input)

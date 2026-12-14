@@ -25,14 +25,16 @@ Other parts: XL-0807RGBC-WS2812B (8x addressable RGB LED ring); ECJ23001-4FCBD6 
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-lcd-0.85.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-LCD-0.85
 - schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-C6-LCD-0.85/main/hardware/schematics/ESP32-C6-LCD-0.85-Schematics.pdf
 - firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C6-LCD-0.85)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-lcd-0.85)
 
-## Looks (from the research only)
+## Looks
 
+- white cube case 46 x 46 x 22.5 mm, R5.8 corners; 0.85" LCD 16.21 mm wide behind a 32 x 32 mm window; top edge: 3 buttons (back label: +/KEY, PWR, BOOT/-); side: microSD slot and mic hole; USB-C at the bottom; same enclosure as the ESP32-S3-LCD-0.85; [dimensions](https://docs.waveshare.com/ESP32-C6-LCD-0.85#dimensions)
 - inputs: BOOT button; PLUS button (GPIO18); PWR button (power latch)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); onboard antenna

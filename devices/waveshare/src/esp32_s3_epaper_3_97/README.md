@@ -27,18 +27,19 @@ Other parts: TF-07F (microSD (TF) slot)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-epaper-3.97.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-ePaper-3.97
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf
 - datasheet: https://files.waveshare.com/wiki/3.97inch_e-Paper_HAT%2B/3.97inch_e-Paper.pdf
 - datasheet: https://files.waveshare.com/wiki/common/TG28_Datasheet_V1.0_en.pdf
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-ePaper-3.97)
-- firmware: [Waveshare demo zip](https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3-EPAPER-3.97.zip)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-epaper-3.97)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-ePaper-3.97/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare board 99.5 x 60.0 mm, R2 corners, active area 86.40 x 51.84 mm; rotary dial on the top edge, buttons on the bottom edge; [dimensions](https://www.waveshare.com/img/devkit/LCD/ESP32-S3-ePaper-3.97/ESP32-S3-ePaper-3.97-details-size.jpg); mechanical: [PDF/DXF/STEP zip](https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3-EPAPER-3.97.zip)
 - inputs: BOOT button; PWR button; 3-way rotary/dial navigation switch (up, press, down); IMU QMI8658A (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header; MX1.25 RTC backup battery header
 

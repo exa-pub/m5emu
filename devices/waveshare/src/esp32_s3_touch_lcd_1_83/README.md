@@ -28,6 +28,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (SD over SPI)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.83.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.83
 - wiki: https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.83
@@ -36,8 +37,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (SD over SPI)
 - firmware: [ESP-IDF BSP waveshare/esp32_s3_touch_lcd_1_83](https://components.espressif.com/components/waveshare/esp32_s3_touch_lcd_1_83)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-1.83)
 
-## Looks (from the research only)
+## Looks
 
+- black watch-style case 37.2 x 44.2 x 19.0 mm (17.7 body), visible 29.9 x 35.3 mm; right edge: BOOT (top), USB-C (middle), PWR (bottom); back: 4 screws on 26.4 x 33.0 mm; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.83#dimensions)
 - inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON; xiaozhi reads GPIO41); capacitive touch; IMU QMI8658 (QST)
 - battery: 1.2 mm 2-pin 3.7 V Li-po header (6x25x25 mm battery recommended for the case)
 

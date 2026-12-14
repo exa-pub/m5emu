@@ -29,6 +29,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); EC190708-4-A427 (power-key latch 
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c5-touch-lcd-1.69.htm
 - wiki: https://docs.waveshare.com/ESP32-C5-Touch-LCD-1.69
 - schematic: https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/hardware/schematic/ESP32-C5-Touch-LCD-1.69.pdf
@@ -36,8 +37,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); EC190708-4-A427 (power-key latch 
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c5-touch-lcd-1.69)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-C5-Touch-LCD-1.69/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare module, no case: cover glass 41.13 x 33.13 mm, visible 32.63 x 27.97 mm, board 37.12 x 29.83 mm, 6.4 mm thick; RST/BOOT/PWR on one long edge, USB-C on the other; [dimensions](https://docs.waveshare.com/ESP32-C5-Touch-LCD-1.69#dimensions)
 - inputs: BOOT button; PWR button (power latch); RST button; capacitive touch; IMU QMI8658 (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header; SH1.0 CR2032 RTC battery header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); IPEX antenna connector

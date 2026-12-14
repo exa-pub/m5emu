@@ -28,6 +28,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-touch-amoled-2.06.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-2.06
 - schematic: https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/blob/main/Schematic/ESP32-C6-Touch-AMOLED-2.06-Schematic-V1.0.pdf
@@ -36,8 +37,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-touch-amoled-2.06)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-2.06/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- black watch case 42.0 x 50.8 x 12.9 mm (13.6 with buttons), visible 33.09 x 40.51 mm, R9.2 screen corners; right edge: BOOT (top), USB-C (middle), PWR (bottom) and two mic holes; 22 mm strap lugs, strap 250 mm; [dimensions](https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-2.06#dimensions)
 - inputs: BOOT button (GPIO9); PWR button (AXP2101); capacitive touch FT3168; IMU QMI8658C (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)

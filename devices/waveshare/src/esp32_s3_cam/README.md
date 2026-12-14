@@ -33,6 +33,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-cam-ov5640.htm
 - product: https://www.waveshare.net/shop/ESP32-S3-CAM-OV5640.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx
@@ -43,8 +44,9 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-cam)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare board 37 x 37 mm, 4 holes on 32.6 x 32.6 mm; BOOT and PWR buttons and USB-C on the bottom edge, microSD and camera FPC on top; [dimensions](https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx#dimensions)
 - inputs: BOOT button (GPIO0); PWR button (needs EXIO5 BAT_EN); touch of an attached LCD (TP_INT GPIO9)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: ceramic antenna + IPEX (resistor select); TF card (SDMMC 1-bit); SH1.0 I2C and UART headers; USB-C (no USB-UART bridge on the schematic, so ESP32-S3 native USB)

@@ -1,0 +1,23 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_rlcd_4_2/
+
+[[firmware]]
+name = "ESP32-S3-RLCD-4.2_FactoryOnly_20261208"
+url = "https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/raw/main/firmware/ESP32-S3-RLCD-4.2_FactoryOnly_20261208.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "58d633a2bf49f964bb620bf2486720eab823a37eb5f503224745b99da67b00b8"
+size = 4558544
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-rlcd-4.2"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rlcd-4.2.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "af37c7024c76524ee40d38118a5dd170a689104908edab5f5d0587fe1366a11f"
+size = 3015629
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

@@ -39,6 +39,7 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SPI storage)
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-3.49.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.49/ESP32-S3-Touch-LCD-3.49-Schematic.pdf
@@ -47,8 +48,9 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SPI storage)
 - firmware: [ESPHome (RealDeco, community)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Waveshare/Waveshare_3.49-Blue.yaml)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2)
 
-## Looks (from the research only)
+## Looks
 
+- blue case 98.5 x 34.8 mm, glass 92.69 x 28.99 mm, visible 84.00 x 22.58 mm; Case A (18650) 31.8 mm deep, Case B (Li-po) 22.8 mm; top edge: reset, power and backlight(?) buttons, LED, mic hole, two holes; Case A has a speaker grille; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49#dimensions)
 - V1: inputs: BOOT button; PWR button (GPIO16, soft power latch SYS_EN via TCA9554 EXIO6); RESET button; capacitive touch; IMU QMI8658 (QST)
 - V1: battery: 18650 cell (Case A) or 3.7 V Li-po (Case B), MX1.25 2-pin; battery optional per SKU
 - V2: inputs: BOOT button; PWR button (GPIO16, soft power latch SYS_EN via TCA9554 EXIO6); RESET button; capacitive touch; IMU QMI8658 (QST)

@@ -23,18 +23,19 @@ Other parts: GD25Q128ESIG (16 MB QSPI NOR flash); IP101GRI (10/100 Ethernet PHY,
 
 ## Links
 
+- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-p4-nano.htm
 - wiki: https://docs.waveshare.com/ESP32-P4-NANO
 - wiki: https://www.waveshare.com/wiki/ESP32-P4-NANO
 - schematic: https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-NANO-schematic.pdf
 - firmware: [Waveshare ESP32-P4-Platform (shared P4 demos)](https://github.com/waveshareteam/ESP32-P4-Platform)
 - firmware: [Waveshare ESP-IDF BSP esp32_p4_nano](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/bsp/esp32_p4_nano)
-- firmware: [Waveshare demo archive](https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-Nano.zip)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-p4-nano)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-NANO/Resources-And-Documents)
 
-## Looks (from the research only)
+## Looks
 
+- bare board, no case; [dimensions](https://docs.waveshare.com/ESP32-P4-NANO#dimensions); mechanical: [PDF/DXF/STEP zip](https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-Nano.zip)
 - inputs: BOOT button (GPIO35); RESET button
 - battery: none (rechargeable RTC backup battery header on the P4 VBAT)
 - ports and extras: Co-processor module ESP32-C6-MINI-1-N4 (4 MB flash, PCB antenna); USB 2.0 HS OTG Type-A; TF card (SDIO 3.0); 2x13 GPIO headers
