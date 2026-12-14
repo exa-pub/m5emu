@@ -203,3 +203,103 @@ fn ap_configuration_rejects_unknown_options_and_invalid_values() {
         assert!(ApConfig::parse(spec).is_err(), "accepted {spec}");
     }
 }
+
+/// 802.11r with FT-PSK, as a station sees it: the initial mobility domain association with AP1
+/// (FTE with the key holders, key descriptor version 3 with a CMAC MIC), then FT authentication
+/// and reassociation at AP2 of the same SSID, whose MICs verify both ways and which installs the
+/// keys without a four-way handshake. The station's side is computed here with the same
+/// definitions; ESP-IDF's supplicant (examples/wifi/roaming) is the independent check.
+#[test]
+fn ft_psk_initial_association_then_a_fast_transition_to_another_access_point() {
+    let sta = [2u8, 3, 4, 5, 6, 7];
+    let mut cfg = config();
+    cfg.psk = Some("esp32sim-pass".into());
+    cfg.profile = super::profile::ENTERPRISE;
+    let mut ap1 = VirtualAp::new(cfg.clone(), false);
+    ap1.next_beacon_us = u64::MAX;
+    let mut cfg2 = cfg.clone(); cfg2.bssid = [0x02, 0x53, 0x49, 0x4d, 0, 2];
+    let mut ap2 = VirtualAp::new(cfg2, false);
+    ap2.name = "AP2".into(); ap2.next_beacon_us = u64::MAX;
+    let rsne_ft = |pmkid: Option<&[u8; 16]>| {
+        let mut b = vec![1, 0, 0, 0x0f, 0xac, 4, 1, 0, 0, 0x0f, 0xac, 4, 1, 0, 0, 0x0f, 0xac, 4, 0, 0];
+        if let Some(p) = pmkid { b.extend_from_slice(&[1, 0]); b.extend_from_slice(p); }
+        let mut e = vec![48, b.len() as u8]; e.extend(b); e
+    };
+    let mde = vec![54, 3, MOBILITY_DOMAIN[0], MOBILITY_DOMAIN[1], 0];
+
+    // open authentication and association choosing FT-PSK
+    ap1.on_station_tx(&station_frame(11 << 4, &[0, 0, 1, 0, 0, 0]), 0);
+    let mut req = vec![0x31, 0, 10, 0];
+    req.extend_from_slice(&rsne_ft(None)); req.extend_from_slice(&mde);
+    ap1.queue.clear();
+    ap1.on_station_tx(&station_frame(0, &req), 0);
+    let resp = ap1.queue.iter().find(|f| f.frame[0] == 0x10).unwrap().frame.clone();
+    let r = ies(&resp, 30);
+    assert!(r.iter().any(|(id, d)| *id == 54 && d[..2] == MOBILITY_DOMAIN), "MDE");
+    let fte1 = r.iter().find(|(id, _)| *id == 55).map(|(_, d)| d.to_vec()).expect("FTE");
+    let holders = ies(&fte1, 82);
+    assert!(holders.iter().any(|(id, d)| *id == 1 && *d == cfg.bssid) && holders.iter().any(|(id, d)| *id == 3 && *d == b"ap1.m5emu"));
+    let m1 = &ap1.queue.iter().find(|f| f.frame.len() > 32 && f.frame[30..32] == [0x88, 0x8e]).unwrap().frame[32..];
+    assert_eq!(&m1[5..7], &0x008bu16.to_be_bytes(), "key descriptor version 3");
+
+    // message 2 with a CMAC MIC over the FT PTK: message 3 follows, with PMKR1Name
+    let k1 = ft_keys(&ap1.wpa.pmk, cfg.ssid.as_bytes(), b"ap1.m5emu", &cfg.bssid, &sta);
+    let snonce = [0x5a; 32];
+    let ptk = ft_ptk(&k1.pmk_r1, &snonce, &ap1.wpa.anonce, &cfg.bssid, &sta);
+    let mut m2 = eapol_message4();
+    m2[5..7].copy_from_slice(&0x010bu16.to_be_bytes()); m2[17..49].copy_from_slice(&snonce);
+    let mic = esp_periph::crypto::aes128_cmac(&ptk[..16].try_into().unwrap(), &m2);
+    m2[81..97].copy_from_slice(&mic);
+    ap1.queue.clear();
+    send_eapol(&mut ap1, &m2);
+    assert_eq!(ap1.wpa.state, WpaState::AwaitingMessage4, "the CMAC verified");
+    let m3 = &ap1.queue.last().unwrap().frame[32..];
+    assert_eq!(&m3[5..7], &0x13cbu16.to_be_bytes());
+    let mut m3z = m3.to_vec(); m3z[81..97].fill(0);
+    assert_eq!(&m3[81..97], &esp_periph::crypto::aes128_cmac(&ptk[..16].try_into().unwrap(), &m3z)[..]);
+
+    // FT authentication at AP2: PMKR0Name from AP1's R0KH, the SNonce
+    let snonce2 = [0x77; 32];
+    let mut fte_req = vec![0, 0]; fte_req.extend_from_slice(&[0; 16]); fte_req.extend_from_slice(&[0; 32]); fte_req.extend_from_slice(&snonce2);
+    fte_req.extend_from_slice(&[3, 9]); fte_req.extend_from_slice(b"ap1.m5emu");
+    let mut auth = vec![2, 0, 1, 0, 0, 0];
+    auth.extend_from_slice(&rsne_ft(Some(&k1.pmk_r0_name))); auth.extend_from_slice(&mde);
+    auth.push(55); auth.push(fte_req.len() as u8); auth.extend_from_slice(&fte_req);
+    let mut f = station_frame(11 << 4, &auth); f[4..10].copy_from_slice(&ap2.cfg.bssid); f[16..22].copy_from_slice(&ap2.cfg.bssid);
+    ap2.on_station_tx(&f, 0);
+    let a = ap2.queue.last().unwrap().frame.clone();
+    assert_eq!(&a[24..30], &[2, 0, 2, 0, 0, 0], "FT, sequence 2, success");
+    let fte_a = ies(&a, 30).into_iter().find(|(id, _)| *id == 55).map(|(_, d)| d.to_vec()).unwrap();
+    let mut anonce = [0u8; 32]; anonce.copy_from_slice(&fte_a[18..50]);
+    let k2 = ft_keys(&ap1.wpa.pmk, cfg.ssid.as_bytes(), b"ap1.m5emu", &ap2.cfg.bssid, &sta);
+    let ptk2 = ft_ptk(&k2.pmk_r1, &snonce2, &anonce, &ap2.cfg.bssid, &sta);
+
+    // the reassociation with the MIC: AP2 answers with its own MIC and the group key
+    let rsne_r1 = rsne_ft(Some(&k2.pmk_r1_name));
+    let mut fte_r = super::fte(3, Some(&anonce), Some(&snonce2), &ap2.cfg.bssid, b"ap1.m5emu", &[]);
+    let mic = ft_mic(&ptk2[..16], &sta, &ap2.cfg.bssid, 5, &rsne_r1, &mde, &fte_r);
+    fte_r[4..20].copy_from_slice(&mic);
+    let mut reassoc = vec![0x31, 0, 10, 0]; reassoc.extend_from_slice(&cfg.bssid);
+    reassoc.extend_from_slice(&rsne_r1); reassoc.extend_from_slice(&mde); reassoc.extend_from_slice(&fte_r);
+    let mut f = station_frame(2 << 4, &reassoc); f[4..10].copy_from_slice(&ap2.cfg.bssid); f[16..22].copy_from_slice(&ap2.cfg.bssid);
+    ap2.queue.clear();
+    ap2.on_station_tx(&f, 0);
+    let rr = ap2.queue.iter().find(|f| f.frame[0] == 0x30).expect("a reassociation response").frame.clone();
+    assert_eq!(&rr[26..28], &[0, 0], "success");
+    let raw = |id: u8| { let mut p = 30; loop { if rr[p] == id { break rr[p..p + 2 + rr[p + 1] as usize].to_vec(); } p += 2 + rr[p + 1] as usize; } };
+    let (rs, md, ft) = (raw(48), raw(54), raw(55));
+    assert_eq!(ft[3], 3, "element count");
+    assert_eq!(&ft[4..20], &ft_mic(&ptk2[..16], &sta, &ap2.cfg.bssid, 6, &rs, &md, &ft)[..], "the response MIC verifies");
+    assert!(ies(&ft, 84).iter().any(|(id, d)| *id == 2 && d.len() == 11 + 24), "the wrapped GTK");
+    assert_eq!((ap2.state, ap2.wpa.state), (StaState::Associated, WpaState::Installed), "no four-way handshake");
+
+    // a wrong MIC is refused with status 55
+    let mut ap3 = VirtualAp::new(ap2.cfg.clone(), false); ap3.name = "AP2".into(); ap3.next_beacon_us = u64::MAX;
+    let mut f = station_frame(11 << 4, &auth); f[4..10].copy_from_slice(&ap3.cfg.bssid);
+    ap3.on_station_tx(&f, 0);
+    let mut bad = reassoc.clone(); let n = bad.len(); bad[n - 30] ^= 1;
+    let mut f = station_frame(2 << 4, &bad); f[4..10].copy_from_slice(&ap3.cfg.bssid);
+    ap3.queue.clear();
+    ap3.on_station_tx(&f, 0);
+    assert_eq!(&ap3.queue.last().unwrap().frame[26..28], &55u16.to_le_bytes());
+}
