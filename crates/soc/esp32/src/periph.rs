@@ -383,8 +383,10 @@ impl Default for Wdev { fn default() -> Self { Self::new() } }
 impl Wdev {
     pub fn new() -> Self {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
-        Wdev { state: seed | 0x9E37_79B9_7F4A_7C15, ram: RegRam::new(), now_cycles: 0 }
+        Self::seeded(seed)
     }
+    /// A generator with a fixed seed, for runs that must repeat exactly.
+    pub fn seeded(seed: u64) -> Self { Wdev { state: seed | 0x9E37_79B9_7F4A_7C15, ram: RegRam::new(), now_cycles: 0 } }
 }
 impl Device for Wdev {
     fn read(&mut self, off: u32) -> u32 {

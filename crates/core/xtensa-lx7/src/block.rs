@@ -130,6 +130,9 @@ pub struct BlockCache {
     #[cfg(target_arch = "wasm32")]
     code: Option<Box<crate::jit::CodeCache>>,
     pub jit_enabled: bool,
+    /// Whether the native code in the cache was compiled to charge the approximate timing model
+    /// (`price_control`); the cache is flushed when the core's setting changes.
+    code_priced: bool,
     /// A machine observer requires one callback for each individual block execution.
     pub observed: bool,
     pub compiled: u64,
@@ -158,7 +161,7 @@ impl BlockCache {
                      alias_hits: 0,
                      #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
                      profile_entry: 0,
-                     code, jit_enabled: crate::jit::AVAILABLE, observed: false, compiled: 0, jit_instructions: 0 }
+                     code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: false, observed: false, compiled: 0, jit_instructions: 0 }
     }
     pub fn flush(&mut self) {
         for e in self.entries.iter_mut() { *e = Entry::EMPTY; }
@@ -331,14 +334,14 @@ fn build<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Result<(u32, u32, u16)
 /// (review T1: speculative head recovery must not enter an exception for a PC it is not at).
 fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u32, u16)> {
     let mut bytes = bus.fetch(pc0).ok()?;
-    #[cfg(all(
-        target_arch = "aarch64",
-        any(target_os = "macos", target_os = "linux")
+    #[cfg(any(
+        all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")),
+        all(target_arch = "x86_64", target_os = "linux")
     ))]
     let code_short = cpu.blocks.jit_active() && cpu.blocks.code.as_ref().unwrap().remaining() < crate::jit::MAX_BLOCK_CODE;
-    #[cfg(not(all(
-        target_arch = "aarch64",
-        any(target_os = "macos", target_os = "linux")
+    #[cfg(not(any(
+        all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")),
+        all(target_arch = "x86_64", target_os = "linux")
     )))]
     let code_short = false;
     if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short { cpu.blocks.flush(); }
@@ -371,10 +374,23 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
     let ei = BlockCache::index(pc0);
     let mut code = crate::jit::NONE;
     let fast = bus.fast_mem().is_some();
-    if cpu.blocks.jit_active() {
+    // Code that prices itself is compiled for one setting of `price_control` (see `run_block`).
+    if crate::jit::PRICES && cpu.blocks.code_bytes() == 0 { cpu.blocks.code_priced = cpu.price_control; }
+    if cpu.blocks.jit_active() && (!crate::jit::PRICES || cpu.blocks.code_priced == cpu.price_control) {
+        #[cfg(not(target_arch = "wasm32"))]
+        let (fast, price, priced) = {
+            // A priced run reaches the bus for every access the bus prices; a bus that does not
+            // say which those are gets no inline memory accesses while pricing is on.
+            let priced = if cpu.price_control { bus.priced_sources() } else { Some(0) };
+            (fast && priced.is_some(), cpu.price_control, priced.unwrap_or(0))
+        };
         let b = &mut cpu.blocks;
         let (s, e) = (start as usize, start as usize + n as usize);
-        if let Some(c) = crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast) { code = c; b.compiled += 1; }
+        #[cfg(not(target_arch = "wasm32"))]
+        let c = crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast, price, priced);
+        #[cfg(target_arch = "wasm32")]
+        let c = crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast);
+        if let Some(c) = c { code = c; b.compiled += 1; }
     }
     let chain = !must_start_block(&cpu.blocks.arena[start as usize].insn);
     // EX171: a block the emitter refused may still be interpretable inside a wrapper chain.
@@ -390,6 +406,11 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
 /// Returns `(iterations, trap)` where iterations is what a loop over `step()` would have
 /// consumed: executed instructions, plus one for a trap taken before an instruction ran.
 pub fn run_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
+    // Code that prices itself was compiled for one setting of `price_control`.
+    if crate::jit::PRICES && cpu.blocks.code_priced != cpu.price_control {
+        if cpu.blocks.code_bytes() != 0 { cpu.blocks.flush(); }
+        cpu.blocks.code_priced = cpu.price_control;
+    }
     let result = run_block_profiled(cpu, bus, budget);
     // Trap entry is independent of instruction retirement and profiling.
     if cpu.price_control && matches!(result.1, Some(Trap::Exception(_) | Trap::Interrupt(_))) { cpu.timing_extra += 6; }
@@ -650,7 +671,16 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
     #[cfg(target_arch = "wasm32")]
     { cpu.blocks.jit_instructions += (done - cpu.blocks.bridged.min(done)) as u64; }
     #[cfg(not(target_arch = "wasm32"))]
-    { cpu.blocks.jit_instructions += done as u64; }
+    {
+        cpu.blocks.jit_instructions += done as u64;
+        // The static extras (load-use, FP readiness) of every instruction that completed; the
+        // code charged its taken branches, its fallbacks priced themselves. A trapping
+        // instruction pays nothing, as in the block interpreter.
+        if crate::jit::PRICES && cpu.price_control {
+            let ok = if exit == crate::jit::CODE_TRAP && !bus.deferred() { done.saturating_sub(1) } else { done };
+            cpu.timing_extra += cpu.blocks.extras[k as usize..(k + ok) as usize].iter().map(|&x| x as u32).sum::<u32>();
+        }
+    }
     cpu.insn_count += done as u64;
     cpu.advance_ccount(done * cpu.approximate_cpi);
     match exit {
@@ -692,7 +722,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
     // WASM records exact instruction ranges, up to 64 per compiled call.
     #[cfg(target_arch = "wasm32")]
     if cpu.price_control && cpu.icache_fill != 0 { limit = limit.min(64); }
-    let observed_timing = cpu.price_control && cfg!(not(target_arch = "wasm32"));
+    let observed_timing = cpu.price_control && cfg!(not(target_arch = "wasm32")) && (!crate::jit::PRICES || cpu.icache_fill != 0);
     let native_deferred = cfg!(not(target_arch = "wasm32")) && bus.defer_armed();
     if !observed_timing && !native_deferred && code != crate::jit::NONE && cpu.blocks.jit_enabled && crate::jit::ready(cpu.blocks.code.as_ref().unwrap(), code, cpu.lend) {
         let entry = cpu.blocks.arena[k as usize].off;
@@ -833,6 +863,8 @@ pub(crate) mod ownership_tests {
     pub(crate) fn compiled_helpers_follow_the_current_bus_type() {
         let mut cpu = Cpu::new(0);
         cpu.ps = 0;
+        // native code is opt-in on some hosts (`jit::DEFAULT_ON`)
+        cpu.blocks.jit_enabled = crate::jit::AVAILABLE;
         let mut first = bus::<11>();
         let mut second = bus::<22>();
         // A WASM slow load exits immediately; limit both backends to that instruction.

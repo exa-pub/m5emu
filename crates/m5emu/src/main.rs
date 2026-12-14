@@ -7,6 +7,7 @@
 //! `OFFSET:FILE` pairs. Everything else — the display, touch, the power key, battery and USB,
 //! the IMU, the SD card, sound in and out, the WiFi access point the board sees — is on the page.
 use chip::Chip;
+use emu_core::Core;
 use esp_soc::{HostRequest, Machine, Soc, SocBus, Stop};
 use std::time::Duration;
 
@@ -20,6 +21,8 @@ const ASSETS: &[(&str, &[u8])] = &[
 
 mod chip;
 mod devices;
+#[cfg(test)]
+mod lockstep;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -50,6 +53,7 @@ options:
   --fast                run as fast as the host allows instead of in real time (the network then lags)
   --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
+  --jit                 compile the firmware to native code (x86-64 and AArch64 hosts); same results, faster
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
   --debug AREAS         comma-separated areas that print what they do (wifi, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
@@ -78,6 +82,7 @@ struct Options {
     seconds: Option<f64>,
     fast: bool,
     ideal_timing: bool,
+    jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
     debug: Option<String>,
@@ -122,6 +127,7 @@ fn parse_args() -> Result<Options, String> {
             "--elf" => o.elf = Some(value("--elf")?),
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
+            "--jit" => o.jit = true,
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
@@ -239,6 +245,7 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
     m.host.version = VERSION;
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
+    for core in &mut m.cores { core.set_jit(o.jit); }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
     m.bus.misc().log_unknown = o.log_periph;
@@ -354,6 +361,10 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     if let Some((addr, n)) = o.disasm { print!("{}", m.disasm(addr, n)); }
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
+    if o.jit {
+        let (blocks, flushes, code) = m.cores.iter().filter_map(|c| c.code_cache_stats()).fold((0, 0, 0), |(b, f, n), s| (b + s.2, f + s.1, n + s.3));
+        eprintln!("[emu] jit: {blocks} blocks compiled, {} KiB of code, {flushes} flushes", code / 1024);
+    }
     if !report.is_empty() { eprintln!("{report}"); }
     Ok(())
 }

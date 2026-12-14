@@ -750,6 +750,8 @@ impl Bus for SocBus {
     #[inline(always)]
     fn block_break(&self) -> bool { self.irq_dirty }
     fn take_timing_penalty(&mut self) -> u32 { std::mem::take(&mut self.timing_penalty) }
+    /// With the cache model on, CPU accesses to flash and PSRAM are priced in `lookup_priced`.
+    fn priced_sources(&self) -> Option<u32> { Some(if self.ext_cache.is_some() { 1 << SRC_FLASH | 1 << SRC_PSRAM } else { 0 }) }
     fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }
     fn read_bulk(&mut self, addr: u32, out: &mut [u8]) -> bool {
         if Self::periph_addr(addr).is_some() { return false; }

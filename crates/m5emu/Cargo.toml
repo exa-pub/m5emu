@@ -20,3 +20,6 @@ m5stack.workspace = true
 [features]
 # put the mask ROM into the binary (see build.rs)
 embed-rom = []
+
+[dev-dependencies]
+xtensa-lx7.workspace = true

@@ -121,6 +121,7 @@ dependencies = [
  "esp32c6",
  "esp32s3",
  "m5stack",
+ "xtensa-lx7",
 ]
 
 [[package]]
