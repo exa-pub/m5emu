@@ -230,22 +230,25 @@ components:
         down: { $ref: "#/components/schemas/Flag" }
 
     SerialCommand:
-      description: A line, with a newline added, into a UART's receiver.
+      description: >-
+        A line, with a newline added, into a UART's receiver or into the serial port on the USB
+        connector (`usb`: USB-Serial/JTAG, or the CDC-ACM port of a device the firmware builds
+        on the USB OTG controller, whichever the connector is routed to).
       type: object
       required: [t, line]
       properties:
         t: { const: serial }
         line: { type: string }
-        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+        src: { type: string, enum: [uart0, uart1, uart2, usb], default: uart0 }
 
     KeyboardCommand:
-      description: Bytes into a UART's receiver exactly as given, with nothing added (a terminal).
+      description: Bytes into a UART's receiver or the USB serial port exactly as given, with nothing added (a terminal).
       type: object
       required: [t, data]
       properties:
         t: { const: key }
         data: { type: string }
-        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+        src: { type: string, enum: [uart0, uart1, uart2, usb], default: uart0 }
 
     ResetCommand:
       description: The device's reset button. Resumes a paused run.

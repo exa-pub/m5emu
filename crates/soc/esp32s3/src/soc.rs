@@ -146,6 +146,8 @@ impl esp_soc::SocBus for SocBus {
         let p = &mut self.periph;
         // The host AP and network survive a guest reboot; only the MAC and relay queues reset.
         p.wifi.link = old.wifi.link.surviving_reboot();
+        // so does the computer on the USB cable: it sees the device go and come back
+        p.usb_otg.host = old.usb_otg.host;
         // Host camera cadence and logging survive; guest capture state resets.
         p.lcd_cam.frame_cycles = old.lcd_cam.frame_cycles;
         p.efuse = old.efuse;
@@ -157,6 +159,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
         p.rtc.ram.write(0x38, cause | (cause << 6));
         p.rtc.ram.write(0x98, 0);                       // watchdog disarmed by the reset; the ROM re-arms it
+        p.route_usb_phy();                              // RTC_CNTL_USB_CONF survives the reset
         p.i2s0.pcm = old.i2s0.pcm; p.i2s0.frames_out = old.i2s0.frames_out; p.i2s1.pcm = old.i2s1.pcm; p.i2s1.frames_out = old.i2s1.frames_out;   // keep the captured audio continuous
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.invalidate_tlb();
@@ -175,9 +178,14 @@ impl esp_soc::SocBus for SocBus {
     fn reset_cause(&self) -> u32 { self.periph.rtc.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }
     fn console_take(&mut self) -> [Vec<u8>; 4] {
-        [std::mem::take(&mut self.periph.usb.tx_out), std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), std::mem::take(&mut self.periph.uart[2].tx_out)]
+        // the USB connector carries whichever controller has the transceiver: Serial/JTAG's
+        // console, or the serial port of the device the firmware builds on the OTG core
+        let mut usb = std::mem::take(&mut self.periph.usb.tx_out);
+        usb.extend(self.periph.usb_otg.host.serial_take());
+        [usb, std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), std::mem::take(&mut self.periph.uart[2].tx_out)]
     }
     fn serial_input(&mut self, data: &[u8]) {
+        if self.periph.usb_otg.on_phy { self.periph.usb_otg.host.serial_write(data); return; }
         let before = self.periph.usb.irq();
         self.periph.usb.host_input(data);
         self.irq_dirty |= before != self.periph.usb.irq();
@@ -217,6 +225,7 @@ impl esp_soc::SocBus for SocBus {
         let mut s = format!("[emu] i2s frames out: {} (i2s0 @ {} Hz) {} (i2s1 @ {} Hz)\n", p.i2s0.frames_out, p.i2s0.sample_rate, p.i2s1.frames_out, p.i2s1.sample_rate);
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
         { let w = p.wifi.link.report(); if !w.is_empty() { s += &w; s += "\n"; } }
+        { let u = p.usb_otg.host.report(); if !u.is_empty() { s += &u; s += "\n"; } }
         { let (a, sh, r) = (&p.aes, &p.sha, &p.rsa);
           if a.blocks + sh.blocks + r.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", a.blocks, sh.blocks, r.ops); } }
         if p.lcd_cam.lcd_frames > 0 { s += &format!("[emu] lcd: {} RGB frames\n", p.lcd_cam.lcd_frames); }

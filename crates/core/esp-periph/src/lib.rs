@@ -1,4 +1,4 @@
-//! The peripheral IP that Espressif reuses across chips (UART, USB-Serial/JTAG, systimer, timer
+//! The peripheral IP that Espressif reuses across chips (UART, USB-Serial/JTAG, the USB OTG core, systimer, timer
 //! groups, GPIO, RTC_CNTL, efuse, SYSTEM, SPI_MEM, GDMA, SHA/AES/RSA, I2S, RMT, I2C, the RISC-V
 //! chips' RNG), one file each, plus the plumbing that mounts them: the `Device` trait every model
 //! implements and the `DeviceSet` table a chip fills in once — dispatch, interrupt sources, clock
@@ -10,6 +10,8 @@ pub mod crypto;
 pub mod i2c;
 pub mod uart;
 pub mod usb_serial_jtag;
+pub mod usb;
+pub mod dwc2;
 pub mod systimer;
 pub mod timg;
 pub mod gpio;
@@ -37,6 +39,8 @@ pub use mmio::{DeviceSet, Dispatch, Misc, NO_SOURCE};
 pub use regram::RegRam;
 pub use uart::{Uart, UartLayout};
 pub use usb_serial_jtag::UsbSerialJtag;
+pub use usb::{Handshake, UsbPort};
+pub use dwc2::Dwc2;
 pub use systimer::Systimer;
 pub use timg::{Timer, TimerGroup};
 pub use gpio::Gpio;

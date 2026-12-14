@@ -1141,7 +1141,7 @@ impl<S: Soc> Machine<S> {
 
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
-    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
+    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
     ///   mic <hz> <seconds> [amplitude]   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
@@ -1173,6 +1173,8 @@ impl<S: Soc> Machine<S> {
                            let n = (secs * RATE as f64) as usize;
                            let tone: Vec<i16> = (0..n).map(|i| (amp.clamp(0.0, 1.0) * 32767.0 * (2.0 * std::f64::consts::PI * freq * i as f64 / RATE as f64).sin()) as i16).collect();
                            for (k, piece) in tone.chunks(RATE as usize / 100).enumerate() { ev.push((c + (k as f64 * 0.01 * hz) as u64, ScriptAction::Mic(RATE, piece.to_vec()))); } }
+                // key <text>: bytes as typed, nothing added; \r \n \t \\ and \xNN escapes (`key \x03` is Ctrl-C)
+                "key" => ev.push((c, ScriptAction::Serial(unescape(rest).map_err(|e| format!("line {}: {e}", ln + 1))?))),
                 // adc <gpio> <volts>: constant voltage on an analog pad
                 "adc" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
                            let v: f32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;
@@ -1274,4 +1276,23 @@ impl<S: Soc> Machine<S> {
         for (i, c) in self.cores.iter().enumerate() { if i == 0 || !self.core_held[i] { out += &c.dump(i, &sym); } }
         out
     }
+}
+
+/// The escapes a script's `key` text may hold: `\r`, `\n`, `\t`, `\\` and `\xNN`.
+fn unescape(text: &str) -> Result<String, String> {
+    let mut out = String::new();
+    let mut it = text.chars();
+    while let Some(ch) = it.next() {
+        if ch != '\\' { out.push(ch); continue; }
+        match it.next() {
+            Some('r') => out.push('\r'), Some('n') => out.push('\n'), Some('t') => out.push('\t'), Some('\\') => out.push('\\'),
+            Some('x') => {
+                let hex: String = it.by_ref().take(2).collect();
+                let b = u8::from_str_radix(&hex, 16).ok().filter(u8::is_ascii).ok_or_else(|| format!("bad escape \\x{hex} (00 to 7f)"))?;
+                out.push(char::from(b));
+            }
+            other => return Err(format!("bad escape \\{}", other.map(String::from).unwrap_or_default())),
+        }
+    }
+    Ok(out)
 }

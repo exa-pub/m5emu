@@ -14,8 +14,8 @@
 //!
 //! Page → machine, text frames:
 //!   {"t":"touch","x":X,"y":Y,"down":0|1}        first finger, panel coordinates
-//!   {"t":"key","src":"uart0","data":TEXT}        bytes into a UART, as typed
-//!   {"t":"serial","line":TEXT}                   a line plus newline into UART0
+//!   {"t":"key","src":"uart0","data":TEXT}        bytes into a UART (uart0..2) or the USB port (usb), as typed
+//!   {"t":"serial","line":TEXT}                   a line plus newline into UART0 (or `src`)
 //!   {"t":"reset"}                                the board's reset button
 //!   {"t":"board","cmd":{...}}                    anything the board model takes (power, sensors, card)
 //!   {"t":"gpio","pin":N,"level":0|1} / {"t":"gpio","pin":N,"release":1}
@@ -242,6 +242,7 @@ impl<S: Soc> Machine<S> {
                 "serial" | "key" => {
                     let data = if message.get("data").is_some() { text("data").unwrap_or_default() } else { format!("{}\n", text("line").unwrap_or_default()) };
                     match text("src").as_deref() {
+                        Some("usb") => self.bus.serial_input(data.as_bytes()),
                         Some("uart1") => self.bus.uart_input(1, data.as_bytes()),
                         Some("uart2") => self.bus.uart_input(2, data.as_bytes()),
                         _ => self.bus.uart_input(0, data.as_bytes()),

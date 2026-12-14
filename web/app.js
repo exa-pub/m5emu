@@ -39,7 +39,7 @@ const isHeld = (id) => (held.get(id) || 0) > performance.now();
 function onText(m) {
   switch (m.t) {
     case 'hello': $('log').textContent = ''; version = m.version || ''; setDevice(m.device || fallbackDevice(m)); break;
-    case 'serial': termWrite(m.data); break;
+    case 'serial': if (m.src === 'uart0' || m.src === 'usb') lastSrc = m.src; termWrite(m.data); break;
     case 'state': state = m; onState(m); break;
     case 'log': logLine(m.msg, m.at); break;
   }
@@ -200,6 +200,9 @@ $('btn-pause').addEventListener('click', () => send({ t: 'run', action: state &&
 
 // ------------------------------------------------------------------ console
 const term = $('term');
+// typed keys go to the console chosen beside the line, or to the one that printed last
+let lastSrc = 'uart0';
+const termSrc = () => ($('term-src').value === 'auto' ? lastSrc : $('term-src').value);
 let termText = '';
 let termDirty = false;
 function termWrite(data) {
@@ -231,13 +234,13 @@ term.addEventListener('keydown', (e) => {
   else if (e.key.length === 1 && !e.metaKey) data = e.key;
   if (data === null) return;
   e.preventDefault();
-  send({ t: 'key', src: 'uart0', data });
+  send({ t: 'key', src: termSrc(), data });
 });
-term.addEventListener('paste', (e) => { e.preventDefault(); const text = e.clipboardData.getData('text'); if (text) send({ t: 'key', src: 'uart0', data: text.replace(/\r?\n/g, '\r') }); });
+term.addEventListener('paste', (e) => { e.preventDefault(); const text = e.clipboardData.getData('text'); if (text) send({ t: 'key', src: termSrc(), data: text.replace(/\r?\n/g, '\r') }); });
 $('line-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const eol = $('eol').value.replace('\\r', '\r').replace('\\n', '\n');
-  send({ t: 'key', src: 'uart0', data: $('line').value + eol });
+  send({ t: 'key', src: termSrc(), data: $('line').value + eol });
   $('line').value = '';
 });
 $('term-clear').addEventListener('click', () => { termText = ''; termRender(); });

@@ -1402,3 +1402,32 @@ fn output_irq_cache_tracks_resolved_input_not_output_latch() {
     esp_soc::SocBus::gpio_release_input(&mut bus, 4);
     assert!(bus.irq_dirty);
 }
+
+/// The board's USB connector reaches the OTG core once RTC_CNTL_USB_CONF hands the internal
+/// transceiver to it and the session inputs say B-device; the host then resets the port, and
+/// USB Serial/JTAG has lost its host.
+#[test]
+fn usb_phy_switch_attaches_the_otg_core_to_the_host() {
+    const OTG: u32 = 0x6008_0000;
+    let mut bus = SocBus::new(1 << 20, 1024, [0; 6]);
+    bus.write32(OTG + 0x00c, 1 << 30).unwrap();                  // GUSBCFG: force device mode
+    bus.write32(OTG + 0x018, (1 << 12) | (1 << 13)).unwrap();    // GINTMSK: USBRST, ENUMDNE
+    bus.write32(OTG + 0x008, 1).unwrap();                        // GAHBCFG: global interrupt
+    // IDF usb_phy.c, device mode: ID and session inputs to constant one through the matrix
+    for sig in [58u32, 60, 61] { bus.write32(0x6000_4154 + 4 * sig, 0x80 | 0x38).unwrap(); }
+    let run_ms = |bus: &mut SocBus, ms: u64| { bus.tick_pending += (ms * crate::periph::CPU_HZ / 1000) as u32; bus.flush_ticks(); };
+    run_ms(&mut bus, 200);
+    assert_eq!(bus.read32(OTG + 0x014).unwrap() & (1 << 12), 0, "the connector is still Serial/JTAG's");
+    assert!(bus.periph.usb.connected);
+    bus.write32(0x6000_8120, (1 << 20) | (1 << 19)).unwrap();    // SW_HW_USB_PHY_SEL, SW_USB_PHY_SEL
+    assert!(!bus.periph.usb.connected);
+    assert!(bus.periph.usb_otg.pullup());
+    run_ms(&mut bus, 200);
+    assert_eq!(bus.read32(OTG + 0x014).unwrap() & (3 << 12), 3 << 12, "bus reset and enumeration done");
+    assert!(bus.periph.usb_otg.core.irq());
+    assert!(bus.periph.usb_otg.host.busy());
+    // a soft disconnect is a detach
+    bus.write32(OTG + 0x804, 1 << 1).unwrap();
+    run_ms(&mut bus, 2);
+    assert!(!bus.periph.usb_otg.host.busy());
+}
