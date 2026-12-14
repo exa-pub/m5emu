@@ -1,0 +1,20 @@
+# Firmware for the T-Display-S3. `sh scripts/fetch-firmware.sh t_display_s3` downloads it into
+# firmware/lilygo/t_display_s3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
+
+[[firmware]]
+name = "Factory (touch and no-touch, 20231013)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-no-touch-20231013_0x0.bin"
+sha256 = "f288081645eecf7bf6a17fd7b5bc2e724121d00cdc2099b5a5ea7db5107eb9fa"
+notes = "the same image as t-display-s3-touch-20230417_0x0.bin"
+
+[[firmware]]
+name = "LVGL demo (20250109)"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-lvgl-demo-20250109_0x0.bin"
+sha256 = "4af91e520a3f5037d9b0420aa620f8736e4e6469601098fea6eb4985323d847f"

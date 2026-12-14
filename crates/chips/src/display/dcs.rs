@@ -155,6 +155,10 @@ impl Panel {
                 self.bank = (b & 0x10 != 0).then_some(b & 0x0f);
                 self.keep_ext();
             }
+            0xff if self.argn == 3 && self.spec.spd_pages && self.args[..2] == [0x20, 0x10] => {
+                self.bank = (b != 0).then_some(b);
+                self.keep_ext();
+            }
             0x2a | 0x2b if self.argn == 4 => {
                 let s = u16::from_be_bytes([self.args[0], self.args[1]]);
                 let e = u16::from_be_bytes([self.args[2], self.args[3]]);

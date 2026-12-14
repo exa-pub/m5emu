@@ -1,0 +1,49 @@
+# Seeed Studio reTerminal Sticky. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Seeed Studio"
+name = "reTerminal Sticky"
+docs = ["https://www.seeedstudio.com/sticky/docs/en/quick-start/", "https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky"]
+
+# The Sticky seen from the front: the 3.97" 800 x 480 e-paper under the GT911 over most of the
+# face, the UP, DOWN and OK keys on the right edge, USB-C and the microSD slot on the bottom
+# edge. About 98 x 62 mm; sizes and positions are a guess from the product photos.
+[[device]]
+id = "reterminal-sticky"
+aliases = ["sticky"]
+title = "Seeed Studio reTerminal Sticky (SSD1677 panel)"
+summary = "ESP32-S3R8, 3.97\" 800 x 480 e-paper (SSD1677) with GT911 touch, LSM6DS3TR-C, SHT40, BQ27220, PCF8563, PDM microphone, buzzer, microSD"
+parts = ["touch", "imu", "env", "rtc", "battery", "sd", "mic", "speaker", "wifi"]
+panels = ["SSD1677"]
+components = ["ssd1677", "SSD2677", "gt911", "lsm6ds3tr_c", "sht40", "bq27220", "pcf8563", "sdcard", "BQ25616", "CH343P"]
+passive = ["PDM microphone", "buzzer"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 32
+psram_mb = 8
+# a 32 MB part with 32-bit addressing: the factory image keeps data above 16 MB. Which part Seeed
+# fits is not known; a W25Q256JV's ID, which ESP-IDF drives above 16 MB (a guess)
+flash_id = "ef4019"
+
+[device.look]
+width = 98.0
+height = 62.0
+corner = 4.0
+color = "#f2f2ee"
+screen = [5.8, 5.1, 86.4, 51.8]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+pixels = [800, 480]
+touch = [800, 480]
+keys = [
+  { id = "up", label = "UP", kind = "push", at = [98.0, 14.0, 1.4, 6.0] },
+  { id = "ok", label = "OK", kind = "push", at = [98.0, 28.0, 1.4, 6.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [98.0, 42.0, 1.4, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [44.0, 62.0, 9.0, 1.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [70.0, 62.0, 11.0, 0.8] },
+]
