@@ -4,8 +4,10 @@ Awinic IO expander, I2C, I2C address 0x58-0x5B.
 
 ## For the model
 
-- 16-bit GPIO expander with LED current drive; ID register 0x10 reads 0x23 (CoreS3).
-- m5emu: not modelled.
+- 16-bit GPIO expander with LED current drive. m5emu: not modelled.
+- I2C address 0x58-0x5B by AD0/AD1 ([esp-bsp header](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_aw9523/include/esp_io_expander_aw9523.h#L53-L56)); CoreS3 uses 0x58 ([M5Unified](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/m5unified_i2c_addr.hpp#L15)).
+- Input 0x00/0x01, output 0x02/0x03, config 0x04/0x05 (1 = input), interrupt disable 0x06/0x07, ID 0x10 reads 0x23, GCR 0x11 (bit 4 = P0 push-pull), LED/GPIO mode 0x12/0x13, soft reset 0x7F ([linux pinctrl-aw9523.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/pinctrl/pinctrl-aw9523.c#L42-L54), [direction](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/pinctrl/pinctrl-aw9523.c#L376)).
+- esp-bsp init: write 0x00 to 0x7F, 0x10 to GCR, then direction and output ([esp_io_expander_aw9523.c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_aw9523/esp_io_expander_aw9523.c#L155-L170)).
 
 ## Datasheets
 
@@ -13,8 +15,8 @@ Awinic IO expander, I2C, I2C address 0x58-0x5B.
 
 ## Reference drivers
 
-- [esp-bsp: io_expander/esp_io_expander_aw9523](https://github.com/espressif/esp-bsp/tree/master/components/io_expander/esp_io_expander_aw9523)
-- [linux: pinctrl/pinctrl-aw9523.c](https://github.com/torvalds/linux/blob/master/drivers/pinctrl/pinctrl-aw9523.c)
+- [linux: pinctrl/pinctrl-aw9523.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/pinctrl/pinctrl-aw9523.c)
+- [esp-bsp: esp_io_expander_aw9523](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_aw9523/esp_io_expander_aw9523.c)
 
 ## Devices using it (3 families, 3 variants)
 

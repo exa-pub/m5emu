@@ -4,8 +4,10 @@ Diodes Inc. IO expander, I2C, I2C address 0x43 or 0x44.
 
 ## For the model
 
-- 8-bit GPIO expander with its own register map (ID at 0x01, direction 0x03, output 0x05, high-Z 0x07, input 0x0F).
-- m5emu: not modelled.
+- 8-bit GPIO expander with its own register map. m5emu: not modelled.
+- I2C address 0x43 (ADDR low) or 0x44 ([esp-bsp header](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_pi4ioe5v6408/include/esp_io_expander_pi4ioe5v6408.h#L30-L31)).
+- Registers: device ID / reset 0x01, direction 0x03 (1 = output, the opposite of TCA95xx), output 0x05, output high-Z 0x07, input default 0x09, pull enable 0x0B, pull select 0x0D (1 = up), input 0x0F, interrupt mask 0x11, interrupt status 0x13 ([esp_io_expander_pi4ioe5v6408.c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_pi4ioe5v6408/esp_io_expander_pi4ioe5v6408.c#L23-L32), [L93-L95](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_pi4ioe5v6408/esp_io_expander_pi4ioe5v6408.c#L93-L95), [M5Unified](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/PI4IOE5V6408_Class.inl#L26-L50)).
+- M5Unified only checks that register 0x01 reads non-zero ([PI4IOE5V6408_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/PI4IOE5V6408_Class.inl#L22)); its exact value is (unverified).
 
 ## Datasheets
 
@@ -13,8 +15,8 @@ Diodes Inc. IO expander, I2C, I2C address 0x43 or 0x44.
 
 ## Reference drivers
 
-- [esp-bsp: io_expander/esp_io_expander_pi4ioe5v6408](https://github.com/espressif/esp-bsp/tree/master/components/io_expander/esp_io_expander_pi4ioe5v6408)
-- [M5Unified: utility/PI4IOE5V6408_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/PI4IOE5V6408_Class.inl)
+- [esp-bsp: esp_io_expander_pi4ioe5v6408](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_pi4ioe5v6408/esp_io_expander_pi4ioe5v6408.c)
+- [M5Unified: PI4IOE5V6408_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/PI4IOE5V6408_Class.inl)
 
 ## Devices using it (5 families, 5 variants)
 

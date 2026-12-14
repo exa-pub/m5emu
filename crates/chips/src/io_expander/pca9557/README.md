@@ -4,8 +4,9 @@ NXP IO expander, I2C, I2C address 0x18-0x1F.
 
 ## For the model
 
-- 8-bit GPIO expander with the TCA9554 register layout, but polarity resets to 0xF0 and there is no interrupt.
-- m5emu: not modelled.
+- 8-bit GPIO expander with the TCA9554 register layout (0 input, 1 output, 2 polarity, 3 configuration) but no interrupt output ([linux gpio-pca953x.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpio/gpio-pca953x.c#L35-L38), no PCA_INT at [L101](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpio/gpio-pca953x.c#L101)). m5emu: not modelled.
+- Polarity register resets to 0xF0 (upper four inputs read inverted) is (unverified; datasheet). Linux clears it at probe, xiaozhi never writes it.
+- I2C address: szpi-esp32s3 uses 0x19 and writes output 0x01=0x03, configuration 0x03=0xF8 ([xiaozhi lichuang_dev_board.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lckfb/szpi-esp32s3/lichuang_dev_board.cc#L22-L33), [L89](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lckfb/szpi-esp32s3/lichuang_dev_board.cc#L89)). The 0x18-0x1F range is (unverified).
 
 ## Datasheets
 
@@ -13,7 +14,8 @@ NXP IO expander, I2C, I2C address 0x18-0x1F.
 
 ## Reference drivers
 
-- [linux: gpio/gpio-pca953x.c](https://github.com/torvalds/linux/blob/master/drivers/gpio/gpio-pca953x.c)
+- [linux: gpio/gpio-pca953x.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpio/gpio-pca953x.c)
+- [xiaozhi: lckfb/szpi-esp32s3](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lckfb/szpi-esp32s3/lichuang_dev_board.cc)
 
 ## Devices using it (3 families, 3 variants)
 
