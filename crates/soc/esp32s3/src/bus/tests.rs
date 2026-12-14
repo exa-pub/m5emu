@@ -851,7 +851,11 @@ fn periodic_tick_notifies_wifi_tx_and_air_rx() {
     bus.write32(FIRST_DESC + 4, 0).unwrap();
     bus.periph.wifi.tx_pending.push((0, FIRST_DESC));
     bus.irq_dirty = false;
-    assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 1);
+    // the frame goes on the air at once and completes when its exchange is over
+    Bus::tick(&mut bus, MAX_TICK_DEFER);
+    assert!(!bus.periph.wifi.irq(), "not before its airtime");
+    bus.irq_dirty = false;
+    assert_eq!(Bus::tick(&mut bus, (crate::periph::CPU_HZ / 1000) as u32), 1);
     assert!(bus.periph.wifi.irq());
 
     let mut bus = bus_at_240(1024, 1024, [0; 6]);

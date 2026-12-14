@@ -36,7 +36,7 @@ and each one is listed in the README's known discrepancies when it ships.
   byte into it. A 3 MB TCP download from a host server in the UIFlow2 REPL (`readinto` a fixed
   buffer) runs at 22 Mbit/s, in the range Espressif gives for the ESP32 ([iperf][idf-perf]),
   against 1.0 Mbit/s before step 1; recorded and replayed, it repeats exactly. The S3, C3 and
-  C6 still complete transmissions at once.
+  C6 completed transmissions at once until step 5's first part below.
 - **Step 2** (built): the access point advertises HT and WMM, starts a block-ack agreement for
   TID 0 on the first QoS data (ADDBA request, window 64; the ESP32's library answers 6) and
   declines the station's own (status 37: its A-MPDU transmit path is not modelled). QoS data waits
@@ -81,6 +81,11 @@ and each one is listed in the README's known discrepancies when it ships.
   give-up time matches; the collapse is milder at 20 ms and the recovery slower at 30 ms. Not
   tuned: the likely causes are the hardware/software retry split above and Minstrel's sampling
   and update details, to be checked against a capture.
+
+- **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
+  transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
+  yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
+  the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
 ## Principles
 
