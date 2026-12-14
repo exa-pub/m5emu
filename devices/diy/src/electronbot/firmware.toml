@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh electronbot` downloads it into
-# firmware/diy/electronbot/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/diy/electronbot/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 electron-bot"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_electron-bot.zip"
 sha256 = "e0b42ba2a7da6e0fda745bd1a29e81bfa1cd24431f0fe102371188f452a3ecd2"
 notes = "zip holds merged-binary.bin (10934636 B, sha256 def223853b021c81c01b17ad899f848796e150f2b404431e4c7e0f41fe0c77f7), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

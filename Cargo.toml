@@ -35,6 +35,9 @@ members = [
     "devices/movecall",
     "devices/magiclick",
     "devices/kevin",
+    "devices/doit",
+    "devices/diy",
+    "devices/du",
 ]
 
 [workspace.package]
@@ -85,6 +88,9 @@ lceda      = { path = "devices/lceda" }
 movecall   = { path = "devices/movecall" }
 magiclick  = { path = "devices/magiclick" }
 kevin      = { path = "devices/kevin" }
+doit       = { path = "devices/doit" }
+diy        = { path = "devices/diy" }
+du         = { path = "devices/du" }
 
 [profile.release]
 opt-level = 3

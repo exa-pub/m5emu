@@ -1,0 +1,41 @@
+# ElectronBot (xiaozhi edition). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "DIY"
+name = "ElectronBot"
+docs = ["https://oshwhub.com/txp666/electronbot-ai",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/electron-bot"]
+
+[[device]]
+id = "electron-bot"
+aliases = ["electronbot"]
+title = "ElectronBot"
+summary = "ESP32-S3, GC9A01 240x240 round face, I2S microphone and amplifier, BOOT key, six servos (not modelled)"
+parts = ["speaker", "mic", "wifi"]
+panels = ["GC9A01-flipped"]
+components = ["gc9a01", "i2s_mic", "i2s_amp"]
+passive = ["servo x6"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# The robot's head seen from the front, as xiaozhi's render shows it (docs/v1/electron-bot.png): a
+# black face plate with the round glass, white sides. No dimensions are published: the size is
+# estimated from the 1.28" glass; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 50.0
+height = 46.0
+corner = 18.0
+color = "#f2f2f2"
+screen = [10.4, 8.4, 29.2, 29.2]
+pixels = [240, 240]
+screen_shape = "round"
+cover = [5.0, 3.0, 40.0, 40.0]
+cover_corner = 16.0
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [22.5, 46.0, 5.0, 1.0] },
+]

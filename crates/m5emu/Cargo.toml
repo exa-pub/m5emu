@@ -37,6 +37,9 @@ lceda.workspace = true
 movecall.workspace = true
 magiclick.workspace = true
 kevin.workspace = true
+doit.workspace = true
+diy.workspace = true
+du.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 

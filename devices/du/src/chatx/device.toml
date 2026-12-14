@@ -1,0 +1,45 @@
+# Du ChatX Wi-Fi. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "Du"
+name = "ChatX Wi-Fi (嘟嘟开发板)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/du-chatx"]
+
+[[device]]
+id = "du-chatx"
+aliases = ["du-chatx-wifi"]
+title = "Du ChatX Wi-Fi"
+summary = "ESP32-S3, 128x160 TFT (taken as ST7735S), I2S microphone and amplifier, WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7735S-128x160"]
+components = ["st7735s", "i2s_mic", "i2s_amp"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A small board with the 1.8" 128 x 160 module over it, BOOT and the WS2812 below the glass, USB-C
+# at the bottom. Nothing about the hardware is published but the board code: size, colour and
+# places are guesses; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 38.0
+height = 56.0
+corner = 3.0
+color = "#1f3a5f"
+screen = [4.7, 5.0, 28.6, 35.7]
+cover = [3.0, 3.0, 32.0, 40.0]
+cover_corner = 1.0
+pixels = [128, 160]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [5.0, 46.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [14.5, 56.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [30.0, 47.0, 2.0, 2.0] },
+]

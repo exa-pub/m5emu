@@ -33,6 +33,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "diy"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "doit"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "du"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "emu-core"
 version = "0.1.0"
 
@@ -246,6 +276,9 @@ version = "0.1.0"
 dependencies = [
  "board-kit",
  "dfrobot",
+ "diy",
+ "doit",
+ "du",
  "emu-core",
  "esp-periph",
  "esp-soc",
