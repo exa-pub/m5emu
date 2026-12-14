@@ -15,6 +15,7 @@
 pub mod air;
 pub mod clock;
 pub mod net;
+pub mod radio;
 pub mod wifi;
 
 pub use air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};

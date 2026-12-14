@@ -1,0 +1,219 @@
+//! The radio medium (docs/world.md, "Radio medium"): where the access point and the device are,
+//! the walls between them, the path loss, the noise and interference on the channel, and what
+//! that does to each frame.
+//!
+//! - **Geometry.** Positions in metres (x, y) and a floor. Movement is piecewise linear in
+//!   emulated time (`move ... speed`), evaluated when a frame is sent: nothing is stepped.
+//! - **Path loss.** The default is the IEEE 802.11ax (TGax) residential model, a dual-slope
+//!   log-distance model: 40.05 + 20 log10(f / 2.4 GHz) + 20 log10(min(d, 5)) + 35 log10(d / 5)
+//!   beyond 5 m, + 18.3 F^((F + 2)/(F + 1) - 0.46) for F floors, + the walls crossed
+//!   (IEEE 802.11-14/0980r16). The alternative is a single-slope log-distance model with
+//!   exponent n (ITU-R P.1238): 40.05 + 10 n log10(d). Shadowing is log-normal, σ 5 dB, drawn once
+//!   per link from the seed (TGax draws it per link).
+//! - **Walls** are segments with a loss: drywall 3, brick 8, concrete 15 dB, or 5 dB (TGax's
+//!   flat wall); the materials are **guesses** in the range of NISTIR 6055.
+//! - **Noise**: -174 dBm/Hz + 10 log10(20 MHz) + a 7 dB noise figure (**guess**) = -94 dBm, plus
+//!   the interferers on overlapping channels, weakened by how far their channel is (a **guess**
+//!   from the overlap of 20 MHz channels 5 MHz apart and the OFDM spectral mask). An interferer
+//!   at or above -82 dBm (the CCA threshold of IEEE 802.11-2020 17.3.10.6) holds the medium busy.
+//! - **Errors.** The SNR at which a rate reaches 10 % PER for 4096-byte frames is the standard's
+//!   minimum receiver sensitivity (IEEE 802.11-2020 15.4.6.6: DSSS -80 dBm; 16.3.8.2: CCK -76;
+//!   table 17-18: OFDM 6 Mbit/s -82 to 54 Mbit/s -65; table 19-23: HT MCS 0 -82 to MCS 7 -64) over the
+//!   noise the standard assumes (-101 dBm + 10 dB noise figure + 5 dB implementation margin).
+//!   Around it the PER falls along a logistic curve 2 dB wide from 90 % to 10 % (the shape is a
+//!   **guess** for AWGN waterfalls) and scales with length: PER(L) = 1 - (1 - PER(4096))^(L/4096).
+//! - **RSSI** = transmit power (20 dBm, **guess** for both ends) - path loss, rounded to dBm.
+
+use crate::air::Phy;
+use crate::clock::SplitMix64;
+
+/// A place: metres east and north, and a floor.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pos { pub x: f64, pub y: f64, pub floor: i32 }
+
+impl Pos {
+    pub fn new(x: f64, y: f64) -> Self { Pos { x, y, floor: 0 } }
+    fn dist(&self, o: &Pos) -> f64 { ((self.x - o.x).powi(2) + (self.y - o.y).powi(2)).sqrt() }
+}
+
+/// Where something is over time: from `from` at `t0_us`, moving to `to` at `speed` m/s.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Track { from: Pos, to: Pos, t0_us: u64, speed: f64 }
+
+impl Track {
+    pub fn at(p: Pos) -> Self { Track { from: p, to: p, t0_us: 0, speed: 0.0 } }
+    pub fn pos(&self, now_us: u64) -> Pos {
+        let d = self.from.dist(&self.to);
+        if d == 0.0 || self.speed <= 0.0 { return self.to; }
+        let gone = (now_us.saturating_sub(self.t0_us) as f64 / 1e6 * self.speed).min(d);
+        let f = gone / d;
+        Pos { x: self.from.x + (self.to.x - self.from.x) * f, y: self.from.y + (self.to.y - self.from.y) * f, floor: self.to.floor }
+    }
+    /// Move from wherever it is at `now_us` to `to` at `speed` m/s (0: at once).
+    pub fn move_to(&mut self, to: Pos, speed: f64, now_us: u64) {
+        let from = self.pos(now_us);
+        *self = Track { from, to, t0_us: now_us, speed };
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wall { pub a: Pos, pub b: Pos, pub loss_db: f64 }
+
+/// The loss of a wall material (**guesses**, NISTIR 6055's range), or a number of dB.
+pub fn wall_loss(material: &str) -> Option<f64> {
+    match material { "drywall" => Some(3.0), "brick" => Some(8.0), "concrete" => Some(15.0), "wall" | "" => Some(5.0), m => m.trim_end_matches("dB").parse().ok() }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PathLoss { Tgax, LogDistance { exponent: f64 } }
+
+/// Something else on the air: a channel, its power at the device, and when.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Interferer { pub channel: u8, pub power_dbm: f64, pub from_us: u64, pub until_us: u64 }
+
+/// The noise of a 20 MHz receiver with a 7 dB noise figure.
+pub const THERMAL_NOISE_DBM: f64 = -174.0 + 73.0103 + 7.0;
+/// Transmit power of the access point and the station (**guess**: a typical 20 dBm).
+pub const TX_POWER_DBM: f64 = 20.0;
+/// The clear channel assessment threshold for a non-802.11 signal: above it the medium is busy.
+pub const CCA_DBM: f64 = -82.0;
+
+pub struct Medium {
+    pub ap: Track,
+    pub device: Track,
+    pub walls: Vec<Wall>,
+    pub model: PathLoss,
+    pub interferers: Vec<Interferer>,
+    pub shadowing_db: f64,
+    rng: SplitMix64,
+}
+
+/// Segments ab and cd cross (on the same floor).
+fn crosses(a: &Pos, b: &Pos, c: &Pos, d: &Pos) -> bool {
+    let o = |p: &Pos, q: &Pos, r: &Pos| (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    let (d1, d2, d3, d4) = (o(c, d, a), o(c, d, b), o(a, b, c), o(a, b, d));
+    (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
+}
+
+/// The SNR (dB) at which a rate has 10 % PER for 4096-byte PSDUs: the standard's minimum
+/// sensitivity over the noise it assumes (-101 + 10 + 5 = -86 dBm).
+pub fn snr_10pct_db(phy: Phy) -> f64 {
+    let sens = match phy {
+        Phy::Dsss { rate_100kbps, .. } => if rate_100kbps <= 20 { -80.0 } else { -76.0 },
+        Phy::Ofdm { mbps } => match mbps { 6 => -82.0, 9 => -81.0, 12 => -79.0, 18 => -77.0, 24 => -74.0, 36 => -70.0, 48 => -66.0, _ => -65.0 },
+        Phy::Ht { mcs, .. } => [-82.0, -79.0, -77.0, -74.0, -70.0, -66.0, -65.0, -64.0][(mcs & 7) as usize],
+    };
+    sens + 86.0
+}
+
+/// The probability that a `bytes`-long MPDU is lost at `snr_db`.
+pub fn per(phy: Phy, snr_db: f64, bytes: usize) -> f64 {
+    // logistic: 90 % to 10 % over 2 dB; 10 % at the threshold for 4096 bytes
+    let k = 2.0 * 9f64.ln() / 2.0;
+    let mid = snr_10pct_db(phy) - 9f64.ln() / k;
+    let p4096 = 1.0 / (1.0 + (k * (snr_db - mid)).exp());
+    1.0 - (1.0 - p4096).powf(bytes as f64 / 4096.0)
+}
+
+impl Medium {
+    /// The access point at the origin and the device `distance` m east, nothing in between.
+    pub fn new(distance: f64, rng: SplitMix64) -> Self {
+        let mut rng = rng;
+        // log-normal shadowing, σ 5 dB: Box-Muller from two uniform draws
+        let (u1, u2) = ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64, (rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64);
+        let shadowing_db = 5.0 * (-2.0 * u1.max(1e-12).ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+        Medium { ap: Track::at(Pos::new(0.0, 0.0)), device: Track::at(Pos::new(distance, 0.0)), walls: Vec::new(), model: PathLoss::Tgax,
+                 interferers: Vec::new(), shadowing_db, rng }
+    }
+    pub fn path_loss_db(&self, now_us: u64) -> f64 {
+        let (a, b) = (self.ap.pos(now_us), self.device.pos(now_us));
+        let d = a.dist(&b).max(0.1);
+        let floors = (a.floor - b.floor).unsigned_abs() as f64;
+        let base = match self.model {
+            PathLoss::Tgax => 40.05 + 20.0 * d.min(5.0).log10() + if d > 5.0 { 35.0 * (d / 5.0).log10() } else { 0.0 }
+                + if floors > 0.0 { 18.3 * floors.powf((floors + 2.0) / (floors + 1.0) - 0.46) } else { 0.0 },
+            PathLoss::LogDistance { exponent } => 40.05 + 10.0 * exponent * d.log10(),
+        };
+        let walls: f64 = self.walls.iter().filter(|w| crosses(&a, &b, &w.a, &w.b)).map(|w| w.loss_db).sum();
+        base + walls + self.shadowing_db
+    }
+    pub fn rssi_dbm(&self, now_us: u64) -> f64 { TX_POWER_DBM - self.path_loss_db(now_us) }
+    /// Noise plus the interference on `channel` at `now_us`, in dBm.
+    pub fn noise_dbm(&self, channel: u8, now_us: u64) -> f64 {
+        let mut mw = 10f64.powf(THERMAL_NOISE_DBM / 10.0);
+        for i in self.interferers.iter().filter(|i| (i.from_us..i.until_us).contains(&now_us)) {
+            mw += 10f64.powf((i.power_dbm - Self::rejection_db(channel, i.channel)) / 10.0);
+        }
+        10.0 * mw.log10()
+    }
+    /// How much of an interferer `other` reaches a receiver on `channel`: 20 MHz channels 5 MHz
+    /// apart overlap by 75, 50 and 25 % one to three channels away, and four away the spectral
+    /// mask's -20 dBr skirt remains (**guess**).
+    fn rejection_db(channel: u8, other: u8) -> f64 {
+        match channel.abs_diff(other) { 0 => 0.0, 1 => 1.2, 2 => 3.0, 3 => 6.0, 4 => 20.0, _ => 40.0 }
+    }
+    /// Until when an interferer strong enough to trip CCA keeps the medium busy, if one does now.
+    pub fn busy_until(&self, channel: u8, now_us: u64) -> Option<u64> {
+        self.interferers.iter()
+            .filter(|i| (i.from_us..i.until_us).contains(&now_us) && i.power_dbm - Self::rejection_db(channel, i.channel) >= CCA_DBM)
+            .map(|i| i.until_us).max()
+    }
+    pub fn snr_db(&self, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(now_us) - self.noise_dbm(channel, now_us) }
+    /// Whether one MPDU of `bytes` at `phy` arrives: a draw from the seeded stream against its PER.
+    pub fn arrives(&mut self, phy: Phy, channel: u8, bytes: usize, now_us: u64) -> bool {
+        let p = per(phy, self.snr_db(channel, now_us), bytes);
+        (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 >= p
+    }
+    /// The positions now, for the host.
+    pub fn positions(&self, now_us: u64) -> (Pos, Pos) { (self.ap.pos(now_us), self.device.pos(now_us)) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn medium(d: f64) -> Medium { let mut m = Medium::new(d, SplitMix64::new(1)); m.shadowing_db = 0.0; m }
+
+    #[test]
+    fn tgax_path_loss_is_dual_slope_and_walls_add() {
+        let mut m = medium(5.0);
+        assert!((m.path_loss_db(0) - (40.05 + 20.0 * 5f64.log10())).abs() < 1e-9);
+        m.device = Track::at(Pos::new(50.0, 0.0));
+        assert!((m.path_loss_db(0) - (40.05 + 20.0 * 5f64.log10() + 35.0)).abs() < 1e-9, "35 dB a decade beyond 5 m");
+        let before = m.path_loss_db(0);
+        m.walls.push(Wall { a: Pos::new(10.0, -5.0), b: Pos::new(10.0, 5.0), loss_db: 15.0 });
+        m.walls.push(Wall { a: Pos::new(60.0, -5.0), b: Pos::new(60.0, 5.0), loss_db: 15.0 });
+        assert!((m.path_loss_db(0) - before - 15.0).abs() < 1e-9, "only the wall in between counts");
+    }
+
+    #[test]
+    fn a_moving_device_is_where_its_speed_takes_it() {
+        let mut m = medium(2.0);
+        m.device.move_to(Pos::new(32.0, 0.0), 1.0, 5_000_000);
+        assert_eq!(m.device.pos(5_000_000).x, 2.0);
+        assert!((m.device.pos(15_000_000).x - 12.0).abs() < 1e-9);
+        assert_eq!(m.device.pos(60_000_000).x, 32.0);
+    }
+
+    #[test]
+    fn per_crosses_10_percent_at_the_standards_sensitivity_and_grows_with_length() {
+        let mcs7 = Phy::Ht { mcs: 7, sgi: false, bw40: false };
+        assert!((per(mcs7, snr_10pct_db(mcs7), 4096) - 0.1).abs() < 1e-9);
+        assert!(per(mcs7, snr_10pct_db(mcs7) + 1.0, 4096) < 0.05);
+        assert!((per(mcs7, snr_10pct_db(mcs7) - 2.0, 4096) - 0.9).abs() < 1e-9, "90 % two dB below");
+        assert!(per(mcs7, 20.0, 100) < per(mcs7, 20.0, 1500));
+        assert!(snr_10pct_db(Phy::Dsss { rate_100kbps: 10, short_preamble: false }) < snr_10pct_db(mcs7));
+    }
+
+    #[test]
+    fn interference_adds_noise_below_cca_and_holds_the_medium_above() {
+        let mut m = medium(5.0);
+        assert!((m.noise_dbm(6, 0) - THERMAL_NOISE_DBM).abs() < 1e-9);
+        m.interferers.push(Interferer { channel: 6, power_dbm: -90.0, from_us: 100, until_us: 200 });
+        assert!(m.noise_dbm(6, 150) > THERMAL_NOISE_DBM + 3.0 && m.busy_until(6, 150).is_none());
+        m.interferers.push(Interferer { channel: 6, power_dbm: -60.0, from_us: 1000, until_us: 2000 });
+        assert_eq!(m.busy_until(6, 1500), Some(2000));
+        assert_eq!(m.busy_until(11, 1500), None, "five channels away");
+        assert!(m.noise_dbm(6, 2500) < THERMAL_NOISE_DBM + 0.01, "over");
+    }
+}
