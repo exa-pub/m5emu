@@ -76,7 +76,7 @@ fn a_beacon_fills_the_next_rx_descriptor() {
     m.bus.write32(MAC + 0x084, d0).unwrap();                        // hal_mac_rx_set_base
     run_ms(&mut m, 99);
     assert_eq!(m.bus.read32(MAC + 0xc48).unwrap(), 0, "the first beacon is due at 100 ms");
-    run_ms(&mut m, 2);
+    run_ms(&mut m, 3);                                              // and takes about 1.6 ms at 1 Mbit/s
 
     let dw0 = m.bus.read32(d0).unwrap();
     let total = (dw0 >> 14) & 0x3fff;

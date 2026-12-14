@@ -102,6 +102,14 @@ Known discrepancies:
 
 - What the page and the API send in, and the Ethernet relay, are not recorded by `--record`:
   a replayed session repeats the network, not the page.
+- WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the
+  station transmits at is not decoded from its registers and is taken to be the link's for
+  unicast data and 1 Mbit/s for the rest. The contention window does not grow on retries, and
+  the receiver's noise figure (7 dB, a -94 dBm noise floor) is a guess.
+- WiFi: when the ESP32's receive ring has room for only part of an A-MPDU, the station
+  acknowledges the part it took (a partial BlockAck); whether the MAC does that, and whether it
+  has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
+  agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
