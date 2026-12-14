@@ -55,6 +55,21 @@ pub struct SocBus {
     pub rev: (u32, u32),
 }
 
+impl esp_periph::sdmmc::DmaMemory for SocBus {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+        for (i, b) in buf.iter_mut().enumerate() {
+            match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, _)) => *b = m[o], None => return false }
+        }
+        true
+    }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+        for (i, &b) in data.iter().enumerate() {
+            match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, true)) => m[o] = b, _ => return false }
+        }
+        true
+    }
+}
+
 impl SocBus {
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6], rev: (u32, u32)) -> Self {
         SocBus {
@@ -137,6 +152,7 @@ impl SocBus {
             _ => {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }
+                if self.periph.sdmmc.pending() { self.run_sdmmc(); }
                 if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
             }
         }
@@ -151,6 +167,14 @@ impl SocBus {
     }
 
     /// A flash command through FLASH_SPI1, a PSRAM command through PSRAM_MSPI1.
+    /// The SD/MMC host's command and its data, through memory as the IDMAC sees it.
+    fn run_sdmmc(&mut self) {
+        let mut host = std::mem::take(&mut self.periph.sdmmc);
+        host.run(self);
+        self.periph.sdmmc = host;
+        self.irq_dirty = true;
+    }
+
     fn run_spi(&mut self) {
         self.periph.spi_exec = false;
         let mut none = Vec::new();
@@ -188,6 +212,7 @@ impl SocBus {
 
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
+        if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
