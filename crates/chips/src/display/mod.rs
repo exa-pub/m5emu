@@ -1,25 +1,86 @@
-//! Serial TFT controllers with the MIPI DCS command set — ILI9342C / ILI9342E, ST7789V2,
-//! ST7735S: display RAM behind a 4-line (or 3-line, shared data pin) serial interface with a
-//! D/C pin. Writes are the DCS set (window, RAMWR in 16- or 18-bit pixels, MADCTL, inversion,
-//! sleep, on/off); reads are modelled to the bit, because firmware identifies the panel by
-//! clocking them out one edge at a time: an 8-bit read answers at once, a 24- or 32-bit read
-//! after one dummy clock, RAMRD after eight. The ILI9342's `D9h` index register that selects
-//! which parameter an 8-bit read returns is there too — M5GFX tells the C from the E with it.
+//! Display controllers. Every model implements `Display`: the picture its glass shows, for the
+//! page, and the lines it listens on, for the board — a serial bus with a D/C pin, nine-bit
+//! three-wire words, quad SPI with its opcode header, or a parallel RGB stream from the SoC's
+//! LCD controller. A chip of the function is chosen by its `PanelSpec`: the command set it runs
+//! (`Controller`), how it is wired (`Interface`), its RAM and the part of it the glass shows.
 //!
-//! The RAM is the controller's whole memory (which may be larger than the glass: a 135 × 240
-//! panel sits in the middle of the ST7789's 240 × 320), RGB565 with red in the top bits.
-//! `frame()` cuts out what the glass shows and applies inversion, sleep and display-off.
+//! - `dcs::Panel` — the MIPI DCS controllers (ILI9341/9342, ST7735/7789/7796, GC9A01/9107,
+//!   NV3041A, the QSPI AMOLED drivers CO5300 and SH8601, ST77916, AXS15231B, ST7701S on RGB);
+//! - `ssd1306::Oled` — the page-addressed monochrome OLED drivers SSD1306 and SH1106 (I2C or SPI);
+//! - `ssd1681::Epaper` — the SSD16xx e-paper drivers with their BUSY pin and refresh cycle;
+//! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD.
+pub mod dcs;
+
+pub mod axs15231b;
+pub mod co5300;
+pub mod gc9107;
+pub mod gc9a01;
+pub mod ili9341;
+pub mod ili9342c;
+pub mod nv3041a;
+pub mod sh1106;
+pub mod sh8601;
+pub mod ssd1306;
+pub mod ssd1677;
+pub mod ssd1681;
+pub mod ssd16xx;
+pub mod st7305;
+pub mod st7701s;
+pub mod st7735s;
+pub mod st7789;
+pub mod st77916;
+pub mod st7796;
+
+pub use dcs::Panel;
+pub use ili9342c::{ILI9342C, ILI9342C_TN, ILI9342E};
+pub use st7735s::ST7735S_80X160;
+pub use st7789::ST7789V2_135X240;
+
+/// The command set a controller runs, which picks the model.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Controller {
+    /// MIPI DCS: CASET / RASET / RAMWR into colour RAM (`dcs::Panel`)
+    Dcs,
+    /// page-addressed 1-bit GDDRAM, SSD1306 command set (`ssd1306::Oled`)
+    Ssd1306,
+    /// the same with page addressing only and a 132-column RAM (`ssd1306::Oled`)
+    Sh1106,
+    /// SSD16xx e-paper: two 1-bit RAMs, an update sequence, BUSY (`ssd1681::Epaper`)
+    Ssd16xx,
+    /// ST7305 reflective LCD: 1 bit per pixel in 4 × 2 blocks (`st7305::Rlcd`)
+    St7305,
+}
+
+/// How the controller hears the SoC.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Interface {
+    /// Serial with a D/C pin (4-line SPI): eight-bit words, the pin says command or data.
+    Spi4,
+    /// 3-line serial: nine-bit words, the first bit says command (0) or data (1).
+    Spi3,
+    /// Quad SPI: with chip select low, a transfer begins with an opcode byte and 24 address
+    /// bits holding the command in bits 15..8; parameters and pixels follow on one or four lines.
+    Qspi,
+    /// Commands on 3-line serial, pixels on a parallel RGB bus refreshed by the SoC.
+    Rgb,
+    /// I2C, a control byte in front of commands and data.
+    I2c,
+}
 
 /// What distinguishes one controller-and-glass combination from another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct PanelSpec {
     pub name: &'static str,
+    pub controller: Controller,
+    pub interface: Interface,
     /// the controller's RAM, in its own (unrotated) orientation
     pub mem_width: usize, pub mem_height: usize,
     /// the part of it the glass shows
     pub x_offset: usize, pub y_offset: usize, pub width: usize, pub height: usize,
     /// RDDID (04h): manufacturer, version, module
     pub id: [u8; 3],
+    /// RDID4 (D3h) of the Ilitek parts: the three bytes after its dummy byte, when the chip has it
+    pub id4: Option<[u8; 3]>,
     /// The colour filter is BGR: with MADCTL.BGR clear the first colour sent lands on blue.
     pub bgr_glass: bool,
     /// Normally-black glass that needs INVON for true colours.
@@ -29,347 +90,196 @@ pub struct PanelSpec {
     /// The glass is mounted half a turn from the controller's own scan direction (drivers
     /// compensate by mirroring both axes in MADCTL).
     pub upside_down: bool,
+    /// An emissive (OLED) panel: no backlight, its luminance follows the display brightness
+    /// register (WRDISBV, 51h) of the DCS controllers.
+    pub emissive: bool,
+    /// WRDISBV after reset: 00h on the CO5300, FFh on the SH8601 (their datasheets).
+    pub brightness_reset: u8,
+    /// Sitronix ST7789 RAMCTRL (B0h): bit 3 of its second parameter makes 16-bit pixels
+    /// little-endian (esp-idf esp_lcd_panel_st7789.c L30, L112-116).
+    pub ramctrl_endian: bool,
+    /// NV3041A COLMOD: 01h = 16 bits per pixel, 00h = 18 (Arduino_GFX Arduino_NV3041A.h L46-47)
+    /// instead of the DCS DBI field.
+    pub colmod_nv: bool,
+    /// Sitronix ST7701S Command2: `FF 77 01 00 00 xx` with bit 4 of xx set selects bank xx & 0Fh,
+    /// whose registers then shadow the DCS commands until it is cleared (esp-iot-solution
+    /// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
+    /// esp_lcd_st7701_rgb.c L214-223).
+    pub command2_banks: bool,
 }
-pub mod ili9342c;
-pub mod st7735s;
-pub mod st7789;
-pub use ili9342c::{ILI9342C, ILI9342C_TN, ILI9342E};
-pub use st7735s::ST7735S_80X160;
-pub use st7789::ST7789V2_135X240;
 
-pub const SPECS: &[PanelSpec] = &[ILI9342C, ILI9342E, ILI9342C_TN, ST7789V2_135X240, ST7735S_80X160];
-/// A spec by its name, case ignored (`c` and `e` are accepted for the two ILI9342).
-pub fn spec_named(name: &str) -> Option<PanelSpec> {
-    let name = match name.to_ascii_lowercase().as_str() { "c" => "ili9342c".to_string(), "e" => "ili9342e".to_string(), other => other.to_string() };
-    SPECS.iter().copied().find(|s| s.name.eq_ignore_ascii_case(&name))
+impl PanelSpec {
+    /// A DCS controller on a 4-line serial bus whose glass covers all of its RAM.
+    pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
+        PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
+                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, emissive: false,
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false }
+    }
+    /// The same controller behind a glass of `width` × `height` at (`x`, `y`) of its RAM.
+    pub const fn glass(self, name: &'static str, width: usize, height: usize, x: usize, y: usize) -> PanelSpec {
+        PanelSpec { name, width, height, x_offset: x, y_offset: y, ..self }
+    }
 }
 
-pub struct Panel {
-    pub spec: PanelSpec,
-    /// the controller's RAM: row-major RGB565 (before inversion)
-    pub gram: Vec<u16>,
-    pub madctl: u8, pub colmod: u8, pub inverted: bool, pub sleeping: bool, pub on: bool,
-    /// the D/C pin: low = command byte, high = parameter or pixel data
-    pub dc: bool,
-    cmd: u8,
-    args: [u8; 16], argn: usize,
-    x0: u16, x1: u16, y0: u16, y1: u16, xc: u16, yc: u16,
-    pix: [u8; 3], pixn: u8,
-    /// bit assembly for clocks that arrive one at a time
-    shift: u8, nbits: u8,
-    /// what the chip shifts out after a read command, MSB first, from bit `out_pos`
-    out: Vec<u8>, out_pos: usize,
-    /// read cursor for RAMRD
-    rxc: u16, ryc: u16,
-    /// `D9h`: bit 4 enables parameter selection, the low nibble is the index
-    read_index: u8,
-    /// parameters last written to the extension registers (for read-back on the E)
-    ext: std::collections::HashMap<u8, Vec<u8>>,
-    /// bumped whenever what `frame()` would return may have changed
-    pub version: u64,
+/// What `status` reports of a display: the page shows it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DisplayStatus {
+    pub on: bool,
+    pub sleeping: bool,
+    /// RAM writes started (DCS), or refreshes of the glass (e-paper)
     pub frames: u64,
     pub pixels_written: u64,
     pub resets: u64,
 }
 
-impl Panel {
-    pub fn new(spec: PanelSpec) -> Self {
-        let (w, h) = (spec.mem_width, spec.mem_height);
-        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: true, on: false, dc: true, cmd: 0, args: [0; 16], argn: 0,
-                  x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, out: Vec::new(), out_pos: 0,
-                  rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
-    }
+/// A display controller as a board carries it.
+pub trait Display: Send {
+    fn spec(&self) -> &PanelSpec;
 
-    /// Hardware or software reset: registers to their power-on values; the RAM keeps its contents.
-    pub fn reset(&mut self) {
-        let (gram, dc, spec, resets, version) = (std::mem::take(&mut self.gram), self.dc, self.spec, self.resets + 1, self.version + 1);
-        *self = Self::new(spec);
-        self.gram = gram; self.dc = dc; self.resets = resets; self.version = version;
-    }
+    // ---------------------------------------------------------------- what the glass shows
+    /// The picture, RGB565, `spec().width` × `spec().height`: what a person would see, so a
+    /// panel that is switched off is black, an e-paper keeps its last picture, a monochrome
+    /// glass shows white for lit pixels (the page tints it as the device description says).
+    fn frame(&self) -> Vec<u16>;
+    /// Bumped whenever `frame()` may have changed.
+    fn version(&self) -> u64;
+    fn status(&self) -> DisplayStatus;
+    /// The controller's RAM for a debug picture: (RGB565 pixels, columns, rows).
+    fn gram(&self) -> (Vec<u16>, usize, usize);
+    /// A line for the end-of-run report.
+    fn report(&self) -> String;
+    /// Hardware reset or loss of supply: registers to their power-on values.
+    fn reset(&mut self);
+    /// The picture stays when the supply goes (e-paper) — the board shows it unpowered.
+    fn keeps_picture(&self) -> bool { false }
 
-    /// CS went high: a partial byte and the rest of a read are abandoned.
-    pub fn deselect(&mut self) { self.nbits = 0; self.shift = 0; self.out.clear(); self.out_pos = 0; }
-
-    // ---------------------------------------------------------------- writes
-    /// One whole byte from the master with the current D/C level.
-    pub fn write_byte(&mut self, b: u8) {
-        if !self.dc { self.command(b); } else { self.parameter(b); }
-    }
-    /// Pixel or parameter data in bulk (D/C high).
-    pub fn write_data(&mut self, data: &[u8]) {
-        if self.cmd == 0x2c || self.cmd == 0x3c { for &b in data { self.pixel_byte(b); } self.version += 1; }
-        else { for &b in data { self.parameter(b); } }
-    }
-
-    fn command(&mut self, b: u8) {
-        self.cmd = b; self.argn = 0; self.pixn = 0;
-        self.out.clear(); self.out_pos = 0;
-        match b {
-            0x01 => self.reset(),
-            0x10 => { self.sleeping = true; self.version += 1; }
-            0x11 => { self.sleeping = false; self.version += 1; }
-            0x20 => { self.inverted = false; self.version += 1; }
-            0x21 => { self.inverted = true; self.version += 1; }
-            0x28 => { self.on = false; self.version += 1; }
-            0x29 => { self.on = true; self.version += 1; }
-            0x2c => { self.xc = self.x0; self.yc = self.y0; self.frames += 1; }
-            0x2e => { self.rxc = self.x0; self.ryc = self.y0; self.out = vec![0]; }             // one dummy byte, then pixels on demand
-            _ => self.load_read(b),
-        }
-    }
-
-    fn parameter(&mut self, b: u8) {
-        if self.argn < self.args.len() { self.args[self.argn] = b; }
-        self.argn += 1;
-        match self.cmd {
-            0x2a | 0x2b if self.argn == 4 => {
-                let s = u16::from_be_bytes([self.args[0], self.args[1]]);
-                let e = u16::from_be_bytes([self.args[2], self.args[3]]);
-                if self.cmd == 0x2a { self.x0 = s; self.x1 = e; self.xc = s; } else { self.y0 = s; self.y1 = e; self.yc = s; }
-            }
-            0x36 if self.argn == 1 => self.madctl = b,
-            0x3a if self.argn == 1 => self.colmod = b,
-            0x2c | 0x3c => { self.pixel_byte(b); self.version += 1; }
-            0xd9 if self.argn == 1 => self.read_index = b,
-            // extension registers take parameters unless `D9h` has armed a read of them
-            0xb0..=0xff if self.read_index & 0x10 == 0 => { let n = self.argn.min(self.args.len()); self.ext.insert(self.cmd, self.args[..n].to_vec()); }
-            _ => {}
-        }
-    }
-
-    fn pixel_byte(&mut self, b: u8) {
-        self.pix[self.pixn as usize] = b; self.pixn += 1;
-        // DBI[2:0] of COLMOD: 101 = 16 bits per pixel, 110 = 18 bits in three bytes
-        let px = if self.colmod & 7 == 5 {
-            if self.pixn < 2 { return; }
-            u16::from_be_bytes([self.pix[0], self.pix[1]])
-        } else {
-            if self.pixn < 3 { return; }
-            ((self.pix[0] as u16 & 0xf8) << 8) | ((self.pix[1] as u16 & 0xfc) << 3) | (self.pix[2] as u16 >> 3)
-        };
-        self.pixn = 0;
-        // On BGR glass the first colour sent lands on the blue stripe unless MADCTL.BGR is set; on RGB glass the bit swaps them.
-        let px = if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { px } else { (px >> 11) | (px & 0x07e0) | (px << 11) };
-        let (col, row) = self.map(self.xc, self.yc);
-        let (w, h) = (self.spec.mem_width, self.spec.mem_height);
-        if col < w && row < h { self.gram[row * w + col] = px; self.pixels_written += 1; }
-        if self.xc >= self.x1 { self.xc = self.x0; if self.yc >= self.y1 { self.yc = self.y0; } else { self.yc += 1; } } else { self.xc += 1; }
-    }
-    /// Address counters to RAM position under MADCTL (MV swaps, MX / MY mirror).
-    fn map(&self, xc: u16, yc: u16) -> (usize, usize) {
-        let (mut col, mut row) = (xc as usize, yc as usize);
-        if self.madctl & 0x20 != 0 { std::mem::swap(&mut col, &mut row); }
-        if self.madctl & 0x40 != 0 { col = (self.spec.mem_width - 1).wrapping_sub(col); }
-        if self.madctl & 0x80 != 0 { row = (self.spec.mem_height - 1).wrapping_sub(row); }
-        (col, row)
-    }
-
-    // ---------------------------------------------------------------- reads
-    /// Queue the answer to read command `c`. 8-bit reads start at once; RDDID and RDDST have
-    /// a dummy clock in front. With `D9h` armed, the selected parameter is returned as an
-    /// 8-bit read whatever the command's own length.
-    fn load_read(&mut self, c: u8) {
-        let power_mode: u8 = 0x08 | (if !self.sleeping { 0x10 } else { 0 }) | (if self.on { 0x04 } else { 0 });
-        let params: Vec<u8> = match c {
-            0x04 => vec![0, self.spec.id[0], self.spec.id[1], self.spec.id[2]],
-            0x09 => vec![0, 0x00, 0x61 | (if self.colmod & 7 == 5 { 0x10 } else { 0 }), (if self.on { 0x04 } else { 0 }), 0x00],
-            0x0a => vec![power_mode],
-            0x0b => vec![self.madctl],
-            0x0c => vec![self.colmod],
-            0x0d => vec![if self.inverted { 0x20 } else { 0 }],
-            0x0e => vec![0x00],
-            0x0f => vec![0xc0],
-            0xda => vec![self.spec.id[0]], 0xdb => vec![self.spec.id[1]], 0xdc => vec![self.spec.id[2]],
-            0xd3 => vec![0, 0x00, 0x93, 0x42],
-            // the E reads its extension registers back; on the C these two answer nothing
-            0xb0..=0xff if c != 0xd9 && self.read_index & 0x10 != 0 => match (self.spec.ext_readback, self.ext.get(&c)) {
-                (true, Some(written)) => { let mut v = vec![0]; v.extend_from_slice(written); v }
-                _ => Vec::new(),
-            },
-            _ => Vec::new(),
-        };
-        if params.is_empty() { return; }
-        if self.read_index & 0x10 != 0 {
-            self.out = vec![params.get((self.read_index & 0x0f) as usize).copied().unwrap_or(0)];
-            self.out_pos = 0;
-            return;
-        }
-        match c {
-            // 24- and 32-bit reads: one dummy clock, then the parameters after the dummy byte slot
-            0x04 | 0x09 | 0xd3 => { self.out = params; self.out_pos = 7; }
-            _ => { self.out = params; self.out_pos = 0; }
-        }
-    }
-    fn next_out_bit(&mut self) -> bool {
-        if self.out_pos >= self.out.len() * 8 {
-            if self.cmd != 0x2e || self.out.is_empty() { return false; }
-            // RAMRD: the next pixel, 6 bits per colour left-aligned, in the order the glass has them
-            let (col, row) = self.map(self.rxc, self.ryc);
-            let px = if col < self.spec.mem_width && row < self.spec.mem_height { self.gram[row * self.spec.mem_width + col] } else { 0 };
-            let (r, g, b) = (((px >> 11) as u8) << 3, ((px >> 5) as u8 & 0x3f) << 2, (px as u8 & 0x1f) << 3);
-            self.out = if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { vec![r, g, b] } else { vec![b, g, r] };
-            self.out_pos = 0;
-            if self.rxc >= self.x1 { self.rxc = self.x0; if self.ryc >= self.y1 { self.ryc = self.y0; } else { self.ryc += 1; } } else { self.rxc += 1; }
-        }
-        let bit = self.out[self.out_pos / 8] & (0x80 >> (self.out_pos % 8)) != 0;
-        self.out_pos += 1;
-        bit
-    }
-    /// True while the chip is answering a read: its output pin is driven.
-    pub fn reading(&self) -> bool { !self.out.is_empty() }
-    /// The level on the output pin before the next clock.
-    pub fn out_level(&self) -> bool {
-        if self.out_pos < self.out.len() * 8 { self.out[self.out_pos / 8] & (0x80 >> (self.out_pos % 8)) != 0 } else { false }
-    }
-
-    /// One SCLK rising edge with `mosi` on the data line. Returns the level the output pin
-    /// takes for the following clock, if the chip is driving it. Input bits are assembled
-    /// whether or not the chip is answering, so a command byte always ends a read; what is
-    /// clocked in during a read has no parameter to land in.
-    pub fn clock(&mut self, mosi: bool) -> Option<bool> {
-        if self.reading() { self.next_out_bit(); }       // the bit that was on the pin has been taken
-        self.shift = (self.shift << 1) | mosi as u8;
-        self.nbits += 1;
-        if self.nbits == 8 {
-            let b = self.shift; self.nbits = 0; self.shift = 0;
-            self.write_byte(b);
-        }
-        if self.reading() { Some(self.peek_out_bit()) } else { None }
-    }
-    fn peek_out_bit(&mut self) -> bool {
-        if self.out_pos >= self.out.len() * 8 && self.cmd == 0x2e {
-            // refill without consuming
-            let bit = self.next_out_bit();
-            self.out_pos -= 1;
-            return bit;
-        }
-        self.out_level()
-    }
+    // ---------------------------------------------------------------- serial lines
+    /// The D/C line: low = command, high = parameter or pixel data. 3-wire, QSPI and I2C
+    /// controllers have none and ignore it.
+    fn set_dc(&mut self, level: bool);
+    fn dc(&self) -> bool;
+    /// Chip select went high: a partial word, a QSPI header and the rest of a read are abandoned.
+    fn deselect(&mut self);
+    /// `bits` clocked in from the master, packed MSB first, with the current D/C level.
+    fn write_bits(&mut self, data: &[u8], bits: usize);
+    /// One SCLK rising edge with `mosi` on the data line. Returns the level the chip drives on
+    /// its output for the following clock, if it is driving it.
+    fn clock(&mut self, mosi: bool) -> Option<bool>;
     /// `bits` clocks of a read phase from a hardware SPI master, packed MSB first.
-    pub fn read_bits(&mut self, bits: usize) -> Vec<u8> {
-        let mut v = vec![0u8; bits.div_ceil(8)];
-        for i in 0..bits {
-            let level = self.peek_out_bit();
-            if level { v[i / 8] |= 0x80 >> (i % 8); }
-            if self.reading() { self.next_out_bit(); }
-        }
-        v
-    }
+    fn read_bits(&mut self, bits: usize) -> Vec<u8>;
+    /// The chip is answering a read: its output pin is driven.
+    fn reading(&self) -> bool { false }
+    /// The level on the output pin before the next clock.
+    fn out_level(&self) -> bool { false }
 
-    // ---------------------------------------------------------------- what is on the glass
-    /// The picture on the glass, RGB565, `spec.width` × `spec.height`: black while asleep or
-    /// switched off, colours inverted when the inversion setting does not suit the glass.
-    pub fn frame(&self) -> Vec<u16> {
-        let sp = &self.spec;
-        if self.sleeping || !self.on { return vec![0; sp.width * sp.height]; }
-        let flip = self.inverted != sp.ips;
-        let mut out = Vec::with_capacity(sp.width * sp.height);
-        for row in sp.y_offset..sp.y_offset + sp.height {
-            let line = &self.gram[row * sp.mem_width + sp.x_offset..row * sp.mem_width + sp.x_offset + sp.width];
-            if flip { out.extend(line.iter().map(|p| !p)); } else { out.extend_from_slice(line); }
-        }
-        if sp.upside_down { out.reverse(); }
-        out
+    // ---------------------------------------------------------------- other lines
+    /// A frame from the SoC's parallel RGB interface, RGB565 little-endian, `w` × `h`.
+    fn rgb_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
+    /// The level of the BUSY output, for controllers that have one.
+    fn busy(&self) -> Option<bool> { None }
+    /// Time passes (`now` in ns since power-on): refreshes in progress finish.
+    fn advance(&mut self, _now_ns: u64) {}
+}
+
+/// A model for `spec`, by its controller.
+pub fn build(spec: PanelSpec) -> Box<dyn Display> {
+    match spec.controller {
+        Controller::Dcs => Box::new(Panel::new(spec)),
+        Controller::Ssd1306 | Controller::Sh1106 => Box::new(ssd1306::Oled::new(spec)),
+        Controller::Ssd16xx => Box::new(ssd1681::Epaper::new(spec)),
+        Controller::St7305 => Box::new(st7305::Rlcd::new(spec)),
     }
 }
 
+/// Every spec the chip directories define, for selection by name.
+pub fn specs() -> Vec<PanelSpec> {
+    let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160];
+    for list in [st7789::SPECS, st7796::SPECS, gc9a01::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
+                 axs15231b::SPECS, nv3041a::SPECS, st7701s::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS] {
+        v.extend_from_slice(list);
+    }
+    v
+}
+/// A spec by its name, case ignored (`c` and `e` are accepted for the two ILI9342).
+pub fn spec_named(name: &str) -> Option<PanelSpec> {
+    let name = match name.to_ascii_lowercase().as_str() { "c" => "ili9342c".to_string(), "e" => "ili9342e".to_string(), other => other.to_string() };
+    specs().into_iter().find(|s| s.name.eq_ignore_ascii_case(&name))
+}
+
+/// RGB565 from 8-bit channels.
+pub(crate) fn rgb565(r: u8, g: u8, b: u8) -> u16 { ((r as u16 & 0xf8) << 8) | ((g as u16 & 0xfc) << 3) | (b as u16 >> 3) }
+
+/// Bits packed MSB first, one at a time.
+pub(crate) fn bits_of(data: &[u8], bits: usize) -> impl Iterator<Item = bool> + '_ {
+    (0..bits.min(data.len() * 8)).map(move |i| data[i / 8] & (0x80 >> (i % 8)) != 0)
+}
+
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn cmd(p: &mut Panel, c: u8, params: &[u8]) { p.dc = false; p.write_byte(c); p.dc = true; p.write_data(params); }
-    /// A command clocked in bit by bit, then `dummy` clocks and `bits` read back the way a
-    /// bit-banging master samples: the pin before each rising edge.
-    fn bitbang_read(p: &mut Panel, c: u8, dummy: usize, bits: usize) -> u32 {
+pub(crate) mod test_util {
+    use super::Display;
+    /// A command with its parameters the way a 4-wire master sends them: D/C low for the
+    /// command byte, high for the rest.
+    pub fn cmd(p: &mut dyn Display, c: u8, params: &[u8]) {
+        p.set_dc(false); p.write_bits(&[c], 8); p.set_dc(true);
+        if !params.is_empty() { p.write_bits(params, params.len() * 8); }
+    }
+    /// A command as esp_lcd sends it to a QSPI panel: one transfer with the 32-bit header
+    /// (`opcode << 24 | cmd << 8`), chip select kept low, one with the parameters, then
+    /// chip select released (esp-idf esp_lcd_panel_io_spi.c, panel_io_spi_tx_param).
+    pub fn qspi(p: &mut dyn Display, opcode: u8, c: u8, params: &[u8]) {
+        p.write_bits(&[opcode, 0, c, 0], 32);
+        if !params.is_empty() { p.write_bits(params, params.len() * 8); }
         p.deselect();
-        p.dc = false;
+    }
+    /// Nine-bit 3-wire words: D/C bit, then the byte.
+    pub fn cmd3(p: &mut dyn Display, c: u8, params: &[u8]) {
+        let word = |p: &mut dyn Display, dc: bool, b: u8| { p.clock(dc); for i in 0..8 { p.clock(b & (0x80 >> i) != 0); } };
+        word(p, false, c);
+        for &b in params { word(p, true, b); }
+        p.deselect();
+    }
+
+    /// How a driver reaches the panel.
+    #[derive(Clone, Copy)]
+    pub enum Wire { Spi4, Qspi }
+    pub fn send(p: &mut dyn Display, wire: Wire, c: u8, params: &[u8]) {
+        match wire { Wire::Spi4 => cmd(p, c, params), Wire::Qspi => qspi(p, 0x02, c, params) }
+    }
+    /// The esp_lcd vendor drivers' bring-up: panel_reset without a reset pin (SWRESET),
+    /// panel_init (SLPOUT where the driver sends it, MADCTL, COLMOD, the vendor table), then
+    /// what the application calls: invert_color when `invert`, disp_on_off(true).
+    pub fn esp_lcd_bringup(p: &mut dyn Display, wire: Wire, slpout: bool, madctl: u8, colmod: u8, table: &[(u8, &[u8])], invert: bool) {
+        send(p, wire, 0x01, &[]);
+        if slpout { send(p, wire, 0x11, &[]); }
+        send(p, wire, 0x36, &[madctl]);
+        send(p, wire, 0x3a, &[colmod]);
+        for &(c, params) in table { send(p, wire, c, params); }
+        send(p, wire, if invert { 0x21 } else { 0x20 }, &[]);
+        send(p, wire, 0x29, &[]);
+    }
+    /// esp_lcd's draw_bitmap: CASET / RASET with the exclusive end minus one, the gap added,
+    /// then RAMWR (opcode 32h on QSPI).
+    pub fn draw_bitmap(p: &mut dyn Display, wire: Wire, gap: (u16, u16), x: (u16, u16), y: (u16, u16), color: &[u8]) {
+        let (xs, xe, ys, ye) = (x.0 + gap.0, x.1 + gap.0 - 1, y.0 + gap.1, y.1 + gap.1 - 1);
+        send(p, wire, 0x2a, &[(xs >> 8) as u8, xs as u8, (xe >> 8) as u8, xe as u8]);
+        send(p, wire, 0x2b, &[(ys >> 8) as u8, ys as u8, (ye >> 8) as u8, ye as u8]);
+        match wire { Wire::Spi4 => cmd(p, 0x2c, color), Wire::Qspi => qspi(p, 0x32, 0x2c, color) }
+    }
+    /// A bit-banged read the way LovyanGFX's autodetect and M5GFX clock one: the command with
+    /// D/C low, `dummy` clocks, then `bits` sampled before each rising edge (MSB first).
+    pub fn bitbang_read(p: &mut dyn Display, c: u8, dummy: usize, bits: usize) -> u32 {
+        p.deselect();
+        p.set_dc(false);
         let mut level = false;
         for i in 0..8 { if let Some(l) = p.clock(c & (0x80 >> i) != 0) { level = l; } }
-        p.dc = true;
+        p.set_dc(true);
         for _ in 0..dummy { if let Some(l) = p.clock(false) { level = l; } }
         let mut v = 0u32;
         for _ in 0..bits { v = (v << 1) | level as u32; if let Some(l) = p.clock(false) { level = l; } }
         p.deselect();
         v
     }
-
-    #[test]
-    fn pixels_land_in_the_window_in_both_colour_depths() {
-        let mut p = Panel::new(ILI9342C);
-        cmd(&mut p, 0x36, &[0x08]); cmd(&mut p, 0x3a, &[0x55]);
-        cmd(&mut p, 0x2a, &[0, 10, 0, 11]); cmd(&mut p, 0x2b, &[0, 20, 0, 20]);
-        cmd(&mut p, 0x2c, &[0xf8, 0x00, 0x07, 0xe0]);
-        assert_eq!((p.gram[20 * 320 + 10], p.gram[20 * 320 + 11]), (0xf800, 0x07e0));
-        cmd(&mut p, 0x3a, &[0x66]);
-        cmd(&mut p, 0x2c, &[0xfc, 0x00, 0x00, 0x00, 0x00, 0xfc]);
-        assert_eq!((p.gram[20 * 320 + 10], p.gram[20 * 320 + 11]), (0xf800, 0x001f));
-        cmd(&mut p, 0x36, &[0x00]);
-        cmd(&mut p, 0x2c, &[0xfc, 0x00, 0x00]);
-        assert_eq!(p.gram[20 * 320 + 10], 0x001f, "without MADCTL.BGR red and blue trade places");
-    }
-
-    #[test]
-    fn the_id_comes_after_one_dummy_clock() {
-        let mut p = Panel::new(ILI9342C);
-        assert_eq!(bitbang_read(&mut p, 0x04, 1, 32) >> 24, 0xe3);
-        assert_eq!(bitbang_read(&mut p, 0x04, 1, 32), 0xe300_2300);
-    }
-
-    #[test]
-    fn eight_bit_reads_start_at_once_and_d9_selects_the_parameter() {
-        let mut p = Panel::new(ILI9342C);
-        // M5GFX's read_byte: one dummy clock, eight bits, the value is in the upper seven
-        let read_byte = |p: &mut Panel, c: u8| ((bitbang_read(p, c, 1, 8) >> 1) & 0x7f) as u8;
-        assert_eq!(read_byte(&mut p, 0x0a) & 0x18, 0x08, "normal mode, sleep in");
-        cmd(&mut p, 0x11, &[]);
-        assert_eq!(read_byte(&mut p, 0x0a) & 0x18, 0x18);
-        cmd(&mut p, 0xd9, &[0x12]);
-        assert_eq!(read_byte(&mut p, 0xd3), 0x93 & 0x7f);
-        cmd(&mut p, 0xd9, &[0x13]);
-        assert_eq!(read_byte(&mut p, 0xd3), 0x42);
-        // the C does not read DDh / CBh back; the E does
-        cmd(&mut p, 0xdd, &[0x01]); cmd(&mut p, 0xd9, &[0x11]);
-        assert_eq!(read_byte(&mut p, 0xdd), 0);
-        let mut e = Panel::new(ILI9342E);
-        cmd(&mut e, 0xdd, &[0x01]); cmd(&mut e, 0xcb, &[0x1c]); cmd(&mut e, 0xd9, &[0x11]);
-        assert_eq!((read_byte(&mut e, 0xdd), read_byte(&mut e, 0xcb)), (0x01, 0x1c));
-    }
-
-    #[test]
-    fn ramrd_returns_what_was_written() {
-        let mut p = Panel::new(ILI9342C);
-        cmd(&mut p, 0x36, &[0x08]); cmd(&mut p, 0x3a, &[0x55]);
-        cmd(&mut p, 0x2a, &[0, 0, 0, 1]); cmd(&mut p, 0x2b, &[0, 0, 0, 0]);
-        cmd(&mut p, 0x2c, &[0xf8, 0x00, 0x00, 0x1f]);
-        p.dc = false; p.write_byte(0x2e); p.dc = true;
-        assert_eq!(p.read_bits(8), [0], "dummy byte");
-        assert_eq!(p.read_bits(48), [0xf8, 0, 0, 0, 0, 0xf8]);
-    }
-
-    #[test]
-    fn the_glass_is_dark_until_woken_and_inversion_is_relative_to_the_panel_type() {
-        let mut p = Panel::new(ILI9342C);
-        p.gram[0] = 0x1234;
-        assert_eq!(p.frame()[0], 0);
-        cmd(&mut p, 0x11, &[]); cmd(&mut p, 0x29, &[]);
-        assert_eq!(p.frame()[0], !0x1234);
-        cmd(&mut p, 0x21, &[]);
-        assert_eq!(p.frame()[0], 0x1234);
-    }
-
-    #[test]
-    fn a_small_glass_shows_its_window_of_the_controller_memory() {
-        let mut p = Panel::new(ST7789V2_135X240);
-        assert_eq!(bitbang_read(&mut p, 0x04, 1, 32) >> 8, 0x85_8552);
-        cmd(&mut p, 0x11, &[]); cmd(&mut p, 0x29, &[]); cmd(&mut p, 0x21, &[]); cmd(&mut p, 0x3a, &[0x55]);
-        // the top left pixel of the glass is at (52, 40) of the RAM
-        cmd(&mut p, 0x36, &[0x08]);
-        cmd(&mut p, 0x2a, &[0, 52, 0, 52]); cmd(&mut p, 0x2b, &[0, 40, 0, 40]);
-        cmd(&mut p, 0x2c, &[0xf8, 0x00]);
-        let frame = p.frame();
-        assert_eq!((frame.len(), frame[0]), (135 * 240, 0xf800));
-        // outside the window nothing shows
-        cmd(&mut p, 0x2a, &[0, 0, 0, 0]); cmd(&mut p, 0x2b, &[0, 0, 0, 0]);
-        cmd(&mut p, 0x2c, &[0xff, 0xff]);
-        assert_eq!(p.frame().iter().filter(|&&px| px != 0).count(), 1);
-    }
+    /// LovyanGFX autodetect `_read_panel_id` (LGFX_AutoDetect_ESP32_all.hpp L716-741): a read
+    /// with one dummy clock, four bytes, the first one read in the low byte.
+    pub fn lgfx_panel_id(p: &mut dyn Display, c: u8) -> u32 { bitbang_read(p, c, 1, 32).swap_bytes() }
 }

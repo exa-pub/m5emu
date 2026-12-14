@@ -1,12 +1,20 @@
 # SH8601
 
-Sino Wealth AMOLED display controller, QSPI.
+Sino Wealth AMOLED display controller, QSPI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)) on QSPI: 480x480 RAM, WRDISBV brightness (FFh after reset), the 368x448 glass.
 
 ## For the model
 
 - QSPI framing: each transfer starts with a 32-bit word `opcode<<24 | cmd<<8`; opcode 0x02 writes a command, 0x32 writes pixels on four lines, 0x03 reads ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_sh8601/esp_lcd_sh8601.c#L23)).
 - Frame memory inside, up to 480x480 per Arduino_GFX ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_SH8601.h#L7)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- WRDISBV is 10-bit in the datasheet; the model reads the first parameter as an 8-bit level.
+- The 368x448 glass's offset in the RAM is a guess (0).
+- RDDID reads 00h.
 
 ## Datasheets
 

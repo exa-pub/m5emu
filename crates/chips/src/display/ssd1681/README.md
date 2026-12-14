@@ -1,12 +1,20 @@
 # SSD1681
 
-Solomon Systech e-paper controller, SPI.
+Solomon Systech e-paper controller, SPI. Modelled in [mod.rs](mod.rs), with the SSD1680, SSD1683, SSD1677 and the SSD1608 class as variants: both RAMs, window and counters in all eight entry modes, Display Update Control 1 and 2, BUSY, deep sleep, the refresh look.
 
 ## For the model
 
 - SSD16xx command set: SWRESET 0x12, RAM windows 0x44/0x45, RAM counters 0x4E/0x4F, black RAM 0x24, red RAM 0x26, update control 0x22 then master activation 0x20; BUSY is high while the panel works ([esp-bsp commands](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_ssd1681/esp_lcd_ssd1681_commands.h#L14), [BUSY wait](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_ssd1681/esp_lcd_panel_ssd1681.c#L193)).
 - 200x200 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_ssd1681/esp_lcd_panel_ssd1681.c#L27)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- How long BUSY stays high: 2 s for a full refresh (clock enable and display mode 1), 0.6 s for display mode 2 or a bare display stage, 2 ms for SWRESET and sequences without the display stage.
+- A full refresh shows the old picture inverted, black, white, then the new one, a quarter of the time each; a partial one changes at its end.
+- The red RAM is not shown (tri-colour glasses are not modelled); the LUT is not interpreted.
 
 ## Datasheets
 

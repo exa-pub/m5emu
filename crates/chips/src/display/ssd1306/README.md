@@ -1,12 +1,20 @@
 # SSD1306
 
-Solomon Systech OLED controller, I2C or SPI.
+Solomon Systech OLED controller, I2C or SPI. Modelled in [mod.rs](mod.rs), with the SH1106 as a variant: I2C control bytes, 4-line SPI, the three addressing modes, start line, offset, multiplex, remaps, inversion, entire-display-on, charge pump, status read.
 
 ## For the model
 
 - 128x64, page-addressed GDDRAM ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/solomon/ssd130x.c#L205)); horizontal addressing mode via 0x20 0x00 in esp-idf ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/src/esp_lcd_panel_ssd1306.c#L163)).
 - I2C 0x3C ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/platforms/esp32/Bus_I2C.hpp#L39), [xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/bread-compact-wifi/compact_wifi_board.cc#L54)); 0x3D with SA0 high is from the datasheet (not seen in code). Control byte 0x00 = command stream, 0x40 = data; Linux sends single commands with 0x80 ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/solomon/ssd130x.h#L24)).
-- m5emu: not modelled.
+- m5emu: modelled.
+
+## Known discrepancies
+
+Guesses of the model:
+
+- The glass lights only with the charge pump on (no external VCC on the boards here).
+- Contrast (81h) does not dim the picture.
+- COM pin configuration (DAh) is not modelled: COM lines are taken as sequential.
 
 ## Datasheets
 
