@@ -327,7 +327,7 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     // what is in the slot and on the glass
     let board_command = |m: &mut Machine<C>, json: String| -> Result<(), String> {
         let cmd = esp_soc::json::parse_json(&json)?;
-        m.bus.board().host_command(&cmd)
+        m.bus.board_command(&cmd)
     };
     if !has_card { if o.no_sd || o.sd.is_some() { return Err(format!("{} has no card slot", device.id())); } }
     else if o.no_sd { board_command(&mut m, "{\"t\":\"sd\",\"action\":\"eject\"}".into())?; }
