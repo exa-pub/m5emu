@@ -8,6 +8,7 @@ pub mod eta6098;
 pub mod ina226;
 pub mod ina3221;
 pub mod ip5306;
+pub mod m5pm1;
 pub mod sy6970;
 
 /// Open-circuit voltage of a single lithium-polymer cell against its state of charge.

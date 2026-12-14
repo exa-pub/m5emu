@@ -1,8 +1,15 @@
 # M5Stack StickS3
 
-ESP32-S3 board with a 1.14" 135x240 IPS LCD (ST7789P3, SPI) display; audio: ES8311 + AW8737A.
+`sticks3`, an ESP32-S3 device with a 1.14" 135x240 IPS LCD (ST7789P3, SPI); audio: ES8311 + AW8737A.
 
-Research records: `m5stack-stick-s3` (fit ideal). Not emulated yet.
+- Product page: <https://docs.m5stack.com/en/core/StickS3>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and the schematic)
+
+Emulated: UIFlow2 v2.5.5 boots to its screens and pages on KEY1; xiaozhi v2.6.0 boots to WiFi
+configuration and plays its prompt through the ES8311 and AW8737A, which the M5PM1's G3 enables.
+Guesses: the LCD and audio supply (PM1 G2) is taken as on until firmware drives G2 low; the
+M5PM1 is a stub (its power key is not modelled); the looks are approximate.
 
 ## Summary
 
