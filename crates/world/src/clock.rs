@@ -7,7 +7,7 @@
 
 /// SplitMix64 (Steele, Lea, Flood: "Fast splittable pseudorandom number generators", OOPSLA
 /// 2014; the constants are those of `java.util.SplittableRandom`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SplitMix64 { state: u64 }
 
 impl SplitMix64 {
