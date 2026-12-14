@@ -10,8 +10,11 @@ use super::{Interface, PanelSpec};
 
 pub const AXS15231B: PanelSpec = PanelSpec { interface: Interface::Qspi, ..PanelSpec::dcs("AXS15231B", 360, 640, [0, 0, 0]) };
 pub const AXS15231B_320X480: PanelSpec = AXS15231B.glass("AXS15231B-320x480", 320, 480, 0, 0);
+/// The 172 × 640 bar of Waveshare's 3.49" board, at the RAM's origin (xiaozhi
+/// waveshare/esp32-s3-touch-lcd-3.49/config.h L36-46: no offset).
+pub const AXS15231B_172X640: PanelSpec = AXS15231B.glass("AXS15231B-172x640", 172, 640, 0, 0);
 
-pub const SPECS: &[PanelSpec] = &[AXS15231B, AXS15231B_320X480];
+pub const SPECS: &[PanelSpec] = &[AXS15231B, AXS15231B_320X480, AXS15231B_172X640];
 
 #[cfg(test)]
 mod tests {

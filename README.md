@@ -190,6 +190,8 @@ Known discrepancies:
   an amplifier's enable is taken to be pulled low while its GPIO floats.
 - A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the
   start of every 60 Hz frame; the frame rate and pulse width are guesses.
+- ESP32-S3 Bluetooth: Waveshare's factory programs that start the BLE controller (RLCD-4.2,
+  Touch-LCD-3.49) stall in its ROM (`r_rwip_time_get`) and draw no further.
 - Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
   0x3FF1C050 as it starts; the cause is not known.
 
