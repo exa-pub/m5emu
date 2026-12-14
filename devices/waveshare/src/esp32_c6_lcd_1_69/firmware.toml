@@ -1,0 +1,23 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c6_lcd_1_69/
+
+[[firmware]]
+name = "ESP32-C6-LCD-1.69_FactoryOnly_20250619"
+url = "https://github.com/waveshareteam/ESP32-C6-LCD-1.69/raw/main/firmware/ESP32-C6-LCD-1.69_FactoryOnly_20250619.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32c6"
+sha256 = "2bab9dde4d0b4f3372f96e450b57ce2a0e3061f341bdf25e8ba6e28e882dc3d5"
+size = 1297760
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 c6-lcd-1.69"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-1.69.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c6"
+sha256 = "67a608f77b4776763f47bf643e44be3fd7c6dcb9f68d60d9f8a52afafc11c5d1"
+size = 2443624
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

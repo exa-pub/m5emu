@@ -1,0 +1,36 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_p4_wifi6_touch_lcd_3_5/
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-3.5_FactoryOnly_20261119"
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-3.5_FactoryOnly_20261119.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32p4"
+sha256 = "37702aa2f482215d544752be727bdb87b77fb95b43204db9a84b793000769880"
+size = 16777216
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-3.5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-3.5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32p4"
+variant = "P4 rev<3"
+sha256 = "3dd9d428766d63f509f8332fc842198cfc1a5209dfde845f6508954ad514f932"
+size = 3376546
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-3.5.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32p4"
+variant = "P4 rev3"
+sha256 = "f1ad1e4e220ada3fdd38abc4458246d95497a7a999c71389366c7e96f7f19440"
+size = 3372630
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

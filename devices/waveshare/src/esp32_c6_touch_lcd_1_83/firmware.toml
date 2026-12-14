@@ -1,0 +1,23 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c6_touch_lcd_1_83/
+
+[[firmware]]
+name = "ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119"
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.83/raw/main/firmware/ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32c6"
+sha256 = "fe1ecb8b3077a487714a1882fa618e63a1c9141cf357f93215b483190ccb9da3"
+size = 4135344
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 c6-touch-lcd-1.83"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-lcd-1.83.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32c6"
+sha256 = "134fdf22e5fc671e5a6aa8fb80341a28f1ce36df440617401530ebba13f91642"
+size = 2244216
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

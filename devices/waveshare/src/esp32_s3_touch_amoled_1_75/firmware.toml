@@ -1,0 +1,50 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_amoled_1_75/
+# ESP32-S3-Touch-AMOLED-1.75C_FactoryOnly_20260114.bin (33.5 MB) is not downloaded; the 20261031 image supersedes it.
+
+[[firmware]]
+name = "ESP32-S3-Touch-AMOLED-1.75_FactoryOnly_20260824"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.75_FactoryOnly_20260824.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.75"
+sha256 = "dfe97bc7c4257ce802da750e77eb855ac871872f42c048564b3dde3de0a887af"
+size = 16777216
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "ESP32-S3-Touch-AMOLED-1.75C_FactoryOnly_20261031"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.75C_FactoryOnly_20261031.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.75C"
+sha256 = "775d5177b25eba91cb932868182a2fee5ded363b58fe4ded61231ac92783a816"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-amoled-1.75"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.75.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.75"
+sha256 = "b92c8e57c555b2bbe0e7cb0f0ba3407378bdf1b82366c2f6108ccbbe958d46bc"
+size = 3110982
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-amoled-1.75c"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.75c.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.75C"
+sha256 = "f59de2bf4d61e19aa3b8c1ed333526e81818ad352057fcbde61405aeeb1d9dd3"
+size = 3108741
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

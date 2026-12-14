@@ -1,0 +1,69 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_lcd_1_54/
+
+[[firmware]]
+name = "01_factory"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/01_factory.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "Touch-LCD-1.54"
+sha256 = "5d8ac232da18c7779d4060361b6e09dd9fbe6979b83088a79760566d7f65a8c5"
+size = 1270304
+notes = "flash 16 MB (image header); same image as firmware/ESP32-S3-LCD-1.54_FactoryOnly_20260319.bin (non-touch version)"
+
+[[firmware]]
+name = "02_button_example"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/02_button_example.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "7ef2943368e703a86ee7a16d905fcce5070ea065060c76f848430f67b8791065"
+size = 288448
+notes = "flash 2 MB (image header)"
+
+[[firmware]]
+name = "03_qmi8658_example"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/03_qmi8658_example.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "e849482ef7213d753da9e5bc57acdacf474d9de74b6f9791d5e9799d75c7a91a"
+size = 300960
+notes = "flash 2 MB (image header)"
+
+[[firmware]]
+name = "04_sd_card_test"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/04_sd_card_test.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "d5e2196730cfce3fa40f566c29b545d578a3389c4057cd733e930809f5dcbd9a"
+size = 356816
+notes = "flash 2 MB (image header)"
+
+[[firmware]]
+name = "06_esp-brookesia"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/06_esp-brookesia.bin"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "Touch-LCD-1.54"
+sha256 = "dbc177ca6aa69889a7d7b5c6874c193d327e3f34ad9a5f1d6a2c912aa92b14bb"
+size = 12537043
+notes = "flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.54"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.54.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+sha256 = "6c50de226b9ebf004c78332dc11d1be3d50433fdf21ab5c35e9150c335d96f4e"
+size = 2686378
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

@@ -1,0 +1,85 @@
+# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_lcd_1_85/
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85"
+sha256 = "e9b87dc42f0fb581d5e4236eccdd780495c937ef6298eaed4c43b161c1156595"
+size = 6220298
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B/raw/main/firmware/ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85B"
+sha256 = "10dbcd2655fe44249840ff2b8879ff11152a7d73e1d6a3ebd8311c1f8e2b3b05"
+size = 10514658
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/raw/main/firmware/ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022.bin"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85C"
+sha256 = "441d34526d7f10798a3fa07e102628fde5ff8a636389d067dbdbd0dd440adeed"
+size = 6220298
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/raw/main/firmware/ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6.bin"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85C"
+sha256 = "8b98476face3de39310be32c4ce7dcc6f1782d4566a17d31b4ecccaa812e29e1"
+size = 9604677
+notes = "flash 16 MB (image header)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.85"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85"
+sha256 = "1a149442bed952be8868c832b96da5bf3f24de36ad060e45bb26aed330255faf"
+size = 2455509
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.85b"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85b.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85B"
+sha256 = "ff7d878601e09bae37c064fc6e633c7adebb60ef93ce142853cc2757c874e507"
+size = 2478794
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.85c"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85c.zip"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+chip = "esp32s3"
+variant = "1.85C"
+sha256 = "d4351c6b2511d2b7e1a73056fe913ba9c37e670feabe925b02fa21a404959182"
+size = 2478053
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
