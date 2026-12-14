@@ -9,6 +9,7 @@
 //! answers everything on the local subnet.
 
 pub mod boundary;
+pub mod endpoint;
 pub mod nat;
 pub(crate) mod packet;
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
@@ -24,6 +25,8 @@ pub struct VirtualNet {
     pub clock: crate::Clock,
     /// user-mode NAT to the host's network; None keeps everything inside the emulated subnet
     pub nat: Option<nat::Nat>,
+    /// the world's own servers at 10.0.2.100-103 (`endpoint`), with or without the NAT
+    pub endpoints: nat::Nat,
     pub dhcp_acks: u64,
     pub dns_answers: u64,
     pub ntp_answers: u64,
@@ -43,7 +46,7 @@ impl VirtualNet {
     pub fn new(log: bool) -> Self {
         VirtualNet { gw_mac: GATEWAY_MAC, gw_ip: [10, 0, 2, 2], dns_ip: [10, 0, 2, 3],
                      sta_ip: [10, 0, 2, 15], mask: [255, 255, 255, 0],
-                     log, clock: crate::Clock::default(), nat: None, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
+                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
     }
 
     /// Handle one Ethernet frame from the station; returns frames to send back to it.
@@ -98,6 +101,12 @@ impl VirtualNet {
         let mut sip = [0u8; 4]; sip.copy_from_slice(&p[12..16]);
         let mut dip = [0u8; 4]; dip.copy_from_slice(&p[16..20]);
         match proto {
+            17 if body.len() >= 8 && endpoint::is_endpoint(&dip) => {
+                let (sport, dport, now) = (be16(&body[0..2]), be16(&body[2..4]), self.now_us);
+                self.endpoints.udp_out(src, &sip, sport, &dip, &dip, dport, &body[8..], now);
+                Vec::new()
+            }
+            6 if endpoint::is_endpoint(&dip) => { let now = self.now_us; self.endpoints.tcp_in(src, &sip, &dip, body, now) }
             17 if body.len() >= 8 && be16(&body[2..4]) == 67 => self.dhcp(&body[8..], src),
             // with NAT the flow goes out through a host socket; DNS is redirected to the host's own
             // resolver but still looks like it came from the emulated one
@@ -182,7 +191,9 @@ impl VirtualNet {
     /// Pump the NAT's host sockets; returns frames for the guest.
     pub fn poll(&mut self, now_us: u64) -> Vec<Vec<u8>> {
         self.now_us = now_us;
-        match &mut self.nat { Some(n) => n.poll(now_us), None => Vec::new() }
+        let mut out = self.endpoints.poll(now_us);
+        if let Some(n) = &mut self.nat { out.extend(n.poll(now_us)); }
+        out
     }
 
     /// Answer A queries with the local resolver address, so name lookups resolve to something that

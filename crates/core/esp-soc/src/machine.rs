@@ -94,6 +94,9 @@ pub struct Host {
     /// execution is suspended (paused or powered off): only `host_idle` runs
     pub paused: bool,
     pub powered: bool,
+    /// page and API input recorded as it is applied, or played back instead of it (`--record`,
+    /// `--replay`: boundary 2 of docs/world.md)
+    pub input: Option<world::net::boundary::InputJournal>,
     state_pushed: u64,
     display_pushed_at: Option<std::time::Instant>,
 }

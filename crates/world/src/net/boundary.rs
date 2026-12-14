@@ -20,6 +20,7 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{self, BufRead, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream, UdpSocket};
+use super::endpoint::{Endpoint, Kind as EndpointKind};
 
 const MAGIC: &str = "m5emu-boundary 1";
 
@@ -93,9 +94,43 @@ impl Event {
     }
 }
 
+/// The recording, shared between the NAT's boundary and the machine's page input.
+pub type SharedLog = std::sync::Arc<std::sync::Mutex<Box<dyn Write + Send>>>;
+
+/// Input from the page or the HTTP API (boundary 2 of docs/world.md): the cycle the machine
+/// applied it at and the message, text or (binary messages) hexadecimal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PageEvent { pub cycle: u64, pub binary: bool, pub data: String }
+
+/// What the machine does with page input: write it to the recording as it arrives, or ignore
+/// what arrives and apply the recorded input at its cycles.
+pub enum InputJournal { Record(SharedLog), Replay(VecDeque<PageEvent>) }
+
+impl InputJournal {
+    /// Note a page message applied at `cycle` (record), with its payload text.
+    pub fn note(&self, cycle: u64, binary: bool, data: &str) {
+        if let InputJournal::Record(log) = self {
+            if let Ok(mut out) = log.lock() { let _ = writeln!(out, "{cycle} {} 0 {}", if binary { "pagebin" } else { "page" }, data.replace(['\n', '\r'], " ")); }
+        }
+    }
+    /// The recorded input due by `cycle` (replay).
+    pub fn due(&mut self, cycle: u64) -> Vec<PageEvent> {
+        let InputJournal::Replay(q) = self else { return Vec::new() };
+        let mut out = Vec::new();
+        while q.front().is_some_and(|e| e.cycle <= cycle) { out.push(q.pop_front().unwrap()); }
+        out
+    }
+    pub fn replaying(&self) -> bool { matches!(self, InputJournal::Replay(_)) }
+}
+
+pub fn to_hex(data: &[u8]) -> String { hex(data) }
+pub fn from_hex(s: &str) -> Option<Vec<u8>> { unhex(s) }
+
 enum Mode {
     Live,
-    Record(Box<dyn Write + Send>),
+    /// the world's own servers (`endpoint`): every flow is one of them, nothing is recorded
+    Virtual { flows: BTreeMap<u64, Endpoint> },
+    Record(SharedLog),
     Replay { flows: BTreeMap<u64, VecDeque<Event>>, diverged: bool },
 }
 
@@ -111,14 +146,17 @@ impl Default for Boundary { fn default() -> Self { Boundary::live() } }
 
 impl Boundary {
     pub fn live() -> Self { Boundary { mode: Mode::Live, header: None, log: false } }
+    /// The host side of the world's virtual endpoints (`endpoint`).
+    pub fn virtual_endpoints() -> Self { Boundary { mode: Mode::Virtual { flows: BTreeMap::new() }, header: None, log: false } }
+    fn endpoint(&mut self, flow: u64) -> Option<&mut Endpoint> { match &mut self.mode { Mode::Virtual { flows } => flows.get_mut(&flow), _ => None } }
     /// Record to `out`, starting with `header`.
-    pub fn record(mut out: Box<dyn Write + Send>, header: Header) -> io::Result<Self> {
+    pub fn record(out: SharedLog, header: Header) -> io::Result<Self> {
         let r = header.resolver;
-        writeln!(out, "{MAGIC}\nseed {}\nepoch {}\nresolver {}.{}.{}.{}", header.seed, header.epoch_ms, r[0], r[1], r[2], r[3])?;
+        writeln!(out.lock().map_err(|_| io::Error::other("recording poisoned"))?, "{MAGIC}\nseed {}\nepoch {}\nresolver {}.{}.{}.{}", header.seed, header.epoch_ms, r[0], r[1], r[2], r[3])?;
         Ok(Boundary { mode: Mode::Record(out), header: Some(header), log: false })
     }
-    /// Read a recording: its header and a boundary that plays it back.
-    pub fn replay(input: impl BufRead) -> Result<(Header, Self), String> {
+    /// Read a recording: its header, a boundary that plays it back, and the page input in it.
+    pub fn replay(input: impl BufRead) -> Result<(Header, Self, VecDeque<PageEvent>), String> {
         let mut lines = input.lines();
         let mut next = || lines.next().transpose().map_err(|e| e.to_string());
         if next()?.as_deref() != Some(MAGIC) { return Err(format!("not a boundary recording (no \"{MAGIC}\" line)")); }
@@ -131,13 +169,20 @@ impl Boundary {
         let resolver: std::net::Ipv4Addr = field("resolver")?.parse().map_err(|_| "recording: bad resolver")?;
         let header = Header { seed, epoch_ms, resolver: resolver.octets() };
         let mut flows: BTreeMap<u64, VecDeque<Event>> = BTreeMap::new();
+        let mut page = VecDeque::new();
         for (n, line) in std::iter::from_fn(|| next().transpose()).enumerate() {
             let line = line?;
             if line.is_empty() { continue; }
+            let f: Vec<&str> = line.splitn(4, ' ').collect();
+            if let [cycle, kind @ ("page" | "pagebin"), _, data] = f.as_slice() {
+                let cycle = cycle.parse().map_err(|_| format!("recording line {}: bad cycle", n + 5))?;
+                page.push_back(PageEvent { cycle, binary: *kind == "pagebin", data: data.to_string() });
+                continue;
+            }
             let e = Event::parse(&line).ok_or_else(|| format!("recording line {}: cannot read {:?}", n + 5, line.chars().take(80).collect::<String>()))?;
             flows.entry(e.flow).or_default().push_back(e);
         }
-        Ok((header, Boundary { mode: Mode::Replay { flows, diverged: false }, header: Some(header), log: false }))
+        Ok((header, Boundary { mode: Mode::Replay { flows, diverged: false }, header: Some(header), log: false }, page))
     }
     /// The recording's header (record and replay).
     pub fn header(&self) -> Option<Header> { self.header }
@@ -148,11 +193,12 @@ impl Boundary {
     fn note(&mut self, at_us: u64, flow: u64, kind: Kind) {
         if let Mode::Record(out) = &mut self.mode {
             let line = Event { at_us, flow, kind }.line();
-            if writeln!(out, "{line}").is_err() { eprintln!("[world] the boundary recording cannot be written; recording stops"); self.mode = Mode::Live; }
+            let ok = out.lock().is_ok_and(|mut o| writeln!(o, "{line}").is_ok());
+            if !ok { eprintln!("[world] the boundary recording cannot be written; recording stops"); self.mode = Mode::Live; }
         }
     }
     /// Flush the recording: at the end of each network poll.
-    pub fn flush(&mut self) { if let Mode::Record(out) = &mut self.mode { let _ = out.flush(); } }
+    pub fn flush(&mut self) { if let Mode::Record(out) = &mut self.mode { if let Ok(mut o) = out.lock() { let _ = o.flush(); } } }
 
     /// The next recorded event of `flow` if `want` accepts it and it is due by `now_us`.
     fn take(&mut self, flow: u64, now_us: u64, want: impl Fn(&Kind) -> bool) -> Option<Kind> {
@@ -175,8 +221,9 @@ impl Boundary {
 
     /// A SYN asks the host to connect `flow` to `addr`; `start` begins it (live). False: no
     /// connect could be started (too many running, or the replay says so).
-    pub fn tcp_connect<T>(&mut self, flow: u64, now_us: u64, start: impl FnOnce() -> Option<T>) -> Option<Option<T>> {
-        match &self.mode {
+    pub fn tcp_connect<T>(&mut self, flow: u64, now_us: u64, dst: &[u8; 4], start: impl FnOnce() -> Option<T>) -> Option<Option<T>> {
+        match &mut self.mode {
+            Mode::Virtual { flows } => { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, false)); Some(None) }
             Mode::Replay { .. } => match self.take(flow, now_us, |k| matches!(k, Kind::TcpConnect(_))) {
                 Some(Kind::TcpConnect(true)) => Some(None),
                 Some(_) => None,
@@ -191,6 +238,7 @@ impl Boundary {
     }
     /// Whether the host's connect of `flow` has finished: `poll` asks the live worker.
     pub fn tcp_ready(&mut self, flow: u64, now_us: u64, poll: impl FnOnce() -> Option<io::Result<TcpStream>>) -> Option<io::Result<HostTcp>> {
+        if self.endpoint(flow).is_some() { return Some(Ok(None)); }
         if self.replaying() {
             return match self.take(flow, now_us, |k| matches!(k, Kind::TcpReady(_))) {
                 Some(Kind::TcpReady(true)) => Some(Ok(None)),
@@ -209,7 +257,8 @@ impl Boundary {
     // ---------------------------------------------------------------- UDP
 
     /// Open the host socket of UDP `flow` with `open` (live).
-    pub fn udp_open(&mut self, flow: u64, now_us: u64, open: impl FnOnce() -> Option<UdpSocket>) -> Option<HostUdp> {
+    pub fn udp_open(&mut self, flow: u64, now_us: u64, dst: &[u8; 4], open: impl FnOnce() -> Option<UdpSocket>) -> Option<HostUdp> {
+        if let Mode::Virtual { flows } = &mut self.mode { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, true)); return Some(None); }
         if self.replaying() {
             return match self.take(flow, now_us, |k| matches!(k, Kind::UdpOpen(_))) {
                 Some(Kind::UdpOpen(true)) => Some(None),
@@ -222,6 +271,7 @@ impl Boundary {
         sock.map(Some)
     }
     pub fn udp_send(&mut self, flow: u64, now_us: u64, sock: &HostUdp, data: &[u8]) -> io::Result<usize> {
+        if let Some(e) = self.endpoint(flow) { return Ok(e.write(data, now_us)); }
         if self.replaying() {
             return match self.take(flow, now_us, |k| matches!(k, Kind::UdpSend(_))) {
                 Some(Kind::UdpSend(Io::Data(d))) if d == data => Ok(d.len()),
@@ -234,6 +284,7 @@ impl Boundary {
         r
     }
     pub fn udp_recv(&mut self, flow: u64, now_us: u64, sock: &HostUdp, buf: &mut [u8]) -> io::Result<usize> {
+        if let Some(e) = self.endpoint(flow) { return e.read(buf, now_us).ok_or_else(|| ErrorKind::WouldBlock.into()); }
         if self.replaying() {
             return match self.take(flow, now_us, |k| matches!(k, Kind::UdpRecv(_))) {
                 Some(Kind::UdpRecv(d)) => { let n = d.len().min(buf.len()); buf[..n].copy_from_slice(&d[..n]); Ok(n) }
@@ -258,6 +309,7 @@ fn kind_of(e: &io::Error) -> Io { if e.kind() == ErrorKind::WouldBlock { Io::Blo
 impl Write for TcpIo<'_> {
     fn write(&mut self, data: &[u8]) -> io::Result<usize> {
         let (flow, now) = (self.flow, self.now_us);
+        if let Some(e) = self.b.endpoint(flow) { return Ok(e.write(data, now)); }
         if self.b.replaying() {
             return match self.b.take(flow, now, |k| matches!(k, Kind::TcpWrite(_))) {
                 Some(Kind::TcpWrite(Io::Data(d))) if data.starts_with(&d) => Ok(d.len()),
@@ -279,6 +331,7 @@ impl Write for TcpIo<'_> {
 impl Read for TcpIo<'_> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let (flow, now) = (self.flow, self.now_us);
+        if let Some(e) = self.b.endpoint(flow) { return e.read(buf, now).ok_or_else(|| ErrorKind::WouldBlock.into()); }
         if self.b.replaying() {
             return match self.b.take(flow, now, |k| matches!(k, Kind::TcpRead(_))) {
                 Some(Kind::TcpRead(Io::Data(d))) if d.len() <= buf.len() => { buf[..d.len()].copy_from_slice(&d); Ok(d.len()) }
@@ -327,7 +380,7 @@ mod tests {
     fn a_recording_plays_back_at_the_same_microseconds_and_catches_a_different_guest() {
         let header = Header { seed: 42, epoch_ms: 1_765_200_000_000, resolver: [10, 0, 0, 1] };
         let out = Shared::default();
-        let mut rec = Boundary::record(Box::new(out.clone()), header).unwrap();
+        let mut rec = Boundary::record(std::sync::Arc::new(std::sync::Mutex::new(Box::new(out.clone()))), header).unwrap();
         // what a live session would have seen: a connect, a reply, a datagram
         rec.note(500, 1, Kind::TcpConnect(true));
         rec.note(1_000, 1, Kind::TcpReady(true));
@@ -338,9 +391,9 @@ mod tests {
         rec.note(2_500, 2, Kind::UdpRecv(vec![3]));
         rec.flush();
         let text = out.0.lock().unwrap().clone();
-        let (h, mut b) = Boundary::replay(&text[..]).unwrap();
+        let (h, mut b, _) = Boundary::replay(&text[..]).unwrap();
         assert_eq!(h, header);
-        assert_eq!(b.tcp_connect(1, 500, || -> Option<()> { panic!("no host in replay") }), Some(None));
+        assert_eq!(b.tcp_connect(1, 500, &[1, 1, 1, 1], || -> Option<()> { panic!("no host in replay") }), Some(None));
         assert!(b.tcp_ready(1, 999, || panic!()).is_none(), "not before its µs");
         assert!(matches!(b.tcp_ready(1, 1_000, || panic!()), Some(Ok(None))));
         let mut sock = None;
@@ -349,13 +402,13 @@ mod tests {
         assert_eq!(b.tcp(1, 1_500, &mut sock).read(&mut buf).unwrap_err().kind(), ErrorKind::WouldBlock);
         assert_eq!(b.tcp(1, 2_000, &mut sock).read(&mut buf).unwrap(), 3);
         assert_eq!(&buf[..3], b"200");
-        assert!(matches!(b.udp_open(2, 2_000, || panic!()), Some(None)));
+        assert!(matches!(b.udp_open(2, 2_000, &[1, 1, 1, 1], || panic!()), Some(None)));
         assert_eq!(b.udp_send(2, 2_000, &None, &[1, 2]).unwrap(), 2);
         assert_eq!(b.udp_recv(2, 2_500, &None, &mut buf).unwrap(), 1);
         assert!(!b.diverged());
         // another guest: the flow sends something else
-        let (_, mut b) = Boundary::replay(&text[..]).unwrap();
-        b.tcp_connect(1, 500, || -> Option<()> { None });
+        let (_, mut b, _) = Boundary::replay(&text[..]).unwrap();
+        b.tcp_connect(1, 500, &[1, 1, 1, 1], || -> Option<()> { None });
         b.tcp_ready(1, 1_000, || None);
         assert!(b.tcp(1, 1_500, &mut sock).write(b"PUT").is_err());
         assert!(b.diverged());

@@ -37,7 +37,11 @@ slower, with exactly the same results.
 A run repeats exactly for the same `--seed` (the chip's random numbers) and `--epoch` (the time
 the RTC and NTP start from) when the network is closed (`--no-internet`). With the host's network,
 `--record FILE` keeps what it handed in, and `--replay FILE` runs the same session again without
-it; both print the seed and the epoch at start.
+it; both print the seed and the epoch at start, and the recording also keeps the page's and
+the API's input. Tests that should not depend on the host's network can use the world's own
+servers on the emulated network: 10.0.2.100 sends without end (TCP; UDP at 10 Mbit/s once it
+hears from the device), 10.0.2.101 takes everything, 10.0.2.102 echoes, and 10.0.2.103 answers
+`GET /N` over HTTP with N bytes.
 
 The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
 machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
@@ -119,8 +123,8 @@ BLE, 802.15.4 or timing model.
 
 Known discrepancies:
 
-- What the page and the API send in, and the Ethernet relay, are not recorded by `--record`:
-  a replayed session repeats the network, not the page.
+- `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a
+  replay needs the page server on (the default), as the recording had, and ignores input from it.
 - WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the
   station transmits at is not decoded from its registers and is taken to be the link's for
   unicast data and 1 Mbit/s for the rest. The contention window does not grow on retries, and

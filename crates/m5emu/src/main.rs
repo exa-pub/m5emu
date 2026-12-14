@@ -125,25 +125,26 @@ fn random_seed() -> u64 {
 }
 
 /// The world's seed and epoch, and the host side of the NAT: live, recording or replaying.
-fn world_setup(o: &Options) -> Result<(world::Clock, world::net::boundary::Boundary), String> {
-    use world::net::boundary::{Boundary, Header};
+fn world_setup(o: &Options) -> Result<(world::Clock, world::net::boundary::Boundary, Option<world::net::boundary::InputJournal>), String> {
+    use world::net::boundary::{Boundary, Header, InputJournal};
     if let Some(path) = &o.replay {
         if o.record.is_some() { return Err("--record and --replay exclude each other".into()); }
         let file = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
-        let (h, b) = Boundary::replay(std::io::BufReader::new(file)).map_err(|e| format!("{path}: {e}"))?;
+        let (h, b, page) = Boundary::replay(std::io::BufReader::new(file)).map_err(|e| format!("{path}: {e}"))?;
         if o.seed.is_some_and(|s| s != h.seed) || o.epoch_ms.is_some_and(|e| e != h.epoch_ms) { return Err(format!("{path} was recorded with seed {} and epoch {} ms; --seed and --epoch must agree or be left out", h.seed, h.epoch_ms)); }
-        return Ok((world::Clock::new(h.seed, h.epoch_ms), b));
+        return Ok((world::Clock::new(h.seed, h.epoch_ms), b, Some(InputJournal::Replay(page))));
     }
     let clock = world::Clock::new(o.seed.unwrap_or_else(random_seed), o.epoch_ms.unwrap_or_else(host_unix_ms));
-    let boundary = match &o.record {
+    let (boundary, journal) = match &o.record {
         Some(path) => {
             let file = std::fs::File::create(path).map_err(|e| format!("{path}: {e}"))?;
             let header = Header { seed: clock.seed, epoch_ms: clock.epoch_ms, resolver: world::net::nat::host_resolver() };
-            Boundary::record(Box::new(std::io::BufWriter::new(file)), header).map_err(|e| format!("{path}: {e}"))?
+            let log: world::net::boundary::SharedLog = std::sync::Arc::new(std::sync::Mutex::new(Box::new(std::io::BufWriter::new(file))));
+            (Boundary::record(log.clone(), header).map_err(|e| format!("{path}: {e}"))?, Some(InputJournal::Record(log)))
         }
-        None => Boundary::live(),
+        None => (Boundary::live(), None),
     };
-    Ok((clock, boundary))
+    Ok((clock, boundary, journal))
 }
 
 fn parse_args() -> Result<Options, String> {
@@ -341,7 +342,8 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
 
     // the world: its seed and epoch, which the chip's RNG, the RTC and NTP take
-    let (clock, boundary) = world_setup(&o)?;
+    let (clock, boundary, journal) = world_setup(&o)?;
+    m.host.input = journal;
     m.host_log(format!("world: seed {}, epoch {} ({} ms){}", clock.seed, clock.epoch_ms / 1000, clock.epoch_ms,
                        if o.replay.is_some() { ", replaying the host's network" } else if o.record.is_some() { ", recording the host's network" } else { "" }));
     m.bus.set_world(&clock);
