@@ -1,0 +1,47 @@
+# LC-S3-WIFI-1.54TFT (unbranded). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Unbranded"
+name = "LC-S3-WIFI-1.54TFT"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lc-s3-wifi-1.54tft"]
+
+[[device]]
+id = "lc-s3-wifi-1.54tft"
+aliases = ["lc-s3-wifi-1.54"]
+title = "LC-S3-WIFI-1.54TFT"
+summary = "ESP32-S3, ST7789 240x240, ES8311 speaker and microphone, LED, BOOT and volume keys"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "es8311"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the hardware is published but the board code and its README: drawn as a dark board the size of
+# its 1.54" module, the three keys along the bottom edge, the LED beside them. Sizes and
+# places are estimates; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 40.0
+height = 52.0
+corner = 3.0
+color = "#1f2a36"
+screen = [6.0, 6.0, 28.0, 28.0]
+cover = [3.0, 3.0, 34.0, 37.0]
+cover_corner = 1.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "VOL-", kind = "push", at = [4.0, 44.0, 6.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [17.0, 44.0, 6.0, 4.0] },
+  { id = "vol+", label = "VOL+", kind = "push", at = [30.0, 44.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 52.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [36.0, 42.0, 2.0, 2.0] },
+]
