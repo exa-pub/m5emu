@@ -7,6 +7,7 @@
 #![allow(dead_code)]
 pub mod ble;
 pub mod board;
+pub mod cpu_clock;
 mod console;
 pub mod debug;
 pub mod devices;

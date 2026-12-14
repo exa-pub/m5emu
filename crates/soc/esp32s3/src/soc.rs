@@ -75,6 +75,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     // Only the WASM JIT helpers currently stop before deferred device accesses.
     // `ESP32SIM_VQ_NATIVE` opts a native run in; it is only sound with `--no-jit`.
@@ -108,6 +109,7 @@ impl esp_soc::SocBus for SocBus {
         let img = esp_soc::image::parse(image)?;
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
+        self.refresh_cpu_clock();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -166,6 +168,7 @@ impl esp_soc::SocBus for SocBus {
         self.invalidate_tlb();
         self.reset_approximate_cache();
         self.refresh_cache_config();        // the cache controller and SPI0 are back at their reset values
+        self.refresh_cpu_clock();           // and SYSTEM: the CPU runs from the crystal again
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         self.refresh_tick_budget();

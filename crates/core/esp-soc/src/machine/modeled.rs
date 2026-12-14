@@ -99,14 +99,16 @@ impl<S: Soc> Machine<S> {
             // then reached only at settled time (the batch stops in front of them).
             let solo = blocks && self.vq_max > 1 && self.bus.can_defer() && (0..S::CORES).all(|i| i == core || !on[i] || (self.cores[i].waiting() && !self.cores[i].irq_pending()));
             let mut cycles = u64::from(if solo { quantum.max(4096) } else { quantum }) * u64::from(cpi);
-            if let Some(delta) = self.bus.next_deadline() { cycles = cycles.min(delta.max(1)); }
-            if let Some(&(at, _)) = self.script.events.get(self.script.pos) { cycles = cycles.min(at.saturating_sub(now).max(1)); }
+            // device and script times bound the CPU cycles of this run (`SocBus::cpu_cycles_in`); the
+            // cores' ready times below are kept in time at the base rate, a simplification of this path
+            if let Some(delta) = self.bus.next_deadline() { cycles = cycles.min(self.bus.cpu_cycles_in(delta).max(1)); }
+            if let Some(&(at, _)) = self.script.events.get(self.script.pos) { cycles = cycles.min(self.bus.cpu_cycles_in(at.saturating_sub(now)).max(1)); }
             for (i, &enabled) in on.iter().enumerate().take(S::CORES) {
                 if i != core && enabled && self.model_ready_at[i] > now {
                     cycles = cycles.min(self.model_ready_at[i] - now);
                 }
             }
-            cycles = cycles.min(self.max_cycles - now);
+            cycles = cycles.min(self.bus.cpu_cycles_in(self.max_cycles - now));
             let budget = cycles.div_ceil(u64::from(cpi)).max(1) as u32;
             // Keep cheap blocks together. A priced memory access yields immediately after its
             // block, exposing the stall to the other CPU without settling devices per ALU block.

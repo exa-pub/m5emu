@@ -618,7 +618,7 @@ impl<S: Soc> Machine<S> {
             if idle[..S::CORES].iter().all(|&x| x) && !slow_path {
                 // Stop at every known source of new work, including core-local timers. Device
                 // deadlines alone do not include CCOMPARE or host-script actions.
-                let limit = S::IDLE_CHUNK.min(max_insns - n).min(self.max_cycles - self.bus.cycles());
+                let limit = S::IDLE_CHUNK.min(max_insns - n).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
                 let chunk = self.idle_budget(limit, &on);
                 for (i, &enabled) in on.iter().enumerate().take(S::CORES) { if enabled { self.cores[i].idle_advance(chunk as u32); } }
                 n += chunk;
@@ -699,7 +699,7 @@ impl<S: Soc> Machine<S> {
             let quantum = if APPROXIMATE {
                 // An instruction can overrun the deadline by at most CPI-1 cycles.
                 self.idle_budget(u64::from(max_quantum) * u64::from(cpi), &on)
-                    .min(self.max_cycles - self.bus.cycles()).div_ceil(u64::from(cpi)).max(1)
+                    .min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles())).div_ceil(u64::from(cpi)).max(1)
             } else {
                 // A sleeping peer's local timer bounds the entire round. Advancing only that
                 // peer by a shorter interval would leave its CCOUNT behind shared device time.
@@ -709,7 +709,7 @@ impl<S: Soc> Machine<S> {
                 let quantum = self.cores.iter().enumerate().filter(|(i, _)| on[*i] && idle[*i])
                     .filter_map(|(_, core)| core.cycles_until_wake())
                     .fold(self.quantum, |limit, wake| limit.min(wake.max(1)));
-                if self.max_cycles != u64::MAX { quantum.min(self.max_cycles - self.bus.cycles()) } else { quantum }
+                if self.max_cycles != u64::MAX { quantum.min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles())) } else { quantum }
             };
             let elapsed = quantum * u64::from(cpi);
             let mut stalls = [0u64; 4];
@@ -797,13 +797,15 @@ impl<S: Soc> Machine<S> {
         let Some(deadline) = self.bus.next_deadline() else { return 1 };
         if self.rt.enabled { return 1; }
         let now = self.bus.cycles();
-        let mut k = self.vq_max.min(deadline.div_ceil(self.quantum)).min(insns_left.div_ceil(self.quantum))
-            .min(self.max_cycles.saturating_sub(now) / self.quantum);
+        // time bounds, in the CPU cycles the quanta count
+        let cyc = |time: u64| self.bus.cpu_cycles_in(time);
+        let mut k = self.vq_max.min(cyc(deadline).div_ceil(self.quantum)).min(insns_left.div_ceil(self.quantum))
+            .min(cyc(self.max_cycles.saturating_sub(now)) / self.quantum);
         for (i, (core, &enabled)) in self.cores.iter().zip(on).enumerate() {
             if enabled && i != busy { if let Some(wake) = core.cycles_until_wake() { k = k.min(wake / self.quantum); } }
         }
-        if let Some((at, _)) = self.script.events.get(self.script.pos) { k = k.min(at.saturating_sub(now).div_ceil(self.quantum)); }
-        if self.web.is_some() { k = k.min(self.ws.push_interval.saturating_sub(now.wrapping_sub(self.ws.last_push_cycles)).div_ceil(self.quantum)); }
+        if let Some((at, _)) = self.script.events.get(self.script.pos) { k = k.min(cyc(at.saturating_sub(now)).div_ceil(self.quantum)); }
+        if self.web.is_some() { k = k.min(cyc(self.ws.push_interval.saturating_sub(now.wrapping_sub(self.ws.last_push_cycles))).div_ceil(self.quantum)); }
         k.max(1)
     }
 
@@ -827,12 +829,13 @@ impl<S: Soc> Machine<S> {
         let Some(deadline) = self.bus.next_deadline() else { return 1 };
         let q = self.quantum;
         let now = self.bus.cycles();
-        let mut k = self.bb_max.min(deadline.div_ceil(q)).min(insns_left.div_ceil(q))
-            .min(self.max_cycles.saturating_sub(now) / q)
+        let cyc = |time: u64| self.bus.cpu_cycles_in(time);
+        let mut k = self.bb_max.min(cyc(deadline).div_ceil(q)).min(insns_left.div_ceil(q))
+            .min(cyc(self.max_cycles.saturating_sub(now)) / q)
             // the console is drained when the scheduling counter crosses a 64Ki boundary
             .min((0x1_0000 - (n & 0xffff)).div_ceil(q));
-        if let Some((at, _)) = self.script.events.get(self.script.pos) { k = k.min(at.saturating_sub(now).div_ceil(q)); }
-        if self.web.is_some() { k = k.min(self.ws.push_interval.saturating_sub(now.wrapping_sub(self.ws.last_push_cycles)).div_ceil(q)); }
+        if let Some((at, _)) = self.script.events.get(self.script.pos) { k = k.min(cyc(at.saturating_sub(now)).div_ceil(q)); }
+        if self.web.is_some() { k = k.min(cyc(self.ws.push_interval.saturating_sub(now.wrapping_sub(self.ws.last_push_cycles))).div_ceil(q)); }
         k.max(1)
     }
 
@@ -922,14 +925,15 @@ impl<S: Soc> Machine<S> {
 
     /// Positive idle advance bounded by device work, enabled cores' wakeups and host actions.
     /// Callers settle actions already due and check their own stop bound before using this.
+    /// `limit` and the result are CPU cycles; device and script times are converted.
     fn idle_budget(&self, limit: u64, on: &[bool]) -> u64 {
         let mut budget = limit.min(u32::MAX as u64 >> 1);
-        if let Some(delta) = self.bus.next_deadline() { budget = budget.min(delta.max(1)); }
+        if let Some(delta) = self.bus.next_deadline() { budget = budget.min(self.bus.cpu_cycles_in(delta).max(1)); }
         for (core, &enabled) in self.cores.iter().zip(on) {
             if enabled { if let Some(delta) = core.cycles_until_wake() { budget = budget.min(delta.max(1)); } }
         }
         if let Some((at, _)) = self.script.events.get(self.script.pos) {
-            budget = budget.min(at.saturating_sub(self.bus.cycles()).max(1));
+            budget = budget.min(self.bus.cpu_cycles_in(at.saturating_sub(self.bus.cycles())).max(1));
         }
         budget
     }
@@ -968,7 +972,7 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return RunUntil::Stop(Stop::SwReset); }
             if let Some(stop) = self.observe_idle_pcs(&[true]) { self.drain_console(); return RunUntil::Stop(stop); }
-            let left = target - now;
+            let left = self.bus.cpu_cycles_in(target - now);
             let core = &self.cores[0];
             if core.waiting() && !core.irq_pending() && !no_skip {
                 let chunk = self.idle_budget(left, &[true]);
@@ -976,9 +980,9 @@ impl<S: Soc> Machine<S> {
                 if self.after_round(chunk) { self.drain_console(); return RunUntil::Stop(Stop::Halted); }
                 if self.bus.take_host_event() { return RunUntil::Yield; }
             } else {
-                let mut deadline = self.bus.next_deadline().unwrap_or(u64::MAX).max(1);
+                let mut deadline = self.bus.cpu_cycles_in(self.bus.next_deadline().unwrap_or(u64::MAX)).max(1);
                 if let Some((at, _)) = self.script.events.get(self.script.pos) {
-                    deadline = deadline.min(at.saturating_sub(now).max(1));
+                    deadline = deadline.min(self.bus.cpu_cycles_in(at.saturating_sub(now)).max(1));
                 }
                 let mut budget = left.min(quantum).min(deadline) as u32;
                 let (mut used_total, mut yielded, mut stop) = (0u64, false, None);

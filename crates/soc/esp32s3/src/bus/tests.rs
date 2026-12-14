@@ -1431,3 +1431,21 @@ fn usb_phy_switch_attaches_the_otg_core_to_the_host() {
     run_ms(&mut bus, 2);
     assert!(!bus.periph.usb_otg.host.busy());
 }
+
+#[test]
+fn time_follows_the_cpu_clock_the_system_registers_select() {
+    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    bus.tick(10);
+    assert_eq!(bus.cycles, 120, "out of reset the CPU runs from the crystal divided by two: 20 MHz");
+    bus.write32(0x600c_0010, 1 << 2).unwrap();                            // 480 MHz PLL, CPUPERIOD_SEL 0
+    bus.write32(0x600c_0060, 1 << 10).unwrap();                           // SOC_CLK_SEL = PLL: 80 MHz
+    bus.tick(100);
+    assert_eq!(bus.cycles, 420);
+    assert_eq!(esp_soc::SocBus::cpu_cycles_in(&bus, 300), 100);
+    bus.write32(0x600c_0010, (1 << 2) | 2).unwrap();                      // 240 MHz
+    bus.tick(100);
+    assert_eq!(bus.cycles, 520);
+    bus.write32(0x600c_0010, 2).unwrap();                                 // 240 from the 320 MHz PLL is invalid: 160
+    bus.tick(2);
+    assert_eq!(bus.cycles, 523);
+}

@@ -76,7 +76,7 @@ downloads a device's into `firmware/`.
 | --- | --- |
 | CPU and memory | ESP32: 2 × Xtensa LX6; ESP32-S3: 2 × Xtensa LX7; mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
-| Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
+| Timing | the CPU clock the firmware selects (the crystal at boot, then 80, 160 or 240 MHz), followed by CCOUNT, the CPU timers and the log timestamps; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
 | USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL) |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
@@ -107,10 +107,10 @@ Known discrepancies:
   (invalidate, write-back) leaves the models' contents alone, and misses do not queue behind each
   other or behind DMA. `--timing ideal` switches all of it off (one cycle per instruction, all
   memory equally fast).
-- Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
-  instructions per second than the real chip, and its own clock (CCOUNT) runs ahead. ESP-IDF
-  scales CCOUNT when it raises the CPU clock, so a long phase at 80 MHz — the PSRAM test at boot,
-  which cache misses make slow — shows up in its log timestamps as several seconds.
+- The CPU runs at the clock the firmware selects (crystal, PLL at 80/160/240 MHz, RC_FAST, with
+  the divider), but the APB clock is taken to be 80 MHz whatever the CPU runs from: on the real
+  chip it follows the crystal while the CPU does, so timers and UARTs clocked by APB run fast
+  during the ROM's short phase on the crystal. An ESP32 CPU on the APLL is taken to run at 80 MHz.
 - ESP32-S3: LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the
   board.
 - Microphones and speakers: the page's microphone is the sound the board's microphones hear; on

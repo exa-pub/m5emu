@@ -34,7 +34,8 @@ A model is finished when real firmware runs on it. Without the browser:
 m5emu --device fire --no-web --fast --seconds 10 --screenshot out.png firmware.bin
 m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`, `2.0 key \x03`,
                                       # `1.0 mic 1000 5` (a 1 kHz tone for the microphones, 5 s)
-m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG core and the USB host); `mmio` prints every register access
+m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG core and the USB host; `clock`: each change of the
+                                      # CPU clock); `mmio` prints every register access
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
@@ -43,6 +44,11 @@ A script's `serial` (a line) and `key` (bytes, with `\r`, `\n`, `\xNN` escapes) 
 console on the USB connector: UART0 on the ESP32, USB Serial/JTAG on the S3, C3 and C6 — or on
 the S3 the CDC-ACM port of a device the firmware builds on the OTG controller, when the
 connector is switched to it. `uart0` types into UART0.
+
+Emulated time counts at 240 MHz (`Soc::CPU_HZ`); the cores count CPU cycles at the clock the
+firmware selects (`Peripherals::cpu_hz` on the ESP32, `cache::cpu_hz` on the S3), the bus turns
+them into time when it ticks, and the scheduler turns time left until an event into CPU cycles
+(`esp_soc::cpu_clock`).
 
 Timing is the machine's approximate mode: the CPU core prices control flow, and the caches in
 front of flash and PSRAM price loads, stores and (on the S3) instruction fetch —

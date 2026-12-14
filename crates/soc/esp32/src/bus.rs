@@ -81,7 +81,10 @@ pub struct SocBus {
     pub mmu: [Vec<u32>; 2],
     pub periph: Peripherals,
     pub board: Board,
+    /// emulated time at 240 MHz (`Soc::CPU_HZ`), whatever the CPU clock is
     pub cycles: u64,
+    /// the CPU clock the firmware selected, against `cycles`
+    pub cpu_clock: esp_soc::cpu_clock::CpuClock,
     pub last_fault: Option<(u32, bool)>,
     /// set by anything that may have moved an interrupt line: the CPU's inputs are re-derived before the next instruction
     pub irq_dirty: bool,
@@ -117,12 +120,13 @@ impl SocBus {
             dram: vec![0; (DRAM_HIGH - DRAM_LOW) as usize], iram: vec![0; (IRAM_HIGH - IRAM_LOW) as usize], rom0: vec![0; (ROM0_HIGH - ROM0_LOW) as usize],
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
-            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
             tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
             audio_keep: 48_000 * 2 * 60,
         };
         b.set_flash_jedec();
         b.rebuild_page_table();
+        b.refresh_cpu_clock();              // the crystal, as the clock registers leave reset
         b
     }
 
@@ -190,9 +194,9 @@ impl SocBus {
     #[cold]
     #[inline(never)]
     fn price_external(&mut self, e: &TlbEntry, addr: u32, write: bool) {
-        let (ctrl, clock) = (self.periph.spi[0].regs.read(0x08), self.periph.spi[0].regs.read(0x18));
+        let (ctrl, clock, mhz) = (self.periph.spi[0].regs.read(0x08), self.periph.spi[0].regs.read(0x18), self.cpu_clock.mhz());
         let Some(cache) = &mut self.ext_cache else { return };
-        let cost = cache.access(e.src == SRC_PSRAM as u32, e.off + (addr - e.lo), write, || crate::cache::Prices::from_registers(ctrl, clock));
+        let cost = cache.access(e.src == SRC_PSRAM as u32, e.off + (addr - e.lo), write, || crate::cache::Prices::from_registers(ctrl, clock, mhz));
         self.timing_penalty = self.timing_penalty.saturating_add(cost);
     }
 
@@ -427,6 +431,8 @@ impl SocBus {
         let a = addr & !3;
         let old_input = self.periph.gpio.g.input;
         let fx = self.periph.write32(a, v);
+        // DPORT_CPU_PER_CONF, RTC_CNTL_CLK_CONF, APB_CTRL_SYSCLK_CONF: the CPU clock
+        if matches!(a, 0x3ff0_003c | 0x3ff4_8070 | 0x3ff6_6000) { self.refresh_cpu_clock(); }
         if (a - PERIPH_BASE) >> 12 == 0x44 || !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
         match ((a - PERIPH_BASE) >> 12, (a - PERIPH_BASE) & 0xfff) {
             (0x59 | 0x5e, _) | (0x44, 0x530..=0x5cc) => self.deliver_pwm(),
@@ -649,6 +655,13 @@ impl SocBus {
     }
     pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
     /// Deliver the deferred cycles to the device models now.
+    /// Follow the CPU clock the registers select (`Peripherals::cpu_hz`).
+    pub fn refresh_cpu_clock(&mut self) {
+        let hz = self.periph.cpu_hz();
+        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+            eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / CPU_HZ as f64, hz as f64 / 1e6);
+        }
+    }
     pub fn flush_ticks(&mut self) {
         let c = std::mem::take(&mut self.tick_pending);
         if c == 0 { return; }
@@ -777,9 +790,11 @@ impl Bus for SocBus {
         match self.buf(e.src as u8).get(o..o + out.len()) { Some(bytes) => { out.copy_from_slice(bytes); true } None => false }
     }
     /// Time passes: returns 1 when interrupt inputs may have changed.
+    /// `cycles` are CPU cycles: at a CPU clock below 240 MHz each takes more time.
     fn tick(&mut self, cycles: u32) -> u32 {
-        self.cycles += cycles as u64;
-        self.tick_pending += cycles;
+        let time = self.cpu_clock.time_of(cycles);
+        self.cycles += time;
+        self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
         if self.tick_pending < self.tick_budget { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
@@ -791,6 +806,28 @@ mod tests {
     use super::*;
 
     fn bus() -> SocBus { SocBus::new(4 << 20, 4 << 20, [0x24, 0x0a, 0xc4, 0, 0, 1]) }
+
+    #[test]
+    fn time_follows_the_cpu_clock_the_registers_select() {
+        let mut b = bus();
+        b.tick(100);
+        assert_eq!(b.cycles, 600, "out of reset the CPU runs from the 40 MHz crystal");
+        b.write32(0x3ff4_8070, 1 << 27).unwrap();                         // SOC_CLK_SEL = PLL
+        b.write32(0x3ff0_003c, 0).unwrap();                               // CPUPERIOD_SEL: 80 MHz
+        b.tick(100);
+        assert_eq!(b.cycles, 900);
+        assert_eq!(esp_soc::SocBus::cpu_cycles_in(&b, 300), 100);
+        b.write32(0x3ff0_003c, 1).unwrap();                               // 160 MHz: 3 per 2 cycles
+        b.tick(2);
+        assert_eq!(b.cycles, 903);
+        b.write32(0x3ff0_003c, 2).unwrap();                               // 240 MHz: one per cycle
+        b.tick(100);
+        assert_eq!(b.cycles, 1003);
+        b.write32(0x3ff4_8070, 0).unwrap();                               // back to the crystal,
+        b.write32(0x3ff6_6000, 1).unwrap();                               // divided by two: 20 MHz
+        b.tick(10);
+        assert_eq!(b.cycles, 1123);
+    }
 
     #[test]
     fn internal_memories_are_where_the_map_says() {
@@ -886,6 +923,7 @@ mod tests {
     #[test]
     fn a_timer_alarm_reaches_the_interrupt_lines_on_time() {
         let mut b = bus();
+        b.write32(0x3ff4_8070, 1 << 27).unwrap(); b.write32(0x3ff0_003c, 2).unwrap();   // the CPU at 240 MHz
         b.write32(0x3FF0_0104 + 4 * 14, 9).unwrap();                        // TG0_T0 -> CPU interrupt 9 on the PRO CPU
         b.write32(0x3FF5_F010, 1000).unwrap();                              // alarm at 1000 ticks
         b.write32(0x3FF5_F098, 1).unwrap();

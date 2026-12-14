@@ -109,9 +109,15 @@ pub trait SocBus: Bus {
     /// Queue a 14..=1518-byte Ethernet frame without FCS. Requires relay mode and an AP.
     /// At most 64 frames may await delivery; a full queue returns an error without changing it.
     fn receive_ethernet_frame(&mut self, _frame: &[u8]) -> Result<(), String> { Err("this chip has no Ethernet transport".into()) }
+    /// Emulated time, counted at `Soc::CPU_HZ` whatever the CPU clock is.
     fn cycles(&self) -> u64;
-    /// CPU cycles from the current device horizon to the next transition that may wake a core.
+    /// Time (in `cycles` units) from the current device horizon to the next transition that may
+    /// wake a core.
     fn next_deadline(&self) -> Option<u64> { None }
+    /// The CPU cycles that fit in `time` at the CPU clock the firmware selected, rounded up
+    /// (`cpu_clock::CpuClock::cycles_in`). The cores and the scheduler count CPU cycles; `tick`
+    /// turns them into time.
+    fn cpu_cycles_in(&self, time: u64) -> u64 { time }
     fn irq_dirty(&mut self) -> &mut bool;
     /// Arm or disarm device-register deferral for a multi-quantum run (EX133); clears the flag.
     /// Whether `set_defer` is honoured; without it a multi-quantum run is never attempted.

@@ -54,7 +54,10 @@ pub struct SocBus {
     pub periph: Peripherals,
     pub board: Board,
     uart_pins: bool,
+    /// emulated time at 240 MHz (`Soc::CPU_HZ`), whatever the CPU clock is
     pub cycles: u64,
+    /// the CPU clock the firmware selected, against `cycles`
+    pub cpu_clock: esp_soc::cpu_clock::CpuClock,
     pub last_fault: Option<(u32, bool)>,
     /// the last GDMA descriptor fault of GP-SPI2 and GP-SPI3 (`spi_host_index`)
     pub spi_dma_fault: [Option<DmaDescriptorFault>; 2],
@@ -166,7 +169,7 @@ impl SocBus {
             ble: Default::default(),
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
-            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
+            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
             spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2],
             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
@@ -178,6 +181,7 @@ impl SocBus {
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
+        b.refresh_cpu_clock();              // the crystal, as SYSTEM leaves reset
         b
     }
 
@@ -219,6 +223,13 @@ impl SocBus {
     }
     fn read_cache_config(&self) -> crate::cache::Config {
         crate::cache::Config::read(&self.periph, self.periph.extmem.read(0x60), self.periph.extmem.read(0x00))
+    }
+    /// Follow the CPU clock the SYSTEM registers select (`cache::cpu_hz`).
+    pub(crate) fn refresh_cpu_clock(&mut self) {
+        let hz = crate::cache::cpu_hz(&self.periph);
+        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+            eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
+        }
     }
     /// Follow what firmware wrote to SPI0, EXTMEM or the clock selection.
     pub(crate) fn refresh_cache_config(&mut self) {
@@ -586,6 +597,8 @@ impl SocBus {
         if let Some(host) = cmd_of.filter(|_| v & (1 << 23) != 0) { self.spi_apply_idle_level(host); }
         // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
         if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
+        // SYSTEM_CPU_PER_CONF, SYSTEM_SYSCLK_CONF: the CPU clock
+        if matches!(a, 0x600c_0010 | 0x600c_0060) { self.refresh_cpu_clock(); }
         // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60019 | 0x6001e | 0x6002c | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
@@ -858,9 +871,11 @@ impl Bus for SocBus {
     }
     /// Returns 1 when interrupt inputs may have changed. Device time can advance
     /// without requesting a full interrupt-source scan.
+    /// `cycles` are CPU cycles: at a CPU clock below 240 MHz each takes more time.
     fn tick(&mut self, cycles: u32) -> u32 {
-        self.cycles += cycles as u64;
-        self.tick_pending += cycles;
+        let time = self.cpu_clock.time_of(cycles);
+        self.cycles += time;
+        self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
         if self.tick_pending < self.tick_budget { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
