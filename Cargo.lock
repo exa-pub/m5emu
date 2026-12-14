@@ -312,6 +312,7 @@ dependencies = [
  "magiclick",
  "minsi",
  "movecall",
+ "nabucasa",
  "nologo",
  "nulllab",
  "raspiaudio",
@@ -364,6 +365,16 @@ dependencies = [
 
 [[package]]
 name = "movecall"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "nabucasa"
 version = "0.1.0"
 dependencies = [
  "board-kit",

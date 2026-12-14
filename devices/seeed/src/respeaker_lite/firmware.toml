@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh respeaker_lite` downloads it into
-# firmware/seeed/respeaker_lite/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/seeed/respeaker_lite/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "formatBCE ESPHome (ReSpeaker Lite)"
@@ -9,7 +8,17 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/lite-firmware-esp32s3-2026.12.5.bin"
 sha256 = "8beec63605df4c8691b720d891ac580e827c70cb932a370075fc8167a40abca4"
+devices = ["respeaker-lite"]
 notes = "Variant Lite kit (XIAO ESP32-S3). Seeed-endorsed; ESP32 side only, the XMOS XU316 runs its own firmware (respeaker/ReSpeaker_Lite xmos_firmwares)"
+
+[[firmware.proof]]
+device = "respeaker-lite"
+name = "setup"
+seconds = 8
+screen = false
+console = ["DFU version: 1.1.0", "Mic mute state: 0", "setup() finished successfully!"]
+absent = ["Updating..."]
+notes = "ESPHome resets the XU316, reads its version over I2C (no update) and finishes its setup. Its loop then stops in the BLE controller's ROM (esp32_ble without the application ELF)."
 
 [[firmware]]
 name = "formatBCE ESPHome (Koala satellite)"

@@ -1,0 +1,85 @@
+# LILYGO T-Deck. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "LILYGO"
+name = "T-Deck"
+docs = ["https://github.com/Xinyuan-LilyGO/T-Deck", "https://lilygo.cc/products/t-deck"]
+
+# The T-Deck seen from the front (about 100 x 82 mm; sizes and positions approximate, from the
+# product photos): the 2.8" glass in landscape in the upper half, the trackball under it (four
+# directions and its press, the BOOT key), the BlackBerry-style keyboard of 35 keys in four
+# rows below, USB-C and the microSD slot on the edges.
+[[device]]
+id = "t-deck"
+aliases = ["tdeck"]
+title = "LILYGO T-Deck"
+summary = "ESP32-S3 (16 MB flash, 8 MB PSRAM), ST7789 320 x 240, GT911, ESP32-C3 keyboard, trackball, ES7210, MAX98357A, SX1262, microSD"
+parts = ["touch", "sd", "speaker", "mic", "wifi"]
+panels = ["ST7789"]
+expansion = [[43, "Grove TX"], [44, "Grove RX"]]
+components = ["st7789", "gt911", "t_keyboard", "es7210", "max98357a", "sdcard", "sx1262"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3FN16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 100.0
+height = 82.0
+corner = 6.0
+color = "#3a3d42"
+screen = [21.2, 4.0, 57.6, 43.2]
+pixels = [240, 320]
+screen_rotation = 270
+touch = [240, 320]
+keys = [
+  { id = "q", label = "q", kind = "push", at = [18.0, 57.0, 5.6, 4.4] },
+  { id = "w", label = "w", kind = "push", at = [24.5, 57.0, 5.6, 4.4] },
+  { id = "e", label = "e", kind = "push", at = [31.0, 57.0, 5.6, 4.4] },
+  { id = "r", label = "r", kind = "push", at = [37.5, 57.0, 5.6, 4.4] },
+  { id = "t", label = "t", kind = "push", at = [44.0, 57.0, 5.6, 4.4] },
+  { id = "y", label = "y", kind = "push", at = [50.5, 57.0, 5.6, 4.4] },
+  { id = "u", label = "u", kind = "push", at = [57.0, 57.0, 5.6, 4.4] },
+  { id = "i", label = "i", kind = "push", at = [63.5, 57.0, 5.6, 4.4] },
+  { id = "o", label = "o", kind = "push", at = [70.0, 57.0, 5.6, 4.4] },
+  { id = "p", label = "p", kind = "push", at = [76.5, 57.0, 5.6, 4.4] },
+  { id = "a", label = "a", kind = "push", at = [18.0, 62.2, 5.6, 4.4] },
+  { id = "s", label = "s", kind = "push", at = [24.5, 62.2, 5.6, 4.4] },
+  { id = "d", label = "d", kind = "push", at = [31.0, 62.2, 5.6, 4.4] },
+  { id = "f", label = "f", kind = "push", at = [37.5, 62.2, 5.6, 4.4] },
+  { id = "g", label = "g", kind = "push", at = [44.0, 62.2, 5.6, 4.4] },
+  { id = "h", label = "h", kind = "push", at = [50.5, 62.2, 5.6, 4.4] },
+  { id = "j", label = "j", kind = "push", at = [57.0, 62.2, 5.6, 4.4] },
+  { id = "k", label = "k", kind = "push", at = [63.5, 62.2, 5.6, 4.4] },
+  { id = "l", label = "l", kind = "push", at = [70.0, 62.2, 5.6, 4.4] },
+  { id = "backspace", label = "⌫", kind = "push", at = [76.5, 62.2, 5.6, 4.4] },
+  { id = "alt", label = "alt", kind = "push", at = [18.0, 67.4, 5.6, 4.4] },
+  { id = "z", label = "z", kind = "push", at = [24.5, 67.4, 5.6, 4.4] },
+  { id = "x", label = "x", kind = "push", at = [31.0, 67.4, 5.6, 4.4] },
+  { id = "c", label = "c", kind = "push", at = [37.5, 67.4, 5.6, 4.4] },
+  { id = "v", label = "v", kind = "push", at = [44.0, 67.4, 5.6, 4.4] },
+  { id = "b", label = "b", kind = "push", at = [50.5, 67.4, 5.6, 4.4] },
+  { id = "n", label = "n", kind = "push", at = [57.0, 67.4, 5.6, 4.4] },
+  { id = "m", label = "m", kind = "push", at = [63.5, 67.4, 5.6, 4.4] },
+  { id = "dollar", label = "$", kind = "push", at = [70.0, 67.4, 5.6, 4.4] },
+  { id = "enter", label = "↵", kind = "push", at = [76.5, 67.4, 5.6, 4.4] },
+  { id = "lshift", label = "aA", kind = "push", at = [18.0, 72.6, 5.6, 4.4] },
+  { id = "mic", label = "mic", kind = "push", at = [24.5, 72.6, 5.6, 4.4] },
+  { id = "space", label = "space", kind = "push", at = [31.0, 72.6, 31.6, 4.4] },
+  { id = "sym", label = "sym", kind = "push", at = [63.5, 72.6, 5.6, 4.4] },
+  { id = "rshift", label = "aA", kind = "push", at = [76.5, 72.6, 5.6, 4.4] },
+  { id = "up", label = "▲", kind = "push", at = [48.5, 47.0, 3.0, 2.0] },
+  { id = "down", label = "▼", kind = "push", at = [48.5, 54.0, 3.0, 2.0] },
+  { id = "left", label = "◀", kind = "push", at = [45.0, 50.0, 2.0, 3.0] },
+  { id = "right", label = "▶", kind = "push", at = [53.0, 50.0, 2.0, 3.0] },
+  { id = "click", label = "●", kind = "push", at = [48.0, 49.5, 4.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 20.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [100.0, 20.0, 0.8, 11.0] },
+]
+holes = [{ kind = "mic", at = [50.0, 64.0, 1.0, 1.0], label = "microphone" }]
