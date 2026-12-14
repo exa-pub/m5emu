@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh reterminal_sticky` downloads it into
-# firmware/seeed/reterminal_sticky/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/seeed/reterminal_sticky/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Official firmware v1.2.0"
@@ -10,3 +9,9 @@ offset = 0x0
 url = "https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/releases/download/firmware-official-v1.2.0/reterminal_sticky_1_2_0.bin"
 sha256 = "5cd55031ddee26cf32ed9e01dd89ed8d820bdbfe752d0140b136177fab26a2a2"
 notes = "release also has manifest.json (ESP Web Tools)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 30
+console = ["board: init display                result=ok", "board: init imu                    result=ok", "board: init complete", "boot: app view init done"]
+notes = "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, refreshes the e-paper with its start screen and starts its app view."

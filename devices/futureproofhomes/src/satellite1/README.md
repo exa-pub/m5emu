@@ -2,7 +2,11 @@
 
 ESP32-S3 board without a display; audio: PCM5122 + TAS2780.
 
-Research records: `futureproofhomes-satellite1` (fit ideal). Not emulated yet.
+Research records: `futureproofhomes-satellite1` (fit ideal). Not emulated yet: its ESP32-S3
+controls the XU316 over SPI (and flashes it that way), which the
+[xu316](../../../../crates/chips/src/dsp/xu316) model, built for the I2C control of the Home
+Assistant Voice PE and the ReSpeaker Lite, does not have; its ESPHome image also enables BLE,
+whose controller the S3 emulates only with the application ELF.
 
 ## Summary
 

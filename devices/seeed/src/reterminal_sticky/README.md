@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 3.97" 800x480 e-paper (SSD1677 (v1) or SSD2677 (v2), auto-detected, SPI) display; audio: unnamed.
 
-Research records: `seeed-reterminal-sticky` (fit partial). Not emulated yet.
+`reterminal-sticky`: a unit with the SSD1677 panel; parts on pins and wiring in [mod.rs](mod.rs),
+the description and looks in [device.toml](device.toml).
+
+Emulated: the factory firmware v1.2.0 takes the panel for an SSD1677 (it probes command 70h, to
+which an SSD2677 answers 07h), finds the GT911, the BQ27220, the PCF8563, the SHT40, the
+LSM6DS3TR-C and the SD card, refreshes the e-paper with its start screen and starts its app view;
+the 32 MB flash is reached above 16 MB with 32-bit addresses (flash ID of a W25Q256JV, a guess).
+Not yet: the SSD2677 of the second panel version (its own UC81xx-like command set with 2-bit
+grey frames, `seeed_epaper/driver/ssd2677.c`), the BQ25616 charger (no I2C traffic to it seen),
+the e-paper picture's orientation (the factory UI is portrait; shown as the controller's RAM).
 
 ## Summary
 
