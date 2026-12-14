@@ -19,13 +19,12 @@ Two designs were weighed:
 m5emu has A (`--branches`). B is not built; its plan is below. The reasons, from the code:
 
 - The state of a running machine is spread over hundreds of structures in every crate: the
-  cores and their code caches (`crates/core`), the SoC buses and peripherals (`crates/soc`, a
-  few thousand fields), the chips (`crates/chips`), the board's parts behind `Box<dyn …>`
+  cores and their code caches (`crates/core`), the SoC buses and peripherals (`crates/soc`), the chips (`crates/chips`), the board's parts behind `Box<dyn …>`
   (`crates/board-kit`), the device wiring (`devices/`), the world (`crates/world`: access point,
   station, NAT, seeded random streams) and a co-processor's whole second machine. A snapshot
   must name every field of all of them, and a field it misses does not fail: the restored run
-  only drifts, later, somewhere else. Every model added afterwards — several agents add them
-  every day — would need its serializer too.
+  only drifts, later, somewhere else. Every model added afterwards would need its serializer
+  too.
 - A forked child holds exactly the state of its parent, so it is exact by construction. The
   only thing to get right is the point where the parent stops (next section), and that is one
   small change in `Machine::run`.
