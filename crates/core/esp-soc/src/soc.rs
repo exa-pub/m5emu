@@ -182,6 +182,17 @@ pub trait SocBus: Bus {
     /// (cycle, pin, level) edges recorded since the last call.
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)>;
     fn board(&mut self) -> &mut dyn BoardModel;
+    /// A command for the board as the page sends it; what it changes on analog pads (keys on a
+    /// resistor ladder) reaches the ADC.
+    fn board_command(&mut self, cmd: &crate::json::Json) -> Result<(), String> {
+        let r = self.board().host_command(cmd);
+        self.sync_board_analog();
+        r
+    }
+    /// The voltages the board puts on analog pads, applied to the ADC's inputs.
+    fn sync_board_analog(&mut self) {
+        for (pin, volts) in self.board_ref().analog_levels() { self.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
+    }
     fn board_ref(&self) -> &dyn BoardModel;
     /// Captured audio so far (left channel) and its sample rate.
     fn audio(&self) -> (&[i16], u32);

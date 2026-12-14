@@ -125,6 +125,12 @@ impl TouchPort {
         if self.mount.mirror_y { y = self.height as i64 - 1 - y; }
         (x as u16, y as u16)
     }
+    /// The display pixel of a point the panel reports: `panel_point` undone.
+    pub fn display_point(&self, x: u16, y: u16) -> (u16, u16) {
+        let x = if self.mount.mirror_x { self.width.saturating_sub(1 + x) } else { x };
+        let y = if self.mount.mirror_y { self.height.saturating_sub(1 + y) } else { y };
+        if self.mount.swap_xy { (y, x) } else { (x, y) }
+    }
 }
 /// A push key between a pin and ground: a pin of the SoC, or (`expander`) an input of an IO
 /// expander, whose `pin` is then `NO_PIN`.
@@ -160,6 +166,10 @@ pub struct Board {
     /// a display that is not on an SPI bus of the board (an I2C OLED): the board shows it
     pub display_chip: Option<Shared<dyn Display>>,
     pub keys: Vec<Key>,
+    /// keys on a resistor ladder to an analog pad: id, pin, the pad's voltage while held, held
+    pub ladder_keys: Vec<(&'static str, u8, f32, bool)>,
+    /// the voltage of a ladder's pad while no key is held: pin, volts
+    pub ladders: Vec<(u8, f32)>,
     /// keys of the touch controller (marked areas it reports as keys, not points): id, number
     pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
@@ -188,6 +198,26 @@ pub struct Board {
     watched: u64,
     /// board time (ns) the slow parts — power chip, clock, sensors — were last advanced to
     advanced_ns: u64,
+    /// quarter turns clockwise from the controller's scan to the picture as the glass is mounted
+    display_turns: u8,
+}
+
+/// A `w` × `h` picture turned `n` quarter turns clockwise.
+fn turned(w: u32, h: u32, frame: Vec<u16>, n: u8) -> (u32, u32, Vec<u16>) {
+    let (wu, hu) = (w as usize, h as usize);
+    match n % 4 {
+        0 => (w, h, frame),
+        2 => { let mut f = frame; f.reverse(); (w, h, f) }
+        k => {
+            // clockwise: the new row y is the old column, read from the bottom up
+            let mut out = vec![0u16; frame.len()];
+            for y in 0..wu { for x in 0..hu {
+                let (ox, oy) = if k == 1 { (y, hu - 1 - x) } else { (wu - 1 - y, x) };
+                out[y * hu + x] = frame[oy * wu + ox];
+            } }
+            (h, w, out)
+        }
+    }
 }
 
 fn flag(j: &Json, key: &str) -> Option<bool> {
@@ -200,9 +230,9 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
+                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, display_turns: 0 }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -227,6 +257,13 @@ impl Board {
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
     /// put it on its bus too). It is the one the board shows.
     pub fn with_display<T: Display + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Display> = chip.clone(); self.display_chip = Some(c); self }
+    /// The glass is mounted `n` quarter turns clockwise from its controller's own scan (a
+    /// portrait panel in a landscape device): the page shows the picture turned that way.
+    pub fn with_display_turns(mut self, n: u8) -> Self { self.display_turns = n % 4; self }
+    /// A resistor ladder on analog pad `pin` that rests at `idle` volts.
+    pub fn with_ladder(mut self, pin: u8, idle: f32) -> Self { self.ladders.push((pin, idle)); self }
+    /// A key on the ladder of `pin` that pulls the pad to `volts` while held.
+    pub fn with_ladder_key(mut self, id: &'static str, pin: u8, volts: f32) -> Self { self.ladder_keys.push((id, pin, volts, false)); self }
     /// Key `n` of the touch controller, under the look's key `id` (a `touch` key without a
     /// `touch` point).
     pub fn with_touch_key(mut self, id: &'static str, n: usize) -> Self { self.touch_keys.push((id, n)); self }
@@ -333,6 +370,10 @@ impl Board {
     }
     fn set_key(&mut self, id: &str, down: bool) -> bool {
         let Some(k) = self.keys.iter_mut().find(|k| k.id.eq_ignore_ascii_case(id)) else {
+            if let Some(k) = self.ladder_keys.iter_mut().find(|k| k.0.eq_ignore_ascii_case(id)) {
+                if k.3 != down { k.3 = down; self.state_version += 1; }
+                return true;
+            }
             if let (Some(&(_, n)), Some(t)) = (self.touch_keys.iter().find(|(k, _)| k.eq_ignore_ascii_case(id)), &self.touch) {
                 if !t.chip.lock().unwrap().key(n, down) { return false; }
                 self.state_version += 1;
@@ -451,6 +492,7 @@ impl BoardModel for Board {
             let sp = p.spec();
             (sp.width as u32, sp.height as u32, if alive || p.keeps_picture() { p.frame() } else { vec![0; sp.width * sp.height] })
         })?;
+        let (w, h, frame) = turned(w, h, frame, self.display_turns);
         Some((w, h, frame, self.display_version()))
     }
     fn display_frames(&self) -> u64 { self.with_shown(|p| p.status().frames).unwrap_or(0) }
@@ -470,6 +512,13 @@ impl BoardModel for Board {
         self.refresh();
     }
 
+    /// A ladder's pad: the lowest voltage of the keys held on it (a key nearer ground wins, a
+    /// guess for two at once), else its resting voltage.
+    fn analog_levels(&self) -> Vec<(u8, f32)> {
+        self.ladders.iter().map(|&(pin, idle)| {
+            (pin, self.ladder_keys.iter().filter(|k| k.1 == pin && k.3).map(|k| k.2).fold(idle, f32::min))
+        }).collect()
+    }
     fn input_levels(&self) -> Vec<(u8, bool)> {
         let mut v: Vec<(u8, bool)> = self.keys.iter().filter(|k| k.expander.is_none()).map(|k| (k.pin, !k.down)).collect();
         if let Some(TouchPort { int_pin: Some(pin), int_level, .. }) = &self.touch { v.push((*pin, *int_level)); }
@@ -682,11 +731,12 @@ impl BoardModel for Board {
             s += "}";
         }
         if let Some(t) = &self.touch {
-            let touches: Vec<String> = t.chip.lock().unwrap().touches().iter().map(|(id, x, y)| format!("{{\"id\":{id},\"x\":{x},\"y\":{y}}}")).collect();
+            let touches: Vec<String> = t.chip.lock().unwrap().touches().iter().map(|&(id, x, y)| { let (x, y) = t.display_point(x, y); format!("{{\"id\":{id},\"x\":{x},\"y\":{y}}}") }).collect();
             s += &format!(",\"touch\":[{}]", touches.join(","));
         }
-        if !self.keys.is_empty() {
-            let keys: Vec<String> = self.keys.iter().map(|k| format!("\"{}\":{}", k.id, k.down)).collect();
+        if !self.keys.is_empty() || !self.ladder_keys.is_empty() {
+            let keys: Vec<String> = self.keys.iter().map(|k| format!("\"{}\":{}", k.id, k.down))
+                .chain(self.ladder_keys.iter().map(|k| format!("\"{}\":{}", k.0, k.3))).collect();
             s += &format!(",\"keys\":{{{}}}", keys.join(","));
         }
         match self.card() {
@@ -743,6 +793,23 @@ mod tests {
     use chips::motion::bmm150::Bmm150;
     use chips::sensor::{ltr553::{self, Ltr553}, shtc3::{self, Shtc3}};
     use esp_soc::json::parse_json;
+
+    #[test]
+    fn quarter_turns() {
+        // 3 × 2: a b c / d e f
+        let f = vec![1, 2, 3, 4, 5, 6];
+        assert_eq!(turned(3, 2, f.clone(), 1), (2, 3, vec![4, 1, 5, 2, 6, 3]), "clockwise: d a / e b / f c");
+        assert_eq!(turned(3, 2, f.clone(), 3), (2, 3, vec![3, 6, 2, 5, 1, 4]), "anticlockwise: c f / b e / a d");
+        assert_eq!(turned(3, 2, f.clone(), 2), (3, 2, vec![6, 5, 4, 3, 2, 1]));
+    }
+
+    #[test]
+    fn touch_mount_round_trip() {
+        let mut t = TouchPort { chip: shared(chips::touch::tt21100::Tt21100::new()), int_pin: None, width: 240, height: 320, int_level: true, mount: TouchMount::default() };
+        t.mount = TouchMount { swap_xy: true, mirror_x: false, mirror_y: true };
+        for (x, y) in [(0, 0), (319, 239), (10, 200)] { let (px, py) = t.panel_point(x, y); assert!(px < 240 && py < 320); assert_eq!(t.display_point(px, py), (x as u16, y as u16)); }
+    }
+
 
     const TOML: &str = r##"
 [[device]]

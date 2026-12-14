@@ -15,7 +15,8 @@
 //! - power save: a write to the 16-bit register 0x0500 (0x01 0x08 enters, 0x00 0x08 leaves,
 //!   esp-bsp L330-L345).
 //!
-//! Guesses (listed in the README): the empty report is the length 2 alone; a report is used up
+//! Guesses (listed in the README): a held button's signal reads 0x0190 (drivers test it for
+//! non-zero); the empty report is the length 2 alone; a report is used up
 //! once a single read transaction has covered all of it, and the next scan (10 ms) brings a new
 //! one while a finger is down; a lift is one report with no records; INT is held low while a
 //! report waits (LovyanGFX reads only while INT is low); the report ID 0x01; the time stamp
@@ -26,6 +27,8 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x24;
 const SCAN_NS: u64 = 10_000_000;
 const MAX: usize = 10;
+/// a held button's signal (guess: drivers only test it for non-zero, in its low byte)
+const BUTTON_SIGNAL: u16 = 0x0190;
 
 pub struct Tt21100 {
     fingers: Fingers<MAX>,
@@ -40,13 +43,15 @@ pub struct Tt21100 {
     counter: u8,
     pub in_reset: bool,
     pub power_save: bool,
+    /// the CapSense buttons held, bit n = button n
+    keys: u8,
 }
 
 impl Default for Tt21100 { fn default() -> Self { Self::new() } }
 
 impl Tt21100 {
     pub fn new() -> Self {
-        Tt21100 { fingers: Fingers::default(), pending: None, pos: 0, written: Vec::new(), irq: Irq::default(), next_scan: 0, counter: 0, in_reset: false, power_save: false }
+        Tt21100 { fingers: Fingers::default(), pending: None, pos: 0, written: Vec::new(), irq: Irq::default(), next_scan: 0, counter: 0, in_reset: false, power_save: false, keys: 0 }
     }
     fn make_report(&mut self) {
         if self.power_save { return; }
@@ -61,6 +66,22 @@ impl Tt21100 {
         }
         self.pending = Some(r);
         self.irq.hold = true;
+    }
+    /// A button report: length 14, report ID 03h, the time stamp, the buttons as bits and a
+    /// 16-bit signal per button (esp-bsp L185-L192).
+    fn make_button_report(&mut self) {
+        if self.power_save { return; }
+        let ts = (self.irq.now / 100_000) as u16;
+        let mut r = vec![14, 0, 0x03, ts as u8, (ts >> 8) as u8, self.keys];
+        for n in 0..4 { let sig: u16 = if self.keys >> n & 1 != 0 { BUTTON_SIGNAL } else { 0 }; r.extend_from_slice(&sig.to_le_bytes()); }
+        self.pending = Some(r);
+        self.irq.hold = true;
+    }
+    /// CapSense button `n` (0..3) pressed or released.
+    pub fn key(&mut self, n: usize, down: bool) {
+        if self.in_reset || n > 3 { return; }
+        let keys = if down { self.keys | 1 << n } else { self.keys & !(1 << n) };
+        if keys != self.keys { self.keys = keys; self.make_button_report(); }
     }
     fn current(&self) -> Vec<u8> { self.pending.clone().unwrap_or_else(|| vec![0x02, 0x00]) }
 
@@ -111,6 +132,7 @@ impl crate::TouchPanel for Tt21100 {
     fn set_reset(&mut self, asserted: bool) { Tt21100::set_reset(self, asserted); }
     fn touches(&self) -> Vec<(usize, u16, u16)> { self.fingers.touches() }
     fn advance(&mut self, now_ns: u64) { Tt21100::advance(self, now_ns); }
+    fn key(&mut self, n: usize, down: bool) -> bool { Tt21100::key(self, n, down); n < 4 }
 }
 
 #[cfg(test)]
@@ -127,6 +149,21 @@ mod tests {
         if len < 7 || len == 14 { return vec![]; }
         let n = (d[5] & 0x1f) as usize;
         (0..n).filter(|i| d[7 + i * 10] & 7 == 0).map(|i| { let r = &d[7 + i * 10..]; (u16::from_le_bytes([r[2], r[3]]), u16::from_le_bytes([r[4], r[5]])) }).collect()
+    }
+
+    #[test]
+    fn button_reports() {
+        let mut t = Tt21100::new();
+        t.key(0, true);
+        assert!(t.int_low());
+        let l = read_only(&mut t, 2).unwrap();
+        assert_eq!(l, [14, 0]);
+        let d = read_only(&mut t, 14).unwrap();
+        assert_eq!((d[2], d[5], u16::from_le_bytes([d[6], d[7]]) as u8 != 0), (0x03, 1, true), "button 0 held");
+        assert!(!t.int_low());
+        t.key(0, false);
+        let d = read_only(&mut t, 14).unwrap();
+        assert_eq!((d[5], d[6], d[7]), (0, 0, 0), "released");
     }
 
     #[test]
