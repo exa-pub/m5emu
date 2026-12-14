@@ -1,10 +1,10 @@
 # ES8389
 
-Everest Semiconductor codec / ADC / DAC, I2C + I2S.
+Everest Semiconductor stereo codec, I2C + I2S. I2C address 0x10 ([esp_codec_dev es8389_codec.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/include/es8389_codec.h#L19), 8-bit 0x20).
 
 ## For the model
 
-- Stereo codec, successor of the ES8388 class.
+- Chip ID registers 0xFD/0xFE ([linux es8389.h](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8389.h#L101), [esp_codec_dev es8389_reg.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es8389/es8389_reg.h#L139)); values unverified.
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,9 +14,9 @@ Everest Semiconductor codec / ADC / DAC, I2C + I2S.
 
 ## Reference drivers
 
-- [esp-adf: device/es8389](https://github.com/espressif/esp-adf/tree/master/components/esp_codec_dev/device/es8389)
-- [xiaozhi-esp32: codecs/es8389_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8389_audio_codec.cc)
-- [linux: codecs/es8389.c](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/es8389.c)
+- [esp_codec_dev es8389.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es8389/es8389.c)
+- [linux es8389.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8389.c)
+- [xiaozhi-esp32 es8389_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/audio/codecs/es8389_audio_codec.cc)
 
 ## Devices using it (3 families, 3 variants)
 
