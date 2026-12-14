@@ -24,7 +24,7 @@ pub struct Rlcd {
     pub spec: PanelSpec,
     /// row units × column units × 3 bytes
     pub ram: Vec<u8>,
-    pub on: bool, pub sleeping: bool, pub inverted: bool, pub madctl: u8,
+    pub on: bool, pub sleeping: bool, pub inverted: bool, pub madctl: u8, pub te_on: bool,
     cmd: u8, args: Vec<u8>,
     xs: usize, xe: usize, ys: usize, ye: usize, x: usize, y: usize, byte: usize,
     pub dc: bool, shift: u8, nbits: u8,
@@ -36,7 +36,7 @@ const ROWS: usize = 256;
 
 impl Rlcd {
     pub fn new(spec: PanelSpec) -> Self {
-        Rlcd { spec, ram: vec![0; COLS * ROWS * 3], on: false, sleeping: true, inverted: false, madctl: 0, cmd: 0, args: Vec::new(),
+        Rlcd { spec, ram: vec![0; COLS * ROWS * 3], on: false, sleeping: true, inverted: false, madctl: 0, te_on: false, cmd: 0, args: Vec::new(),
                xs: 0, xe: COLS - 1, ys: 0, ye: ROWS - 1, x: 0, y: 0, byte: 0, dc: true, shift: 0, nbits: 0, version: 0, writes: 0, frames: 0, resets: 0 }
     }
     fn command(&mut self, b: u8) {
@@ -46,6 +46,7 @@ impl Rlcd {
             0x10 | 0x11 => self.sleeping = b == 0x10,
             0x20 | 0x21 => self.inverted = b == 0x21,
             0x28 | 0x29 => self.on = b == 0x29,
+            0x34 | 0x35 => self.te_on = b == 0x35,
             0x2c => { self.x = self.xs; self.y = self.ys; self.byte = 0; self.frames += 1; }
             _ => {}
         }
@@ -100,6 +101,7 @@ impl Display for Rlcd {
     }
     fn report(&self) -> String { format!("{} frames, {} RAM bytes, {} resets; {} sleeping {} inverted {}", self.frames, self.writes, self.resets, if self.on { "on" } else { "off" }, self.sleeping, self.inverted) }
     fn reset(&mut self) { self.resets += 1; self.command(0x01); }
+    fn tearing(&self) -> bool { self.te_on && !self.sleeping }
     fn keeps_picture(&self) -> bool { false }
     fn set_dc(&mut self, level: bool) { self.dc = level; }
     fn dc(&self) -> bool { self.dc }

@@ -11,7 +11,7 @@ use esp_soc::board::SpiTransfer;
 /// No D/C pin: 3-wire, QSPI and RGB panels take the command / data distinction from the words.
 pub const NO_PIN: u8 = u8::MAX;
 
-pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
+pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, pub te: Option<u8>, cs_level: bool, busy_level: bool, te_level: bool }
 pub struct CardPort { pub card: Option<SdCard>, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
 pub enum SpiSlave { Panel(PanelPort), Card(CardPort) }
 
@@ -37,8 +37,29 @@ impl SpiBus {
     pub fn panel_with_busy(self, spec: PanelSpec, cs: u8, dc: u8, busy: u8) -> Self { self.display(display::build(spec), cs, dc, Some(busy)) }
     pub fn display(mut self, panel: Box<dyn Display>, cs: u8, dc: u8, busy: Option<u8>) -> Self {
         let busy_level = panel.busy().unwrap_or(false);
-        self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, cs_level: true, busy_level }));
+        self.slaves.push(SpiSlave::Panel(PanelPort { panel, cs, dc, busy, te: None, cs_level: true, busy_level, te_level: false }));
         self
+    }
+    /// The panel added last drives its tearing-effect output onto `te`.
+    pub fn te(mut self, te: u8) -> Self {
+        if let Some(SpiSlave::Panel(p)) = self.slaves.iter_mut().rev().find(|s| matches!(s, SpiSlave::Panel(_))) { p.te = Some(te); }
+        self
+    }
+    /// When a TE line of this bus next changes after `now_ns`, while a panel drives one.
+    pub fn next_te_edge(&self, now_ns: u64, alive: Alive) -> Option<u64> {
+        self.slaves.iter().filter_map(|s| match s {
+            SpiSlave::Panel(p) if p.te.is_some() && (p.te_level || (alive.panel && p.panel.tearing())) => Some(display::te_next_edge(now_ns)),
+            _ => None,
+        }).min()
+    }
+    /// The TE lines as the panels drive them at `now_ns` (low while the output is off).
+    pub fn update_te(&mut self, now_ns: u64, alive: Alive, edges: &mut Vec<(u8, bool)>) {
+        for slave in &mut self.slaves {
+            if let SpiSlave::Panel(PanelPort { panel, te: Some(pin), te_level, .. }) = slave {
+                let level = alive.panel && panel.tearing() && display::te_level(now_ns);
+                if level != *te_level { *te_level = level; edges.push((*pin, level)); }
+            }
+        }
     }
     pub fn card(mut self, cs: u8, card: Option<SdCard>) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card, cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
 
@@ -129,7 +150,10 @@ impl SpiBus {
     /// Levels the bus's slaves drive on input pins: MISO, BUSY.
     pub fn input_levels(&self, v: &mut Vec<(u8, bool)>) {
         if let Some(pin) = self.miso { v.push((pin, self.miso_level)); }
-        for slave in &self.slaves { if let SpiSlave::Panel(PanelPort { busy: Some(pin), busy_level, .. }) = slave { v.push((*pin, *busy_level)); } }
+        for slave in &self.slaves {
+            if let SpiSlave::Panel(PanelPort { busy: Some(pin), busy_level, .. }) = slave { v.push((*pin, *busy_level)); }
+            if let SpiSlave::Panel(PanelPort { te: Some(pin), te_level, .. }) = slave { v.push((*pin, *te_level)); }
+        }
     }
     /// Time passes for the panels (refreshes in progress finish).
     pub fn advance(&mut self, now_ns: u64, edges: &mut Vec<(u8, bool)>) {
@@ -211,6 +235,21 @@ mod tests {
         bus.exchange(&transfer(12, &[0x02, 0, 0x28, 0], false), ON);
         bus.exchange(&transfer(12, &[0x02, 0, 0x29, 0], false), ON);
         assert!(bus.panel_ref().unwrap().status().on);
+    }
+
+    #[test]
+    fn a_panel_pulses_te_once_a_frame_after_teon() {
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::co5300::CO5300, 12, NO_PIN).te(13);
+        let mut edges = Vec::new();
+        bus.update_te(0, ON, &mut edges);
+        assert!(edges.is_empty() && bus.next_te_edge(0, ON).is_none(), "TE stays low until it is switched on");
+        for hdr in [[0x02, 0, 0x11, 0], [0x02, 0, 0x35, 0]] { bus.exchange(&transfer(12, &hdr, true), ON).unwrap(); bus.exchange(&transfer(12, &[0], false), ON); }
+        bus.update_te(100, ON, &mut edges);
+        assert_eq!(edges, [(13, true)], "high in the blanking at the start of a frame");
+        let fall = bus.next_te_edge(100, ON).unwrap();
+        bus.update_te(fall, ON, &mut edges);
+        assert_eq!(edges.last(), Some(&(13, false)));
+        assert_eq!(bus.next_te_edge(fall, ON), Some(chips::display::TE_FRAME_NS), "and high again a frame later");
     }
 
     #[test]

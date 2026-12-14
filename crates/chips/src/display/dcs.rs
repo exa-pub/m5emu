@@ -30,6 +30,8 @@ pub struct Panel {
     /// the controller's RAM: row-major RGB565 (before inversion)
     pub gram: Vec<u16>,
     pub madctl: u8, pub colmod: u8, pub inverted: bool, pub sleeping: bool, pub on: bool,
+    /// TEON (35h) .. TEOFF (34h): the tearing-effect output
+    pub te_on: bool,
     /// WRDISBV (51h) and WRCTRLD (53h)
     pub brightness: u8, pub ctrl_display: u8,
     /// 16-bit pixels arrive low byte first (ST7789 RAMCTRL)
@@ -65,7 +67,7 @@ impl Panel {
     pub fn new(spec: PanelSpec) -> Self {
         let (w, h) = (spec.mem_width, spec.mem_height);
         // DCS power-on defaults: sleep in, display off, 18-bit pixels, window = whole RAM
-        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: true, on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
+        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: true, on: false, te_on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
                   x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, hdr: [0; 4], hdrn: 0, qspi: Qspi::Header,
                   out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
     }
@@ -127,6 +129,8 @@ impl Panel {
             0x11 => { self.sleeping = false; self.version += 1; }
             0x20 => { self.inverted = false; self.version += 1; }
             0x21 => { self.inverted = true; self.version += 1; }
+            0x34 => self.te_on = false,
+            0x35 => self.te_on = true,
             0x28 => { self.on = false; self.version += 1; }
             0x29 => { self.on = true; self.version += 1; }
             0x2c => { self.xc = self.x0; self.yc = self.y0; self.frames += 1; }
@@ -351,6 +355,7 @@ impl Display for Panel {
         s + &format!("; {} of {} cells of its RAM non-zero", self.gram.iter().filter(|&&px| px != 0).count(), self.gram.len())
     }
     fn reset(&mut self) { Panel::reset(self) }
+    fn tearing(&self) -> bool { self.te_on && !self.sleeping }
     fn set_dc(&mut self, level: bool) { self.dc = level; }
     fn dc(&self) -> bool { self.dc }
     fn deselect(&mut self) { Panel::deselect(self) }
