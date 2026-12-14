@@ -98,6 +98,17 @@ impl Default for FastCacheLine {
     fn default() -> Self { Self { tag: u32::MAX, dirty: 0, valid: 0 } }
 }
 
+/// Generated-code view of a bus's two-way external-memory tag array. Set `line & set_mask`
+/// (with `line` the byte offset in the backing memory `>> line_shift`) holds two `u32` tags,
+/// most recently used first. A tag is `line + 1`, with `psram_bit` set for lines of the
+/// `TlbEntry::src` named `psram_src`, and bit 31 marks a line of that memory written since it
+/// was filled. A hit in the first way costs nothing and changes only `hits` (and that bit, for a
+/// store to `psram_src`): generated code may take it inline; everything else goes to the bus.
+/// The pointers stay valid while the bus is borrowed.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct MruTags { pub sets: *mut u32, pub hits: *mut u64, pub set_mask: u32, pub line_shift: u32, pub psram_src: u32, pub psram_bit: u32 }
+
 /// Where generated code can read the timing penalty a bus has collected since the last
 /// `Bus::take_timing_penalty` (see `Bus::timing_penalty_view`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,6 +189,8 @@ pub trait Bus {
     /// The penalty `take_timing_penalty` would return, for cores that run several blocks in one
     /// dispatch and must know when the machine's charge would reach a timer.
     fn timing_penalty_view(&mut self) -> PenaltyView { PenaltyView::Unknown }
+    /// The tag array behind `priced_sources`, when it is the simple kind `MruTags` describes.
+    fn mru_tags(&mut self) -> Option<MruTags> { None }
     /// True when nothing outside the core needs the machine before the next block runs: no
     /// interrupt line may have changed and no reset or host event is pending. A core may then
     /// run several blocks in one dispatch. The default never allows it.

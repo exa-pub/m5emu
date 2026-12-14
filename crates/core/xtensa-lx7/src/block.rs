@@ -141,9 +141,9 @@ pub struct BlockCache {
     #[cfg(target_arch = "wasm32")]
     code: Option<Box<crate::jit::CodeCache>>,
     pub jit_enabled: bool,
-    /// Whether the native code in the cache was compiled to charge the approximate timing model
-    /// (`price_control`); the cache is flushed when the core's setting changes.
-    code_priced: bool,
+    /// How the native code in the cache charges the approximate timing model (`pricing_key`);
+    /// the cache is flushed when that changes.
+    code_priced: u8,
     /// The machine charges `timing_extra` and the bus's timing penalty to CCOUNT after every
     /// dispatch (`Core::set_approximate_cpi`), so linked blocks must count them against timers.
     pub dispatch_penalties: bool,
@@ -180,7 +180,7 @@ impl BlockCache {
                      alias_hits: 0,
                      #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
                      profile_entry: 0,
-                     code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: false, dispatch_penalties: false, cut_ei: 0, cut_k: 0, observed: false, compiled: 0, jit_instructions: 0 }
+                     code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: 0, dispatch_penalties: false, cut_ei: 0, cut_k: 0, observed: false, compiled: 0, jit_instructions: 0 }
     }
     pub fn flush(&mut self) {
         for e in self.entries.iter_mut() { *e = Entry::EMPTY; }
@@ -396,13 +396,14 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
     let mut code = crate::jit::NONE;
     let fast = bus.fast_mem().is_some();
     // Code that prices itself is compiled for one setting of `price_control` (see `run_block`).
-    if crate::jit::PRICES && cpu.blocks.code_bytes() == 0 { cpu.blocks.code_priced = cpu.price_control; }
-    if cpu.blocks.jit_active() && (!crate::jit::PRICES || cpu.blocks.code_priced == cpu.price_control) {
+    let key = pricing_key(cpu, bus);
+    if crate::jit::PRICES && cpu.blocks.code_bytes() == 0 { cpu.blocks.code_priced = key; }
+    if cpu.blocks.jit_active() && (!crate::jit::PRICES || cpu.blocks.code_priced == key) {
         #[cfg(not(target_arch = "wasm32"))]
         let (fast, price, priced) = {
             // A priced run reaches the bus for every access the bus prices; a bus that does not
             // say which those are gets no inline memory accesses while pricing is on.
-            let priced = if cpu.price_control { bus.priced_sources() } else { Some(0) };
+            let priced = match bus.priced_sources() { Some(p) => Some(p), None if !cpu.price_control => Some(0), None => None };
             (fast && priced.is_some(), cpu.price_control, priced.unwrap_or(0))
         };
         let b = &mut cpu.blocks;
@@ -410,7 +411,8 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
         #[cfg(not(target_arch = "wasm32"))]
         #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
         let c = {
-            let link = crate::jit::Link { ei: ei as u32, start, vidx: [vidx0, vidx1], ver, extras: &b.extras[s..e] };
+            let tags = if key & 2 != 0 { bus.mru_tags() } else { None };
+            let link = crate::jit::Link { ei: ei as u32, start, vidx: [vidx0, vidx1], ver, extras: &b.extras[s..e], tags };
             crate::jit::compile(b.code.as_mut().unwrap(), &mut b.arena[s..e], pc0, fast, price, priced, link)
         };
         #[cfg(all(not(target_arch = "wasm32"), not(all(target_arch = "x86_64", target_os = "linux"))))]
@@ -434,9 +436,12 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
 /// consumed: executed instructions, plus one for a trap taken before an instruction ran.
 pub fn run_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
     // Code that prices itself was compiled for one setting of `price_control`.
-    if crate::jit::PRICES && cpu.blocks.code_priced != cpu.price_control {
-        if cpu.blocks.code_bytes() != 0 { cpu.blocks.flush(); }
-        cpu.blocks.code_priced = cpu.price_control;
+    if crate::jit::PRICES {
+        let key = pricing_key(cpu, bus);
+        if cpu.blocks.code_priced != key {
+            if cpu.blocks.code_bytes() != 0 { cpu.blocks.flush(); }
+            cpu.blocks.code_priced = key;
+        }
     }
     let result = run_block_profiled(cpu, bus, budget);
     // Trap entry is independent of instruction retirement and profiling.
@@ -645,7 +650,15 @@ fn chain_ctx<B: Bus>(cpu: &Cpu, bus: &mut B, fast: bool) -> crate::jit::ChainCtx
         (penalty, d)
     } else { (&ZERO as *const u32, u32::MAX) };
     let code = b.code.as_ref().map_or(std::ptr::null(), |c| c.entry_point(0).wrapping_sub(crate::jit::CHAIN_ENTRY));
-    crate::jit::ChainCtx { entries: b.entries.as_ptr() as *const u8, code, penalty, ok: ok as u32, deadline }
+    let (tags, hits) = match bus.mru_tags() { Some(t) => (t.sets, t.hits), None => (std::ptr::null_mut(), std::ptr::null_mut()) };
+    crate::jit::ChainCtx { entries: b.entries.as_ptr() as *const u8, code, penalty, ok: ok as u32, deadline, tags, hits }
+}
+
+/// What compiled code assumes about pricing: bit 0 `price_control`, bit 1 the bus's tag array
+/// for inline cache hits (`Bus::mru_tags`).
+#[inline(always)]
+fn pricing_key<B: Bus>(cpu: &Cpu, bus: &mut B) -> u8 {
+    cpu.price_control as u8 | (bus.mru_tags().is_some() as u8) << 1
 }
 
 /// Never run past a CCOMPARE match: the timer interrupt must land on the same instruction.

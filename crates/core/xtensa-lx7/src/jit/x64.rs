@@ -12,7 +12,7 @@
 //! initial budget at [rsp+16]. Guest register `n` lives at `ar[(r13d + n) & 63]`.
 use super::x64asm::{mem, mem_idx, Alu, Asm, Cond, Label, Mem, Reg, Shift, R10, R11, R12, R13, R14, R15, R8, R9, RAX, RBP, RBX, RCX, RDI, RDX, RSI, RSP};
 use crate::block::BlockInsn;
-use crate::bus::{Bus, FastMem, TlbEntry, TLB_ENTRIES, TLB_INDEX_SHIFT, TLB_XOR_SHIFT, VPAGE_SHIFT};
+use crate::bus::{Bus, FastMem, MruTags, TlbEntry, TLB_ENTRIES, TLB_INDEX_SHIFT, TLB_XOR_SHIFT, VPAGE_SHIFT};
 use crate::decode::Op;
 use crate::exec::{exec_insn, Trap};
 use crate::state::{exc, ps, Cpu};
@@ -219,16 +219,20 @@ pub struct ChainCtx {
     /// cycles from CCOUNT at dispatch start to the nearest comparator that the machine's charge
     /// for `timing_extra` and the penalty could reach (u32::MAX when it charges nothing)
     pub deadline: u32,
+    /// the bus's tag array and hit counter (`Bus::mru_tags`) for code compiled with them
+    pub tags: *mut u32, pub hits: *mut u64,
 }
 const CTX_ENTRIES: i32 = std::mem::offset_of!(ChainCtx, entries) as i32;
 const CTX_CODE: i32 = std::mem::offset_of!(ChainCtx, code) as i32;
 const CTX_PENALTY: i32 = std::mem::offset_of!(ChainCtx, penalty) as i32;
 const CTX_OK: i32 = std::mem::offset_of!(ChainCtx, ok) as i32;
 const CTX_DEADLINE: i32 = std::mem::offset_of!(ChainCtx, deadline) as i32;
+const CTX_TAGS: i32 = std::mem::offset_of!(ChainCtx, tags) as i32;
+const CTX_HITS: i32 = std::mem::offset_of!(ChainCtx, hits) as i32;
 /// The chain entry of a block sits this many bytes before the entry `compile` returns.
 pub const CHAIN_ENTRY: usize = 16;
 /// What compiled code needs to know of the block cache it lives in.
-pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8] }
+pub struct Link<'a> { pub ei: u32, pub start: u32, pub vidx: [u32; 2], pub ver: [u32; 2], pub extras: &'a [u8], pub tags: Option<MruTags> }
 
 // ------------------------------------------------------------------ the compiler
 const OFF_PC: i32 = std::mem::offset_of!(Cpu, pc) as i32;
@@ -257,6 +261,7 @@ const TLB_BASE: i32 = std::mem::offset_of!(TlbEntry, base) as i32;
 const TLB_VBASE: i32 = std::mem::offset_of!(TlbEntry, vbase) as i32;
 const TLB_WRITABLE: i32 = std::mem::offset_of!(TlbEntry, writable) as i32;
 const TLB_SRC: i32 = std::mem::offset_of!(TlbEntry, src) as i32;
+const TLB_OFF: i32 = std::mem::offset_of!(TlbEntry, off) as i32;
 const TLB_SHIFT: u8 = std::mem::size_of::<TlbEntry>().trailing_zeros() as u8;
 const _: () = {
     assert!(std::mem::size_of::<TlbEntry>().is_power_of_two());
@@ -379,7 +384,10 @@ impl<'a> Gen<'a> {
     }
     /// Probe the TLB for `size` bytes at esi. On a hit: rax = &entry, r9 = host base of the
     /// entry, r8 = offset of the access within it. Otherwise jumps to `slow`. Keeps esi and edx.
-    fn tlb_probe(&mut self, size: u32, priced: u32, slow: Label) {
+    /// A store must also find the mapping writable and its version bump on one page. An access
+    /// the bus prices (`priced`) is taken inline only as a hit in the most recent way of `tags`,
+    /// which it then counts, exactly as the bus would.
+    fn tlb_probe(&mut self, size: u32, priced: u32, tags: Option<MruTags>, write: bool, slow: Label) {
         let a = &mut self.a;
         a.mov(RAX, RSI); a.shift_imm(Shift::Shr, RAX, TLB_INDEX_SHIFT as u8);
         a.mov(RCX, RSI); a.shift_imm(Shift::Shr, RCX, TLB_XOR_SHIFT as u8);
@@ -389,12 +397,38 @@ impl<'a> Gen<'a> {
         a.load(R8, mem(RAX, TLB_HI)); a.alu(Alu::Cmp, RSI, R8); a.jcc(Cond::Ae, slow);
         // subtract only after ordering the endpoints: addr + size could wrap at 4 GiB
         a.alu(Alu::Sub, R8, RSI); a.alu_imm(Alu::Cmp, R8, size as i32); a.jcc(Cond::B, slow);
+        a.mov(R8, RSI); a.alu_load(Alu::Sub, R8, mem(RAX, TLB_LO));
+        if write {
+            a.cmp16_mem_imm(mem(RAX, TLB_WRITABLE), 0); a.jcc(Cond::E, slow);
+            // stay on the fast path only when the write-version bump touches one page and not
+            // its first three bytes (an instruction may straddle into it)
+            let page = (1u32 << VPAGE_SHIFT) - 1;
+            a.mov(RCX, R8); a.alu_imm(Alu::And, RCX, page as i32); a.alu_imm(Alu::Sub, RCX, emu_core::bus::PREV_PAGE_BYTES as i32);
+            a.alu_imm(Alu::Cmp, RCX, (page + 1 - emu_core::bus::PREV_PAGE_BYTES - size) as i32); a.jcc(Cond::A, slow);
+        }
         if priced != 0 {
             // the bus prices CPU accesses to these sources (the flash/PSRAM cache model)
             a.load(RCX, mem(RAX, TLB_SRC)); a.alu_imm(Alu::Cmp, RCX, 31); a.jcc(Cond::A, slow);
-            a.mov_imm(R9, priced); a.bt(R9, RCX); a.jcc(Cond::B, slow);
+            a.mov_imm(R9, priced); a.bt(R9, RCX);
+            match tags {
+                None => a.jcc(Cond::B, slow),
+                Some(t) => {
+                    let plain = a.label();
+                    a.jcc(Cond::Ae, plain);
+                    // line and tag of the access in the backing memory
+                    a.mov(R9, R8); a.alu_load(Alu::Add, R9, mem(RAX, TLB_OFF)); a.shift_imm(Shift::Shr, R9, t.line_shift as u8);
+                    a.lea(R10, mem(R9, 1));
+                    let (t1, t2) = (a.label(), a.label());
+                    a.alu_imm(Alu::Cmp, RCX, t.psram_src as i32); a.jcc(Cond::Ne, t1); a.alu_imm(Alu::Or, R10, t.psram_bit as i32); a.bind(t1);
+                    a.alu_imm(Alu::And, R9, t.set_mask as i32);
+                    a.load_x(R11, mem(RSP, F_CTX)); a.load_x(R11, mem(R11, CTX_TAGS)); a.lea_x(R11, mem_idx(R11, R9, 8, 0));
+                    a.load(R9, mem(R11, 0)); a.alu_imm(Alu::And, R9, 0x7fff_ffff); a.alu(Alu::Cmp, R9, R10); a.jcc(Cond::Ne, slow);
+                    if write { a.alu_imm(Alu::Cmp, RCX, t.psram_src as i32); a.jcc(Cond::Ne, t2); a.alu_mem_imm(Alu::Or, mem(R11, 0), i32::MIN); a.bind(t2); }
+                    a.load_x(R11, mem(RSP, F_CTX)); a.load_x(R11, mem(R11, CTX_HITS)); a.alu_mem_imm_x(Alu::Add, mem(R11, 0), 1);
+                    a.bind(plain);
+                }
+            }
         }
-        a.mov(R8, RSI); a.alu_load(Alu::Sub, R8, mem(RAX, TLB_LO));
         a.load_x(R9, mem(RAX, TLB_BASE));
     }
 }
@@ -598,7 +632,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 if i.op == L32r { g.a.mov_imm(RSI, immu); } else { g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm); }
                 let (slow, done) = (g.a.label(), g.a.label());
                 if fast {
-                    g.tlb_probe(size, priced, slow);
+                    g.tlb_probe(size, priced, link.tags, false, slow);
                     let m = mem_idx(R9, R8, 1, 0);
                     match i.op { L8ui => g.a.load8u(RCX, m), L16ui => g.a.load16u(RCX, m), L16si => g.a.load16s(RCX, m), _ => g.a.load(RCX, m) }
                     if fr_dst { g.a.store(fr(t), RCX); } else { g.st_ar(t, RCX); }
@@ -633,13 +667,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 if i.op == Ssi { g.a.load(RDX, fr(t)); } else { g.ld_ar(RDX, t); }
                 let (slow, done) = (g.a.label(), g.a.label());
                 if fast {
-                    g.tlb_probe(size, priced, slow);
-                    g.a.cmp16_mem_imm(mem(RAX, TLB_WRITABLE), 0); g.a.jcc(Cond::E, slow);
-                    // stay on the fast path only when the write-version bump touches one page
-                    // and not its first three bytes (an instruction may straddle into it)
-                    let page = (1u32 << VPAGE_SHIFT) - 1;
-                    g.a.mov(RCX, R8); g.a.alu_imm(Alu::And, RCX, page as i32); g.a.alu_imm(Alu::Sub, RCX, emu_core::bus::PREV_PAGE_BYTES as i32);
-                    g.a.alu_imm(Alu::Cmp, RCX, (page + 1 - emu_core::bus::PREV_PAGE_BYTES - size) as i32); g.a.jcc(Cond::A, slow);
+                    g.tlb_probe(size, priced, link.tags, true, slow);
                     let m = mem_idx(R9, R8, 1, 0);
                     match i.op { S8i => g.a.store8(m, RDX), S16i => g.a.store16(m, RDX), _ => g.a.store(m, RDX) }
                     // unconditional version bump, as the AArch64 backend does

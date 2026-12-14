@@ -792,6 +792,7 @@ impl Bus for SocBus {
     /// With the cache model on, CPU accesses to flash and PSRAM are priced in `lookup_priced`.
     fn priced_sources(&self) -> Option<u32> { Some(if self.ext_cache.is_some() { 1 << SRC_FLASH | 1 << SRC_PSRAM } else { 0 }) }
     fn timing_penalty_view(&mut self) -> emu_core::bus::PenaltyView { emu_core::bus::PenaltyView::At(&self.timing_penalty) }
+    fn mru_tags(&mut self) -> Option<emu_core::bus::MruTags> { self.ext_cache.as_mut().map(|c| c.mru_tags(SRC_PSRAM as u32)) }
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !self.periph.rtc.sw_reset }
     fn fast_mem(&mut self) -> Option<FastMem> { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) }
