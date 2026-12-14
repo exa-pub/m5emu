@@ -63,10 +63,16 @@ function cssRgb(c) { const ctx = document.createElement('canvas').getContext('2d
 function onDisplay(buffer, view) {
   const w = view.getUint16(1, true), h = view.getUint16(3, true);
   if (buffer.byteLength < 5 + w * h * 2) return;
-  if (lcd.width !== w || lcd.height !== h) { lcd.width = w; lcd.height = h; lcdImage = null; }
-  if (!lcdImage) lcdImage = lcdCtx.createImageData(w, h);
+  // a panel mounted turned: the picture is turned the same way (`screen_rotation`, clockwise)
+  const rot = (dev && dev.look.screen_rotation) || 0, quarter = rot === 90 || rot === 270;
+  const cw = quarter ? h : w, ch = quarter ? w : h;
+  if (lcd.width !== cw || lcd.height !== ch) { lcd.width = cw; lcd.height = ch; lcdImage = null; }
+  if (!lcdImage) lcdImage = lcdCtx.createImageData(cw, ch);
   const src = new Uint8Array(buffer, 5), dst = lcdImage.data;
-  for (let i = 0, o = 0, n = w * h; i < n; i++, o += 4) {
+  for (let i = 0, n = w * h; i < n; i++) {
+    const x = i % w, y = (i - x) / w;
+    const [X, Y] = rot === 90 ? [h - 1 - y, x] : rot === 180 ? [w - 1 - x, h - 1 - y] : rot === 270 ? [y, w - 1 - x] : [x, y];
+    const o = 4 * (Y * cw + X);
     const p = src[2 * i] | (src[2 * i + 1] << 8);
     const r = p >> 11, g = (p >> 5) & 63, b = p & 31;
     if (palette) {
@@ -84,8 +90,11 @@ const glass = $('glass');
 const fingers = new Map();       // pointer id -> finger slot (0 or 1)
 function touchAt(slot, e, down) {
   const [tw, th] = dev.look.touch;
-  const x = clamp(Math.floor(e.offsetX / glass.clientWidth * tw), 0, tw - 1);
-  const y = clamp(Math.floor(e.offsetY / glass.clientHeight * th), 0, th - 1);
+  // the pointer in the glass, turned back into the panel's own axes
+  const fx = e.offsetX / glass.clientWidth, fy = e.offsetY / glass.clientHeight, rot = dev.look.screen_rotation || 0;
+  const [u, v] = rot === 90 ? [fy, 1 - fx] : rot === 180 ? [1 - fx, 1 - fy] : rot === 270 ? [1 - fy, fx] : [fx, fy];
+  const x = clamp(Math.floor(u * tw), 0, tw - 1);
+  const y = clamp(Math.floor(v * th), 0, th - 1);
   if (slot === 0) send({ t: 'touch', x, y, down: down ? 1 : 0 });
   else board({ t: 'touch', id: slot, x, y, down });
 }
@@ -147,11 +156,12 @@ function setDevice(d) {
   el.style.setProperty('--body', look.color);
   // the glass covers the touch panel, which may reach beyond the pixels
   const [sx, sy, sw, sh] = look.screen;
-  const th = look.touch ? sh * look.touch[1] / look.pixels[1] : sh;
+  const th = look.touch && !look.screen_rotation ? sh * look.touch[1] / look.pixels[1] : sh;
   place(glass, [sx, sy, sw, th], look);
   glass.classList.toggle('touch', !!look.touch);
   place($('bezel'), look.cover || [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
-  lcd.style.aspectRatio = `${look.pixels[0]} / ${look.pixels[1]}`;
+  const quarter = look.screen_rotation === 90 || look.screen_rotation === 270;
+  lcd.style.aspectRatio = quarter ? `${look.pixels[1]} / ${look.pixels[0]}` : `${look.pixels[0]} / ${look.pixels[1]}`;
   // the glass as the description says: its outline, how it makes light, its colours
   const round = look.screen_shape === 'round';
   glass.classList.toggle('round', round); $('bezel').classList.toggle('round', round);

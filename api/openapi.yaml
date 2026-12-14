@@ -708,6 +708,10 @@ components:
             screen_corner:
               type: number
               description: The corner radius of a rectangular glass's visible area, mm (0 for square corners).
+            screen_rotation:
+              type: integer
+              enum: [0, 90, 180, 270]
+              description: How the panel is mounted, its own picture turned clockwise by this many degrees to fill `screen`; `pixels` and `touch` are in the panel's own axes.
             cover:
               type: array
               items: { type: number }

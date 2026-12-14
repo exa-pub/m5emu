@@ -130,6 +130,10 @@ pub struct Look {
     /// the corner radius of a rectangular glass's visible area, mm: the page masks the corners
     #[serde(default)]
     pub screen_corner: f32,
+    /// how the panel is mounted: its own picture (`pixels`, `touch` in its own axes) turned
+    /// clockwise by 0, 90, 180 or 270 degrees to show in `screen`
+    #[serde(default)]
+    pub screen_rotation: u16,
     /// the dark cover glass around the screen, where it reaches beyond a narrow frame, and its
     /// corner radius (mm)
     #[serde(default, skip_serializing_if = "Option::is_none")]
