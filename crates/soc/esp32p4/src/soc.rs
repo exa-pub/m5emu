@@ -5,13 +5,20 @@ use esp_periph::Misc;
 use esp_soc::{BoardModel, CoreState, Soc};
 use riscv_rv32::Cpu;
 
-pub struct P4;
-pub type Machine = esp_soc::Machine<P4>;
+/// The P4; `V3` selects silicon v3.x, which has its own mask ROM (`esp32p4_rev300_rom.elf`)
+/// and runs the `p4x` builds (bit manipulation, PIE `xespv2p2`).
+pub struct P4Chip<const V3: bool>;
+/// Silicon before v3 (v1.x).
+pub type P4 = P4Chip<false>;
+/// Silicon v3.x.
+pub type P4X = P4Chip<true>;
+pub type Machine<const V3: bool = false> = esp_soc::Machine<P4Chip<V3>>;
 
-/// A bare P4 of chip revision `rev` (major, minor), with `flash_size` bytes of flash and
-/// `psram_size` of PSRAM.
-pub fn machine(mac: [u8; 6], flash_size: usize, psram_size: usize, rev: (u32, u32)) -> Machine {
-    let mut m = Machine::new(mac, SocBus::new(flash_size, psram_size, mac, rev));
+/// A bare P4 with `flash_size` bytes of flash and `psram_size` of PSRAM; the eFuses report v1.0
+/// or v3.0.
+pub fn machine<const V3: bool>(mac: [u8; 6], flash_size: usize, psram_size: usize) -> Machine<V3> {
+    let rev = if V3 { (3, 0) } else { (1, 0) };
+    let mut m = esp_soc::Machine::new(mac, SocBus::new(flash_size, psram_size, mac, rev));
     m.set_debug(&esp_soc::DebugFlags::from_env());
     m
 }
@@ -19,14 +26,15 @@ pub fn machine(mac: [u8; 6], flash_size: usize, psram_size: usize, rev: (u32, u3
 /// The mask ROM's first instruction (`_start`).
 pub const RESET_VECTOR: u32 = 0x4FC0_0000;
 
-impl Soc for P4 {
+impl<const V3: bool> Soc for P4Chip<V3> {
     type Core = Cpu;
     type Bus = SocBus;
     const NAME: &'static str = "esp32p4";
     /// The second-stage bootloader sits at 0x2000 (esptool's `BOOTLOADER_FLASH_OFFSET` for the P4).
     const BOOTLOADER_OFFSET: usize = 0x2000;
-    /// Silicon before v3 (v0.x, v1.x): `esp32p4_rev0_rom.elf`. v3 boots `esp32p4_rev300_rom.elf`.
-    const ROM_ELF: &'static str = "esp32p4_rev0_rom.elf";
+    /// Silicon before v3 (v0.x, v1.x): `esp32p4_rev0_rom.elf`; v3: `esp32p4_rev300_rom.elf`.
+    const ROM_ELF: &'static str = if V3 { "esp32p4_rev300_rom.elf" } else { "esp32p4_rev0_rom.elf" };
+    /// Counted at 360 MHz for both (v3 runs at 400 MHz: a known discrepancy).
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64;
@@ -95,8 +103,14 @@ impl esp_soc::SocBus for SocBus {
         let p = &mut self.periph;
         p.efuse = old.efuse;
         p.misc.log_unknown = old.misc.log_unknown;
+        // the LP domain (blocks from 0x5011_0000: PMU, LP analog, LP peripherals) keeps its
+        // registers through a digital reset, unmodelled ones included
+        p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        // the PLL and bias settings behind the analog I2C master are analog state: a digital
+        // reset leaves them as they were (and the LP clock selection still points at the CPLL)
+        p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
         p.lp.reset_cause = cause;
         p.flash0.0.jedec = old.flash0.0.jedec;
