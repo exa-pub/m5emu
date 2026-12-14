@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 4.0" 480x480 IPS LCD (ST7701, RGB) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-lcd-4b` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-4b` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-4b` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image sets the ST7701S up over the 3-wire SPI it bit-bangs through the TCA9554, boots to its esp-brookesia launcher on the RGB interface, opens its apps by touch (GT911) and its spectrum analyser hears the page's microphone through the ES7210; xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B (enabled by the expander's EXIO3). The order of the two side keys is a guess.
 
 ## Summary
 

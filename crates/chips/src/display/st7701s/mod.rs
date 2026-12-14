@@ -10,7 +10,11 @@ use super::{Interface, PanelSpec};
 pub const ST7701S: PanelSpec = PanelSpec { interface: Interface::Rgb, command2_banks: true, ..PanelSpec::dcs("ST7701S", 480, 480, [0, 0, 0]) };
 pub const ST7701S_480X854: PanelSpec = PanelSpec { name: "ST7701S-480x854", mem_height: 854, height: 854, ..ST7701S };
 
-pub const SPECS: &[PanelSpec] = &[ST7701S, ST7701S_480X854];
+/// A normally-black IPS glass, which its init table turns right with INVON (Waveshare's
+/// ESP32-S3-Touch-LCD-4B: the factory firmware's table sends 21h and its UI is dark).
+pub const ST7701S_IPS: PanelSpec = PanelSpec { name: "ST7701S-IPS", ips: true, ..ST7701S };
+
+pub const SPECS: &[PanelSpec] = &[ST7701S, ST7701S_480X854, ST7701S_IPS];
 
 #[cfg(test)]
 mod tests {

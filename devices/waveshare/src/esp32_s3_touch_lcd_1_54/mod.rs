@@ -105,7 +105,6 @@ pub fn devices() -> Vec<Device> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use esp_periph::i2c::I2cDevice;
     use esp_soc::board::BoardModel;
 
     fn i2c_write(b: &mut Board, addr: u8, reg: u8, v: u8) {
