@@ -69,7 +69,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
-| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker | UIFlow2 with its REPL on USB |
+| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280 (touch, codec and I2C chips not yet) | xiaozhi to its first screen, then it stops: no touch controller |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
@@ -126,7 +126,10 @@ Known discrepancies:
   the CoreS3 it comes through the ES7210 at the gain firmware programs, taken to be unchanged at
   30 dB (the level the reference driver sets). Codecs follow the SoC's I2S clocks whatever their
   own dividers say, and the AW88298 plays the left channel. The reset values of both chips are
-  guesses.
+  guesses. A codec put on a data line through its `AudioChip` path hears the same sound on both
+  microphone inputs, and its echo reference (the chip's own playback fed back) carries silence.
+- The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as
+  LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
 - ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no
   host mode); the computer on the cable binds CDC-ACM and nothing else yet (no HID, no mass
   storage). The eFuse that selects the transceiver is taken as not burnt. While the connector
