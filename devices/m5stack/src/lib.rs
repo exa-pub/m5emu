@@ -2,6 +2,7 @@
 //! on pins and the wiring) and its README.
 use board_kit::Device;
 
+pub mod atom_echo;
 pub mod atom_echos3r;
 pub mod atoms3_echo_base;
 pub mod basic;
@@ -22,5 +23,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(atom_echos3r::devices());
     v.extend(cardputer::devices());
     v.extend(sticks3::devices());
+    v.extend(atom_echo::devices());
     v
 }

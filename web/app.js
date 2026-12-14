@@ -366,7 +366,9 @@ function onState(s) {
     lamp.style.setProperty('--glow', rgb ? `rgb(${rgb.join(',')})` : 'transparent');
     lamp.style.background = rgb ? `rgb(${rgb.join(',')})` : '';
   }
-  $('stage-info').innerHTML = [`backlight ${Math.round(backlight * 100)} %`, ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), `${s.frames} frames`].map((t) => `<span>${t}</span>`).join('');
+  // a device without a display has no backlight or frames to speak of
+  const glassless = !(dev && dev.look.pixels[0]);
+  $('stage-info').innerHTML = [...(glassless ? [] : [`backlight ${Math.round(backlight * 100)} %`]), ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), ...(glassless ? [] : [`${s.frames} frames`])].map((t) => `<span>${t}</span>`).join('');
 
   if (b.imu) table('imu-table', [['Acceleration', b.imu.accel.map((v) => `${v.toFixed(2)} g`).join('&emsp;')], ['Rotation', b.imu.gyro.map((v) => `${v.toFixed(0)} °/s`).join('&emsp;')]]);
   if (b.camera) {

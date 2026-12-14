@@ -79,6 +79,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `atom-echos3r` | Atom EchoS3R (VoiceS3R) | ESP32-S3-PICO-1-N8R8, ES8311 + NS4150B, key, IR LED | xiaozhi |
 | `cardputer` | Cardputer | M5Stamp-S3, ST7789V2 240 × 135, 56-key keyboard on a 74HC138, NS4168, PDM microphone, microSD | UIFlow2, xiaozhi |
 | `sticks3` | StickS3 | ESP32-S3-PICO-1-N8R8, ST7789P3 135 × 240, ES8311 + AW8737A, BMI270, M5PM1 (stub) | UIFlow2, xiaozhi |
+| `atom-echo` | ATOM Echo (Atom Voice) | ESP32-PICO-D4, NS4168, SPM1423 PDM microphone, SK6812, key, IR LED | ESPHome voice assistant |
 | `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
 | `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
 | `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |

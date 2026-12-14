@@ -1,8 +1,14 @@
 # M5Stack ATOM Echo
 
-ESP32 board without a display; audio: NS4168.
+`atom-echo`, an ESP32 device without a display; audio: NS4168 and a PDM microphone.
 
-Research records: `m5stack-atom-echo` (fit poor). Not emulated yet.
+- Product page: <https://docs.m5stack.com/en/atom/atomecho>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from ESPHome's configuration and the product page)
+
+Emulated: the ESPHome voice assistant boots, runs its wake-word engine on the PDM microphone,
+drives the LED and takes the key. Guess: the NS4168 plays whenever it is clocked (its CTRL is not
+on a pin).
 
 ## Summary
 
