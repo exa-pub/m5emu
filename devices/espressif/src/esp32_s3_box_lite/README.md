@@ -1,8 +1,15 @@
 # Espressif ESP32-S3-BOX-Lite
 
-ESP32-S3 board with a 2.4" 320x240 TFT LCD (ST7789V, SPI) display; audio: ES8156 + ES7243E + NS4150B.
+`esp32-s3-box-lite`, an ESP32-S3 device with a 2.4" 320x240 TFT LCD (ST7789V, SPI); audio: ES8156 +
+ES7243E + NS4150B.
 
-Research records: `espressif-esp32-s3-box-lite` (fit good). Not emulated yet.
+- Product page: <https://github.com/espressif/esp-box/blob/master/docs/hardware_overview/esp32_s3_box_lite/hardware_overview_for_lite.md>
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; from esp-bsp `esp-box-lite`)
+
+Emulated: the factory demo 1.2.4 boots to its onboarding and takes the three keys under the
+screen (a resistor ladder on GPIO1, read by the ADC). Guesses: the ladder rests at 3.3 V; which
+way the portrait ST7789V is turned in the case is taken from the picture the factory demo draws.
 
 ## Summary
 

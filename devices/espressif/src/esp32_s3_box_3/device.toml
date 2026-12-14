@@ -62,3 +62,11 @@ title = "Espressif ESP32-S3-BOX-3"
 summary = "ESP32-S3, ILI9342C on SPI, GT911 touch, ES8311 + NS4150B speaker, ES7210 microphones, ICM-42607-P"
 components = ["ili9342c", "gt911", "es8311", "es7210", "ns4150b", "icm_42607_p", "ATECC608A"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+[[device]]
+id = "esp32-s3-box-3-tt21100"
+aliases = ["box-3-tt21100"]
+title = "Espressif ESP32-S3-BOX-3 (TT21100 touch)"
+summary = "The ESP32-S3-BOX-3 of the first batches, with a TT21100 touch controller"
+components = ["ili9342c", "tt21100", "es8311", "es7210", "ns4150b", "icm_42607_p", "ATECC608A"]
+passive = ["MSM381A3729H9BPC microphones"]
