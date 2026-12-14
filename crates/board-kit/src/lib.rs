@@ -95,6 +95,10 @@ pub trait Wiring {
     /// Levels the board puts on input pins besides what the shared parts drive. `panel` is the
     /// display fitted, for boards where it can be told by a pin.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
+    /// A key of the look that is not between a pin and ground but goes into the board's own
+    /// logic (a flip-flop a mute key toggles): the wiring takes it and returns true. What it
+    /// changes reaches the parts through `rails` and `inputs`, which are asked again.
+    fn key(&mut self, _id: &str, _down: bool) -> bool { false }
 }
 /// For a board with nothing switched: everything is on while the supply is.
 pub struct AlwaysOn;
@@ -134,6 +138,8 @@ pub struct Board {
     /// a display that is not on an SPI bus of the board (an I2C OLED): the board shows it
     pub display_chip: Option<Shared<dyn Display>>,
     pub keys: Vec<Key>,
+    /// keys of the touch controller (marked areas it reports as keys, not points): id, number
+    pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
     pub speaker_pin: Option<u8>,
     /// what listens on the SoC's I2S data inputs and what plays its outputs
@@ -172,7 +178,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0 }
     }
@@ -194,6 +200,9 @@ impl Board {
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
     /// put it on its bus too). It is the one the board shows.
     pub fn with_display<T: Display + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Display> = chip.clone(); self.display_chip = Some(c); self }
+    /// Key `n` of the touch controller, under the look's key `id` (a `touch` key without a
+    /// `touch` point).
+    pub fn with_touch_key(mut self, id: &'static str, n: usize) -> Self { self.touch_keys.push((id, n)); self }
     pub fn with_key(mut self, id: &'static str, pin: u8) -> Self { self.keys.push(Key { id, pin, down: false }); self }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
@@ -209,6 +218,14 @@ impl Board {
     /// An audio chip's playback side on I2S data output `pin` (`chips::audio::ChipOut`).
     pub fn with_audio_chip_out<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
         self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone())))
+    }
+    /// An audio chip's playback side on I2S data output `pin` with an analog amplifier after its
+    /// output (`chips::audio::Series`): what reaches the speaker passes both paths. The wiring
+    /// sets the amplifier's enable on the chip itself; `Rails::audio_out_power` supplies both.
+    pub fn with_audio_chip_out_amp<C, A>(self, pin: u8, codec: &Shared<C>, amp: &Shared<A>) -> Self
+    where C: chips::audio::AudioChip + Send + 'static, A: chips::audio::AudioChip + Send + 'static {
+        let series = chips::audio::Series(vec![Box::new(chips::audio::ChipOut::new(codec.clone())), Box::new(chips::audio::ChipOut::new(amp.clone()))]);
+        self.with_audio_out(pin, &shared(series))
     }
     /// A microphone without a control interface on I2S data input `pin`.
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
@@ -282,7 +299,18 @@ impl Board {
         }
     }
     fn set_key(&mut self, id: &str, down: bool) -> bool {
-        let Some(k) = self.keys.iter_mut().find(|k| k.id.eq_ignore_ascii_case(id)) else { return false };
+        let Some(k) = self.keys.iter_mut().find(|k| k.id.eq_ignore_ascii_case(id)) else {
+            if let (Some(&(_, n)), Some(t)) = (self.touch_keys.iter().find(|(k, _)| k.eq_ignore_ascii_case(id)), &self.touch) {
+                if !t.chip.lock().unwrap().key(n, down) { return false; }
+                self.state_version += 1;
+                self.refresh();
+                return true;
+            }
+            if !self.wiring.key(id, down) { return false; }
+            self.state_version += 1;
+            self.refresh();
+            return true;
+        };
         if k.down != down { k.down = down; let pin = k.pin; self.edge(pin, !down); self.state_version += 1; }
         true
     }

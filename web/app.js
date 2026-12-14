@@ -154,6 +154,12 @@ function setDevice(d) {
       const mark = document.createElement('i');
       mark.className = 'mark'; mark.title = `${k.label}: a marked area of the touch panel`;
       place(mark, k.at, look); el.append(mark);
+      // without a point on the panel it is a key the touch controller reports as one
+      if (!k.touch) {
+        mark.classList.add('key-mark');
+        mark.addEventListener('pointerdown', (e) => { mark.setPointerCapture(e.pointerId); mark.classList.add('down'); board({ t: 'key', name: k.id, down: true }); });
+        for (const type of ['pointerup', 'pointercancel']) mark.addEventListener(type, () => { if (mark.classList.contains('down')) { mark.classList.remove('down'); board({ t: 'key', name: k.id, down: false }); } });
+      }
       continue;
     }
     const key = document.createElement('button');
