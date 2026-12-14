@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311 + AW8010AFCR.
 
-Research records: `movecall-cuican-esp32s3` (fit good). Not emulated yet.
+Research records: `movecall-cuican-esp32s3` (fit good). Emulated as `--device movecall-cuican` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+GC9A01, the ES8311 with the amplifier's enable, the WS2812 and BOOT, 8 MB of flash. Proven with
+xiaozhi v2.6.0 (`movecall-cuican-esp32s3`): it boots to the Wi-Fi configuration screen and plays
+its prompt; BOOT starts the audio test.
+
+Known discrepancies: the glass is taken to have its source lines reversed (xiaozhi mirrors X);
+the AW8010 has no model (its enable is taken as the speaker's supply); where the BOOT key sits
+is a guess.
 
 ## Summary
 

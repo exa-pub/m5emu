@@ -20,6 +20,7 @@ pub fn all() -> Vec<Device> {
     v.extend(minsi::devices());
     v.extend(nulllab::devices());
     v.extend(lceda::devices());
+    v.extend(movecall::devices());
     v
 }
 

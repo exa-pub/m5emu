@@ -1,0 +1,48 @@
+# Movecall CuiCan (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Movecall"
+name = "CuiCan (璀璨 AI 吊坠)"
+docs = ["https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/cuican-esp32s3"]
+
+[[device]]
+id = "movecall-cuican"
+aliases = ["movecall-cuican-esp32s3", "cuican"]
+title = "Movecall CuiCan"
+summary = "ESP32-S3-PICO-1-N8R8, GC9A01 240x240 round, ES8311 + AW8010, AP2718AT microphone, WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["GC9A01-mirrored"]
+components = ["gc9a01", "es8311", "aw8010", "ap2718at"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+# The black pendant seen from the front (46.6 mm across, 9.6 mm thick, OSHWHub; xiaozhi's photo
+# docs/v1/movecall-cuican-esp32s3.jpg): the round glass behind a dark cover that fills the face
+# but a thin rim; BOOT on the left edge, USB-C at the bottom. The glass's size is read off the
+# photo.
+[device.look]
+width = 46.6
+height = 46.6
+corner = 23.3
+color = "#17181a"
+screen = [8.7, 8.7, 29.2, 29.2]
+pixels = [240, 240]
+screen_shape = "round"
+cover = [3.3, 3.3, 40.0, 40.0]
+cover_corner = 20.0
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [-1.0, 20.0, 1.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.8, 46.1, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [22.3, 41.5, 2.0, 1.5] },
+]

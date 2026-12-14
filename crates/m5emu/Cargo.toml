@@ -34,6 +34,7 @@ generic.workspace = true
 minsi.workspace = true
 nulllab.workspace = true
 lceda.workspace = true
+movecall.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 

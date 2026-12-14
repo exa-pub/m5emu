@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `movecall-moji-esp32s3` (fit good). Not emulated yet.
+Research records: `movecall-moji-esp32s3` (fit good). Emulated as `--device movecall-moji` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01,
+the ES8311 with the NS4150B on its CTRL pin, the WS2812 and BOOT. Proven with xiaozhi v2.6.0
+(`movecall-moji-esp32s3`): it boots to the Wi-Fi configuration screen and plays its prompt; BOOT
+starts the audio test.
+
+Known discrepancies: the glass is taken to have its source lines reversed (xiaozhi mirrors X);
+where the BOOT key sits on the sphere is a guess.
 
 ## Summary
 

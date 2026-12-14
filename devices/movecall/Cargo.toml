@@ -1,0 +1,12 @@
+[package]
+name = "movecall"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Movecall devices: the Moji desk sphere and the CuiCan pendant"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true
