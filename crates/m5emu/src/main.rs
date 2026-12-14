@@ -250,11 +250,16 @@ enum Boot {
     Empty,
 }
 
-/// What kind of image this is, by its contents: a whole flash image has a bootloader at
-/// 0x1000 and a partition table at 0x8000; anything else that starts with the image magic is
-/// an application.
+/// What kind of image this is, by its contents: a whole flash image has a bootloader at the
+/// SoC's offset and a partition table at 0x8000 or, moved by `CONFIG_PARTITION_TABLE_OFFSET`
+/// (the P4's rev-3 builds put it at 0x10000), at a later 4 KB boundary below 0x20000; anything
+/// else that starts with the image magic is an application.
 fn default_offset<S: Soc>(data: &[u8]) -> Result<u32, String> {
-    let merged = data.len() > 0x8002 && data[S::BOOTLOADER_OFFSET] == 0xe9 && data[0x8000..0x8002] == [0xaa, 0x50];
+    // an entry's magic, followed by another entry's or the table's MD5 marker
+    let table = (0x8000..0x20000).step_by(0x1000).any(|at| {
+        data.get(at..at + 2) == Some(&[0xaa, 0x50][..]) && matches!(data.get(at + 32..at + 34), Some([0xaa, 0x50] | [0xeb, 0xeb]))
+    });
+    let merged = data.len() > 0x8002 && data[S::BOOTLOADER_OFFSET] == 0xe9 && table;
     if merged { Ok(0) } else if data.first() == Some(&0xe9) { Ok(0x1_0000) }
     else { Err(format!("not a flash image or application image for the {} (no image magic at {:#x}, no application header)", S::NAME, S::BOOTLOADER_OFFSET)) }
 }
@@ -482,4 +487,27 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
 
 fn main() {
     if let Err(e) = run() { eprintln!("m5emu: {e}"); std::process::exit(1); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_offset;
+
+    fn image(bootloader: usize, table: usize) -> Vec<u8> {
+        let mut d = vec![0xff; 0x40000];
+        d[bootloader] = 0xe9;
+        d[table..table + 2].copy_from_slice(&[0xaa, 0x50]);
+        d[table + 32..table + 34].copy_from_slice(&[0xaa, 0x50]);
+        d
+    }
+
+    #[test]
+    fn a_merged_image_is_known_by_its_partition_table_where_the_build_put_it() {
+        assert_eq!(default_offset::<esp32::Esp32>(&image(0x1000, 0x8000)), Ok(0));
+        assert_eq!(default_offset::<esp32p4::P4X>(&image(0x2000, 0x10000)), Ok(0), "a P4 rev-3 build's table at 0x10000");
+        let mut app = vec![0u8; 0x40000];
+        app[0] = 0xe9;
+        app[0x9000..0x9002].copy_from_slice(&[0xaa, 0x50]);
+        assert_eq!(default_offset::<esp32s3::S3>(&app), Ok(0x1_0000), "two bytes that look like a table entry make no table");
+    }
 }
