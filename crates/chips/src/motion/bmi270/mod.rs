@@ -3,6 +3,8 @@
 //! and accelerometer / gyroscope / temperature data scaled by the ranges firmware selected.
 //! No FIFO, no feature engine results (step counter, gestures): the feature pages are plain
 //! memory. The auxiliary interface has no magnetometer behind it, as on a Core2 v1.3.
+//! Reserved registers read as 0; the datasheet does not say what they return (a guess). This
+//! is what an MPU6886 driver sees when it reads WHO_AM_I (0x75) from a BMI270 at the same address.
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 

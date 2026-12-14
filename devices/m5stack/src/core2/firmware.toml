@@ -30,7 +30,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin"
 file = "core2-factory-test-v2.2.bin"
 sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
-notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader."
+notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader. It knows only the MPU6886: it reads WHO_AM_I (0x75) at 0x68 and expects 0x19, so on a v1.3, whose IMU at 0x68 is a BMI270 (docs.m5stack.com/en/core/Core2_v1.3), it shows \"IMU Check failed\", in m5emu as on the board."
 
 [[firmware]]
 name = "UIFlow_Core2 v1.15.5"
