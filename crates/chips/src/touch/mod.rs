@@ -5,6 +5,9 @@
 //! line that some chips pulse and others hold (`Irq`), the board time a chip is told about
 //! (`TouchPanel::advance`), and the stroke a finger draws, from which the chips that report
 //! gestures derive them (`Stroke`).
+/// The touch part of the AXS15231B display controller (the chip's directory is the display's).
+#[path = "../display/axs15231b/touch.rs"]
+pub mod axs15231b;
 pub mod cst816;
 pub mod cst820;
 pub mod cst226se;
@@ -18,6 +21,9 @@ pub mod ft6336u;
 pub mod gt1151;
 pub mod gt911;
 pub mod mpr121;
+/// The touch part of the SPD2010 display controller (the chip's directory is the display's).
+#[path = "../display/spd2010/touch.rs"]
+pub mod spd2010;
 pub mod tt21100;
 pub mod xpt2046;
 
