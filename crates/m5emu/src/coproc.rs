@@ -74,12 +74,13 @@ fn enter<S: Soc>(m: &mut Machine<S>) {
 
 /// The co-processor `wiring` names, running `firmware`, with its SDIO card for the main chip.
 pub fn build(wiring: &CoprocessorWiring, firmware: &[u8], rom_option: Option<&str>, mac: [u8; 6], clock: &world::Clock,
-             wifi: Option<(world::wifi::ApConfig, Option<world::net::nat::Nat>)>) -> Result<(Box<dyn Coprocessor>, Box<dyn SdCard + Send>), String> {
+             wifi: Option<(world::wifi::ApConfig, Option<world::net::nat::Nat>)>, jit: bool) -> Result<(Box<dyn Coprocessor>, Box<dyn SdCard + Send>), String> {
     let flash = (wiring.flash_mb as usize) << 20;
     // the SoCs that have the SDIO slave: their machine, then the same steps for each
     macro_rules! on {
         ($soc:ty, $m:expr) => {{
             let mut m = $m;
+            for core in &mut m.cores { emu_core::Core::set_jit(core, jit); }
             m.bus.set_flash_size(flash);
             m.load_rom(&crate::find_rom(rom_option, <$soc as Soc>::ROM_ELF)?)?;
             // a merged image carries its partition table at 0x8000; an app image goes behind one

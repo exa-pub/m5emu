@@ -1,5 +1,5 @@
-//! `emu_core::Core` for the RV32IMC: one instruction per `step`, no fast path yet (the default
-//! `run` loops `step`). The interrupt input is the single line the C3's interrupt controller has
+//! `emu_core::Core` for the RV32IMC: one instruction per `step`, blocks and native code in `run`
+//! (`block.rs`). The interrupt input is the single line the C3's interrupt controller has
 //! already arbitrated.
 use crate::bus::Bus;
 use crate::exec::Trap;
@@ -23,17 +23,17 @@ impl emu_core::Core for Cpu {
     fn idle_advance(&mut self, cycles: u32) { self.insn_count += cycles as u64; self.cycle_count += cycles as u64; }
     fn step<B: Bus>(&mut self, bus: &mut B) -> StepOutcome { bus.note_core(self.hartid); crate::exec::step_outcome(self, bus) }
     fn set_boundaries(&mut self, bloom: u64) { self.boundary_bloom = bloom; }
-    /// One instruction at a time, but like a block: stop when the bus reports that an interrupt
-    /// line may have moved, so the machine re-derives the core's input before the next instruction,
-    /// and at a pc the machine wants to see first (a stub or a probe), so it is exact there too.
+    /// Blocks (`block::run`), compiled where the host has a backend; the single-step
+    /// interpreter (`exec::run_steps`) with `--no-jit`. Both stop at the same instructions.
     fn run<B: Bus>(&mut self, bus: &mut B, budget: u32) -> (u32, Option<Trap>) {
         bus.note_core(self.hartid);
-        for i in 0..budget {
-            if let Err(t) = crate::exec::step(self, bus) { return (i + 1, Some(t)); }
-            if bus.block_break() || (self.boundary_bloom != 0 && self.boundary_bloom & emu_core::core::pc_bit(self.pc) != 0) { return (i + 1, None); }
-        }
-        (budget, None)
+        crate::block::run(self, bus, budget)
     }
+    fn flush_caches(&mut self) { self.blocks.flush(); }
+    fn set_jit(&mut self, on: bool) { self.blocks.set_enabled(on); }
+    fn jit_available(&self) -> bool { crate::jit::AVAILABLE }
+    fn jit_active(&self) -> bool { self.blocks.active() }
+    fn code_cache_stats(&self) -> Option<(u64, u64, u64, usize)> { Some((self.blocks.builds, self.blocks.flushes, self.blocks.compiled, self.blocks.code_bytes())) }
     fn regs(&self, out: &mut Vec<(&'static str, u32)>) { for (&name, &value) in X[1..].iter().zip(&self.x[1..]) { out.push((name, value)); } out.push(("mstatus", self.mstatus)); }
     fn arg<B: emu_core::Bus>(&self, _bus: &mut B, n: usize) -> u32 { self.x[10 + n] }
     fn return_from_stub<B: emu_core::Bus>(&mut self, _bus: &mut B, v: u32) { self.x[10] = v; self.pc = self.x[1]; self.insn_count += 1; self.retired_count += 1; self.cycle_count += 1; }

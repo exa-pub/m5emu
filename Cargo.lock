@@ -245,6 +245,7 @@ dependencies = [
  "m5stack",
  "nologo",
  "raspiaudio",
+ "riscv-rv32",
  "spotpear",
  "waveshare",
  "wireless_tag",

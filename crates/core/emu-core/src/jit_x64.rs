@@ -372,7 +372,10 @@ pub mod bus_helpers {
     use crate::bus::Bus;
     macro_rules! read_helper {
         ($name:ident, $f:ident) => {
-            pub extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, pc: u32) -> u64 {
+            /// # Safety
+            /// `bus` must be the exclusive pointer to a live bus of type `B` that generated code
+            /// was given, for the duration of the call.
+            pub unsafe extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, pc: u32) -> u64 {
                 // SAFETY: generated code passes the exclusive bus pointer its caller supplied, and
                 // the helper returns before generated code resumes.
                 let bus = unsafe { &mut *bus };
@@ -387,7 +390,9 @@ pub mod bus_helpers {
     read_helper!(h_read32, read32);
     macro_rules! write_helper {
         ($name:ident, $f:ident, $t:ty) => {
-            pub extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
+            /// # Safety
+            /// As for the loads.
+            pub unsafe extern "C" fn $name<B: Bus>(bus: *mut B, addr: u32, v: u32, pc: u32) -> u32 {
                 // SAFETY: as for the loads.
                 let bus = unsafe { &mut *bus };
                 crate::prof!(H_WRITE);
