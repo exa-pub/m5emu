@@ -4,6 +4,7 @@
 //! Each chip implements [`AudioChip`]: what its registers (or pins) make of the samples that pass
 //! through it, as a [`Path`] per direction. That is the small internal interface the board's
 //! audio source and sink connect to; the chips themselves move no samples and know no board.
+pub mod es7243e;
 pub mod es8311;
 pub mod es8388;
 pub mod es8389;
