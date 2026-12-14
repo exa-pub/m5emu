@@ -31,6 +31,11 @@ docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu --dev
 Without a firmware argument the emulator starts with an empty flash: drop a firmware file on the
 page. `docker run --rm ghcr.io/exa-pub/m5emu --help` prints every option, `--list-devices` the devices.
 
+A board with a Wi-Fi co-processor (an ESP32-P4 with an ESP32-C6 on SDIO, running ESP-Hosted)
+needs the co-processor's firmware too: `--coprocessor /fw/esp_hosted.bin` (an application image,
+which gets ESP-Hosted's partition table in front of it, or a merged image). The two chips run in
+turns; the co-processor's console lines carry a `[uart0]` prefix.
+
 The firmware runs as native code on x86-64 and AArch64 hosts. `--no-jit` interprets it instead:
 slower, with exactly the same results.
 
@@ -115,6 +120,10 @@ BLE, 802.15.4 or timing model.
 
 Known discrepancies:
 
+- A co-processor's flash gets ESP-Hosted's `partitions_eh_cp_ota_4m.csv` table in front of an
+  application image and starts it without a bootloader; its MAC is the main chip's with the top
+  bit of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its
+  answers on SDIO come up to that late. All guesses.
 - What the page and the API send in, and the Ethernet relay, are not recorded by `--record`:
   a replayed session repeats the network, not the page.
 - WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the

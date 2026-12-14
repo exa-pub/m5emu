@@ -243,7 +243,8 @@ impl Panel {
             // On a QSPI bus the master's own dummy phase (0Bh) or none (03h) stands in for the
             // dummy clock of the serial interface: the parameters follow the header at once
             // (a guess; the drivers checked read nothing longer than a byte).
-            0x04 | 0x09 | 0xd3 if self.spec.interface == Interface::Qspi => { self.out = params; self.out_pos = 8; }
+            // and a DSI read answers in a packet of its own, without one
+            0x04 | 0x09 | 0xd3 if matches!(self.spec.interface, Interface::Qspi | Interface::Dsi) => { self.out = params; self.out_pos = 8; }
             // 24- and 32-bit reads: one dummy clock, then the parameters after the dummy byte slot
             0x04 | 0x09 | 0xd3 => { self.out = params; self.out_pos = 7; }
             _ => { self.out = params; self.out_pos = 0; }

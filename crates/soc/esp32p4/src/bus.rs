@@ -53,7 +53,14 @@ pub struct SocBus {
     pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
     /// the chip revision the eFuses report (major, minor)
     pub rev: (u32, u32),
+    /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
+    pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
+    coproc_next_ns: u64,
 }
+
+/// How far the co-processor runs ahead in one turn: its answers on the SDIO bus come at most this
+/// late (a guess at a grain fine enough for ESP-Hosted's timeouts and coarse enough to run fast).
+const COPROC_SLICE_NS: u64 = 100_000;
 
 impl esp_periph::sdmmc::DmaMemory for SocBus {
     fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
@@ -78,12 +85,12 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev,
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0,
         }
     }
 
     pub fn attach_board_devices(&mut self) {
-        for (bus, address, device) in self.board.i2c_devices() { if bus == 0 { self.periph.i2c.attach(address, device); } }
+        for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.set_input(pin, level); }
     }
 
@@ -165,7 +172,35 @@ impl SocBus {
         let g = &mut self.periph.gpio;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
+        // the co-processor's enable: pulled up on the board, so high unless driven low
+        if let Some((cp, pin)) = &mut self.coproc {
+            if g.changes.iter().any(|&(p, _)| p == *pin) {
+                let bit = 1u64 << *pin;
+                let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
+                cp.run_until_ns(ns);
+                cp.set_enable(g.enable & bit == 0 || g.out & bit != 0);
+            }
+        }
         g.changes.clear();
+    }
+
+    /// The flash chip's JEDEC ID (RDID), as the board says which part it carries.
+    pub fn set_flash_id(&mut self, id: [u8; 3]) { self.periph.flash0.0.jedec = id; self.periph.flash1.0.jedec = id; }
+
+    /// A co-processor whose SDIO slave answers in `slot` and whose enable follows `enable_pin`.
+    pub fn attach_coprocessor(&mut self, cp: Box<dyn esp_soc::coproc::Coprocessor>, card: Box<dyn esp_periph::sdmmc::SdCard + Send>, slot: u8, enable_pin: u8) {
+        if let Some(s) = self.periph.sdmmc.cards.get_mut(slot as usize) { *s = Some(card); }
+        self.coproc = Some((cp, enable_pin));
+    }
+
+    /// The co-processor runs in turns with this chip, `COPROC_SLICE_NS` at a time.
+    fn advance_coprocessor(&mut self) {
+        let Some((cp, _)) = &mut self.coproc else { return };
+        let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
+        if ns < self.coproc_next_ns { return; }
+        cp.run_until_ns(ns);
+        self.coproc_next_ns = ns + COPROC_SLICE_NS;
+        if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
     }
 
     /// A flash command through FLASH_SPI1, a PSRAM command through PSRAM_MSPI1.
@@ -245,6 +280,7 @@ impl SocBus {
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.sdmmc.poll_cards() { self.irq_dirty = true; }
         self.advance_gdma(cycles as u64);
+        self.advance_coprocessor();
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }

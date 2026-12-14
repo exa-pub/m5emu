@@ -110,7 +110,12 @@ the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer,
 GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
 and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTOS which
 coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
-reserved word with the value LR loaded, as QEMU does), and the display path (`dsi.rs`): the
+reserved word with the value LR loaded, as QEMU does), the older CLIC of silicon before v3
+(mintstatus at CSR 0x346, the threshold in the memory-mapped CLIC_INT_THRESH, ESP-IDF
+`soc/esp32p4/include/soc/interrupt_reg.h`), I2C0/1 with their pads from the GPIO matrix, the
+flash chip's JEDEC ID from the device and the 4-byte-address flash commands above 16 MB, a
+co-processor on the SD host (`esp_soc::coproc`: its machine runs in turns with this one, its
+enable follows a GPIO), and the display path (`dsi.rs`): the
 DSI host's generic packets to the panel and its answers back, the D-PHY lock, the DW_GDMA
 linked lists that carry a frame to the bridge at 60 Hz with their block interrupts, the 2D-DMA's
 memory-to-memory block copies.
@@ -136,6 +141,13 @@ name.
 Missing, in the order the firmware needs it: the rotation buffer above, the C6 behind the SDIO slot, the remaining PIE
 families, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
 The register differences of v3 (`register/hw_ver3`) have not been needed so far.
+
+On the Waveshare ESP32-P4-WIFI6-Touch-LCD-4B (v1.x) with its factory image and the board's
+ESP32-C6 running `esp_hosted-3.0.10.bin`: the panel is identified (ST7703 by its RDDID) and
+initialised, LVGL and the GT911 start, SPIFFS mounts from above 16 MB, the C6 reaches ESP-Hosted's
+SDIO slave, and the P4's host side completes card init, opens the data path and negotiates the
+protocol with it (versions 3.0.10 on both). The firmware then waits in "Starting audio" (the
+codecs are not modelled).
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

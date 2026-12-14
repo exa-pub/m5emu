@@ -148,6 +148,7 @@ impl SocBus {
         let v = if size == 4 { v } else { merge(self.periph.read32(a)) };
         let old_drive = (self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.write32(a, v);
+        if self.periph.sdio.needs_service() { self.service_sdio(); }
         // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60007 | 0x60014 | 0x60091 | 0x60096) { self.deliver_pwm(); }
         if old_drive != (self.periph.gpio.enable, self.periph.gpio.out) {
@@ -471,7 +472,28 @@ impl SocBus {
         if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi_mac.air.advance_to(now_us); }
+        if self.periph.sdio.needs_service() { self.service_sdio(); }
         self.deliver_board_events();
+    }
+}
+
+impl SocBus {
+    /// The SDIO slave's DMA, through memory as the SLC sees it.
+    fn service_sdio(&mut self) {
+        let mut s = std::mem::replace(&mut self.periph.sdio, esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()));
+        if s.service(self) { self.irq_dirty = true; }
+        self.periph.sdio = s;
+    }
+}
+
+impl esp_periph::sdmmc::DmaMemory for SocBus {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+        for (i, b) in buf.iter_mut().enumerate() { match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, _)) => *b = m[o], None => return false } }
+        true
+    }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+        for (i, &b) in data.iter().enumerate() { match self.resolve(addr.wrapping_add(i as u32)) { Some((m, o, true)) => m[o] = b, _ => return false } }
+        true
     }
 }
 

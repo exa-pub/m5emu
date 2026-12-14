@@ -23,6 +23,8 @@ pub mod csr {
     /// `components/riscv/include/riscv/csr_clic.h` (`MTVT_CSR`, `MINTSTATUS_CSR`, `MINTTHRESH_CSR`).
     pub const MTVT: u32 = 0x307; pub const MNXTI: u32 = 0x345; pub const MINTTHRESH: u32 = 0x347;
     pub const MSCRATCHCSW: u32 = 0x348; pub const MINTSTATUS: u32 = 0xFB1;
+    /// mintstatus where the ESP32-P4 before v3 has it (not the CLIC specification's 0xFB1)
+    pub const MINTSTATUS_P4V1: u32 = 0x346;
     /// The F extension's flags, rounding mode and both together.
     pub const FFLAGS: u32 = 0x001; pub const FRM: u32 = 0x002; pub const FCSR: u32 = 0x003;
     /// Zcmt's jump-table base (`cm.jt`, `cm.jalt`).
@@ -135,6 +137,8 @@ pub struct Cpu {
     /// `EXT_ILL` (0x7F0): why the last illegal instruction trapped (`exec::EXT_ILL_*`), on cores
     /// with coprocessors (those with a PIE)
     pub ext_ill: u32,
+    /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
+    pub mintstatus_p4v1: bool,
 }
 
 impl Default for Cpu {
@@ -148,7 +152,7 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0, mintstatus_p4v1: false,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -184,12 +188,14 @@ impl Cpu {
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
         let (hartid, reset_pc) = (self.hartid, self.reset_pc);
         let pie = self.pie.as_ref().map(|(v, _)| (*v, Box::default()));
+        let p4v1 = self.mintstatus_p4v1;
         // (the F registers come out of reset undefined; zero is as good as any)
         *self = Cpu::new();
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
         self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc; self.pie = pie;
+        self.mintstatus_p4v1 = p4v1;
     }
 
     #[inline(always)]
@@ -224,6 +230,8 @@ impl Cpu {
             MTVAL => self.mtval,
             MTVT if self.clic => self.mtvt,
             MINTSTATUS if self.clic => (self.mil as u32) << 24,
+            // the ESP32-P4 before v3 has mintstatus here (ESP-IDF `soc/esp32p4/include/soc/interrupt_reg.h`)
+            MINTSTATUS_P4V1 if self.clic && self.mintstatus_p4v1 => (self.mil as u32) << 24,
             MINTTHRESH if self.clic => self.mintthresh as u32,
             MIP => 0,                               // the SoC's INTC holds pending state, not `mip`
             MCYCLE | MPCCR | PCCR_U | CYCLE => self.cycle_count.wrapping_sub(self.cycle_base) as u32,

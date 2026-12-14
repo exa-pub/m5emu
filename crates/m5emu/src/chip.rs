@@ -17,6 +17,11 @@ pub trait Chip: Soc + Sized + 'static {
     /// instruction. Called before the first instruction and after every reboot (`first` false),
     /// for what a reboot resets.
     fn realistic_timing(m: &mut Machine<Self>, first: bool) -> Result<(), String>;
+    /// Put a co-processor on the chip's SD host (`esp_soc::coproc`).
+    fn attach_coprocessor(_m: &mut Machine<Self>, _cp: Box<dyn esp_soc::coproc::Coprocessor>, _card: Box<dyn esp_periph::sdmmc::SdCard + Send>,
+                          _w: &esp_soc::coproc::CoprocessorWiring) -> Result<(), String> {
+        Err(format!("the {} model has no SD host for a co-processor", Self::NAME))
+    }
 }
 
 fn sized(mb: u32) -> usize { (mb as usize) << 20 }
@@ -125,10 +130,19 @@ impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
         let mut m = esp32p4::machine::<V3>(mac, sized(chip.flash_mb), 0);
         m.bus.set_flash_size(sized(chip.flash_mb));
         m.bus.set_psram_size(sized(chip.psram_mb))?;
+        if let Some(id) = &chip.flash_id {
+            let v = u32::from_str_radix(id, 16).map_err(|_| format!("flash_id {id}: not a hex JEDEC ID"))?;
+            m.bus.set_flash_id([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
+        }
         m.bus.board = Box::new(board);
         m.bus.attach_board_devices();
         m.bus.sync_board_analog();
         Ok(m)
+    }
+    fn attach_coprocessor(m: &mut Machine<Self>, cp: Box<dyn esp_soc::coproc::Coprocessor>, card: Box<dyn esp_periph::sdmmc::SdCard + Send>,
+                          w: &esp_soc::coproc::CoprocessorWiring) -> Result<(), String> {
+        m.bus.attach_coprocessor(cp, card, w.sdio_slot, w.enable_pin);
+        Ok(())
     }
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
 }
@@ -136,7 +150,7 @@ impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb } }
+    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, flash_id: None } }
     fn board() -> Board { (crate::devices::find("cores3").unwrap().build)() }
 
     #[test]
