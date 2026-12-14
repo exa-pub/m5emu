@@ -23,6 +23,21 @@ file = "m5burner_cardputer-adv_user_demo_v0.3.bin"
 sha256 = "7bb1532427c875445b16186b6139afa371f67ddbdc83ae5bfe4a9089c7883b74"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo-keys"
+seconds = 13
+script = """
+5.0 board {"t":"key","name":"space","down":true}
+5.1 board {"t":"key","name":"space","down":false}
+7.0 board {"t":"key","name":"slash","down":true}
+7.1 board {"t":"key","name":"slash","down":false}
+8.0 board {"t":"key","name":"slash","down":true}
+8.1 board {"t":"key","name":"slash","down":false}
+"""
+console = ["[Autodetect] board_M5CardputerADV"]
+absent = ["init tca8418 failed"]
+notes = "The demo detects the Cardputer-Adv by its I2C pull-ups, starts on a key through the TCA8418 and moves through its launcher."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer)"
 devices = ["cardputer"]

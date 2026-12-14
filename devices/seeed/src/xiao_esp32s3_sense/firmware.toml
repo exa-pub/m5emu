@@ -1,39 +1,56 @@
 # Firmware for the XIAO ESP32-S3 (Sense). `sh scripts/fetch-firmware.sh xiao_esp32s3_sense`
 # downloads it into firmware/seeed/xiao_esp32s3_sense/; the fields are described in
 # devices/README.md. Seeed's SenseCraft Web Toolkit flashes the SSCMA firmware as three parts,
-# listed in https://files.seeedstudio.com/sscma/sscma-model.json: run them together,
-# `m5emu --device xiao-esp32s3-sense 0x0:<bootloader> 0x8000:<partition table> 0x10000:<app>`
-# (the application alone finds no partition table).
+# listed in https://files.seeedstudio.com/sscma/sscma-model.json (the application alone finds no
+# partition table).
 
 [[firmware]]
-name = "SSCMA AT server v2024.01.10 (application)"
-devices = ["xiao-esp32s3-sense", "xiao-esp32s3-sense-ov3660", "xiao-esp32s3-sense-ov2640"]
+name = "SSCMA AT server v2024.01.10"
+devices = ["xiao-esp32s3-sense", "xiao-esp32s3-sense-ov3660", "xiao-esp32s3-sense-ov2640", "xiao-esp32s3"]
 kind = "sscma"
 format = "app-bin"
 offset = 0x10000
 url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/at_server_demo.bin"
 file = "sscma_xiao_esp32s3_at_server_demo_v2024.01.10.bin"
 sha256 = "e228457c0ff855c7db24817ca34eae8fdb7de086ad9facf808d0a073906a579c"
-notes = "part 3 of 3, at 0x10000; a model goes at 0x400000"
+notes = "split image: the bootloader at 0x0, the partition table at 0x8000, the application at 0x10000; a model goes at 0x400000"
+parts = [
+    { offset = 0x0, url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/bootloader/bootloader.bin", file = "sscma_xiao_esp32s3_bootloader_v2024.01.10.bin", sha256 = "571ad0de6027c46b0e797efd3a8a9eead218fa61fc4eb65a7344c7af81aa8b0e" },
+    { offset = 0x8000, url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/partition_table/partition-table.bin", file = "sscma_xiao_esp32s3_partition-table_v2024.01.10.bin", sha256 = "632bdc0f78cf560606ba07500bffb45067c4ddd6798ba3f269533b4aa93d254a" },
+]
 
-[[firmware]]
-name = "SSCMA AT server v2024.01.10 (bootloader)"
-devices = ["xiao-esp32s3-sense", "xiao-esp32s3-sense-ov3660", "xiao-esp32s3-sense-ov2640"]
-kind = "sscma"
-format = "app-bin"
-offset = 0x0
-url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/bootloader/bootloader.bin"
-file = "sscma_xiao_esp32s3_bootloader_v2024.01.10.bin"
-sha256 = "571ad0de6027c46b0e797efd3a8a9eead218fa61fc4eb65a7344c7af81aa8b0e"
-notes = "part 1 of 3, the second-stage bootloader at 0x0"
+[[firmware.proof]]
+device = "xiao-esp32s3-sense"
+name = "sscma-sample"
+seconds = 8
+screen = false
+script = """
+4.0 serial AT+ID?
+6.0 serial AT+SAMPLE=1
+"""
+console = ["Detected OV5640 camera", "\"name\": \"ID?\", \"code\": 0", "\"name\": \"SAMPLE\", \"code\": 0, \"data\": {\"count\": 1, \"image\": \"/9j/"]
+notes = "The AT server detects the OV5640 over SCCB and returns a JPEG of the camera's picture."
 
-[[firmware]]
-name = "SSCMA AT server v2024.01.10 (partition table)"
-devices = ["xiao-esp32s3-sense", "xiao-esp32s3-sense-ov3660", "xiao-esp32s3-sense-ov2640"]
-kind = "sscma"
-format = "app-bin"
-offset = 0x8000
-url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/partition_table/partition-table.bin"
-file = "sscma_xiao_esp32s3_partition-table_v2024.01.10.bin"
-sha256 = "632bdc0f78cf560606ba07500bffb45067c4ddd6798ba3f269533b4aa93d254a"
-notes = "part 2 of 3, the partition table at 0x8000"
+[[firmware.proof]]
+device = "xiao-esp32s3-sense-ov3660"
+name = "sscma-sample"
+seconds = 8
+screen = false
+script = "6.0 serial AT+SAMPLE=1"
+console = ["Detected OV3660 camera", "\"image\": \"/9j/"]
+
+[[firmware.proof]]
+device = "xiao-esp32s3-sense-ov2640"
+name = "sscma-sample"
+seconds = 8
+screen = false
+script = "6.0 serial AT+SAMPLE=1"
+console = ["Detected OV2640 camera", "\"image\": \"/9j/"]
+
+[[firmware.proof]]
+device = "xiao-esp32s3"
+name = "sscma-no-camera"
+seconds = 6
+screen = false
+console = ["AT server is ready to use"]
+notes = "Without the Sense board the AT server starts and finds no camera."

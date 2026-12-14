@@ -11,6 +11,16 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp3
 file = "T-Circle-S3_V1.0_Original_Test__firmware_V1.0.1.bin"
 sha256 = "8c4d3180d7ae706c3dbca133b7396b31018632854d46d1983c1019c9dd5060d9"
 
+[[firmware.proof]]
+name = "original-test-touch"
+seconds = 14
+script = """
+6.0 touch 112 117 1
+6.2 touch 112 117 0
+"""
+console = ["CST816D initialization successfully"]
+notes = "The test reads the CST816D's ID, then a touch on Next Test finishes the touch page."
+
 [[firmware]]
 name = "Original_Test (V1.1)"
 devices = ["t-circle-s3-v1.1"]
@@ -51,3 +61,9 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-circle-s3-v11.zip"
 sha256 = "d15dd74744a3ddec09f6ceb5524d6184f0eb9969c3728708902e9e96ee2d99be"
 notes = "image: merged-binary.bin (9603233 bytes, sha256 70adbd28b3ba399d..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["WifiConfigurationAp: Access Point started"]
+notes = "xiaozhi reaches its WiFi configuration screen and plays its prompt through the MAX98357A."

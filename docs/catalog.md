@@ -63,10 +63,10 @@ Do not edit by hand.
 | `xingzhi-metal-1.54` Nologo Xingzhi Metal 1.54" | [nologo/xingzhi_metal_1_54](../devices/nologo/src/xingzhi_metal_1_54) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st7789, cst816, es8311 | 1 |
 | `muse-luxe` RaspiAudio Muse Luxe | [raspiaudio/muse_luxe](../devices/raspiaudio/src/muse_luxe) | esp32 (ESP32-D0WD-V3) | 4 MB / 8 MB | es8388, ip5306 | 1 |
 | `muse-proto` RaspiAudio Muse Proto | [raspiaudio/muse_proto](../devices/raspiaudio/src/muse_proto) | esp32 (ESP32-D0WD-V3) | 4 MB / 8 MB |  | 1 |
-| `xiao-esp32s3-sense` Seeed Studio XIAO ESP32-S3 Sense (OV5640) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov5640, sdcard | 3 |
-| `xiao-esp32s3-sense-ov3660` Seeed Studio XIAO ESP32-S3 Sense (OV3660) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov3660, sdcard | 3 |
-| `xiao-esp32s3-sense-ov2640` Seeed Studio XIAO ESP32-S3 Sense (OV2640, first units) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov2640, sdcard | 3 |
-| `xiao-esp32s3` Seeed Studio XIAO ESP32-S3 | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB |  | 0 |
+| `xiao-esp32s3-sense` Seeed Studio XIAO ESP32-S3 Sense (OV5640) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov5640, sdcard | 1 |
+| `xiao-esp32s3-sense-ov3660` Seeed Studio XIAO ESP32-S3 Sense (OV3660) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov3660, sdcard | 1 |
+| `xiao-esp32s3-sense-ov2640` Seeed Studio XIAO ESP32-S3 Sense (OV2640, first units) | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB | ov2640, sdcard | 1 |
+| `xiao-esp32s3` Seeed Studio XIAO ESP32-S3 | [seeed/xiao_esp32s3_sense](../devices/seeed/src/xiao_esp32s3_sense) | esp32s3 (ESP32-S3R8) | 8 MB / 8 MB |  | 1 |
 | `sp-esp32-s3-1.28-box` Spotpear ESP32-S3 1.28" round Box | [spotpear/esp32_s3_ai_driver_board](../devices/spotpear/src/esp32_s3_ai_driver_board) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | gc9a01, cst816, es8311 | 4 |
 | `sp-esp32-s3-1.54-muma` Spotpear ESP32-S3 1.54" MUMA | [spotpear/esp32_s3_ai_driver_board](../devices/spotpear/src/esp32_s3_ai_driver_board) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st7789, cst816, es8311 | 3 |
 | `spotpear-tv` Spotpear ESP32-S3 3.5" LCD TV | [spotpear/tv](../devices/spotpear/src/tv) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7796, gt911, es8311, es7210, ov5640 | 1 |
@@ -626,9 +626,7 @@ the documented boards (counted in their table) the same way.
 | nologo/xingzhi_metal_1_54 | [xiaozhi v2.6.0 nologo-xingzhi-metal-1.54-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-metal-1.54-wifi.zip) | xiaozhi | zip | xingzhi-metal-1.54 |
 | raspiaudio/muse_luxe | [esphomeLuxe (merged)](https://raw.githubusercontent.com/RASPIAUDIO/esphomeLuxe/main/luxe.bin) | esphome | merged-bin | muse-luxe |
 | raspiaudio/muse_proto | [esphomeProto microWakeWord (merged)](https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin) | esphome | merged-bin | muse-proto |
-| seeed/xiao_esp32s3_sense | [SSCMA AT server v2024.01.10 (application)](https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/at_server_demo.bin) | sscma | app-bin | xiao-esp32s3-sense, xiao-esp32s3-sense-ov3660, xiao-esp32s3-sense-ov2640 |
-| seeed/xiao_esp32s3_sense | [SSCMA AT server v2024.01.10 (bootloader)](https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/bootloader/bootloader.bin) | sscma | app-bin | xiao-esp32s3-sense, xiao-esp32s3-sense-ov3660, xiao-esp32s3-sense-ov2640 |
-| seeed/xiao_esp32s3_sense | [SSCMA AT server v2024.01.10 (partition table)](https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/partition_table/partition-table.bin) | sscma | app-bin | xiao-esp32s3-sense, xiao-esp32s3-sense-ov3660, xiao-esp32s3-sense-ov2640 |
+| seeed/xiao_esp32s3_sense | [SSCMA AT server v2024.01.10](https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/at_server_demo.bin) | sscma | app-bin | xiao-esp32s3-sense, xiao-esp32s3-sense-ov3660, xiao-esp32s3-sense-ov2640, xiao-esp32s3 |
 | spotpear/esp32_s3_ai_driver_board | [1.28 Box xiaozhi V5 (OTA on)](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-AI/1.28-BOX-CN-ON-OTA-V5.bin) | factory | merged-bin | sp-esp32-s3-1.28-box |
 | spotpear/esp32_s3_ai_driver_board | [1.54 MUMA xiaozhi V5.2 (OTA on)](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-AI/1.54-CN-ON-OTA-V5.2.bin) | factory | merged-bin | sp-esp32-s3-1.54-muma |
 | spotpear/esp32_s3_ai_driver_board | [1.28 Box SD video player](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-AI/ESP32-S3-1.28-BOX-Touch-SDvideo-250813.bin) | demo | merged-bin | sp-esp32-s3-1.28-box |
