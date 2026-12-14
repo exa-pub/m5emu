@@ -12,7 +12,7 @@ Modelled in m5emu: [mod.rs](mod.rs) (standard commands, subcommands through the 
 ## Known discrepancies
 
 - Firmware and hardware versions are made up (guess).
-- Security starts sealed; two 0xFFFF words give full access, any other repeated key unsealed (guess).
+- Security starts sealed; the default unseal key (0x0414 then 0x3672, SensorLib `unsealDevice`) unseals, two 0xFFFF words then give full access (an unprogrammed full-access key, guess).
 - Data memory writes are accepted and ignored; cycle count 0, state of health 100 %.
 - 0x14 (average current) reads the present current.
 

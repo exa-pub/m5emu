@@ -184,8 +184,8 @@ Known discrepancies:
   signal of 0x0190.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
-- ESP32-S3: the SD/MMC host controller is not modelled; a card slot answers only in SPI mode, so
-  firmware that mounts its card through SDMMC (Waveshare's BSPs) finds none.
+- ESP32-S3: the SD/MMC host's slot is empty; a board's card answers only in SPI mode, so firmware
+  that mounts its card through SDMMC (Waveshare's BSPs) finds none.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
   guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
   AMOLED-1.75; ALDO1 and ALDO2, the AMOLED's power enable, on the AMOLED-2.06);

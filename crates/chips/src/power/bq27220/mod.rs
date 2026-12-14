@@ -20,9 +20,11 @@
 //! The gauge counts what flows through its own cell model (`PowerChip`, for a board where it is
 //! the only power part), or what a board's charger model reports (`follow`).
 //!
+//! The default unseal key is 0414h then 3672h ([GaugeBQ27220.hpp L1129-L1142]).
+//!
 //! Guesses: the firmware and hardware versions (0102h…, 00A0h) are made up; the security level
-//! starts sealed and goes to full access after two FFFFh words, to unsealed after any other
-//! two-word key; data memory writes are accepted and ignored; the checksum is the one's
+//! starts sealed, goes to unsealed after the default unseal key and to full access after two
+//! FFFFh words (an unprogrammed full-access key); data memory writes are accepted and ignored; the checksum is the one's
 //! complement of the byte sum of the subcommand and its data; cycle count 0, health 100 %.
 //!
 //! [GaugeBQ27220.hpp L1344-L1381]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1344-L1381
@@ -30,6 +32,7 @@
 //! [GaugeBQ27220.hpp L1063-L1125]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1063-L1125
 //! [GaugeBQ27220.hpp L1283-L1306]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1283-L1306
 //! [GaugeBQ27220.hpp L116-L177]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L116-L177
+//! [GaugeBQ27220.hpp L1129-L1142]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1129-L1142
 //! [L40-L70]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L40-L70
 //! [L634-L639]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L634-L639
 //! [ESPHome bq27220.cpp L14-L26]: https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/bq27220/bq27220.cpp#L14-L26
@@ -137,7 +140,7 @@ impl Bq27220 {
             let n = self.keys.len();
             let (a, b) = (self.keys[n - 2], self.keys[n - 1]);
             if a == b && a == 0xffff && self.security == 2 { self.security = 1; self.keys.clear(); }
-            else if a == b && a != 0xffff && a > 0x0100 && self.security == 3 { self.security = 2; self.keys.clear(); }
+            else if (a, b) == (0x0414, 0x3672) && self.security == 3 { self.security = 2; self.keys.clear(); }
         }
         if self.keys.len() > 4 { self.keys.remove(0); }
         self.control = 0xffa5;
@@ -230,6 +233,13 @@ mod tests {
         wr(&mut g, 0x00, &[0x01, 0x00]);
         assert_eq!(rd(&mut g, 0x3e, 4), [0x01, 0x00, 0x20, 0x02]);
         assert_eq!((w16(&mut g, 0x3a) >> 1) & 3, 3, "sealed");
+        // SensorLib unsealDevice: the default key, 0414h then 3672h; unsealFullAccess: FFFFh twice
+        wr(&mut g, 0x00, &[0x14, 0x04]);
+        wr(&mut g, 0x00, &[0x72, 0x36]);
+        assert_eq!((w16(&mut g, 0x3a) >> 1) & 3, 2, "unsealed");
+        wr(&mut g, 0x00, &[0xff, 0xff]);
+        wr(&mut g, 0x00, &[0xff, 0xff]);
+        assert_eq!((w16(&mut g, 0x3a) >> 1) & 3, 1, "full access");
     }
 
     #[test]

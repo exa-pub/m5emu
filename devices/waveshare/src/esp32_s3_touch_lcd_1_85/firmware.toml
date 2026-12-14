@@ -1,6 +1,6 @@
-# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_85` downloads it into
-# firmware/waveshare/esp32_s3_touch_lcd_1_85/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# Firmware for these boards. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_85` downloads it into
+# firmware/waveshare/esp32_s3_touch_lcd_1_85/; the fields are described in devices/README.md. The 1.85B and
+# 1.85C images run in m5emu (factory to their UIs, xiaozhi to Wi-Fi configuration); the plain 1.85 has no device.
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119"
@@ -13,6 +13,7 @@ notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109"
+devices = ["esp32-s3-touch-lcd-1.85b"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -22,6 +23,7 @@ notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022"
+devices = ["esp32-s3-touch-lcd-1.85c"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -31,6 +33,7 @@ notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6"
+devices = ["esp32-s3-touch-lcd-1.85c"]
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
@@ -49,6 +52,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85b"
+devices = ["esp32-s3-touch-lcd-1.85b"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -58,6 +62,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85c"
+devices = ["esp32-s3-touch-lcd-1.85c"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
