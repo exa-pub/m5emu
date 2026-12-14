@@ -1,46 +1,41 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/lilygo/t_display_p4/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh t_display_p4` downloads it into
+# firmware/lilygo/t_display_p4/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "LilygoBox factory v1.2.4 (merged)"
-url = "https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32p4"
-variant = "v1.0"
+url = "https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin"
 sha256 = "588ead1bea2e954af281da2220454c5da466cfe7fbd3afb3a8fc20a0e642216d"
-size = 4490512
+notes = "Variant v1.0."
 
 [[firmware]]
 name = "edge_agent"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32p4"
-variant = "v1.0"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin"
+file = "T-Display-P4_v1.0_edge_agent__firmware_202606021556.bin"
 sha256 = "f7bcfeaade1487b7d0ab717f43922ff79cafb6de658c510d1dab97e49b5e786b"
-size = 16777216
+notes = "Variant v1.0."
 
 [[firmware]]
 name = "screen_lvgl_touch_test"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32p4"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin"
+file = "T-Display-P4_screen_lvgl_touch_test__firmware_202612091354.bin"
 sha256 = "521b22530cd865e58bdec579820117fd7e10e46ea99446d3793b23c15e0c1422"
-size = 896544
 
 [[firmware]]
 name = "LilyGO xiaozhi v2.0.3 (HI8561 panel)"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32p4"
-variant = "hi8561"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin"
+file = "T-Display-P4_xiaozhi_v2.0.3_hi8561_wechat_message_style__firmware_202510081803.bin"
 sha256 = "ceb010e0bd45ce5b9c0a25034c8bc69f38340fff411f085d351eadd750b1f264"
-size = 11240375
 notes = "an rm69a10 (AMOLED) build sits next to it"

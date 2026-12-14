@@ -1,12 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/zhengchen/ai_camera/
+# Firmware for this board. `sh scripts/fetch-firmware.sh ai_camera` downloads it into
+# firmware/zhengchen/ai_camera/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zhengchen-cam"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-cam.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-cam.zip"
 sha256 = "4dafac78791a6d570a74fd39a1377be632cd35cf23dc0666f22e277d2896034a"
-size = 2745055
-notes = "zip holds merged-binary.bin (10052877 B, sha256 dddf11aa5f50c44c53cca6c98557dc6bf4ca1bc062aff57d1fbbec9e29bd2e35), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/zhengchen/ai_camera/v2.6.0_zhengchen-cam.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 dddf11aa5f50c44c53cca6c98557dc6bf4ca1bc062aff57d1fbbec9e29bd2e35), flash from 0x0, bootloader at 0x0, 16 MB flash"

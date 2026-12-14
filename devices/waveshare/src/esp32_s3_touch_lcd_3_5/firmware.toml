@@ -1,49 +1,39 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_lcd_3_5/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_3_5` downloads it into
+# firmware/waveshare/esp32_s3_touch_lcd_3_5/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-3.5_FactoryOnly_20261021"
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/raw/main/firmware/ESP32-S3-Touch-LCD-3.5_FactoryOnly_20261021.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "3.5"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/raw/main/firmware/ESP32-S3-Touch-LCD-3.5_FactoryOnly_20261021.bin"
 sha256 = "40f09da5d08c0d2a7b2a2f1cadf3c66bbe3b83f29d09e877395ea3abb2357a94"
-size = 8745186
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-3.5B_FactoryOnly_20261021"
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B/raw/main/firmware/ESP32-S3-Touch-LCD-3.5B_FactoryOnly_20261021.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "3.5B"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B/raw/main/firmware/ESP32-S3-Touch-LCD-3.5B_FactoryOnly_20261021.bin"
 sha256 = "f67e98c068921227345302b41cf1efa1fed60f620e637e192e16bba1002308f2"
-size = 8745186
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-3.5"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "3.5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5.zip"
 sha256 = "22e5c4bbe9c002d793498d6a8cf95d15dc9fc46ba40b90abe9e5143081f8906f"
-size = 2714646
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-3.5b"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5b.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "3.5B"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5b.zip"
 sha256 = "7257a41defdd79b50a5dcac7f370c31981a32b81036f84359fed4bf241283a25"
-size = 2459551
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

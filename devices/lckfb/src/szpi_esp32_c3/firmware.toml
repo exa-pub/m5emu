@@ -1,21 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/lckfb/szpi_esp32_c3/
+# Firmware for this board. `sh scripts/fetch-firmware.sh szpi_esp32_c3` downloads it into
+# firmware/lckfb/szpi_esp32_c3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 lckfb-lichuang-c3-dev"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lckfb-lichuang-c3-dev.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32c3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lckfb-lichuang-c3-dev.zip"
 sha256 = "14dd7dc383d966ec2540e442f3a1f57ee30a5950d602a7da63cf34583898e463"
-size = 2285750
-notes = "zip holds merged-binary.bin (7742394 B, sha256 678069148bfa9484657d44b5b527ee02357c9fbbd28e6a62a25ca50b9b6a87f6), flash from 0x0, bootloader at 0x0, 8 MB flash; extracted copy ai.tmp/firmware/lckfb/szpi_esp32_c3/v2.6.0_lckfb-lichuang-c3-dev.bin"
-
-[[firmware]]
-name = "LCKFB SZPI ESP32-C3 examples"
-url = "https://wiki.lckfb.com/zh-hans/szpi-esp32c3/open-source-software/open-source-software.html"
-kind = "bsp-example"
-format = "source"
-offset = 0x0
-chip = "esp32c3"
-notes = "ESP-IDF tutorial projects"
+notes = "zip holds merged-binary.bin (7742394 B, sha256 678069148bfa9484657d44b5b527ee02357c9fbbd28e6a62a25ca50b9b6a87f6), flash from 0x0, bootloader at 0x0, 8 MB flash"

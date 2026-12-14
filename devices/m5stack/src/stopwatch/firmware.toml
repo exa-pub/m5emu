@@ -1,46 +1,41 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/m5stack/stopwatch/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh stopwatch` downloads it into
+# firmware/m5stack/stopwatch/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "StopWatch User Demo v0.5"
-url = "https://m5burner-cdn.m5stack.com/firmware/6ea670900726398df06ab72c2915db3e.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://m5burner-cdn.m5stack.com/firmware/6ea670900726398df06ab72c2915db3e.bin"
+file = "m5burner_stopwatch_user_demo_v0.5.bin"
 sha256 = "6395799089341e0ae96072c2a3418d469d6797b2ab8ee0cab1c9ed24a42acbbe"
-size = 3854192
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "StopWatch UserDemo V1.0"
-url = "https://github.com/m5stack/M5StopWatch-UserDemo/releases/download/V1.0/StopWatch-UserDemo-V1.0-20261201_0x0.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/m5stack/M5StopWatch-UserDemo/releases/download/V1.0/StopWatch-UserDemo-V1.0-20261201_0x0.bin"
 sha256 = "050402a3687ef0a21f92d4197cccfe805f1373b9ca141231260dc003b4aae268"
-size = 3403808
 notes = "GitHub release of the factory demo; newer than M5Burner v0.5"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-stopwatch)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stopwatch.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stopwatch.zip"
 sha256 = "aa9f580cfae94dd6371f4b2aa0dd78e56043a84d69383c7228f6b59b0869ece3"
-size = 3114506
 notes = "image: merged-binary.bin (11374509 bytes, sha256 eeef93ae6ff09b7f..., merged, bootloader at 0x0)"
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
-url = "https://m5burner-cdn.m5stack.com/firmware/98711032083b7261bc7217fe70f29149.bin"
-kind = "other"
+kind = "uiflow2"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://m5burner-cdn.m5stack.com/firmware/98711032083b7261bc7217fe70f29149.bin"
+file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513"
-size = 16773120
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

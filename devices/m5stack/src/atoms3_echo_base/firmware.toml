@@ -1,25 +1,22 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/m5stack/atoms3_echo_base/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh atoms3_echo_base` downloads it into
+# firmware/m5stack/atoms3_echo_base/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ATOMS3 UserDemo v0.1"
-url = "https://m5burner-cdn.m5stack.com/firmware/ffd26b8ba73aefa2a964e2f56d39f1e6.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "AtomS3 controller"
+url = "https://m5burner-cdn.m5stack.com/firmware/ffd26b8ba73aefa2a964e2f56d39f1e6.bin"
+file = "m5burner_atoms3_userdemo_v0.1.bin"
 sha256 = "2d78c3d8874eee0f6d91eb9c8fe6ad482488dad05e5a42adc1dde09977800b06"
-size = 2653696
-notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+notes = "Variant AtomS3 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3-echo-base)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3-echo-base.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3-echo-base.zip"
 sha256 = "2d963b5578d92ef8359b587b254274ebc94d773eb51ad2265b147486ab5985c1"
-size = 2281252
 notes = "image: merged-binary.bin (7262993 bytes, sha256 db13ad7ad07d3222..., merged, bootloader at 0x0)"

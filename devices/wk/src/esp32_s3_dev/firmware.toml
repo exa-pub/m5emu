@@ -1,12 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/wk/esp32_s3_dev/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_dev` downloads it into
+# firmware/wk/esp32_s3_dev/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 wk-esp32s3-dev"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_wk-esp32s3-dev.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_wk-esp32s3-dev.zip"
 sha256 = "e997fdaa40050f3bca5c4eb9b8c12e24b600e176d6bdf0fd13865aeba11abfee"
-size = 2634389
-notes = "zip holds merged-binary.bin (10052877 B, sha256 94bcb3d24b8b53d5e97edf43aa2f01af48916b1217f6ba320f53094f50737cde), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/wk/esp32_s3_dev/v2.6.0_wk-esp32s3-dev.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 94bcb3d24b8b53d5e97edf43aa2f01af48916b1217f6ba320f53094f50737cde), flash from 0x0, bootloader at 0x0, 16 MB flash"

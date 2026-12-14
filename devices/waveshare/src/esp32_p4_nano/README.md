@@ -32,6 +32,7 @@ Other parts: GD25Q128ESIG (16 MB QSPI NOR flash); IP101GRI (10/100 Ethernet PHY,
 - firmware: [Waveshare ESP-IDF BSP esp32_p4_nano](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/bsp/esp32_p4_nano)
 - firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-p4-nano)
 - sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-P4-NANO/Resources-And-Documents)
+- firmware: [ESP32-P4-Platform factory (source)](https://github.com/waveshareteam/ESP32-P4-Platform/tree/main/examples/factory) (factory; firmware/README lists a wifi-eth-16 image for the Nano but none is published yet; build with config wifi-eth-16.defaults)
 
 ## Looks
 

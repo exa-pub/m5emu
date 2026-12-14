@@ -1,34 +1,30 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c6_touch_amoled_2_06/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_amoled_2_06` downloads it into
+# firmware/waveshare/esp32_c6_touch_amoled_2_06/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-C6-Touch-AMOLED-2.06_FactoryOnly_20261029"
-url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/raw/main/firmware/ESP32-C6-Touch-AMOLED-2.06_FactoryOnly_20261029.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32c6"
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/raw/main/firmware/ESP32-C6-Touch-AMOLED-2.06_FactoryOnly_20261029.bin"
 sha256 = "a8561a0502f7dacf836ab33fc2087b464e63bb3bc0898d648c6853007fb6d9c9"
-size = 16777216
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-C6-Touch-AMOLED-2.06-xiaozhi-251028"
-url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/raw/main/firmware/ESP32-C6-Touch-AMOLED-2.06-xiaozhi-251028.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32c6"
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/raw/main/firmware/ESP32-C6-Touch-AMOLED-2.06-xiaozhi-251028.bin"
 sha256 = "a87636c7a94b8fe4957033a0e4e1d876149b5bb58098113f37146e086def73fd"
-size = 16732160
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-amoled-2.06"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-2.06.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32c6"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-2.06.zip"
 sha256 = "abe08d3dda45c4738d87f84be8d383a4b8deebd7043ff13aad89057395a1431b"
-size = 2867474
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

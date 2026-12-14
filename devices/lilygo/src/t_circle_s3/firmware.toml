@@ -1,60 +1,49 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/lilygo/t_circle_s3/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh t_circle_s3` downloads it into
+# firmware/lilygo/t_circle_s3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Original_Test (V1.0)"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/[T-Circle-S3_V1.0][Original_Test]_firmware_V1.0.1.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "V1.0"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/[T-Circle-S3_V1.0][Original_Test]_firmware_V1.0.1.bin"
+file = "T-Circle-S3_V1.0_Original_Test__firmware_V1.0.1.bin"
 sha256 = "8c4d3180d7ae706c3dbca133b7396b31018632854d46d1983c1019c9dd5060d9"
-size = 1682336
 
 [[firmware]]
 name = "Original_Test (V1.1)"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/（V1.1版本修改麦克风型号）[T-Circle-S3_V1.1][Original_Test]_firmware_202502141426.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "V1.1"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/（V1.1版本修改麦克风型号）[T-Circle-S3_V1.1][Original_Test]_firmware_202502141426.bin"
+file = "V1.1_T-Circle-S3_V1.1_Original_Test__firmware_202502141426.bin"
 sha256 = "44003407ef2d2c5c4d370756ccf5588f618835d467dc2bbc34afe2527483edd7"
-size = 1681424
 notes = "file name prefix (Chinese) says V1.1 changed the microphone"
 
 [[firmware]]
 name = "Music_Loop (V1.0)"
-url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/[T-Circle-S3_V1.0][Music_Loop]_firmware_202412171144.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "V1.0"
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Circle-S3/arduino-esp32-libs_V2.0.14/firmware/[T-Circle-S3_V1.0][Music_Loop]_firmware_202412171144.bin"
+file = "T-Circle-S3_V1.0_Music_Loop__firmware_202412171144.bin"
 sha256 = "bcee86d9db59a51ce15146cb33267ef4a7b9b4b050ad3da66eab06589368ca08"
-size = 6287088
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-circle-s3)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-circle-s3.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "lilygo-t-circle-s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-circle-s3.zip"
 sha256 = "6fa380a51eb5ae08596b424eb6ede153cb4ef902403ac7cf3f1369ae21db6b73"
-size = 2406652
 notes = "image: merged-binary.bin (9603233 bytes, sha256 a6958aaee8a6048e..., merged, bootloader at 0x0)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-circle-s3-v11)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-circle-s3-v11.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "lilygo-t-circle-s3-v11"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-circle-s3-v11.zip"
 sha256 = "d15dd74744a3ddec09f6ceb5524d6184f0eb9969c3728708902e9e96ee2d99be"
-size = 2408355
 notes = "image: merged-binary.bin (9603233 bytes, sha256 70adbd28b3ba399d..., merged, bootloader at 0x0)"

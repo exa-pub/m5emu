@@ -1,23 +1,21 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_amoled_2_16/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_2_16` downloads it into
+# firmware/waveshare/esp32_s3_touch_amoled_2_16/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030"
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin"
 sha256 = "9cde9793955cb26dcc1d92c83b3090afc5f15f75ee8dcd077e2d0ecd481cd5ac"
-size = 16777216
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-2.16"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip"
 sha256 = "8f4325d982b02d182bca8fdd2035b56c2c46236d780978a0ba724b75f84fbf13"
-size = 3108258
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

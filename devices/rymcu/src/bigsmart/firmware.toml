@@ -1,45 +1,39 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/rymcu/bigsmart/
+# Firmware for this board. `sh scripts/fetch-firmware.sh bigsmart` downloads it into
+# firmware/rymcu/bigsmart/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 rymcu-bigsmart"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_rymcu-bigsmart.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_rymcu-bigsmart.zip"
 sha256 = "0301e7ebf15e9a7844987ebb8d83a5ac398921a133b945eaa1d41c4e32c37d02"
-size = 2841860
-notes = "zip holds merged-binary.bin (10164289 B, sha256 99a54172625a52a6d3587a52a3ca41e026e8e2bd459c573bb9c92351dd9e6786), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/rymcu/bigsmart/v2.6.0_rymcu-bigsmart.bin"
+notes = "zip holds merged-binary.bin (10164289 B, sha256 99a54172625a52a6d3587a52a3ca41e026e8e2bd459c573bb9c92351dd9e6786), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware]]
 name = "RYMCU BigSmart V2.3.28"
-url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/rymcu-V2.3.28-merged.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/rymcu-V2.3.28-merged.bin"
 sha256 = "b05dbb6dd15d390f4b882bd3636690dc3bd671c726b4b307c5d005ff6aa78b42"
-size = 15655202
-notes = "vendor-recommended image (xiaozhi plus weather, calendar, NES launcher); V2.3.19 kept as fallback in the same folder; bootloader at 0x0, 16 MB flash; local copy ai.tmp/firmware/rymcu/bigsmart/rymcu-V2.3.28-merged.bin"
+notes = "vendor-recommended image (xiaozhi plus weather, calendar, NES launcher); V2.3.19 kept as fallback in the same folder; bootloader at 0x0, 16 MB flash"
 
 [[firmware]]
 name = "RYMCU BigSmart ESP-Brookesia demo"
-url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/espressif-brookesia-merged.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/espressif-brookesia-merged.bin"
 sha256 = "0197d9562f6d540004f7aa93493bdf117adb34385ac1e6c33c33cb540b95be0d"
-size = 11824862
-notes = "phone-style UI demo; bootloader at 0x0, 16 MB flash; local copy ai.tmp/firmware/rymcu/bigsmart/espressif-brookesia-merged.bin"
+notes = "phone-style UI demo; bootloader at 0x0, 16 MB flash"
 
 [[firmware]]
 name = "RYMCU BigSmart xiaozhi merged"
-url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/xiaozhi-esp32-merged.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/xiaozhi-esp32-merged.bin"
 sha256 = "61a509abf138965c5298fd2fb985bb3ffa0944b496fcfe8df6c4d0957b29dd4a"
-size = 16384840
-notes = "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB flash; local copy ai.tmp/firmware/rymcu/bigsmart/xiaozhi-esp32-merged.bin"
+notes = "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB flash"

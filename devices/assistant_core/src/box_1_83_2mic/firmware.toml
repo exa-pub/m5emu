@@ -1,19 +1,2 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/assistant_core/box_1_83_2mic/
-
-[[firmware]]
-name = "Vietnam xiaozhi fork board xiaozhi-ai-iot-vietnam-1st"
-url = "https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-1st"
-kind = "xiaozhi"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "no prebuilt image for this board; build with ESP-IDF from the fork"
-
-[[firmware]]
-name = "RealDeco ESPHome xingzhi-cube-1.83-2mic"
-url = "https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Xingzhi/xingzhi-cube-1.83-2mic.yaml"
-kind = "esphome"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "community YAML with the same pin map; build with ESPHome"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

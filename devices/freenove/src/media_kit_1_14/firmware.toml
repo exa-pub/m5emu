@@ -1,32 +1,21 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/freenove/media_kit_1_14/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh media_kit_1_14` downloads it into
+# firmware/freenove/media_kit_1_14/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "LVGL demo app (1.14\")"
-url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/1.14inch/bin/lvgl.bin"
 kind = "demo"
 format = "app-bin"
 offset = 0x10000
-chip = "esp32s3"
+url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/1.14inch/bin/lvgl.bin"
 sha256 = "af4337ffef48960f087a096497c966fd9d96087dceca73e1a02b8a037b940bb7"
-size = 1941312
 notes = "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0xe000, lvgl.bin 0x10000 (folder Upload_Bin/Upload_LVGL_Bin/1.14inch/bin)"
 
 [[firmware]]
 name = "OpenAI realtime app (1.14\")"
-url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/openai.bin"
 kind = "demo"
 format = "app-bin"
 offset = 0x10000
-chip = "esp32s3"
+url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/openai.bin"
 sha256 = "5689a93473bb8b6704bedd14bd2a947107956042555378e83a8652b15787e6ce"
-size = 1482752
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"
-
-[[firmware]]
-name = "Freenove xiaozhi fork"
-url = "https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/freenove-media-kit-1.14-lcd"
-kind = "xiaozhi"
-format = "source"
-chip = "esp32s3"
-notes = "fork releases carry no assets"

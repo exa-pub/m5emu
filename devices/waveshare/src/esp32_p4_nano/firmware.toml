@@ -1,34 +1,21 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_p4_nano/
-
-[[firmware]]
-name = "ESP32-P4-Platform factory (source)"
-url = "https://github.com/waveshareteam/ESP32-P4-Platform/tree/main/examples/factory"
-kind = "factory"
-format = "source"
-offset = 0x0
-chip = "esp32p4"
-notes = "firmware/README lists a wifi-eth-16 image for the Nano but none is published yet; build with config wifi-eth-16.defaults"
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_p4_nano` downloads it into
+# firmware/waveshare/esp32_p4_nano/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-nano-10.1-a"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-nano-10.1-a.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32p4"
-variant = "P4 rev<3 + 10.1-DSI-TOUCH-A"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-nano-10.1-a.zip"
 sha256 = "4597fd5686ec1e74ea70c15906e89b518874cc635072edacc864f6d53b28716c"
-size = 3360206
-notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+notes = "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-nano-10.1-a"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-nano-10.1-a.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32p4"
-variant = "P4 rev3 + 10.1-DSI-TOUCH-A"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-nano-10.1-a.zip"
 sha256 = "2b03b0110dfc2cf470db872f60a4323d2d2a6800d3b8eb40d030a43deaf4172b"
-size = 3357031
-notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+notes = "Variant P4 rev3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"

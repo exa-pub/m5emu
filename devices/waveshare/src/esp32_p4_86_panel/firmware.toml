@@ -1,34 +1,21 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_p4_86_panel/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_p4_86_panel` downloads it into
+# firmware/waveshare/esp32_p4_86_panel/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209"
-url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32p4"
-variant = "shared with the 4B"
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
 sha256 = "9474156ee0f4416ad3a4e81970e20ed988a84f869b4ecfd5d41dd2846ea795bf"
-size = 18874368
-notes = "the 86 Panel is the 4B main board plus a relay/RS485 bottom board; Waveshare ships no separate image; file kept under esp32_p4_wifi6_touch_lcd/; flash 32 MB"
+notes = "Variant shared with the 4B. the 86 Panel is the 4B main board plus a relay/RS485 bottom board; Waveshare ships no separate image; file kept under esp32_p4_wifi6_touch_lcd/; flash 32 MB"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4b.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32p4"
-variant = "shared with the 4B, P4 rev<3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4b.zip"
 sha256 = "a3d1ae9cc15e0e65e3e6fe8c46359648141dc5cb34968f9634453f79cb2329ee"
-size = 3367844
-notes = "no 86 Panel build in xiaozhi; the 4B build matches the main board; file kept under esp32_p4_wifi6_touch_lcd/; p4x-wifi6-touch-lcd-4b for rev3 silicon"
-
-[[firmware]]
-name = "ESPHome mipi_dsi WAVESHARE-P4-86-PANEL"
-url = "https://github.com/esphome/esphome/blob/dev/esphome/components/mipi_dsi/models/waveshare.py"
-kind = "esphome"
-format = "source"
-offset = 0x0
-chip = "esp32p4"
-notes = "official ESPHome display model; no prebuilt image"
+notes = "Variant shared with the 4B, P4 rev<3. no 86 Panel build in xiaozhi; the 4B build matches the main board; file kept under esp32_p4_wifi6_touch_lcd/; p4x-wifi6-touch-lcd-4b for rev3 silicon"

@@ -1,46 +1,39 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/espressif/esp32_s3_box/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_box` downloads it into
+# firmware/espressif/esp32_s3_box/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Factory demo 1.2.4"
-url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-1_2_4.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-1_2_4.bin"
 sha256 = "1ade71ad6ce70d87a978741478d828f1ba5464cf9b68a5f7a61c3ae24bbaa818"
-size = 15157656
 notes = "esp-box launchpad config"
 
 [[firmware]]
 name = "Demo V0.5.0 (EN)"
-url = "https://github.com/espressif/esp-box/releases/download/v0.5.0/ESP-BOX_Demo_EN_V0.5.0.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/espressif/esp-box/releases/download/v0.5.0/ESP-BOX_Demo_EN_V0.5.0.bin"
 sha256 = "215cbad083a6cb70b57fb565bbba6c925c9e727a1326693355b8421ceec06613"
-size = 12057588
 notes = "older esp-box GitHub release"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-box)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box.zip"
 sha256 = "71e5e06a807462b29d1df9a245efca00779c9493a8103fa833c2469de0524f75"
-size = 2787554
 notes = "image: merged-binary.bin (10164289 bytes, sha256 e19bad08784c6c3d..., merged, bootloader at 0x0)"
 
 [[firmware]]
 name = "ESPHome voice assistant"
-url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-esp32s3.factory.bin"
 kind = "esphome"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-esp32s3.factory.bin"
 sha256 = "00633873df7072903383b2157773b89ff529abcd198f33d1d39febfbe400edc4"
-size = 4842224
 notes = "ESPHome wake-word-voice-assistants 26.6.1"

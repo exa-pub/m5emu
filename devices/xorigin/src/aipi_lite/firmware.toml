@@ -1,21 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/xorigin/aipi_lite/
+# Firmware for this board. `sh scripts/fetch-firmware.sh aipi_lite` downloads it into
+# firmware/xorigin/aipi_lite/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 xorigin-aipi-lite"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_xorigin-aipi-lite.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_xorigin-aipi-lite.zip"
 sha256 = "e11edde02b0bdf28c37038338e059dd4c9ac93a5b7a7fd495e26fbcf923213da"
-size = 2009341
-notes = "zip holds merged-binary.bin (8986865 B, sha256 17987cf3d884c77aaa4bda0b0eedd0607df1428c52f395c61c4f5676ecb965d0), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/xorigin/aipi_lite/v2.6.0_xorigin-aipi-lite.bin"
-
-[[firmware]]
-name = "AIPI-Lite ESPHome template"
-url = "https://github.com/sticks918/AIPI-Lite-ESPHome"
-kind = "esphome"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "community; no binaries"
+notes = "zip holds merged-binary.bin (8986865 B, sha256 17987cf3d884c77aaa4bda0b0eedd0607df1428c52f395c61c4f5676ecb965d0), flash from 0x0, bootloader at 0x0, 16 MB flash"

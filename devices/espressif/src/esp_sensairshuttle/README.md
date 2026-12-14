@@ -33,6 +33,7 @@ Other parts: LMV321IDBVR (mic preamp); WS2812B (RGB LED); SAM8108 (power on/off)
 - firmware: [xiaozhi board espressif/esp-sensairshuttle](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-sensairshuttle)
 - firmware: [ESP Board Manager esp_sensairshuttle](https://github.com/espressif/esp-board-manager/tree/main/esp_boards/esp_sensairshuttle)
 - sources: [esp-dev-kits: esp-sensairshuttle/user_guide_v1.0.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp-sensairshuttle/user_guide_v1.0.rst)
+- firmware: [Factory demo](https://github.com/espressif/esp-dev-kits/tree/master/examples/esp-sensairshuttle/examples/factory_demo) (factory; no launchpad image found)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

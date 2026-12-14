@@ -1,12 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/yunliao/yunliao_s3/
+# Firmware for this board. `sh scripts/fetch-firmware.sh yunliao_s3` downloads it into
+# firmware/yunliao/yunliao_s3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 yunliao-s3"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_yunliao-s3.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_yunliao-s3.zip"
 sha256 = "d05dcd2aadedf4adf4cf95daeb46e9e3632a692e10eb0d104f72adecb9bb0b31"
-size = 2719502
-notes = "zip holds merged-binary.bin (10052877 B, sha256 9012ecd39a063c655ceabad4527c240d7b79e6f7d932b30499777335e3e35274), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/yunliao/yunliao_s3/v2.6.0_yunliao-s3.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 9012ecd39a063c655ceabad4527c240d7b79e6f7d932b30499777335e3e35274), flash from 0x0, bootloader at 0x0, 16 MB flash"

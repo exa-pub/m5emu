@@ -1,10 +1,2 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/guition/jc4880p443/ (git-ignored). Format and chip come from the image header.
-
-[[firmware]]
-name = "Vendor package JC4880P443C_I_W"
-url = "https://pan.jczn1688.com/directlink/1/HMI%20display/JC4880P443C_I_W.zip"
-kind = "factory"
-format = "zip"
-chip = "esp32p4"
-notes = "about 385 MB; the link answers a browser page, not fetched"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

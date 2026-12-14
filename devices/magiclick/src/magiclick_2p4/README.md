@@ -34,6 +34,7 @@ Other parts: SK6805-EC15 x2 (addressable RGB LEDs, data GPIO38, power switch GPI
 - firmware: [xiaozhi board magiclick/2p4](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/2p4)
 - firmware: [MagiClick S3 CircuitPython/Arduino firmware and apps](https://github.com/MakerM0/MagiClick-esp32s3)
 - sources: [MagiClick-esp32s3: 2.4A/BOM.xlsx](https://github.com/MakerM0/MagiClick-esp32s3/blob/main/hardware/2.4/2.4A/BOM.xlsx), [xiaozhi-esp32: 2p4/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p4/config.h), [xiaozhi-esp32: README_zh.md](https://github.com/78/xiaozhi-esp32/blob/main/README_zh.md)
+- firmware: [MagiClick CircuitPython 9.2.8 hw 2.4](https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.4/9.x/9.2.8.uf2) (factory; converted from the UF2 (UF2 sha256 ef7189542ca386b2f6cd2c0bde9268cfdc3725c86ff9847a0a5aed1e4e7431f1); write over the TinyUF2 combined image at ota_0 0x10000)
 
 ## Looks
 

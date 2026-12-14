@@ -41,9 +41,15 @@ src/<family>/
   and the page draws only from it.
 - **`firmware.toml`** — `[[firmware]]` entries: `name`, `devices` (ids; all of the family when absent),
   `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, `esphome`, …), `format`
-  (`merged-bin`, `app-bin`, `elf`), `offset`, `url`, `file` (the name to save it as), `sha256`,
-  `notes`. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty file
+  (`merged-bin`, `app-bin`, `elf`, or `zip` for a release archive with one such image inside),
+  `offset`, `url`, `file` (the name to save it as), `sha256`, `notes`. Only images that can be
+  downloaded belong here; source trees, web flashers and pages behind a login are links in the
+  README. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty file
   says there is none.
+
+A family directory with only `README.md` and `firmware.toml` documents a board m5emu does not
+emulate yet: its parts (linked to the chip directories), looks and firmware, the starting point
+for adding it. Making it a device adds `device.toml` and `mod.rs`.
 
 ## Adding a device
 

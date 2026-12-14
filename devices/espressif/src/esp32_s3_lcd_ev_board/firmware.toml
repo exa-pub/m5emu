@@ -1,72 +1,57 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/espressif/esp32_s3_lcd_ev_board/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_lcd_ev_board` downloads it into
+# firmware/espressif/esp32_s3_lcd_ev_board/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Factory 1.0.3"
-url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
 sha256 = "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352"
-size = 3493888
 notes = "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml"
 
 [[firmware]]
 name = "LVGL demos"
-url = "https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin"
 sha256 = "f36d873409576c5a8b4d6441d0cf6ce91be6e7428f49351b3ec3dd20dfcc79d1"
-size = 977744
 notes = "esp-dev-kits launchpad; also 86box_demo, smart_panel, usb_camera_lcd in the same config"
 
 [[firmware]]
 name = "86box smart panel"
-url = "https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "sub-board 3 (480x480)"
+url = "https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin"
 sha256 = "f42cc378b62ddc76a37cdbf10289d9f503357e4772084d79477a57f1d1b050d6"
-size = 11320308
-notes = "esp-dev-kits launchpad"
+notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "espressif-esp-s3-lcd-ev-board-1p4"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip"
 sha256 = "123f88ba4153f31ab6626fef9bc12614ff38fd1eb188ca39c3c41a5f1daa3459"
-size = 3107135
 notes = "image: merged-binary.bin (11374509 bytes, sha256 2a843ac53fb02f2f..., merged, bootloader at 0x0)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "espressif-esp-s3-lcd-ev-board-1p5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip"
 sha256 = "687984e6db8211975625608b3baaea723737b70621720f427ee3601815756a4c"
-size = 3107138
 notes = "image: merged-binary.bin (11374509 bytes, sha256 018951610845f10b..., merged, bootloader at 0x0)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "espressif-esp-s3-lcd-ev-board-2"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip"
 sha256 = "f216f3b3e4f3b69a4a3cd7d7d74117a81edd2266d3eae70cbcac17182134b106"
-size = 3113257
 notes = "image: merged-binary.bin (11374509 bytes, sha256 4466225c005ed246..., merged, bootloader at 0x0)"

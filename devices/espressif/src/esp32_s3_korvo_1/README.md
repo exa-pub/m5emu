@@ -30,6 +30,8 @@ Other parts: CP2102N (USB-UART bridge); SLG4R44067 (programmable mixed-signal IC
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-KORVO-MIC_V1_1_20200316A.pdf
 - firmware: [ESP-Skainet](https://github.com/espressif/esp-skainet)
 - firmware: [esp-bsp esp32_s3_korvo_1](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_korvo_1)
+- firmware: [ESP-Skainet default firmware](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1) (factory; file has no extension; flash at 0x0)
+- firmware: [ESP-Skainet examples](https://github.com/espressif/esp-skainet/tree/master/examples) (demo)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

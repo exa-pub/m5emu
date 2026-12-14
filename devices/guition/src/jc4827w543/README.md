@@ -30,7 +30,7 @@ Other parts: microSD (TF) (SPI-mode SD)
 - datasheet: https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/main/Docs/Nsiway-NS4168.pdf
 - firmware: [xiaozhi board guition/jc4827w543 (builds guition-jc4827w543, -ext-amp)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/guition/jc4827w543)
 - firmware: [Guition vendor package (mirrored by profi-max)](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board)
-- sources: [JC4827W543_4.3inch_ESP32S3_board: guition-jc4827w543/)](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/main/Docs/4.3%20inches%20IO%20pin%20distribution.pdf (saved ai.tmp/devices/details/src/group-3/guition-jc4827w543/))
+- sources: [JC4827W543_4.3inch_ESP32S3_board: guition-jc4827w543/)](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/main/Docs/4.3%20inches%20IO%20pin%20distribution.pdf)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

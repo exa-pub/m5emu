@@ -33,6 +33,7 @@ Other parts: CH343 (USB-UART bridge (second USB-C; first USB-C is native USB OTG
 - firmware: [Freenove Arduino tutorials and sketches (FNK0102), incl. ESP-SR and LVGL](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3)
 - firmware: [Freenove openai-realtime-embedded port](https://github.com/Freenove/openai-realtime-embedded)
 - sources: [xiaozhi-esp32: freenove-media-kit-1.14-lcd/config.h](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-1.14-lcd/config.h), [xiaozhi-esp32: freenove-media-kit-1.14-lcd/freenove-media-kit-1.14-lcd.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-1.14-lcd/freenove-media-kit-1.14-lcd.cc), [xiaozhi-esp32: freenove-media-kit-1.14-lcd/ReadMe.md](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-media-kit-1.14-lcd/ReadMe.md)
+- firmware: [Freenove xiaozhi fork](https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/freenove-media-kit-1.14-lcd) (xiaozhi; fork releases carry no assets)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

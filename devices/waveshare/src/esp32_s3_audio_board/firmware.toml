@@ -1,34 +1,30 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_audio_board/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_audio_board` downloads it into
+# firmware/waveshare/esp32_s3_audio_board/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-S3-AUDIO-Board_FactoryOnly_20250829"
-url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_FactoryOnly_20250829.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_FactoryOnly_20250829.bin"
 sha256 = "aa7ceb7f69353bd823be41abc64ce27c50d4c499075562e04017a68d7ebed1e9"
-size = 6508363
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0"
-url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0.bin"
 sha256 = "984bae0f26c31b6da447ddb0e887ea181f79d0ca495fb4ae5aae30de4d270a1c"
-size = 9603133
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-audio-board"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-audio-board.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-audio-board.zip"
 sha256 = "363582924604d10aa41daaaf108be904adf0abb6857d4fe9c7d0a337d8e18f40"
-size = 2472480
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

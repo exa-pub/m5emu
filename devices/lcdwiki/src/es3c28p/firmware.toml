@@ -1,30 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/lcdwiki/es3c28p/
+# Firmware for this board. `sh scripts/fetch-firmware.sh es3c28p` downloads it into
+# firmware/lcdwiki/es3c28p/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 freenove-esp32s3-display-2.8-lcd"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_freenove-esp32s3-display-2.8-lcd.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_freenove-esp32s3-display-2.8-lcd.zip"
 sha256 = "d4db2e065278760c24cfe970c95b151c247cdb971b42a298b066cac522eec7cb"
-size = 2691151
-notes = "zip holds merged-binary.bin (10052877 B, sha256 e201b48f9df743ae7f91d6ae9c1c9340cd254180fb7dba3ec6128bf89569f0f9), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/lcdwiki/es3c28p/v2.6.0_freenove-esp32s3-display-2.8-lcd.bin"
-
-[[firmware]]
-name = "LCDWiki ES3C28P xiaozhi example source"
-url = "https://www.lcdwiki.com/res/ES3C28P/%E5%B0%8F%E6%99%BA%E4%BE%8B%E7%A8%8B%E6%BA%90%E7%A0%81.zip"
-kind = "bsp-example"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "zip of an ESP-IDF xiaozhi tree, no prebuilt image inside; cached as ai.tmp/firmware/lcdwiki/es3c28p/lcdwiki-es3c28p-xiaozhi-example.zip"
-
-[[firmware]]
-name = "LCDWiki ES3C28P quick-start demos"
-url = "https://www.lcdwiki.com/res/ES3C28P/2.8inch_IPS_ESP32-S3_ES3C28P_ES3N28P_Quick_Start.zip"
-kind = "demo"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "46 MB zip of Arduino/MicroPython/ESP-IDF demos, not downloaded"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 e201b48f9df743ae7f91d6ae9c1c9340cd254180fb7dba3ec6128bf89569f0f9), flash from 0x0, bootloader at 0x0, 16 MB flash"

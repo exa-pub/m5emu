@@ -1,13 +1,12 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/futureproofhomes/satellite1/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh satellite1` downloads it into
+# firmware/futureproofhomes/satellite1/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Satellite1 ESPHome v0.2.2-beta.2"
-url = "https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin"
 sha256 = "dd3ab35c72a4ba24aec90a22d322ec0307c912cc15a7941b0a25f13845574cef"
-size = 3308624
 notes = "ESPHome; XMOS firmware from FutureProofHomes/Satellite1-XMOS"

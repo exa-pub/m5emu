@@ -1,12 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/diy/otto_robot/
+# Firmware for this board. `sh scripts/fetch-firmware.sh otto_robot` downloads it into
+# firmware/diy/otto_robot/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 otto-robot"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_otto-robot.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_otto-robot.zip"
 sha256 = "a75aaeb8b9f773eb89aa51c67ce72f58e736a8b08acd0311e0fb4ce2d2161656"
-size = 3272838
-notes = "zip holds merged-binary.bin (10533124 B, sha256 ccbc163c6e3d8b8d7c0768273a92a39e87461ab6d650df7a0b18a7ec40ee2b2c), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/diy/otto_robot/v2.6.0_otto-robot.bin"
+notes = "zip holds merged-binary.bin (10533124 B, sha256 ccbc163c6e3d8b8d7c0768273a92a39e87461ab6d650df7a0b18a7ec40ee2b2c), flash from 0x0, bootloader at 0x0, 16 MB flash"

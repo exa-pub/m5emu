@@ -1,13 +1,12 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/spotpear/tv/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh tv` downloads it into
+# firmware/spotpear/tv/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Factory firmware (EN)"
-url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-TV-W/ESP32S3-MAX35-TV-EN.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-TV-W/ESP32S3-MAX35-TV-EN.bin"
 sha256 = "f0ee755bdebdbb7cc3e1a77211882e68c163bda3347bb7d13301873989ddcf27"
-size = 16777216
 notes = "closed vendor build linked from the wiki"

@@ -1,19 +1,2 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/onju/onju_voice/
-
-[[firmware]]
-name = "justLV onju-voice Arduino firmware"
-url = "https://github.com/justLV/onju-voice"
-kind = "factory"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "Arduino sketch plus server; no binaries"
-
-[[firmware]]
-name = "tetele onju-voice-satellite"
-url = "https://github.com/tetele/onju-voice-satellite"
-kind = "esphome"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "ESPHome YAML (microWakeWord); release v1.1.0 has no binaries"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

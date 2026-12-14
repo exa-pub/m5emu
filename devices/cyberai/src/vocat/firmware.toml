@@ -1,25 +1,21 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/cyberai/vocat/
+# Firmware for this board. `sh scripts/fetch-firmware.sh vocat` downloads it into
+# firmware/cyberai/vocat/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 cyberai-cyber-vocat-v2.0"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.0.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "cyberai-cyber-vocat-v2.0"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.0.zip"
 sha256 = "80faa117cff9b5b6d9735abbdcfc3a77ff382005728de3fa50281da1b58a9710"
-size = 2953053
-notes = "zip holds merged-binary.bin (11353086 B, sha256 519b8a6959451c8c81e14781c2db2efcf54f618c7fd7f13a26b83400be4b5b63), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/cyberai/vocat/v2.6.0_cyberai-cyber-vocat-v2.0.bin"
+notes = "zip holds merged-binary.bin (11353086 B, sha256 519b8a6959451c8c81e14781c2db2efcf54f618c7fd7f13a26b83400be4b5b63), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 cyberai-cyber-vocat-v2.1"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.1.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "cyberai-cyber-vocat-v2.1"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.1.zip"
 sha256 = "ae0d69041f68d88e2fc7055794d315b0bd5ae46740ee7f1de5384c1d69362812"
-size = 2952505
-notes = "zip holds merged-binary.bin (11353086 B, sha256 dfa8254ff709088c337f7a0051cc12a41f5775738d37a7bc39690bdbab3e654b), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/cyberai/vocat/v2.6.0_cyberai-cyber-vocat-v2.1.bin"
+notes = "zip holds merged-binary.bin (11353086 B, sha256 dfa8254ff709088c337f7a0051cc12a41f5775738d37a7bc39690bdbab3e654b), flash from 0x0, bootloader at 0x0, 16 MB flash"

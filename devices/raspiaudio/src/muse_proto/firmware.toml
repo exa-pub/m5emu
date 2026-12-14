@@ -1,13 +1,12 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/raspiaudio/muse_proto/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh muse_proto` downloads it into
+# firmware/raspiaudio/muse_proto/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "esphomeProto microWakeWord (merged)"
-url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin"
 kind = "esphome"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32"
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin"
 sha256 = "3dfbaeab63bd2aad1fc471c3edf8b61f4587a34d731a06eb622b8e63c6df67ad"
-size = 4194304
 notes = "full 4 MB image"

@@ -1,45 +1,39 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_epaper_3_97/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_epaper_3_97` downloads it into
+# firmware/waveshare/esp32_s3_epaper_3_97/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-S3-ePaper-3.97_FactoryOnly_20260314"
-url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/ESP32-S3-ePaper-3.97_FactoryOnly_20260314.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/ESP32-S3-ePaper-3.97_FactoryOnly_20260314.bin"
 sha256 = "3e3083ce729f8f3b3d299ba7999096ffccc68409a1ac2c0834b494fdd9979fa5"
-size = 16777216
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3_e-Paper-3.97_xiaozhi"
-url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi.bin"
 sha256 = "040da96980a19453e27463a0acbe5bf4c0bad1ece835b243ba108e6f62776811"
-size = 9920235
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3_e-Paper-3.97_xiaozhi-xs"
-url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi-xs.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi-xs.bin"
 sha256 = "0448a6cf0540a87067afa27a021d328f75f66a2edfaef9aacdfd4b065b7a283f"
-size = 11179471
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-epaper-3.97"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-3.97.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-3.97.zip"
 sha256 = "094359fbee615247f34a3b76a6ec6bf8ccab786757052eacdca464162cb519c0"
-size = 3010358
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

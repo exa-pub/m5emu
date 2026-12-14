@@ -1,25 +1,21 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/zhengchen/tft_1_54/
+# Firmware for this board. `sh scripts/fetch-firmware.sh tft_1_54` downloads it into
+# firmware/zhengchen/tft_1_54/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zhengchen-1.54tft-ml307"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "zhengchen-1.54tft-ml307"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip"
 sha256 = "4cb8088ae18250e9cb39fad00266f85d4889c89f275c130fffd8ede64ac73329"
-size = 2693447
-notes = "zip holds merged-binary.bin (10052877 B, sha256 72a6444fcda7fd98ef9d543074e71a7eb1ed33ed3399baf18568a8bbdb1ff1c1), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/zhengchen/tft_1_54/v2.6.0_zhengchen-1.54tft-ml307.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 72a6444fcda7fd98ef9d543074e71a7eb1ed33ed3399baf18568a8bbdb1ff1c1), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zhengchen-1.54tft-wifi"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
-variant = "zhengchen-1.54tft-wifi"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip"
 sha256 = "bb2f0db1476e2e39995f844b390ac70c9308723490d1b02e8e0b4967b346f615"
-size = 2654671
-notes = "zip holds merged-binary.bin (10052877 B, sha256 277fe2cda1e4fb321bc57224499732eb9593a926dbcdd3f9ced1cd9c47a91c90), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/zhengchen/tft_1_54/v2.6.0_zhengchen-1.54tft-wifi.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 277fe2cda1e4fb321bc57224499732eb9593a926dbcdd3f9ced1cd9c47a91c90), flash from 0x0, bootloader at 0x0, 16 MB flash"

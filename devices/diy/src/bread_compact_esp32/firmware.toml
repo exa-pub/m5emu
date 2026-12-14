@@ -1,37 +1,30 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/diy/bread_compact_esp32/
+# Firmware for this board. `sh scripts/fetch-firmware.sh bread_compact_esp32` downloads it into
+# firmware/diy/bread_compact_esp32/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-esp32"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32"
-variant = "bread-compact-esp32"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32.zip"
 sha256 = "54bd4acd95fe262e8a70631e86a6a22c1f0eeee13eae5df5e691dc4e0f5dc951"
-size = 1492134
-notes = "zip holds merged-binary.bin (3415609 B, sha256 f589296d57cd335673f711c9b5fc09e7d4cc323ca95014d9512f00f0dd667954), flash from 0x0, bootloader at 0x1000, 4 MB flash; extracted copy ai.tmp/firmware/diy/bread_compact_esp32/v2.6.0_bread-compact-esp32.bin"
+notes = "zip holds merged-binary.bin (3415609 B, sha256 f589296d57cd335673f711c9b5fc09e7d4cc323ca95014d9512f00f0dd667954), flash from 0x0, bootloader at 0x1000, 4 MB flash"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-esp32-128x32"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-128x32.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32"
-variant = "bread-compact-esp32-128x32"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-128x32.zip"
 sha256 = "acbae1ad33c5c4f607275d34e7beb1cbb549340374dcad201eff9ef1ae9c2540"
-size = 1492099
-notes = "zip holds merged-binary.bin (3415609 B, sha256 681a86e3bb1b75b01b4f0649985436e62b477c91a717c8456e9efd138ca55ba6), flash from 0x0, bootloader at 0x1000, 4 MB flash; extracted copy ai.tmp/firmware/diy/bread_compact_esp32/v2.6.0_bread-compact-esp32-128x32.bin"
+notes = "zip holds merged-binary.bin (3415609 B, sha256 681a86e3bb1b75b01b4f0649985436e62b477c91a717c8456e9efd138ca55ba6), flash from 0x0, bootloader at 0x1000, 4 MB flash"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-esp32-lcd"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-lcd.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32"
-variant = "bread-compact-esp32-lcd"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-lcd.zip"
 sha256 = "033dd4a65c4e2ab8c1242b2893adc5e91cbfa18f5b49bd4da195b16797374290"
-size = 1517032
-notes = "zip holds merged-binary.bin (3415609 B, sha256 d0aabbd31cd0a14e53b6eefd47cb4a16338555c344b261c64ed2ee86f3479545), flash from 0x0, bootloader at 0x1000, 4 MB flash; extracted copy ai.tmp/firmware/diy/bread_compact_esp32/v2.6.0_bread-compact-esp32-lcd.bin"
+notes = "zip holds merged-binary.bin (3415609 B, sha256 d0aabbd31cd0a14e53b6eefd47cb4a16338555c344b261c64ed2ee86f3479545), flash from 0x0, bootloader at 0x1000, 4 MB flash"

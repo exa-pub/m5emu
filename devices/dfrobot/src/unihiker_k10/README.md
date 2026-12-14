@@ -35,6 +35,7 @@ Other parts: WS2812 x3 (RGB LEDs); TF card slot (SD card)
 - firmware: [DFRobot UNIHIKER K10 Arduino framework](https://github.com/DFRobot/framework-arduinounihiker)
 - firmware: [xiaozhi board dfrobot/df-k10](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/dfrobot/df-k10)
 - sources: [muse-gadget-sdk: devices/dfrobot-unihiker-k10.md](https://github.com/facebookincubator/muse-gadget-sdk/blob/main/esp32/devices/dfrobot-unihiker-k10.md), [MicroPythonOS: board/unihiker_k10.py](https://github.com/MicroPythonOS/MicroPythonOS/blob/main/internal_filesystem/lib/mpos/board/unihiker_k10.py)
+- firmware: [Factory programme (via Mind+)](https://www.unihiker.com/wiki/K10/GettingStarted/gettingstarted_mindplus/#factory-programme) (factory; restored only through Mind+; no standalone image published)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

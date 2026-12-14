@@ -1,34 +1,30 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_s3_touch_amoled_1_43c/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_1_43c` downloads it into
+# firmware/waveshare/esp32_s3_touch_amoled_1_43c/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027"
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027.bin"
 sha256 = "522d14b3a2079733ac4c6481f3e36716428e96ef4cc5502505dde608c61366cc"
-size = 7631074
 notes = "flash 8 MB (image header)"
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6"
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6.bin"
 kind = "xiaozhi"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6.bin"
 sha256 = "cc44e627f9c25bd9f90567f061d16ee740bb08f0539ea864894e5723bbd5df21"
-size = 7854430
 notes = "flash 8 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-1.43c"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.43c.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.43c.zip"
 sha256 = "80e01a5dc19103d11ad80851ee1433d876ee4f25bfa2d7e7364b7c43462e1ec7"
-size = 2620918
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"

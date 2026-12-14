@@ -1,21 +1,12 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/alientek/atk_dnesp32s3_box3/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3_box3` downloads it into
+# firmware/alientek/atk_dnesp32s3_box3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box3)"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box3.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box3.zip"
 sha256 = "e7c47590d4f4a36189bfb98b511805b1f4f7761d504106a452719ec806d05580"
-size = 2704629
 notes = "image: merged-binary.bin (10052877 bytes, sha256 b75949a444481c41..., merged, bootloader at 0x0)"
-
-[[firmware]]
-name = "Alientek BOX3 examples (Baidu pan)"
-url = "https://pan.baidu.com/s/1slfQOCkChnzDvnDPGHloVA?pwd=fbcw"
-kind = "bsp-example"
-format = "zip"
-chip = "esp32s3"
-notes = "Baidu account needed; not fetched"

@@ -1,20 +1,2 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/espressif/esp32_s3_korvo_1/ (git-ignored). Format and chip come from the image header.
-
-[[firmware]]
-name = "ESP-Skainet default firmware"
-url = "https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1"
-kind = "factory"
-format = "merged-bin"
-offset = 0x0
-chip = "esp32s3"
-sha256 = "6a6abe1b6a8fa1b72b07b039578c37bb5af1dbdbf51a174f29dbca57e239f259"
-size = 7180432
-notes = "file has no extension; flash at 0x0"
-
-[[firmware]]
-name = "ESP-Skainet examples"
-url = "https://github.com/espressif/esp-skainet/tree/master/examples"
-kind = "bsp-example"
-format = "source"
-chip = "esp32s3"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

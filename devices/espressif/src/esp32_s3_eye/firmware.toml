@@ -1,25 +1,20 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/espressif/esp32_s3_eye/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_eye` downloads it into
+# firmware/espressif/esp32_s3_eye/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP-WHO default firmware v0.2.0 (EN, board v2.2)"
-url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.2/esp32-s3-eye-v2.2-firmware-v0.2.0-en.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "v2.2"
+url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.2/esp32-s3-eye-v2.2-firmware-v0.2.0-en.bin"
 sha256 = "dff35e1b5a02d959035c642db3b9610ac897fdf727d50819f57532e3a7122c60"
-size = 7745536
 notes = "v2.1 build in default_bin/esp32-s3-eye/v2.1"
 
 [[firmware]]
 name = "ESP-WHO default firmware v0.2.0 (EN, board v2.1)"
-url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.1/esp32-s3-eye-v2.1-firmware-v0.2.0-en.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
-variant = "v2.1"
+url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.1/esp32-s3-eye-v2.1-firmware-v0.2.0-en.bin"
 sha256 = "56eb9148d4b1ad4b5288881178d9bf1df174723e1772a4f3898c4279619b9164"
-size = 7745536

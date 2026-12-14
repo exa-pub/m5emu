@@ -1,12 +1,12 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/jiuchuan/esp32_s3/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3` downloads it into
+# firmware/jiuchuan/esp32_s3/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 jiuchuan-s3"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_jiuchuan-s3.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_jiuchuan-s3.zip"
 sha256 = "6971d22f840947a1661dad0b557fec97c8034df903b0163ffe11a8103fd239c2"
-size = 2698557
-notes = "zip holds merged-binary.bin (10052877 B, sha256 0243460906b1009de85e9a0c1d418bcaca8734112cbb7e9202e3911be5e8f231), flash from 0x0, bootloader at 0x0, 16 MB flash; extracted copy ai.tmp/firmware/jiuchuan/esp32_s3/v2.6.0_jiuchuan-s3.bin"
+notes = "zip holds merged-binary.bin (10052877 B, sha256 0243460906b1009de85e9a0c1d418bcaca8734112cbb7e9202e3911be5e8f231), flash from 0x0, bootloader at 0x0, 16 MB flash"

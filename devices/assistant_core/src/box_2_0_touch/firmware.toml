@@ -1,10 +1,2 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/assistant_core/box_2_0_touch/
-
-[[firmware]]
-name = "Vietnam xiaozhi fork board ostb-xiaozhi-3st"
-url = "https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st"
-kind = "xiaozhi"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "same OEM board; no prebuilt image found"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

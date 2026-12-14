@@ -1,24 +1,21 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c6_lcd_0_85/
-# firmware/examples/*.bin in the vendor repo are ESP32-S3 images (identical to ESP32-S3-LCD-0.85), so they are not listed.
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_lcd_0_85` downloads it into
+# firmware/waveshare/esp32_c6_lcd_0_85/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-C6-LCD-0.85_FactoryOnly_20260507"
-url = "https://github.com/waveshareteam/ESP32-C6-LCD-0.85/raw/main/firmware/ESP32-C6-LCD-0.85_FactoryOnly_20260507.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32c6"
+url = "https://github.com/waveshareteam/ESP32-C6-LCD-0.85/raw/main/firmware/ESP32-C6-LCD-0.85_FactoryOnly_20260507.bin"
 sha256 = "7bf7fca3fcfc28fe9ae8ddfe08d587f09083992824a8d40ff98fe49bf8dd22e2"
-size = 1376768
 notes = "flash 8 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-lcd-0.85"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-0.85.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32c6"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-0.85.zip"
 sha256 = "45f6f37517f2904b78b4ab2fbcbc78b0bd0ecce3d30e22fc751ef4e691a54baa"
-size = 2207162
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"

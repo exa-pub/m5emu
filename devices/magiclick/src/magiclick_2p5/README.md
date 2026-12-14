@@ -34,6 +34,7 @@ Other parts: 2x addressable RGB LED (data GPIO38, power switch GPIO39); W25Q128J
 - firmware: [xiaozhi board magiclick/2p5](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/2p5)
 - firmware: [MagiClick CircuitPython 9.2.8 for hw 2.5](https://github.com/MakerM0/MagiClick-esp32s3/tree/main/firmware/CircuitPython/hw_2.5)
 - sources: [xiaozhi-esp32: 2p5/magiclick_2p5_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p5/magiclick_2p5_board.cc), [xiaozhi-esp32: 2p5/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/magiclick/2p5/config.h)
+- firmware: [MagiClick CircuitPython 9.2.8 hw 2.5](https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.5/9.x/9.2.8.uf2) (factory; converted from the UF2 (UF2 sha256 cbd3a75b51174defe07d9f28a03bef1d4c6cbb2bace9b0bfa439c908828b1a12); write over the TinyUF2 combined image at ota_0 0x10000)
 
 ## Looks
 

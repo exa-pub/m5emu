@@ -1,10 +1,2 @@
-# Firmware to test this family with; binaries cached under ai.tmp/firmware/xiaozhi_vietnam/s3_lcd_2_4_ml307/
-
-[[firmware]]
-name = "Vietnam xiaozhi fork board xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307"
-url = "https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307"
-kind = "xiaozhi"
-format = "source"
-offset = 0x0
-chip = "esp32s3"
-notes = "fork releases only carry a xingzhi-cube image"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.

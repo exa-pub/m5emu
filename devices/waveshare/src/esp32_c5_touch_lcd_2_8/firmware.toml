@@ -1,23 +1,21 @@
-# Firmware for testing this family in the emulator. Downloads: ai.tmp/firmware/waveshare/esp32_c5_touch_lcd_2_8/
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c5_touch_lcd_2_8` downloads it into
+# firmware/waveshare/esp32_c5_touch_lcd_2_8/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024"
-url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32c5"
+url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin"
 sha256 = "e577a5451b58630acabdc322829fbeb3d52f4c1dc4248e1c6f06a7e8f34d24b3"
-size = 12839935
 notes = "flash 16 MB (image header)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-2.8"
-url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip"
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
-chip = "esp32c5"
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip"
 sha256 = "6145e5962a85da5c91feefb4e942a7eda41f3121d0f20d671e469ade05cbc574"
-size = 2413846
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

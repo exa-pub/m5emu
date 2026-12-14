@@ -36,7 +36,7 @@ Other parts: W25Q128 (16 MB SPI NOR flash); CH340C (USB-UART); WS2812 (1 RGB LED
 - firmware: [ESPHome mipi_dsi model JC1060P470 / JC1060P470-V2](https://github.com/esphome/esphome/blob/dev/esphome/components/mipi_dsi/models/guition.py)
 - firmware: [RealDeco xiaozhi-esphome hardware pack (under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/guition_7.0_hw.yaml)
 - firmware: [jtenniswood esphome-media-player device](https://github.com/jtenniswood/esphome-media-player/tree/main/devices/guition-esp32-p4-jc1060p470)
-- sources: [cdn.static.spotpear.cn](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-P4-7inch/Schematic.rar (sheets saved: ai.tmp/devices/details/src/group-3/guition-jc1060p470/schematic-7_CODEC.png, schematic-1_PWR.png)), [electronics-lab.com](https://www.electronics-lab.com/esp32-display-module-comes-with-7-inch-ips-screen-capacitive-touch-and-arduino-support/), [esphome-media-player: device/device.yaml](https://github.com/jtenniswood/esphome-media-player/blob/main/devices/guition-esp32-p4-jc1060p470/device/device.yaml)
+- sources: [cdn.static.spotpear.cn](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-P4-7inch/Schematic.rar), [electronics-lab.com](https://www.electronics-lab.com/esp32-display-module-comes-with-7-inch-ips-screen-capacitive-touch-and-arduino-support/), [esphome-media-player: device/device.yaml](https://github.com/jtenniswood/esphome-media-player/blob/main/devices/guition-esp32-p4-jc1060p470/device/device.yaml)
 - runnable images: [firmware.toml](firmware.toml)
 
 ## Looks

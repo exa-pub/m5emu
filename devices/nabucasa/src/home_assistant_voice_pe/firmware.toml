@@ -1,13 +1,12 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/nabucasa/home_assistant_voice_pe/ (git-ignored). Format and chip come from the image header.
+# Firmware for this board. `sh scripts/fetch-firmware.sh home_assistant_voice_pe` downloads it into
+# firmware/nabucasa/home_assistant_voice_pe/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
 
 [[firmware]]
 name = "Home Assistant Voice PE 26.11.0"
-url = "https://github.com/esphome/home-assistant-voice-pe/releases/download/26.11.0/home-assistant-voice-esp32s3.factory.bin"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-chip = "esp32s3"
+url = "https://github.com/esphome/home-assistant-voice-pe/releases/download/26.11.0/home-assistant-voice-esp32s3.factory.bin"
 sha256 = "ce9b4ef6fbc5e6b3da7da383a99f833b25255ab5cf33cde8938db74c6755eb63"
-size = 3295088
 notes = "ESPHome; the XMOS XU316 image is embedded and flashed by the ESP32; web installer https://firmware.nabucasa.com/install/voice-pe/"

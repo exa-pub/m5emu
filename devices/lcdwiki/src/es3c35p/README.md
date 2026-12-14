@@ -43,6 +43,7 @@ Other parts: WS2812B (RGB status LED (IO40)); microSD slot (SDIO 4-bit TF card)
 - firmware: [Freenove xiaozhi fork board freenove-esp32s3-display-3.5-lcd (not upstream)](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd)
 - firmware: [Freenove Arduino tutorials (FNK0104)](https://github.com/Freenove/Freenove_ESP32_S3_Display)
 - sources: [xiaozhi-esp32: freenove-esp32s3-display-3.5-lcd/config.h](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd/config.h), [xiaozhi-esp32: freenove-esp32s3-display-3.5-lcd/freenove-esp32s3-display-3.5-lcd.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/freenove-esp32s3-display-3.5-lcd/freenove-esp32s3-display-3.5-lcd.cc), [Freenove_ESP32_S3_Display: Datasheet](https://github.com/Freenove/Freenove_ESP32_S3_Display/tree/main/Datasheet)
+- firmware: [LCDWiki ES3C35P quick-start demos](https://www.lcdwiki.com/res/ES3C35P/3.5inch_IPS_ESP32-S3_ES3C35P_Quick_Start.zip) (demo; zip of Arduino/ESP-IDF/LVGL demos (ST77922 driver), not downloaded; listed on https://www.lcdwiki.com/3.5inch_ESP32-S3_Display)
 
 ## Looks
 

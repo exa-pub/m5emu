@@ -1,18 +1,2 @@
-# Firmware to run on this device in the emulator. Binaries with sha256 were downloaded on 2026-12-14
-# into ai.tmp/firmware/alientek/atk_dnesp32s3m/ (git-ignored). Format and chip come from the image header.
-
-[[firmware]]
-name = "xiaozhi board atk-dnesp32s3m-4g"
-url = "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3m-4g"
-kind = "xiaozhi"
-format = "source"
-chip = "esp32s3"
-notes = "no release build (not in config.json)"
-
-[[firmware]]
-name = "Alientek DNESP32S3M materials (Baidu pan)"
-url = "https://pan.baidu.com/s/105qYoXGZSzQHU8ykuSi25Q"
-kind = "bsp-example"
-format = "zip"
-chip = "esp32s3"
-notes = "Baidu account needed; not fetched"
+# Firmware for this board: none with a downloadable image (the README links what there is).
+# The fields of an entry are described in devices/README.md.
