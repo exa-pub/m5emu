@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh sensecap_watcher` downloads it into
-# firmware/seeed/sensecap_watcher/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/seeed/sensecap_watcher/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Factory firmware V1.1.7"
@@ -18,7 +17,19 @@ format = "app-bin"
 offset = 0x110000
 url = "https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/openai-realtime.bin"
 sha256 = "4cc15d192aee50ce9c1f1c0ad1205484db1a4119733a398fdcdd3dd17f5c00fe"
-notes = "app only; bootloader.bin at 0x0 and partition-table.bin at 0x8000 are in the same folder"
+notes = "split image: the bootloader at 0x0 and the partition table at 0x8000 are in the same folder; the application at 0x110000"
+parts = [
+    { offset = 0x0, url = "https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/bootloader/bootloader.bin", file = "openai-realtime-bootloader.bin", sha256 = "60b99efa5ffa51227fb06aa197bc728a7d4529d1eb19248ccfd2982cebf3a241" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/partition_table/partition-table.bin", file = "openai-realtime-partition-table.bin", sha256 = "ac5e8b16576335b1233646ce0031b1e29ba59fc12c285378922f95e94f93f0c0" },
+]
+
+[[firmware.proof]]
+name = "openai-realtime"
+seconds = 12
+console = ["spd2010: LCD panel create success", "Iot Knob Config Succeed", "Please set openai api key and wifi ssid and password via cmdline"]
+tolerance = 12
+pixels = 0.2
+notes = "Seeed's OpenAI realtime example brings up the SPD2010, the touch, the knob and the codecs and scrolls its configuration hint (the scrolling text moves a few pixels)."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (sensecap-watcher)"
@@ -28,3 +39,10 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_sensecap-watcher.zip"
 sha256 = "e7655b59b4c227d9013338fcf3994e2edddc446d8d817f62e3866c7235b34bba"
 notes = "image: merged-binary.bin (13583073 bytes, sha256 d8ef5a3d8d695860..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi-sscma"
+seconds = 8
+screen = false
+console = ["spd2010: LCD panel create success", "SscmaCamera: SSCMA client initialized"]
+notes = "xiaozhi brings up the SPD2010 and the SSCMA client of the HX6538; its first request does not go out (the SPI2 host, its interrupt on core 1, stops being set up), so the UI is not reached."

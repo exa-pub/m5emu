@@ -3,6 +3,7 @@
 use board_kit::Device;
 
 pub mod respeaker_lite;
+pub mod sensecap_watcher;
 pub mod xiao_esp32s3_sense;
 
 /// Every Seeed Studio device the emulator knows.
@@ -10,5 +11,6 @@ pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(xiao_esp32s3_sense::devices());
     v.extend(respeaker_lite::devices());
+    v.extend(sensecap_watcher::devices());
     v
 }
