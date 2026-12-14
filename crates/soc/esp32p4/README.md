@@ -104,9 +104,15 @@ flash and PSRAM MSPI (commands, the HEX PSRAM's mode registers, both MMUs, the u
 the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer, timer groups,
 GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master.
 
+v3 silicon (`--device esp32-p4x-function-ev-board`, the `p4x` build on the rev300 ROM): the ROM
+prints `ESP-ROM:esp32p4-eco5-20250430` and loads the bootloader, which resets the chip
+(`bootloader_reset`, a load failure; its log is compiled out) and does so again after every
+boot. Not followed yet: the v3 register set (`register/hw_ver3`) differs from v1's, and the v3
+ROM uses blocks v1 lacks (the LP TRNG at 0x5012_6000 for its stack guard).
+
 Missing, in the order the firmware needs it: why ESP-Hosted's first allocation fails, then SDIO
 host and the C6 behind it, the PIE instructions (decoded by objdump only; esp-sr and esp-dsp use
-them), MIPI-DSI and the panels, I2S, the P4 v3 (`p4x` builds: ROM rev300, `xespv2p2`), timing.
+them), MIPI-DSI and the panels, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

@@ -112,13 +112,14 @@ impl Chip for esp32c5::C5 {
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
 }
 
-/// The P4 before v3: two cores, flash and PSRAM behind their own MMUs; one cycle per instruction.
-impl Chip for esp32p4::P4 {
+/// The P4 (before v3 and v3): two cores, flash and PSRAM behind their own MMUs; one cycle per
+/// instruction.
+impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
     const I2C_CONTROLLERS: u8 = 2;
     const ROM_CODE: std::ops::Range<u32> = 0x4FC0_0000..0x4FC2_0000;
     fn machine(mac: [u8; 6], chip: &ChipInfo, mut board: Board) -> Result<Machine<Self>, String> {
         board.i2c_controllers = Self::I2C_CONTROLLERS;
-        let mut m = esp32p4::machine(mac, sized(chip.flash_mb), 0, (1, 0));
+        let mut m = esp32p4::machine::<V3>(mac, sized(chip.flash_mb), 0);
         m.bus.set_flash_size(sized(chip.flash_mb));
         m.bus.set_psram_size(sized(chip.psram_mb))?;
         m.bus.board = Box::new(board);
