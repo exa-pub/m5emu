@@ -224,6 +224,13 @@ impl SocBus {
     fn read_cache_config(&self) -> crate::cache::Config {
         crate::cache::Config::read(&self.periph, self.periph.extmem.read(0x60), self.periph.extmem.read(0x00))
     }
+    /// Put the CPU on the 480 MHz PLL at 240 MHz, as the 2nd-stage bootloader's app hand-over
+    /// does in the HLE boot (`SystemRegs::preset_after_bootloader`).
+    pub fn run_cpu_at_240(&mut self) {
+        self.periph.system.ram.write(0x10, (1 << 2) | 2);
+        self.periph.system.ram.write(0x60, 1 << 10);
+        self.refresh_cpu_clock();
+    }
     /// Follow the CPU clock the SYSTEM registers select (`cache::cpu_hz`).
     pub(crate) fn refresh_cpu_clock(&mut self) {
         let hz = crate::cache::cpu_hz(&self.periph);

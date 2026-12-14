@@ -10,7 +10,7 @@ const RESET: u32 = 0x4000_0400;
 const WAITI_LOOP: [u8; 6] = [0x00, 0x70, 0x00, 0x06, 0xff, 0xff];   // waiti 0 ; j .
 const SPIN: [u8; 3] = [0x06, 0xff, 0xff];                             // j .   (objdump: ffff06)
 
-fn machine() -> esp32s3::Machine { let mut m = esp32s3::machine([1, 2, 3, 4, 5, 6]); m.console.capture = true; m }
+fn machine() -> esp32s3::Machine { let mut m = esp32s3::machine_at_240([1, 2, 3, 4, 5, 6]); m.console.capture = true; m }
 /// q256: for tests written in 64-instruction rounds, whatever the target's default quantum.
 fn machine64() -> esp32s3::Machine { let mut m = machine(); m.quantum = 64; m }
 fn park(m: &mut esp32s3::Machine, core: usize, at: u32, prog: &[u8]) { esp_soc::SocBus::load_bytes(&mut m.bus, at, prog).unwrap(); m.cores[core].pc = at; m.cores[core].ps = 0; }

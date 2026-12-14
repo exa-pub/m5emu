@@ -9,7 +9,7 @@ fn psram_misses_cost_time_on_the_core_and_on_the_bus_alike() {
 }
 
 fn run(second: Option<&[u8]>) {
-    let mut m = esp32s3::machine([1; 6]);
+    let mut m = esp32s3::machine_at_240([1; 6]);
     if let Some(prog) = second {
         esp_soc::SocBus::load_bytes(&mut m.bus, 0x4000_0400, prog).unwrap();
         m.bus.write32(0x600c_0000, 0b010).unwrap();
@@ -36,7 +36,7 @@ fn run(second: Option<&[u8]>) {
 /// What firmware writes to EXTMEM and SPI0 reshapes the caches and reprices their misses.
 #[test]
 fn the_caches_follow_the_registers() {
-    let mut m = esp32s3::machine([1; 6]);
+    let mut m = esp32s3::machine_at_240([1; 6]);
     m.bus.enable_cache_model();
     let config = |m: &esp32s3::Machine| m.bus.cache_model.as_ref().unwrap().config;
     assert_eq!(config(&m).icache, esp32s3::cache::Geometry { bytes: 16 << 10, ways: 4, line: 16 });

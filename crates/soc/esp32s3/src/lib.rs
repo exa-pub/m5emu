@@ -15,7 +15,7 @@ pub mod crypto { pub use esp_periph::crypto::*; }
 // and live in esp-soc; these are the paths this crate always had.
 pub use esp_soc::{nat, net, wifi};
 pub use esp_soc::{elf, host, image, picture, web, Stop};
-pub use soc::{machine, Machine, S3};
+pub use soc::{machine, machine_at_240, Machine, S3};
 pub use timing::{
     CostClass, CostComponent, CostTier, Esp32S3SramCostModel, InstructionCost, LedgerEntry,
     MmioReadTier, ReceiptId,

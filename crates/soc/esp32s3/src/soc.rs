@@ -12,6 +12,9 @@ pub type Machine = esp_soc::Machine<S3>;
 
 /// A machine with the default 8 MB flash / 2 MB PSRAM and no board (`bus.board` selects one).
 pub fn machine(mac: [u8; 6]) -> Machine { let mut m = Machine::new(mac, SocBus::new(8 << 20, 2 << 20, mac)); m.set_debug(&esp_soc::DebugFlags::from_env()); m }
+/// The same with the CPU already on the 240 MHz PLL, as the bootloader leaves it, where one CPU
+/// cycle is one unit of emulated time: for tests that run code without the ROM and bootloader.
+pub fn machine_at_240(mac: [u8; 6]) -> Machine { let mut m = machine(mac); m.bus.run_cpu_at_240(); m }
 
 impl Soc for S3 {
     type Core = Cpu;

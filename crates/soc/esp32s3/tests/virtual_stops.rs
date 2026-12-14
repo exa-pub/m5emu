@@ -11,7 +11,7 @@ fn peripheral_alarm_inside_a_batch_matches_single_round_scheduling() {
         for busy in 0..2 {
             let mut results = Vec::new();
             for vq in [1, 1024] {
-                let mut m = esp32s3::machine([0; 6]);
+                let mut m = esp32s3::machine_at_240([0; 6]);
                 m.quantum = 64;
                 m.console.capture = true;
                 m.vq_max = 1;
@@ -65,7 +65,7 @@ fn architectural_stop_preserves_unfinished_round() {
         for instructions in [1, quantum - 1, quantum, quantum + 1, 2 * quantum - 1, 2 * quantum, 2 * quantum + 1] {
             let mut results = Vec::new();
             for vq in [1, 1024] {
-                let mut m = esp32s3::machine([0; 6]);
+                let mut m = esp32s3::machine_at_240([0; 6]);
                 m.quantum = 64; // the release run below is one 64-instruction round; `quantum` applies after it
                 m.console.capture = true;
                 m.vq_max = 1;
@@ -111,7 +111,7 @@ fn waiti_inside_virtual_round_preserves_timer_ordering() {
             for wake_after in [1, 2, q - 1, q + 1] {
                 let mut results = Vec::new();
                 for vq in [1, 1024] {
-                    let mut m = esp32s3::machine([0; 6]);
+                    let mut m = esp32s3::machine_at_240([0; 6]);
                     m.quantum = 64;
                     m.console.capture = true;
                     m.vq_max = 1;
@@ -158,7 +158,7 @@ fn virtual_runs_stop_before_register_reads_and_script_events() {
     for q in [64u64, 256] {
         let mut results = Vec::new();
         for vq in [1, 1024] {
-            let mut m = esp32s3::machine([0; 6]);
+            let mut m = esp32s3::machine_at_240([0; 6]);
             m.quantum = q;
             m.console.capture = true;
             for core in &mut m.cores { core.set_jit(false); }
@@ -209,7 +209,7 @@ fn round_batches_match_the_per_round_schedule() {
             for cut in 0..2usize {
                 let mut results = Vec::new();
                 for bb in [1u64, 128] {
-                    let mut m = esp32s3::machine([0; 6]);
+                    let mut m = esp32s3::machine_at_240([0; 6]);
                     m.quantum = 64;
                     m.console.capture = true;
                     m.vq_max = 1;
@@ -294,7 +294,7 @@ fn round_batches_match_the_per_round_schedule() {
 
 #[test]
 fn frontier_instruction_observers_do_not_arm_mmio_deferral() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     m.console.capture = true;
     m.vq_max = 1024;
     m.set_approximate_jit_timing(1, 64).unwrap();
@@ -318,7 +318,7 @@ fn peripheral_alarm_inside_both_busy_rounds_matches_single_round_scheduling() {
         for busy in 0..2 {
             let mut results = Vec::new();
             for bb in [1, 128] {
-                let mut m = esp32s3::machine([0; 6]);
+                let mut m = esp32s3::machine_at_240([0; 6]);
                 m.quantum = 64;
                 m.console.capture = true;
                 m.vq_max = 1;

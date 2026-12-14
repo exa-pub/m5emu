@@ -50,7 +50,7 @@ fn read_i2c(bus: &mut esp32s3::bus::SocBus, controller: usize) -> (bool, u8) {
 #[test]
 fn i2c_matches_pins_and_preserves_replacement_and_fixed_devices() {
     for controller in 0..2 {
-        let mut m = esp32s3::machine([0; 6]);
+        let mut m = esp32s3::machine_at_240([0; 6]);
         let bus = &mut m.bus;
         bus.periph.i2c[controller].attach(0x42, Box::new(Device(Some((8, 9)), 11)));
         bus.periph.i2c[controller].attach(0x42, Box::new(Device(Some((6, 7)), 22)));
@@ -129,7 +129,7 @@ fn spi(bus: &mut esp32s3::bus::SocBus) -> u8 {
 
 #[test]
 fn spi_native_matrix_and_software_chip_select_routes() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     let state = Arc::new(Mutex::new(State::default()));
     m.bus.board = Box::new(Board(state.clone()));
     let bus = &mut m.bus;
@@ -181,7 +181,7 @@ fn spi_native_matrix_and_software_chip_select_routes() {
 
 #[test]
 fn output_cycles_include_low_release_and_input_edges_keep_their_timestamp() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     let state = Arc::new(Mutex::new(State::default()));
     m.bus.board = Box::new(Board(state.clone()));
     m.bus.gpio_events = Some(Vec::new());
@@ -222,7 +222,7 @@ fn external_s3_arduino_pin_transport() {
         .expect("ESP32SIM_TRANSPORT_BUILD must name the PlatformIO build directory containing firmware.factory.bin"));
     let rom = std::path::PathBuf::from(std::env::var_os("ESP32SIM_ROM_DIR").expect("ESP32SIM_ROM_DIR must contain esp32s3_rev0_rom.elf")).join("esp32s3_rev0_rom.elf");
     let state = Arc::new(Mutex::new(State::default()));
-    let mut m = esp32s3::machine([2, 0, 0, 0, 0, 1]);
+    let mut m = esp32s3::machine_at_240([2, 0, 0, 0, 0, 1]);
     m.bus.board = Box::new(Board(state.clone()));
     m.bus.attach_board_devices();
     m.console.capture = true;
@@ -278,7 +278,7 @@ fn external_s3_arduino_pin_transport() {
 
 #[test]
 fn delayed_spi_keeps_submission_routes() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     let state = Arc::new(Mutex::new(State::default()));
     m.bus.board = Box::new(Board(state.clone()));
     let bus = &mut m.bus;
@@ -310,7 +310,7 @@ fn delayed_spi_keeps_submission_routes() {
 
 #[test]
 fn reset_reattaches_pinned_board_devices_and_clears_routes() {
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     m.bus.board = Box::new(Board(Arc::new(Mutex::new(State::default()))));
     m.bus.attach_board_devices();
     route(&mut m.bus, 8, 9, 0);
@@ -334,7 +334,7 @@ fn legacy_gpio_callback_still_receives_only_level_changes() {
         }
     }
     let changes = Arc::new(Mutex::new(Vec::new()));
-    let mut m = esp32s3::machine([0; 6]);
+    let mut m = esp32s3::machine_at_240([0; 6]);
     m.bus.board = Box::new(Legacy(changes.clone()));
     m.bus.write32(0x6000_4024, 16).unwrap();
     m.bus.write32(0x6000_4008, 16).unwrap();
