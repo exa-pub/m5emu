@@ -2,6 +2,8 @@
 
 Awinic amplifier, analog (GPIO enable).
 
+Modelled in m5emu: [mod.rs](mod.rs) (the enable pin, as the NS4150B's; the pulse-selected gain modes are not modelled).
+
 ## For the model
 
 - Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.

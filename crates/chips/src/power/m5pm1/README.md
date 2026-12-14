@@ -2,12 +2,17 @@
 
 M5Stack power-management MCU, I2C, I2C address 0x6E at 100 kHz ([M5Unified M5PM1_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/M5PM1_Class.hpp#L15)).
 
+Modelled in m5emu: [mod.rs](mod.rs) (stub: registers, power configuration, the five GPIOs, battery and input voltages).
+
 ## For the model
 
 - Power key, rails, wake sources and a few GPIOs. That the firmware runs on a Puya PY32L020: unverified.
 - M5Unified reads 4 bytes from reg 0x00 (device ID) to detect it, then reads the wake source at 0x05 and clears 0x09 (I2C idle sleep) and 0x0A (watchdog) ([M5Unified M5PM1_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/M5PM1_Class.inl#L69)); register list at the top of that file.
 - It can stop answering briefly (M5Unified retries the probe).
-- m5emu: not modelled.
+
+## Known discrepancies
+
+- Reset values (DCDC and LDO on, GPIOs inputs, USB source, VBAT 4.1 V, VIN 5.0 V) are guesses; the power key, sleep, watchdog, PWM and interrupts are registers only.
 
 ## Datasheets
 

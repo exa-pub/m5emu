@@ -1,0 +1,51 @@
+# M5Stack StickS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "StickS3"
+docs = ["https://docs.m5stack.com/en/core/StickS3"]
+
+[common]
+parts = ["imu", "speaker", "mic", "wifi"]
+panels = ["ST7789V2"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+# 24 x 48 mm (docs), drawn as the StickC Plus is: the glass in the upper half, KEY1 under it on
+# the face, KEY2 on the right side, the IR window and microphone at the top, USB-C at the bottom.
+# Positions approximate.
+[common.look]
+width = 24.0
+height = 48.0
+corner = 3.0
+color = "#3a3d42"
+screen = [4.55, 4.6, 14.9, 26.5]
+pixels = [135, 240]
+keys = [
+  { id = "key1", label = "KEY1", kind = "push", at = [6.5, 35.0, 11.0, 8.0] },
+  { id = "key2", label = "KEY2", kind = "push", at = [24.0, 12.0, 1.5, 6.0] },
+]
+lamps = [{ source = "ir", at = [5.0, 1.4, 1.4, 1.2], color = "#7c3aed" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [7.5, 48.0, 9.0, 1.0] },
+  { id = "hat", label = "HAT", kind = "header", at = [4.0, -0.8, 16.0, 0.8] },
+]
+holes = [
+  { kind = "mic", at = [18.0, 1.8, 1.0, 1.0], label = "microphone" },
+  { kind = "speaker", at = [7.0, 44.5, 10.0, 1.5], shape = "rect", label = "speaker" },
+  { kind = "key", at = [-1.5, 28.0, 1.5, 6.0], shape = "rect", label = "power key (through the M5PM1, not modelled)" },
+]
+
+[[device]]
+id = "sticks3"
+aliases = ["stick-s3", "m5sticks3"]
+title = "M5Stack StickS3"
+summary = "ESP32-S3-PICO-1-N8R8, ST7789P3 135 x 240, ES8311 + AW8737A, BMI270, M5PM1"
+components = ["st7789", "es8311", "aw8737a", "bmi270", "m5pm1", "LGS4056", "AW32901"]
+passive = ["MSM381A3729H9BPC microphone", "IR LED", "VSOP38338 IR receiver"]

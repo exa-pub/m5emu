@@ -9,6 +9,7 @@ pub mod cardputer;
 pub mod core2;
 pub mod cores3;
 pub mod stickc;
+pub mod sticks3;
 
 /// Every M5Stack device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -20,5 +21,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(atoms3_echo_base::devices());
     v.extend(atom_echos3r::devices());
     v.extend(cardputer::devices());
+    v.extend(sticks3::devices());
     v
 }
