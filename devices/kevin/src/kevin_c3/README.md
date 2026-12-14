@@ -2,7 +2,14 @@
 
 ESP32-C3 board without a display; audio: ES8311.
 
-Research records: `kevin-c3` (fit poor). Not emulated yet.
+Research records: `kevin-c3` (fit poor). Emulated as `--device kevin-c3` ([mod.rs](mod.rs), [device.toml](device.toml)) on the ESP32-C3:
+the ES8311 with its amplifier enable, the ring of eight WS2812, BOOT. Proven with xiaozhi v2.6.0
+(`kevin-c3`): it burns the VDD_SPI_AS_GPIO eFuse, enters Wi-Fi configuration and plays its
+prompt; holding BOOT runs the audio test (it needed the C3's I2S, its SPI2 DMA and eFuse
+programming, added for it).
+
+Known discrepancies: the amplifier is not named; flash size is xiaozhi's default; the enclosure
+is a guess.
 
 ## Summary
 
@@ -25,7 +32,7 @@ Other parts: 8x addressable RGB LED ring (data GPIO5, controllable over MCP tool
 - firmware: [xiaozhi board kevin/c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/c3)
 - sources: [xiaozhi-esp32: c3/kevin_c3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/kevin_c3_board.cc), [xiaozhi-esp32: c3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/c3/config.json)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button GPIO6
 
