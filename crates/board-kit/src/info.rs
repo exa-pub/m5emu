@@ -126,6 +126,9 @@ pub struct Look {
     /// `rect` (the default) or `round`: the page masks a round glass to its circle
     #[serde(default = "rect")]
     pub screen_shape: String,
+    /// the corner radius of a rectangular glass's visible area, mm: the page masks the corners
+    #[serde(default)]
+    pub screen_corner: f32,
     /// `backlit` (the default), `emissive` (OLED), `reflective` (memory LCD) or `epaper`: whether
     /// the backlight dims the picture and whether it stays without power
     #[serde(default = "backlit")]

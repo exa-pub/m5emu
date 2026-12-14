@@ -1,6 +1,7 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_83` downloads it into
-# firmware/waveshare/esp32_s3_touch_lcd_1_83/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_touch_lcd_1_83/; the fields are described in devices/README.md. Both run in
+# m5emu: the factory image to its launcher and apps (no SD card: the SDMMC host is not modelled), xiaozhi to
+# Wi-Fi configuration with its spoken prompt.
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024"

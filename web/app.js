@@ -147,6 +147,10 @@ function setDevice(d) {
   // the glass as the description says: its outline, how it makes light, its colours
   const round = look.screen_shape === 'round';
   glass.classList.toggle('round', round); $('bezel').classList.toggle('round', round);
+  // a rectangle with rounded corners: the glass masked to them, the bezel around them
+  const corner = !round && look.screen_corner ? look.screen_corner * scale : 0;
+  glass.style.borderRadius = corner ? `${corner}px` : '';
+  $('bezel').style.borderRadius = corner ? `${corner + 1.1 * scale}px` : '';
   glass.dataset.kind = look.screen_kind || 'backlit';
   palette = look.palette ? look.palette.map(cssRgb) : null;
   for (const k of look.keys) {

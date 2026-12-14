@@ -36,13 +36,25 @@ pub struct Axp2101 {
     pub shutdowns: u64,
     key_down: bool, key_since: u64, key_long_sent: bool,
     now: u64,
+    /// power-on values a board's factory programming (OTP) sets differently
+    otp: &'static [(u8, u8)],
 }
 impl Default for Axp2101 { fn default() -> Self { Self::new() } }
 
 impl Axp2101 {
     pub fn new() -> Self {
         let mut a = Axp2101 { regs: [0; 256], p: RegPtr::default(), cell: Cell::new(500.0, 0.8), usb: true, bus5v: false, temperature: 32.0, load_ma: 80.0,
-                              powered: true, shutdowns: 0, key_down: false, key_since: 0, key_long_sent: false, now: 0 };
+                              powered: true, shutdowns: 0, key_down: false, key_since: 0, key_long_sent: false, now: 0, otp: &[] };
+        a.load_defaults();
+        a
+    }
+    /// A part whose factory programming starts some outputs differently: `otp` lists registers
+    /// and their power-on values (an LDO enabled in 90h with its voltage, say). X-Powers programs
+    /// the start-up sequence per customer; a board that never switches on an output its parts
+    /// need has one that starts it.
+    pub fn with_otp(otp: &'static [(u8, u8)]) -> Self {
+        let mut a = Self::new();
+        a.otp = otp;
         a.load_defaults();
         a
     }
@@ -55,6 +67,7 @@ impl Axp2101 {
                          (0x92, 0x0d), (0x93, 0x1c), (0x94, 0x1c), (0x95, 0x1c), (0x96, 0x1c), (0x97, 0x1c), (0x98, 0x0e), (0x99, 0x1c), (0x9a, 0x0e)] {
             self.regs[r as usize] = v;
         }
+        for &(r, v) in self.otp { self.regs[r as usize] = v; }
     }
     fn power_up(&mut self) { self.load_defaults(); self.powered = true; self.key_long_sent = true; }
     fn shutdown(&mut self) { if self.powered { self.powered = false; self.shutdowns += 1; } }
@@ -76,6 +89,8 @@ impl Axp2101 {
         500 + 100 * (self.regs[0x92 + ldo as usize] & 0x1f) as u32
     }
     pub fn ldo_on(&self, ldo: Ldo) -> bool { self.ldo_mv(ldo) > 0 }
+    /// The power key (on PWRON) is held down: boards that also bring the key to a GPIO read it.
+    pub fn key_down(&self) -> bool { self.key_down }
     pub fn dcdc_on(&self, n: usize) -> bool { self.powered && self.regs[0x80] & (1 << (n - 1)) != 0 }
 
     fn raise(&mut self, reg: usize, bit: u8) { self.regs[reg] |= bit; }
@@ -189,6 +204,17 @@ mod tests {
         assert_eq!(a.ldo_mv(Ldo::Bldo1), 3300);
         write(&mut a, 0x96, 20);
         assert_eq!(a.ldo_mv(Ldo::Bldo1), 2500);
+    }
+
+    #[test]
+    fn factory_programming_starts_an_ldo_and_survives_a_power_cycle() {
+        let mut a = Axp2101::with_otp(&[(0x90, 0x01), (0x92, 0x1c)]);
+        assert_eq!(a.ldo_mv(Ldo::Aldo1), 3300);
+        a.set_reg(0x90, 0x00);
+        a.set_reg(0x10, 0x01);                                  // off
+        a.key(true);                                            // the key brings it back up
+        assert_eq!(a.ldo_mv(Ldo::Aldo1), 3300);
+        assert_eq!(Axp2101::new().ldo_mv(Ldo::Aldo1), 0);
     }
 
     #[test]

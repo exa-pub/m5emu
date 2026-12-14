@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 1.83" 240x284 IPS LCD (ST7789P, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-lcd-1.83` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-1.83` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-1.83` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory firmware (`FactoryOnly_20251024`) boots to its esp-brookesia launcher, pages and opens its apps by touch, and its spectrum analyser hears the page's microphone through the ES7210; xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B. The microSD slot answers in SPI mode only: the BSP's SDMMC host is not modelled, so its card does not mount.
 
 ## Summary
 
