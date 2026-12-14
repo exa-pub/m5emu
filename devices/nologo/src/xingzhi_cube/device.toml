@@ -1,0 +1,107 @@
+# Nologo Xingzhi Cube with its three displays. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Nologo"
+name = "Xingzhi Cube (星智 AI)"
+docs = ["https://www.nologo.tech/product/esp32/esp32s3/esp32s3ai/esp32s3ai.html",
+        "https://github.com/NologoTech/xingzhi-ai"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+passive = ["WS2812", "ME4055"]
+components = ["max98357a", "inmp441", "ml307"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The printed cube seen from the front (Nologo's STL front panels): the display in a white face,
+# three keys on the top (volume -, BOOT, volume + as the STL's "three top keys"; the 0.85" build
+# has BOOT only), USB-C at the bottom, the WS2812 shining through the face below the display. No
+# dimensions are published: sizes are estimated from the display sizes.
+[common.look]
+width = 44.0
+height = 44.0
+corner = 5.0
+color = "#f4f4f2"
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [17.5, 44.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [21.0, 39.0, 2.0, 1.5] },
+]
+
+[[device]]
+id = "xingzhi-cube-1.54tft"
+aliases = ["nologo-xingzhi-cube-1.54tft-wifi", "nologo-xingzhi-cube-1.54tft-ml307", "xingzhi-cube-1.54"]
+title = "Nologo Xingzhi Cube 1.54\" TFT"
+summary = "ESP32-S3R8, ST7789 240x240, INMP441 microphone, MAX98357A speaker, WS2812, BOOT and volume keys, ML307R 4G option (not modelled)"
+panels = ["ST7789-240x240"]
+components = ["st7789", "max98357a", "inmp441", "ml307"]
+
+[device.look]
+screen = [8.0, 6.5, 28.0, 28.0]
+cover = [5.0, 3.5, 34.0, 34.0]
+cover_corner = 2.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [8.0, -1.0, 5.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [19.5, -1.0, 5.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.0, 5.0, 1.0] },
+]
+
+[[device]]
+id = "xingzhi-cube-0.85tft"
+aliases = ["nologo-xingzhi-cube-0.85tft-wifi", "nologo-xingzhi-cube-0.85tft-ml307", "xingzhi-cube-0.85"]
+title = "Nologo Xingzhi Cube 0.85\" TFT"
+summary = "ESP32-S3R8, NV3023 128x128, INMP441 microphone, MAX98357A speaker, WS2812, BOOT key, ML307R 4G option (not modelled)"
+panels = ["NV3023-0.85"]
+components = ["nv3023", "max98357a", "inmp441", "ml307"]
+
+[device.look]
+width = 34.0
+height = 34.0
+screen = [6.2, 6.2, 15.6, 15.6]
+cover = [4.0, 4.0, 20.0, 20.0]
+cover_corner = 1.5
+pixels = [128, 128]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [14.5, -1.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [12.5, 34.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [16.0, 28.0, 2.0, 1.5] },
+]
+
+[[device]]
+id = "xingzhi-cube-0.96oled"
+aliases = ["nologo-xingzhi-cube-0.96oled-wifi", "nologo-xingzhi-cube-0.96oled-ml307", "xingzhi-cube-0.96"]
+title = "Nologo Xingzhi Cube 0.96\" OLED"
+summary = "ESP32-S3R8, SSD1306 128x64 OLED, INMP441 microphone, MAX98357A speaker, WS2812, BOOT and volume keys, ML307R 4G option (not modelled)"
+panels = ["SSD1306"]
+components = ["ssd1306", "max98357a", "inmp441", "ml307"]
+
+[device.look]
+height = 36.0
+screen = [10.0, 8.0, 24.0, 12.0]
+cover = [7.0, 5.0, 30.0, 18.0]
+cover_corner = 1.5
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#9ad8ff"]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [8.0, -1.0, 5.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [19.5, -1.0, 5.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [17.5, 36.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [21.0, 30.0, 2.0, 1.5] },
+]
