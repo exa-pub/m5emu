@@ -39,6 +39,12 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles) }
+    fn set_world(&mut self, clock: &world::Clock) {
+        self.flush_ticks();
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.rng = esp_periph::Rng::from_seed64(seed);
+        self.periph.wifi_mac.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
         self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         Ok(())
@@ -122,7 +128,8 @@ impl esp_soc::SocBus for SocBus {
         p.gpio.restore_external(&old.gpio);
         p.gpio.strap = old.gpio.strap;      // strapping pins are board wiring, not chip state
         // The access point and the network behind it are the world outside the chip.
-        p.wifi_mac.air = old.wifi_mac.air.surviving_reboot(); p.wifi_mac.log = old.wifi_mac.log;
+        p.wifi_mac.air = old.wifi_mac.air.surviving_reboot();
+        p.rng.continue_from(&old.rng); p.wifi_mac.log = old.wifi_mac.log;
         self.mmu = [0; MMU_ENTRIES];
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;

@@ -100,6 +100,10 @@ pub trait SocBus: Bus {
     /// given, on the air the chip's WiFi MAC hears, logging as the bus's debug flags say. They
     /// survive a guest reboot. A second call replaces them and restarts the link's queues, pacing
     /// and counts; the relay mode stays.
+    /// The world's seed and epoch: the hardware random number generator draws from its
+    /// `soc-rng` stream and the network behind the access point tells time from its epoch.
+    /// Chips without either ignore it.
+    fn set_world(&mut self, _clock: &world::Clock) {}
     fn attach_wifi(&mut self, _cfg: world::wifi::ApConfig, _nat: Option<world::net::nat::Nat>) -> Result<(), String> { Err("this chip has no WiFi".into()) }
     /// Select host Ethernet transport instead of the built-in virtual network. Off by default.
     /// Changing modes clears queued Ethernet frames; the selection survives chip reset.

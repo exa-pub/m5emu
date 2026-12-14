@@ -54,6 +54,12 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
+    fn set_world(&mut self, clock: &world::Clock) {
+        self.flush_ticks();
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.wdev = crate::periph::Wdev::seeded(seed);
+        self.periph.wifi.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
         self.flush_ticks();
         self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
@@ -146,6 +152,7 @@ impl esp_soc::SocBus for SocBus {
         let p = &mut self.periph;
         // The host AP and network survive a guest reboot; only the MAC and relay queues reset.
         p.wifi.air = old.wifi.air.surviving_reboot();
+        p.wdev.continue_from(&old.wdev);
         // so does the computer on the USB cable: it sees the device go and come back
         p.usb_otg.host = old.usb_otg.host;
         // Host camera cadence and logging survive; guest capture state resets.

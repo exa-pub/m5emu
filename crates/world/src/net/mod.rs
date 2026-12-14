@@ -8,6 +8,7 @@
 //! Outbound traffic to the real world needs a NAT backend (docs/networking-plan.md); until then this
 //! answers everything on the local subnet.
 
+pub mod boundary;
 pub mod nat;
 pub(crate) mod packet;
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
@@ -19,6 +20,8 @@ pub struct VirtualNet {
     pub sta_ip: [u8; 4],
     pub mask: [u8; 4],
     pub log: bool,
+    /// the epoch NTP answers from (with emulated time)
+    pub clock: crate::Clock,
     /// user-mode NAT to the host's network; None keeps everything inside the emulated subnet
     pub nat: Option<nat::Nat>,
     pub dhcp_acks: u64,
@@ -31,14 +34,6 @@ pub struct VirtualNet {
     now_us: u64,
 }
 
-/// The host's clock in ms since the Unix epoch.
-fn host_unix_ms() -> u64 {
-    #[cfg(target_arch = "wasm32")]
-    { 0 }
-    #[cfg(not(target_arch = "wasm32"))]
-    { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
-}
-
 fn be16(b: &[u8]) -> u16 { u16::from_be_bytes([b[0], b[1]]) }
 fn ntp_fraction(nanos: u32) -> u32 {
     (((nanos as u64) << 32) / 1_000_000_000) as u32
@@ -48,7 +43,7 @@ impl VirtualNet {
     pub fn new(log: bool) -> Self {
         VirtualNet { gw_mac: GATEWAY_MAC, gw_ip: [10, 0, 2, 2], dns_ip: [10, 0, 2, 3],
                      sta_ip: [10, 0, 2, 15], mask: [255, 255, 255, 0],
-                     log, nat: None, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
+                     log, clock: crate::Clock::default(), nat: None, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
     }
 
     /// Handle one Ethernet frame from the station; returns frames to send back to it.
@@ -223,13 +218,14 @@ impl VirtualNet {
         vec![self.frame(src, 0x0800, &ip_packet(17, dip, sip, &udp))]
     }
 
-    /// SNTP: hand out the host's clock, so firmware waiting for time gets it.
+    /// SNTP: hand out the world's time (its epoch plus emulated time), so firmware waiting for
+    /// time gets it. The host's clock is not read: it enters only as the epoch.
     #[allow(clippy::identity_op, reason = "the zero leap-indicator field remains visible in the packed header")]
     fn ntp(&mut self, q: &[u8], src: &[u8; 6], sip: &[u8; 4], dip: &[u8; 4], sport: u16) -> Vec<Vec<u8>> {
         if q.len() < 48 { return Vec::new(); }
-        let now = std::time::Duration::from_millis(host_unix_ms());
-        let secs = (now.as_secs() + 2_208_988_800) as u32;               // seconds since 1900
-        let frac = ntp_fraction(now.subsec_nanos());
+        let (unix, nanos) = self.clock.unix_time(self.now_us);
+        let secs = (unix + 2_208_988_800) as u32;                        // seconds since 1900
+        let frac = ntp_fraction(nanos);
         let mut r = vec![0u8; 48];
         r[0] = (0 << 6) | (4 << 3) | 4;                                  // no warning, version 4, server
         r[1] = 1;                                                        // stratum 1
@@ -241,7 +237,7 @@ impl VirtualNet {
         }
         r[24..32].copy_from_slice(&q[40..48]);                           // originate = client transmit
         self.ntp_answers += 1;
-        if self.log { eprintln!("[net] NTP request -> host time ({} s since 1900)", secs); }
+        if self.log { eprintln!("[net] NTP request -> world time ({} s since 1900)", secs); }
         let udp = udp_packet(dip, sip, 123, sport, &r);
         vec![self.frame(src, 0x0800, &ip_packet(17, dip, sip, &udp))]
     }
@@ -340,5 +336,20 @@ mod tests {
         assert_eq!(reply[0][34], 0);
         assert_eq!(checksum(&reply[0][14..34], 0), 0);
         assert_eq!(checksum(&reply[0][34..], 0), 0);
+    }
+
+    #[test]
+    fn ntp_answers_the_world_epoch_plus_emulated_time_not_the_host_clock() {
+        let mut net = VirtualNet::new(false);
+        net.clock = crate::Clock::new(0, 1_765_200_000_500);
+        let mut request = [0; 48]; request[0] = 0x23;
+        let udp = udp_packet(&net.sta_ip, &net.gw_ip, 1234, 123, &request);
+        let packet = ip_packet(17, &net.sta_ip, &net.gw_ip, &udp);
+        net.now_us = 2_250_000;
+        let reply = net.ipv4(&packet, &[2; 6]);
+        let ntp = &reply[0][42..];
+        let transmit = u32::from_be_bytes(ntp[40..44].try_into().unwrap());
+        assert_eq!(transmit as u64, 1_765_200_002 + 2_208_988_800, "epoch 1765200000.5 s + 2.25 s");
+        assert_eq!(u32::from_be_bytes(ntp[44..48].try_into().unwrap()), 0xc000_0000, "and 0.75 s");
     }
 }

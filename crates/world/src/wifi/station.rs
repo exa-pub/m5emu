@@ -16,6 +16,8 @@ pub struct Station {
     net: Option<VirtualNet>,
     /// the host relays raw Ethernet (`set_ethernet_relay`) instead of the virtual network answering
     relay: bool,
+    /// the world's seed and epoch, for the network behind the access point
+    clock: crate::Clock,
     /// Ethernet frames the station sent, for the network or the relay
     eth_tx: Vec<Vec<u8>>,
     /// Ethernet frames for the station, from the network or the relay
@@ -52,9 +54,15 @@ const NET_POLL_US: u64 = 500;
 
 impl Station {
     /// Put an access point and the network behind it on the air, replacing any there were. The
-    /// queues, pacing and counts start again; the relay mode stays.
-    pub fn attach(&mut self, ap: Option<VirtualAp>, net: Option<VirtualNet>) {
-        *self = Station { ap, net, relay: self.relay, ..Default::default() };
+    /// queues, pacing and counts start again; the relay mode and the world's clock stay.
+    pub fn attach(&mut self, ap: Option<VirtualAp>, mut net: Option<VirtualNet>) {
+        if let Some(n) = &mut net { n.clock = self.clock; }
+        *self = Station { ap, net, relay: self.relay, clock: self.clock, ..Default::default() };
+    }
+    /// The world's seed and epoch: NTP answers from this epoch.
+    pub fn set_clock(&mut self, clock: crate::Clock) {
+        self.clock = clock;
+        if let Some(n) = &mut self.net { n.clock = clock; }
     }
     /// `attach` with a fresh access point for `cfg` and network, `nat` to the host if given;
     /// `log_frames` prints the access point's frames, `log_net` what the network answers.
@@ -65,17 +73,15 @@ impl Station {
     }
     /// What a guest reboot keeps: the host's access point, network and relay mode. The queues, the
     /// pacing and the counts start again.
-    pub fn surviving_reboot(self) -> Self { Station { ap: self.ap, net: self.net, relay: self.relay, ..Default::default() } }
+    pub fn surviving_reboot(self) -> Self { Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, ..Default::default() } }
 
     pub fn ap(&self) -> Option<&VirtualAp> { self.ap.as_ref() }
     pub fn ap_mut(&mut self) -> Option<&mut VirtualAp> { self.ap.as_mut() }
-    #[inline]
     #[inline]
     pub fn has_ap(&self) -> bool { self.ap.is_some() }
     /// Whether the access point prints its frames (`--debug wifi-frames`); the adapters print what
     /// they deliver then too.
     pub fn logs_frames(&self) -> bool { self.ap.as_ref().is_some_and(|ap| ap.log) }
-    #[inline]
     #[inline]
     pub fn net(&self) -> Option<&VirtualNet> { self.net.as_ref() }
     pub fn net_mut(&mut self) -> Option<&mut VirtualNet> { self.net.as_mut() }

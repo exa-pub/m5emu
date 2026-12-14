@@ -43,6 +43,12 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
+    fn set_world(&mut self, clock: &world::Clock) {
+        self.flush_ticks();
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.rng = esp_periph::Rng::from_seed64(seed);
+        self.periph.wifi.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
         self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         self.periph.refresh_work();
@@ -119,7 +125,8 @@ impl esp_soc::SocBus for SocBus {
         let cause = self.periph.rtc.reset_cause;
         let mut old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
-        p.wifi.air = old.wifi.air.surviving_reboot(); p.wifi.log = old.wifi.log;
+        p.wifi.air = old.wifi.air.surviving_reboot();
+        p.rng.continue_from(&old.rng); p.wifi.log = old.wifi.log;
         if old.ble_lc.enabled() {
             p.enable_ble_full(old.ble_lc.observing());
             p.ble_lc.keep_observations(&mut old.ble_lc);

@@ -44,6 +44,10 @@ options:
   --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N] (default ssid=M5EMU,psk=m5emu-wifi)
   --no-wifi             no access point
   --no-internet         keep the emulated network closed: no NAT to the host's network
+  --seed N              the world's seed: the chip's random numbers come from it (default: drawn at random, printed)
+  --epoch SECONDS       Unix time at the start of the run, for the RTC and NTP (default: the host's clock, printed)
+  --record FILE         write the seed, the epoch and everything the host's network hands in to FILE
+  --replay FILE         play FILE back instead of using the host's network: the run repeats the recorded one
   --sd FILE             microSD card image (default: a blank 64 MB FAT16 card); --no-sd for an empty slot
   --flash FILE          keep the flash contents in FILE across runs (created when missing)
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
@@ -73,6 +77,10 @@ struct Options {
     web: bool,
     wifi: Option<String>,
     internet: bool,
+    seed: Option<u64>,
+    epoch_ms: Option<u64>,
+    record: Option<String>,
+    replay: Option<String>,
     sd: Option<String>,
     no_sd: bool,
     flash_file: Option<String>,
@@ -97,6 +105,42 @@ fn parse_number(s: &str) -> Option<u32> {
     match s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) { Some(hex) => u32::from_str_radix(hex, 16).ok(), None => s.parse().ok() }
 }
 
+fn parse_number64(s: &str) -> Option<u64> {
+    match s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) { Some(hex) => u64::from_str_radix(hex, 16).ok(), None => s.parse().ok() }
+}
+
+/// The host's clock, in ms since the Unix epoch: the default epoch of a live run.
+fn host_unix_ms() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
+
+/// A seed for a live run that names none: from the host's clock and process id, printed so the
+/// run can be repeated.
+fn random_seed() -> u64 {
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
+    world::SplitMix64::new(nanos ^ (u64::from(std::process::id()) << 32)).next_u64()
+}
+
+/// The world's seed and epoch, and the host side of the NAT: live, recording or replaying.
+fn world_setup(o: &Options) -> Result<(world::Clock, world::net::boundary::Boundary), String> {
+    use world::net::boundary::{Boundary, Header};
+    if let Some(path) = &o.replay {
+        if o.record.is_some() { return Err("--record and --replay exclude each other".into()); }
+        let file = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
+        let (h, b) = Boundary::replay(std::io::BufReader::new(file)).map_err(|e| format!("{path}: {e}"))?;
+        if o.seed.is_some_and(|s| s != h.seed) || o.epoch_ms.is_some_and(|e| e != h.epoch_ms) { return Err(format!("{path} was recorded with seed {} and epoch {} ms; --seed and --epoch must agree or be left out", h.seed, h.epoch_ms)); }
+        return Ok((world::Clock::new(h.seed, h.epoch_ms), b));
+    }
+    let clock = world::Clock::new(o.seed.unwrap_or_else(random_seed), o.epoch_ms.unwrap_or_else(host_unix_ms));
+    let boundary = match &o.record {
+        Some(path) => {
+            let file = std::fs::File::create(path).map_err(|e| format!("{path}: {e}"))?;
+            let header = Header { seed: clock.seed, epoch_ms: clock.epoch_ms, resolver: world::net::nat::host_resolver() };
+            Boundary::record(Box::new(std::io::BufWriter::new(file)), header).map_err(|e| format!("{path}: {e}"))?
+        }
+        None => Boundary::live(),
+    };
+    Ok((clock, boundary))
+}
+
 fn parse_args() -> Result<Options, String> {
     let mut o = Options { board: "core2-v1.3".into(), port: 8080, listen: "127.0.0.1".into(), web: true, wifi: Some("ssid=M5EMU,psk=m5emu-wifi".into()), internet: true,
                           mac: [0x24, 0x0a, 0xc4, 0x4d, 0x35, 0x01], ..Default::default() };
@@ -115,6 +159,14 @@ fn parse_args() -> Result<Options, String> {
             "--wifi" => o.wifi = Some(value("--wifi")?),
             "--no-wifi" => o.wifi = None,
             "--no-internet" => o.internet = false,
+            "--seed" => o.seed = Some(parse_number64(&value("--seed")?).ok_or("--seed needs a number")?),
+            "--epoch" => {
+                let s: f64 = value("--epoch")?.parse().map_err(|_| "--epoch needs Unix seconds")?;
+                if !(0.0..1e11).contains(&s) { return Err("--epoch needs Unix seconds".into()); }
+                o.epoch_ms = Some((s * 1000.0).round() as u64);
+            }
+            "--record" => o.record = Some(value("--record")?),
+            "--replay" => o.replay = Some(value("--replay")?),
             "--sd" => o.sd = Some(value("--sd")?),
             "--no-sd" => o.no_sd = true,
             "--flash" => o.flash_file = Some(value("--flash")?),
@@ -277,12 +329,23 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     else if let Some(path) = &o.sd { board_command(&mut m, format!("{{\"t\":\"sd\",\"action\":\"insert\",\"path\":\"{}\"}}", esp_soc::web::json_escape(path)))?; }
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
 
+    // the world: its seed and epoch, which the chip's RNG, the RTC and NTP take
+    let (clock, boundary) = world_setup(&o)?;
+    m.host_log(format!("world: seed {}, epoch {} ({} ms){}", clock.seed, clock.epoch_ms / 1000, clock.epoch_ms,
+                       if o.replay.is_some() { ", replaying the host's network" } else if o.record.is_some() { ", recording the host's network" } else { "" }));
+    m.bus.set_world(&clock);
+    // a board without a clock chip says so; nothing to set then
+    let _ = board_command(&mut m, format!("{{\"t\":\"rtc\",\"unix\":{}}}", clock.epoch_ms / 1000));
+    if (o.record.is_some() || o.replay.is_some()) && (o.wifi.is_none() || !o.internet) { return Err("--record and --replay need the access point and its way to the host's network".into()); }
+    let mut boundary = Some(boundary);
+
     if let Some(spec) = &o.wifi {
         let cfg = world::wifi::ApConfig::parse(spec)?;
         m.host_log(format!("WiFi access point \"{}\"{} on channel {}{}", cfg.ssid, cfg.psk.as_ref().map_or(" (open)".to_string(), |p| format!(", password \"{p}\"")), cfg.channel,
                   if o.internet { ", with access to the host's network" } else { ", isolated" }));
         let net_log = esp_soc::DebugFlags::from_env().has("net");
-        m.bus.attach_wifi(cfg, o.internet.then(|| world::net::nat::Nat::new(net_log)))?;
+        let nat = o.internet.then(|| world::net::nat::Nat::with_boundary(net_log, boundary.take().unwrap_or_default()));
+        m.bus.attach_wifi(cfg, nat)?;
     }
 
     // without a run, map the application so that code in the flash windows can be disassembled

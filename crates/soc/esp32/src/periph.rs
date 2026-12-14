@@ -377,16 +377,17 @@ impl Device for Regs {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
-/// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time).
+/// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time). Real
+/// silicon draws on radio noise; here the seed comes from the world (`SocBus::set_world`), so a
+/// run repeats for a given seed. The host's clock is not read.
 pub struct Wdev { state: u64, ram: RegRam, pub now_cycles: u64 }
 impl Default for Wdev { fn default() -> Self { Self::new() } }
 impl Wdev {
-    pub fn new() -> Self {
-        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
-        Self::seeded(seed)
-    }
-    /// A generator with a fixed seed, for runs that must repeat exactly.
+    pub fn new() -> Self { Self::seeded(0) }
+    /// A generator from `seed`.
     pub fn seeded(seed: u64) -> Self { Wdev { state: seed | 0x9E37_79B9_7F4A_7C15, ram: RegRam::new(), now_cycles: 0 } }
+    /// Go on with `old`'s sequence: a chip reset does not restart the noise source.
+    pub fn continue_from(&mut self, old: &Wdev) { self.state = old.state; }
 }
 impl Device for Wdev {
     fn read(&mut self, off: u32) -> u32 {

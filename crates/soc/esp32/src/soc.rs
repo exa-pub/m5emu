@@ -94,6 +94,12 @@ impl Soc for Esp32 {
 }
 
 impl esp_soc::SocBus for SocBus {
+    fn set_world(&mut self, clock: &world::Clock) {
+        self.flush_ticks();
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.wdev = crate::periph::Wdev::seeded(seed);
+        self.periph.wifi.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
         self.flush_ticks();
         self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
@@ -173,6 +179,7 @@ impl esp_soc::SocBus for SocBus {
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
         p.wifi.air = old.wifi.air.surviving_reboot();
+        p.wdev.continue_from(&old.wdev);
         p.efuse = old.efuse;
         p.gpio.g.restore_external(&old.gpio.g);
         p.gpio.g.strap = old.gpio.g.strap;

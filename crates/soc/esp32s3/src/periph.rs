@@ -323,6 +323,10 @@ impl Default for Wdev { fn default() -> Self { Self::new() } }
 
 impl Wdev {
     pub fn new() -> Self { Wdev { state: 0x9E37_79B9_7F4A_7C15, ram: RegRam::new() } }
+    /// The generator from `seed` (the world's `soc-rng` stream); zero would stay zero.
+    pub fn seeded(seed: u64) -> Self { Wdev { state: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed }, ram: RegRam::new() } }
+    /// Go on with `old`'s sequence: a chip reset does not restart the noise source.
+    pub fn continue_from(&mut self, old: &Wdev) { self.state = old.state; }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
             0x7c => { let mut x = self.state; x ^= x << 13; x ^= x >> 7; x ^= x << 17; self.state = x; (x >> 16) as u32 }   // WDEV_RND_REG (xorshift64)
