@@ -26,6 +26,8 @@ members = [
     "devices/raspiaudio",
     "devices/freenove",
     "devices/nologo",
+    "devices/genjutech",
+    "devices/generic",
 ]
 
 [workspace.package]
@@ -67,6 +69,8 @@ spotpear   = { path = "devices/spotpear" }
 raspiaudio = { path = "devices/raspiaudio" }
 freenove   = { path = "devices/freenove" }
 nologo     = { path = "devices/nologo" }
+genjutech  = { path = "devices/genjutech" }
+generic    = { path = "devices/generic" }
 
 [profile.release]
 opt-level = 3

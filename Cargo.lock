@@ -147,6 +147,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "generic"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "genjutech"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "guition"
 version = "0.1.0"
 dependencies = [
@@ -217,6 +237,8 @@ dependencies = [
  "esp32s3",
  "espressif",
  "freenove",
+ "generic",
+ "genjutech",
  "guition",
  "libc",
  "lilygo",

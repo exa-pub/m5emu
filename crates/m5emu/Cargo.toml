@@ -28,6 +28,8 @@ spotpear.workspace = true
 raspiaudio.workspace = true
 freenove.workspace = true
 nologo.workspace = true
+genjutech.workspace = true
+generic.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 
