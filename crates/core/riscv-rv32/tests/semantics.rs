@@ -246,3 +246,33 @@ fn bit_manipulation() {
     assert_eq!(cpu.x[16], 0x0012_3408 & !0xf0, "andn");
     assert_eq!(cpu.x[17], 4, "cpop");
 }
+
+/// Xesppie (xespv2p1), the TRM's operations for loads, a saturating add, a MAC into QACC, the
+/// shift out of it, a store, a lane move, and the unaligned-load pair LD.128.USAR + SRC.Q.
+/// (riscv32-esp-elf-as-xespv2p1.) The unit traps while CSR_PIE_STATE is off.
+#[test]
+fn pie_loads_adds_macs_and_unaligned_pairs() {
+    let prog = asm("0201223b 0201263b 06a4065f 0000025b 06c7005f d801ac3b 82022a3b 8c8402df 0803323b 0203363b 942c035b 988003df");
+    let mut ram = FlatRam::new(BASE, 64 * 1024);
+    ram.mem[..prog.len()].copy_from_slice(&prog);
+    let mut cpu = Cpu::new(); cpu.pc = BASE;
+    cpu.pie = Some((riscv_rv32::pie::PieVersion::V2p1, Box::default()));
+    assert_eq!(emu_core::Core::disasm(&cpu, BASE, [0x3b, 0x22, 0x01, 0x02]), "esp.vld.128.ip q0,a0,16", "the core's own table names it");
+    cpu.mtvec = BASE + 0x800;
+    for k in 0..8u16 {
+        ram.mem[0x200 + 2 * k as usize..0x202 + 2 * k as usize].copy_from_slice(&(k + 1).to_le_bytes());
+        ram.mem[0x210 + 2 * k as usize..0x212 + 2 * k as usize].copy_from_slice(&(10 * (k + 1)).to_le_bytes());
+    }
+    for k in 0..32u8 { ram.mem[0x400 + k as usize] = k; }
+    cpu.x[10] = BASE + 0x200; cpu.x[11] = 0; cpu.x[12] = BASE + 0x300; cpu.x[14] = BASE + 0x404;
+    assert_eq!(step(&mut cpu, &mut ram), Err(Trap::Exception(2)), "PIE off: illegal");
+    cpu.pc = BASE;
+    cpu.write_csr(csr::PIE_STATE, 1);
+    for _ in 0..12 { step(&mut cpu, &mut ram).unwrap(); }
+    let half = |off: usize| u16::from_le_bytes([ram.mem[off], ram.mem[off + 1]]);
+    assert_eq!((0..8).map(|k| half(0x300 + 2 * k)).collect::<Vec<_>>(), vec![11, 22, 33, 44, 55, 66, 77, 88], "vadd.s16 stored by vst.128.ip");
+    assert_eq!(cpu.x[13], 90 | 160 << 16, "srcmb.s16.qacc then movi.32.a lane 1: products 3×30 and 4×40");
+    assert_eq!(cpu.x[15], u32::from_le_bytes([4, 5, 6, 7]), "src.q realigned the data at +4");
+    assert_eq!((cpu.x[10], cpu.x[14]), (BASE + 0x220, BASE + 0x424), "pointers advanced by 16");
+    assert_eq!(cpu.read_csr(csr::PIE_STATE), 3, "dirty after use");
+}

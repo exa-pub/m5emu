@@ -271,6 +271,22 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
             cpu.hwlp_state |= 3;
         }
 
+        // ---- Xesppie: illegal without the unit or while it is off (lazy context switch)
+        Pie => {
+            let Some((version, _)) = cpu.pie.as_ref().map(|(v, s)| (*v, s)) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
+            if cpu.pie_state & 3 == 0 { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
+            let Some(op) = crate::pie::lookup(version, i.raw) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
+            let state = &mut cpu.pie.as_mut().unwrap().1;
+            match crate::pie::execute(op, i.raw, crate::pie::Regs { x: &mut cpu.x, pie: state }, bus) {
+                crate::pie::Outcome::Done => { cpu.pie_state = 3; }
+                crate::pie::Outcome::Unimplemented => return Err(Trap::Unimplemented(pc, i.raw)),
+                crate::pie::Outcome::Fault(addr, store) => {
+                    let cause = if store { exc::STORE_ACCESS_FAULT } else { exc::LOAD_ACCESS_FAULT };
+                    cpu.trap(cause, addr, pc); return Err(Trap::Exception(cause));
+                }
+            }
+        }
+
         Ecall => { cpu.trap(exc::ECALL_M, 0, pc); return Err(Trap::Exception(exc::ECALL_M)); }
         Ebreak => { cpu.trap(exc::BREAKPOINT, pc, pc); return Err(Trap::Ebreak(pc)); }
         Mret => { cpu.mret(); return Ok(()); }
