@@ -161,10 +161,11 @@ impl I2cDevice for Hynitron {
         true
     }
     fn read(&mut self) -> u8 {
-        // the CST226SE driver addresses the report with the single byte 0x00
+        // the CST226SE drivers address the report with one byte: 0x00 for all of it (SensorLib),
+        // or each byte by its offset (LilyGO's factory test reads 0x05, 0x01, 0x03, ... one by one)
         let one_byte = self.p.address_bytes() == 1;
         let r = self.p.next();
-        let rep = if one_byte { Some(r & 0xff) } else if (REPORT..REPORT + 0x40).contains(&r) { Some(r - REPORT) } else { None };
+        let rep = if one_byte { Some((r >> 8) + (r & 0xff)) } else if (REPORT..REPORT + 0x40).contains(&r) { Some(r - REPORT) } else { None };
         match rep {
             Some(i) => self.report_bytes().get(i as usize).copied().unwrap_or(0),
             None => self.info(r),
@@ -287,5 +288,15 @@ mod tests {
         assert_eq!(read(&mut t, &[0x00], 28).unwrap()[5], 0x80, "the release report SensorLib skips");
         write(&mut t, &[0x00, 0xab]);
         assert_eq!(read(&mut t, &[0x00], 28).unwrap()[0], 0);
+    }
+
+    /// A one-byte address selects the byte of the report at that offset.
+    #[test]
+    fn a_one_byte_address_reads_the_report_byte_at_that_offset() {
+        let mut t = Hynitron::new(Variant::Cst226se, 222, 480);
+        t.touch(0, 60, 380, true);
+        let whole = read(&mut t, &[0x00], 7).unwrap();
+        for k in [5u8, 1, 3, 2] { assert_eq!(read(&mut t, &[k], 1).unwrap()[0], whole[k as usize], "byte {k}"); }
+        assert_eq!(whole[5], 1);
     }
 }
