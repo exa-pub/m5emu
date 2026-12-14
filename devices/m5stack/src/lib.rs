@@ -4,6 +4,7 @@ use board_kit::Device;
 
 pub mod atom_echo;
 pub mod atom_echos3r;
+pub mod atoms3;
 pub mod atoms3_echo_base;
 pub mod atoms3r_echo_base;
 pub mod basic;
@@ -26,5 +27,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(sticks3::devices());
     v.extend(atom_echo::devices());
     v.extend(atoms3r_echo_base::devices());
+    v.extend(atoms3::devices());
     v
 }
