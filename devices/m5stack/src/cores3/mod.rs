@@ -89,25 +89,33 @@ impl Wiring for CoreS3Wiring {
     }
 }
 
-pub fn board() -> Board {
-    let (pmic, io, touch, rtc, imu) = (shared(Axp2101::new()), shared(Aw9523b::new()), shared(Ft6336u::new()), shared(Bm8563::new()), shared(Bmi270::new()));
-    let (adc, amp, camera) = (shared(Es7210::new()), shared(Aw88298::new()), shared(Gc0308::new()));
-    let (mag, light) = (shared(Bmm150::new()), shared(Ltr553::new(LightVariant::Ltr553)));
+fn build(se: bool) -> Board {
+    let (pmic, io, touch, rtc) = (shared(Axp2101::new()), shared(Aw9523b::new()), shared(Ft6336u::new()), shared(Bm8563::new()));
+    let (adc, amp) = (shared(Es7210::new()), shared(Aw88298::new()));
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x58, &io).chip(0x38, &touch).chip(0x51, &rtc)
+        .chip(0x40, &adc).chip(0x36, &amp);
+    let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
+    let b = Board::new(family().device(if se { "cores3-se" } else { "cores3" }), CoreS3Wiring { pmic: pmic.clone(), io, touch: touch.clone() })
+        .with_pmic(&pmic).with_rtc(&rtc).with_touch(&touch, None, 320, 240)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp)
+        .with_spi(spi);
+    // the SE leaves out the camera, the IMU with its magnetometer and the light sensor
+    if se { return b.with_i2c(i2c).ready(); }
+    let (imu, camera, mag, light) = (shared(Bmi270::new()), shared(Gc0308::new()), shared(Bmm150::new()), shared(Ltr553::new(LightVariant::Ltr553)));
     // the BMM150 hangs on the BMI270's auxiliary interface, not on the SoC's bus
     imu.lock().unwrap().attach_aux(0x10, Box::new(chips::OnBus { chip: mag.clone(), pins: None }));
     // the GC0308's SCCB side answers at 0x21 on the internal bus (M5GFX takes a board without it
     // for a CoreS3 SE); its PWDN and RESET are not on SoC pins
-    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x58, &io).chip(0x38, &touch).chip(0x51, &rtc).chip(0x69, &imu)
-        .chip(0x40, &adc).chip(0x36, &amp).chip(0x21, &camera).chip(0x23, &light);
-    let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
-    Board::new(family().device("cores3"), CoreS3Wiring { pmic: pmic.clone(), io, touch: touch.clone() })
-        .with_pmic(&pmic).with_rtc(&rtc).with_imu(&imu).with_mag(&mag).with_light(&light).with_touch(&touch, None, 320, 240)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp)
-        .with_camera(&camera, None, None)
-        .with_i2c(i2c).with_spi(spi).ready()
+    let i2c = i2c.chip(0x69, &imu).chip(0x21, &camera).chip(0x23, &light);
+    b.with_imu(&imu).with_mag(&mag).with_light(&light).with_camera(&camera, None, None).with_i2c(i2c).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("cores3"), build: board }] }
+pub fn board() -> Board { build(false) }
+pub fn board_se() -> Board { build(true) }
+
+pub fn devices() -> Vec<Device> {
+    vec![Device { info: family().device("cores3"), build: board }, Device { info: family().device("cores3-se"), build: board_se }]
+}
 
 #[cfg(test)]
 mod tests {

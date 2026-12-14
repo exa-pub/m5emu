@@ -4,6 +4,8 @@
 audio: ES7210 + AW88298; camera: GC0308.
 
 - Product page: <https://docs.m5stack.com/en/core/CoreS3>
+- `cores3-se`: the CoreS3 SE, without camera, IMU, magnetometer and light sensor; its UserDemo v0.6
+  boots, greys those parts out and opens its launcher by touch
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; taken from M5GFX's CoreS3 support)
 
