@@ -1,0 +1,55 @@
+# Waveshare ESP32-S3-RLCD-4.2. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-RLCD-4.2"
+docs = ["https://docs.waveshare.com/ESP32-S3-RLCD-4.2"]
+
+[common]
+parts = ["rtc", "env", "speaker", "mic", "wifi"]
+panels = ["ST7305"]
+expansion = [[13, "SDA"], [14, "SCL"], [0, "GP0"], [1, "GP1"], [2, "GP2"], [3, "GP3"], [17, "GP17"], [18, "GP18"], [19, "GP19"], [20, "GP20"], [43, "TXD"], [44, "RXD"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The wiki's dimension drawing (V2): the front is the glass, 92.5 x 69.1 mm, the 84.8 x 63.6 mm
+# viewing area 1.5 mm from the left and 2.0 mm from the bottom, the panel's FPC side on the right.
+# The board's labelled back shows on the top edge, seen from the front and left to right, the
+# microphone MIC1, KEY, PWR and BOOT (10 mm apart, BOOT 36.25 mm from the right edge) and MIC2;
+# the microSD slot and the USB-C port on the right edge. Positions read off the photos are
+# approximate. PWR switches the supply through the ECJ23001 and is drawn, not modelled.
+[common.look]
+width = 92.5
+height = 69.1
+corner = 1.0
+color = "#1e2022"
+screen = [1.5, 3.5, 84.8, 63.6]
+pixels = [400, 300]
+screen_kind = "reflective"
+palette = ["#1d201f", "#a6aba8"]
+keys = [
+  { id = "key", label = "KEY", kind = "push", at = [34.2, -1.0, 4.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [54.2, -1.0, 4.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [92.5, 30.0, 0.8, 9.0] },
+  { id = "sd", label = "microSD (SDMMC, not modelled)", kind = "microsd", at = [92.5, 9.0, 0.6, 12.0] },
+]
+holes = [
+  { kind = "button", shape = "rect", at = [44.2, -0.9, 4.0, 0.9], label = "PWR: switches the supply (not modelled)" },
+  { kind = "mic", at = [13.7, 0.2, 0.7, 0.7], label = "microphone" },
+  { kind = "mic", at = [78.8, 0.2, 0.7, 0.7], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-s3-rlcd-4.2"
+aliases = ["waveshare-esp32-s3-rlcd-4.2", "s3-rlcd-4.2"]
+title = "Waveshare ESP32-S3-RLCD-4.2"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7305 400 × 300 reflective LCD on SPI, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, SHTC3, BOOT and KEY"
+components = ["st7305", "es8311", "es7210", "ns4150b", "pcf85063a", "shtc3", "eta6098"]
