@@ -21,6 +21,8 @@ use std::ffi::{c_int, c_void};
 pub const AVAILABLE: bool = true;
 /// Compiled code charges the approximate timing model itself.
 pub const PRICES: bool = true;
+/// ... including the shared instruction-fetch cache (`Cpu::touch_fetch_lines`).
+pub const PRICES_FETCH: bool = true;
 pub const NONE: u32 = u32::MAX;
 
 // ------------------------------------------------------------------ executable memory
@@ -74,10 +76,10 @@ impl Drop for CodeCache {
 // ------------------------------------------------------------------ helpers called from generated code
 /// Function pointers the generated code calls; field order is the offset table below.
 #[repr(C)]
-pub struct Helpers { read8: *const (), read16: *const (), read32: *const (), write8: *const (), write16: *const (), write32: *const (), exec: *const (), raise_mem: *const (), overflow: *const (), pie: *const (), straddle: *const () }
+pub struct Helpers { read8: *const (), read16: *const (), read32: *const (), write8: *const (), write16: *const (), write32: *const (), exec: *const (), raise_mem: *const (), overflow: *const (), pie: *const (), straddle: *const (), fetch: *const () }
 const H_READ8: i32 = 0; const H_READ16: i32 = 8; const H_READ32: i32 = 16;
 const H_WRITE8: i32 = 24; const H_WRITE16: i32 = 32; const H_WRITE32: i32 = 40;
-const H_EXEC: i32 = 48; const H_RAISE_MEM: i32 = 56; const H_OVERFLOW: i32 = 64; const H_PIE: i32 = 72; const H_STRADDLE: i32 = 80;
+const H_EXEC: i32 = 48; const H_RAISE_MEM: i32 = 56; const H_OVERFLOW: i32 = 64; const H_PIE: i32 = 72; const H_STRADDLE: i32 = 80; const H_FETCH: i32 = 88;
 
 /// Loads return the value in the low word, bit 32 = fault, bit 33 = the bus wants the block to end.
 macro_rules! read_helper {
@@ -152,6 +154,13 @@ extern "C" fn h_straddle<B: Bus>(bus: *mut B, target: u32) -> u32 {
     let bus = unsafe { &mut *bus };
     u32::from(crate::exec::straddles(bus, target))
 }
+/// The instruction fetch of `lo..=hi` through the shared fetch cache, as the block interpreter
+/// does it before each instruction (generated code skips the call when the memo test passes).
+extern "C" fn h_fetch(cpu: *mut Cpu, lo: u32, hi: u32) {
+    // SAFETY: the exclusive CPU pointer supplied to `run`.
+    let cpu = unsafe { &mut *cpu };
+    cpu.touch_fetch_lines(lo, hi);
+}
 extern "C" fn h_raise_mem(cpu: *mut Cpu, cause: u32, addr: u32, pc: u32) {
     // SAFETY: the exclusive CPU pointer supplied to `run`.
     let cpu = unsafe { &mut *cpu };
@@ -172,7 +181,7 @@ impl Helpers {
             read8: h_read8::<B> as *const (), read16: h_read16::<B> as *const (), read32: h_read32::<B> as *const (),
             write8: h_write8::<B> as *const (), write16: h_write16::<B> as *const (), write32: h_write32::<B> as *const (),
             exec: h_exec::<B> as *const (), raise_mem: h_raise_mem as *const (), overflow: h_overflow as *const (),
-            pie: h_pie::<B> as *const (), straddle: h_straddle::<B> as *const (),
+            pie: h_pie::<B> as *const (), straddle: h_straddle::<B> as *const (), fetch: h_fetch as *const (),
         }
     }
     /// The immutable table for this concrete Bus type.
@@ -180,7 +189,7 @@ impl Helpers {
 }
 
 const _: () = {
-    assert!(std::mem::size_of::<Helpers>() == 88);
+    assert!(std::mem::size_of::<Helpers>() == 96);
     assert!(std::mem::offset_of!(Helpers, read8) == H_READ8 as usize);
     assert!(std::mem::offset_of!(Helpers, read16) == H_READ16 as usize);
     assert!(std::mem::offset_of!(Helpers, read32) == H_READ32 as usize);
@@ -192,6 +201,7 @@ const _: () = {
     assert!(std::mem::offset_of!(Helpers, overflow) == H_OVERFLOW as usize);
     assert!(std::mem::offset_of!(Helpers, pie) == H_PIE as usize);
     assert!(std::mem::offset_of!(Helpers, straddle) == H_STRADDLE as usize);
+    assert!(std::mem::offset_of!(Helpers, fetch) == H_FETCH as usize);
 };
 
 // ------------------------------------------------------------------ the compiler
@@ -208,6 +218,9 @@ const OFF_EXTRA: i32 = std::mem::offset_of!(Cpu, timing_extra) as i32;
 const OFF_PS: i32 = std::mem::offset_of!(Cpu, ps) as i32;
 const OFF_CPENABLE: i32 = std::mem::offset_of!(Cpu, cpenable) as i32;
 const OFF_FR: i32 = std::mem::offset_of!(Cpu, fr) as i32;
+const OFF_MEMO_LINE: i32 = (std::mem::offset_of!(Cpu, fetch_memo) + std::mem::offset_of!((u32, u64), 0)) as i32;
+const OFF_MEMO_VER: i32 = (std::mem::offset_of!(Cpu, fetch_memo) + std::mem::offset_of!((u32, u64), 1)) as i32;
+const OFF_FETCH_VER: i32 = std::mem::offset_of!(Cpu, fetch_version_addr) as i32;
 
 const TLB_LO: i32 = std::mem::offset_of!(TlbEntry, lo) as i32;
 const TLB_HI: i32 = std::mem::offset_of!(TlbEntry, hi) as i32;
@@ -379,6 +392,25 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             g.stubs.push(Box::new(move |a: &mut Asm| {
                 a.bind(ovf); a.mov_x(RDI, CPU); a.mov_imm(RSI, mar); a.mov_imm(RDX, pc);
                 a.load_x(RAX, mem(RSP, F_HELP)); a.call_mem(mem(RAX, H_OVERFLOW)); a.test(RAX, RAX); a.jcc(Cond::Ne, tp); a.jmp(back);
+            }));
+        }
+        // the fetch through the shared ICache (`Cpu::touch_fetch_lines`), where the interpreter
+        // does it: after the overflow check, before the instruction. Inline is the memo test
+        // that lets the interpreter return early; anything else is the helper.
+        if price && (0x4200_0000..0x4400_0000).contains(&pc) {
+            let last = pc.wrapping_add(i.len.max(1) as u32 - 1);
+            let (slow, back) = (g.a.label(), g.a.label());
+            if (pc ^ last) >> 4 == 0 {
+                g.a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_MEMO_LINE), ((pc >> 4) + 1) as i32); g.a.jcc(Cond::Ne, slow);
+                g.a.load_x(RAX, mem(CPU, OFF_FETCH_VER)); g.a.load_x(RAX, mem(RAX, 0));
+                g.a.load_x(RCX, mem(CPU, OFF_MEMO_VER)); g.a.alu_x(Alu::Cmp, RAX, RCX); g.a.jcc(Cond::Ne, slow);
+            } else {
+                g.a.jmp(slow);
+            }
+            g.a.bind(back);
+            g.stubs.push(Box::new(move |a: &mut Asm| {
+                a.bind(slow); a.mov_x(RDI, CPU); a.mov_imm(RSI, pc); a.mov_imm(RDX, last);
+                a.load_x(RAX, mem(RSP, F_HELP)); a.call_mem(mem(RAX, H_FETCH)); a.jmp(back);
             }));
         }
         g.a.alu_imm(Alu::Sub, LEFT, 1);
@@ -730,6 +762,7 @@ pub unsafe fn run<B: Bus>(code: *const u8, cpu: &mut Cpu, bus: &mut B, h: &Helpe
     // SAFETY: The caller guarantees that `code` names a live compiled entry point with this ABI.
     let f: extern "C" fn(*mut Cpu, *mut B, *const Helpers, u32, u32, *const TlbEntry, *mut u32) -> u32 = unsafe { std::mem::transmute(code) };
     let (tlb, pv) = match fm { Some(m) => (m.tlb, m.page_ver), None => (std::ptr::null(), std::ptr::null_mut()) };
+    cpu.fetch_version_addr = cpu.fetch_cache.version_addr();
     f(cpu, bus, h, budget, entry, tlb, pv)
 }
 pub const CODE_END: u32 = EXIT_END; pub const CODE_LEFT: u32 = EXIT_LEFT; pub const CODE_TRAP: u32 = EXIT_TRAP;

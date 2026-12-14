@@ -62,8 +62,15 @@ The x86-64 backend charges them the way the interpreter does (`jit::PRICES`):
   (`control_taken`, `control_price`, `straddles`).
 - **The flash/PSRAM cache model.** `Bus::priced_sources` names the `TlbEntry::src` values whose
   CPU accesses the bus prices. The inline probe takes the helper path for those, so every
-  access to flash and PSRAM reaches `crates/soc/esp32/src/cache.rs`. A bus that does not
-  answer gets no inline memory accesses while pricing is on.
+  access to flash and PSRAM reaches `crates/soc/esp32/src/cache.rs` on the ESP32 and
+  `price_cached_data` (the DCache model) on the S3. A bus that does not answer gets no inline
+  memory accesses while pricing is on.
+- **The S3's instruction cache.** Before every instruction in the S3's flash-mapped code
+  (`0x4200_0000..0x4400_0000`) the code repeats the memo test of `Cpu::touch_fetch_lines`
+  inline (the last 16-byte unit fetched and the shared cache's version, through
+  `Cpu::fetch_version_addr`) and calls `h_fetch` when it fails or the instruction straddles two
+  units, so misses, hits, LRU order and cycles are those of the interpreter
+  (`compiled_fetch_pricing_matches_the_interpreter` in `tests/pricing_parity.rs`).
 - **Changing `price_control`.** Code is compiled for one setting of `price_control`; the cache
   is flushed when it changes.
 

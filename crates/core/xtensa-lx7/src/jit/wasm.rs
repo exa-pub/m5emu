@@ -12,6 +12,7 @@ use std::mem::{offset_of, size_of};
 pub const AVAILABLE: bool = true;
 /// Pricing in the wasm backend goes through its own receipts (`price_control` with `icache_fill`).
 pub const PRICES: bool = false;
+pub const PRICES_FETCH: bool = false;
 pub const NONE: u32 = u32::MAX;
 pub const CODE_END: u32 = 0;
 pub const CODE_LEFT: u32 = 1;

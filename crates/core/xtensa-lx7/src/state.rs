@@ -170,6 +170,9 @@ pub struct Cpu {
     /// The line this core fetched last (line number + 1) and the shared cache's version then:
     /// while neither changed, fetching from that line again cannot change the cache.
     pub fetch_memo: (u32, u64),
+    /// The address of the shared cache's version counter, for generated code that repeats the
+    /// memo test of `touch_fetch_lines` inline (set by the backend before compiled code runs).
+    pub fetch_version_addr: usize,
     /// Executed instruction byte ranges in a bounded compiled call (written by
     /// generated code, drained by `jit::run`).
     #[cfg(target_arch = "wasm32")]
@@ -218,6 +221,8 @@ impl Default for SharedFetchCache {
 
 impl SharedFetchCache {
     fn bump(&self) { self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
+    /// Where the version counter lives (an `AtomicU64`, laid out as a `u64`), for generated code.
+    pub fn version_addr(&self) -> usize { std::sync::Arc::as_ptr(&self.1) as usize }
     /// Invalidate this machine's tags after a remap or chip reset.
     pub fn reset(&self) { self.0.lock().unwrap().tags.fill(0); self.bump(); }
     /// Size, associativity and line size, as the SoC's cache controller is programmed. A change
@@ -291,7 +296,7 @@ impl Cpu {
             icache: vec![crate::decode::CacheEntry::EMPTY; crate::decode::ICACHE_SIZE],
             #[cfg(target_arch = "wasm32")]
             jit_helped: false,
-            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(), fetch_memo: (0, 0),
+            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(), fetch_memo: (0, 0), fetch_version_addr: 0,
             #[cfg(target_arch = "wasm32")]
             fetch_ring: [[0; 2]; 64],
             #[cfg(target_arch = "wasm32")]

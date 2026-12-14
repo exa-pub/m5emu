@@ -114,3 +114,48 @@ fn default_native_execution_keeps_jit_enabled() {
     }
     assert_eq!(cpu.timing_extra, 0);
 }
+
+/// Compiled code fetches through the shared ICache exactly as the interpreter does: the same
+/// misses, hits, memo and cycles, also when a second core sharing the cache evicts lines, bumps
+/// its version and changes its geometry between dispatches, and when budgets cut blocks anywhere.
+#[test]
+fn compiled_fetch_pricing_matches_the_interpreter() {
+    const CODE: u32 = 0x4200_0000;
+    let mut ram = FlatRam::new(CODE, 0x4_0000);
+    // `addi a2, a2, 1` × 100 then `j` back to the start; the 3-byte instructions straddle lines
+    let program = |ram: &mut FlatRam, at: u32| {
+        let o = (at - CODE) as usize;
+        for k in 0..100 { ram.mem[o + 3 * k..o + 3 * k + 3].copy_from_slice(&[0x22, 0xc2, 0x01]); }
+        let pc = at + 300;
+        let offset = at.wrapping_sub(pc + 4) & 0x3_ffff;
+        ram.mem[o + 300..o + 303].copy_from_slice(&(0x06 | offset << 6).to_le_bytes()[..3]);
+    };
+    // the main program and nine more 16 KiB apart: the same sets, more lines than ways
+    for k in 0..10 { program(&mut ram, CODE + k * 0x4000); }
+    let core = |jit: bool| {
+        let mut c = Cpu::new(0);
+        c.pc = CODE; c.ps = 0; c.price_control = true; c.icache_fill = 5;
+        for i in 0..3 { c.write_sr(sr::CCOMPARE0 + i, u32::MAX); }
+        c.set_jit(jit);
+        c
+    };
+    let mut results = Vec::new();
+    for jit in [true, false] {
+        let (mut a, mut b) = (core(jit), core(false));
+        b.fetch_cache = a.fetch_cache.clone();
+        let mut rng = 0x1234_5678u32;
+        let mut trace = Vec::new();
+        for round in 0..400u32 {
+            rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+            let (used, trap) = a.run(&mut ram, 1 + rng % 90);
+            assert!(trap.is_none());
+            trace.push((used, a.pc, a.timing_extra, a.icache_misses, a.fetch_memo.0, a.fetch_cache.stats()));
+            // the other core runs one of the conflicting copies
+            if round % 3 == 0 { b.pc = CODE + (1 + rng % 9) * 0x4000; let _ = b.run(&mut ram, 40); }
+            if round % 97 == 50 { a.fetch_cache.configure(if round % 2 == 0 { 32 << 10 } else { 16 << 10 }, 8, 32); }
+        }
+        if jit && xtensa_lx7::jit::AVAILABLE && xtensa_lx7::jit::PRICES_FETCH { assert!(a.blocks.jit_instructions > 5_000, "ran compiled: {}", a.blocks.jit_instructions); }
+        results.push(trace);
+    }
+    assert_eq!(results[0], results[1]);
+}

@@ -31,6 +31,7 @@ mod native {
     pub const AVAILABLE: bool = true;
     /// Compiled code does not charge the approximate timing model: priced runs interpret.
     pub const PRICES: bool = false;
+    pub const PRICES_FETCH: bool = false;
     pub const NONE: u32 = u32::MAX;
 
     // ------------------------------------------------------------------ executable memory
@@ -598,6 +599,7 @@ mod native {
     use crate::state::Cpu;
     pub const AVAILABLE: bool = false;
     pub const PRICES: bool = false;
+    pub const PRICES_FETCH: bool = false;
     pub const NONE: u32 = u32::MAX;
     pub const MAX_BLOCK_CODE: usize = 0;
     pub struct CodeCache;
