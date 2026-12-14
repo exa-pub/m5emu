@@ -1,0 +1,84 @@
+# Bread Compact (xiaozhi's breadboard kit) on a classic ESP32 dev board. The schema is described at
+# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "DIY"
+name = "Bread Compact ESP32 (breadboard kit)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32-lcd"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+passive = ["WS2812"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WD-V3"
+flash_mb = 4
+psram_mb = 0
+
+# A half-size breadboard (82 x 55 mm) seen from above: the dev board along its lower edge, the
+# display module above it, the microphone and amplifier modules at the sides, the keys between.
+# Places are estimates for the usual layout of the kit's wiring guide.
+[common.look]
+width = 82.0
+height = 55.0
+corner = 2.0
+color = "#f2f2ee"
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 45.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
+  { id = "asr", label = "ASR", kind = "push", at = [66.0, 28.0, 6.0, 6.0] },
+]
+holes = [
+  { kind = "mic", at = [4.0, 4.0, 3.0, 3.0], label = "INMP441" },
+  { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
+]
+ports = [
+  { id = "usb", label = "USB", kind = "usb-micro", at = [36.5, 55.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 46.0, 2.0, 2.0] },
+]
+
+[[device]]
+id = "bread-compact-esp32"
+aliases = ["bread-compact-esp32-128x64"]
+title = "Bread Compact ESP32 (0.96\" OLED)"
+summary = "Classic ESP32 dev board on a breadboard: SSD1306 128x64 OLED, INMP441, MAX98357A, BOOT, touch and ASR keys, WS2812"
+panels = ["SSD1306"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 8.0, 21.7, 10.9]
+cover = [27.0, 5.0, 27.7, 16.9]
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+
+[[device]]
+id = "bread-compact-esp32-128x32"
+title = "Bread Compact ESP32 (0.91\" OLED)"
+summary = "Classic ESP32 dev board on a breadboard: SSD1306 128x32 OLED, INMP441, MAX98357A, BOOT, touch and ASR keys, WS2812"
+panels = ["SSD1306-128x32"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 12.0, 22.4, 5.6]
+cover = [27.0, 9.0, 28.4, 11.6]
+pixels = [128, 32]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+
+[[device]]
+id = "bread-compact-esp32-lcd"
+title = "Bread Compact ESP32 (1.3\" LCD)"
+summary = "Classic ESP32 dev board on a breadboard: ST7789 240x240 (7-pin, no CS), INMP441, MAX98357A, BOOT, touch and ASR keys, WS2812"
+panels = ["ST7789-240x240"]
+components = ["st7789", "inmp441", "max98357a"]
+
+[device.look]
+height = 62.0
+screen = [27.0, 4.0, 23.4, 23.4]
+cover = [24.0, 1.0, 29.4, 33.4]
+pixels = [240, 240]

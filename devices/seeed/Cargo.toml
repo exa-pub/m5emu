@@ -3,7 +3,7 @@ name = "seeed"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Seeed Studio devices: XIAO ESP32-S3 (Sense)"
+description = "Seeed Studio devices: XIAO ESP32-S3 (Sense), ReSpeaker Lite"
 
 [dependencies]
 board-kit.workspace = true

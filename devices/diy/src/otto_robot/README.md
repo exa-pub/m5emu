@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 240x240 TFT LCD (ST7789, SPI) display; audio: unnamed; camera: optional on the CAM board: OV2640, OV3660 or GC2145 (auto-detected over SCCB GPIO15/16).
 
-Research records: `otto-robot` (fit partial). Not emulated yet.
+Research records: `otto-robot` (fit partial). Emulated as `--device otto-robot` (the plain board) and `--device otto-robot-cam` (the CAM board)
+([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789, the I2S microphone and amplifier
+(separate ports on the plain board, one duplex port on the CAM board), BOOT, on the CAM board the
+camera with its SCCB pull-ups on GPIO 15 and 16. Proven with xiaozhi v2.6.0 (`otto-robot`, one
+image for both): it tells the boards apart by GPIO 15 and 16, finds the GC2145 on the CAM board,
+boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the CAM board's camera is taken to be a GC2145 (it is sold with an OV2640,
+OV3660 or GC2145); the servos are not modelled (their PWM goes nowhere), nor the battery; the
+plain board is taken to be on USB and charging; microphone and amplifier are unnamed; the looks
+are estimated from xiaozhi's render.
 
 ## Summary
 

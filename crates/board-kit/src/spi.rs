@@ -13,7 +13,10 @@ pub const NO_PIN: u8 = u8::MAX;
 
 pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, pub te: Option<u8>, cs_level: bool, busy_level: bool, te_level: bool }
 pub struct CardPort { pub card: Option<SdCard>, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
-pub enum SpiSlave { Panel(PanelPort), Card(CardPort) }
+/// Another slave: a radio, a co-processor (`chips::SpiDevice`), with its select and the pin its
+/// BUSY output drives, where it has one.
+pub struct DevicePort { pub dev: crate::Shared<dyn chips::SpiDevice>, pub cs: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
+pub enum SpiSlave { Panel(PanelPort), Card(CardPort), Device(DevicePort) }
 
 /// Which slaves have power and are out of reset right now.
 #[derive(Clone, Copy)]
@@ -75,6 +78,13 @@ impl SpiBus {
             }
         }
     }
+    /// Another slave (a radio, a co-processor) with its select and its BUSY pin, if any.
+    pub fn device<T: chips::SpiDevice + 'static>(mut self, dev: &crate::Shared<T>, cs: u8, busy: Option<u8>) -> Self {
+        let dev: crate::Shared<dyn chips::SpiDevice> = dev.clone();
+        let busy_level = dev.lock().unwrap().busy();
+        self.slaves.push(SpiSlave::Device(DevicePort { dev, cs, busy, cs_level: true, busy_level }));
+        self
+    }
     pub fn card(mut self, cs: u8, card: Option<SdCard>) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card, cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
 
     pub fn panel_ref(&self) -> Option<&dyn Display> { self.slaves.iter().find_map(|s| match s { SpiSlave::Panel(p) => Some(&*p.panel), _ => None }) }
@@ -98,6 +108,9 @@ impl SpiBus {
                         // the panel answers on its data line as well as on SDO: firmware reads either
                         if let Some(out) = p.panel.clock(mosi) { edges.push((mosi_pin, out)); }
                     }
+                }
+                SpiSlave::Device(d) => {
+                    if pin == d.cs { ours = true; d.cs_level = level; if level { d.dev.lock().unwrap().deselect(); } }
                 }
                 SpiSlave::Card(c) => {
                     let present = alive.card && c.card.is_some();
@@ -134,6 +147,7 @@ impl SpiBus {
                     if pin == p.cs && p.cs_level != level { p.cs_level = level; if level { p.panel.deselect(); } }
                 }
                 SpiSlave::Card(c) => if pin == c.cs { c.cs_level = level; },
+                SpiSlave::Device(d) => if pin == d.cs { d.cs_level = level; },
             }
         }
     }
@@ -159,6 +173,10 @@ impl SpiBus {
                 let level = panel.busy().unwrap_or(false);
                 if level != *busy_level { *busy_level = level; edges.push((*pin, level)); }
             }
+            if let SpiSlave::Device(DevicePort { dev, busy: Some(pin), busy_level, .. }) = slave {
+                let level = dev.lock().unwrap().busy();
+                if level != *busy_level { *busy_level = level; edges.push((*pin, level)); }
+            }
         }
     }
     /// Levels the bus's slaves drive on input pins: MISO, BUSY.
@@ -167,11 +185,18 @@ impl SpiBus {
         for slave in &self.slaves {
             if let SpiSlave::Panel(PanelPort { busy: Some(pin), busy_level, .. }) = slave { v.push((*pin, *busy_level)); }
             if let SpiSlave::Panel(PanelPort { te: Some(pin), te_level, .. }) = slave { v.push((*pin, *te_level)); }
+            if let SpiSlave::Device(DevicePort { busy: Some(pin), busy_level, .. }) = slave { v.push((*pin, *busy_level)); }
         }
     }
     /// Time passes for the panels (refreshes in progress finish).
     pub fn advance(&mut self, now_ns: u64, edges: &mut Vec<(u8, bool)>) {
-        for slave in &mut self.slaves { if let SpiSlave::Panel(p) = slave { p.panel.advance(now_ns); } }
+        for slave in &mut self.slaves {
+            match slave {
+                SpiSlave::Panel(p) => p.panel.advance(now_ns),
+                SpiSlave::Device(d) => d.dev.lock().unwrap().advance(now_ns),
+                SpiSlave::Card(_) => {}
+            }
+        }
         self.update_busy(edges);
     }
 
@@ -179,7 +204,7 @@ impl SpiBus {
     pub fn exchange(&mut self, t: &SpiTransfer, alive: Alive) -> Option<Vec<u8>> {
         if t.pins.sclk != 0 && t.pins.sclk & (1u64 << self.sclk) == 0 { return None; }
         let rx_bytes = t.rx_bits.div_ceil(8);
-        let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level) };
+        let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level), SpiSlave::Device(d) => (d.cs, d.cs_level) };
         // a slave without a select pin (tied low) takes every transfer on its bus
         let target = self.slaves.iter().position(|s| { let cs = cs_of(s).0; cs == NO_PIN || driven(t, cs) })
             // a select the controller drives that reaches no slave here (its CS signal routed to
@@ -204,6 +229,23 @@ impl SpiBus {
                     // a chip select the controller drives itself is released when the transaction ends,
                     // unless it is told to keep it
                     if p.cs_level && !t.cs_keep { p.panel.deselect(); }
+                    return Some(rx);
+                }
+                SpiSlave::Device(d) => {
+                    let mut tx = t.pre[..(t.pre_bits / 8).min(t.pre.len())].to_vec();
+                    tx.extend(std::iter::repeat_n(0xff, t.dummy_bits / 8));
+                    tx.extend_from_slice(&t.tx[..(t.tx_bits / 8).min(t.tx.len())]);
+                    let mut dev = d.dev.lock().unwrap();
+                    // in full duplex the data phase's bytes come back, not the command's and address's
+                    let skip = tx.len() - (t.tx_bits / 8).min(t.tx.len());
+                    let rx = if t.full_duplex {
+                        let all = dev.transfer(&tx, tx.len(), true);
+                        let mut rx: Vec<u8> = all.into_iter().skip(skip).take(rx_bytes).collect();
+                        rx.resize(rx_bytes, 0xff);
+                        rx
+                    } else { dev.transfer(&tx, rx_bytes, false) };
+                    // a select the controller drives ends the transaction with it
+                    if d.cs_level && !t.cs_keep { dev.deselect(); }
                     return Some(rx);
                 }
                 SpiSlave::Card(c) => {

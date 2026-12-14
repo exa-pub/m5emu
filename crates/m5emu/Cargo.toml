@@ -25,6 +25,7 @@ wireless_tag.workspace = true
 lilygo.workspace = true
 dfrobot.workspace = true
 seeed.workspace = true
+nabucasa.workspace = true
 guition.workspace = true
 spotpear.workspace = true
 raspiaudio.workspace = true
@@ -45,6 +46,7 @@ lckfb.workspace = true
 rymcu.workspace = true
 xorigin.workspace = true
 yunliao.workspace = true
+wdmomo.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 
 # fork() and descriptors for --branches

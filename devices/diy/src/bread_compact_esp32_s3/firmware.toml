@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh bread_compact_esp32_s3` downloads it into
-# firmware/diy/bread_compact_esp32_s3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/diy/bread_compact_esp32_s3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-wifi"
+devices = ["bread-compact-s3"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -11,8 +11,19 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "ba384f56cb52b2587086ef0952be2786f73dcb51c96babd99cc05efbd57dac54"
 notes = "zip holds merged-binary.bin (8949709 B, sha256 c0d6af1234300a1ca96129ca7fe9a1667f398a3c7502a488ae6fbe34af542f23), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-wifi-128x64"
+devices = ["bread-compact-s3-128x64"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -20,8 +31,19 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "127397d74e46f30eb7d8f518c120e81196f6ea95c95ae57b8c8cc2661cfd7463"
 notes = "zip holds merged-binary.bin (8949709 B, sha256 91097aeab4e9aca12319dd78bdf75c644692c476f7e6617bbbd29f4b2db3444b), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-wifi-lcd"
+devices = ["bread-compact-s3-lcd"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -29,8 +51,19 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "4c879ce3ebd967f7aaadde170700f79c957d51ff65208e6bdbbb2208a5131067"
 notes = "zip holds merged-binary.bin (9603233 B, sha256 fb3f0b8bf251693d7111142613310f4e717ee63fe530f4a0591d07d9dad0abce), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-wifi-s3cam"
+devices = ["bread-compact-s3cam"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -38,8 +71,19 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "ffee2d127d24bf0066bf41ee4f1b923d859dd12d3f814e4f107c82e407d62dac"
 notes = "zip holds merged-binary.bin (9651365 B, sha256 49fb60dfc3fefb2ea1df730e7668bbece161e22f1f0259841bdab00407900207), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Detected camera at address=0x30", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-ml307"
+devices = ["bread-compact-s3"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -49,6 +93,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 c3c831b832c64bb42dfda2d3
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-ml307-128x64"
+devices = ["bread-compact-s3-128x64"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -58,6 +103,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 75615adf10e8c683b54d8bec
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-nt26"
+devices = ["bread-compact-s3"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0

@@ -1,0 +1,51 @@
+# Otto Robot (xiaozhi edition), plain and CAM boards. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "DIY"
+name = "Otto Robot"
+docs = ["https://oshwhub.com/txp666/ottorobot",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/otto-robot"]
+
+[common]
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789-240x240"]
+passive = ["servo x6"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# The robot's head seen from the front, as xiaozhi's render shows it (docs/v1/otto-robot.png):
+# the 1.54" glass as its face in a white printed head. No dimensions are published: the size is
+# estimated from the glass; memory sizes are xiaozhi's defaults.
+[common.look]
+width = 46.0
+height = 42.0
+corner = 6.0
+color = "#f4f4f2"
+screen = [9.0, 7.0, 28.0, 28.0]
+cover = [6.0, 4.0, 34.0, 34.0]
+cover_corner = 3.0
+pixels = [240, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [20.5, 42.0, 5.0, 1.0] },
+]
+
+[[device]]
+id = "otto-robot"
+aliases = ["otto"]
+title = "Otto Robot"
+summary = "ESP32-S3, ST7789 240x240, I2S microphone and amplifier, BOOT key, six servos (not modelled)"
+components = ["st7789", "i2s_mic", "i2s_amp"]
+
+[[device]]
+id = "otto-robot-cam"
+aliases = ["otto-cam"]
+title = "Otto Robot (CAM board)"
+summary = "ESP32-S3, ST7789 240x240, GC2145 camera, I2S microphone and amplifier, BOOT key, six servos (not modelled)"
+parts = ["speaker", "mic", "camera", "wifi"]
+components = ["st7789", "gc2145", "i2s_mic", "i2s_amp"]
+look = { holes = [{ kind = "camera", at = [21.5, 0.5, 3.0, 3.0], label = "camera" }] }

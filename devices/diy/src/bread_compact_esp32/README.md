@@ -2,7 +2,14 @@
 
 ESP32 board with a 240x240 TFT LCD (ST7789, SPI) display; audio: unnamed. 2 variants below.
 
-Research records: `diy-bread-compact-esp32--spi-lcd-st7789-ili9341-gc9a01`, `diy-bread-compact-esp32--oled-ssd1306-128x64-128x32` (fit poor). Not emulated yet.
+Research records: `diy-bread-compact-esp32--spi-lcd-st7789-ili9341-gc9a01`, `diy-bread-compact-esp32--oled-ssd1306-128x64-128x32` (fit poor). Emulated as `--device bread-compact-esp32` (0.96" OLED), `bread-compact-esp32-128x32` (0.91"
+OLED) and `bread-compact-esp32-lcd` (1.3" 7-pin ST7789) ([mod.rs](mod.rs), [device.toml](device.toml))
+on the classic ESP32: the display, the INMP441 and MAX98357A on I2S, the WS2812, BOOT, touch and
+ASR keys. Proven with xiaozhi v2.6.0 (`bread-compact-esp32`, `-esp32-128x32`, `-esp32-lcd`): each
+boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the lamp output and the 4G module are not modelled; the dev board's module
+(and so the package) depends on the builder; the breadboard layout is an estimate.
 
 ## Common to all variants
 
@@ -36,7 +43,7 @@ Research records: `diy-bread-compact-esp32--spi-lcd-st7789-ili9341-gc9a01`, `diy
 - firmware: xiaozhi boards [bread-compact-esp32-lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32-lcd), [bread-compact-esp32 (+ -128x32 build)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-esp32)
 - sources: [xiaozhi-esp32: bread-compact-esp32-lcd/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32-lcd/config.h), [xiaozhi-esp32: bread-compact-esp32/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32/config.h), [xiaozhi-esp32: bread-compact-esp32/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/bread-compact-esp32/config.json)
 
-## Looks (from the research only)
+## Looks
 
 - SPI LCD (ST7789/ILI9341/GC9A01): inputs: BOOT button GPIO0; touch button GPIO5; ASR (external wake module) input GPIO19; LED GPIO2; MCP demo lamp GPIO18
 - OLED (SSD1306 128x64 / 128x32): inputs: BOOT button GPIO0; touch button GPIO5; ASR (external wake module) input GPIO19; LED GPIO2; MCP demo lamp GPIO18

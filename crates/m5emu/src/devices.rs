@@ -10,6 +10,7 @@ pub fn all() -> Vec<Device> {
     v.extend(lilygo::devices());
     v.extend(dfrobot::devices());
     v.extend(seeed::devices());
+    v.extend(nabucasa::devices());
     v.extend(guition::devices());
     v.extend(spotpear::devices());
     v.extend(raspiaudio::devices());
@@ -31,6 +32,7 @@ pub fn all() -> Vec<Device> {
     v.extend(rymcu::devices());
     v.extend(xorigin::devices());
     v.extend(yunliao::devices());
+    v.extend(wdmomo::devices());
     v
 }
 

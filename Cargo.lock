@@ -312,6 +312,7 @@ dependencies = [
  "magiclick",
  "minsi",
  "movecall",
+ "nabucasa",
  "nologo",
  "nulllab",
  "raspiaudio",
@@ -319,6 +320,7 @@ dependencies = [
  "seeed",
  "spotpear",
  "waveshare",
+ "wdmomo",
  "wireless_tag",
  "world",
  "xorigin",
@@ -364,6 +366,16 @@ dependencies = [
 
 [[package]]
 name = "movecall"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "nabucasa"
 version = "0.1.0"
 dependencies = [
  "board-kit",
@@ -569,6 +581,16 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "waveshare"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "wdmomo"
 version = "0.1.0"
 dependencies = [
  "board-kit",
