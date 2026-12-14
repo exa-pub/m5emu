@@ -123,6 +123,8 @@ fn a_probe_request_leaves_its_tx_queue_and_is_answered() {
 
     m.bus.write32(MAC + 0xd6c, desc & 0xf_ffff | 3 << 30).unwrap(); // hal_mac_txq_enable(0)
     run_ms(&mut m, 1);
+    assert_eq!(m.bus.read32(MAC + 0xc48).unwrap(), 0, "on the air: done after its airtime");
+    run_ms(&mut m, 1);
     assert_eq!(m.bus.read32(MAC + 0xc48).unwrap(), EVENT_TX_DONE);
     assert_eq!(m.bus.read32(MAC + 0xcb8).unwrap(), 1, "queue 0 completed");
     assert_eq!(m.bus.read32(MAC + 0xd6c).unwrap() >> 30, 0, "the start bits are the hardware's to clear");

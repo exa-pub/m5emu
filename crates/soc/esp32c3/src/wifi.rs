@@ -18,6 +18,8 @@ pub struct WifiMac {
     pub txq_complete: u32,
     pub txq_error: u32,
     pub tx_pending: Vec<(u8, u32)>,
+    /// transmissions on the air: (µs the exchange ends, queue)
+    pub tx_completing: Vec<(u64, u8)>,
     /// RX descriptor ring: base written by the driver (0x088), the descriptor the hardware fills next, the last one filled
     pub rx_base: u32,
     pub rx_next: u32,
@@ -45,6 +47,7 @@ impl WifiMac {
             txq_complete: 0,
             txq_error: 0,
             tx_pending: Vec::new(),
+            tx_completing: Vec::new(),
             rx_filled_desc: 0,
             air: Default::default(),
         }

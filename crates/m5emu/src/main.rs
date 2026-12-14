@@ -43,8 +43,9 @@ options:
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
-  --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,rate=MBIT][,mcs=N]
-                        (default ssid=M5EMU,psk=m5emu-wifi; the link: rssi=-40, mcs=7 for HT stations, else rate=54)
+  --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,profile=NAME][,rate=MBIT|mcs=N]
+                        (default ssid=M5EMU,psk=m5emu-wifi, rssi=-40, profile=openwrt-ath9k with Minstrel-HT;
+                        rate or mcs fixes the rate; profiles: openwrt-ath9k openwrt-mt7915 consumer-broadcom enterprise bench)
   --no-wifi             no access point
   --no-internet         keep the emulated network closed: no NAT to the host's network
   --seed N              the world's seed: the chip's random numbers come from it (default: drawn at random, printed)
@@ -62,7 +63,7 @@ options:
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
   --no-jit              interpret instead of compiling the firmware to native code (same results, slower)
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
-  --debug AREAS         comma-separated areas that print what they do (wifi, spi, i2c, net, rtc ...)
+  --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
   --list-devices        print the devices and exit
