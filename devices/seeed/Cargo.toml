@@ -1,0 +1,12 @@
+[package]
+name = "seeed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Seeed Studio devices: XIAO ESP32-S3 (Sense)"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true
