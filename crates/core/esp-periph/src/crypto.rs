@@ -1,5 +1,6 @@
 //! Dependency-free crypto primitives shared by the register-level accelerators and the virtual AP.
-//! The AP uses SHA-1, HMAC-SHA1, PBKDF2, the 802.11 PRF and AES key wrap for its WPA2 handshake.
+//! The AP uses SHA-1, HMAC-SHA1, PBKDF2, the 802.11 PRF and AES key wrap for its WPA2 handshake,
+//! and SHA-256, HMAC-SHA256, the 802.11 KDF and AES-128-CMAC for fast BSS transition (802.11r).
 
 pub fn sha1(data: &[u8]) -> [u8; 20] {
     let mut h: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
@@ -77,6 +78,81 @@ pub fn prf(key: &[u8], label: &str, data: &[u8], bits: usize) -> Vec<u8> {
         buf.extend_from_slice(label.as_bytes()); buf.push(0);
         buf.extend_from_slice(data); buf.push(i);
         out.extend_from_slice(&hmac_sha1(key, &buf));
+        i += 1;
+    }
+    out.truncate(bits.div_ceil(8));
+    out
+}
+
+// ------------------------------------------------------------------ SHA-256
+
+const K256: [u32; 64] = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+
+/// SHA-256 (FIPS 180-4).
+pub fn sha256(data: &[u8]) -> [u8; 32] {
+    let mut h: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    let mut msg = data.to_vec();
+    let bits = (data.len() as u64) * 8;
+    msg.push(0x80);
+    while msg.len() % 64 != 56 { msg.push(0); }
+    msg.extend_from_slice(&bits.to_be_bytes());
+    for block in msg.chunks(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 { w[i] = u32::from_be_bytes([block[4 * i], block[4 * i + 1], block[4 * i + 2], block[4 * i + 3]]); }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let mut v = h;
+        for i in 0..64 {
+            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(K256[i]).wrapping_add(w[i]);
+            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+            let t2 = s0.wrapping_add(maj);
+            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+        }
+        for (x, y) in h.iter_mut().zip(v) { *x = x.wrapping_add(y); }
+    }
+    let mut out = [0u8; 32];
+    for i in 0..8 { out[4 * i..4 * i + 4].copy_from_slice(&h[i].to_be_bytes()); }
+    out
+}
+
+pub fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
+    let mut k = [0u8; 64];
+    if key.len() > 64 { k[..32].copy_from_slice(&sha256(key)); } else { k[..key.len()].copy_from_slice(key); }
+    let mut inner = Vec::with_capacity(64 + data.len());
+    let mut outer = Vec::with_capacity(96);
+    for &ki in &k { inner.push(ki ^ 0x36); outer.push(ki ^ 0x5c); }
+    inner.extend_from_slice(data);
+    outer.extend_from_slice(&sha256(&inner));
+    sha256(&outer)
+}
+
+/// The IEEE 802.11 KDF with SHA-256 (IEEE 802.11-2020 12.7.1.6.2, `KDF-Hash-Length`): HMAC over
+/// a 16-bit little-endian counter from 1, the label, the context and the length in bits, as
+/// hostapd's `sha256_prf_bits` computes it. The FT key hierarchy (PMK-R0, PMK-R1, PTK) uses it.
+pub fn kdf_sha256(key: &[u8], label: &str, context: &[u8], bits: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 1u16;
+    while out.len() * 8 < bits {
+        let mut buf = Vec::with_capacity(4 + label.len() + context.len());
+        buf.extend_from_slice(&i.to_le_bytes());
+        buf.extend_from_slice(label.as_bytes());
+        buf.extend_from_slice(context);
+        buf.extend_from_slice(&(bits as u16).to_le_bytes());
+        out.extend_from_slice(&hmac_sha256(key, &buf));
         i += 1;
     }
     out.truncate(bits.div_ceil(8));
@@ -177,6 +253,34 @@ pub fn aes128_encrypt_block(key: &[u8; 16], block: &[u8; 16]) -> [u8; 16] {
     aes_block(key, block, false)
 }
 
+/// AES-128-CMAC (NIST SP 800-38B, RFC 4493): the MIC of EAPOL-Key frames with key descriptor
+/// version 3 and of the FT elements (hostapd's `omac1_aes_128`).
+pub fn aes128_cmac(key: &[u8; 16], data: &[u8]) -> [u8; 16] {
+    let dbl = |b: [u8; 16]| -> [u8; 16] {
+        let mut o = [0u8; 16];
+        for i in 0..16 { o[i] = b[i] << 1 | if i < 15 { b[i + 1] >> 7 } else { 0 }; }
+        if b[0] & 0x80 != 0 { o[15] ^= 0x87; }
+        o
+    };
+    let k1 = dbl(aes128_encrypt_block(key, &[0; 16]));
+    let k2 = dbl(k1);
+    let n = data.len().div_ceil(16).max(1);
+    let complete = !data.is_empty() && data.len() % 16 == 0;
+    let mut x = [0u8; 16];
+    for i in 0..n {
+        let mut block = [0u8; 16];
+        let chunk = &data[(16 * i).min(data.len())..(16 * i + 16).min(data.len())];
+        block[..chunk.len()].copy_from_slice(chunk);
+        if i == n - 1 {
+            if complete { for j in 0..16 { block[j] ^= k1[j]; } }
+            else { block[chunk.len()] = 0x80; for j in 0..16 { block[j] ^= k2[j]; } }
+        }
+        for j in 0..16 { x[j] ^= block[j]; }
+        x = aes128_encrypt_block(key, &x);
+    }
+    x
+}
+
 /// AES key wrap (RFC 3394) — how the GTK travels inside message 3 of the handshake.
 pub fn aes_key_wrap(kek: &[u8; 16], plain: &[u8]) -> Vec<u8> {
     let n = plain.len() / 8;
@@ -202,6 +306,24 @@ pub fn aes_key_wrap(kek: &[u8; 16], plain: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn sha256_hmac_and_the_80211_kdf_known_answers() {
+        // FIPS 180-4 examples, RFC 4231 test case 1
+        assert_eq!(sha256(b"abc")[..], hex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")[..]);
+        assert_eq!(sha256(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")[..], hex("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")[..]);
+        assert_eq!(hmac_sha256(&[0x0b; 20], b"Hi There")[..], hex("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")[..]);
+        // hostapd's own KDF check ("abc", "KDF test", "data") has no expected value; these come
+        // from Python's hmac and hashlib with the same definition: the length is in every block
+        assert_eq!(kdf_sha256(b"abc", "KDF test", b"data", 256), hex("9efd6eb02758cb7370a86f8a305375d41f8f21c2e47447f584f7d2291143d4d4"));
+        assert_eq!(kdf_sha256(b"abc", "KDF test", b"data", 384), hex("b22e5c839ed391c067caad1027fdb32aea2a8b394a278fefbc69785e16baed51762d954e8efefc2b9579e604a477880c"));
+    }
+    #[test] fn aes_cmac_rfc4493_examples() {
+        let key: [u8; 16] = hex("2b7e151628aed2a6abf7158809cf4f3c").try_into().unwrap();
+        let msg = hex("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710");
+        assert_eq!(aes128_cmac(&key, &[])[..], hex("bb1d6929e95937287fa37d129b756746")[..]);
+        assert_eq!(aes128_cmac(&key, &msg[..16])[..], hex("070a16b46b4d4144f79bdd9dd04a287c")[..]);
+        assert_eq!(aes128_cmac(&key, &msg[..40])[..], hex("dfa66747de9ae63030ca32611497c827")[..]);
+        assert_eq!(aes128_cmac(&key, &msg)[..], hex("51f0bebf7e3b9d92fc49741779363cfe")[..]);
+    }
     #[test] fn sha1_known_answers() {
         assert_eq!(sha1(b"abc")[..], hex("a9993e364706816aba3e25717850c26c9cd0d89d")[..]);
         assert_eq!(sha1(b"")[..], hex("da39a3ee5e6b4b0d3255bfef95601890afd80709")[..]);
