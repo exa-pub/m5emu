@@ -179,3 +179,70 @@ fn unprivileged_counters_shadow_the_machine_ones() {
     assert_eq!(cpu.x[15], 1, "one cycle had passed before the first read");
     assert_eq!(cpu.x[16], 1, "one instruction had retired before the second read");
 }
+
+/// The P4's F extension: compressed loads and stores, a fused multiply-add, a conversion with a
+/// static rounding mode, and the trap while `mstatus.FS` is off that FreeRTOS uses to switch FPU
+/// context lazily. (riscv32-esp-elf-as -march=rv32imafc_zcb_zcmp.)
+#[test]
+fn single_precision_needs_fs_and_computes() {
+    let prog = asm("6108 614c 50b57643 c00615d3 e510 e0060653 a0a526d3 5805f6d3");
+    let (mut cpu, mut ram) = machine(&prog, "flw fa0,0(a0)");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAFC;
+    cpu.mtvec = BASE + 0x400;
+    cpu.x[10] = BASE + 0x200;
+    ram.mem[0x200..0x204].copy_from_slice(&1.5f32.to_bits().to_le_bytes());
+    ram.mem[0x204..0x208].copy_from_slice(&4.0f32.to_bits().to_le_bytes());
+    assert_eq!(step(&mut cpu, &mut ram), Err(Trap::Exception(2)), "FS off: illegal");
+    cpu.pc = BASE;
+    cpu.mstatus |= 1 << 13;                                           // FS initial
+    for _ in 0..8 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(f32::from_bits(cpu.f[12]), 7.5, "fmadd.s: 1.5 × 4 + 1.5");
+    assert_eq!(cpu.x[11], 7, "fcvt.w.s rtz");
+    assert_eq!(&ram.mem[0x208..0x20c], &7.5f32.to_bits().to_le_bytes());
+    assert_eq!(cpu.x[12], 7.5f32.to_bits());
+    assert_eq!(cpu.x[13], 1, "feq.s");
+    assert_eq!(f32::from_bits(cpu.f[13]), 2.0, "fsqrt.s");
+    assert_eq!(cpu.read_csr(csr::MSTATUS) & (3 << 13 | 1 << 31), 3 << 13 | 1 << 31, "FS dirty, SD set");
+    assert_eq!(cpu.read_csr(csr::FFLAGS), 0x01, "rtz conversion of 7.5 is inexact");
+}
+
+/// Zcmp: cm.push stores ra, s0, s1 below sp and drops it by 32; cm.popret restores them and returns.
+#[test]
+fn zcmp_push_and_popret_round_trip() {
+    let (mut cpu, mut ram) = machine(&asm("441d 44a5 11100093 b866 4401 4481 be66"), "li s0,7");
+    cpu.x[2] = BASE + 0x1000;
+    for _ in 0..4 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(cpu.x[2], BASE + 0x1000 - 32);
+    let word = |ram: &FlatRam, off: usize| u32::from_le_bytes(ram.mem[off..off + 4].try_into().unwrap());
+    assert_eq!((word(&ram, 0x1000 - 4), word(&ram, 0x1000 - 8), word(&ram, 0x1000 - 12)), (9, 7, 0x111), "s1, s0, ra from the top down");
+    for _ in 0..3 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!((cpu.x[8], cpu.x[9], cpu.x[2], cpu.pc), (7, 9, BASE + 0x1000, 0x110), "returned to ra with bit 0 cleared");
+}
+
+/// Xesploop: `esp.lp.setupi 0,5,end` runs the two-instruction body five times.
+#[test]
+fn hardware_loop_repeats_its_body() {
+    let (mut cpu, mut ram) = machine(&asm("4501 0051d02b 0505 0509 85aa"), "li a0,0");
+    assert_eq!(cpu.step(&mut ram).kind, emu_core::StepKind::Retired);
+    assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(2))), "the unit is off");
+    cpu.pc = BASE + 2;
+    cpu.write_csr(csr::MHWLOOP_STATE, 1);
+    for _ in 0..12 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(cpu.x[10], 15, "five iterations of +3");
+    assert_eq!(cpu.x[11], 15);
+    assert_eq!(cpu.read_csr(csr::MHWLOOP_STATE) & 3, 3, "dirty");
+}
+
+/// Zba/Zbb/Zbs on the P4 v3.
+#[test]
+fn bit_manipulation() {
+    let (mut cpu, mut ram) = machine(&asm("20c5c533 60059693 6985d713 4835d793 40c5f833 60261893"), "sh2add a0,a1,a2");
+    cpu.x[11] = 0x0012_3408; cpu.x[12] = 0xf0;
+    for _ in 0..6 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(cpu.x[10], 0x0012_3408 * 4 + 0xf0);
+    assert_eq!(cpu.x[13], 11, "clz");
+    assert_eq!(cpu.x[14], 0x0834_1200, "rev8");
+    assert_eq!(cpu.x[15], 1, "bexti bit 3");
+    assert_eq!(cpu.x[16], 0x0012_3408 & !0xf0, "andn");
+    assert_eq!(cpu.x[17], 4, "cpop");
+}

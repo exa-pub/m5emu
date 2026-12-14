@@ -9,9 +9,31 @@ pub const XREG: [&str; 32] = [
 
 fn r(n: u8) -> &'static str { XREG[(n & 31) as usize] }
 
+pub const FREG: [&str; 32] = [
+    "ft0", "ft1", "ft2", "ft3", "ft4", "ft5", "ft6", "ft7", "fs0", "fs1", "fa0", "fa1", "fa2", "fa3", "fa4", "fa5",
+    "fa6", "fa7", "fs2", "fs3", "fs4", "fs5", "fs6", "fs7", "fs8", "fs9", "fs10", "fs11", "ft8", "ft9", "ft10", "ft11",
+];
+fn f(n: u8) -> &'static str { FREG[(n & 31) as usize] }
+
+/// A static rounding mode as objdump appends it; dynamic (7) is not printed.
+fn rm(v: i32) -> &'static str { match v & 7 { 0 => ",rne", 1 => ",rtz", 2 => ",rdn", 3 => ",rup", 4 => ",rmm", 7 => "", _ => ",unknown" } }
+
+/// The address of a hardware-loop instruction, recovered from its encoded offset and the
+/// absolute address the decoder made of it.
+fn pc_of(i: &Insn) -> u32 {
+    let off = match i.op { Op::LpSetupi => (((i.raw >> 15) & 0x1f) << 1) | (((i.raw >> 8) & 0xf) << 6), _ => (i.raw >> 20) << 1 };
+    (i.imm as u32).wrapping_sub(off)
+}
+
+/// Zcmp's register list: {ra}, {ra,s0}, {ra,s0-s1} ... {ra,s0-s11}.
+fn rlist(v: u32) -> String {
+    match v { 4 => "{ra}".into(), 5 => "{ra,s0}".into(), 15 => "{ra,s0-s11}".into(), n => format!("{{ra,s0-s{}}}", n - 5) }
+}
+
 /// GNU objdump prints a bare CSR name when it knows one, else the number in hex.
 fn csr_name(n: u32) -> String {
     let s = match n {
+        0x001 => "fflags", 0x002 => "frm", 0x003 => "fcsr", 0x017 => "jvt",
         0x000 => "ustatus", 0x004 => "uie", 0x005 => "utvec", 0x040 => "uscratch", 0x041 => "uepc", 0x042 => "ucause", 0x043 => "utval", 0x044 => "uip",
         0x302 => "medeleg", 0x303 => "mideleg", 0x306 => "mcounteren", 0x320 => "mcountinhibit",
         0x300 => "mstatus", 0x301 => "misa", 0x304 => "mie", 0x305 => "mtvec",
@@ -20,8 +42,8 @@ fn csr_name(n: u32) -> String {
         0xb00 => "mcycle", 0xb02 => "minstret", 0xb80 => "mcycleh", 0xb82 => "minstreth",
         0xc00 => "cycle", 0xc01 => "time", 0xc02 => "instret", 0xc80 => "cycleh", 0xc81 => "timeh", 0xc82 => "instreth",
         0xf11 => "mvendorid", 0xf12 => "marchid", 0xf13 => "mimpid", 0xf14 => "mhartid",
-        0x3a0..=0x3a3 => return format!("pmpcfg{}", n - 0x3a0),
-        0x3b0..=0x3bf => return format!("pmpaddr{}", n - 0x3b0),
+        0x3a0..=0x3af => return format!("pmpcfg{}", n - 0x3a0),
+        0x3b0..=0x3ef => return format!("pmpaddr{}", n - 0x3b0),
         _ => return format!("{:#x}", n),
     };
     s.to_string()
@@ -36,7 +58,57 @@ pub fn format(i: &Insn) -> String {
     if i.comp == Comp::Nop && i.imm != 0 { return format_compressed(i); }
     let (rd, rs1, rs2) = (r(i.rd), r(i.rs1), r(i.rs2));
     let m = |s: &str| s.to_string();
+    let fr = (f(i.rd), f(i.rs1), f(i.rs2), f(((i.imm >> 8) & 31) as u8));
     match i.op {
+        Flw => format!("flw\t{},{}({})", fr.0, i.imm, rs1),
+        Fsw => format!("fsw\t{},{}({})", fr.2, i.imm, rs1),
+        FmaddS | FmsubS | FnmsubS | FnmaddS => {
+            let n = match i.op { FmaddS => "fmadd.s", FmsubS => "fmsub.s", FnmsubS => "fnmsub.s", _ => "fnmadd.s" };
+            format!("{}\t{},{},{},{}{}", n, fr.0, fr.1, fr.2, fr.3, rm(i.imm))
+        }
+        FaddS | FsubS | FmulS | FdivS => {
+            let n = match i.op { FaddS => "fadd.s", FsubS => "fsub.s", FmulS => "fmul.s", _ => "fdiv.s" };
+            format!("{}\t{},{},{}{}", n, fr.0, fr.1, fr.2, rm(i.imm))
+        }
+        FsqrtS => format!("fsqrt.s\t{},{}{}", fr.0, fr.1, rm(i.imm)),
+        FsgnjS | FsgnjnS | FsgnjxS if i.rs1 == i.rs2 => format!("{}\t{},{}", match i.op { FsgnjS => "fmv.s", FsgnjnS => "fneg.s", _ => "fabs.s" }, fr.0, fr.1),
+        FsgnjS | FsgnjnS | FsgnjxS => format!("{}\t{},{},{}", match i.op { FsgnjS => "fsgnj.s", FsgnjnS => "fsgnjn.s", _ => "fsgnjx.s" }, fr.0, fr.1, fr.2),
+        FminS => format!("fmin.s\t{},{},{}", fr.0, fr.1, fr.2),
+        FmaxS => format!("fmax.s\t{},{},{}", fr.0, fr.1, fr.2),
+        FcvtWS => format!("fcvt.w.s\t{},{}{}", rd, fr.1, rm(i.imm)),
+        FcvtWuS => format!("fcvt.wu.s\t{},{}{}", rd, fr.1, rm(i.imm)),
+        FcvtSW => format!("fcvt.s.w\t{},{}{}", fr.0, rs1, rm(i.imm)),
+        FcvtSWu => format!("fcvt.s.wu\t{},{}{}", fr.0, rs1, rm(i.imm)),
+        FmvXW => format!("fmv.x.w\t{},{}", rd, fr.1),
+        FmvWX => format!("fmv.w.x\t{},{}", fr.0, rs1),
+        FclassS => format!("fclass.s\t{},{}", rd, fr.1),
+        FeqS | FltS | FleS => format!("{}\t{},{},{}", match i.op { FeqS => "feq.s", FltS => "flt.s", _ => "fle.s" }, rd, fr.1, fr.2),
+        Sh1add | Sh2add | Sh3add | Andn | Orn | Xnor | Max | Maxu | Min | Minu | Rol | Ror | Bclr | Bext | Binv | Bset => {
+            let n = match i.op { Sh1add => "sh1add", Sh2add => "sh2add", Sh3add => "sh3add", Andn => "andn", Orn => "orn", Xnor => "xnor",
+                                 Max => "max", Maxu => "maxu", Min => "min", Minu => "minu", Rol => "rol", Ror => "ror",
+                                 Bclr => "bclr", Bext => "bext", Binv => "binv", _ => "bset" };
+            format!("{}\t{},{},{}", n, rd, rs1, rs2)
+        }
+        Clz | Ctz | Cpop | SextB | SextH | ZextH | OrcB | Rev8 => {
+            let n = match i.op { Clz => "clz", Ctz => "ctz", Cpop => "cpop", SextB => "sext.b", SextH => "sext.h", ZextH => "zext.h", OrcB => "orc.b", _ => "rev8" };
+            format!("{}\t{},{}", n, rd, rs1)
+        }
+        Rori | Bclri | Bexti | Binvi | Bseti => {
+            let n = match i.op { Rori => "rori", Bclri => "bclri", Bexti => "bexti", Binvi => "binvi", _ => "bseti" };
+            format!("{}\t{},{},{:#x}", n, rd, rs1, i.imm)
+        }
+        CmPush => format!("cm.push\t{},-{}", rlist(i.imm as u32 & 0xf), i.imm >> 8),
+        CmPop | CmPopret | CmPopretz => format!("{}\t{},{}", match i.op { CmPop => "cm.pop", CmPopret => "cm.popret", _ => "cm.popretz" }, rlist(i.imm as u32 & 0xf), i.imm >> 8),
+        CmMvsa01 => format!("cm.mvsa01\t{},{}", rs1, rs2),
+        CmMva01s => format!("cm.mva01s\t{},{}", rs1, rs2),
+        LpStarti => format!("esp.lp.starti\t{},{}", i.rd, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
+        LpEndi => format!("esp.lp.endi\t{},{}", i.rd, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
+        LpCount => format!("esp.lp.count\t{},{}", i.rd, rs1),
+        LpCounti => format!("esp.lp.counti\t{},{}", i.rd, i.imm),
+        LpSetup => format!("esp.lp.setup\t{},{},{}", i.rd, rs1, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
+        LpSetupi => format!("esp.lp.setupi\t{},{},{}", i.rd, i.raw >> 20, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
+        CmJt => format!("cm.jt\t{}", i.imm),
+        CmJalt => format!("cm.jalt\t{}", i.imm),
         Illegal => m("unimp"),
         Lui => format!("lui\t{},{:#x}", rd, (i.imm as u32) >> 12),
         Auipc => format!("auipc\t{},{:#x}", rd, (i.imm as u32) >> 12),
@@ -125,6 +197,12 @@ pub fn format(i: &Insn) -> String {
             let n = csr_name(i.imm as u32);
             let imm5 = i.rs1;
             match i.op {
+                // the F CSRs have their own pseudo-instructions
+                Csrrs if i.rs1 == 0 && matches!(i.imm, 1..=3) => format!("{}\t{}", ["", "frflags", "frrm", "frcsr"][i.imm as usize], rd),
+                Csrrw if matches!(i.imm, 1..=3) && i.rd == 0 => format!("{}\t{}", ["", "fsflags", "fsrm", "fscsr"][i.imm as usize], rs1),
+                Csrrw if matches!(i.imm, 1..=3) => format!("{}\t{},{}", ["", "fsflags", "fsrm", "fscsr"][i.imm as usize], rd, rs1),
+                Csrrwi if matches!(i.imm, 1..=2) && i.rd == 0 => format!("{}\t{}", ["", "fsflagsi", "fsrmi"][i.imm as usize], imm5),
+                Csrrwi if matches!(i.imm, 1..=2) => format!("{}\t{},{}", ["", "fsflagsi", "fsrmi"][i.imm as usize], rd, imm5),
                 Csrrw if i.rd == 0 => format!("csrw\t{},{}", n, rs1),
                 // the Zicntr reads have their own pseudo-instructions
                 Csrrs if i.rs1 == 0 && matches!(i.imm, 0xc00..=0xc02 | 0xc80..=0xc82) => format!("rd{}\t{}", n, rd),
@@ -175,6 +253,21 @@ pub fn format_compressed(i: &Insn) -> String {
         Comp::Jalr => format!("c.jalr\t{}", rs1),
         Comp::Add => format!("c.add\t{},{}", rd, rs2),
         Comp::Swsp => format!("c.swsp\t{},{}(sp)", rs2, i.imm),
+        Comp::Flw => format!("c.flw\t{},{}({})", f(i.rd), i.imm, rs1),
+        Comp::Fsw => format!("c.fsw\t{},{}({})", f(i.rs2), i.imm, rs1),
+        Comp::Flwsp => format!("c.flwsp\t{},{}(sp)", f(i.rd), i.imm),
+        Comp::Fswsp => format!("c.fswsp\t{},{}(sp)", f(i.rs2), i.imm),
+        Comp::Lbu => format!("c.lbu\t{},{}({})", rd, i.imm, rs1),
+        Comp::Lhu => format!("c.lhu\t{},{}({})", rd, i.imm, rs1),
+        Comp::Lh => format!("c.lh\t{},{}({})", rd, i.imm, rs1),
+        Comp::Sb => format!("c.sb\t{},{}({})", rs2, i.imm, rs1),
+        Comp::Sh => format!("c.sh\t{},{}({})", rs2, i.imm, rs1),
+        Comp::ZextB => format!("c.zext.b\t{}", rd),
+        Comp::SextB => format!("c.sext.b\t{}", rd),
+        Comp::ZextH => format!("c.zext.h\t{}", rd),
+        Comp::SextH => format!("c.sext.h\t{}", rd),
+        Comp::Not => format!("c.not\t{}", rd),
+        Comp::Mul => format!("c.mul\t{},{}", rd, rs2),
         Comp::None => format(i),
     }
 }

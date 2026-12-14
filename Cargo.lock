@@ -93,6 +93,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "esp32p4"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "esp32c5",
+ "esp32c6",
+ "riscv-rv32",
+]
+
+[[package]]
 name = "esp32s3"
 version = "0.1.0"
 dependencies = [
@@ -101,6 +113,16 @@ dependencies = [
  "esp-soc",
  "world",
  "xtensa-lx7",
+]
+
+[[package]]
+name = "espressif"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
@@ -143,7 +165,9 @@ dependencies = [
  "esp32c3",
  "esp32c5",
  "esp32c6",
+ "esp32p4",
  "esp32s3",
+ "espressif",
  "m5stack",
  "waveshare",
  "world",
