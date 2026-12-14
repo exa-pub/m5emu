@@ -675,10 +675,20 @@ impl SocBus {
             let mut frame = Vec::with_capacity(len);
             for i in 0..len { frame.push(self.read8_unpriced(pkt + i as u32).unwrap_or(0)); }
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
-            self.periph.wifi.tx_done(slot);
-            self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            // the slot completes when its exchange is over
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot));
+        }
+    }
+
+    /// Complete the transmissions whose exchange (contention, airtime, SIFS, ACK) is over.
+    fn wifi_tx_complete(&mut self) {
+        let now_us = self.now_us();
+        let w = &mut self.periph.wifi;
+        let mut i = 0;
+        while i < w.tx_completing.len() {
+            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
         }
     }
 
@@ -945,7 +955,7 @@ impl SocBus {
             // (capture or VSYNC enabled), AES (dma_pending) and mem-to-mem (needs the OUT side running),
             // all listed here, so an armed-but-idle receive channel does not hold the cadence.
             || p.gdma.out.iter().any(|c| c.running)
-            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
+            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty() || !p.wifi.tx_completing.is_empty()
             || p.aes.dma_pending || p.sha.dma_pending
             || p.spi2.has_pending_transfer() || p.spi2.dma_tx_pending.is_some()
             || p.spi3.has_pending_transfer() || p.spi3.dma_tx_pending.is_some()
@@ -1007,6 +1017,7 @@ impl SocBus {
         self.dma_lcd_step(cycles as u64);
         self.dma_m2m_step();
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if self.periph.usb_otg.frames_due > 0 { self.usb_frames(); }

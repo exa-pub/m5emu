@@ -242,9 +242,19 @@ impl SocBus {
             if frame.is_empty() && !packet.is_empty() { eprintln!("[wifi] TX queue {}: a {}-byte packet whose header says {} bytes of frame; not sent", queue, packet.len(), len); }
             if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
             let mac = &mut self.periph.wifi_mac;
-            mac.tx_done(queue);
-            mac.air.station_tx(&frame, TxVector::default(), now_us);
-            self.irq_dirty = true;
+            let out = mac.air.station_tx(&frame, TxVector::default(), now_us);
+            // the queue completes when its exchange is over
+            mac.tx_completing.push((out.done_at_us, queue));
+        }
+    }
+
+    /// Complete the transmissions whose exchange (contention, airtime, SIFS, ACK) is over.
+    fn wifi_tx_complete(&mut self) {
+        let now_us = self.now_us();
+        let w = &mut self.periph.wifi_mac;
+        let mut i = 0;
+        while i < w.tx_completing.len() {
+            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
         }
     }
 
@@ -459,6 +469,7 @@ impl SocBus {
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
+        if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi_mac.air.advance_to(now_us); }
         self.deliver_board_events();
     }

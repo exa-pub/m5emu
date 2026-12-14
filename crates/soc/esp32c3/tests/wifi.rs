@@ -140,6 +140,8 @@ fn idle_rounds_skip_feature_work() {
     assert!(m.bus.periph.work_pending);
     m.bus.tick(160);
     assert_eq!(m.bus.periph.wifi.air.tx_frames(), 1);
+    assert!(m.bus.periph.work_pending, "on the air until its exchange is over");
+    m.bus.tick(160_000);
     assert!(!m.bus.periph.work_pending, "the completed TX leaves no idle work");
     assert_eq!(m.bus.periph.source_status()[0] & 1, 1);
     m.bus.write32(0x60033c40, u32::MAX).unwrap();
