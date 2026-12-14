@@ -46,6 +46,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(360px, 46%) 1fr; mi
 .off-label { position: absolute; inset: 0; display: none; place-items: center; color: #555; font-size: 12px; pointer-events: none; }
 .device.off .off-label { display: grid; }
 .mark { border-radius: 50%; border: 2px solid #c8372d; opacity: .9; pointer-events: none; }
+.mark.key-mark { pointer-events: auto; cursor: pointer; }
+.mark.key-mark.down { background: rgba(200, 55, 45, .35); }
 .key { padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--body) 70%, black); box-shadow: inset 0 0 0 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
   color: rgba(255,255,255,.6); font-size: 10px; letter-spacing: .08em; display: grid; place-items: center; overflow: hidden; }
 .key.side { background: #1a1b1e; color: transparent; }

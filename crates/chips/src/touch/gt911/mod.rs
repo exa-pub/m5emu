@@ -22,7 +22,11 @@
 //!   the report with two bytes that make the sum of status, points and footer zero (esp-bsp
 //!   `esp_lcd_touch_gt1151.c` L124-L144).
 //!
-//! Guesses (listed in the README): the default configuration (version 0x41, five points,
+//! - touch keys: a report with bit 4 of 0x814E set carries no points, and the host reads the
+//!   keys' values from 0x8093 on (esp-bsp `esp_lcd_touch_gt911.c` L24, L239-L258).
+//!
+//! Guesses (listed in the README): a key's value reads 1 while it is held and the key report
+//! shows the values in place of the configuration bytes there; the default configuration (version 0x41, five points,
 //! falling-edge INT, refresh 10 ms), the firmware and vendor IDs, a new report only after the
 //! host cleared the last one, an INT pulse of 1 ms per report in the edge modes, INT held while
 //! a report waits in the level modes, the address 0x5D when INT is not driven at reset, the
@@ -41,6 +45,8 @@ pub const ADDRESS_BACKUP: u8 = 0x14;
 const BASE: u16 = 0x8000;
 const STATUS: u16 = 0x814e;
 const COMMAND: u16 = 0x8040;
+/// where esp-bsp reads the touch keys' values after a report with "have key" (esp_lcd_touch_gt911.c L24, L239-L258)
+const KEY_VALUES: u16 = 0x8093;
 const MAX_POINTS: usize = 10;
 const PULSE_NS: u64 = 1_000_000;
 
@@ -68,6 +74,9 @@ pub struct Gt911 {
     pending: bool,
     pub in_reset: bool,
     pub screen_off: bool,
+    /// the touch keys held (bit n = key n) and whether a change waits for a report
+    keys: u8,
+    key_pending: bool,
 }
 
 impl Gt911 {
@@ -75,12 +84,17 @@ impl Gt911 {
     /// resolution.
     pub fn new(variant: Variant, width: u16, height: u16) -> Self {
         let mut g = Gt911 { variant, mem: vec![0; 0x200], p: Reg16::default(), fingers: Fingers::default(), width, height, addr: ADDRESS,
-                            int_strap: None, irq: Irq::default(), next_scan: 0, pending: false, in_reset: false, screen_off: false };
+                            int_strap: None, irq: Irq::default(), next_scan: 0, pending: false, in_reset: false, screen_off: false, keys: 0, key_pending: false };
         g.load_defaults();
         g
     }
     fn m(&mut self, r: u16) -> &mut u8 { &mut self.mem[(r - BASE) as usize & 0x1ff] }
-    fn get(&self, r: u16) -> u8 { if (BASE..BASE + 0x200).contains(&r) { self.mem[(r - BASE) as usize] } else { 0 } }
+    fn get(&self, r: u16) -> u8 {
+        // a key report: the key values where esp-bsp reads them (guess, see `key`)
+        if (KEY_VALUES..KEY_VALUES + 4).contains(&r) && self.key_report() { return (self.keys >> (r - KEY_VALUES) & 1) * 0x01; }
+        if (BASE..BASE + 0x200).contains(&r) { self.mem[(r - BASE) as usize] } else { 0 }
+    }
+    fn key_report(&self) -> bool { self.mem[(STATUS - BASE) as usize] & 0x90 == 0x90 }
     fn load_defaults(&mut self) {
         let now = self.irq.now;
         self.mem = vec![0; 0x200];
@@ -108,6 +122,8 @@ impl Gt911 {
         self.irq = Irq { now, ..Irq::default() };
         self.pending = false;
         self.screen_off = false;
+        self.keys = 0;
+        self.key_pending = false;
     }
     /// Write the checksum over the configuration, as a host does before setting "fresh".
     fn checksum(&self) -> (usize, u16) {
@@ -154,6 +170,13 @@ impl Gt911 {
         let (mx, my) = self.out_max();
         let scale = |v: u16, panel: u16, max: u16| if max == 0 || panel <= 1 { v } else { (v as u32 * (max as u32 - 1) / (panel as u32 - 1)) as u16 };
         let limit = (self.cfg(5) & 0x0f).clamp(1, self.variant.max_points() as u8) as usize;
+        if self.key_pending {
+            // a report of the keys alone: status bit 4 "have key", no points
+            self.key_pending = false;
+            *self.m(STATUS) = 0x90;
+            if self.trigger() < 2 { self.irq.pulse(PULSE_NS); }
+            return;
+        }
         let pts: Vec<(usize, u16, u16)> = self.fingers.down().take(limit).map(|(i, f)| (i, scale(f.x, self.width, mx), scale(f.y, self.height, my))).collect();
         for (k, &(id, x, y)) in pts.iter().enumerate() {
             let a = 0x814f + 8 * k as u16;
@@ -179,6 +202,12 @@ impl Gt911 {
             self.report();
         }
     }
+    /// Touch key `n` (0..3) of the panel pressed or released: the next report says "have key".
+    pub fn key(&mut self, n: usize, down: bool) {
+        if self.in_reset || n > 3 { return; }
+        let keys = if down { self.keys | 1 << n } else { self.keys & !(1 << n) };
+        if keys != self.keys { self.keys = keys; self.key_pending = true; self.report(); }
+    }
     pub fn set_reset(&mut self, asserted: bool) {
         if self.in_reset && !asserted {
             self.load_defaults();
@@ -202,7 +231,7 @@ impl Gt911 {
         self.irq.now = now;
         if now >= self.next_scan {
             self.next_scan = now + self.period();
-            if self.fingers.any() || self.pending { self.report(); }
+            if self.fingers.any() || self.pending || self.key_pending { self.report(); }
         }
     }
 
@@ -236,6 +265,7 @@ impl crate::TouchPanel for Gt911 {
     fn touches(&self) -> Vec<(usize, u16, u16)> { self.fingers.touches() }
     fn advance(&mut self, now_ns: u64) { Gt911::advance(self, now_ns); }
     fn int_driven(&mut self, level: Option<bool>) { Gt911::int_driven(self, level); }
+    fn key(&mut self, n: usize, down: bool) -> bool { Gt911::key(self, n, down); n < 4 }
 }
 
 /// The chip as it sits on the bus at one of its two addresses: it acknowledges only the
@@ -292,6 +322,22 @@ mod tests {
         { let mut c = chip.lock().unwrap(); c.int_driven(Some(false)); c.set_reset(true); c.set_reset(false); }
         assert!(read(&mut at14, &[0x81, 0x40], 1).is_none());
         assert_eq!(rd(&mut at5d, 0x8140, 3), b"911");
+    }
+
+    /// esp-bsp read_data L239-L258: a report with "have key", the keys from 0x8093, then clear.
+    #[test]
+    fn esp_bsp_touch_keys() {
+        let mut g = Gt911::new(Variant::Gt911, 320, 240);
+        let cfg = rd(&mut g, KEY_VALUES, 4);
+        g.key(0, true);
+        assert_eq!(rd(&mut g, STATUS, 1), [0x90]);
+        assert_eq!(rd(&mut g, KEY_VALUES, 4), [1, 0, 0, 0]);
+        wr(&mut g, STATUS, &[0]);
+        assert_eq!(rd(&mut g, KEY_VALUES, 4), cfg, "the configuration shows again");
+        g.key(0, false);
+        assert_eq!(rd(&mut g, STATUS, 1), [0x90]);
+        assert_eq!(rd(&mut g, KEY_VALUES, 4), [0, 0, 0, 0], "released");
+        wr(&mut g, STATUS, &[0]);
     }
 
     #[test]

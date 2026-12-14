@@ -18,6 +18,7 @@ pub struct PieInsn { pub name: &'static str, pub len: u8, pub mask: u32, pub val
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum LdKind { None, Ip, Xp, Ldbc }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum ArithOp { Adds, Subs, Max, Min, Mul { signed: bool } }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum Cmp { Eq, Lt, Gt }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum AmsMode { LdIncp, LdIncpUaup, LdR32Decp, StIncp }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Vld128(Mode), Vld64 { high: bool, mode: Mode }, LdUsar(Mode), Ldbc { w: u8, mode: Mode }, Ldhbc16, Ldqa { w: u8, signed: bool, mode: Mode },
@@ -27,6 +28,12 @@ pub enum Kind {
     Andq, Orq, Xorq, Notq, Vsl32, Vsr32, Slcxxp, Srcxxp, Slci, Srci, SrcQ { qup: bool, ld: Mode }, Srcmb { w: u8 }, SrsAccx,
     Arith { op: ArithOp, w: u8, ld: bool, st: bool }, Vcmp { cmp: Cmp, w: u8 }, Vrelu { w: u8 }, Vprelu { w: u8 }, Vzip { w: u8 }, Vunzip { w: u8 },
     Vmulas { signed: bool, w: u8, accx: bool, ld: LdKind, qup: bool }, Vsmulas { w: u8, ld: bool }, Cmul { store: bool },
+    /// the radix-2 FFT butterflies (TRM 1.8.13-1.8.15)
+    R2bf, R2bfSt, VstR32, Bitrev,
+    /// a 32-bit lane loaded from or stored to `as` + 4 × a 16-bit lane of qs (TRM 1.8.37, 1.8.69)
+    Xq { store: bool },
+    /// the FFT add-multiply-subtract on one pair of 16-bit lanes, with a load or a store (TRM 1.8.7-1.8.10)
+    Ams(AmsMode),
     LdQr, StQr, MvQr, Unimpl,
 }
 
@@ -45,6 +52,8 @@ pub fn decode(w: u32) -> Option<usize> {
 pub struct Ops { v: [i32; 10], r: [Option<Role>; 10], n: usize }
 impl Ops {
     pub fn get(&self, role: Role) -> i32 { for k in 0..self.n { if self.r[k] == Some(role) { return self.v[k]; } } 0 }
+    /// The `n`th field of `role`, for instructions with two of a kind (sel4 and sel8).
+    pub fn nth(&self, role: Role, n: usize) -> i32 { (0..self.n).filter(|&k| self.r[k] == Some(role)).nth(n).map_or(0, |k| self.v[k]) }
     pub fn has(&self, role: Role) -> bool { (0..self.n).any(|k| self.r[k] == Some(role)) }
 }
 pub fn extract(w: u32, p: &PieInsn) -> Ops {
@@ -290,6 +299,118 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         Kind::LdQr => { let v = ld(cpu, bus, ar!(As).wrapping_add(o.get(Imm) as u32), 16)?; setq!(Qu, v); }
         Kind::StQr => { st(cpu, bus, ar!(As).wrapping_add(o.get(Imm) as u32), 16, q!(Qs))?; }
         Kind::MvQr => { let s = if o.has(Qs) { q!(Qs) } else { q!(Qx) }; let dst = if o.has(Qu) { Qu } else { Qa }; setq!(dst, s); }
+        Kind::R2bf => {
+            // TRM 1.8.13: op_a and op_b gather halves of qx and qy as sel2 says; qa0 and qa1 get
+            // their 16-bit sums and differences (wrapping: the TRM names no saturation)
+            let (x, y) = (q!(Qx), q!(Qy));
+            let pick = |k: u32, b: bool| -> i64 {
+                let (src, lane_k) = if k < 4 { (x, k) } else { (y, k - 4) };
+                let i = if o.get(Sel) == 0 { lane_k + if b { 4 } else { 0 } } else { (lane_k & 1) + if lane_k >= 2 { 4 } else { 0 } + if b { 2 } else { 0 } };
+                lane(src, 16, i)
+            };
+            let (mut a0, mut a1) = (0u128, 0u128);
+            for k in 0..4 {
+                set_lane(&mut a0, 16, k, (pick(k, false) + pick(k, true)) as u64);
+                set_lane(&mut a0, 16, 4 + k, (pick(k, false) - pick(k, true)) as u64);
+                set_lane(&mut a1, 16, k, (pick(4 + k, false) + pick(4 + k, true)) as u64);
+                set_lane(&mut a1, 16, 4 + k, (pick(4 + k, false) - pick(4 + k, true)) as u64);
+            }
+            setq!(Qa0, a0); setq!(Qa1, a1);
+        }
+        Kind::R2bfSt => {
+            // TRM 1.8.14: qa0 = qx - qy per 16-bit lane; (qx + qy) >> sar4 stored, as += 16. The
+            // shift is taken as arithmetic, as for the other signed FFT instructions, and the sum as
+            // 17 bits wide, the scaling being what keeps an FFT stage from overflowing (assumptions).
+            let (x, y) = (q!(Qx), q!(Qy));
+            let (mut d, mut sum) = (0u128, 0u128);
+            for k in 0..8 {
+                set_lane(&mut d, 16, k, (lane(x, 16, k) - lane(y, 16, k)) as u64);
+                set_lane(&mut sum, 16, k, ((lane(x, 16, k) + lane(y, 16, k)) >> o.get(Sar)) as u64);
+            }
+            st(cpu, bus, ar!(As), 16, sum)?;
+            setq!(Qa0, d);
+            post!(Mode::Incp);
+        }
+        Kind::Bitrev => {
+            // TRM 1.8.2: for as + k (k = 0..7) the larger of its low FFT_BIT_WIDTH bits and their
+            // mirror, zero-extended; with a width of 3 only six lanes, the top two cleared; as += 8.
+            // Widths outside 3..=10 are not defined by the TRM.
+            let n = cpu.fft_bit_width & 0xf;
+            if !(3..=10).contains(&n) { return Err(Trap::Unimplemented(cpu.pc, w)); }
+            let a = ar!(As);
+            let mut r = 0u128;
+            for k in 0..if n == 3 { 6 } else { 8 } {
+                let t = a.wrapping_add(k) & ((1 << n) - 1);
+                let rev = t.reverse_bits() >> (32 - n);
+                set_lane(&mut r, 16, k, t.max(rev) as u64);
+            }
+            setq!(Qa, r);
+            setar!(As, a.wrapping_add(8));
+        }
+        Kind::Xq { store } => {
+            // sel4 picks the 32-bit lane of qu / qv, sel8 the 16-bit index in qs (taken unsigned)
+            let (sel4, sel8) = (o.nth(Sel, 0) as u32 & 3, o.nth(Sel, 1) as u32 & 7);
+            let a = ar!(As).wrapping_add(lane_u(q!(Qs), 16, sel8) as u32 * 4) & !3;
+            if store { let v = lane_u(q!(Qv), 32, sel4); st(cpu, bus, a, 4, v as u128)?; }
+            else { let v = ld(cpu, bus, a, 4)?; let mut r = q!(Qu); set_lane(&mut r, 32, sel4, v as u64); setq!(Qu, r); }
+        }
+        Kind::Ams(mode) => {
+            // TRM 1.8.7-1.8.10: the lane pair (lo, hi) each variant works on, the butterfly with the
+            // twiddle factors in qm. Sums and products are taken at full width before the shift
+            // and cut to 16 bits after it (assumption; the TRM gives only the 16-bit results).
+            let lo = match mode { AmsMode::LdIncpUaup => 0, AmsMode::LdIncp => 2, AmsMode::LdR32Decp => 4, AmsMode::StIncp => 6 };
+            let hi = lo + 1;
+            let (x, y, m) = (q!(Qx), q!(Qy), q!(Qm));
+            let (xl, xh, yl, yh, ml, mh) = (lane(x, 16, lo), lane(x, 16, hi), lane(y, 16, lo), lane(y, 16, hi), lane(m, 16, lo), lane(m, 16, hi));
+            let t16 = |v: i64| sext(v & 0xffff, 16);
+            let (t0, t1) = (t16(xl + yl), t16(xh - yh));
+            let sh = sar as i64;
+            let (d, s_) = (xl - yl, xh + yh);
+            let (t2, t3) = if o.get(Sel) == 0 { (t16((d * ml - s_ * mh) >> sh), t16((d * mh + s_ * ml) >> sh)) }
+                           else { (t16((s_ * mh + d * ml) >> sh), t16((s_ * ml - d * mh) >> sh)) };
+            let mut z1 = q!(Qz1);
+            set_lane(&mut z1, 16, lo, (t0 - t2) as u64); set_lane(&mut z1, 16, hi, (t3 - t1) as u64);
+            let a = ar!(As);
+            if mode == AmsMode::StIncp {
+                let (v, at) = (q!(Qv), ar!(At));
+                let data = if o.get(Sel) == 0 {
+                    let mut r = 0u128;
+                    set_lane(&mut r, 16, 0, (lane(at as u128, 16, 0) >> 1) as u64); set_lane(&mut r, 16, 1, (lane(at as u128, 16, 1) >> 1) as u64);
+                    for k in 0..6 { set_lane(&mut r, 16, 2 + k, (lane(v, 16, k) >> 1) as u64); }
+                    r
+                } else { (v << 32) | at as u128 };
+                st(cpu, bus, a, 16, data)?;
+                setq!(Qz1, z1);
+                setar!(At, ((t1 + t3) as u32 & 0xffff) << 16 | ((t0 + t2) as u32 & 0xffff));
+                setar!(As, a.wrapping_add(16));
+            } else {
+                let data = ld(cpu, bus, a, 16)?;
+                let mut z = q!(Qz);
+                set_lane(&mut z, 16, lo, (t0 + t2) as u64); set_lane(&mut z, 16, hi, (t1 + t3) as u64);
+                setq!(Qz, z); setq!(Qz1, z1);
+                let u = match mode {
+                    AmsMode::LdIncpUaup => {
+                        let ua = cpu.ua_state.iter().enumerate().fold(0u128, |acc, (k, &w)| acc | (w as u128) << (32 * k));
+                        let sh = (cpu.sar_byte & 0xf) * 8;
+                        for k in 0..4 { cpu.ua_state[k] = (data >> (32 * k)) as u32; }
+                        if sh == 0 { ua } else { (ua >> sh) | (data << (128 - sh)) }
+                    }
+                    AmsMode::LdR32Decp => (0..4).fold(0u128, |acc, k| acc | ((data >> (32 * (3 - k))) as u32 as u128) << (32 * k)),
+                    _ => data,
+                };
+                setq!(Qu, u);
+                setar!(As, if mode == AmsMode::LdR32Decp { a.wrapping_sub(16) } else { a.wrapping_add(16) });
+            }
+        }
+        Kind::VstR32 => {
+            // TRM 1.8.15: 16-bit lanes shifted right by sar2, the 32-bit words stored in reverse
+            // order ("word big-endian"), as -= 16
+            let v = q!(Qv);
+            let mut r = 0u128;
+            for k in 0..8u32 { set_lane(&mut r, 16, k, (lane(v, 16, (3 - k / 2) * 2 + k % 2) >> o.get(Sar)) as u64); }
+            st(cpu, bus, ar!(As), 16, r)?;
+            setar!(As, ar!(As).wrapping_sub(16));
+        }
         Kind::Unimpl => return Err(Trap::Unimplemented(cpu.pc, w)),
     }
     let extra = match cpu.approximate_pie_mode {
@@ -576,6 +697,69 @@ mod tests {
         assert_ne!(results[0].7, [0, 0], "the loop accumulated");
         assert_eq!(results[1], results[0], "block interpreter differs from single steps");
         assert_eq!(results[2], results[0], "JIT differs from single steps");
+    }
+
+    /// TRM 1.8.13-1.8.15 on a known vector: the butterflies of esp-dsp's 16-bit FFT.
+    #[test]
+    fn radix2_butterflies() {
+        use Role::*;
+        let base = 0x4037_0000u32;
+        let q = |l: [i16; 8]| l.iter().enumerate().fold(0u128, |a, (k, &v)| a | ((v as u16 as u128) << (16 * k)));
+        let lanes = |v: u128| -> [i16; 8] { std::array::from_fn(|k| (v >> (16 * k)) as u16 as i16) };
+        let run = |code: Vec<u8>, setup: &dyn Fn(&mut Cpu)| -> (Cpu, FlatRam) {
+            let mut ram = FlatRam::new(base, 64 * 1024);
+            ram.mem[..code.len()].copy_from_slice(&code);
+            let mut cpu = Cpu::new(0);
+            cpu.pc = base; cpu.ps = 0; cpu.cpenable = 1 << 3;
+            setup(&mut cpu);
+            crate::step(&mut cpu, &mut ram).expect("no trap");
+            (cpu, ram)
+        };
+        let x = [100, -200, 300, -400, 500, -600, 700, i16::MAX];
+        let y = [1, 2, 3, 4, 5, 6, 7, 1];
+        // st.incp: qa0 = x - y, (x + y) >> 1 to memory, as += 16
+        let (cpu, ram) = run(pie_op("ee.fft.r2bf.s16.st.incp", &[(Qa0, 3), (Qx, 1), (Qy, 2), (As, 8), (Sar, 1)]),
+                             &|c| { c.qr[1] = q(x); c.qr[2] = q(y); c.set_ar(8, base + 0x1000); });
+        assert_eq!(lanes(cpu.qr[3]), [99, -202, 297, -404, 495, -606, 693, 32766]);
+        let stored = u128::from_le_bytes(ram.mem[0x1000..0x1010].try_into().unwrap());
+        assert_eq!(lanes(stored), [50, -99, 151, -198, 252, -297, 353, 16384], "the sum keeps its 17th bit through the shift (assumption)");
+        assert_eq!(cpu.get_ar(8), base + 0x1010);
+        // r2bf, sel2 = 0: sums and differences of the low and high halves
+        let (cpu, _) = run(pie_op("ee.fft.r2bf.s16", &[(Qa0, 3), (Qa1, 4), (Qx, 1), (Qy, 2), (Sel, 0)]),
+                           &|c| { c.qr[1] = q(x); c.qr[2] = q(y); });
+        assert_eq!(lanes(cpu.qr[3]), [600, -800, 1000, 32367, -400, 400, -400, 32369], "-400 - 32767 wraps");
+        assert_eq!(lanes(cpu.qr[4]), [6, 8, 10, 5, -4, -4, -4, 3]);
+        // vst.r32.decp: the words in reverse order, each lane >> 1, as -= 16
+        let (cpu, ram) = run(pie_op("ee.fft.vst.r32.decp", &[(Qv, 1), (As, 8), (Sar, 1)]),
+                             &|c| { c.qr[1] = q(x); c.set_ar(8, base + 0x1000); });
+        let stored = u128::from_le_bytes(ram.mem[0x1000..0x1010].try_into().unwrap());
+        assert_eq!(lanes(stored), [350, 16383, 250, -300, 150, -200, 50, -100]);
+        assert_eq!(cpu.get_ar(8), base + 0x1000 - 16);
+        // bitrev, 4 bits from 5: 5 = 0101 / 1010 -> 10, 6 -> 6, 7 = 0111 / 1110 -> 14, 8 -> 8, 9 -> 9, 10 -> 10, 11 = 1011 / 1101 -> 13, 12 -> 12
+        let (cpu, _) = run(pie_op("ee.bitrev", &[(Qa, 2), (As, 8)]), &|c| { c.fft_bit_width = 4; c.set_ar(8, 5); });
+        assert_eq!(lanes(cpu.qr[2]), [10, 6, 14, 8, 9, 10, 13, 12]);
+        assert_eq!(cpu.get_ar(8), 13);
+        // ldxq.32 / stxq.32, sel4 = 2, sel8 = 2: lane 2 of qs (3) indexes words from as
+        let idx = q([0, 0, 3, 0, 0, 0, 0, 0]);
+        let xq = |name: &str, q1: u32| -> Vec<u8> {
+            let p = OPS.iter().find(|p| p.name == name).unwrap();
+            let (sel4, sel8, qs, a) = (2u32, 2u32, 2u32, 8u32);
+            let w = p.value | (sel4 >> 1) << 24 | (sel8 & 1) << 23 | q1 | (sel4 & 1) << 19 | (qs & 3) << 14 | (sel8 >> 1) << 12 | a << 4 | qs >> 2;
+            w.to_le_bytes().to_vec()
+        };
+        let (_, ram) = run(xq("ee.stxq.32", 1 << 20), &|c| { c.qr[1] = q(x); c.qr[2] = idx; c.set_ar(8, base + 0x1000); });
+        assert_eq!(&ram.mem[0x100c..0x1010], &((q(x) >> 64) as u32).to_le_bytes(), "lane 2 of qv to as + 12");
+        let code = xq("ee.ldxq.32", 3 << 16);
+        let (cpu, _) = run(code.clone(), &|c| { c.qr[2] = idx; c.qr[3] = u128::MAX; c.set_ar(8, base - 12); });
+        assert_eq!((cpu.qr[3] >> 64) as u32, u32::from_le_bytes(code[..4].try_into().unwrap()), "the word at as + 12 (the instruction) into lane 2");
+        assert_eq!(cpu.qr[3] as u64, u64::MAX, "the other lanes kept");
+        // fft.ams.s16.ld.incp, sel2 = 0, SAR = 0 on lanes 2 and 3: (10, 20), (1, 2), twiddle (3, 4)
+        let (cpu, _) = run(pie_op("ee.fft.ams.s16.ld.incp", &[(Qu, 7), (As, 8), (Qz, 4), (Qz1, 5), (Qx, 1), (Qy, 2), (Qm, 3), (Sel, 0)]),
+                           &|c| { c.qr[1] = q([0, 0, 10, 20, 0, 0, 0, 0]); c.qr[2] = q([0, 0, 1, 2, 0, 0, 0, 0]); c.qr[3] = q([0, 0, 3, 4, 0, 0, 0, 0]);
+                                  c.qr[4] = q([9; 8]); c.qr[5] = q([9; 8]); c.sar = 0; c.set_ar(8, base); });
+        assert_eq!(lanes(cpu.qr[4]), [9, 9, -50, 120, 9, 9, 9, 9]);
+        assert_eq!(lanes(cpu.qr[5]), [9, 9, 72, 84, 9, 9, 9, 9]);
+        assert_eq!(cpu.get_ar(8), base + 16);
     }
 
     #[test]

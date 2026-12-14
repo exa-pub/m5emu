@@ -2,6 +2,7 @@
 //! `Magnetometer`, through which the host tilts and turns the board and sets the field around it.
 pub mod bmi270;
 pub mod bmm150;
+pub mod icm_42607_p;
 pub mod lis2dh12;
 pub mod mpu6886;
 pub mod sc7a20;

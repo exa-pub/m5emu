@@ -44,6 +44,9 @@ pub trait TouchPanel {
     /// before every change of the reset line, for chips that latch a strap from it when reset
     /// ends (the Goodix address).
     fn int_driven(&mut self, _level: Option<bool>) {}
+    /// Touch key `n` of the controller (a marked area beside the display it reports as a key
+    /// rather than as a point) pressed or released; false when the chip has no such key.
+    fn key(&mut self, _n: usize, _down: bool) -> bool { false }
 }
 
 /// A finger as the host put it on the glass.

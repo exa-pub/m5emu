@@ -20,7 +20,9 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
     /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
-    WaitUart0(String, u64, u64) }
+    WaitUart0(String, u64, u64),
+    /// `board <json>`: a message for the board model as the page sends it (`{"t":"key","name":"mute","down":true}`).
+    Board(crate::json::Json) }
 
 /// The stop conditions that are not observers.
 pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u64 }
@@ -1073,6 +1075,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Uart(n, text) => self.bus.uart_input(n, text.as_bytes()),
                 ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
+                ScriptAction::Board(cmd) => { if let Err(e) = self.bus.board().host_command(&cmd) { eprintln!("[script] board: {e}"); } *self.bus.irq_dirty() = true; }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
                 ScriptAction::Analog(pin, mut src) => {
@@ -1206,6 +1209,7 @@ impl<S: Soc> Machine<S> {
                     if !self.bus.ble_enabled() { return Err(format!("line {}: BLE requires --ble and the application ELF", ln + 1)); }
                     ev.push((c, ScriptAction::Ble(rest.to_string())));
                 },
+                "board" => ev.push((c, ScriptAction::Board(crate::json::parse_json(rest).map_err(|e| format!("line {}: board <json>: {e}", ln + 1))?))),
                 "stop" => ev.push((c, ScriptAction::Stop)),
                 "waituart0" => { let mut p = rest.splitn(2, char::is_whitespace); let to: f64 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: waituart0 <timeout_s> <text>", ln + 1))?;
                                  let text = p.next().unwrap_or("").trim().to_string(); if text.is_empty() { return Err(format!("line {}: waituart0 needs text", ln + 1)); }

@@ -64,6 +64,14 @@ pub fn effects(p: &PieInsn, o: &Ops) -> QEffects {
         }
         Kind::Cmul { store: true } => e.reads = bits(&[Qx, Qy, Qv]),
         Kind::MvQr => { e.reads = bits(&[Qs, Qx]); e.writes = bits(&[Qu, Qa]); }
+        Kind::R2bf => { e.reads = bits(&[Qx, Qy]); e.writes = bits(&[Qa0, Qa1]); }
+        Kind::R2bfSt => { e.reads = bits(&[Qx, Qy]); e.writes = bits(&[Qa0]); }
+        Kind::VstR32 => e.reads = bits(&[Qv]),
+        Kind::Bitrev => e.writes = bits(&[Qa]),
+        Kind::Ams(crate::pie::AmsMode::StIncp) => { e.reads = bits(&[Qx, Qy, Qm, Qv, Qz1]); e.writes = bits(&[Qz1]); }
+        Kind::Ams(_) => { e.reads = bits(&[Qx, Qy, Qm, Qz, Qz1]); e.writes = bits(&[Qz, Qz1, Qu]); e.delayed = bits(&[Qu]); }
+        Kind::Xq { store: false } => { e.reads = bits(&[Qs, Qu]); e.writes = bits(&[Qu]); }
+        Kind::Xq { store: true } => e.reads = bits(&[Qs, Qv]),
         Kind::Ldqa { .. } | Kind::LdAccx | Kind::StAccx | Kind::LdQacc { .. }
         | Kind::StQacc { .. } | Kind::LdUa | Kind::StUa | Kind::Ldf { .. }
         | Kind::Stf { .. } | Kind::ZeroQacc | Kind::ZeroAccx | Kind::SrsAccx | Kind::Unimpl => {}

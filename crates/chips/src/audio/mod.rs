@@ -361,6 +361,16 @@ impl<T: AudioChip + Send> AudioOut for ChipOut<T> {
     fn set_powered(&mut self, on: bool) { self.1 = on; self.0.lock().unwrap().set_reset(!on); }
 }
 
+/// Parts in series between an I2S data output and the speaker, each changing the samples in
+/// turn: a codec's playback side, then the analog amplifier after its output (a `ChipOut` of
+/// each). Supply goes to all of them; an amplifier's enable pin is better set on the amplifier
+/// itself (`Ns4150b::set_ctrl`) by the board's wiring, since a lost supply resets a codec.
+pub struct Series(pub Vec<Box<dyn AudioOut>>);
+impl AudioOut for Series {
+    fn play(&mut self, rate: u32, channels: u8, samples: &mut [i16]) { for p in &mut self.0 { p.play(rate, channels, samples); } }
+    fn set_powered(&mut self, on: bool) { for p in &mut self.0 { p.set_powered(on); } }
+}
+
 #[cfg(test)]
 pub(crate) mod test_bus {
     //! A driver's-eye view of an I2C chip: single-register writes and reads as the
