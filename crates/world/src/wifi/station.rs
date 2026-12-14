@@ -1193,14 +1193,14 @@ fn rates_seen(l: &mut Station, hold: (u64, u64), until: u64) -> Vec<(u64, u32, b
 fn minstrel_lets_a_held_ring_collapse_the_rate_and_climbs_back_after() {
     // the ESP32 library's window of 6
     let mut l = aggregating_link(6, 3000);
-    l.ap.as_mut().unwrap().cfg.profile = super::super::profile::BENCH;
+    l.ap.as_mut().unwrap().cfg.profile = super::super::profile::OPENWRT_ATH9K;
     let seen = rates_seen(&mut l, (100_000, 130_000), 1_000_000);
     let before = seen.iter().filter(|s| s.0 < 100_000).map(|s| s.1).max().unwrap();
     let during = seen.iter().filter(|s| (100_000..130_000).contains(&s.0)).map(|s| s.1).min().unwrap();
     let first_good = seen.iter().find(|s| s.0 >= 130_000 && s.2).map(|s| s.0).unwrap();
     let back = seen.iter().find(|s| s.0 >= 130_000 && s.1 == before).map(|s| s.0);
     let mut last = 0; for s in &seen { if s.1 != last { eprintln!("  {} µs: {} {}", s.0, s.1, s.2); last = s.1; } }
-    eprintln!("bench, 30 ms hold: {before} before, down to {during} (100 kbit/s); first delivery {first_good} µs; back at {back:?} µs; {} given up", l.stats.given_up);
+    eprintln!("ath9k, 30 ms hold: {before} before, down to {during} (100 kbit/s); first delivery {first_good} µs; back at {back:?} µs; {} given up", l.stats.given_up);
     assert_eq!(before, 650, "MCS 7 on a clean link");
     assert!(during < before, "a held ring brings the rate down");
     assert!(back.is_some_and(|b| b < 1_000_000), "and the rate recovers");

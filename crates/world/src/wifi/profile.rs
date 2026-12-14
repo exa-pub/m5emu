@@ -85,10 +85,33 @@ pub const CONSUMER_BROADCOM: Profile = Profile {
 /// An enterprise access point: like the consumer one (guesses), with 802.11k/v.
 pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, ..CONSUMER_BROADCOM };
 
-/// The access point MicroStation measured on, whose model is unknown: taken to be ath9k.
-pub const BENCH: Profile = Profile { name: "bench", ..OPENWRT_ATH9K };
+/// The Keenetic Giga (Hero) KN-1011, the router MicroStation's measurements were made on: an
+/// MT7621A with one MT7915DAN (plus MT7975DN) serving 2.4 and 5 GHz (Keenetic's specification
+/// sheet; iXBT's review, ixbt.com/live/comments/1673291; TechInfoDepot's Keenetic list), driven
+/// by MediaTek's own driver in KeeneticOS ("Wi-Fi wireless driver ... version 7.5.0.0" in the
+/// KeeneticOS 3.7 release notes), not mt76. What is public about the chip comes from mt76, which
+/// drives the same firmware and MAC:
+/// - the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`), so the
+///   rate control is the vendor stepper, its thresholds **guesses**;
+/// - a data MPDU is sent at most 15 times (`MT_TXD3_REM_TX_COUNT` 15, mt76_connac_mac.c);
+/// - the hardware falls back through a rate table of 4 rates with 2 slots of 2 tries each
+///   (mt7615's `mt7615_mac_set_rates`, `MT7615_RATE_RETRY` 2; the MT7915's own table is set by
+///   its firmware and taken to be the same: **guess**);
+/// - the hardware sends the BAR itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`), modelled as the others'.
+///
+/// The vendor driver's queue per station and any packet lifetime are not public: the consumer
+/// profile's 1024 packets and 300 ms are **guesses**, as are DTIM 1 and the longest A-MPDU.
+pub const KEENETIC_KN1011: Profile = Profile {
+    name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
+    rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
+    mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, ampdu_max_us: 5300,
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false,
+};
 
-pub const PROFILES: [Profile; 5] = [OPENWRT_ATH9K, OPENWRT_MT7915, CONSUMER_BROADCOM, ENTERPRISE, BENCH];
+/// The access point MicroStation measured on: the Keenetic KN-1011.
+pub const BENCH: Profile = Profile { name: "bench", ..KEENETIC_KN1011 };
+
+pub const PROFILES: [Profile; 6] = [OPENWRT_ATH9K, OPENWRT_MT7915, CONSUMER_BROADCOM, ENTERPRISE, KEENETIC_KN1011, BENCH];
 
 impl Profile {
     pub fn by_name(name: &str) -> Option<Profile> { PROFILES.into_iter().find(|p| p.name == name) }
@@ -105,7 +128,9 @@ mod tests {
         let p = Profile::by_name("openwrt-ath9k").unwrap();
         assert_eq!((p.max_rate_tries, p.subframe_tries, p.ampdu_max_us, p.queue_limit), (10, 30, 4000, 8192));
         assert_eq!(p.aqm, Aqm::Codel { target_us: 20_000, interval_us: 100_000 });
-        assert_eq!(Profile::by_name("bench").unwrap().rate_control, RateControl::MinstrelHt);
+        let k = Profile::by_name("keenetic-kn1011").unwrap();
+        assert_eq!((k.mrr_rates, k.max_rate_tries, k.subframe_tries), (4, 4, 15), "mt76's rate table and REM_TX_COUNT");
+        assert_eq!(Profile::by_name("bench").unwrap().rate_control, k.rate_control, "the bench is the Keenetic");
         assert!(matches!(Profile::by_name("openwrt-mt7915").unwrap().rate_control, RateControl::Stepper { .. }));
         assert!(Profile::by_name("linksys").is_none());
     }

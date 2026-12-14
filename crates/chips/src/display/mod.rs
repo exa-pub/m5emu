@@ -23,6 +23,7 @@ pub mod ili9341;
 pub mod ili9342c;
 pub mod nv3023;
 pub mod nv3041a;
+pub mod rm67162;
 pub mod sh1106;
 pub mod sh8601;
 pub mod ssd1306;
@@ -233,7 +234,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
     for list in [ek79007::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
-                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, st7701s::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS] {
+                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, st7701s::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS] {
         v.extend_from_slice(list);
     }
     v

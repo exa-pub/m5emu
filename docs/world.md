@@ -55,7 +55,7 @@ and each one is listed in the README's known discrepancies when it ships.
   that firmware with `rxpace::HOLD_LIMIT_US` raised); the queue is unbounded (fq limits come
   with the profiles, step 3).
 - **Step 3** (built, without virtual endpoints): profiles `openwrt-ath9k` (the default),
-  `openwrt-mt7915`, `consumer-broadcom`, `enterprise` and `bench`
+  `openwrt-mt7915`, `consumer-broadcom`, `enterprise`, `keenetic-kn1011` and `bench` (the Keenetic)
   (`crates/world/src/wifi/profile.rs`; `--wifi ...,profile=NAME`, the page's `wifi` message)
   set beacon interval and DTIM, EDCA, rate control, retry limits, the A-MPDU airtime, the queue
   limit per station and TID, and the AQM (CoDel 20/100 ms for mac80211, a lifetime for vendor
@@ -91,7 +91,31 @@ and each one is listed in the README's known discrepancies when it ships.
   | 20 ms | 26 Mbit/s | 26 (18) | 265 | 3.0 MB/s |
   | 30 ms | 39 Mbit/s | 27 (16) | 226 | 3.0 MB/s |
 
-  The rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
+  With the `keenetic-kn1011` profile, the router the measurements were made on (same setup,
+  this time with the TX outcome reaching the firmware, so the ath9k numbers are re-run beside
+  it):
+
+  | Profile, hold limit | Lowest data rate | Subframes given up (BARs) | Back to MCS 7 after | Download |
+  |---|---|---|---|---|
+  | keenetic-kn1011, 15 ms | 2 Mbit/s | 8 (3) | up to 1.76 s | 2.4 MB/s |
+  | keenetic-kn1011, 20 ms | 1 Mbit/s | 18 (7) | 1.83 s | 2.4 MB/s |
+  | keenetic-kn1011, 30 ms | 1 Mbit/s | 14 (5) | up to 1.96 s | 2.4 MB/s |
+  | openwrt-ath9k, 20 ms | 39 Mbit/s | 24 (18) | up to 1.0 s | 3.0 MB/s |
+  | openwrt-ath9k, 30 ms | 19.5 Mbit/s | 28 (14) | up to 0.59 s | 2.9 MB/s |
+
+  Against the hardware (6 Mbit/s within a 20 ms hold, 1 Mbit/s from 30 ms, back within 150 ms,
+  frames given up from about 24 ms), the Keenetic profile collapses about as far:
+  - it falls lower, and over several holds (39 to 1 Mbit/s in about 300 ms) rather than
+    within one;
+  - it gives frames up from the 15 ms holds already;
+  - its climb back is an order of magnitude too slow: one step per 100 ms through every rate
+    from 1 Mbit/s.
+
+  Not tuned: the stepper's thresholds are guesses, and the measurement says the firmware drops
+  faster and climbs back in a few steps. The firmware is not public. A capture of the router's
+  rates around a hold would give its stepping.
+
+  With `openwrt-ath9k` the rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
   falling to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from 30 ms, climbing back over up to
   150 ms, and giving frames up from about 24 ms. The model gives frames up in that range but its
   collapse stays far milder and its recovery faster. Not tuned: either `bench` is not ath9k, or
@@ -399,9 +423,20 @@ firmware, which matters to firmware that reorders itself, as MicroStation does.
 | EAPOL retries | first timeout 100 ms, then 1 s, 4 tries, then deauth reason 15 ([wpa_auth.c][wpa-auth]) | same | **guess** same | same |
 | Roaming | none | none | none | 11k neighbour report, 11v BTM, 11r FT ([hostapd.conf][hostapd]) |
 
-The `bench` profile is the AP MicroStation measured on. Which AP that was is unknown, so it is
-`openwrt-ath9k` until the user names the model. The only test it serves is the validation case
-below.
+The `bench` profile is the AP MicroStation measured on, a Keenetic Giga KN-1011, and stands for
+`keenetic-kn1011`. That router is an MT7621A with one MT7915DAN (with MT7975DN) for both bands
+([Keenetic's specification sheet][keenetic-spec], [iXBT's review][ixbt-kn1011]). It runs
+MediaTek's own driver: the KeeneticOS 3.7 notes say "Updated Wi-Fi wireless driver to new
+version 7.5.0.0" ([release notes][keenetic-37]); mt76 has no such version. That driver is not
+public, so the profile takes what mainline mt76 shows of the same firmware and MAC:
+- the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`);
+- a data MPDU goes at most 15 times (`MT_TXD3_REM_TX_COUNT`);
+- the hardware falls back through 4 rates with 2 slots of 2 tries (mt7615's
+  `mt7615_mac_set_rates`; the MT7915's table is the firmware's own, taken to be the same: **guess**);
+- the hardware sends BARs itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`).
+
+The stepper's thresholds, the queue of 1024 packets, the 300 ms lifetime, DTIM 1 and the
+longest A-MPDU are **guesses**.
 
 ### Rate control
 
@@ -622,6 +657,9 @@ The sources are linked where they are used; the targets are listed here.
 [p1238]: https://www.itu.int/rec/R-REC-P.1238 "ITU-R P.1238, indoor propagation"
 [nist]: https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6055.pdf "NISTIR 6055, attenuation in construction materials"
 [gud]: https://doi.org/10.1049/el:19911328 "Gudmundson, correlation model for shadow fading, 1991"
+[keenetic-spec]: https://keenetic.com/en/keenetic-hero-kn-1011
+[ixbt-kn1011]: https://www.ixbt.com/live/comments/1673291
+[keenetic-37]: https://support.keenetic.com/hero/kn-1011/en/24271-keeneticos-3-7.html
 [pei]: https://www.nsnam.org/~pei/80211ofdm.pdf "Pei & Henderson, validation of OFDM error rate model in ns-3, 2010"
 
 Also relevant: [esp32-open-mac](https://github.com/esp32-open-mac) (the MAC registers), esp32sim's

@@ -1,0 +1,61 @@
+# Firmware for the T-Deck. `sh scripts/fetch-firmware.sh t_deck` downloads it into
+# firmware/lilygo/t_deck/; the fields are described in devices/README.md. LILYGO's firmware
+# folder also holds the keyboard's own image (T-Keyboard_Keyboard_ESP32C3_250620.bin, for its
+# ESP32-C3), which m5emu models at its protocol instead of running it.
+
+[[firmware]]
+name = "T-Deck factory (SX1262, 20261103)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Deck/master/firmware/tdeck-sx1262-factory-20261103-0x0.bin"
+file = "tdeck-sx1262-factory-20261103-0x0.bin"
+sha256 = "d7389eaed791ebb77648feacda0dccb59e7c649b5da6f15427b85cdee3239945"
+notes = "LILYGO's latest factory firmware for the T-Deck and T-Deck Plus (firmware/README.MD)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 15
+notes = "The factory finds the SX1262 and draws its touch navigation guide."
+
+[[firmware]]
+name = "T-Deck UnitTest (251113)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Deck/master/firmware/T-Deck_UnitTest_251113.bin"
+file = "T-Deck_UnitTest_251113.bin"
+sha256 = "b4c60f11b94c626dee8cbe1b6226c508b3463e50ce8f5d3a138993f1208f8dad"
+notes = "the older factory firmware (examples/UnitTest)"
+
+[[firmware.proof]]
+name = "unittest-keys"
+seconds = 16
+script = """
+13.0 board {"t":"key","name":"h","down":true}
+13.1 board {"t":"key","name":"h","down":false}
+13.5 board {"t":"key","name":"i","down":true}
+13.6 board {"t":"key","name":"i","down":false}
+14.00 board {"t":"key","name":"left","down":true}
+14.05 board {"t":"key","name":"left","down":false}
+14.10 board {"t":"key","name":"left","down":true}
+14.15 board {"t":"key","name":"left","down":false}
+14.20 board {"t":"key","name":"left","down":true}
+14.25 board {"t":"key","name":"left","down":false}
+14.30 board {"t":"key","name":"left","down":true}
+14.35 board {"t":"key","name":"left","down":false}
+14.40 board {"t":"key","name":"left","down":true}
+14.45 board {"t":"key","name":"left","down":false}
+14.50 board {"t":"key","name":"left","down":true}
+14.55 board {"t":"key","name":"left","down":false}
+14.60 board {"t":"key","name":"left","down":true}
+14.65 board {"t":"key","name":"left","down":false}
+14.70 board {"t":"key","name":"left","down":true}
+14.75 board {"t":"key","name":"left","down":false}
+14.80 board {"t":"key","name":"left","down":true}
+14.85 board {"t":"key","name":"left","down":false}
+14.90 board {"t":"key","name":"left","down":true}
+14.95 board {"t":"key","name":"left","down":false}
+"""
+console = ["Init GT911 Sensor success!", "Start Radio success!", "Key pressed : 0x68", "Key pressed : 0x69"]
+notes = "The UnitTest finds the GT911, the SX1262 and the SD card; h and i typed on the keyboard reach it through the C3's protocol, the trackball moves its pointer."

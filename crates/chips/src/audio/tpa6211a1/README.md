@@ -4,7 +4,7 @@ Texas Instruments amplifier, analog.
 
 ## For the model
 
-- Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
+- Analog amplifier with a GPIO enable at most: nothing for firmware to talk to. m5emu: [mod.rs](mod.rs), the SHUTDOWN pin on the speaker path (gain 0 dB, a guess).
 
 ## Datasheets
 
