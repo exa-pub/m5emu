@@ -2,10 +2,17 @@
 
 Everest Semiconductor stereo audio ADC, I2C + I2S. I2C address 0x10 by default ([ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/es7243e/audio_adc.py#L26); esp_codec_dev 8-bit 0x20); SenseCAP Watcher wires it at 0x14 ([xiaozhi config.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/sensecap-watcher/config.h#L48)).
 
+Modelled in m5emu: [mod.rs](mod.rs).
+
 ## For the model
 
 - Chip ID: 0xFD reads 0x7A, 0xFE reads 0x43 ([ESPHome es7243e_const.h](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/es7243e/es7243e_const.h#L48)).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs) from the reference drivers (no datasheet): chip ID and version, the register file, and the capture path from the clock, power-down, VMID, serial-port, volume and PGA registers.
+
+## Known discrepancies
+
+- Without a datasheet, every register resets to 0 except the ID; the bit layout of 0x00, 0x01, 0x0B and 0x0E is taken from the ES8311 of the same family (state machine on, clock enables, mutes/LRP/word length/format, 0.5 dB volume steps at 0 dB = 0xBF).
+- A path is on when 0x16 has no power-down bit set and VMIDSEL is not 0; 0xFA bit 0 restores the defaults; register access auto-increments.
 
 ## Datasheets
 

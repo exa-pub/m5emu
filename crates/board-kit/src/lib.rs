@@ -185,6 +185,15 @@ impl Board {
     pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
     pub fn with_audio_out<T: AudioOut + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.audio_out.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
+    /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
+    /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
+    pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
+        self.with_audio_in(pin, &shared(chips::audio::ChipIn::new(chip.clone())))
+    }
+    /// An audio chip's playback side on I2S data output `pin` (`chips::audio::ChipOut`).
+    pub fn with_audio_chip_out<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
+        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone())))
+    }
     /// A microphone without a control interface on I2S data input `pin`.
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// Assembled: bring the parts in line with the wiring's power-on state.

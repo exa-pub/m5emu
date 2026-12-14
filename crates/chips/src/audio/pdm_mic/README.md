@@ -2,9 +2,16 @@
 
 maker unknown microphone, PDM.
 
+Modelled in m5emu: [mod.rs](mod.rs).
+
 ## For the model
 
 - PDM microphone: clock in, 1-bit data out; the ESP32 I2S peripheral decimates it in PDM RX mode (m5emu does this for the SPM1423). Boards here name no part.
+- m5emu: modelled by the generic PDM microphone in [pdm_mic](../pdm_mic/mod.rs): a capture path in the channel SELECT picks, on while enabled; the SoC's I2S model does the decimation.
+
+## Known discrepancies
+
+- Which clock edge carries which channel and the sensitivity are not modelled.
 
 ## Datasheets
 
