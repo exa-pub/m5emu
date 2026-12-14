@@ -388,8 +388,9 @@ components:
 
     PushKeyCommand:
       description: >
-        A key by its id from `look.keys` of the device (a push key, a key of the touch controller,
-        or a key into the board's own logic such as a mute flip-flop), or `power` for the power
+        A key by its id from `look.keys` of the device (a push key, a key on a resistor ladder that
+        the ADC reads, a key of the touch controller, or a key into the board's own logic such as a
+        mute flip-flop), or `power` for the power
         chip's key. Send `down: true`, then `down: false`; how long it is held is the time between the two.
       type: object
       required: [t, name, down]

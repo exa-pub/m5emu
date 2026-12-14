@@ -259,7 +259,7 @@ impl<S: Soc> Machine<S> {
                     if self.host.paused { self.host.requests.push(HostRequest::Resume); }
                 }
                 "board" => match message.get("cmd") {
-                    Some(cmd) => { if let Err(e) = self.bus.board().host_command(cmd) { self.host_log(format!("board: {e}")); } *self.bus.irq_dirty() = true; }
+                    Some(cmd) => { if let Err(e) = self.bus.board_command(cmd) { self.host_log(format!("board: {e}")); } *self.bus.irq_dirty() = true; }
                     None => self.host_log("board message without cmd"),
                 },
                 "gpio" => {
