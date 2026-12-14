@@ -144,3 +144,34 @@ fn mcpwm1_clock_gate_resumes_interrupt_after_reboot() {
         assert_eq!(p.source_status()[source / 32] & mask, 0);
     }
 }
+
+/// A board that records what it is told about PWM.
+struct Heard(std::sync::Arc<std::sync::Mutex<Vec<(u8, Option<(f64, f64)>)>>>);
+impl esp_soc::BoardModel for Heard {
+    fn name(&self) -> &'static str { "heard" }
+    fn pwm_changed(&mut self, pin: u8, signal: Option<(f64, f64)>) { self.0.lock().unwrap().push((pin, signal)); }
+}
+
+/// What firmware programs into the LEDC reaches the board once the duty latches at the timer's
+/// overflow, through the same `pwm_changed` the classic ESP32 uses; a reset takes it away.
+#[test]
+fn ledc_signals_reach_the_board() {
+    use emu_core::Bus;
+    let heard = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let mut m = esp32s3::machine([0; 6]);
+    m.bus.board = Box::new(Heard(heard.clone()));
+    let b = &mut m.bus;
+    for (addr, v) in [(0x600c0018, 1 << 11), (0x60004024, 1 << 4), (0x60004564, 73), (0x600190d0, 3), (0x600190a0, 8 | (256 << 4) | (1 << 25)),
+                      (0x60019008, 64 << 4), (0x6001900c, 1 << 31), (0x60019000, 4 | (1 << 4))] {
+        b.write32(addr, v).unwrap();
+    }
+    assert_eq!(heard.lock().unwrap().last(), Some(&(4, Some((156250.0, 0.0)))), "running, the duty not latched yet");
+    esp_soc::SocBus::flush_ticks(b);
+    b.tick(240_000);
+    esp_soc::SocBus::flush_ticks(b);
+    assert_eq!(heard.lock().unwrap().last(), Some(&(4, Some((156250.0, 16384.0 / 65535.0)))));
+    b.write32(0x60004564, 73 | (1 << 9)).unwrap();                // inverted in the matrix
+    assert_eq!(heard.lock().unwrap().last().unwrap().1.unwrap().1, 49151.0 / 65535.0);
+    esp_soc::SocBus::reboot(b, [0; 6]);
+    assert_eq!(heard.lock().unwrap().last(), Some(&(4, None)));
+}

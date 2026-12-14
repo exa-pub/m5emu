@@ -172,6 +172,29 @@ pub trait BoardModel {
     fn report(&self) -> String { String::new() }
 }
 
+/// The PWM signals a SoC's pins carry, as last told to the board: each SoC asks its LEDC and
+/// MCPWM models (`Soc::pwm_output`) after something that can change them, and the board hears
+/// of every pin whose signal changed through `BoardModel::pwm_changed`.
+pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64 }
+impl PwmPins {
+    pub fn new(pins: u8) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0 } }
+    /// Ask `output` (frequency, high time scaled to 0..65535) for every pin and tell the board
+    /// of the changes, the high time as a fraction.
+    pub fn deliver(&mut self, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+        for (pin, last) in self.last.iter_mut().enumerate() {
+            let signal = output(pin as u8);
+            if signal != *last {
+                *last = signal;
+                board.pwm_changed(pin as u8, signal.map(|(hz, duty)| (hz, duty as f64 / 65535.0)));
+            }
+        }
+    }
+    /// `deliver` when a PWM unit's counter of latched duty updates moved since the last call.
+    pub fn deliver_if_latched(&mut self, latched: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+        if latched != self.latched { self.latched = latched; self.deliver(board, output); }
+    }
+}
+
 pub type Board = Box<dyn BoardModel>;
 
 /// A bare module: nothing on the pins, console only.

@@ -142,6 +142,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.ram.write(0x38, cause | (cause << 6));
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.attach_board_devices();
+        self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.rtc.sw_reset }

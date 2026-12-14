@@ -107,9 +107,9 @@ Known discrepancies:
   instructions per second than the real chip, and its own clock (CCOUNT) runs ahead. ESP-IDF
   scales CCOUNT when it raises the CPU clock, so a long phase at 80 MHz — the PSRAM test at boot,
   which cache misses make slow — shows up in its log timestamps as several seconds.
-- ESP32-S3: the page gets no microphone, and a PWM signal (LEDC) does not reach the board, so a
-  backlight dimmed by PWM stays as the pin's static level makes it. The USB OTG controller is
-  absent: UIFlow2's REPL, which it uses, is not reachable.
+- ESP32-S3: the page gets no microphone. LEDC fades are not modelled: a pin whose duty is faded
+  carries no PWM signal for the board. The USB OTG controller is absent: UIFlow2's REPL, which it
+  uses, is not reachable.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 

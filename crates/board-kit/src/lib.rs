@@ -453,6 +453,8 @@ impl BoardModel for Board {
         for bus in &self.i2c { s += &format!("\n[emu] i2c on {}/{}: chips at {:02x?}, {} bit-banged transactions", bus.sda, bus.scl, bus.addresses(), bus.soft_transactions()); }
         if let Some(Some(c)) = self.card() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written", c.commands, c.blocks_read, c.blocks_written); }
         for sp in &self.strips { s += &format!("\n[emu] leds {}: {} refreshes", sp.id, sp.strip.frames); }
+        let pwm: Vec<String> = self.lines.pwm.iter().enumerate().filter_map(|(pin, p)| p.map(|(hz, duty)| format!("GPIO{pin} {hz:.0} Hz {:.1}%", duty * 100.0))).collect();
+        if !pwm.is_empty() { s += &format!("\n[emu] pwm: {}", pwm.join(", ")); }
         s
     }
 }

@@ -48,6 +48,8 @@ pub struct SocBus {
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
+    /// the PWM signal on each pin as the board last heard of it
+    pwm: esp_soc::board::PwmPins,
     board_edges: bool,
 }
 
@@ -74,7 +76,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false,
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), board_edges: false,
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
         }
     }
 
@@ -145,6 +147,8 @@ impl SocBus {
         let v = if size == 4 { v } else { merge(self.periph.read32(a)) };
         let old_drive = (self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.write32(a, v);
+        // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
+        if matches!(a >> 12, 0x60007 | 0x60014 | 0x60091 | 0x60096) { self.deliver_pwm(); }
         if old_drive != (self.periph.gpio.enable, self.periph.gpio.out) {
             self.deliver_gpio_output();
         }
@@ -421,9 +425,18 @@ impl SocBus {
 
     /// Run the SPI1 controller if the guest just kicked it, advance device time, deliver what
     /// the devices produced to the board.
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(&mut *self.board, |pin| p.ledc.output(&p.gpio, pin).or_else(|| p.mcpwm.output(&p.gpio, pin)));
+    }
+
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin).or_else(|| p.mcpwm.output(&p.gpio, pin)));
         self.periph.gpio.input_changes.clear();
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         if self.uart_pins {

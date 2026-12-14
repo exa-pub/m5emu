@@ -53,6 +53,8 @@ pub struct SocBus {
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
+    /// the PWM signal on each pin as the board last heard of it
+    pwm: esp_soc::board::PwmPins,
 }
 
 impl SocBus {
@@ -66,7 +68,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [MMU_INVALID; MMU_ENTRIES],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false, board_edges: false, pins_active: false,
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(),
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(22),
         }
     }
 
@@ -115,6 +117,8 @@ impl SocBus {
         };
         let drive = (self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.write32(a, v);
+        // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
+        if matches!(a >> 12, 0x60019 | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if a & !0xfff == 0x6001_6000 { self.pins_active = self.board_edges || self.uart_pins || self.periph.rmt.rmt.is_running(); }
         if drive != (self.periph.gpio.enable, self.periph.gpio.out) {
             self.deliver_gpio_output();
@@ -320,9 +324,18 @@ impl SocBus {
     }
 
     #[inline(always)]
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(&mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
+    }
+
     fn devices(&mut self, cycles: u32) {
         if self.periph.work_pending { self.pending_work(); }
         self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
     }
 
     #[inline(never)]

@@ -100,6 +100,8 @@ pub struct SocBus {
     pub(crate) fetch_cache: xtensa_lx7::state::SharedFetchCache,
     /// The flash / PSRAM caches as the registers configure them, when memory timing is on.
     pub cache_model: Option<CacheModel>,
+    /// the PWM signal on each pin as the board last heard of it
+    pwm: esp_soc::board::PwmPins,
     board_edges: bool,
 }
 
@@ -168,6 +170,7 @@ impl SocBus {
             cache_resource: CacheResource::default(),
             fetch_cache: xtensa_lx7::state::SharedFetchCache::default(),
             cache_model: None,
+            pwm: esp_soc::board::PwmPins::new(49),
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
@@ -560,6 +563,8 @@ impl SocBus {
         self.periph.write32(a, v);
         // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
         if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
+        // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
+        if matches!(a >> 12, 0x60019 | 0x6001e | 0x6002c | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
             let changes = &self.periph.gpio.changes;
             if let Some(events) = &mut self.gpio_events {
@@ -876,10 +881,19 @@ impl SocBus {
         self.refresh_tick_budget();
     }
 
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(&mut *self.board, |pin| p.pwm_output(pin));
+    }
+
     fn tick_impl(&mut self, cycles: u32) -> u32 {
         // Reads may flush before the periodic backstop. Refresh for either edge
         // of a clocked source, without breaking every block that polls MMIO.
         self.irq_dirty |= self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));
         if self.uart_pins {
             for input in self.board.uart_rx(self.cycles) {
                 self.periph.uart_pin_input(&input);

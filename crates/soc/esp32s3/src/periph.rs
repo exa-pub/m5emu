@@ -665,6 +665,10 @@ impl Peripherals {
         lines
     }
     /// SYSTEM_CORE_1_CONTROL_0: (clkgate_en, reseting, runstall)
+    /// The PWM signal on a pin: from an LEDC channel or a MCPWM operator routed to it.
+    pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> {
+        self.ledc.output(&self.gpio, pin).or_else(|| self.mcpwm.iter().find_map(|pwm| pwm.output(&self.gpio, pin)))
+    }
     pub fn core1_control(&self) -> (bool, bool, bool) { let v = self.system.ram.read(0); (v & 2 != 0, v & 4 != 0, v & 1 != 0) }
 }
 

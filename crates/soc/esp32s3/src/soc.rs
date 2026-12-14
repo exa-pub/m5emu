@@ -163,6 +163,7 @@ impl esp_soc::SocBus for SocBus {
         self.reset_approximate_cache();
         self.refresh_cache_config();        // the cache controller and SPI0 are back at their reset values
         self.attach_board_devices();
+        self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         self.refresh_tick_budget();
         self.irq_dirty = true;
         for area in self.debug.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
@@ -250,7 +251,7 @@ impl esp_soc::SocBus for SocBus {
             mux & (1 << 7) != 0,
         ))
     }
-    fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.ledc.output(&self.periph.gpio, pin).or_else(|| self.periph.mcpwm.iter().find_map(|pwm| pwm.output(&self.periph.gpio, pin))) }
+    fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.pwm_output(pin) }
 
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
