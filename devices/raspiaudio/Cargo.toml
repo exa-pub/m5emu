@@ -3,7 +3,7 @@ name = "raspiaudio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "RaspiAudio devices: Muse Luxe"
+description = "RaspiAudio devices: Muse Luxe, Muse Proto"
 
 [dependencies]
 board-kit.workspace = true

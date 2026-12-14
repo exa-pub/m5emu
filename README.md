@@ -95,6 +95,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `spotpear-tv` | Spotpear ESP32-S3 3.5" LCD TV | ESP32-S3, ST7796S 480 × 320 (landscape), GT911, ES8311, ES7210, OV5640 | factory xiaozhi build |
 | `sp-esp32-s3-1.28-box`, `sp-esp32-s3-1.54-muma` | Spotpear 1.28" round Box, 1.54" MUMA | ESP32-S3, GC9A01 or ST7789 240 × 240, CST816D, ES8311, WS2812 | xiaozhi, vendor clocks |
 | `muse-luxe` | RaspiAudio Muse Luxe | ESP32-WROVER, ES8388, IP5306, WS2812, three keys, no display | ESPHome |
+| `muse-proto` | RaspiAudio Muse Proto | ESP32-WROVER, MAX98357A, I2S microphone, WS2812, button, no display | ESPHome (its button crashes it, see the family README) |
 | `freenove-media-kit-1.14` | Freenove Media Kit for ESP32-S3, 1.14" board | ESP32-S3, ST7789 135 × 240, I2S microphone and amplifier, five-way switch, WS2812, camera | LVGL demo |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of

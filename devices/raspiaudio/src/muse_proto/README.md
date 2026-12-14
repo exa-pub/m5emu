@@ -2,7 +2,16 @@
 
 ESP32 board without a display; audio: MAX98357A.
 
-Research records: `raspiaudio-muse-proto` (fit poor). Not emulated yet.
+Research records: `raspiaudio-muse-proto` (fit poor). Emulated as `--device muse-proto`
+([mod.rs](mod.rs), [device.toml](device.toml)): MAX98357A with its mute on GPIO 21, the I2S
+microphone, WS2812 and the button. Proven with RaspiAudio's ESPHome image `proto_microWW.bin`: it
+starts micro wake word on the microphone, unmutes the amplifier and plays its WAV prompt, and
+drives the LED.
+
+Known discrepancies: pressing the button ends in a LoadProhibited panic in an interrupt-time
+path (IRAM, near the RMT memory the LED strip uses); the cause in the emulator is not found. The
+microphone part, 8 MB of PSRAM and the amplifier's slot are guesses; the microSD slot and the
+battery ADC are not modelled; the looks are estimated.
 
 ## Summary
 
