@@ -12,6 +12,11 @@ pub struct Gpio {
     pub changes: Vec<(u8, bool)>,
     pub strap: u32,
     pull_up: u64, pull_down: u64,
+    /// pins a resistor on the board pulls up (an I2C bus's lines) or down: their level while
+    /// nothing drives them, whatever weak pull the pad has
+    board_pull_up: u64, board_pull_down: u64,
+    /// pins whose output is open drain (PAD_DRIVER): driven high, they are released
+    open_drain: u64,
     external_mask: u64, external_levels: u64,
     pub int_ena_pins: u64,
     /// pins with their CPU interrupt enabled, and those of them that are low- and high-level
@@ -22,7 +27,7 @@ pub struct Gpio {
     pub input_select: u32,
 }
 impl Gpio {
-    pub fn new() -> Self { Gpio { out: 0, enable: 0, input: (1u64 << 49) - 1, status: 0, pin: [0; 49], func_in_sel: [0x3c; 256], func_out_sel: [0x100; 49], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, matrix_input_pins: 0, input_select: 0x80 } }
+    pub fn new() -> Self { Gpio { out: 0, enable: 0, input: (1u64 << 49) - 1, status: 0, pin: [0; 49], func_in_sel: [0x3c; 256], func_out_sel: [0x100; 49], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, matrix_input_pins: 0, input_select: 0x80 } }
     /// Report every pin whose driven level changed: `out & enable` before against after. Both
     /// words matter — a driver that toggles the output *enable* to produce a level (IDF 5.5's
     /// esp_lcd releases the D/C line after each colour transfer and re-enables it before the
@@ -62,8 +67,17 @@ impl Gpio {
         self.pull_down = (self.pull_down & !mask) | if down { mask } else { 0 };
         self.resolve(mask, u64::MAX);
     }
+    /// The pins the board's own resistors pull up and down; returns whether a level changed.
+    pub fn set_board_pulls(&mut self, up: u64, down: u64) -> bool {
+        let changed = (self.board_pull_up ^ up) | (self.board_pull_down ^ down);
+        self.board_pull_up = up;
+        self.board_pull_down = down;
+        self.resolve(changed, u64::MAX)
+    }
     /// Preserve host drives across a chip reset, without retaining pad configuration or edges.
     pub fn restore_external(&mut self, old: &Self) {
+        self.board_pull_up = old.board_pull_up;
+        self.board_pull_down = old.board_pull_down;
         self.external_mask = old.external_mask;
         self.external_levels = old.external_levels;
         self.resolve(self.external_mask, u64::MAX);
@@ -74,9 +88,12 @@ impl Gpio {
     fn resolve(&mut self, mask: u64, record: u64) -> bool {
         let mask = mask & ((1u64 << 49) - 1);
         // Host-driven levels are ideal digital sources; opposing output drivers do not
-        // model electrical contention. Floating and simultaneous pulls retain HIGH.
-        let passive = self.pull_up | !self.pull_down;
-        let driven = (self.out & self.enable) | (passive & !self.enable);
+        // model electrical contention. Floating and simultaneous pulls retain HIGH; a board's
+        // resistor (a few kΩ) wins over the pad's weak pulls (about 45 kΩ).
+        let passive = self.board_pull_up | (!self.board_pull_down & (self.pull_up | !self.pull_down));
+        // an open-drain output only pulls low: driven high, it is released to the pulls
+        let driving = self.enable & !(self.open_drain & self.out);
+        let driven = (self.out & driving) | (passive & !driving);
         let levels = (self.external_levels & self.external_mask) | (driven & !self.external_mask);
         let mut changed = (self.input ^ levels) & mask;
         self.input = (self.input & !mask) | (levels & mask);
@@ -154,6 +171,10 @@ impl Gpio {
                 set(&mut self.irq_ena, v & (1 << 13) != 0);
                 set(&mut self.irq_low, typ == 4);
                 set(&mut self.irq_high, typ == 5);
+                // GPIO_PINn_PAD_DRIVER (bit 2): open drain
+                let was = self.open_drain;
+                set(&mut self.open_drain, v & (1 << 2) != 0);
+                if was != self.open_drain { self.resolve(bit, u64::MAX); }
             },
             0x154..=0x550 => {
                 self.func_in_sel[((off - 0x154) / 4) as usize] = v;

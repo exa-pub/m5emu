@@ -409,6 +409,7 @@ impl SocBus {
         for (bus, address, device) in self.board.i2c_devices() {
             self.periph.i2c[bus as usize].attach(address, device);
         }
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
         for (pin, level) in self.board.input_levels() {
             self.irq_dirty |= self.periph.gpio.set_input(pin, level);
         }
