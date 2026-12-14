@@ -1,0 +1,403 @@
+# The world around the device
+
+Design, not yet built (December 2026). It describes how the emulator grows from one virtual
+access point into a simulated environment: access points that behave like real ones at the
+802.11 MAC level, a radio medium, BLE peers, and the physical quantities sensor chips read. All
+of it can be scripted, runs the same way every time for a given seed, and can be changed live
+from the page. Values marked **guess** are not backed by a source. Each one becomes a parameter,
+and each one is listed in the README's known discrepancies when it ships.
+
+## Principles
+
+- **Model mechanisms, not measurements.** An AP is a set of mechanisms (queues, aggregation, rate
+  control, retries, power-save buffering) whose parameters come from a named implementation.
+  Field measurements, the MicroStation ones included, are validation cases.
+- **Emulated time only.** The world never reads the wall clock. Wall time enters only through the
+  real-network NAT, and tests do not use it.
+- **Pay for what happens.** The world is event-driven. An idle world costs one comparison per
+  scheduling round, and a busy one costs a few hundred nanoseconds per PPDU, not per CPU cycle.
+- **Layering stays as CLAUDE.md says.** SoC models expose hardware facts (descriptors, PLCP,
+  `rx_ctrl`), chips read the world through host-facing traits, the page draws what the world
+  describes, and nothing knows the board.
+
+## Where it lives
+
+```
+crates/world            new; knows no SoC, chip or board; replaces esp-soc's wifi.rs, net.rs, nat.rs
+  clock.rs              event queue in emulated µs, seeded RNG streams, journal
+  space.rs              positions, trajectories (piecewise linear), walls, floors
+  radio/                medium: transmitters, channels, path loss, noise, interferers, SNR -> PER
+  wifi/                 BSS + AP: management, WPA2 (from wifi.rs), queues, A-MPDU/BA, rate control,
+                        PS, 11k/v/r, profiles
+  net/                  DHCP/DNS/NTP, NAT, virtual endpoints, WAN link model (from net.rs, nat.rs)
+  ble.rs                peers on the medium, the controller's link layer (from ble.rs, ble/peer.rs)
+  ambient.rs            temperature, humidity, pressure, light, sound sources, device pose
+  scenario.rs           timeline parser/executor (the --script syntax), live commands
+crates/soc/<chip>       per-chip MAC adapter against the Air trait: descriptor capacity, rx_ctrl
+                        encoding, PLCP decoding, delayed TX completion with success/error, tuned channel
+crates/chips            new host-facing traits (EnvironmentSensor, LightSensor, Microphone source);
+                        MotionSensor, PowerChip and RealTimeClock get their values from the world
+crates/board-kit        generic board samples world.ambient(now, device pose) for each part by trait kind
+crates/m5emu            builds the World from --world/--seed/--script and hands each SoC its Air
+web/ + api/             a device-neutral world panel: floor plan, entities, link charts
+```
+
+The esp32sim code is now our own, so the world **replaces** `StationLink`/`VirtualAp` rather than
+wrapping them. The frame builders and the WPA2 handshake move into `world::wifi` as they are,
+and `StationLink`'s pacing constants go away. The `Air` trait (below) is the only thing a SoC
+sees. One world can later serve several emulated devices: each is a station entity with its own
+`Air` handle.
+
+### What a SoC MAC model must expose
+
+The `Air` seam is chip-neutral. The chip adapters translate between it and their registers:
+
+```rust
+trait Air {
+    fn next_event_us(&self) -> Option<u64>;                    // feeds the bus's tick budget
+    fn rx_due(&mut self, now_us: u64, rx: &RxView) -> Option<Ppdu>;   // MPDUs + RxMeta, at PPDU end
+    fn rx_result(&mut self, ppdu: PpduId, accepted: u64, now_us: u64); // bitmap -> ACK / BA / nothing
+    fn station_tx(&mut self, frame: &[u8], tx: TxVector, now_us: u64) -> TxOutcome; // acked?, done_at_us
+    fn tuned(&mut self, channel: u8, rx_on: bool);
+}
+// RxView { free_descriptors, free_bytes };  RxMeta { rssi_dbm, noise_dbm, phy: Legacy|Ht|He{mcs, sgi, bw},
+// ampdu: Option<(count, index)>, channel, secondary, timestamp_us }
+```
+
+**The receive path today.** The classic ESP32 (`crates/esp32/src/bus.rs`, `wifi_air_step` /
+`wifi_rx_deliver`) treats the ring as busy only when `rx_next == 0`. The S3, C3 and C6
+(`esp32s3/src/bus.rs` from esp32sim) treat it as busy while the *last delivered* descriptor still
+has `has_data`, which allows one frame in flight. That pacing works around the S3 library dropping
+frames when several filled descriptors are pending. `StationLink::next_rx` delivers at most one
+frame per `RX_GAP_US` (400 µs, whatever the size or rate). It waits while the ring is busy and
+after `RX_STALL_US` (50 ms) hands the frame over anyway, and it is dropped. The AP's queue is
+unbounded, nothing is acknowledged or retried, `rx_ctrl` always says −40 dBm at 1 Mbit/s, and
+`tx_done` completes at once with success.
+
+**What must change for backpressure:**
+
+1. **Capacity, not "busy".** Count the descriptors the hardware may fill: walk from `rx_next`
+   while `owner` is set, `has_data` is clear and `next` is non-zero (ESP32: until `next == 0`),
+   capped at 64. Do this only when a PPDU is due.
+2. **Per-MPDU acceptance.** Write as many MPDUs of an A-MPDU as fit, and report the bitmap. No MPDU
+   accepted means no BA: MicroStation saw this on the ESP32 with its own ring. Whether the
+   hardware sends a partial BA when only some MPDUs fit, and whether an internal RX FIFO absorbs a
+   frame or two, is a **guess**: the default is a partial BA and no FIFO (`rx_fifo_bytes = 0`).
+3. **Faithful `rx_ctrl`.** RSSI, noise floor, `sig_mode`/`rate`/`mcs`/`sgi`/`cwb`,
+   `aggregation`/`ampdu_cnt` from `RxMeta`: `wifi_pkt_rx_ctrl_t` on ESP32/S3, `esp_wifi_rxctrl_t`
+   on C6/C5 ([ESP-IDF types][idf-rxctrl]). Firmware measures the AP's rate collapse from these
+   fields, so they have to be right.
+4. **TX completion with an outcome.** Decode the rate from PLCP1. Esp32-open-mac documents part
+   of it; the rest is **unknown** and has to be confirmed from `--debug wifi` traces. Complete the
+   slot at `done_at_us` (backoff + airtime + SIFS + ACK) with success, or set the error bit
+   (`0xcc0` on ESP32). Which bits the blob's `lmac` retry path reads is **unknown**: trace it
+   before modelling station-side failures.
+5. **Tuned channel and receiver state.** Nothing tracks the channel today (`rx_ctrl` takes it from
+   the one AP). With several APs the adapter must know where the radio is tuned. That should
+   come from the RF/PLL register writes, which have **not been reverse-engineered**. Until then
+   the channel is the one in the last probe request or (re)association request (a labelled
+   approximation).
+6. **S3 pacing.** The one-frame-in-flight rule hides real backpressure. Find out which register
+   the S3 library expects on bursts, using the Atech JTAG oracle (esp32sim's `hw/difftest*.sh`)
+   under bulk traffic. Then drop the rule in `crates/soc/esp32s3` (C3 and C6 likewise).
+
+## Time model
+
+- **One clock.** World time is emulated µs, derived from the SoC's cycle count. The bus calls
+  `advance_to(now)` from its tick, as it calls `StationLink` today. `next_event_us()` joins
+  `board.next_deadline()` in `refresh_tick_budget`, so a frame lands at its due µs instead of on
+  the next 400 µs poll. With WiFi on, the bus now ticks every 256 cycles (`MAX_TICK_DEFER`).
+  A world that names its next event could let it defer up to `QUIET_TICK_DEFER`, a speed gain
+  that comes free.
+- **Continuous state is closed-form.** Positions, ramps and fading are functions of t, evaluated
+  when needed: when a frame is sent, a sensor is read or the page asks. Nothing is stepped.
+  Path loss per link is cached and invalidated when its endpoints' trajectory segment changes.
+- **Only observable frames are materialised.** Other BSSs, background stations and microwaves are
+  busy-time processes: renewal on/off intervals drawn from the seed. They are sampled when the
+  AP or the station contends for the medium. Beacons of foreign APs are generated only while the
+  station is tuned to their channel. Expected cost at full WiFi throughput: about 2000 PPDUs/s
+  × (a cached path loss, a table PER lookup, one RNG draw per MPDU), plus Minstrel's update every
+  50 ms. That is well under 1 % of a CPU-bound run (**to be measured** in step 1).
+- **Determinism.** Fix the seed and the scenario, and the run is the same. RNG streams are SplitMix64
+  over (seed, entity id, purpose), so adding a BLE peer does not change WiFi losses. Collections
+  are ordered (`BTreeMap`/`Vec`). Live commands from the page are applied at the next emulated
+  µs and written to a journal with that time, and `--world-record FILE` saves the journal as a
+  replayable script. NTP answers (`net.rs` reads the host clock today) and the RTC's start
+  (`bm8563.rs` reads `SystemTime`) take `world.epoch`: the host clock by default, fixed with
+  `--epoch`. Floating point is deterministic per binary. Traces may differ by an ulp across
+  libm implementations unless the `libm` crate is used (open question).
+- **`--fast` changes nothing in the world**: it only stops pacing emulated time to the wall clock.
+  It matters for the NAT to the real internet, whose peers answer in wall time. Deterministic tests
+  therefore use **virtual endpoints** instead: in-world TCP/UDP servers (sink, source at a rate,
+  echo, RTP-like stream) bound at addresses the NAT routes to the world. A WAN link model
+  (delay, bandwidth, loss) sits between the AP and every endpoint, the real NAT included.
+
+## WiFi: the access point at the MAC level
+
+### Pipeline per AP
+
+```
+Ethernet in -> classify (TID from DSCP) -> per-station/TID queue (fq_codel, AQL) -> PS buffer if dozing
+  -> scheduler (airtime DRR) -> aggregate (<= BA window, <= max duration, <= peer's max A-MPDU length)
+  -> rate from rate control (MRR chain) -> EDCA backoff + medium busy -> PPDU on air
+  -> per-MPDU PER at station SNR + station's acceptance -> BA/ACK (or timeout)
+  -> rate-control feedback -> retry (next MRR stage) / drop + BAR / dequeue
+```
+
+Airtime comes from the standard ([IEEE 802.11-2020][ieee]): at 2.4 GHz SIFS 10 µs and slot 9 µs;
+DSSS preamble 192/96 µs; ERP-OFDM 20 µs + 6 µs signal extension; HT-mixed 1SS preamble 36 µs,
+4/3.6 µs symbols; HE SU 13.6 µs symbols (0.8 µs GI). The ACK/BA timeout is SIFS + slot + PHY
+start delay. The station's BA window comes from its ADDBA response: ESP-IDF defaults to 6, or 16
+with PSRAM allocation, range 2–32, 2–64 on HE chips ([ESP-IDF Kconfig][idf-kconfig]). The AP
+starts the TX BA session itself, as mac80211's rate control does on the first QoS data
+([minstrel_ht][minstrel]). A BAR (BlockAckReq) after a dropped subframe goes to the station's
+firmware, which matters to firmware that reorders itself, as MicroStation does.
+
+### AP profiles
+
+`--world` or the page picks a profile and may override any parameter. Sources are linked below.
+
+| Parameter | `openwrt-ath9k` (mac80211, all in software) | `openwrt-mt7915` | `consumer-broadcom` | `enterprise` |
+|---|---|---|---|---|
+| Beacon / DTIM | 100 TU / 2 ([hostapd.conf][hostapd]) | same | 100 / 1 **guess** | 100 / 1 **guess** |
+| EDCA BE (AP) | AIFSN 3, CW 15–63 ([hostapd.conf][hostapd]) | same | same **guess** | same |
+| Rate control | Minstrel-HT (below) | firmware (`HAS_RATE_CONTROL`, [mt7915][mt7915]) → vendor model | vendor model **guess** | vendor model **guess** |
+| Rates per chain / tries | 4 rates, `max_rate_tries` 10 ([ath9k init.c][ath9k-init]) | n/a | **guess** 4 / 7 | **guess** |
+| Subframe retries | software, 30 per subframe, then drop + BAR ([ath9k.h][ath9k-h], [xmit.c][ath9k-xmit]) | **guess** 15 | **guess** 7–15 | **guess** |
+| Max A-MPDU duration | 4 ms ([xmit.c][ath9k-xmit]) | **guess** 5.3 ms (`aPPDUMaxTime`) | **guess** 4 ms | **guess** |
+| Queue (all stations) | fq: 4096 flows, 8192 packets, 16 MB (4 MB without VHT), quantum 300 ([fq_impl.h][fq], [tx.c][tx]) | same | **guess** 512–1024 packets per station | **guess** |
+| AQM / lifetime | CoDel target 20 ms, interval 100 ms, ECN ([tx.c][tx]); no MSDU lifetime | same | lifetime **guess** 200–500 ms, no AQM | **guess** |
+| Airtime limits | AQL 5 ms / 12 ms per station per AC, 24 ms threshold ([cfg80211.h][cfg80211]) | same | ATF **guess** | **guess** |
+| PS buffer | 64 per station, 512 total, 128 broadcast, expire 10 s ([sta_info.h][sta], [ieee80211_i.h][i_h]) | same | **guess** 64 | **guess** |
+| Low-ack kick | ≥50 lost and ≥1 s since the last ACK ([status.c][status]); OpenWrt `disassoc_low_ack=1` ([hostapd.sh][owrt]) | same | **guess** off | min-RSSI kick **guess** −75 dBm |
+| Inactivity | `ap_max_inactivity` 300 s ([hostapd.conf][hostapd]) | same | **guess** | **guess** |
+| EAPOL retries | first timeout 100 ms, then 1 s, 4 tries, then deauth reason 15 ([wpa_auth.c][wpa-auth]) | same | **guess** same | same |
+| Roaming | none | none | none | 11k neighbour report, 11v BTM, 11r FT ([hostapd.conf][hostapd]) |
+
+The `bench` profile is the AP MicroStation measured on. Which AP that was is unknown, so it is
+`openwrt-ath9k` until the user names the model. The only test it serves is the validation case
+below.
+
+### Rate control
+
+**Minstrel-HT** ([rc80211_minstrel_ht.c][minstrel]), reimplemented from its documented behaviour,
+because the Linux file is GPL-2.0-only and this repository is MIT:
+
+- Per-rate success probability is an EWMA with 75 % weight on the old value (`EWMA_LEVEL 96/128`).
+  It is updated every 50 ms (`update_interval = HZ/20`), and a sample is taken every 20 ms
+  (`MINSTREL_SAMPLE_INTERVAL = HZ/50`). Probabilities below 10 % count as zero for throughput,
+  and are capped at 90 %.
+- The MRR chain is `max_tp[0]`, `max_tp[1]`, `max_prob`. Each stage gets as many tries as fit in a
+  6 ms segment (`segment_size`), at most `max_rate_tries` (7 when the driver gives none), and only
+  2 when its probability is under 20 %. Fallback stages use RTS/CTS.
+- **Missing BA**: every MPDU of the A-MPDU counts as an attempt, with zero successes
+  (`attempts += count × ampdu_len`). The **fast downgrade** applies as soon as a top rate has more
+  than 30 attempts and less than 25 % success: the rate moves to a lower group without waiting
+  for the 50 ms update. That is why one full ring collapses the rate within a few A-MPDUs, and
+  recovery waits for samples and the EWMA, over several update intervals.
+- In 2.4 GHz the CCK group (1–11 Mbit/s) takes part, so the AP can fall to 1 Mbit/s.
+
+**Vendor firmware** rate control is proprietary. Broadcom FullMAC chips choose rates in
+firmware, and so do Qualcomm ath10k/ath11k and MediaTek mt7915+, which set `HAS_RATE_CONTROL`
+in their Linux drivers. It is modelled as a per-rate
+PER-threshold stepper with these parameters: step down after N consecutive failed PPDUs or PER
+> p_down, probe up after T ms at PER < p_up, and treat a missing BA as all failed. N = 2,
+p_down = 30 %, p_up = 10 % and T = 100 ms are **guesses**, to be fitted against captures of real
+APs (one sniffer and a test station that withholds BAs).
+
+### Power save, failures, roaming
+
+- **Power save.** The AP tracks the PM bit of the station's frames. While the station dozes, its
+  frames go to the PS buffer, the TIM bit is set, and buffered broadcast follows DTIM beacons.
+  PS-Poll and a frame with PM=0 release the buffer. The station's receiver is assumed on, until
+  the radio power registers are known (**guess**). The test is ESP-IDF's `power_save` example
+  with `WIFI_PS_MIN_MODEM`: downlink latency is bounded by the DTIM period.
+- **Failures.** A wrong PSK means the AP checks message 2's MIC (today's AP logs a mismatch and
+  carries on). It retransmits message 1 on the hostapd schedule, then deauthenticates
+  with reason 15. Scripted deauth/disassoc take any reason code. Beacon loss reaches firmware as
+  `WIFI_REASON_BEACON_TIMEOUT` (200) ([reasons][idf-reasons]) from geometry alone. A captive
+  portal is a `net` mode: DNS answers the portal address and HTTP returns 302 until a POST.
+- **Roaming.** Several BSSs can share an SSID on different channels and positions. 802.11k
+  neighbour reports (action frames), 802.11v BSS transition requests (scriptable: "AP1 sends BTM to
+  AP2"), and 802.11r FT authentication carry the MDIE/FTIE and the PMK-R0/R1 hierarchy
+  ([802.11-2020 §13][ieee]). They are tested against ESP-IDF's `examples/wifi/roaming`. FT needs
+  HMAC-SHA256-based key derivation (KDF-SHA256) in `esp-periph::crypto` (not present yet).
+
+## Radio medium
+
+- **Geometry.** Positions are in metres (x, y, floor). Walls are 2D segments, each with a material.
+  Trajectories are lists of (t, point) plus speed-based `move` commands.
+- **Path loss.** The default is the TGax residential model: 40.05 + 20 log10(f/2.4) +
+  20 log10(min(d, 5)) + 35 log10(d/5) beyond 5 m + 18.3·F^((F+2)/(F+1)−0.46) for F floors + 5 dB
+  per wall, with log-normal shadowing σ 5 dB ([TGax scenarios][tgax]). Log-distance with
+  exponent n ([ITU-R P.1238][p1238]) is the alternative. Walls can have materials instead of the
+  flat 5 dB: drywall 3, brick 8, concrete 15 dB, all **guesses** in the range of [NISTIR
+  6055][nist]. TGax draws shadowing iid per link. Spatially correlated shadowing
+  ([Gudmundson][gud]) is the option for moving devices, and per-frame Rician fading is off by
+  default (**guess** when on).
+- **SNR and errors.** Noise is −174 dBm/Hz + 10 log10(BW) + NF (7 dB, **guess**), giving about
+  −94 dBm at 20 MHz, plus active interferers on overlapping channels (adjacent-channel
+  rejection from the 802.11 spectral mask). The PER per MCS comes from AWGN BER curves (the
+  ns-3 NIST/YANS models, [Pei & Henderson][pei]). A table at 0.5 dB steps for 1500-byte frames
+  is scaled by length: PER(L) = 1 − (1 − PER₁₅₀₀)^(L/1500).
+- **What firmware sees.** RSSI = TX power + antenna gains − path loss (± fading), rounded to
+  integer dBm, in `rx_ctrl` and in scan results. The noise floor goes into its field. Station TX
+  power comes from the firmware's `esp_wifi_set_max_tx_power` register, if found (**unknown**),
+  and is 20 dBm otherwise.
+- **Interference and contention.** Other BSSs are a duty cycle and burst length per channel.
+  Above −82 dBm they defer the AP's and the station's access, and below it they add noise.
+  A microwave oven is 50 % on at mains frequency, strongest on channels 7–11, at about
+  −40…−60 dBm nearby (**guess**). BLE coexistence on the same chip is a time share: while the
+  emulated BLE controller has a connection event or scan window, WiFi RX is lost (**guess**).
+  The ESP32 shares one radio, so the share is real, but the arbiter is in the blob. Scenario
+  bursts ("interference 200 ms on ch 6 at −60 dBm") are the same processes with a fixed
+  window.
+- **Bands and 802.11ax.** 2.4 GHz for all chips, plus 5 GHz for the C5. HE20 SU rates (MCS 0–9,
+  0–11 on C5) for the C6 and C5. OFDMA/TWT are left out and listed as discrepancies until a
+  firmware uses them.
+
+## BLE
+
+The controller stays the packet-level replacement in `esp-soc/src/ble.rs`. The world adds peers
+with positions, TX power, advertising interval and data, and connection parameters. RSSI in
+advertising reports, losses and the supervision timeout (disconnect reason 0x08) come from the
+same medium at 2402–2480 MHz. Advertising events are generated only while the controller scans.
+Today's scripted central and Battery Service peer become one peer kind among several (beacon,
+phone central, sensor peripheral).
+
+## Physical world for sensors
+
+`ambient(t, pose)` returns temperature, humidity, pressure, illuminance, a sound field (sources
+at positions with a level in dB SPL and a signal: tone, noise, WAV, or the page's microphone),
+and the device pose and its first two derivatives. The board kit gives each part what its trait
+asks for:
+
+- `MotionSensor::set_motion`: acceleration = trajectory acceleration − gravity, rotated into the
+  device frame by its orientation quaternion. Gyro = angular velocity. The board's description
+  places the chip's axes (looks/config), so chips stay board-agnostic.
+- `PowerChip`: ambient temperature, USB/5 V events from the timeline. The cell model stays in the
+  chip.
+- `RealTimeClock` and NTP: `world.epoch` + emulated time.
+- New traits: `EnvironmentSensor` (T/RH/p), `LightSensor` (lux), and a microphone source that
+  sums the sound field at the device (−6 dB per doubling of distance). It feeds the existing
+  I2S/PDM path the page's mic frames use today.
+
+## Scenarios and live control
+
+One syntax for `--script`, `--world FILE`, the page and the API: time, then a command. The
+existing input commands (`touch`, `serial`) live alongside.
+
+```
+0     seed 42; profile openwrt-ath9k
+0     ap AP1 ssid=lab psk=secret chan=6 at 0,0 tx=20
+0     wall 5,-10 5,10 concrete
+0     device at 2,0
+5.0   move device to 30,0 speed 1
+10.0  ap AP2 ssid=lab psk=secret chan=11 at 35,0
+12.0  interference chan=6 power=-60 for 200ms
+15.0  ap AP1 btm AP2
+20.0  ap AP1 deauth reason=3
+```
+
+## HTTP API and page (sketch; `api/openapi.yaml` follows at implementation)
+
+- `{"t":"world","cmd":{...}}` over the WebSocket and `POST /api/command`. Commands mirror the script
+  (`ap`, `move`, `place`, `wall`, `interference`, `peer`, `ambient`, `profile`, `set` for one
+  parameter, `scenario` load/pause). The reply carries the emulated µs the command took effect at.
+- `GET /api/world` returns entities, walls, profiles with effective parameters, and per-link
+  state (RSSI, SNR, current MRR chain, queue depth and sojourn, retries, drops, BA window).
+- The `state` message gains a compact `world` member: per-link RSSI, rate, retries/s and drops/s.
+- `GET /api/world/pcap` gives the air as radiotap pcap (both directions, with rates and RSSI),
+  for Wireshark. It also makes AP-side behaviour checkable in tests.
+- `GET /api/world/journal` returns the replayable script of the session so far.
+- The page gets a floor-plan canvas (drag entities, draw walls), an AP panel with profile and
+  parameters, and live charts of rate, RSSI and queue per link. It draws only what
+  `/api/world` describes.
+
+## Steps
+
+Each step is small, keeps every existing golden run passing, and ends in a firmware run that
+shows it.
+
+| # | Change | Proof |
+|---|---|---|
+| 0 | `crates/world` with clock, seed and journal; `Air` trait; `wifi.rs`/`net.rs`/`nat.rs` moved in behind it unchanged; SoC buses call `Air` instead of `StationLink` | `--debug wifi-frames` traces byte-identical before and after |
+| 1 | Airtime-timed PPDUs replace `RX_GAP_US`; `rx_ctrl` from `RxMeta` (fixed link); TX completes after airtime; tick budget from `next_event_us`; measure cost | an iperf-style TCP download firmware gets ESP32-like rates ([Espressif iperf numbers][idf-perf]); `esp_wifi_sta_get_ap_info` RSSI matches; emulation speed within 2 % |
+| 2 | Descriptor capacity and per-MPDU acceptance on ESP32; AP queue, ADDBA, A-MPDU ≤ BA window, BA/no BA, software retries, drop + BAR (`openwrt-ath9k`, fixed rate) | world unit test with a synthetic station that withholds BAs: retry/drop timeline as in ath9k; MicroStation firmware loses no segment with holds shorter than the retry budget |
+| 3 | Minstrel-HT and the vendor stepper; profiles; virtual endpoints (bulk TCP source) | validation case below; unit tests pin Minstrel against the documented rules (fast downgrade at >30 attempts / <25 %) |
+| 4 | Medium: geometry, path loss, walls, noise, PER; RSSI from position; `move` | "walk away at 1 m/s": firmware RSSI follows the model; beacon timeout (200) at the cell edge |
+| 5 | Station TX outcome from the AP's SNR; PLCP rate decoding; error bits | the blob's own rate control steps down (rates of transmitted frames in pcap) |
+| 6 | Several APs, channel tracking, scans with RSSI, MIC check + EAPOL retries, deauth/disassoc reasons, captive mode | ESP-IDF `scan` example lists both APs with model RSSI; wrong PSK → reason 15 |
+| 7 | 11k/v, then 11r FT | ESP-IDF `examples/wifi/roaming` roams on BTM and on RSSI |
+| 8 | Interference, contention, BLE coexistence share | throughput falls with duty cycle; a 200 ms burst shows as retries in pcap |
+| 9 | Power save buffering, TIM/DTIM | ESP-IDF `power_save`: latency ≤ DTIM period; PS buffer overflow drops at 64 |
+| 10 | S3 (then C3/C6) adapters: capacity, pacing removed after the JTAG experiment | same tests as 2–3 on the S3 e-paper board |
+| 11 | BLE peers on the medium | scan RSSI by distance; supervision timeout when out of range |
+| 12 | Ambient, pose → IMU, epoch; new sensor traits | rotate 90° in a scenario: accelerometer axes swap in firmware output; ENV readings follow a ramp |
+| 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model |
+
+### Validation case: MicroStation's full ring
+
+MicroStation (`docs/decisions/receive-window.md`) held its ESP32 ring for 20 and 30 ms during
+downlink bulk traffic. Its bench AP fell to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from
+30 ms. It took up to 150 ms to climb back and gave frames up from about 24 ms. The emulator
+runs the same firmware with `rxpace::HOLD_LIMIT_US` raised to 20 and 30 ms, behind the `bench`
+profile, with a virtual bulk source. The firmware reads the rates from `rx_ctrl`, as it did on
+hardware, and the result should land in that ballpark. If it does not, either the profile is the
+wrong AP or a mechanism is wrong. The pcap tells which. The test is not to be tuned to pass.
+
+## Modelled faithfully, approximated, faked
+
+- **From standards and sources:** airtime and IFS, the BA window and BAR, ADDBA, retry chains,
+  Minstrel-HT, fq_codel/AQL/PS-buffer limits of mac80211, the hostapd timers, TIM/DTIM, the
+  11k/v/r frame formats, TGax path loss, thermal noise, AWGN PER curves.
+- **Approximated:** contention from foreign BSSs as busy-time processes (no frame-level
+  simulation), the PER of a whole MPDU from one SNR per PPDU, a PPDU delivered at its end rather
+  than per MPDU, the station's tuned channel taken from its frames.
+- **Faked, flagged as guesses:** vendor rate control and queue sizes, wall materials,
+  microwave and coexistence patterns, partial BA and the RX FIFO, receiver on/off in power save,
+  enterprise kick thresholds, OFDMA/TWT (absent).
+
+## Biggest unknowns
+
+- The S3 library's behaviour with several filled descriptors (the pacing rule), which blocks
+  faithful backpressure on the S3, C3 and C6.
+- RF channel and power registers (tuning, receiver on/off, TX power), and the PLCP rate bits and
+  TX error semantics the blob's `lmac` reads.
+- Partial-BA behaviour and any RX FIFO in the Espressif MAC.
+- Vendor firmware rate control and queue sizes in consumer APs: guesses until measured with a
+  sniffer.
+- Cross-platform floating-point determinism of traces.
+
+## References
+
+The sources are linked where they are used; the targets are listed here.
+
+[ieee]: https://standards.ieee.org/ieee/802.11/7028/ "IEEE 802.11-2020"
+[minstrel]: https://github.com/torvalds/linux/blob/master/net/mac80211/rc80211_minstrel_ht.c
+[tx]: https://github.com/torvalds/linux/blob/master/net/mac80211/tx.c
+[fq]: https://github.com/torvalds/linux/blob/master/include/net/fq_impl.h
+[cfg80211]: https://github.com/torvalds/linux/blob/master/include/net/cfg80211.h
+[sta]: https://github.com/torvalds/linux/blob/master/net/mac80211/sta_info.h
+[i_h]: https://github.com/torvalds/linux/blob/master/net/mac80211/ieee80211_i.h
+[status]: https://github.com/torvalds/linux/blob/master/net/mac80211/status.c
+[ath9k-h]: https://github.com/torvalds/linux/blob/master/drivers/net/wireless/ath/ath9k/ath9k.h
+[ath9k-xmit]: https://github.com/torvalds/linux/blob/master/drivers/net/wireless/ath/ath9k/xmit.c
+[ath9k-init]: https://github.com/torvalds/linux/blob/master/drivers/net/wireless/ath/ath9k/init.c
+[mt7915]: https://github.com/torvalds/linux/blob/master/drivers/net/wireless/mediatek/mt76/mt7915/init.c
+[hostapd]: https://w1.fi/cgit/hostap/plain/hostapd/hostapd.conf
+[wpa-auth]: https://w1.fi/cgit/hostap/tree/src/ap/wpa_auth.c
+[owrt]: https://github.com/openwrt/openwrt/blob/main/package/network/config/wifi-scripts/files/lib/netifd/hostapd.sh
+[idf-rxctrl]: https://github.com/espressif/esp-idf/blob/master/components/esp_wifi/include/local/esp_wifi_types_native.h
+[idf-kconfig]: https://github.com/espressif/esp-idf/blob/master/components/esp_wifi/Kconfig
+[idf-reasons]: https://github.com/espressif/esp-idf/blob/master/components/esp_wifi/include/esp_wifi_types_generic.h
+[idf-perf]: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-guides/wifi.html
+[tgax]: https://mentor.ieee.org/802.11/dcn/14/11-14-0980-16-00ax-simulation-scenarios.docx "IEEE 802.11-14/0980r16 TGax simulation scenarios"
+[p1238]: https://www.itu.int/rec/R-REC-P.1238 "ITU-R P.1238, indoor propagation"
+[nist]: https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6055.pdf "NISTIR 6055, attenuation in construction materials"
+[gud]: https://doi.org/10.1049/el:19911328 "Gudmundson, correlation model for shadow fading, 1991"
+[pei]: https://www.nsnam.org/~pei/80211ofdm.pdf "Pei & Henderson, validation of OFDM error rate model in ns-3, 2010"
+
+Also relevant: [esp32-open-mac](https://github.com/esp32-open-mac) (the MAC registers), esp32sim's
+`docs/wifi-plan.md` and `wifi-c6-plan.md` (the S3/C6 MAC), and ns-3's
+`MinstrelHtWifiManager` for a second reading of Minstrel-HT.
