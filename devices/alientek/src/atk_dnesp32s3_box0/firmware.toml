@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3_box0` downloads it into
-# firmware/alientek/atk_dnesp32s3_box0/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/alientek/atk_dnesp32s3_box0/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box0)"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box0.zip"
 sha256 = "23cb71517c6b871e34e601e5c17bd37bb0aa58c13fd8a4e24f6a89809d4062be"
 notes = "image: merged-binary.bin (10164289 bytes, sha256 c42a6b6b73c3eb82..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"m","down":true}
+5.2 board {"t":"key","name":"m","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The middle key (active high) starts the audio test."

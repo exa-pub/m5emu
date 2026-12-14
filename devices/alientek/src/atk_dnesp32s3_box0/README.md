@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 1.54" 240x240 IPS LCD (ST7789, SPI) display; audio: ES8311.
 
-Research records: `alientek-atk-dnesp32s3-box0` (fit good). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3-box0` (fit good). Emulated as `--device atk-dnesp32s3-box0` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311 (no MCLK) on its switched supply, the L and R keys and the active-high middle
+key, the charger's status on GPIO 48. Proven with xiaozhi v2.6.0 (`alientek-atk-dnesp32s3-box0`):
+it boots to the Wi-Fi configuration screen and plays its prompt; the middle key starts the audio
+test.
+
+Known discrepancies: the board is taken to be on USB (GPIO 48 low), so releasing the power latch
+on GPIO 2 (the firmware does so when the middle key is released during Wi-Fi configuration) does
+not switch it off; the battery ADC and the charge control are not modelled; the amplifier is
+taken as always on; the looks are estimates.
 
 ## Summary
 

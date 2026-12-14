@@ -49,6 +49,7 @@ yunliao.workspace = true
 wdmomo.workspace = true
 lcdwiki.workspace = true
 xmini.workspace = true
+alientek.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 riscv-rv32 = { workspace = true, optional = true }
 

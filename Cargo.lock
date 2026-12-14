@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "alientek"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "board-kit"
 version = "0.1.0"
 dependencies = [
@@ -294,6 +304,7 @@ dependencies = [
 name = "m5emu"
 version = "0.1.0"
 dependencies = [
+ "alientek",
  "board-kit",
  "dfrobot",
  "diy",
