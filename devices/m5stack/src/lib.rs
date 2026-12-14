@@ -5,6 +5,7 @@ use board_kit::Device;
 pub mod atom_echos3r;
 pub mod atoms3_echo_base;
 pub mod basic;
+pub mod cardputer;
 pub mod core2;
 pub mod cores3;
 pub mod stickc;
@@ -18,5 +19,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(stickc::devices());
     v.extend(atoms3_echo_base::devices());
     v.extend(atom_echos3r::devices());
+    v.extend(cardputer::devices());
     v
 }
