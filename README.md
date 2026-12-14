@@ -70,6 +70,8 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
 | `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
+| `cores3-se` | CoreS3 SE | the CoreS3 without camera, IMU, magnetometer and light sensor | UserDemo |
+| `atoms3-echo-base` | AtomS3 on the Atomic Echo Base | ESP32-S3FN8, GC9107 128 × 128 pressed as a key, MPU6886, ES8311 + NS4150B, PI4IOE5V6408 | UserDemo, xiaozhi |
 | `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
 | `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
 | `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |

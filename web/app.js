@@ -189,8 +189,10 @@ function setDevice(d) {
     }
     const key = document.createElement('button');
     const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height || offBody(k.at, look);
-    key.className = `key${side ? ' side' : ''}`;
-    key.textContent = side ? '' : k.label;
+    // a key under the glass (a screen that is pressed as a whole): see-through, over the picture
+    const onGlass = !look.touch && k.at[0] >= sx && k.at[1] >= sy && k.at[0] + k.at[2] <= sx + sw && k.at[1] + k.at[3] <= sy + sh;
+    key.className = `key${side ? ' side' : ''}${onGlass ? ' glass' : ''}`;
+    key.textContent = side || onGlass ? '' : k.label;
     key.title = k.id === 'power' ? 'Power key' : `Key ${k.label}`;
     place(key, k.at, look);
     key.addEventListener('pointerdown', (e) => { key.setPointerCapture(e.pointerId); key.classList.add('down'); board({ t: 'key', name: k.id, down: true }); });
