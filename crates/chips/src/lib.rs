@@ -6,6 +6,7 @@
 //! A function's `mod.rs` holds the host-facing trait its chips implement (`PowerChip`,
 //! `MotionSensor`, `RealTimeClock`, `TouchPanel`), through which the generic board offers web
 //! controls for any chip of that kind.
+pub mod audio;
 pub mod display;
 pub mod io_expander;
 pub mod led;
