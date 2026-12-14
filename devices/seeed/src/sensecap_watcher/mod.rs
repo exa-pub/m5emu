@@ -12,7 +12,7 @@
 //! microSD (CS 46) and the HX6538 (CS 21); I2S MCLK 10, BCLK 11, WS 12, DIN 15, DOUT 16; the wheel's
 //! encoder on GPIO41 (A) and 42 (B); the LED on GPIO40. The TCA9555: inputs P0.0 charging, P0.1
 //! standby, P0.2 VBUS, P0.3 the wheel's button, P0.4 the card detect, P0.5 the touch interrupt,
-//! P0.6 the HX6538's SYNC; outputs P1.0 the card's supply, P1.1 the LCD's, P1.2 the system's,
+//! P0.6 the HX6538's SYNC (high while it has data for the host); outputs P1.0 the card's supply, P1.1 the LCD's, P1.2 the system's,
 //! P1.3 the HX6538's, P1.4 the amplifier's enable, P1.6 Grove, P1.7 the battery ADC; P0.7 the
 //! HX6538's reset (active low, `sscma_client` `reset_active_high = false`).
 //!
@@ -30,7 +30,6 @@ use chips::io_expander::IoExpander;
 use chips::rtc::pcf8563::Pcf8563;
 use chips::storage::sdcard::SdCard;
 use chips::touch::spd2010::{self as touch, Spd2010Touch};
-use chips::TouchPanel;
 use std::sync::OnceLock;
 
 pub const PIN_LCD_D1: u8 = 1;
@@ -76,15 +75,16 @@ impl Wiring for WatcherWiring {
         let on = |n: u8| io.output(n) == Some(true);
         let (sd, lcd, ai, pa) = (on(IO_PWR_SD), on(IO_PWR_LCD), on(IO_PWR_AI), on(IO_PWR_PA));
         let reset = io.output(IO_AI_RESET) == Some(false);
-        {
+        let sync = {
             let mut a = self.ai.lock().unwrap();
             a.set_powered(ai);
             a.set_reset(reset);
-        }
+            a.data_ready()
+        };
         self.amp.lock().unwrap().set_ctrl(pa);
         // the lines the expander reads
         io.set_input(IO_TOUCH_INT, !self.touch.lock().unwrap().int_low());
-        io.set_input(IO_AI_SYNC, false);
+        io.set_input(IO_AI_SYNC, sync);
         io.set_input(IO_SD_DETECT, false);
         for n in 0..3 { io.set_input(n, true); }
         Rails { panel_power: lcd, card_power: sd, backlight: if lcd { lines.average(PIN_BACKLIGHT, 0.0) } else { 0.0 },

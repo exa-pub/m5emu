@@ -41,8 +41,7 @@ sha256 = "e7655b59b4c227d9013338fcf3994e2edddc446d8d817f62e3866c7235b34bba"
 notes = "image: merged-binary.bin (13583073 bytes, sha256 d8ef5a3d8d695860..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]
-name = "xiaozhi-sscma"
-seconds = 8
-screen = false
-console = ["spd2010: LCD panel create success", "SscmaCamera: SSCMA client initialized"]
-notes = "xiaozhi brings up the SPD2010 and the SSCMA client of the HX6538; its first request does not go out (the SPI2 host, its interrupt on core 1, stops being set up), so the UI is not reached."
+name = "xiaozhi"
+seconds = 12
+console = ["spd2010: LCD panel create success", "SscmaCamera: SSCMA client initialized", "WifiConfigurationAp: Access Point started"]
+notes = "xiaozhi brings up the SPD2010, the codecs and the SSCMA client of the HX6538, plays its prompt and shows its WiFi configuration screen. Its first SSCMA request gets no answer (see the README)."
