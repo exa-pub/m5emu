@@ -2,7 +2,15 @@
 
 ESP32-S3 board without a display; audio: TLV320AIC3204 + TPA6211A1.
 
-Research records: `nabucasa-home-assistant-voice-pe` (fit ideal). Not emulated yet.
+`home-assistant-voice-pe`: parts on pins and wiring in [mod.rs](mod.rs), the description and
+looks in [device.toml](device.toml).
+
+Emulated: ESPHome's Home Assistant Voice PE 26.11.0 resets the XU316, reads its firmware version
+over I2C (1.3.1: no update), configures the TLV320AIC3204 and finishes its setup. Not reached:
+its loop stops in the BLE controller's ROM — ESPHome enables BLE for Improv, and the S3's BLE
+controller is emulated only with the application ELF, which Nabu Casa does not publish — so the
+dial, the buttons, the LED ring's animations and the sounds are not proven yet. The XU316 is
+modelled at its interface (`chips::dsp::xu316`): its DSP is a pass-through (a guess).
 
 ## Summary
 

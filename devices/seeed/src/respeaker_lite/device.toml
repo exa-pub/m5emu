@@ -1,0 +1,44 @@
+# Seeed ReSpeaker Lite with a XIAO ESP32-S3. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Seeed Studio"
+name = "ReSpeaker Lite"
+docs = ["https://wiki.seeedstudio.com/reSpeaker_usb_v3/", "https://github.com/respeaker/ReSpeaker_Lite"]
+
+# The kit seen from the top: the round ReSpeaker Lite board (about 40 mm across, a guess from the
+# product photos) with the XIAO ESP32-S3 soldered on its edge, the two microphones, the USR and
+# Mute buttons, the RGB LED; the XMOS's USB-C, the 3.5 mm jack and the speaker connector on the
+# edge are not drawn.
+[[device]]
+id = "respeaker-lite"
+aliases = ["respeaker-lite-xiao"]
+title = "Seeed ReSpeaker Lite + XIAO ESP32-S3"
+summary = "XIAO ESP32-S3 (ESP32-S3R8), XMOS XU316 voice front end, TLV320AIC3204, two PDM microphones, WS2812 LED"
+parts = ["speaker", "mic", "leds", "wifi"]
+components = ["xu316", "tlv320aic3204", "sk6812"]
+passive = ["2 x PDM microphones (on the XMOS)"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "Seeed XIAO ESP32-S3"
+flash_mb = 8
+psram_mb = 8
+
+[device.look]
+width = 40.0
+height = 40.0
+corner = 20.0
+color = "#1f2a24"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "user", label = "USR", kind = "push", at = [9.0, 26.0, 5.0, 3.0] },
+  { id = "mute", label = "MUTE", kind = "push", at = [26.0, 26.0, 5.0, 3.0] },
+]
+lamps = [{ source = "strip:led:0", at = [19.0, 19.0, 2.0, 2.0] }]
+holes = [
+  { kind = "mic", at = [6.0, 19.5, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [33.0, 19.5, 1.0, 1.0], label = "microphone" },
+]

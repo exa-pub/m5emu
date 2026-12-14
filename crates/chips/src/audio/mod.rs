@@ -46,6 +46,7 @@ pub mod tas2780;
 pub mod tas5805m;
 pub mod tlv320aic3104;
 pub mod tlv320aic3204;
+pub mod tpa6211a1;
 
 /// How a serial audio port frames its words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
