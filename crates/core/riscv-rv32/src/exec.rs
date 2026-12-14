@@ -33,12 +33,28 @@ pub fn step_outcome<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
     // The SoC's INTC decides enable/priority and hands us the line (`Core::set_irq`); the CPU
     // only gates on mstatus.MIE.
     if cpu.waiting || cpu.mie_enabled() {
-        if let Some(line) = cpu.irq {
+        if let Some(line) = cpu.irq.filter(|&l| cpu.level_admits(l)) {
             cpu.waiting = false;
             if cpu.mie_enabled() {
                 cpu.insn_count += 1; cpu.cycle_count += 1;
-                cpu.trap(0x8000_0000 | line, 0, pc);
-                return StepOutcome { pc, next_pc: cpu.pc, bytes: None, length: 0, kind: StepKind::TrapBefore(Trap::Interrupt(line)), control: None };
+                let id = if cpu.clic { line & 0xfff } else { line };
+                cpu.trap(0x8000_0000 | id, 0, pc);
+                if cpu.clic {
+                    cpu.mil = (line >> 16) as u8;
+                    // selective hardware vectoring: the handler's address is the word at
+                    // mtvt + 4 * id, fetched with mcause.minhv set until it arrives
+                    if line & (1 << 12) != 0 {
+                        cpu.minhv = true;
+                        match bus.read32(cpu.mtvt.wrapping_add(4 * id)) {
+                            Ok(target) => { cpu.minhv = false; cpu.pc = target & !1; }
+                            Err(_) => {
+                                let epc = cpu.mepc;
+                                cpu.trap(exc::INSN_ACCESS_FAULT, cpu.mtvt.wrapping_add(4 * id), epc);
+                            }
+                        }
+                    }
+                }
+                return StepOutcome { pc, next_pc: cpu.pc, bytes: None, length: 0, kind: StepKind::TrapBefore(Trap::Interrupt(id)), control: None };
             }
         }
     }

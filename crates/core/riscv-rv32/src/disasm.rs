@@ -18,6 +18,7 @@ fn csr_name(n: u32) -> String {
         0x340 => "mscratch", 0x341 => "mepc", 0x342 => "mcause", 0x343 => "mtval", 0x344 => "mip",
         0x7a0 => "tselect", 0x7a1 => "tdata1", 0x7a2 => "tdata2", 0x7a3 => "tdata3", 0x7a5 => "tcontrol",
         0xb00 => "mcycle", 0xb02 => "minstret", 0xb80 => "mcycleh", 0xb82 => "minstreth",
+        0xc00 => "cycle", 0xc01 => "time", 0xc02 => "instret", 0xc80 => "cycleh", 0xc81 => "timeh", 0xc82 => "instreth",
         0xf11 => "mvendorid", 0xf12 => "marchid", 0xf13 => "mimpid", 0xf14 => "mhartid",
         0x3a0..=0x3a3 => return format!("pmpcfg{}", n - 0x3a0),
         0x3b0..=0x3bf => return format!("pmpaddr{}", n - 0x3b0),
@@ -107,7 +108,14 @@ pub fn format(i: &Insn) -> String {
             let sfx = match i.imm & 3 { 3 => ".aqrl", 2 => ".aq", 1 => ".rl", _ => "" };
             if i.op == LrW { format!("{}{}\t{},({})", n, sfx, rd, rs1) } else { format!("{}{}\t{},{},({})", n, sfx, rd, rs2, rs1) }
         }
-        Fence => m("fence"),
+        // pred in bits 27:24, succ in 23:20 (i, o, r, w), fm in 31:28: objdump omits iorw,iorw
+        Fence => {
+            let (fm, pred, succ) = ((i.raw >> 28) & 0xf, (i.raw >> 24) & 0xf, (i.raw >> 20) & 0xf);
+            let set = |b: u32| ["i", "o", "r", "w"].iter().enumerate().filter(|(k, _)| b & (8 >> k) != 0).map(|(_, c)| *c).collect::<String>();
+            if fm == 8 && pred == 3 && succ == 3 { m("fence.tso") }
+            else if pred == 0xf && succ == 0xf { m("fence") }
+            else { format!("fence\t{},{}", set(pred), set(succ)) }
+        }
         FenceI => m("fence.i"),
         Ecall => m("ecall"),
         Ebreak => m("ebreak"),
@@ -118,6 +126,8 @@ pub fn format(i: &Insn) -> String {
             let imm5 = i.rs1;
             match i.op {
                 Csrrw if i.rd == 0 => format!("csrw\t{},{}", n, rs1),
+                // the Zicntr reads have their own pseudo-instructions
+                Csrrs if i.rs1 == 0 && matches!(i.imm, 0xc00..=0xc02 | 0xc80..=0xc82) => format!("rd{}\t{}", n, rd),
                 Csrrs if i.rs1 == 0 => format!("csrr\t{},{}", rd, n),
                 Csrrs if i.rd == 0 => format!("csrs\t{},{}", n, rs1),
                 Csrrc if i.rd == 0 => format!("csrc\t{},{}", n, rs1),

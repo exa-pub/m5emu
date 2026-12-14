@@ -9,12 +9,20 @@ pub mod csr {
     pub const MCAUSE: u32 = 0x342; pub const MTVAL: u32 = 0x343; pub const MIP: u32 = 0x344;
     pub const MCYCLE: u32 = 0xB00; pub const MINSTRET: u32 = 0xB02;
     pub const MCYCLEH: u32 = 0xB80; pub const MINSTRETH: u32 = 0xB82;
+    /// The unprivileged read-only shadows (Zicntr): `rdcycle`, `rdinstret`, and their high halves.
+    /// ESP-IDF's `esp_random` on the C5 busy-waits on `rdcycle`.
+    pub const CYCLE: u32 = 0xC00; pub const INSTRET: u32 = 0xC02; pub const CYCLEH: u32 = 0xC80; pub const INSTRETH: u32 = 0xC82;
     pub const MVENDORID: u32 = 0xF11; pub const MARCHID: u32 = 0xF12; pub const MIMPID: u32 = 0xF13;
     pub const MHARTID: u32 = 0xF14;
     /// Espressif performance counters. The machine-mode set is what `esp_cpu_get_cycle_count`
     /// uses; the user-mode alias at 0x802 is what the ROM's `ets_delay_us` busy-waits on.
     pub const MPCER: u32 = 0x7E0; pub const MPCMR: u32 = 0x7E1; pub const MPCCR: u32 = 0x7E2;
     pub const PCER_U: u32 = 0x800; pub const PCMR_U: u32 = 0x801; pub const PCCR_U: u32 = 0x802;
+    /// CLIC (RISC-V "smclic", the C5 and P4): the vector table base, the interrupt level the
+    /// hart runs at, and the threshold below which interrupts are masked. Numbers as in ESP-IDF
+    /// `components/riscv/include/riscv/csr_clic.h` (`MTVT_CSR`, `MINTSTATUS_CSR`, `MINTTHRESH_CSR`).
+    pub const MTVT: u32 = 0x307; pub const MNXTI: u32 = 0x345; pub const MINTTHRESH: u32 = 0x347;
+    pub const MSCRATCHCSW: u32 = 0x348; pub const MINTSTATUS: u32 = 0xFB1;
 }
 
 pub mod exc {
@@ -36,6 +44,12 @@ pub const RESET_VECTOR: u32 = 0x4000_0000;
 /// `misa` for the two cores: RV32IMC (bits I|M|C, MXL=1) and RV32IMAC.
 pub const MISA_RV32IMC: u32 = 0x4000_1104;
 pub const MISA_RV32IMAC: u32 = 0x4000_1105;
+
+/// The interrupt a CLIC presents to the hart (`Cpu::irq` when `Cpu::clic` is on): the interrupt
+/// id in bits 11:0, selective hardware vectoring (`clicintattr.shv`) in bit 12, and the
+/// interrupt's level, as the 8-bit value the CLIC compares (`clicintctl` with the bits below
+/// NLBITS read as ones), in bits 23:16.
+pub fn clic_irq(id: u32, level: u8, shv: bool) -> u32 { (id & 0xfff) | (shv as u32) << 12 | (level as u32) << 16 }
 
 pub struct Cpu {
     pub pc: u32,
@@ -71,6 +85,19 @@ pub struct Cpu {
     pub boundary_bloom: u64,
     /// CSRs we do not model: read back what was written, like the SoC's unknown registers
     pub csr_other: HashMap<u32, u32>,
+    /// CLIC mode (the C5 and P4 cores): interrupts arrive with a level and an optional hardware
+    /// vector (`clic_irq`), are taken when the level is above both the current one and
+    /// `mintthresh`, and `mret` restores the level saved in `mcause.mpil`.
+    pub clic: bool,
+    /// `mtvt`: the hardware vector table (`mtvt + 4 * id` holds the handler's address)
+    pub mtvt: u32,
+    /// `mintthresh.th`
+    pub mintthresh: u8,
+    /// `mintstatus.mil`: the level of the interrupt being handled, 0 outside any
+    pub mil: u8,
+    /// `mcause.mpil`, `mcause.minhv`: the level before the trap, and a vector-table fetch in progress
+    pub mpil: u8,
+    pub minhv: bool,
 }
 
 impl Default for Cpu {
@@ -84,20 +111,30 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
+    /// An RV32IMAC core whose interrupts come from a CLIC (the C5's).
+    pub fn new_rv32imac_clic() -> Self { let mut c = Cpu::new_rv32imac(); c.clic = true; c }
+
+    /// Whether a CLIC interrupt `irq` (`clic_irq`) may be taken now, `mstatus.MIE` aside: its
+    /// level is above the hart's current level and the threshold. Without a CLIC any line may.
+    #[inline]
+    pub fn level_admits(&self, irq: u32) -> bool {
+        !self.clic || { let level = (irq >> 16) as u8; level > self.mil && level > self.mintthresh }
+    }
 
     pub fn reset(&mut self) {
         // `insn_count` is the emulator's own monotonic counter — it drives the run statistics and
         // the trace, so a chip reset must not rewind it (a reset that did made the browser UI
         // report a negative instruction rate). The architectural cycle counter is separately
         // monotonic and firmware reads its reset-relative value.
-        let (insns, retired, cycles, misa, bloom) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom);
+        let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
         *self = Cpu::new();
         self.insn_count = insns; self.retired_count = retired; self.cycle_count = cycles;
         self.cycle_base = cycles; self.instret_base = retired;
-        self.misa = misa; self.boundary_bloom = bloom;
+        self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
     }
 
     #[inline(always)]
@@ -117,13 +154,19 @@ impl Cpu {
             MTVEC => self.mtvec,
             MSCRATCH => self.mscratch,
             MEPC => self.mepc,
+            // in CLIC mode mcause also shows mpil, and mpp/mpie, which mirror mstatus
+            MCAUSE if self.clic => self.mcause & 0x8000_0fff | (self.minhv as u32) << 30 | ((self.mstatus >> 11) & 3) << 28
+                                   | ((self.mstatus >> 7) & 1) << 27 | (self.mpil as u32) << 16,
             MCAUSE => self.mcause,
             MTVAL => self.mtval,
+            MTVT if self.clic => self.mtvt,
+            MINTSTATUS if self.clic => (self.mil as u32) << 24,
+            MINTTHRESH if self.clic => self.mintthresh as u32,
             MIP => 0,                               // the SoC's INTC holds pending state, not `mip`
-            MCYCLE | MPCCR | PCCR_U => self.cycle_count.wrapping_sub(self.cycle_base) as u32,
-            MCYCLEH => (self.cycle_count.wrapping_sub(self.cycle_base) >> 32) as u32,
-            MINSTRET => self.retired_count.wrapping_sub(self.instret_base) as u32,
-            MINSTRETH => (self.retired_count.wrapping_sub(self.instret_base) >> 32) as u32,
+            MCYCLE | MPCCR | PCCR_U | CYCLE => self.cycle_count.wrapping_sub(self.cycle_base) as u32,
+            MCYCLEH | CYCLEH => (self.cycle_count.wrapping_sub(self.cycle_base) >> 32) as u32,
+            MINSTRET | INSTRET => self.retired_count.wrapping_sub(self.instret_base) as u32,
+            MINSTRETH | INSTRETH => (self.retired_count.wrapping_sub(self.instret_base) >> 32) as u32,
             MVENDORID => 0, MARCHID => 0, MIMPID => 0, MHARTID => 0,
             _ => self.csr_other.get(&n).copied().unwrap_or(0),
         }
@@ -137,29 +180,42 @@ impl Cpu {
             MTVEC => self.mtvec = v,
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,
+            MCAUSE if self.clic => {
+                self.mcause = v & 0x8000_0fff;
+                self.mpil = (v >> 16) as u8;
+                self.minhv = v & (1 << 30) != 0;
+                self.mstatus = (self.mstatus & !(mstatus::MPP | mstatus::MPIE)) | ((v >> 28) & 3) << 11 | ((v >> 27) & 1) << 7;
+            }
             MCAUSE => self.mcause = v,
             MTVAL => self.mtval = v,
+            MTVT if self.clic => self.mtvt = v & !0x3f,
+            MINTTHRESH if self.clic => self.mintthresh = v as u8,
+            MINTSTATUS if self.clic => {}
             // a write moves the guest-visible counter; the emulator's own count stays monotonic
             MCYCLE | MPCCR | PCCR_U => { let c = self.cycle_count.wrapping_sub(self.cycle_base) & !0xffff_ffff | v as u64; self.cycle_base = self.cycle_count.wrapping_sub(c); }
             MCYCLEH => { let c = self.cycle_count.wrapping_sub(self.cycle_base) & 0xffff_ffff | ((v as u64) << 32); self.cycle_base = self.cycle_count.wrapping_sub(c); }
             MINSTRET => { let c = self.retired_count.wrapping_sub(self.instret_base) & !0xffff_ffff | v as u64; self.instret_base = self.retired_count.wrapping_sub(c); }
             MINSTRETH => { let c = self.retired_count.wrapping_sub(self.instret_base) & 0xffff_ffff | ((v as u64) << 32); self.instret_base = self.retired_count.wrapping_sub(c); }
-            MISA | MIP | MVENDORID | MARCHID | MIMPID | MHARTID => {}   // read-only
+            MISA | MIP | MVENDORID | MARCHID | MIMPID | MHARTID | CYCLE | CYCLEH | INSTRET | INSTRETH => {}   // read-only
             _ => { self.csr_other.insert(n, v); }
         }
     }
 
     /// Enter the trap handler. `cause` has bit 31 set for interrupts; `tval` goes to `mtval`.
     /// `mtvec` mode 1 vectors interrupts to `base + 4*line` — how the C3 dispatches its 31 lines —
-    /// while exceptions always enter at the base.
+    /// while exceptions always enter at the base. Mode 3 is the CLIC's: everything enters at the
+    /// 64-byte aligned base, and the caller redirects a hardware-vectored interrupt through `mtvt`.
     pub fn trap(&mut self, cause: u32, tval: u32, epc: u32) {
         self.mepc = epc;
         self.mcause = cause;
         self.mtval = tval;
+        if self.clic { self.mpil = self.mil; self.minhv = false; }
         let mpie = if self.mstatus & mstatus::MIE != 0 { mstatus::MPIE } else { 0 };
         self.mstatus = (self.mstatus & !(mstatus::MIE | mstatus::MPIE)) | mpie | mstatus::MPP;
         let base = self.mtvec & !3;
-        self.pc = if self.mtvec & 3 == 1 && cause & 0x8000_0000 != 0 {
+        self.pc = if self.mtvec & 3 == 3 {
+            self.mtvec & !0x3f
+        } else if self.mtvec & 3 == 1 && cause & 0x8000_0000 != 0 {
             base.wrapping_add(4 * (cause & 0x1f))
         } else {
             base
@@ -169,6 +225,7 @@ impl Cpu {
 
     /// `mret`: restore the interrupt-enable bit and jump back.
     pub fn mret(&mut self) {
+        if self.clic { self.mil = self.mpil; }
         let mpie = self.mstatus & mstatus::MPIE != 0;
         self.mstatus = (self.mstatus & !mstatus::MIE) | if mpie { mstatus::MIE } else { 0 } | mstatus::MPIE;
         self.pc = self.mepc;

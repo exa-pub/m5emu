@@ -65,6 +65,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
 | `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD | UIFlow2 |
+| `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280 (touch, codec and I2C chips not yet) | xiaozhi to its first screen, then it stops: no touch controller |
 
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
@@ -88,7 +89,8 @@ downloads a device's into `firmware/`.
 Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
-the bus). The ESP32-C3 and C6 can be built but no device uses them yet.
+the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 runs without
+a radio, LEDC or timing model.
 
 Known discrepancies:
 
@@ -109,6 +111,9 @@ Known discrepancies:
   does; the page gets no microphone, and a PWM signal (LEDC) does not reach the board, so a
   backlight dimmed by PWM stays as the pin's static level makes it. The USB OTG controller is
   absent: UIFlow2's REPL, which it uses, is not reachable.
+- ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports, and
+  that an edge-triggered CLIC interrupt stays pending until software clears it are guesses; see
+  [crates/soc/esp32c5/README.md](crates/soc/esp32c5/README.md).
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 
