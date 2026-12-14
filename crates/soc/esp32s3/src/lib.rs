@@ -13,7 +13,7 @@ pub mod cache;
 pub mod crypto { pub use esp_periph::crypto::*; }
 // The virtual access point, the virtual network behind it and the host NAT are chip-independent
 // and live in esp-soc; these are the paths this crate always had.
-pub use esp_soc::{nat, net, wifi};
+pub use world::{net, net::nat, wifi};
 pub use esp_soc::{elf, host, image, picture, web, Stop};
 pub use soc::{machine, machine_at_240, Machine, S3};
 pub use timing::{

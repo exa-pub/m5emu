@@ -8,6 +8,7 @@ use dma::Spi2DmaCompletion;
 #[cfg(test)]
 use dma::SPI2_DMA_DESCRIPTOR_STEP_BUDGET;
 use xtensa_lx7::bus::{Bus, Fault};
+use world::{Air, RxMeta, RxView, TxVector};
 
 pub const SRAM_SIZE: usize = 512 * 1024;
 pub const IRAM_LOW: u32 = 0x4037_0000;
@@ -645,32 +646,40 @@ impl SocBus {
             let len = ((dw0 >> 12) & 0xfff) as usize;
             let mut frame = Vec::with_capacity(len);
             for i in 0..len { frame.push(self.read8_unpriced(pkt + i as u32).unwrap_or(0)); }
-            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, crate::wifi::describe(&frame)); }
+            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             self.periph.wifi.tx_done(slot);
             self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.link.station_tx(&frame, now_us);
+            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
         }
     }
 
     /// The virtual air: beacons/responses from the AP and frames from the network backend land in the RX ring.
     fn wifi_air_step(&mut self) {
         let now_us = self.now_us();
-        if self.periph.wifi.link.nothing_due(now_us) { return; }
-        let busy = { let d = self.periph.wifi.link.last_rx_desc(); d != 0 && self.read32_unpriced(d).unwrap_or(0) & esp_soc::wifi::RX_DESC_HAS_DATA != 0 };
-        if let Some(frame) = self.periph.wifi.link.next_rx(now_us, busy) { self.wifi_rx_deliver(&frame, now_us); }
+        if self.periph.wifi.air.next_event_us().is_none_or(|t| now_us < t) { return; }
+        // one frame in flight: the ring counts as full until software has recycled the
+        // descriptor filled last (`Station::next_rx`)
+        let busy = { let d = self.periph.wifi.rx_filled_desc; d != 0 && self.read32_unpriced(d).unwrap_or(0) & world::wifi::RX_DESC_HAS_DATA != 0 };
+        let rx = RxView { free_descriptors: u32::from(!busy), free_bytes: 0 };
+        let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
+        let mut accepted = 0u64;
+        for (i, frame) in ppdu.mpdus.iter().enumerate() {
+            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+        }
+        self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
 
     /// Write one received frame into the next RX descriptor (rx_ctrl header + frame + FCS) and raise the RX event.
     #[allow(clippy::identity_op, reason = "rx_state zero remains visible in the packed descriptor layout")]
-    fn wifi_rx_deliver(&mut self, frame: &[u8], now_us: u64) {
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta, now_us: u64) -> bool {
         let desc = self.periph.wifi.rx_next | crate::periph::DMA_ADDR_BASE;
-        if desc == 0 { self.periph.wifi.link.drop_rx(); return; }
+        if desc == 0 { return false; }
         let dw0 = self.read32_unpriced(desc).unwrap_or(0); let buf = self.read32_unpriced(desc + 4).unwrap_or(0); let next = self.read32_unpriced(desc + 8).unwrap_or(0);
         let size = (dw0 & 0xfff) as usize;
         let total = 48 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || buf == 0 || size < total { self.periph.wifi.link.drop_rx(); return; }
-        let (chan, log) = { let ap = self.periph.wifi.link.ap().unwrap(); (ap.cfg.channel as u32, ap.log) };
+        if dw0 & (1 << 31) == 0 || buf == 0 || size < total { return false; }
+        let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let mut b = Vec::with_capacity(total);
         // rx_ctrl word 0 (silicon: a real broadcast beacon reads 0x111b20ad — bit 28 set, signed rssi in the low
         // byte). The MAC has already address-filtered, so every delivered frame is "for us"; use the same flags
@@ -687,16 +696,17 @@ impl SocBus {
         let w5: u32 = 0xa6;                                                                // noise floor -90
         let w11: u32 = ((frame.len() + 4) as u32 & 0xfff) | (0 << 24);                    // sig_len (incl. FCS), rx_state OK
         for w in [w0, 0, w2, now_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame); b.extend_from_slice(&crate::wifi::fcs(frame).to_le_bytes());
+        b.extend_from_slice(frame); b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
         let mut i = 0usize;
         while i + 4 <= b.len() { let v = u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]); let _ = self.write32_unpriced(buf + i as u32, v); i += 4; }
         while i < b.len() { let _ = self.write8_unpriced(buf + i as u32, b[i]); i += 1; }
         let ndw0 = (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31);   // length; owner AND has_data set (verified on silicon 2026-08-25: dw0=0xc0..)
         let _ = self.write32_unpriced(desc, ndw0);
         let w = &mut self.periph.wifi;
-        w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.link.rx_delivered(desc); w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last has a 0x01 prefix (silicon)
-        if log { let d = crate::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
+        w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.rx_filled_desc = desc; w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last has a 0x01 prefix (silicon)
+        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
         self.irq_dirty = true;
+        true
     }
 
     pub(crate) fn flash_off(&mut self, addr: u32) -> Option<usize> {
@@ -903,7 +913,7 @@ impl SocBus {
             // (capture or VSYNC enabled), AES (dma_pending) and mem-to-mem (needs the OUT side running),
             // all listed here, so an armed-but-idle receive channel does not hold the cadence.
             || p.gdma.out.iter().any(|c| c.running)
-            || p.wifi.link.ap().is_some() || p.wifi.link.net().is_some() || !p.wifi.tx_pending.is_empty()
+            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
             || p.aes.dma_pending || p.sha.dma_pending
             || p.spi2.has_pending_transfer() || p.spi2.dma_tx_pending.is_some()
             || p.spi3.has_pending_transfer() || p.spi3.dma_tx_pending.is_some()
@@ -968,10 +978,10 @@ impl SocBus {
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if self.periph.usb_otg.frames_due > 0 { self.usb_frames(); }
-        if self.periph.wifi.link.ap().is_some() { self.wifi_air_step(); }
+        if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
         // the S3 runs its network even without an access point (the C3 and C6 only with one); nothing
         // reaches it then, but the host sockets are still read
-        if self.periph.wifi.link.net().is_some() { let now_us = self.now_us(); self.periph.wifi.link.net_step(now_us); }
+        if self.periph.wifi.air.net().is_some() { let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
         if !self.periph.gpio.changes.is_empty() {
             let ch = &self.periph.gpio.changes;
             if let Some(ev) = &mut self.gpio_events { for &(pin, level) in ch { ev.push((self.cycles, pin, level)); } }

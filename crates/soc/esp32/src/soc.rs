@@ -94,15 +94,21 @@ impl Soc for Esp32 {
 }
 
 impl esp_soc::SocBus for SocBus {
-    fn attach_wifi(&mut self, cfg: esp_soc::wifi::ApConfig, nat: Option<esp_soc::nat::Nat>) -> Result<(), String> {
+    fn set_world(&mut self, clock: &world::Clock) {
         self.flush_ticks();
-        self.periph.wifi.link.attach_new(cfg, nat, &self.debug);
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.wdev = crate::periph::Wdev::seeded(seed);
+        self.periph.wifi.air.set_clock(*clock);
+    }
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+        self.flush_ticks();
+        self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         self.refresh_tick_budget();
         Ok(())
     }
-    fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> { self.flush_ticks(); self.periph.wifi.link.set_relay(enabled); Ok(()) }
-    fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> { self.flush_ticks(); self.periph.wifi.link.take_relay_frames() }
-    fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.flush_ticks(); self.periph.wifi.link.receive_relay_frame(frame) }
+    fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> { self.flush_ticks(); self.periph.wifi.air.set_relay(enabled); Ok(()) }
+    fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> { self.flush_ticks(); self.periph.wifi.air.take_relay_frames() }
+    fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.flush_ticks(); self.periph.wifi.air.receive_relay_frame(frame) }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
     fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
@@ -173,7 +179,8 @@ impl esp_soc::SocBus for SocBus {
         if let Some(c) = &mut self.ext_cache { c.reset(); }
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
-        p.wifi.link = old.wifi.link.surviving_reboot();
+        p.wifi.air = old.wifi.air.surviving_reboot();
+        p.wdev.continue_from(&old.wdev);
         p.efuse = old.efuse;
         p.gpio.g.restore_external(&old.gpio.g);
         p.gpio.g.strap = old.gpio.g.strap;
@@ -242,7 +249,7 @@ impl esp_soc::SocBus for SocBus {
                           st.hits, st.flash_misses, st.psram_misses, st.writebacks, st.cycles as f64 / 240e6);
         }
         if let Some(pin) = self.speaker_pin { s += &format!("[emu] speaker on GPIO{pin}: {} samples of pin audio ({:.2} s)\n", self.pin_audio.samples, self.pin_audio.samples as f64 / crate::pinaudio::RATE as f64); }
-        { let w = p.wifi.link.report(); if !w.is_empty() { s += &w; s += "\n"; } }
+        { let w = p.wifi.air.report(); if !w.is_empty() { s += &w; s += "\n"; } }
         if p.aes.blocks + p.sha.blocks + p.rsa.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", p.aes.blocks, p.sha.blocks, p.rsa.ops); }
         s.trim_end().to_string()
     }
@@ -280,7 +287,7 @@ impl esp_soc::SocBus for SocBus {
         Some((self.pin_audio.take(now), crate::pinaudio::RATE, 1))
     }
     fn flash_image(&self) -> &[u8] { &self.flash }
-    fn wifi_state(&self) -> String { self.periph.wifi.link.host_state() }
+    fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..NUM_SOURCES).filter(|&s| self.periph.dport.map[core][s] == line).collect() }
 }
 

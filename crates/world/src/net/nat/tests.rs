@@ -2,7 +2,7 @@ use super::*;
 use std::net::TcpListener;
 
 fn flow() -> Tcp {
-    Tcp { guest_mac: [2; 6], guest_ip: [10, 0, 2, 15], guest_port: 1234,
+    Tcp { id: 0, guest_mac: [2; 6], guest_ip: [10, 0, 2, 15], guest_port: 1234,
         dst_ip: [127, 0, 0, 1], dst_port: 80, transport: Transport::Closed,
         guest_write: GuestWrite::Open, host_closed: false,
         our_seq: 100, guest_seq: 200, guest_window: WINDOW,
@@ -127,7 +127,7 @@ fn short_write_and_would_block_preserve_exact_remaining_bytes() {
 fn fin_waits_for_host_write_drain_and_remains_until_acknowledged() {
     let (socket, mut host) = socket_pair();
     let mut nat = Nat::new(false);
-    let mut c = flow(); c.transport = Transport::Connected(socket);
+    let mut c = flow(); c.transport = Transport::Connected(Some(socket));
     nat.tcp.push(c);
     let reply = nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 100, ACK | FIN, b"hello"), 0);
     assert_eq!(reply.len(), 1);
@@ -154,7 +154,7 @@ fn fin_waits_for_host_write_drain_and_remains_until_acknowledged() {
 fn dropped_syn_ack_is_resent_on_timer_and_duplicate_syn() {
     let (socket, _host) = socket_pair();
     let (tx, rx) = channel(); tx.send(Ok(socket)).unwrap();
-    let mut c = flow(); c.transport = Transport::Connecting(rx);
+    let mut c = flow(); c.transport = Transport::Connecting(Some(rx));
     let mut nat = Nat::new(false); nat.tcp.push(c);
     let syn_ack = nat.poll(0);
     assert_eq!(syn_ack.len(), 1);
@@ -168,7 +168,7 @@ fn dropped_syn_ack_is_resent_on_timer_and_duplicate_syn() {
 fn host_reads_stop_at_the_unacknowledged_window() {
     let (socket, mut host) = socket_pair();
     host.write_all(&vec![7; WINDOW as usize * 2]).unwrap();
-    let mut c = flow(); c.transport = Transport::Connected(socket);
+    let mut c = flow(); c.transport = Transport::Connected(Some(socket));
     let mut nat = Nat::new(false); nat.tcp.push(c);
     let frames = poll_ready(&mut nat, 0);
     assert_eq!(frames.iter().map(|frame| frame.len() - 54).sum::<usize>(), WINDOW as usize);
@@ -181,7 +181,7 @@ fn host_reads_stop_at_the_unacknowledged_window() {
 fn zero_window_probe_recovers_a_lost_window_update() {
     let (socket, mut host) = socket_pair();
     host.write_all(b"hello").unwrap();
-    let mut c = flow(); c.transport = Transport::Connected(socket); c.guest_window = 0;
+    let mut c = flow(); c.transport = Transport::Connected(Some(socket)); c.guest_window = 0;
     let mut nat = Nat::new(false); nat.tcp.push(c);
     let probe = poll_ready(&mut nat, 0);
     assert_eq!(probe.len(), 1);

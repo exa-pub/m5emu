@@ -34,6 +34,11 @@ page. `docker run --rm ghcr.io/exa-pub/m5emu --help` prints every option, `--lis
 The firmware runs as native code on x86-64 and AArch64 hosts. `--no-jit` interprets it instead:
 slower, with exactly the same results.
 
+A run repeats exactly for the same `--seed` (the chip's random numbers) and `--epoch` (the time
+the RTC and NTP start from) when the network is closed (`--no-internet`). With the host's network,
+`--record FILE` keeps what it handed in, and `--replay FILE` runs the same session again without
+it; both print the seed and the epoch at start.
+
 The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
 machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
 to pages on localhost or HTTPS.
@@ -93,6 +98,8 @@ the bus). The ESP32-C3 and C6 can be built but no device uses them yet.
 
 Known discrepancies:
 
+- What the page and the API send in, and the Ethernet relay, are not recorded by `--record`:
+  a replayed session repeats the network, not the page.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.

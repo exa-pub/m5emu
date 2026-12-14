@@ -25,6 +25,7 @@ use crate::{i2s, periph};
 use emu_core::bus::{tlb_index, Bus, FastMem, Fault, TlbEntry, PREV_PAGE_BYTES, TLB_ENTRIES};
 use esp_periph::{DirtyMem, WriteEffect};
 use esp_soc::board::{Board, SpiPins, SpiTransfer};
+use world::{Air, RxMeta, RxView, TxVector};
 
 pub const DROM_LOW: u32 = 0x3F40_0000;
 pub const DROM_HIGH: u32 = 0x3F80_0000;
@@ -577,35 +578,40 @@ impl SocBus {
         for (slot, desc) in std::mem::take(&mut self.periph.wifi.tx_pending) {
             let (dw0, pkt) = (self.word(desc), self.word(desc + 4));
             let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
-            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, esp_soc::wifi::describe(&frame)); }
+            if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             self.periph.wifi.tx_done(slot);
             self.irq_dirty = true;
             let now_us = self.now_us();
-            self.periph.wifi.link.station_tx(&frame, now_us);
+            self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
         }
     }
     /// The air: what the access point and the network behind it send lands in the receive ring.
     fn wifi_air_step(&mut self) {
         let now_us = self.now_us();
-        if self.periph.wifi.link.nothing_due(now_us) { return; }
+        if self.periph.wifi.air.next_event_us().is_none_or(|t| now_us < t) { return; }
         // The ESP32's MAC takes a frame whenever its list has a descriptor left; with none it does
-        // not acknowledge, and the access point tries again later (`next_rx` waits, then gives
-        // the frame up). It does not wait for software to recycle the last descriptor it filled:
-        // a driver that keeps frames in their descriptors (m5grokbot's own receive ring) and the
-        // WiFi library's copy-and-recycle both see what the hardware does.
-        let busy = self.periph.wifi.rx_next == 0;
-        if let Some(frame) = self.periph.wifi.link.next_rx(now_us, busy) { self.wifi_rx_deliver(&frame, now_us); }
+        // not acknowledge, and the access point tries again later (`Station::next_rx` waits, then
+        // gives the frame up). It does not wait for software to recycle the last descriptor it
+        // filled: a driver that keeps frames in their descriptors (m5grokbot's own receive ring)
+        // and the WiFi library's copy-and-recycle both see what the hardware does.
+        let rx = RxView { free_descriptors: u32::from(self.periph.wifi.rx_next != 0), free_bytes: 0 };
+        let Some(ppdu) = self.periph.wifi.air.rx_due(now_us, &rx) else { return };
+        let mut accepted = 0u64;
+        for (i, frame) in ppdu.mpdus.iter().enumerate() {
+            if self.wifi_rx_deliver(frame, &ppdu.meta, now_us) { accepted |= 1 << i; }
+        }
+        self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
     /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
-    /// the frame, its FCS; then the receive events.
-    fn wifi_rx_deliver(&mut self, frame: &[u8], now_us: u64) {
+    /// the frame, its FCS; then the receive events. False when no descriptor could take it.
+    fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta, now_us: u64) -> bool {
         let desc = self.periph.wifi.rx_next;
-        if desc == 0 { self.periph.wifi.link.drop_rx(); return; }
+        if desc == 0 { return false; }
         let desc = desc | DMA_ADDR_BASE;
         let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
         let total = 28 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { self.periph.wifi.link.drop_rx(); return; }
-        let (chan, log) = match self.periph.wifi.link.ap() { Some(ap) => (ap.cfg.channel as u32, ap.log), None => (1, false) };
+        if dw0 & (1 << 31) == 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
+        let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let sig_len = (frame.len() + 4) as u32 & 0xfff;
         // word 0: rssi, rate, legacy length, and the address-filter results (slots 0 and 1 of 0x040.. / 0x000..)
         let dest: [u8; 6] = frame.get(4..10).and_then(|s| s.try_into().ok()).unwrap_or([0xff; 6]);
@@ -622,24 +628,24 @@ impl SocBus {
         let mut b = Vec::with_capacity(total);
         for w in [w0, 0, w2, now_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
         b.extend_from_slice(frame);
-        b.extend_from_slice(&esp_soc::wifi::fcs(frame).to_le_bytes());
+        b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
         self.guest_write(buf, &b);
         // length recorded; has_data and owner both set, as the hardware leaves them
         let _ = self.write32(desc, (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31));
         let w = &mut self.periph.wifi;
         w.rx_last = (desc & 0xf_ffff) | (1 << 24);
         w.rx_next = next & 0xf_ffff;
-        w.link.rx_delivered(desc);
         w.events |= 0x0100_0024;
-        if log { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, esp_soc::wifi::describe(frame)); }
+        if log { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, world::wifi::describe(frame)); }
         self.irq_dirty = true;
+        true
     }
 
     // ---------------------------------------------------------------- device time
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
         p.i2s.iter().any(|i| i.tx_running() || i.rx_running())
-            || p.wifi.link.ap().is_some() || p.wifi.link.net().is_some() || !p.wifi.tx_pending.is_empty()
+            || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
     /// How long device work may now be deferred: until the next timer alarm, the board's next
@@ -675,8 +681,8 @@ impl SocBus {
         if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
         self.i2s_step(cycles as u64);
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
-        if self.periph.wifi.link.ap().is_some() { self.wifi_air_step(); }
-        if self.periph.wifi.link.net().is_some() { let now_us = self.now_us(); self.periph.wifi.link.net_step(now_us); }
+        if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
+        if self.periph.wifi.air.net().is_some() { let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
         if !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
     }
 
