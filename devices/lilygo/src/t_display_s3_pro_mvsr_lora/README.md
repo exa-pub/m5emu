@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 2.33" 222x480 IPS LCD (ST7796U, SPI) display; audio: MAX98357A; camera: yes, sensor unnamed.
 
-Research records: `lilygo-t-display-s3-pro-mvsrlora` (fit good). Not emulated yet.
+Research records: `lilygo-t-display-s3-pro-mvsrlora` (fit good). Emulated as `--device
+t-display-s3-pro-mvsrlora` ([mod.rs](mod.rs), [device.toml](device.toml)): ST7796U, CST226SE,
+SY6970, PCF85063A, LTR-553, MAX98357A, the PDM microphone, microSD, the vibration motor and the
+three keys. Proven with LilyGO's factory `Original_Test` (its touch test reacts to touches) and its
+xiaozhi V1.6.1 build, and with xiaozhi v2.6.0 (to the WiFi configuration screen).
+
+Known discrepancies: the glass is taken to show the controller's sources mirrored (both the
+factory test and xiaozhi draw upright only so); the LR1121 radio, the ICM-20948 and the RT9080
+enable are not modelled; xiaozhi v2.6.0 does not start its I2S channels here (as on the
+T-CameraPlus-S3; cause not found); the looks are estimated.
 
 ## Summary
 
