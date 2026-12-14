@@ -20,4 +20,4 @@ SD Association (standard), SPI.
 
 ## Devices using it
 
-[m5stack/core](../../../../../devices/m5stack/src/basic), [m5stack/core2](../../../../../devices/m5stack/src/core2)
+[m5stack/basic](../../../../../devices/m5stack/src/basic), [m5stack/core2](../../../../../devices/m5stack/src/core2)

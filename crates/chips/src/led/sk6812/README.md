@@ -18,4 +18,4 @@ Opsco (Worldsemi WS2812 compatible), single-wire (RMT).
 
 ## Devices using it
 
-[m5stack/core](../../../../../devices/m5stack/src/basic)
+[m5stack/basic](../../../../../devices/m5stack/src/basic)
