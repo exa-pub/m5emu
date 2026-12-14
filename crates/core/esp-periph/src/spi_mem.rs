@@ -83,7 +83,13 @@ impl SpiMem {
                     };
                     self.set_w_bytes(&[0x0d, 0x5d, density][..miso_bytes.min(3)]);
                 }
-                0x4040 => { let i = (addr & 0xf) as usize; let d: Vec<u8> = (0..miso_bytes).map(|k| *self.psram_mr.get(i + k).unwrap_or(&0)).collect(); self.set_w_bytes(&d); }   // mode register read
+                0x4040 => {   // mode register read
+                    // MR2 bits 2:0 are the density of the octal part: 1 = 32, 3 = 64, 5 = 128, 7 = 256 Mbit
+                    // (IDF v5.5.5 components/esp_psram/esp32s3/esp_psram_impl_octal.c, `s_print_psram_info`)
+                    let density = match psize { 0x400000 => 1, 0x1000000 => 5, 0x2000000 => 7, _ => 3 };
+                    let mut mr = self.psram_mr; mr[2] = (mr[2] & !7) | density;
+                    let i = (addr & 0xf) as usize; let d: Vec<u8> = (0..miso_bytes).map(|k| *mr.get(i + k).unwrap_or(&0)).collect(); self.set_w_bytes(&d);
+                }
                 0xC0C0 => { let d = self.w_bytes(mosi_bytes); let i = (addr & 0xf) as usize; for (k, b) in d.iter().enumerate() { if i + k == 0 || i + k == 8 { self.psram_mr[i + k] = *b; } } }   // mode register write (MR0/MR8 writable)
                 0x02 | 0x38 | 0x8080 => { let d = self.w_bytes(mosi_bytes); self.dirty.push((DirtyMem::Psram, addr as usize, d.len())); for (k, b) in d.iter().enumerate() { let x = addr as usize + k; if x < psize { psram[x] = *b; } } }   // sync write
                 0x03 | 0x0b | 0xeb | 0x0000 => { let d: Vec<u8> = (0..miso_bytes).map(|k| { let x = addr as usize + k; if x < psize { psram[x] } else { 0 } }).collect(); self.set_w_bytes(&d); }   // sync read
@@ -147,7 +153,7 @@ mod tests {
 
     #[test]
     fn cs1_quad_id_tracks_capacity_and_keeps_octal_and_flash_ids() {
-        for (size, id) in [(0, 0xffffff), (0x100000, 0xffffff), (0x200000, 0x025d0d), (0x400000, 0x225d0d), (0x800000, 0x425d0d)] {
+        for (size, id) in [(0, 0xffffff), (0x100000, 0xffffff), (0x200000, 0x025d0d), (0x400000, 0x225d0d), (0x800000, 0x425d0d), (0x1000000, 0xffffff)] {
             let mut spi = SpiMem::new(true);
             let mut psram = vec![0; size];
             spi.write(0x18, (1 << 31) | (1 << 28));
@@ -166,7 +172,9 @@ mod tests {
                 spi.write(0x20, 0x4040);
                 spi.write(0, 1 << 18);
                 spi.execute(&mut [], &mut psram);
-                assert_eq!(spi.w[0] & 0xffffff, 0x8b0d09);
+                // MR2's density bits follow the size: 32 Mbit 1, 128 Mbit 5, else 64 Mbit 3
+                let density = match size { 0x400000 => 1, 0x1000000 => 5, _ => 3 };
+                assert_eq!(spi.w[0] & 0xffffff, 0x880d09 | density << 16);
                 for write in [0x02, 0x38, 0x8080] {
                     spi.write(0x24, 31);
                     let value = 0x12340000 | write;

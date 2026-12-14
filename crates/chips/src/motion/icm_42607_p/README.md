@@ -2,12 +2,21 @@
 
 TDK InvenSense IMU / motion, I2C, I2C address 0x68 or 0x69.
 
+Modelled in m5emu: [mod.rs](mod.rs) (accelerometer, gyroscope, temperature, full-scale ranges, power modes, MREG banks, soft reset).
+
 ## For the model
 
-- 6-axis IMU of the ICM-42670 family (ESP32-S3-BOX-3). m5emu: not modelled.
+- 6-axis IMU of the ICM-42670 family (ESP32-S3-BOX-3).
 - I2C address 0x68 (AD0 low) or 0x69 ([esp-bsp icm42670.h](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/sensors/icm42670/include/icm42670.h#L15-L16)).
 - WHO_AM_I register 0x75 reads 0x60 (ICM-42670-P reads 0x67) ([esp-bsp icm42670.c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/sensors/icm42670/icm42670.c#L24-L28), [linux inv_icm42607.h](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/imu/inv_icm42607/inv_icm42607.h#L368-L370)).
 - SIGNAL_PATH_RESET 0x02, accel data from 0x0B, PWR_MGMT0 0x1F ([linux inv_icm42607.h](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/imu/inv_icm42607/inv_icm42607.h#L178-L231)).
+
+## Known discrepancies
+
+- No datasheet copy is linked: GYRO_CONFIG0 and ACCEL_CONFIG0 reset to 0x06 and INTF_CONFIG0 to 0x30 (guess, from the ICM-42670 family).
+- Data is always big-endian; the endian bit of INTF_CONFIG0 is kept but not applied (guess).
+- The temperature sensor runs while either sensor does (guess); registers auto-increment (guess).
+- Not modelled: the FIFO (counts read 0), the APEX motion engine, the interrupt pins.
 
 ## Datasheets
 

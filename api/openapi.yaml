@@ -381,8 +381,9 @@ components:
 
     PushKeyCommand:
       description: >
-        A key by its id from `look.keys` of the device, or `power` for the power chip's key.
-        Send `down: true`, then `down: false`; how long it is held is the time between the two.
+        A key by its id from `look.keys` of the device (a push key, a key of the touch controller,
+        or a key into the board's own logic such as a mute flip-flop), or `power` for the power
+        chip's key. Send `down: true`, then `down: false`; how long it is held is the time between the two.
       type: object
       required: [t, name, down]
       properties:
@@ -741,11 +742,11 @@ components:
                   kind:
                     type: string
                     enum: [push, touch]
-                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel.
+                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel, touched at `touch` or, without it, a key of the touch controller that takes the key command.
                   at: { $ref: "#/components/schemas/Rect" }
                   touch:
                     type: array
-                    description: Where to touch for a `touch` key, panel coordinates.
+                    description: Where to touch for a `touch` key, panel coordinates; absent for a key the touch controller reports as a key.
                     items: { type: integer }
                     minItems: 2
                     maxItems: 2

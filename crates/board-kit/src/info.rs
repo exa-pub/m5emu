@@ -52,7 +52,8 @@ pub struct ChipInfo {
 pub enum KeyKind {
     /// a mechanical key on the face or a side
     Push,
-    /// a marked area of the touch panel: pressing it is a touch at `touch` (panel coordinates)
+    /// a marked area of the touch panel: pressing it is a touch at `touch` (panel coordinates),
+    /// or without `touch` a key the touch controller reports as such
     Touch,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
