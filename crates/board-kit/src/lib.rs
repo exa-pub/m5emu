@@ -516,6 +516,31 @@ impl BoardModel for Board {
     fn display_version(&self) -> u64 { self.with_shown(|p| p.version()).unwrap_or(0).wrapping_add(self.state_version << 32) }
     fn display_quiet_push(&self) -> bool { true }
     fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.with_shown(|p| p.gram()) }
+    /// A DSI packet from the SoC's MIPI-DSI host: DCS and generic writes carry the command in
+    /// their first byte and its parameters after it; reads return the panel's answer.
+    fn dsi_packet(&mut self, dt: u8, payload: &[u8], read_len: usize) -> Vec<u8> {
+        if !self.alive().panel { return Vec::new(); }
+        let (cmd, params): (u8, &[u8]) = match dt & 0x3f {
+            // short writes without and with one parameter (DCS 05h/15h, generic 03h/13h/23h)
+            0x05 | 0x03 => (payload[0], &[]),
+            0x15 | 0x13 | 0x23 => (payload[0], &payload[1..2]),
+            // long writes (DCS 39h, generic 29h)
+            0x39 | 0x29 if !payload.is_empty() => (payload[0], &payload[1..]),
+            // reads: DCS 06h, generic 04h/14h/24h
+            0x06 | 0x14 | 0x24 | 0x04 => (payload[0], &[]),
+            _ => return Vec::new(),
+        };
+        let read = matches!(dt & 0x3f, 0x06 | 0x14 | 0x24 | 0x04);
+        let mut answer = Vec::new();
+        let mut send = |p: &mut dyn chips::display::Display| {
+            p.set_dc(false); p.write_bits(&[cmd], 8);
+            if read { answer = p.read_bits(8 * read_len); }
+            else if !params.is_empty() { p.set_dc(true); p.write_bits(params, 8 * params.len()); }
+            p.deselect();
+        };
+        if let Some(d) = &self.display_chip { send(&mut *d.lock().unwrap()); }
+        answer
+    }
     /// The SoC's RGB interface drives the panels that take their picture from it.
     fn lcd_frame(&mut self, w: u32, h: u32, rgb565: &[u8]) {
         if !self.alive().panel { return; }

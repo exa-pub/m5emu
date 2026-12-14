@@ -1,8 +1,11 @@
 //! Espressif ESP32-P4-Function-EV-Board: an ESP32-P4 with 32 MB of in-package PSRAM and 16 MB of
 //! flash, a BOOT key on GPIO 35, I2C on GPIO 7/8 (ES8311 codec, GT911 touch on the panel), a 7"
-//! EK79007 panel on MIPI-DSI and an ESP32-C6 for WiFi on SDIO. So far the device is the SoC and
-//! the key: the panel, the I2C chips and the co-processor are not modelled (known discrepancies).
-use board_kit::{Board, Device, Family, Lines, Rails, Wiring};
+//! EK79007 panel on MIPI-DSI and an ESP32-C6 for WiFi on SDIO. Modelled: the SoC, the key and the
+//! panel (DCS packets and the video stream from the DSI host). The I2C chips and the co-processor
+//! are not modelled (known discrepancies); the backlight (GPIO 26 through the P4's LEDC, which is
+//! not modelled) is taken as on.
+use board_kit::{shared, Board, Device, Family, Lines, Rails, Wiring};
+use chips::display::{ek79007::EK79007, Panel};
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 35;
@@ -15,14 +18,17 @@ pub fn family() -> &'static Family {
 
 struct EvWiring;
 impl Wiring for EvWiring {
-    fn rails(&self, _: &Lines) -> Rails { Rails { powered: true, ..Rails::default() } }
+    fn rails(&self, _: &Lines) -> Rails { Rails { powered: true, panel_power: true, backlight: 1.0, ..Rails::default() } }
     fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, _: &Rails) -> f64 { 150.0 }
 }
 
 pub fn board() -> Board { build("esp32-p4-function-ev-board") }
 pub fn board_v3() -> Board { build("esp32-p4x-function-ev-board") }
-fn build(id: &str) -> Board { Board::new(family().device(id), EvWiring).with_key("boot", PIN_BOOT).ready() }
+fn build(id: &str) -> Board {
+    let panel = shared(Panel::new(EK79007));
+    Board::new(family().device(id), EvWiring).with_display(&panel).with_key("boot", PIN_BOOT).ready()
+}
 
 pub fn devices() -> Vec<Device> {
     vec![Device { info: family().device("esp32-p4-function-ev-board"), build: board },
@@ -34,4 +40,19 @@ mod tests {
     use super::*;
     #[test]
     fn describes_itself() { board_kit::check_family(family(), &devices()); }
+
+    /// DCS packets reach the panel; the DSI host's video stream becomes the picture.
+    #[test]
+    fn the_panel_hears_dsi_and_shows_the_stream() {
+        use esp_soc::board::BoardModel;
+        let mut b = board_v3();
+        b.dsi_packet(0x05, &[0x11, 0], 1);
+        b.dsi_packet(0x05, &[0x29, 0], 1);
+        let mut frame = vec![0u8; 1024 * 600 * 2];
+        frame[0] = 0x1f; // one blue pixel, RGB565 little-endian
+        b.lcd_frame(1024, 600, &frame);
+        let (w, h, px, _) = b.display().unwrap();
+        assert_eq!((w, h), (1024, 600));
+        assert_ne!(px[0], 0);
+    }
 }
