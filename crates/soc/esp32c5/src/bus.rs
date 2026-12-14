@@ -21,6 +21,8 @@ const SIG_GPIO_OUT: u32 = 256;
 const SPI2_NATIVE: &[(u32, usize, usize, usize, &[usize])] = &[(2, 6, 7, 2, &[10])];
 /// The AHB DMA peripheral number of SPI2 (`SOC_GDMA_TRIG_PERIPH_SPI2`, esp_hal_dma's `gdma_channel.h`).
 const GDMA_SPI2: u32 = 1;
+/// The AES block's AHB DMA trigger (`SOC_GDMA_TRIG_PERIPH_AES0`, ESP-IDF v5.5 `gdma_channel.h`).
+const GDMA_AES: u32 = 6;
 
 pub const ROM_LOW: u32 = 0x4000_0000;
 pub const ROM_HIGH: u32 = 0x4005_0000;
@@ -194,6 +196,7 @@ impl SocBus {
         // a GP-SPI transfer reaches the board now, after the GPIO edges that preceded it (the
         // display's D/C line is a GPIO set right before each transaction)
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if self.periph.spi2.has_pending_transfer() || !self.periph.gpio.0.changes.is_empty() { self.deliver_board_events(); }
         self.irq_dirty = true;
     }
@@ -310,7 +313,52 @@ impl SocBus {
         self.periph.gpio.0.input_changes.clear();
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.0, &mut self.gpio_events, self.cycles); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        if self.periph.aes.dma_pending { self.aes_dma_step(); }
         self.deliver_board_events();
+    }
+
+    /// AES through the AHB DMA (trigger 6), as ESP-IDF's driver and with it the WPA2 supplicant's
+    /// key unwrap use it, the same as the C6's: the OUT chain is the input, the IN chain takes the
+    /// result, each descriptor written back with its length, SUC_EOF on the last and the owner
+    /// handed back; then the block's state reads DONE (2), which `aes_hal_wait_done` polls.
+    fn aes_dma_step(&mut self) {
+        self.periph.aes.dma_pending = false;
+        let (out_ch, in_ch) = { let g = &self.periph.gdma.inner.gdma; (g.out_channel_for(GDMA_AES), g.in_channel_for(GDMA_AES)) };
+        if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
+            let mut input = Vec::new();
+            let (mut desc, mut last) = (self.periph.gdma.inner.gdma.out[out_ch].desc, 0);
+            for _ in 0..4096 {
+                if desc == 0 { break; }
+                let d = read_desc(&|a| self.peek32(a), desc);
+                match self.peek_bytes(d.buf, d.length as usize) { Some(b) => input.extend_from_slice(&b), None => break }
+                last = desc;
+                if d.eof { break; }
+                desc = d.next;
+            }
+            let c = &mut self.periph.gdma.inner.gdma.out[out_ch];
+            c.running = false; c.desc = 0; c.eof_desc = last;
+            c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
+            let output = self.periph.aes.transform_blocks(&input);
+            let (mut desc, mut pos, mut last) = (self.periph.gdma.inner.gdma.inp[in_ch].desc, 0usize, 0);
+            for _ in 0..4096 {
+                if desc == 0 || pos >= output.len() { break; }
+                let d = read_desc(&|a| self.peek32(a), desc);
+                let n = (d.size as usize).min(output.len() - pos);
+                if n == 0 || !output[pos..pos + n].iter().enumerate().all(|(i, &b)| self.write8(d.buf.wrapping_add(i as u32), b).is_ok()) { break; }
+                pos += n;
+                let eof = pos == output.len();
+                let dw0 = (self.peek32(desc) & !(0xfff << 12) & !(3 << 30)) | (n as u32) << 12 | if eof { 1 << 30 } else { 0 };
+                let _ = self.write32(desc, dw0);
+                last = desc;
+                desc = d.next;
+            }
+            let c = &mut self.periph.gdma.inner.gdma.inp[in_ch];
+            c.running = false; c.desc = 0; c.eof_desc = last;
+            c.int_raw |= (1 << 0) | (1 << 1);                            // IN_DONE, IN_SUC_EOF
+        }
+        self.periph.aes.state = 2;                                       // DONE
+        self.periph.aes.int_raw |= 1;
+        self.irq_dirty = true;
     }
 }
 

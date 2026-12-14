@@ -272,7 +272,7 @@ impl SocBus {
             let now_us = self.now_us();
             let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
             // the slot completes when its exchange is over
-            self.periph.wifi.tx_completing.push((out.done_at_us, slot));
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
         }
     }
 
@@ -282,7 +282,7 @@ impl SocBus {
         let w = &mut self.periph.wifi;
         let mut i = 0;
         while i < w.tx_completing.len() {
-            if w.tx_completing[i].0 <= now_us { let (_, q) = w.tx_completing.remove(i); w.tx_done(q); self.irq_dirty = true; } else { i += 1; }
+            if w.tx_completing[i].0 <= now_us { let (_, q, acked) = w.tx_completing.remove(i); w.tx_done(q, acked); self.irq_dirty = true; } else { i += 1; }
         }
     }
 

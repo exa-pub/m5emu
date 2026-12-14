@@ -41,9 +41,14 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   differ and are probably not what silicon reports.
 - An edge-triggered CLIC interrupt stays pending until software clears it; whether the C5's
   CLIC clears it on hardware vectoring is not documented.
-- The WiFi MAC is taken to be the C6's (same `hal_init` handshake, register map not checked
-  beyond the boot); the PHY handshakes in `src/modem.rs` were read off the PHY library's polling
-  loops: calibration ends with no signal. No BLE or 802.15.4, no timing model: one cycle per
+- The WiFi MAC is taken to be the C6's (same `hal_init` handshake), except where the C5's
+  library was read:
+  - the 64-byte receive header of MAC version 3 (`esp_wifi_rxctrl_t` in ESP-IDF's
+    `esp_wifi_he_types.h`);
+  - the transmit result word at 0x600A_5514 - 120 × queue (`hal_mac_get_txq_complete`).
+
+  The PHY handshakes in `src/modem.rs` were read off the PHY library's polling loops.
+  Calibration ends with no signal, and the channel switch reports done at once. No BLE or 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
 
 ## Datasheets

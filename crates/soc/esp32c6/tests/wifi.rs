@@ -138,6 +138,29 @@ fn a_probe_request_leaves_its_tx_queue_and_is_answered() {
     assert_eq!(m.bus.periph.wifi_mac.air.tx_frames(), 1);
 }
 
+/// A unicast frame nobody acknowledges completes with status 5 (ACK timeout) in bits 15:12 of the
+/// result word `hal_mac_get_txq_complete` reads (0x600A54E8 - 116 * queue); an acknowledged one, 0.
+#[test]
+fn an_unacknowledged_frame_completes_with_an_ack_timeout() {
+    let mut m = machine_with_ap();
+    let send = |m: &mut esp32c6::Machine, to: [u8; 6], queue: u32| {
+        let mut frame = vec![0x48, 0x01, 0x00, 0x00];              // null data to the DS
+        frame.extend_from_slice(&to); frame.extend_from_slice(&STATION); frame.extend_from_slice(&to);
+        frame.extend_from_slice(&[0x20, 0x00]);
+        let (desc, pkt) = (0x4081_0000u32 + 0x200 * queue, 0x4081_0100u32 + 0x200 * queue);
+        m.bus.write32(pkt, frame.len() as u32).unwrap(); m.bus.write32(pkt + 4, 0).unwrap();
+        for (i, b) in frame.iter().enumerate() { m.bus.write8(pkt + 8 + i as u32, *b).unwrap(); }
+        m.bus.write32(desc, 3 << 30 | (frame.len() as u32 + 8) << 14 | 0x58).unwrap();
+        m.bus.write32(desc + 4, pkt).unwrap();
+        m.bus.write32(MAC + 0xd6c - 16 * queue, desc & 0xf_ffff | 3 << 30).unwrap();
+        run_ms(m, 20);
+        m.bus.read32(0x600a_54e8 - 116 * queue).unwrap() >> 12 & 0xf
+    };
+    let bssid = m.bus.periph.wifi_mac.air.ap().unwrap().cfg.bssid;
+    assert_eq!(send(&mut m, [2, 9, 9, 9, 9, 9], 1), 5, "no access point with that address: ACK timeout");
+    assert_eq!(send(&mut m, bssid, 2), 0, "the access point acknowledges");
+}
+
 /// AES-128 ECB of the FIPS-197 vector through GDMA peripheral 6, which is how ESP-IDF's driver
 /// (and with it the WPA2 key unwrap) uses the block: the OUT chain in, the IN chain out, DONE.
 #[test]
