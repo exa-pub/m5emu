@@ -49,6 +49,8 @@ pub struct SocBus {
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
+    /// `--debug pcs`: instructions executed per 64-byte block of code, reported at the end
+    pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
     /// the PWM signal on each pin as the board last heard of it
     pwm: esp_soc::board::PwmPins,
     board_edges: bool,
@@ -77,7 +79,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false,
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
+            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
         }
     }
 
@@ -558,7 +560,10 @@ impl Bus for SocBus {
         1
     }
     #[inline(always)]
-    fn note_pc(&mut self, pc: u32) { self.periph.misc.cur_pc = pc; }
+    fn note_pc(&mut self, pc: u32) {
+        self.periph.misc.cur_pc = pc;
+        if let Some(h) = &mut self.pc_hist { *h.entry(pc & !0x3f).or_default() += 1; }
+    }
     /// a peripheral write may have moved a line: the core's run stops so the machine re-derives it
     #[inline(always)]
     fn block_break(&self) -> bool { self.irq_dirty }

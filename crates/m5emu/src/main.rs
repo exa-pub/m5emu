@@ -469,7 +469,17 @@ fn run_on<C: Chip>(o: Options, device: board_kit::Device) -> Result<(), String> 
     if let Some(path) = &o.flash_file { save_flash(&m, path); }
     if let Some(path) = &o.screenshot { m.write_tft_png(path, 1).map_err(|e| format!("{path}: {e}"))?; }
     if o.dump_regs { eprintln!("{}", m.dump_regs()); }
+    if esp_soc::DebugFlags::from_env().has("irq") { eprint!("{}", m.irq_report()); }
     if let Some((addr, n)) = o.disasm { print!("{}", m.disasm(addr, n)); }
+    // `M5EMU_DUMP=ADDR:LEN:FILE[,...]`: memory as the CPU sees it, into files, when the run ends
+    if let Ok(spec) = std::env::var("M5EMU_DUMP") {
+        for part in spec.split(',') {
+            let f: Vec<&str> = part.splitn(3, ':').collect();
+            let (Some(addr), Some(len), Some(file)) = (f.first().and_then(|a| parse_number(a)), f.get(1).and_then(|l| parse_number(l)), f.get(2)) else { return Err(format!("M5EMU_DUMP: {part}: expected ADDR:LEN:FILE")) };
+            let bytes: Vec<u8> = (0..len).map(|i| emu_core::Bus::read8_unpriced(&mut m.bus, addr.wrapping_add(i)).unwrap_or(0)).collect();
+            std::fs::write(file, bytes).map_err(|e| format!("{file}: {e}"))?;
+        }
+    }
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
     if !o.no_jit && m.cores[0].jit_active() {

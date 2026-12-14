@@ -85,6 +85,6 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
 impl<S: Soc> Drop for MachineCoprocessor<S> {
     /// `--debug coproc`: where the co-processor's cores stand at the end of the run.
     fn drop(&mut self) {
-        if crate::DebugFlags::from_env().has("coproc") { eprintln!("[emu] co-processor {}:\n{}", S::NAME, self.machine.dump_regs()); }
+        if crate::DebugFlags::from_env().has("coproc") { eprintln!("[emu] co-processor {}:\n{}{}", S::NAME, self.machine.dump_regs(), self.machine.bus.report()); }
     }
 }
