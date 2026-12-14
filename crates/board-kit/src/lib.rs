@@ -489,7 +489,8 @@ impl BoardModel for Board {
         for bus in &self.i2c { talked |= bus.take_touched(); }
         // displays with a refresh in progress (e-paper) drive BUSY as time passes
         let mut edges = Vec::new();
-        for bus in &mut self.spi { bus.advance(now, &mut edges); }
+        let alive = self.alive();
+        for bus in &mut self.spi { bus.advance(now, &mut edges); bus.update_te(now, alive, &mut edges); }
         for (pin, level) in edges { self.edge(pin, level); }
         if let Some(d) = &self.display_chip { d.lock().unwrap().advance(now); }
         if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
@@ -505,6 +506,13 @@ impl BoardModel for Board {
         self.wiring.advance(now, &self.rails);
     }
     fn powered(&self) -> bool { self.pmic.as_ref().is_none_or(|p| p.lock().unwrap().powered()) }
+    /// The next edge of a panel's TE line, so that the SoC sees every pulse.
+    fn next_deadline(&self) -> Option<u64> {
+        let now = ns(self.cycle);
+        let alive = self.alive();
+        let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).min()?;
+        Some((next as u128 * CYCLES_PER_SECOND as u128).div_ceil(1_000_000_000) as u64)
+    }
 
     fn host_info(&self) -> String { self.info.to_json() }
 
