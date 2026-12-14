@@ -104,6 +104,9 @@ pub trait SocBus: Bus {
     /// `soc-rng` stream and the network behind the access point tells time from its epoch.
     /// Chips without either ignore it.
     fn set_world(&mut self, _clock: &world::Clock) {}
+    /// A scenario command for the world the chip's radio is in (`world::wifi::Station::command`:
+    /// positions, movement, walls, interference), at the bus's time; returns what it did.
+    fn world_command(&mut self, _cmd: &str) -> Result<String, String> { Err("this chip has no radio in the world".into()) }
     fn attach_wifi(&mut self, _cfg: world::wifi::ApConfig, _nat: Option<world::net::nat::Nat>) -> Result<(), String> { Err("this chip has no WiFi".into()) }
     /// Select host Ethernet transport instead of the built-in virtual network. Off by default.
     /// Changing modes clears queued Ethernet frames; the selection survives chip reset.

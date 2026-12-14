@@ -43,6 +43,13 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
+    fn world_command(&mut self, cmd: &str) -> Result<String, String> {
+        self.flush_ticks();
+        let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
+        let r = self.periph.wifi.air.command(cmd, now_us);
+        
+        r
+    }
     fn set_world(&mut self, clock: &world::Clock) {
         self.flush_ticks();
         let seed = clock.stream(0, "soc-rng").next_u64();
