@@ -10,4 +10,4 @@ pub mod periph;
 pub mod soc;
 
 pub use esp_soc::Stop;
-pub use soc::{machine, Machine, P4};
+pub use soc::{machine, Machine, P4, P4Chip, P4X};
