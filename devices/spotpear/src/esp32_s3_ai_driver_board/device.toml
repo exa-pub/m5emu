@@ -1,0 +1,73 @@
+# Spotpear ESP32-S3 AI driver board in its two cases. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Spotpear"
+name = "ESP32-S3 AI driver board (1.28 Box, 1.54 MUMA)"
+docs = ["https://spotpear.cn/wiki/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-1.28-inch-Round-LCD-BOX-TouchScreen.html",
+        "https://spotpear.cn/wiki/ESP32-S3-AI-1.54-inch-LCD-Display-TouchScreen-N16R8-muma-DeepSeek.html"]
+
+[common]
+parts = ["touch", "speaker", "mic", "leds", "wifi"]
+passive = ["WS2812"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+[[device]]
+id = "sp-esp32-s3-1.28-box"
+aliases = ["spotpear-1.28-box", "spotpear-sp-esp32-s3-1.28-box"]
+title = "Spotpear ESP32-S3 1.28\" round Box"
+summary = "ESP32-S3, GC9A01 240x240 round, CST816D, ES8311, WS2812"
+panels = ["GC9A01"]
+components = ["gc9a01", "cst816", "es8311"]
+
+# The black puck of the BOX-THIN seen from above: the round glass in its lid; power, USB, BOOT and
+# the microSD slot on the side that faces down here (Spotpear's detail photo). Sizes estimated.
+[device.look]
+width = 44.0
+height = 44.0
+corner = 22.0
+color = "#1b1c1e"
+screen = [5.8, 5.8, 32.4, 32.4]
+pixels = [240, 240]
+screen_shape = "round"
+touch = [240, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 43.2, 4.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.0, 43.4, 8.0, 1.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [21.0, 2.0, 2.0, 1.2] },
+]
+
+[[device]]
+id = "sp-esp32-s3-1.54-muma"
+aliases = ["spotpear-1.54-muma", "spotpear-sp-esp32-s3-1.54-muma"]
+title = "Spotpear ESP32-S3 1.54\" MUMA"
+summary = "ESP32-S3, ST7789 240x240, CST816D, ES8311, WS2812"
+panels = ["ST7789-240x240"]
+components = ["st7789", "cst816", "es8311"]
+
+# The grey "wooden horse" seen from the front: its head is the 1.54" glass in a rounded frame; the
+# keys, USB-C, microSD and speaker are on its back, the two indicator LEDs under its belly
+# (Spotpear's labelled photo). Sizes estimated.
+[device.look]
+width = 40.0
+height = 40.0
+corner = 6.0
+color = "#9a9a98"
+screen = [6.15, 6.15, 27.7, 27.7]
+pixels = [240, 240]
+touch = [240, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [26.0, 39.4, 4.0, 1.2] },
+]
+lamps = [
+  { source = "strip:led:0", at = [18.0, 37.0, 4.0, 1.2] },
+]

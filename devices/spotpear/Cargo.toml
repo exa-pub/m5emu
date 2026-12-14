@@ -3,7 +3,7 @@ name = "spotpear"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Spotpear devices: the ESP32-S3 3.5\" TV"
+description = "Spotpear devices: the ESP32-S3 3.5\" TV, the AI driver board (1.28 Box, 1.54 MUMA)"
 
 [dependencies]
 board-kit.workspace = true
