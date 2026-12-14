@@ -183,8 +183,8 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.sw_reset = false;
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;
-        // captured audio and the microphone feed continue across the reset
-        for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.pcm = old.pcm; new.frames_out = old.frames_out; new.mic = old.mic; new.mic_rate = old.mic_rate; }
+        // captured audio continues across the reset
+        for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.pcm = old.pcm; new.frames_out = old.frames_out; }
         for table in &mut self.mmu { table.fill(MMU_INVALID); }
         self.invalidate_tlb();
         self.attach_board_devices();
@@ -277,7 +277,6 @@ impl esp_soc::SocBus for SocBus {
         let now = self.cycles;
         Some((self.pin_audio.take(now), crate::pinaudio::RATE, 1))
     }
-    fn mic_input(&mut self, rate: u32, samples: &[i16]) { for dev in &mut self.periph.i2s { dev.mic_input(rate, samples); } }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.link.host_state() }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..NUM_SOURCES).filter(|&s| self.periph.dport.map[core][s] == line).collect() }

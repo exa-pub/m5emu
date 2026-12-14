@@ -22,12 +22,14 @@ pub struct Ledc {
     /// C6 selects and gates its source clock in PCR, outside the LEDC block.
     pub external_clock_hz: u64,
     pub clock_enabled: bool,
+    /// duty updates latched at a timer's overflow so far, for whoever follows the outputs
+    pub latched: u64,
 }
 
 impl Ledc {
     pub fn new(layout: LedcLayout) -> Self {
         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
-            unsupported_fade: [false; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true }
+            unsupported_fade: [false; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, latched: 0 }
     }
     fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3) { 8 } else { 6 } }
     fn shift(&self) -> u32 { u32::from(matches!(self.layout, LedcLayout::C6)) }
@@ -135,6 +137,7 @@ impl Device for Ledc {
                 if self.pending[ch] && self.regs.read(off) & 3 == n as u32 {
                     self.duty[ch] = self.regs.read(off + 8);
                     self.pending[ch] = false;
+                    self.latched += 1;
                     let conf = self.regs.read(off + 12);
                     self.regs.write(off + 12, conf & !(1 << 31));
                     self.raw |= 1 << (4 + ch);

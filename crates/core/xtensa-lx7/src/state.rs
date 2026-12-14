@@ -162,10 +162,14 @@ pub struct Cpu {
     /// machine last collected them; charged only while `price_control` is set.
     pub timing_extra: u32,
     pub price_control: bool,
-    /// EX147: instruction-fetch cache for flash-mapped code, 64 sets x 8 ways x 32-byte lines,
-    /// one for both cores; `icache_fill` cycles per missing line (0 = off). Tags hold line + 1.
+    /// EX147: instruction-fetch cache for flash-mapped code, one for both cores (`fetch_cache`).
+    /// Non-zero `icache_fill` turns it on and is the cycles a missing line costs, unless the
+    /// bus has given the shared cache a price of its own (`SharedFetchCache::set_fill`).
     pub icache_fill: u32, pub icache_misses: u64,
     pub fetch_cache: SharedFetchCache,
+    /// The line this core fetched last (line number + 1) and the shared cache's version then:
+    /// while neither changed, fetching from that line again cannot change the cache.
+    pub fetch_memo: (u32, u64),
     /// Executed instruction byte ranges in a bounded compiled call (written by
     /// generated code, drained by `jit::run`).
     #[cfg(target_arch = "wasm32")]
@@ -178,33 +182,95 @@ impl Default for Cpu {
     fn default() -> Self { Self::new(0) }
 }
 
-/// Fetch tags shared only by the cores and bus of one machine.
-#[derive(Clone)]
-pub struct SharedFetchCache(std::sync::Arc<std::sync::Mutex<[[u32; 8]; 64]>>);
+/// The instruction cache in front of flash-mapped code: `sets` × `ways` tags (line number + 1,
+/// 0 = empty), most recently used first in each set.
+pub struct FetchCache {
+    tags: Vec<u32>,
+    ways: usize,
+    sets: u32,
+    line_shift: u32,
+    /// cycles a missing line costs, as the bus derived it from the SoC's registers (0 = none:
+    /// the core's `icache_fill` applies)
+    fill: u32,
+    pub hits: u64,
+    pub misses: u64,
+}
 
+impl FetchCache {
+    fn new(bytes: u32, ways: u32, line: u32) -> Self {
+        let (ways, line) = (ways.clamp(1, 16), line.max(4).next_power_of_two());
+        let sets = (bytes / (ways * line)).max(1);
+        FetchCache { tags: vec![0; (sets * ways) as usize], ways: ways as usize, sets, line_shift: line.trailing_zeros(), fill: 0, hits: 0, misses: 0 }
+    }
+    /// (bytes, ways, line bytes)
+    pub fn geometry(&self) -> (u32, u32, u32) { (self.sets * self.ways as u32 * (1 << self.line_shift), self.ways as u32, 1 << self.line_shift) }
+}
+
+/// Fetch tags shared only by the cores and bus of one machine, with a version that moves with
+/// every change of their contents or order.
+#[derive(Clone)]
+pub struct SharedFetchCache(std::sync::Arc<std::sync::Mutex<FetchCache>>, std::sync::Arc<std::sync::atomic::AtomicU64>);
+
+/// What the cache is before anyone configures it: 16 KiB, 8 ways, 32-byte lines.
 impl Default for SharedFetchCache {
-    fn default() -> Self { Self(std::sync::Arc::new(std::sync::Mutex::new([[0; 8]; 64]))) }
+    fn default() -> Self { Self(std::sync::Arc::new(std::sync::Mutex::new(FetchCache::new(16 << 10, 8, 32))), Default::default()) }
 }
 
 impl SharedFetchCache {
+    fn bump(&self) { self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
     /// Invalidate this machine's tags after a remap or chip reset.
-    pub fn reset(&self) { *self.0.lock().unwrap() = [[0; 8]; 64]; }
+    pub fn reset(&self) { self.0.lock().unwrap().tags.fill(0); self.bump(); }
+    /// Size, associativity and line size, as the SoC's cache controller is programmed. A change
+    /// empties the cache.
+    pub fn configure(&self, bytes: u32, ways: u32, line: u32) {
+        let mut c = self.0.lock().unwrap();
+        if c.geometry() == (bytes, ways, line) { return; }
+        let (fill, hits, misses) = (c.fill, c.hits, c.misses);
+        *c = FetchCache { fill, hits, misses, ..FetchCache::new(bytes, ways, line) };
+        drop(c);
+        self.bump();
+    }
+    /// The cycles a miss costs from now on (0 hands the price back to the cores' `icache_fill`).
+    pub fn set_fill(&self, cycles: u32) { self.0.lock().unwrap().fill = cycles; }
+    /// (hits, misses, (bytes, ways, line bytes)). Hits are counted when a core moves on to code
+    /// outside the 16 bytes it fetched from last; fetching on within them is not counted.
+    pub fn stats(&self) -> (u64, u64, (u32, u32, u32)) { let c = self.0.lock().unwrap(); (c.hits, c.misses, c.geometry()) }
 }
 
 impl Cpu {
-    /// EX147: fetch the 32-byte lines covering `lo..=hi` of flash-mapped code; misses are charged.
+    /// EX147: fetch the lines covering `lo..=hi` of flash-mapped code; misses are charged.
     #[inline]
     pub fn touch_fetch_lines(&mut self, lo: u32, hi: u32) {
         if self.icache_fill == 0 || !(0x4200_0000..0x4400_0000).contains(&lo) { return; }
+        // the common case, the next instruction of the same line, needs no lock
+        let version = self.fetch_cache.1.load(std::sync::atomic::Ordering::Relaxed);
+        if (lo ^ hi) >> 4 == 0 && self.fetch_memo == ((lo >> 4) + 1, version) { return; }
+        self.touch_fetch_lines_shared(lo, hi, version);
+    }
+    #[inline(never)]
+    fn touch_fetch_lines_shared(&mut self, lo: u32, hi: u32, version: u64) {
         // One cache for both cores, as on the chip (the emulator is single-threaded).
         let mut shared = self.fetch_cache.0.lock().unwrap();
-        for line in lo >> 5..=hi >> 5 {
-            let set = &mut shared[(line & 63) as usize];
-            if set[0] == line + 1 { continue; }   // already the most recent line of its set
-            let way = match set.iter().position(|&t| t == line + 1) { Some(w) => w, None => { self.timing_extra += self.icache_fill; self.icache_misses += 1; 7 } };
+        let (shift, ways, sets) = (shared.line_shift, shared.ways, shared.sets);
+        let fill = if shared.fill != 0 { shared.fill } else { self.icache_fill };
+        let mut changed = false;
+        for line in lo >> shift..=hi >> shift {
+            let base = (line % sets) as usize * ways;
+            let set = &mut shared.tags[base..base + ways];
+            if set[0] == line + 1 { shared.hits += 1; continue; }   // already the most recent line of its set
+            let way = match set.iter().position(|&t| t == line + 1) {
+                Some(w) => { shared.hits += 1; w }
+                None => { self.timing_extra += fill; self.icache_misses += 1; shared.misses += 1; ways - 1 }
+            };
+            let set = &mut shared.tags[base..base + ways];
             set.copy_within(0..way, 1);
             set[0] = line + 1;
+            changed = true;
         }
+        drop(shared);
+        let version = if changed { self.fetch_cache.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1 } else { version };
+        // the memo is kept in 16-byte units, the smallest line, so that it never spans two lines
+        self.fetch_memo = if (lo ^ hi) >> 4 == 0 { ((lo >> 4) + 1, version) } else { (0, 0) };
     }
 
     pub fn new(prid: u32) -> Self {
@@ -225,7 +291,7 @@ impl Cpu {
             icache: vec![crate::decode::CacheEntry::EMPTY; crate::decode::ICACHE_SIZE],
             #[cfg(target_arch = "wasm32")]
             jit_helped: false,
-            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(),
+            blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(), fetch_memo: (0, 0),
             #[cfg(target_arch = "wasm32")]
             fetch_ring: [[0; 2]; 64],
             #[cfg(target_arch = "wasm32")]

@@ -15,6 +15,8 @@ mod web;
 
 #[derive(Clone, Debug)]
 pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
+    /// Sound for the board's microphones, as the page sends it: rate and mono samples.
+    Mic(u32, Vec<i16>),
     /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
@@ -1068,6 +1070,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
+                ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
                 ScriptAction::Analog(pin, mut src) => {
                     // a waveform plays from when it is applied: a `waituart0` before it moves `t`, so the start moves too
                     if let esp_periph::AnalogSource::Wave { start_cycles, .. } = &mut src { *start_cycles = t; }
@@ -1138,7 +1141,8 @@ impl<S: Soc> Machine<S> {
 
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
-    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>   stop
+    ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
+    ///   mic <hz> <seconds> [amplitude]   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1161,6 +1165,14 @@ impl<S: Soc> Machine<S> {
                 "poke" => { let mut p = rest.split_whitespace(); let a = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; let v = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; ev.push((c, ScriptAction::Poke(a, v))); }
                 "touch" => { let mut p = rest.split_whitespace(); let x: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let d = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Touch(x, y, d))); }
                 "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
+                // mic <hz> <seconds> [amplitude 0..1]: a tone for the microphones, in 10 ms pieces as the page sends sound
+                "mic" => { let mut p = rest.split_whitespace();
+                           let mut num = |name: &str, default: Option<f64>| p.next().and_then(|x| x.parse::<f64>().ok()).or(default).ok_or_else(|| format!("line {}: mic <hz> <seconds> [amplitude]: no {name}", ln + 1));
+                           let (freq, secs, amp) = (num("frequency", None)?, num("duration", None)?, num("amplitude", Some(0.5))?);
+                           const RATE: u32 = 16_000;
+                           let n = (secs * RATE as f64) as usize;
+                           let tone: Vec<i16> = (0..n).map(|i| (amp.clamp(0.0, 1.0) * 32767.0 * (2.0 * std::f64::consts::PI * freq * i as f64 / RATE as f64).sin()) as i16).collect();
+                           for (k, piece) in tone.chunks(RATE as usize / 100).enumerate() { ev.push((c + (k as f64 * 0.01 * hz) as u64, ScriptAction::Mic(RATE, piece.to_vec()))); } }
                 // adc <gpio> <volts>: constant voltage on an analog pad
                 "adc" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
                            let v: f32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;

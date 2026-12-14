@@ -506,13 +506,24 @@ impl Peripherals {
         Peripherals {
             usb: UsbSerialJtag::new(CPU_HZ), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], rtc: RtcCntl::new(),
-            efuse: Efuse::new(mac), system: SystemRegs::new(0x30), extmem: Extmem::new(), spi0: SpiMem::new(false), spi1: SpiMem::new(true),
+            efuse: Efuse::new(mac), system: SystemRegs::new(0x30), extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new(), crate::i2c::I2c::new()], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), pcnt: Pcnt::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
             aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: I2cMst::new(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), rmt: Rmt::new(CPU_HZ),
             io_mux: RegRam::new(), misc: Misc::new(), fake_reads: std::env::var("ESP_EMU_FAKE_READ").ok().map(|v| v.split(',').filter_map(|e| { let mut p = e.split(':'); let a = u32::from_str_radix(p.next()?.trim_start_matches("0x"), 16).ok()?; let o = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).ok()?; let m = u32::from_str_radix(p.next().unwrap_or("ffffffff").trim_start_matches("0x"), 16).ok()?; Some((a, (o, m))) }).collect()).unwrap_or_default(),
             clock: Self::new_clock(),
             spi_exec: false, last_status: [0; 4], intmatrix_dirty: false,
         }
+    }
+
+    /// SPI0, the cache's side of the MSPI controller, with the reset values of the registers the
+    /// cache timing reads (`soc/esp32s3/register/soc/spi_mem_reg.h`): CTRL (fast read, WP, D/Q
+    /// polarity), CLOCK and SRAM_CLK (core clock / 4), USER (command phase), USER1 (24-bit
+    /// address, 8 dummy clocks), USER2 (8-bit command), CACHE_SCTRL (PSRAM command, 24-bit
+    /// address, 2 dummy clocks).
+    fn new_spi0() -> SpiMem {
+        let mut s = SpiMem::new(false);
+        for (off, v) in [(0x08, 0x002c_a000), (0x14, 0x0003_0103), (0x18, 1 << 31), (0x1c, 0x5c00_0007), (0x20, 0x7000_0000), (0x40, 0x0055_c070), (0x50, 0x0003_0103)] { s.regs.write(off, v); }
+        s
     }
 
     pub fn block_name_pub(block: u32) -> String { Self::block_name(block).to_string() }
@@ -654,5 +665,15 @@ impl Peripherals {
         lines
     }
     /// SYSTEM_CORE_1_CONTROL_0: (clkgate_en, reseting, runstall)
+    /// The PWM signal on a pin: from an LEDC channel or a MCPWM operator routed to it.
+    pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> {
+        self.ledc.output(&self.gpio, pin).or_else(|| self.mcpwm.iter().find_map(|pwm| pwm.output(&self.gpio, pin)))
+    }
     pub fn core1_control(&self) -> (bool, bool, bool) { let v = self.system.ram.read(0); (v & 2 != 0, v & 4 != 0, v & 1 != 0) }
+}
+
+/// What the cache timing reads: SPI0 and the clock selection.
+impl crate::cache::Registers for Peripherals {
+    fn spi0(&self, offset: u32) -> u32 { self.spi0.read(offset) }
+    fn system(&self, offset: u32) -> u32 { self.system.read(offset) }
 }

@@ -32,6 +32,8 @@ pub const PIN_I2C_SCL: u8 = 22;
 pub const PIN_LCD_DC: u8 = 23;
 pub const PIN_KEY_A: u8 = 37;
 pub const PIN_KEY_B: u8 = 39;
+/// the SPM1423's PDM data
+pub const PIN_MIC_DATA: u8 = 34;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Model { StickC, Plus }
@@ -66,7 +68,7 @@ pub fn board(model: Model) -> Board {
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(if plus { ST7789V2_135X240 } else { ST7735S_80X160 }, PIN_LCD_CS, PIN_LCD_DC);
     let mut board = Board::new(family().device(id(model)), StickWiring { pmic: pmic.clone() }).with_pmic(&pmic).with_imu(&imu).with_rtc(&rtc).with_key("A", PIN_KEY_A).with_key("B", PIN_KEY_B);
     if plus { board = board.with_speaker(PIN_BUZZER); }
-    board.with_i2c(i2c).with_spi(spi).ready()
+    board.with_i2c(i2c).with_spi(spi).with_microphone(PIN_MIC_DATA).ready()
 }
 
 pub fn devices() -> Vec<Device> {

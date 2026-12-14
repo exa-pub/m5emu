@@ -127,6 +127,7 @@ impl esp_soc::SocBus for SocBus {
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
         self.attach_board_devices();
+        self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.lpsys.sw_reset }

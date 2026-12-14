@@ -7,7 +7,7 @@ Awinic smart amplifier, I2C + I2S, I2C address 0x36 ([M5Unified.inl](https://git
 - 8-bit register addresses, 16-bit values sent MSB first (M5Unified byte-swaps before writing, [M5Unified.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L594)).
 - Reg 0x00 is the ID register, 0x1852 (documented in [esp_codec_dev aw88298_reg.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/aw88298/aw88298_reg.h#L80); the driver does not check it).
 - CoreS3 bring-up writes 0x61 (boost off), 0x04 = 0x4040 (I2S on, not powered down), 0x05 (mute off) ([M5Unified.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L648)).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs); what it does and what is a guess is at its top.
 
 ## Datasheets
 

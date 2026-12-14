@@ -320,6 +320,30 @@ impl SocBus {
     pub(super) fn dma_i2s_step(&mut self, cycles: u64) {
         self.dma_i2s_one(cycles, 0);
         self.dma_i2s_one(cycles, 1);
+        self.dma_i2s_rx(cycles, 0);
+        self.dma_i2s_rx(cycles, 1);
+    }
+
+    /// I2S RX for controller `which` (GDMA trigger 3 or 4, as for TX): the frames due at the
+    /// receive rate come from whatever the board drives on the data input I2SnI_SD_IN
+    /// (soc/gpio_sig_map.h: 25 and 30) and go into the IN descriptors, EOF every RXEOF_NUM bytes.
+    fn dma_i2s_rx(&mut self, cycles: u64, which: usize) {
+        let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+        let frames = i2s.rx_frames_due(cycles) as usize;
+        if frames == 0 { return; }
+        let (rate, slots, eof) = (i2s.rx_rate(), i2s.rx_slots(), i2s.rx_eof_bytes());
+        let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { return };
+        let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
+        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
+        let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
+        let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+        let data = i2s.rx_pack(&wire);
+        if self.scatter_dma_in(ch, &data, (eof != 0).then_some(eof), false).is_err() {
+            let r = &mut self.periph.gdma.inp[ch];
+            if r.desc != 0 { r.int_raw |= 1 << 3; }
+            r.running = false;
+        }
+        self.irq_dirty = true;
     }
 
     /// Move I2S TX data for controller `which` (0 = I2S0 on GDMA trigger 3, 1 = I2S1 on trigger 4).
@@ -365,7 +389,15 @@ impl SocBus {
             self.periph.gdma.out[ch].buf_pos += take as u32;
             need -= take;
         }
-        if !samples.is_empty() { let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 }; i2s.frames_out += samples.len() as u64; i2s.pcm.extend_from_slice(&samples); }
+        if !samples.is_empty() {
+            // what is on the data output (I2SnO_SD_OUT, 25 and 30) makes the sound of it
+            if let Some(pin) = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 }) {
+                let rate = if which == 0 { self.periph.i2s0.sample_rate } else { self.periph.i2s1.sample_rate };
+                self.board.i2s_output(pin, rate, 1, &mut samples);
+            }
+            let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+            i2s.frames_out += samples.len() as u64; i2s.pcm.extend_from_slice(&samples);
+        }
     }
 
     /// One DMA descriptor as the engines see it, with its first word, or the fault reading it.

@@ -98,7 +98,21 @@ pub struct SocBus {
     approximate_cache_yield_miss: bool,
     cache_resource: CacheResource,
     pub(crate) fetch_cache: xtensa_lx7::state::SharedFetchCache,
+    /// The flash / PSRAM caches as the registers configure them, when memory timing is on.
+    pub cache_model: Option<CacheModel>,
+    /// the PWM signal on each pin as the board last heard of it
+    pwm: esp_soc::board::PwmPins,
     board_edges: bool,
+}
+
+/// The caches' configuration as last read off the registers, and what the DCache counted.
+#[derive(Clone, Debug)]
+pub struct CacheModel {
+    pub config: crate::cache::Config,
+    pub flash_misses: u64,
+    pub psram_misses: u64,
+    /// cycles the CPUs stalled on DCache misses
+    pub data_stall: u64,
 }
 
 /// One shared external resource, occupied only by priced fills/writebacks.
@@ -155,6 +169,8 @@ impl SocBus {
             approximate_cache_yield_miss: false,
             cache_resource: CacheResource::default(),
             fetch_cache: xtensa_lx7::state::SharedFetchCache::default(),
+            cache_model: None,
+            pwm: esp_soc::board::PwmPins::new(49),
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
@@ -184,6 +200,49 @@ impl SocBus {
         self.cache_resource.cursor = self.cycles;
         self.cache_resource.core = 0;
         self.cache_resource.wait_cycles = [0; 2];
+    }
+
+    /// Price flash and PSRAM accesses through models of the chip's ICache and DCache, shaped
+    /// and priced by the registers firmware programs (`crate::cache`). The cores' fetch pricing
+    /// (`Cpu::icache_fill`) must be switched on as well for the ICache to cost anything.
+    pub fn enable_cache_model(&mut self) {
+        let config = self.read_cache_config();
+        let d = config.dcache;
+        self.enable_approximate_cache(crate::approximate_cache::CacheConfig { capacity_bytes: d.bytes as usize, line_bytes: d.line, ways: d.ways as usize,
+            hit_cycles: 0, fill_cycles: config.prices.psram_fill, writeback_cycles: config.prices.psram_flush });
+        self.cache_model = Some(CacheModel { config, flash_misses: 0, psram_misses: 0, data_stall: 0 });
+        self.apply_cache_config(config);
+    }
+    fn read_cache_config(&self) -> crate::cache::Config {
+        crate::cache::Config::read(&self.periph, self.periph.extmem.read(0x60), self.periph.extmem.read(0x00))
+    }
+    /// Follow what firmware wrote to SPI0, EXTMEM or the clock selection.
+    pub(crate) fn refresh_cache_config(&mut self) {
+        let Some(model) = &self.cache_model else { return };
+        let config = self.read_cache_config();
+        if config != model.config { self.apply_cache_config(config); }
+    }
+    fn apply_cache_config(&mut self, config: crate::cache::Config) {
+        let d = config.dcache;
+        let shape = crate::approximate_cache::CacheConfig { capacity_bytes: d.bytes as usize, line_bytes: d.line, ways: d.ways as usize,
+            hit_cycles: 0, fill_cycles: config.prices.psram_fill, writeback_cycles: config.prices.psram_flush };
+        match &mut self.approximate_cache {
+            Some(cache) if { let c = cache.config(); (c.capacity_bytes, c.line_bytes, c.ways) == (shape.capacity_bytes, shape.line_bytes, shape.ways) } => cache.set_writeback_cycles(shape.writeback_cycles),
+            // a new geometry: the cache starts empty, as the ROM's mode change leaves it
+            slot => *slot = Some(crate::approximate_cache::CacheTiming::new(shape)),
+        }
+        let r = &mut self.cache_resource;
+        let p = config.prices;
+        (r.fill_cycles, r.fill_service_cycles, r.flash_timing, r.writeback_cycles) = (p.psram_fill, p.psram_fill, Some((p.flash_fill, p.flash_fill)), p.psram_flush);
+        let i = config.icache;
+        self.fetch_cache.configure(i.bytes, i.ways, i.line);
+        self.fetch_cache.set_fill(p.icache_fill);
+        if let Some(model) = &mut self.cache_model { model.config = config; }
+        if self.debug.has("cache") {
+            eprintln!("[cache] {:.6} s: ICache {}, DCache {}; flash line {} SPI clocks at {} MHz = {} cycles, PSRAM line {} clocks at {} MHz = {} cycles (write-back {})",
+                      self.cycles as f64 / crate::periph::CPU_HZ as f64, config.icache, config.dcache, config.flash.clocks, config.flash.mhz, p.flash_fill,
+                      config.psram.clocks, config.psram.mhz, p.psram_fill, p.psram_flush);
+        }
     }
 
     pub fn approximate_cache_stats(&self) -> Option<crate::approximate_cache::CacheAccess> {
@@ -266,6 +325,10 @@ impl SocBus {
             }
             self.approximate_cache_pending = self.approximate_cache_pending
                 .saturating_add(result.extra_cycles.min(u32::MAX as u64) as u32);
+            if let Some(model) = &mut self.cache_model {
+                if entry.src as u8 == SRC_FLASH { model.flash_misses += result.line_fills } else { model.psram_misses += result.line_fills }
+                model.data_stall += result.extra_cycles;
+            }
         }
     }
 
@@ -498,6 +561,10 @@ impl SocBus {
             self.spi2_pins = self.board.uses_spi_pins().then(|| self.periph.spi2_pins());
         }
         self.periph.write32(a, v);
+        // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
+        if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
+        // LEDC, MCPWM0/1, the GPIO matrix, the clock gates: what the pins' PWM signals are
+        if matches!(a >> 12, 0x60019 | 0x6001e | 0x6002c | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if old_gpio_out != self.periph.gpio.out || old_gpio_enable != self.periph.gpio.enable {
             let changes = &self.periph.gpio.changes;
             if let Some(events) = &mut self.gpio_events {
@@ -718,7 +785,15 @@ impl Bus for SocBus {
     fn note_code_page(&mut self, vidx: u32) { self.watch_code_page(vidx); }
     #[inline(always)]
     fn note_pc(&mut self, pc: u32) { self.periph.misc.cur_pc = pc; }
-    fn fast_mem(&mut self) -> Option<FastMem> { if self.approximate_cache.is_some() && !self.approximate_cache_fast_internal { None } else { Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() }) } }
+    /// With the cache model on, CPU loads and stores of flash and PSRAM are priced in
+    /// `price_cached_data`, so generated code must reach them through the accessors.
+    fn priced_sources(&self) -> Option<u32> { Some(if self.approximate_cache.is_some() { 1 << SRC_FLASH | 1 << SRC_PSRAM } else { 0 }) }
+    /// Native code asks `priced_sources` and sends priced mappings to the accessors; the WASM
+    /// backend does not, so it gets no direct access while the cache model prices data.
+    fn fast_mem(&mut self) -> Option<FastMem> {
+        if cfg!(target_arch = "wasm32") && self.approximate_cache.is_some() && !self.approximate_cache_fast_internal { return None; }
+        Some(FastMem { tlb: self.tlb.as_ptr(), page_ver: self.page_ver.as_mut_ptr() })
+    }
     fn read_bulk(&mut self, addr: u32, out: &mut [u8]) -> bool {
         // Only a range inside one mapped entry with no peripheral behind it: exactly what the
         // per-word reads would return, without their per-word lookups or fault reporting.
@@ -773,7 +848,7 @@ impl Bus for SocBus {
 impl SocBus {
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
-        p.i2s0.tx_running() || p.i2s1.tx_running()
+        p.i2s0.tx_running() || p.i2s1.tx_running() || p.i2s0.rx_running() || p.i2s1.rx_running()
             || p.lcd_cam.cam_active() || p.lcd_cam.lcd_running()
             // EX157: a running GDMA IN channel is passive. Its only producers are the camera
             // (capture or VSYNC enabled), AES (dma_pending) and mem-to-mem (needs the OUT side running),
@@ -814,10 +889,19 @@ impl SocBus {
         self.refresh_tick_budget();
     }
 
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(&mut *self.board, |pin| p.pwm_output(pin));
+    }
+
     fn tick_impl(&mut self, cycles: u32) -> u32 {
         // Reads may flush before the periodic backstop. Refresh for either edge
         // of a clocked source, without breaking every block that polls MMIO.
         self.irq_dirty |= self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));
         if self.uart_pins {
             for input in self.board.uart_rx(self.cycles) {
                 self.periph.uart_pin_input(&input);

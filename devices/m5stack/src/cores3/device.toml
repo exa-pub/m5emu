@@ -7,7 +7,7 @@ name = "CoreS3"
 docs = ["https://docs.m5stack.com/en/core/CoreS3"]
 
 [common]
-parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "wifi"]
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
 panels = ["ILI9342C"]
 expansion = [[2, "Port A SDA"], [1, "Port A SCL"], [9, "Port B"], [8, "Port B"], [18, "Port C RXD"], [17, "Port C TXD"],
              [5, "M-Bus GPIO"], [6, "M-Bus GPIO"], [7, "M-Bus GPIO"], [10, "M-Bus GPIO"]]

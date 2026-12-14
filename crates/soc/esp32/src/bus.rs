@@ -523,6 +523,18 @@ impl SocBus {
         let dev = &mut self.periph.i2s[i];
         if dev.pcm.len() > self.audio_keep { let excess = dev.pcm.len() - self.audio_keep; dev.pcm.drain(..excess); }
     }
+    /// What the board puts on the receiver's data input for `bytes` of receive data: one sample
+    /// a frame, at the receive rate. The data input is I2SnI_DATA_IN15 (soc/esp32/include/soc/
+    /// gpio_sig_map.h: 155 and 181), the signal ESP-IDF routes for standard and PDM receive
+    /// (`data_in_sig` in components/soc/esp32/i2s_periph.c).
+    fn i2s_sound(&mut self, i: usize, bytes: u32) -> Vec<i16> {
+        let dev = &self.periph.i2s[i];
+        let frames = dev.samples_needed(bytes);
+        let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
+        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 40);
+        let rate = dev.rx_rate();
+        pin.and_then(|pin| self.board.i2s_input(pin, rate, 1, frames)).unwrap_or_default()
+    }
     fn i2s_receive(&mut self, i: usize, mut bytes: u32) {
         for _ in 0..64 {
             let desc = self.periph.i2s[i].rx_desc;
@@ -530,7 +542,11 @@ impl SocBus {
             let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
             let (size, pos) = (dw0 & 0xfff, self.periph.i2s[i].rx_pos);
             let n = bytes.min(size.saturating_sub(pos));
-            if n > 0 { let data = self.periph.i2s[i].receive(n); self.guest_write(buf + pos, &data); }
+            if n > 0 {
+                let sound = self.i2s_sound(i, n);
+                let data = self.periph.i2s[i].receive(n, &sound);
+                self.guest_write(buf + pos, &data);
+            }
             bytes -= n;
             let full = pos + n >= size;
             if full { let _ = self.write32(desc, size | (size << 12) | (1 << 30)); }

@@ -44,6 +44,8 @@ pub const PIN_I2C_SCL: u8 = 22;
 pub const PIN_MOSI: u8 = 23;
 pub const PIN_MISO: u8 = 38;
 pub const PIN_TOUCH_INT: u8 = 39;
+/// the SPM1423's PDM data
+pub const PIN_MIC_DATA: u8 = 34;
 /// The touch panel is taller than the display: rows 240..279 are the button strip.
 pub const TOUCH_WIDTH: u16 = 320;
 pub const TOUCH_HEIGHT: u16 = 280;
@@ -62,7 +64,7 @@ impl Wiring for Axp192Wiring {
         let p = self.pmic.lock().unwrap();
         let (supplied, reset) = (p.ldo2_mv() >= 2500, p.gpio34_out(4) == Some(false));
         Rails { powered: p.powered, panel_power: supplied, card_power: supplied, panel_reset: reset, touch_reset: reset, backlight: backlight(p.dcdc3_mv()),
-                outputs: vec![("led", p.gpio_low_fraction(1)), ("vibration", motor(p.ldo3_mv())), ("speaker", (p.powered && p.gpio_out(2) != Some(false)) as u8 as f64)] }
+                outputs: vec![("led", p.gpio_low_fraction(1)), ("vibration", motor(p.ldo3_mv())), ("speaker", (p.powered && p.gpio_out(2) != Some(false)) as u8 as f64)], ..Rails::default() }
     }
     fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, r: &Rails) -> f64 {
@@ -77,7 +79,7 @@ impl Wiring for Axp2101Wiring {
         let p = self.pmic.lock().unwrap();
         let (supplied, reset) = (p.ldo_mv(Ldo::Aldo4) >= 2500, !p.ldo_on(Ldo::Aldo2));
         Rails { powered: p.powered, panel_power: supplied, card_power: supplied, panel_reset: reset, touch_reset: reset, backlight: backlight(p.ldo_mv(Ldo::Bldo1)),
-                outputs: vec![("led", p.powered as u8 as f64), ("vibration", motor(p.ldo_mv(Ldo::Dldo1))), ("speaker", p.ldo_on(Ldo::Aldo3) as u8 as f64)] }
+                outputs: vec![("led", p.powered as u8 as f64), ("vibration", motor(p.ldo_mv(Ldo::Dldo1))), ("speaker", p.ldo_on(Ldo::Aldo3) as u8 as f64)], ..Rails::default() }
     }
     fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, r: &Rails) -> f64 { 75.0 + if r.backlight > 0.0 { 15.0 + 70.0 * r.backlight } else { 0.0 } + output(r, "vibration").ceil() * 80.0 + output(r, "speaker") * 8.0 }
@@ -120,7 +122,8 @@ pub fn board(revision: Revision) -> Board {
         Revision::V13 => { let imu = shared(Bmi270::new()); i2c = i2c.chip(0x68, &imu); board.with_imu(&imu) }
         _ => { let imu = shared(Mpu6886::new()); i2c = i2c.chip(0x68, &imu); board.with_imu(&imu) }
     };
-    board.with_i2c(i2c).with_spi(spi).with_rtc(&rtc).with_touch(&touch, Some(PIN_TOUCH_INT), TOUCH_WIDTH, TOUCH_HEIGHT).ready()
+    board.with_i2c(i2c).with_spi(spi).with_rtc(&rtc).with_touch(&touch, Some(PIN_TOUCH_INT), TOUCH_WIDTH, TOUCH_HEIGHT)
+        .with_microphone(PIN_MIC_DATA).ready()
 }
 
 pub fn devices() -> Vec<Device> {

@@ -56,11 +56,15 @@ impl Chip for esp32s3::S3 {
         m.bus.attach_board_devices();
         Ok(m)
     }
-    /// Control flow is priced as on the classic ESP32; the S3's flash and PSRAM cache is not
-    /// modelled yet, so external memory is as fast as SRAM (a known discrepancy).
+    /// Control flow is priced as on the classic ESP32; misses of the ICache and the DCache cost
+    /// what the bus derives from the cache and SPI0 registers (`esp32s3::cache`).
     fn realistic_timing(m: &mut Machine<Self>, first: bool) -> Result<(), String> {
-        if first { m.set_approximate_jit_timing(1, 64)?; }
-        for core in &mut m.cores { core.price_control = true; }
+        if first {
+            m.set_approximate_jit_timing(1, 64)?;
+            m.bus.enable_cache_model();
+        }
+        // a non-zero fill turns fetch pricing on; the price itself is the bus's
+        for core in &mut m.cores { core.price_control = true; core.icache_fill = 1; }
         Ok(())
     }
 }

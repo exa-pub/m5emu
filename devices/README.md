@@ -68,7 +68,7 @@ Names are snake_case for modules and directories, kebab-case for device ids.
 
 ## Adding a chip
 
-A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`power`, `motion`, `rtc`, `touch`,
+A chip goes into `crates/chips/src/<function>/<chip>/mod.rs` (`audio`, `power`, `motion`, `rtc`, `touch`,
 `display`, `storage`, `led`, `io_expander`; a new function is a new directory with a `mod.rs`).
 The directory name is the lower-case part number, and it is what `components` in a
 `device.toml` refers to. A chip model knows nothing about boards:
@@ -78,6 +78,10 @@ The directory name is the lower-case part number, and it is what `components` in
 - the host-facing trait of its function, where there is one — `PowerChip`, `MotionSensor`,
   `RealTimeClock`, `TouchPanel` — so that the generic board offers web controls for it with no
   further code; an IO expander implements `IoExpander`, through which a device's wiring follows it;
+  a part on an I2S data line implements `AudioIn` (it hears the page's microphone) or `AudioOut`
+  (what it plays goes to the page's speaker) and goes on its pin with `with_audio_in` /
+  `with_audio_out`, a microphone without registers with `with_microphone`; the wiring supplies
+  them through `Rails::audio_in_power` / `audio_out_power`;
 - unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
   says which parts are guesses. A model that only answers what drivers need to start begins its
   documentation with "Stub". The directory may hold a `README.md` with links.

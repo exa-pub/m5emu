@@ -32,17 +32,20 @@ A model is finished when real firmware runs on it. Without the browser:
 
 ```sh
 m5emu --device fire --no-web --fast --seconds 10 --screenshot out.png firmware.bin
-m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`
+m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2.5 serial print(1)`,
+                                      # `1.0 mic 1000 5` (a 1 kHz tone for the microphones, 5 s)
 m5emu --debug wifi,i2c,spi3,net …     # what the models do; `mmio` prints every register access
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 ```
 
-Timing is the machine's approximate mode: the CPU core prices control flow, and on the ESP32
-`crates/soc/esp32/src/cache.rs` prices loads and stores to flash and PSRAM (the S3 has no cache
-model yet). Every run ends with a
-line of cache statistics; `--timing ideal` turns the model off, which is the first thing to try
-when firmware behaves differently than expected.
+Timing is the machine's approximate mode: the CPU core prices control flow, and the caches in
+front of flash and PSRAM price loads, stores and (on the S3) instruction fetch —
+`crates/soc/esp32/src/cache.rs` on the ESP32, `crates/soc/esp32s3/src/cache.rs` (geometry and
+prices from the EXTMEM and SPI0 registers) with `approximate_cache.rs` and the CPU's shared
+fetch cache on the S3. Every run ends with lines of cache statistics; `--debug cache` prints
+each change of the S3's cache configuration; `--timing ideal` turns the model off, which is the
+first thing to try when firmware behaves differently than expected.
 
 The Xtensa cores compile blocks to native code on x86-64 and AArch64 hosts; `--no-jit` runs the
 interpreter, the oracle the JIT is tested against and the first thing to try when bisecting. A

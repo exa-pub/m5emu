@@ -1,4 +1,7 @@
-//! I2S TX: the clock tree that sets the frame rate, and the sample sink the SoC's DMA pump fills.
+//! I2S of the ESP32-S3 (`soc/esp32s3/register/soc/i2s_reg.h`, `hal/i2s_ll.h`): the clock trees
+//! that set the frame rates, the sample sink the SoC's DMA pump fills from TX, and the RX side
+//! that turns what the board drives on the data input into DMA data: standard and TDM slots,
+//! and PDM, which the receiver's PDM-to-PCM filter delivers as PCM at its decimated rate.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
@@ -19,9 +22,16 @@ pub struct I2s {
     pub frames_out: u64,
     pub tx_started_log: bool,
     cpu_hz: u64,
+    /// RX_CONF1 (0x28), RX_CLKM_CONF (0x30), RX_CLKM_DIV_CONF (0x38), RX_TDM_CTRL (0x50)
+    pub rx_conf1: u32, pub rx_clkm_conf: u32, pub rx_clkm_div_conf: u32, pub rx_tdm_ctrl: u32,
+    rx_acc: u64,
+    pub frames_in: u64,
 }
 impl I2s {
-    pub fn new(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), frames_out: 0, tx_started_log: false } }
+    pub fn new(cpu_hz: u64) -> Self { let mut i = Self::blank(cpu_hz); i.ram.write(0x64, 0x40); i }   // RXEOF_NUM resets to 64
+    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), frames_out: 0, tx_started_log: false,
+        // reset values: RX_CONF1 BCK_DIV 6, BITS_MOD and HALF_SAMPLE_BITS and TDM_CHAN_BITS 15, MSB_SHIFT; RX_CLKM_CONF DIV_NUM 2; RX_TDM_CTRL slot 0..15 enabled
+        rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0 } }
     pub fn tx_running(&self) -> bool { self.tx_conf & (1 << 2) != 0 }
     /// Packed DMA sample width, independent of padding in the wire's time slots.
     pub fn sample_bytes(&self) -> usize { (((self.tx_conf1 >> 13) & 0x1f) + 1).div_ceil(8) as usize }
@@ -31,6 +41,7 @@ impl I2s {
             0x20 => self.rx_conf & !(1 << 8) & !3, 0x24 => self.tx_conf & !(1 << 8) & !3,   // update/reset bits self-clear
             0x6c => if self.tx_running() { 0 } else { 1 },                                   // STATE: tx_idle
             0x54 => self.tx_tdm_ctrl,
+            0x28 => self.rx_conf1, 0x30 => self.rx_clkm_conf, 0x38 => self.rx_clkm_div_conf, 0x50 => self.rx_tdm_ctrl,
             0x80 => 0x2003070,
             _ => self.ram.read(off),
         }
@@ -38,7 +49,9 @@ impl I2s {
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
             0x14 => self.int_ena = v, 0x18 => self.int_raw &= !v,
-            0x20 => self.rx_conf = v, 0x24 => { self.tx_conf = v; self.update_rate(); }
+            0x20 => { if v & 3 != 0 { self.rx_acc = 0; } self.rx_conf = v; }
+            0x24 => { self.tx_conf = v; self.update_rate(); }
+            0x28 => self.rx_conf1 = v, 0x30 => self.rx_clkm_conf = v, 0x38 => self.rx_clkm_div_conf = v, 0x50 => self.rx_tdm_ctrl = v,
             0x2c => { self.tx_conf1 = v; self.ram.write(off, v); self.update_rate(); }
             0x34 => { self.tx_clkm_conf = v; self.ram.write(off, v); self.update_rate(); }
             0x3c => { self.tx_clkm_div_conf = v; self.ram.write(off, v); self.update_rate(); }
@@ -55,24 +68,75 @@ impl I2s {
     ///   fs   = BCK / (2 · (half_sample_bits + 1))
     /// Returns None while the clock is off or unprogrammed, so the default stays in force.
     pub fn derive_rate(&self) -> Option<u32> {
-        let c = self.tx_clkm_conf;
-        if c & (1 << 26) == 0 { return None; }                                   // TX_CLK_ACTIVE
+        let frame_bits = 2 * (((self.tx_conf1 >> 18) & 0x3f) as u64 + 1);
+        Self::rate(self.tx_clkm_conf, self.tx_clkm_div_conf, self.tx_conf1, frame_bits)
+    }
+    /// The frame rate a clock tree (CLKM_CONF, CLKM_DIV_CONF, CONF1's BCK divider) makes of
+    /// `frame_bits` bit clocks a frame. WS_WIDTH controls the WS pulse, not the frame duration:
+    /// IDF programs HALF_SAMPLE_BITS = slot_bits * total_slots / 2 - 1 for standard and TDM.
+    fn rate(c: u32, d: u32, conf1: u32, frame_bits: u64) -> Option<u32> {
+        if c & (1 << 26) == 0 { return None; }                                   // CLK_ACTIVE
         let src: u64 = match (c >> 27) & 3 { 0 => 40_000_000, 1 => 240_000_000, 2 => 160_000_000, _ => return None };   // XTAL / PLL240M / PLL160M / external
         let n = (c & 0xff) as u64;
         if n == 0 { return None; }
-        let d = self.tx_clkm_div_conf;
         let (z, y, x, yn1) = ((d & 0x1ff) as u64, ((d >> 9) & 0x1ff) as u64, ((d >> 18) & 0x1ff) as u64, d & (1 << 27) != 0);
         let (a, b) = if z == 0 { (1, 0) } else { let a = (x + 1) * z + y; (a, if yn1 { a - z } else { z }) };
-        let bck = ((self.tx_conf1 >> 7) & 0x3f) as u64 + 1;
-        // WS_WIDTH controls the WS pulse, not the frame duration. IDF programs
-        // HALF_SAMPLE_BITS = slot_bits * total_slots / 2 - 1 for standard/TDM TX.
-        let frame_bits = 2 * (((self.tx_conf1 >> 18) & 0x3f) as u64 + 1);
+        let bck = ((conf1 >> 7) & 0x3f) as u64 + 1;
         let denom = (n * a + b) * bck * frame_bits;
         if denom == 0 { return None; }
         let fs = (src * a + denom / 2) / denom;
         if !(1_000..=400_000).contains(&fs) { return None; }
         Some(fs as u32)
     }
+
+    // ------------------------------------------------------------------ receive
+    pub fn rx_running(&self) -> bool { self.rx_conf & (1 << 2) != 0 }
+    /// PDM receive with the PDM-to-PCM filter (RX_PDM_EN, RX_PDM2PCM_EN).
+    fn rx_pdm(&self) -> bool { self.rx_conf & (3 << 20) == 3 << 20 }
+    /// The receive frame rate. In PDM the bit clock is the PDM clock, and the filter decimates
+    /// it by 64, or by 128 with RX_PDM_SINC_DSR_16_EN (`i2s_pdm_rx_calculate_clock`:
+    /// bclk = rate × I2S_LL_PDM_BCK_FACTOR (64) × 2 for the 16× sinc stage).
+    pub fn rx_rate(&self) -> u32 {
+        let frame_bits = if self.rx_pdm() { if self.rx_conf & (1 << 22) != 0 { 128 } else { 64 } } else { 2 * (((self.rx_conf1 >> 18) & 0x3f) as u64 + 1) };
+        Self::rate(self.rx_clkm_conf, self.rx_clkm_div_conf, self.rx_conf1, frame_bits).unwrap_or(16_000)
+    }
+    /// Slots in a frame on the wire (RX_TDM_TOT_CHAN_NUM + 1; one in PDM).
+    pub fn rx_slots(&self) -> u8 { if self.rx_pdm() { 1 } else { (((self.rx_tdm_ctrl >> 16) & 0xf) + 1) as u8 } }
+    /// Bytes a sample takes in memory: RX_BITS_MOD + 1 bits, 24 of them filled to 32 with RX_24_FILL_EN.
+    pub fn rx_sample_bytes(&self) -> usize {
+        let bits = ((self.rx_conf1 >> 13) & 0x1f) + 1;
+        if bits == 24 && self.rx_conf & (1 << 16) != 0 { 4 } else { bits.div_ceil(8) as usize }
+    }
+    /// Frames due after `cycles` CPU cycles at the receive rate.
+    pub fn rx_frames_due(&mut self, cycles: u64) -> u32 {
+        if !self.rx_running() { self.rx_acc = 0; return 0; }
+        self.rx_acc += cycles * self.rx_rate() as u64;
+        let n = (self.rx_acc / self.cpu_hz) as u32;
+        self.rx_acc %= self.cpu_hz;
+        n
+    }
+    /// DMA data for received frames: `wire` holds `rx_slots()` interleaved samples a frame. The
+    /// enabled slots (RX_TDM_CHANn_EN) go to memory in order, or only the first one in mono
+    /// (RX_MONO), each sample left-aligned in its little-endian word as the receiver puts it.
+    pub fn rx_pack(&mut self, wire: &[i16]) -> Vec<u8> {
+        let slots = self.rx_slots() as usize;
+        let mono = self.rx_conf & (1 << 5) != 0;
+        let enabled: Vec<usize> = (0..slots).filter(|&n| self.rx_pdm() || self.rx_tdm_ctrl & (1 << n) != 0).take(if mono { 1 } else { slots }).collect();
+        let bytes = self.rx_sample_bytes();
+        let mut out = Vec::with_capacity(wire.len() / slots.max(1) * enabled.len() * bytes);
+        for frame in wire.chunks_exact(slots.max(1)) {
+            for &n in &enabled {
+                let v = (frame[n] as i32) << 16;
+                out.extend_from_slice(&v.to_le_bytes()[4 - bytes..]);
+            }
+            self.frames_in += 1;
+        }
+        out
+    }
+    /// Bytes after which the receiver marks a DMA descriptor EOF (RXEOF_NUM, a byte count in
+    /// ESP-IDF's `i2s_ll_rx_set_eof_num`).
+    pub fn rx_eof_bytes(&self) -> u32 { self.ram.read(0x64) & 0xfff }
+
     fn update_rate(&mut self) {
         if let Some(fs) = self.derive_rate() { self.sample_rate = fs; }
         let slots = ((self.tx_tdm_ctrl >> 16) & 0xf) + 1;

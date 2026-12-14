@@ -8,7 +8,7 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 - TDM slot order is MIC1, MIC3, MIC2, MIC4, unlike the gain masks which use MIC numbers ([xiaozhi box_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/audio/codecs/box_audio_codec.cc#L214)).
 - On esp-box style boards one input carries the codec output as the echo reference; which one (MIC3?) is unverified.
 - Chip-ID registers: none of the drivers checked reads one (unverified).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs); what it does and what is a guess is at its top.
 
 ## Datasheets
 
