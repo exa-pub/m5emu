@@ -1,11 +1,14 @@
 # QMI8658
 
-QST IMU / motion, I2C, I2C address 0x6B (0x6A with SA0 low).
+QST IMU / motion, I2C, I2C address 0x6B or 0x6A.
 
 ## For the model
 
-- 6-axis IMU; WHO_AM_I register 0x00 reads 0x05.
-- m5emu: not modelled.
+- 6-axis IMU. m5emu: not modelled.
+- I2C address 0x6B or 0x6A ([SensorLib SensorQMI8658.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.hpp#L39-L40)). Which SA0 level selects which is (unverified): SensorLib calls 0x6B "L" and 0x6A "H".
+- WHO_AM_I register 0x00 reads 0x05; REVISION 0x01 ([SensorQMI8658_Reg.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L39-L55)).
+- Soft reset: write 0xB0 to RESET 0x60; the chip NACKs for a moment, then RST_RESULT 0x4D bit 7 is set; drivers then set CTRL1 0x02 bit 6 (address auto-increment) ([SensorQMI8658.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.cpp#L298-L316), [Reg.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L398-L407)).
+- CTRL7 0x08 enables sensors, CTRL9 0x0A takes host commands, STATUS0 0x2E, accel data from 0x35 ([Reg.hpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L174-L331)).
 
 ## Datasheets
 
@@ -14,7 +17,8 @@ QST IMU / motion, I2C, I2C address 0x6B (0x6A with SA0 low).
 
 ## Reference drivers
 
-- [SensorLib: src/SensorQMI8658.hpp](https://github.com/lewisxhe/SensorLib/blob/master/src/SensorQMI8658.hpp)
+- [SensorLib: SensorQMI8658.cpp](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.cpp)
+- [Mixly: qmi8658.py](https://github.com/mixly/Mixly_Arduino/blob/af671a5c115076833956c56b04acbfd58424205c/boards/default/micropython/build/lib/qmi8658.py)
 
 ## Devices using it (30 families, 35 variants)
 
