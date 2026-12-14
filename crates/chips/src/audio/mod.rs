@@ -3,7 +3,10 @@
 //!
 //! Each chip implements [`AudioChip`]: what its registers (or pins) make of the samples that pass
 //! through it, as a [`Path`] per direction. That is the small internal interface the board's
-//! audio source and sink connect to; the chips themselves move no samples and know no board.
+//! audio source and sink connect to: [`Path::play`] changes the SoC's interleaved samples in
+//! place as the chip's playback side does, [`Path::capture`] makes the frames the chip's
+//! capture side puts on its data line from the sound at its inputs. The chips themselves move
+//! no samples and know no board.
 pub mod es7243e;
 pub mod es8156;
 pub mod es8311;
@@ -26,12 +29,12 @@ pub mod pcm5101a;
 pub mod pcm5102a;
 pub mod pcm5122;
 pub mod pdm_mic;
+pub mod sph0645lm4h_b;
+pub mod spm1423;
 pub mod tas2780;
 pub mod tas5805m;
 pub mod tlv320aic3104;
 pub mod tlv320aic3204;
-pub mod sph0645lm4h_b;
-pub mod spm1423;
 
 /// How a serial audio port frames its words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,6 +134,41 @@ impl Path {
             (pick(self.route[i]) * g).round().clamp(i16::MIN as f32, i16::MAX as f32) as i16
         };
         (out(0), out(1))
+    }
+}
+
+impl Path {
+    /// What reaches the outputs of interleaved samples, `channels` per frame, changed in place:
+    /// a mono stream feeds both inputs and keeps output 0; in a stereo stream output 1 of a mono
+    /// part is silent; slots beyond the second pass unchanged.
+    pub fn play(&self, channels: u8, samples: &mut [i16]) {
+        match channels {
+            1 => for s in samples.iter_mut() { *s = self.frame((*s, *s), (0, 0)).0; },
+            _ => {
+                let ch = channels as usize;
+                for f in samples.chunks_mut(ch) {
+                    if f.len() < 2 { continue; }
+                    let (l, r) = self.frame((f[0], f[1]), (0, 0));
+                    f[0] = l;
+                    f[1] = r;
+                }
+            }
+        }
+    }
+    /// The frames the capture side puts on its data line: `slots` interleaved samples per frame
+    /// (the first two carry the path's channels, further slots are 0), from `input` frames at the
+    /// inputs (left microphone, right microphone) and the chip's own playback output `echo` for
+    /// `Src::Echo` (zeros when shorter).
+    pub fn capture(&self, input: &[(i16, i16)], echo: &[(i16, i16)], slots: u8) -> Vec<i16> {
+        let slots = slots.max(1) as usize;
+        let mut out = Vec::with_capacity(input.len() * slots);
+        for (i, &x) in input.iter().enumerate() {
+            let (l, r) = self.frame(x, echo.get(i).copied().unwrap_or((0, 0)));
+            out.push(l);
+            if slots > 1 { out.push(r); }
+            out.extend(std::iter::repeat_n(0, slots.saturating_sub(2)));
+        }
+        out
     }
 }
 
@@ -245,5 +283,18 @@ mod tests {
         p.muted = true;
         assert_eq!(p.frame((1000, 1000), (0, 0)).0, 0);
         assert!(!Path::OFF.live());
+    }
+
+    #[test]
+    fn play_and_capture_move_interleaved_samples() {
+        let p = Path { on: true, muted: false, gain_db: [0.0; 2], route: [Src::Right, Src::Zero], port: Port::I2S16 };
+        let mut s = [1, 2, 3, 4];
+        p.play(2, &mut s);
+        assert_eq!(s, [2, 0, 4, 0]);
+        let mut m = [5, 6];
+        p.play(1, &mut m);
+        assert_eq!(m, [5, 6], "mono feeds both inputs");
+        let c = Path { route: [Src::Left, Src::Echo(0)], ..p };
+        assert_eq!(c.capture(&[(7, 8), (9, 10)], &[(1, 0)], 4), [7, 1, 0, 0, 9, 0, 0, 0]);
     }
 }
