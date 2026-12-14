@@ -3,7 +3,7 @@ name = "lilygo"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LilyGO devices: T-CameraPlus-S3"
+description = "LilyGO devices: T-CameraPlus-S3, T-Display-S3-Pro MVSR LoRa"
 
 [dependencies]
 board-kit.workspace = true
