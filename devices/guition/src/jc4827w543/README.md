@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 4.3" 480x272 IPS LCD (NV3041A, QSPI) display; audio: NS4168.
 
-Research records: `guition-jc4827w543` (fit poor). Not emulated yet.
+Research records: `guition-jc4827w543` (fit poor). Emulated as `--device jc4827w543` (C,
+capacitive) and `--device jc4827w543n` (N, no touch) ([mod.rs](mod.rs), [device.toml](device.toml)):
+NV3041A on QSPI, GT911, NS4168, microSD and BOOT. Proven with the vendor's stock firmware (boots
+to its LVGL demo launcher, swipes page it) and xiaozhi v2.6.0 (`guition-jc4827w543`, to its WiFi
+configuration screen).
+
+Known discrepancies: the board is drawn as in the vendor's photo, where the stock firmware
+(MADCTL 00h) is upright; xiaozhi (MX | MY) then shows upside down, as on the board held that
+way. The battery divider on GPIO 5 reads 0 V (xiaozhi warns of a low battery); the panel's TE on
+GPIO 0, the resistive-touch R variant (XPT2046), the charger and the optional INMP441 are not
+modelled; the microSD's MOSI/MISO are taken from the resistive-touch example, the vendor table
+labels them the other way round; the NS4168 is taken to play the left slot.
 
 ## Summary
 

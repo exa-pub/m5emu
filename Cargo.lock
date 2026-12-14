@@ -136,6 +136,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "guition"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -189,6 +199,7 @@ dependencies = [
  "esp32p4",
  "esp32s3",
  "espressif",
+ "guition",
  "lilygo",
  "m5stack",
  "waveshare",
