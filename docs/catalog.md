@@ -25,7 +25,7 @@ Do not edit by hand.
 | `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 6 |
 | `stickc-plus` M5StickC Plus | [m5stack/stickc](../devices/m5stack/src/stickc) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | axp192, mpu6886, bm8563, st7789 | 3 |
 | `stickc` M5StickC | [m5stack/stickc](../devices/m5stack/src/stickc) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | axp192, mpu6886, bm8563, st7735s | 3 |
-| `esp32-c5-touch-lcd-1.69` Waveshare ESP32-C5-Touch-LCD-1.69 | [waveshare/esp32_c5_touch_lcd_1_69](../devices/waveshare/src/esp32_c5_touch_lcd_1_69) | esp32c5 (ESP32-C5HR8) | 16 MB / 8 MB | st7789 | 2 |
+| `esp32-c5-touch-lcd-1.69` Waveshare ESP32-C5-Touch-LCD-1.69 | [waveshare/esp32_c5_touch_lcd_1_69](../devices/waveshare/src/esp32_c5_touch_lcd_1_69) | esp32c5 (ESP32-C5HR8) | 16 MB / 8 MB | st7789, cst816, tca9554, bq27220, pcf85063a, qmi8658, es8311, ns4150b, eta6098 | 2 |
 | `esp32-s3-touch-lcd-1.54` Waveshare ESP32-S3-Touch-LCD-1.54 | [waveshare/esp32_s3_touch_lcd_1_54](../devices/waveshare/src/esp32_s3_touch_lcd_1_54) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | cst816, st7789, es8311, es7210, ns4150b, qmi8658, sdcard, eta6098 | 6 |
 | `esp32-s3-lcd-1.54` Waveshare ESP32-S3-LCD-1.54 | [waveshare/esp32_s3_touch_lcd_1_54](../devices/waveshare/src/esp32_s3_touch_lcd_1_54) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7789, es8311, es7210, ns4150b, qmi8658, sdcard, eta6098 | 6 |
 | `esp32-s3-touch-lcd-1.83` Waveshare ESP32-S3-Touch-LCD-1.83 | [waveshare/esp32_s3_touch_lcd_1_83](../devices/waveshare/src/esp32_s3_touch_lcd_1_83) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | axp2101, cst816, st7789, es8311, es7210, ns4150b, pcf85063a, qmi8658, sdcard | 2 |
@@ -237,7 +237,7 @@ READMEs that link to it.
 | [es7210](../crates/chips/src/audio/es7210/README.md) | audio | [yes](../crates/chips/src/audio/es7210/mod.rs) | `cores3`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 49 |
 | [es7243e](../crates/chips/src/audio/es7243e/README.md) | audio | [yes](../crates/chips/src/audio/es7243e/mod.rs) | `unihiker-k10` | 3 |
 | [es8156](../crates/chips/src/audio/es8156/README.md) | audio | [yes](../crates/chips/src/audio/es8156/mod.rs) | — | 1 |
-| [es8311](../crates/chips/src/audio/es8311/README.md) | audio | [yes](../crates/chips/src/audio/es8311/mod.rs) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 111 |
+| [es8311](../crates/chips/src/audio/es8311/README.md) | audio | [yes](../crates/chips/src/audio/es8311/mod.rs) | `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 111 |
 | [es8374](../crates/chips/src/audio/es8374/README.md) | audio | [yes](../crates/chips/src/audio/es8374/mod.rs) | — | 1 |
 | [es8388](../crates/chips/src/audio/es8388/README.md) | audio | [yes](../crates/chips/src/audio/es8388/mod.rs) | — | 8 |
 | [es8389](../crates/chips/src/audio/es8389/README.md) | audio | [yes](../crates/chips/src/audio/es8389/mod.rs) | — | 3 |
@@ -258,7 +258,7 @@ READMEs that link to it.
 | [msm261dhp006](../crates/chips/src/audio/msm261dhp006/README.md) | audio | [yes](../crates/chips/src/audio/msm261dhp006/mod.rs) | — | 1 |
 | [msm261s4030h0r](../crates/chips/src/audio/msm261s4030h0r/README.md) | audio | [yes](../crates/chips/src/audio/msm261s4030h0r/mod.rs) | `t-cameraplus-s3` | 6 |
 | [msm381a3729h9bpc](../crates/chips/src/audio/msm381a3729h9bpc/README.md) | audio | — | — | 20 |
-| [ns4150b](../crates/chips/src/audio/ns4150b/README.md) | audio | [yes](../crates/chips/src/audio/ns4150b/mod.rs) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 84 |
+| [ns4150b](../crates/chips/src/audio/ns4150b/README.md) | audio | [yes](../crates/chips/src/audio/ns4150b/mod.rs) | `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 84 |
 | [ns4168](../crates/chips/src/audio/ns4168/README.md) | audio | [yes](../crates/chips/src/audio/ns4168/mod.rs) | `core2-v1.3`, `core2-v1.1`, `core2-v1.0` | 6 |
 | [ns8002](../crates/chips/src/audio/ns8002/README.md) | audio | — | — | 2 |
 | [pcm5100a](../crates/chips/src/audio/pcm5100a/README.md) | audio | [yes](../crates/chips/src/audio/pcm5100a/mod.rs) | — | 1 |
@@ -340,7 +340,7 @@ READMEs that link to it.
 | [pi4ioe5v6408](../crates/chips/src/io_expander/pi4ioe5v6408/README.md) | io_expander | [yes](../crates/chips/src/io_expander/pi4ioe5v6408/mod.rs) | — | 5 |
 | [stm32g030](../crates/chips/src/io_expander/stm32g030/README.md) | io_expander | — | — | 1 |
 | [stm8](../crates/chips/src/io_expander/stm8/README.md) | io_expander | — | — | 1 |
-| [tca9554](../crates/chips/src/io_expander/tca9554/README.md) | io_expander | [yes](../crates/chips/src/io_expander/tca9554/mod.rs) | — | 14 |
+| [tca9554](../crates/chips/src/io_expander/tca9554/README.md) | io_expander | [yes](../crates/chips/src/io_expander/tca9554/mod.rs) | `esp32-c5-touch-lcd-1.69` | 14 |
 | [tca9555](../crates/chips/src/io_expander/tca9555/README.md) | io_expander | [yes](../crates/chips/src/io_expander/tca9555/mod.rs) | — | 2 |
 | [xl9535](../crates/chips/src/io_expander/xl9535/README.md) | io_expander | [yes](../crates/chips/src/io_expander/xl9535/mod.rs) | `unihiker-k10` | 2 |
 | [xl9555](../crates/chips/src/io_expander/xl9555/README.md) | io_expander | [yes](../crates/chips/src/io_expander/xl9555/mod.rs) | — | 3 |
@@ -358,20 +358,20 @@ READMEs that link to it.
 | [qma6100p](../crates/chips/src/motion/qma6100p/README.md) | motion | — | — | 1 |
 | [qma7981](../crates/chips/src/motion/qma7981/README.md) | motion | — | — | 1 |
 | [qmc5883l](../crates/chips/src/motion/qmc5883l/README.md) | motion | — | — | 1 |
-| [qmi8658](../crates/chips/src/motion/qmi8658/README.md) | motion | [yes](../crates/chips/src/motion/qmi8658/mod.rs) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 30 |
+| [qmi8658](../crates/chips/src/motion/qmi8658/README.md) | motion | [yes](../crates/chips/src/motion/qmi8658/mod.rs) | `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 30 |
 | [sc7a20](../crates/chips/src/motion/sc7a20/README.md) | motion | [yes](../crates/chips/src/motion/sc7a20/mod.rs) | `unihiker-k10` | 3 |
 | [adc081c02x](../crates/chips/src/power/adc081c02x/README.md) | power | — | — | 1 |
 | [ap5056](../crates/chips/src/power/ap5056/README.md) | power | — | — | 3 |
 | [axp192](../crates/chips/src/power/axp192/README.md) | power | [yes](../crates/chips/src/power/axp192/mod.rs) | `core2-v1.3`, `core2-v1.0`, `stickc-plus`, `stickc` | 2 |
 | [axp2101](../crates/chips/src/power/axp2101/README.md) | power | [yes](../crates/chips/src/power/axp2101/mod.rs) | `core2-v1.1`, `cores3`, `esp32-s3-touch-lcd-1.83` | 18 |
 | [bq25616](../crates/chips/src/power/bq25616/README.md) | power | — | — | 1 |
-| [bq27220](../crates/chips/src/power/bq27220/README.md) | power | [yes](../crates/chips/src/power/bq27220/mod.rs) | — | 8 |
+| [bq27220](../crates/chips/src/power/bq27220/README.md) | power | [yes](../crates/chips/src/power/bq27220/mod.rs) | `esp32-c5-touch-lcd-1.69` | 8 |
 | [cs8501](../crates/chips/src/power/cs8501/README.md) | power | — | — | 1 |
 | [cw2017](../crates/chips/src/power/cw2017/README.md) | power | — | — | 1 |
 | [ea3036](../crates/chips/src/power/ea3036/README.md) | power | — | — | 1 |
 | [et9742](../crates/chips/src/power/et9742/README.md) | power | — | — | 1 |
 | [eta6003](../crates/chips/src/power/eta6003/README.md) | power | — | — | 1 |
-| [eta6098](../crates/chips/src/power/eta6098/README.md) | power | [yes](../crates/chips/src/power/eta6098/mod.rs) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | 21 |
+| [eta6098](../crates/chips/src/power/eta6098/README.md) | power | [yes](../crates/chips/src/power/eta6098/mod.rs) | `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | 21 |
 | [fusb302b](../crates/chips/src/power/fusb302b/README.md) | power | — | — | 1 |
 | [hm6245](../crates/chips/src/power/hm6245/README.md) | power | — | — | 1 |
 | [ina226](../crates/chips/src/power/ina226/README.md) | power | [yes](../crates/chips/src/power/ina226/mod.rs) | — | 2 |
@@ -392,7 +392,7 @@ READMEs that link to it.
 | [ml307](../crates/chips/src/radio/ml307/README.md) | radio | — | — | 17 |
 | [nt26](../crates/chips/src/radio/nt26/README.md) | radio | — | — | 2 |
 | [bm8563](../crates/chips/src/rtc/bm8563/README.md) | rtc | [yes](../crates/chips/src/rtc/bm8563/mod.rs) | `core2-v1.3`, `core2-v1.1`, `core2-v1.0`, `cores3`, `stickc-plus`, `stickc` | 4 |
-| [pcf85063a](../crates/chips/src/rtc/pcf85063a/README.md) | rtc | [yes](../crates/chips/src/rtc/pcf85063a/mod.rs) | `esp32-s3-touch-lcd-1.83` | 30 |
+| [pcf85063a](../crates/chips/src/rtc/pcf85063a/README.md) | rtc | [yes](../crates/chips/src/rtc/pcf85063a/mod.rs) | `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.83` | 30 |
 | [pcf8563](../crates/chips/src/rtc/pcf8563/README.md) | rtc | [yes](../crates/chips/src/rtc/pcf8563/mod.rs) | — | 4 |
 | [rx8025t](../crates/chips/src/rtc/rx8025t/README.md) | rtc | — | — | 1 |
 | [rx8130ce](../crates/chips/src/rtc/rx8130ce/README.md) | rtc | [yes](../crates/chips/src/rtc/rx8130ce/mod.rs) | — | 4 |
@@ -411,7 +411,7 @@ READMEs that link to it.
 | [chsc5816](../crates/chips/src/touch/chsc5816/README.md) | touch | [yes](../crates/chips/src/touch/chsc5816/mod.rs) | — | 0 |
 | [cst226se](../crates/chips/src/touch/cst226se/README.md) | touch | [yes](../crates/chips/src/touch/cst226se/mod.rs) | — | 1 |
 | [cst3530](../crates/chips/src/touch/cst3530/README.md) | touch | [yes](../crates/chips/src/touch/cst3530/mod.rs) | — | 3 |
-| [cst816](../crates/chips/src/touch/cst816/README.md) | touch | [yes](../crates/chips/src/touch/cst816/mod.rs) | `t-cameraplus-s3`, `t-cameraplus-s3-v1.2`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 19 |
+| [cst816](../crates/chips/src/touch/cst816/README.md) | touch | [yes](../crates/chips/src/touch/cst816/mod.rs) | `t-cameraplus-s3`, `t-cameraplus-s3-v1.2`, `esp32-c5-touch-lcd-1.69`, `esp32-s3-touch-lcd-1.54`, `esp32-s3-touch-lcd-1.83` | 19 |
 | [cst820](../crates/chips/src/touch/cst820/README.md) | touch | [yes](../crates/chips/src/touch/cst820/mod.rs) | — | 6 |
 | [cst9217](../crates/chips/src/touch/cst9217/README.md) | touch | [yes](../crates/chips/src/touch/cst9217/mod.rs) | — | 2 |
 | [cst9220](../crates/chips/src/touch/cst9220/README.md) | touch | [yes](../crates/chips/src/touch/cst9220/mod.rs) | — | 3 |

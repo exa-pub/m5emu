@@ -8,7 +8,7 @@
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Efuse, Gpio, GpSpi, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
+use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
 use esp32c6::periph::{AssistDebug, GdmaC6, LpSys};
 
 /// The CPU clock the model counts in. The C5 runs at up to 240 MHz (`Kconfig.cpu`); ESP-IDF's
@@ -26,6 +26,7 @@ pub const CLIC_END: u32 = 0x2080_2000;
 /// Interrupt sources, numbered by the order of `INTERRUPT_CORE0_*_MAP_REG`
 /// (`register/soc/interrupt_matrix_reg.h`). Only the ones a model here can assert are named.
 pub mod src {
+    pub const WIFI_MAC: usize = 0;
     pub const LP_TIMER: usize = 7; pub const PMU: usize = 13; pub const EFUSE: usize = 14; pub const LP_RTC_TIMER: usize = 15;
     pub const LP_WDT: usize = 18;
     /// `INTPRI_CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield
@@ -423,6 +424,14 @@ pub struct Peripherals {
     pub gdma: AhbDma,
     pub spi2: GpSpi,
     pub sha: Sha,
+    /// LEDC (0x60007000): the C6's channel and timer registers; its clock from PCR (below)
+    pub ledc: Ledc,
+    /// I2S0 (0x6000C000): the S3's model; its clock dividers are mirrored in from PCR
+    pub i2s: I2s,
+    /// MODEM0 (0x600A0000, 48 KB): the PHY's calibration handshakes (`modem.rs`)
+    pub modem: crate::modem::Modem,
+    /// the 802.11 MAC (0x600A4000), the C6's model (`wifi.rs`)
+    pub wifi_mac: esp32c6::wifi::WifiMac,
     pub aes: Aes,
     pub rsa: Rsa,
     pub intmtx: IntMatrix,
@@ -453,6 +462,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x02 "SPI0" (spi0) => [];
     0x03 "SPI1" (spi1) => [];
     0x04 "I2C0" (i2c) => [src::I2C_EXT0];
+    0x07 "LEDC" optional (ledc) => [src::LEDC];
+    0x0c "I2S0" (i2s) => [src::I2S];
     0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
     0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
@@ -467,6 +478,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x90 "IO_MUX" (io_mux) => [];
     0x91 "GPIO" (gpio) => [src::GPIO];
     0x96 "PCR" (pcr) => [];
+    0xa0 "MODEM0" (modem) => [];
+    0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0xaf "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     // the LP address space: the four always-on blocks are one device, at the C6's offsets
     0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [];
@@ -500,7 +513,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), modem: crate::modem::Modem::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
@@ -528,7 +541,39 @@ impl Peripherals {
     pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
     pub fn write32(&mut self, addr: u32, v: u32) {
         if (0x6009_0000..0x6009_0000 + 4 * GPIO_PINS).contains(&addr) { self.gpio.0.set_pad(((addr - 0x6009_0000) / 4) as u8, v); }
+        // I2C0 CTR.CONF_UPGATE (0x60004004 bit 5): the controller drives the pins the matrix gives
+        // I2CEXT0_SDA (signal 47) and SCL (46) (`include/soc/gpio_sig_map.h`)
+        if addr == 0x6000_4004 && v & (1 << 5) != 0 && self.i2c.has_pinned_devices() {
+            let routes = crate::bus::PINS.routes(&self.gpio.0, &self.io_mux.0);
+            self.i2c.set_pins(routes.i2c_pin(47).zip(routes.i2c_pin(46)));
+        }
+        // PCR_LEDC_CONF (0x48): RST_EN bit 1 resets the block
+        if addr == PERIPH_BASE + 0x96048 && v & 2 != 0 { self.ledc = Ledc::new(LedcLayout::C6); }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+        // PCR_I2S_{TX,RX}_CLKM_CONF (0x78, 0x80): DIV_NUM [19:12], SEL [21:20], EN [22]; the
+        // *_DIV_CONF (0x7c, 0x84) have the S3's x/y/z/yn1 layout. The model reads them in its
+        // own CLKM_CONF layout (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]) at 0x34/0x3c and 0x30/0x38.
+        if let Some(o) = match addr.wrapping_sub(PERIPH_BASE + 0x96000) { 0x78 => Some(0x34), 0x7c => Some(0x3c), 0x80 => Some(0x30), 0x84 => Some(0x38), _ => None } {
+            let w = if o == 0x34 || o == 0x30 { ((v >> 12) & 0xff) | ((v >> 22) & 1) << 26 | ((v >> 20) & 3) << 27 } else { v };
+            Device::write(&mut self.i2s, o, w);
+        }
+        if addr == PERIPH_BASE + 0x96048 || addr == PERIPH_BASE + 0x9604c {
+            // PCR_LEDC_SCLK_CONF (0x4c): SCLK_SEL [21:20] 0 XTAL (48 MHz), 1 RC_FAST (17.5 MHz),
+            // 2 PLL_F80M; SCLK_EN bit 22 (esp_hal_ledc esp32c5 `ledc_ll_set_slow_clk_sel`)
+            let (conf, clock) = (self.pcr.read(0x48), self.pcr.read(0x4c));
+            self.ledc.external_clock_hz = if conf & 3 != 1 || clock & (1 << 22) == 0 { 0 } else {
+                match (clock >> 20) & 3 { 0 => 48_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 }
+            };
+            self.refresh_optional(0x07);
+        }
+    }
+
+    /// The PWM signal on `pin`: an LEDC channel the matrix routes there (signals 0..5,
+    /// `LEDC_LS_SIG_OUT0_IDX`; out_sel is 9 bits on the C5, so plain GPIO 256 is not one).
+    pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> {
+        let sel = *self.gpio.0.func_out_sel.get(pin as usize)?;
+        if sel & 0x1ff >= 6 { return None; }
+        self.ledc.output(&self.gpio.0, pin)
     }
 
     /// The CPU-subsystem windows: the CLIC and the CLINT.

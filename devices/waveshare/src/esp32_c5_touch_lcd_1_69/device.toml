@@ -7,7 +7,7 @@ name = "ESP32-C5-Touch-LCD-1.69"
 docs = ["https://docs.waveshare.com/ESP32-C5-Touch-LCD-1.69"]
 
 [common]
-parts = ["wifi"]
+parts = ["wifi", "battery", "imu", "rtc", "touch", "speaker", "mic"]
 expansion = [[8, "I2C SDA"], [9, "I2C SCL"]]
 
 [common.chip]
@@ -25,6 +25,7 @@ corner = 6.0
 color = "#1d1f23"
 screen = [2.58, 6.58, 27.97, 32.63]
 pixels = [240, 280]
+touch = [240, 280]
 label = "WAVESHARE · ESP32-C5"
 label_at = [16.5, 40.3]
 keys = [
@@ -39,5 +40,5 @@ ports = [
 id = "esp32-c5-touch-lcd-1.69"
 aliases = ["waveshare-esp32-c5-touch-lcd-1.69", "c5-lcd-1.69"]
 title = "Waveshare ESP32-C5-Touch-LCD-1.69"
-summary = "ESP32-C5HR8 (16 MB flash, 8 MB PSRAM), ST7789V2 240 × 280 on SPI; touch, codec, IO expander, RTC and IMU not modelled yet"
-components = ["st7789"]
+summary = "ESP32-C5HR8 (16 MB flash, 8 MB PSRAM), ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311"
+components = ["st7789", "cst816", "tca9554", "bq27220", "pcf85063a", "qmi8658", "es8311", "ns4150b", "eta6098"]
