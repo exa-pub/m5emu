@@ -7,6 +7,9 @@
 //! gestures derive them (`Stroke`).
 pub mod cst816;
 pub mod cst820;
+pub mod cst226se;
+pub mod cst9217;
+pub mod cst9220;
 pub mod ft3168;
 pub mod ft5x06;
 pub mod ft6146;
