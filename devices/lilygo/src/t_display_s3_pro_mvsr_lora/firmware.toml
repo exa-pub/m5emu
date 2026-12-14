@@ -11,6 +11,10 @@ file = "rtc_T-Display-S3-Pro-MVSRLora_V1.0_Original_Test_lr1121_870mhz__firmware
 sha256 = "d17537be5a191423d17b261aad413261805a6cc007dab6c9ee9a91a4fe37a4f5"
 notes = "Variant V1.0."
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-display-s3-pro-mvsrlora)"
 kind = "xiaozhi"
@@ -19,6 +23,10 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-display-s3-pro-mvsrlora.zip"
 sha256 = "7886edcac18170babde671f34a19737a0d32808c818065db1d7df6a52e575537"
 notes = "image: merged-binary.bin (10052877 bytes, sha256 c523bcc4d5d79cf8..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "LilyGO xiaozhi V1.6.1"

@@ -182,7 +182,9 @@ impl SpiBus {
         let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level) };
         // a slave without a select pin (tied low) takes every transfer on its bus
         let target = self.slaves.iter().position(|s| { let cs = cs_of(s).0; cs == NO_PIN || driven(t, cs) })
-            .or_else(|| if t.pins.cs == 0 { self.slaves.iter().position(|s| { let (cs, level) = cs_of(s); held(cs, level) }) } else { None });
+            // a select the controller drives that reaches no slave here (its CS signal routed to
+            // a pin nothing on this bus listens to) leaves the held one selected
+            .or_else(|| self.slaves.iter().position(|s| { let (cs, level) = cs_of(s); held(cs, level) }));
         let Some(target) = target else { return None };
         if let Some(slave) = self.slaves.get_mut(target) {
             match slave {
@@ -263,6 +265,20 @@ mod tests {
         t.pins.cs = 0;                                             // the controller drives no select
         bus.pin_change(dc, false, ON, &mut Vec::new());
         assert!(bus.exchange(&t, ON).is_none(), "deselected: not ours");
+        bus.pin_change(cs, false, ON, &mut Vec::new());
+        assert!(bus.exchange(&t, ON).is_some());
+        assert!(bus.panel_ref().unwrap().status().on, "DISPON reached the panel");
+    }
+
+    /// The Korvo-2: the controller's CS signal still goes to pins of the SoC that nothing on
+    /// this bus listens to, while the expander holds the panel's select low.
+    #[test]
+    fn a_held_select_takes_transfers_whose_controller_select_reaches_no_slave() {
+        let (cs, dc) = (crate::EXT_PIN + 3, 5u8);
+        let mut bus = SpiBus::new(11, 4, None).panel(chips::display::ILI9342C, cs, dc);
+        let mut t = transfer(0, &[0x29], false);
+        t.pins.cs = (1 << 2) | (1 << 46);
+        bus.pin_change(dc, false, ON, &mut Vec::new());
         bus.pin_change(cs, false, ON, &mut Vec::new());
         assert!(bus.exchange(&t, ON).is_some());
         assert!(bus.panel_ref().unwrap().status().on, "DISPON reached the panel");

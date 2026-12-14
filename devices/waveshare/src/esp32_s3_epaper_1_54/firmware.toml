@@ -11,6 +11,11 @@ url = "https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/raw/main/firmware/E
 sha256 = "29be91047ff789b311886da81f2817087b6b747d33aae0ca73d5ae611eb43282"
 notes = "flash 4 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-s3-epaper-1.54-v2"
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-epaper-1.54-v1"
 devices = ["esp32-s3-epaper-1.54-v1"]
@@ -21,6 +26,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "5c4663b0af826aa408e3b181beb90694f5e06fc9f6a0e6e24e5ae740924d8bcd"
 notes = "image inside: merged-binary.bin (merged, flash 4 MB)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-epaper-1.54-v2"
 devices = ["esp32-s3-epaper-1.54-v2"]
@@ -30,3 +39,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-1.54-v2.zip"
 sha256 = "a954b7c78c55bc9ec67b435de7750f6e0efb6b69ff35744359ceafbaaa1fb4c7"
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

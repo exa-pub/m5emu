@@ -19,6 +19,11 @@ url = "https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin"
 sha256 = "f36d873409576c5a8b4d6441d0cf6ce91be6e7428f49351b3ec3dd20dfcc79d1"
 notes = "esp-dev-kits launchpad; also 86box_demo, smart_panel, usb_camera_lcd in the same config"
 
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "lvgl-demos"
+seconds = 10
+
 [[firmware]]
 name = "86box smart panel"
 kind = "demo"
@@ -36,6 +41,11 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip"
 sha256 = "123f88ba4153f31ab6626fef9bc12614ff38fd1eb188ca39c3c41a5f1daa3459"
 notes = "image: merged-binary.bin (11374509 bytes, sha256 2a843ac53fb02f2f..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board-v1.4"
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)"

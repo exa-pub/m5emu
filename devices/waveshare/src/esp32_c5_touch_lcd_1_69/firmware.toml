@@ -11,6 +11,10 @@ url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/firmwar
 sha256 = "3306d27ffcb0ee09807c60827d254172d7206383f277aad4d5971d00857b6b2b"
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-1.69"
 kind = "xiaozhi"

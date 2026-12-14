@@ -10,6 +10,10 @@ url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-Lite-1_2_4.bin"
 sha256 = "fa63767cafa1950fa24b38f21ecb059dd54748083dad87b47161b68fc6648e94"
 notes = "esp-box launchpad config"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 15
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-box-lite)"
 kind = "xiaozhi"

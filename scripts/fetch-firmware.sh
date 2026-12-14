@@ -38,6 +38,10 @@ for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
         url = fw["url"]
         name = fw.get("file") or url.rsplit("/", 1)[-1]
         print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}")
+        # the other images of a split image, flashed with it at their offsets
+        for part in fw.get("parts", []):
+            pname = part.get("file") or part["url"].rsplit("/", 1)[-1]
+            print(f"{dest}/{vendor}/{family}\t{pname}\t{part.get('sha256') or '-'}\tpart\t{part['url']}")
 PY
 list="${TMPDIR:-/tmp}/m5emu-firmware.$$"
 trap 'rm -f "$list"' EXIT

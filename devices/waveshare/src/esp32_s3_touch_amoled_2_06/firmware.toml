@@ -11,6 +11,10 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06/raw/main/firm
 sha256 = "a70e1c14228a6a8ae4f53b1a11fbe356c0043a5c64365820a6f32497a248aa51"
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-2.06"
 kind = "xiaozhi"
@@ -19,3 +23,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.06.zip"
 sha256 = "bd8e3667c496b5efdff6753aeb77013cfd75d68ce6139c8d14527756917f6524"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

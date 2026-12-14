@@ -3,7 +3,9 @@
 chip directories crates/chips/src/<function>/<chip>/ and the SoC directories crates/soc/<soc>/:
 which device is built from which chips, which of those are modelled, which firmware each device
 has, and which boards, chips and SoCs are documented (a README, no model) but not emulated yet.
-Also checks the files for mistakes, and that every relative link in a Markdown file resolves.
+Also checks the files for mistakes (the proofs of a firmware.toml with scripts/regress.py's
+rules: every emulated device has one, and every golden picture belongs to one), and that every
+relative link in a Markdown file resolves.
 
     python3 scripts/catalog.py           # writes docs/catalog.md
     python3 scripts/catalog.py --check   # fails if docs/catalog.md is not up to date
@@ -16,11 +18,13 @@ import re
 import sys
 import tomllib
 
+import regress
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHIPS = ROOT / "crates/chips/src"
 SOCS = ROOT / "crates/soc"
 OUT = ROOT / "docs/catalog.md"
-FIELDS = {"name", "devices", "kind", "format", "offset", "url", "file", "sha256", "notes"}
+FIELDS = {"name", "devices", "kind", "format", "offset", "url", "file", "sha256", "notes", "proof", "parts"}
 FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
 errors = []
 
@@ -68,6 +72,11 @@ def check_firmware(fw_path, firmware, ids):
             errors.append(f"{fw_path}: {fw.get('name', '?')} has {key}, which is not a firmware field")
         if fw.get("format") not in FORMATS:
             errors.append(f"{fw_path}: {fw.get('name', '?')} has format {fw.get('format')!r}, not one of {sorted(FORMATS)}")
+        for part in fw.get("parts", []):
+            for key in sorted(set(part) - {"offset", "url", "file", "sha256"}):
+                errors.append(f"{fw_path}: {fw.get('name', '?')}: a part has {key}, which is not a part field")
+            if "offset" not in part or "url" not in part:
+                errors.append(f"{fw_path}: {fw.get('name', '?')}: a part needs an offset and a url")
         for d in fw.get("devices", []):
             if d not in ids:
                 errors.append(f"{fw_path}: {fw.get('name')} names {d}, which device.toml does not have")
@@ -130,6 +139,8 @@ def documented():
         if not fw_path.exists():
             errors.append(f"{fw_path}: missing (an empty file says there is none)")
         check_firmware(fw_path, firmware, [])
+        if any(fw.get("proof") for fw in firmware):
+            errors.append(f"{fw_path}: a proof needs a device; this board is not emulated")
         yield vendor, family, title, summary, firmware, dir
 
 
@@ -146,6 +157,11 @@ def families():
         if not fw_path.exists():
             errors.append(f"{fw_path}: missing (an empty file says there is none)")
         check_firmware(fw_path, firmware, [d["id"] for d in devices])
+        errors.extend(regress.check_proofs(fw_path.relative_to(ROOT), firmware, {d["id"]: d for d in devices}))
+        proven = {regress.proof_device(p, fw, {d["id"]: d for d in devices}) for fw in firmware for p in fw.get("proof", [])}
+        for d in devices:
+            if d["id"] not in proven:
+                errors.append(f"{fw_path.relative_to(ROOT)}: {d['id']} has no proof (a [[firmware.proof]] that runs on it)")
         yield vendor, family, doc.get("family", {}), devices, firmware, path.parent
 
 
@@ -159,6 +175,10 @@ def main():
     chips = chip_dirs()
     socs = soc_dirs()
     fams = list(families())
+    proofs = {(p["device"], p["name"]) for p in regress.proofs()}
+    for png in sorted(regress.GOLDEN.glob("*/*.png")):
+        if (png.parent.name, png.stem) not in proofs:
+            errors.append(f"{png.relative_to(ROOT)}: no proof of this name runs on {png.parent.name}")
     docs = list(documented())
     models = {c: v for c, v in chips.items() if v[2]}
     # which family READMEs link to a chip or SoC directory

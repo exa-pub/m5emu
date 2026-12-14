@@ -9,3 +9,9 @@ offset = 0x0
 url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeLuxe/main/luxe.bin"
 sha256 = "f54adcdcd4e43a75fe242b14c499b286aef8fd85e1fa582cb3675be66759f3e0"
 notes = "full 4 MB image"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!", "Set up speaker media player"]
+screen = false

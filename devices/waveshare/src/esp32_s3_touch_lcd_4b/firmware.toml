@@ -11,6 +11,10 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B/raw/main/firmware/
 sha256 = "06bc042509e018785b977bdb2e796d8ea555d68c9f22ebe1a64d9dad4f713c1f"
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-4b"
 kind = "xiaozhi"
@@ -19,3 +23,7 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-4b.zip"
 sha256 = "51a7892d1fa9bc8df4e6d3e07610e673e0c134e9734ee33a108c2da3dfd3d882"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

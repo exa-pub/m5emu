@@ -20,6 +20,12 @@ url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/2
 sha256 = "4d4b6779699d000977b7bb139b9af20a772bed0b8111bc5b75f358831556f12e"
 notes = "ESPHome wake-word-voice-assistants 26.6.1; HA web installer uses the same image"
 
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!", "State changed from STARTING to DETECTING_WAKE_WORD"]
+screen = false
+
 [[firmware]]
 name = "UIFlow2.0 v2.5.5-ATOM-ECHO"
 kind = "uiflow2"

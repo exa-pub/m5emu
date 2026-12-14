@@ -11,6 +11,10 @@ url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_bo
 sha256 = "41f1b26b3da14004a82e46594a3e94440012c220f46d7a3feaf20b02817b6a41"
 notes = "Variant C (capacitive). vendor package mirrored by profi-max"
 
+[[firmware.proof]]
+name = "stock"
+seconds = 10
+
 [[firmware]]
 name = "Stock firmware (resistive touch)"
 devices = []
@@ -31,6 +35,10 @@ url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_bo
 sha256 = "f421774ba3bed0f86989a465315bf6237a216fd7e3010ac00dbe7eaf9d931581"
 notes = "Variant N (no touch)."
 
+[[firmware.proof]]
+name = "stock"
+seconds = 10
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (guition-jc4827w543)"
 devices = ["jc4827w543"]
@@ -40,6 +48,10 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543.zip"
 sha256 = "36488c55141529f9b006dc2c5b2279100a4f614373e1922d4816a8b3265c9e36"
 notes = "image: merged-binary.bin (4117265 bytes, sha256 ea814028c2877180..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (guition-jc4827w543-ext-amp)"

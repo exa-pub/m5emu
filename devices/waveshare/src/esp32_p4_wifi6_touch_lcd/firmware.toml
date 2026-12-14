@@ -11,6 +11,11 @@ url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/fir
 sha256 = "9474156ee0f4416ad3a4e81970e20ed988a84f869b4ecfd5d41dd2846ea795bf"
 notes = "flash 32 MB (image header); ESP32-P4 v1.x (bootloader accepts 1.00-1.99)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+coprocessor = "esp_hosted-3.0.10.bin"
+
 [[firmware]]
 name = "ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)"
 kind = "coprocessor"

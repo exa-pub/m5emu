@@ -11,6 +11,14 @@ url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/p4/WT
 sha256 = "046f5d62e12401818d7a0404990da0e00da12d54d355477b3c3ed0ae22eb97ca"
 notes = "partition table at 0x10000; N16R32X variant image in the sibling folder; bootloader at 0x2000, 16 MB flash"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3
+coprocessor = "c5-slave.network_adapter.esp32c5.bin"
+console = ["app_main: Codec init successfully", "GT911: TouchPad_ID", "WT99P4C5_S1_BOARD: Display initialized"]
+screen = false
+notes = "The codec, touch panel and EK79007 start; the picture stays black and ESP-Hosted does not come up (the C5 stops in its BT init)."
+
 [[firmware]]
 name = "ESP32-C5 network adapter (esp-hosted slave)"
 kind = "coprocessor"
