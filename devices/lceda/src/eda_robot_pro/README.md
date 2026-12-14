@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 0.96" 128x64 OLED (SSD1306 (or SSD1315), I2C) display; audio: MAX98357 module.
 
-Research records: `lceda-course-examples-eda-robot-pro` (fit good). Not emulated yet.
+Research records: `lceda-course-examples-eda-robot-pro` (fit good). Emulated as `--device eda-robot-pro` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+SSD1306, the INMP441 and MAX98357 modules on I2S, the BOOT and touch keys. Proven with xiaozhi
+v2.6.0 (`lceda-course-examples-eda-robot-pro`): it boots to the Wi-Fi configuration screen and
+plays its prompt; holding the touch key starts the audio test, releasing it ends it.
+
+Known discrepancies: the four servos are not modelled (their PWM goes nowhere), nor the
+battery; the touch key's chip is taken to pull low while touched; the looks are estimated.
 
 ## Summary
 
@@ -27,7 +33,7 @@ Research records: `lceda-course-examples-eda-robot-pro` (fit good). Not emulated
 - firmware: [xiaozhi board eda-robot-pro](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-robot-pro)
 - sources: [xiaozhi-esp32: eda-robot-pro/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/lceda-course-examples/eda-robot-pro/config.h)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button GPIO0; touch button GPIO14; 4 SG90/MG90 servos: LF GPIO47, LR GPIO21, RF GPIO9, RR GPIO10
 - battery: 2x 14500 Li-ion in series (8.4 V full)

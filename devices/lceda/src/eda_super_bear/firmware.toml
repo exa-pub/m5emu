@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh eda_super_bear` downloads it into
-# firmware/lceda/eda_super_bear/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/lceda/eda_super_bear/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 lceda-course-examples-eda-super-bear"

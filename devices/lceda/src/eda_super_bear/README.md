@@ -2,7 +2,13 @@
 
 ESP32-S3 board without a display; audio: MAX98357 module.
 
-Research records: `lceda-course-examples-eda-super-bear` (fit partial). Not emulated yet.
+Research records: `lceda-course-examples-eda-super-bear` (fit partial). Emulated as `--device eda-super-bear` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+INMP441 and MAX98357 modules on I2S and the BOOT key on GPIO 38. Proven with xiaozhi v2.6.0
+(`lceda-course-examples-eda-super-bear`): it boots into Wi-Fi configuration and plays its prompt;
+BOOT starts the audio test.
+
+Known discrepancies: the six servos are not modelled (their PWM goes nowhere), nor the battery;
+the looks are estimated.
 
 ## Summary
 

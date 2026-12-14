@@ -19,6 +19,7 @@ pub fn all() -> Vec<Device> {
     v.extend(wireless_tag::devices());
     v.extend(minsi::devices());
     v.extend(nulllab::devices());
+    v.extend(lceda::devices());
     v
 }
 

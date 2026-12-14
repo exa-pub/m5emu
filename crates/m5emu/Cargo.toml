@@ -33,6 +33,7 @@ genjutech.workspace = true
 generic.workspace = true
 minsi.workspace = true
 nulllab.workspace = true
+lceda.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 libc = { version = "0.2", optional = true }
 

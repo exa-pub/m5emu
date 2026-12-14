@@ -31,6 +31,7 @@ members = [
     "devices/wireless_tag",
     "devices/minsi",
     "devices/nulllab",
+    "devices/lceda",
 ]
 
 [workspace.package]
@@ -77,6 +78,7 @@ generic    = { path = "devices/generic" }
 wireless_tag = { path = "devices/wireless_tag" }
 minsi      = { path = "devices/minsi" }
 nulllab    = { path = "devices/nulllab" }
+lceda      = { path = "devices/lceda" }
 
 [profile.release]
 opt-level = 3
