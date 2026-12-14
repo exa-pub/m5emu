@@ -1,206 +1,165 @@
-# An x86-64 JIT for the CPU cores
+# The x86-64 JIT
 
-Status: design and baseline. Nothing here has been implemented yet. The code it refers to is
-esp32sim at [`2f9443a`](https://github.com/joakimeriksson/esp32sim-dev/tree/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283),
-which this repository is absorbing into its own tree. Once that is done, the paths below are
-relative to the in-tree copies of `xtensa-lx7`, `emu-core` and `riscv-rv32`.
+`m5emu --jit` compiles the firmware's basic blocks to x86-64 code. A run with `--jit` gives the
+same instructions, registers, cycle counts and display as one without it, in both timing modes,
+and the lockstep test below checks that. m5emu compiles only with `--jit`, on either host. In the
+core crate, native code is on by default on AArch64 as before and opt-in on x86-64
+(`xtensa_lx7::jit::DEFAULT_ON`) until it has seen more firmware.
 
-## Why
+## Where the code is
 
-The host is x86-64. The upstream JIT emits AArch64 only, so every run here goes through the block
-interpreter. Many simulations share an 8-core machine, so host CPU per emulated second is the
-number that matters.
+- [`crates/core/emu-core/src/jit_x64.rs`](../crates/core/emu-core/src/jit_x64.rs): the encoder.
+  It only covers what the compilers emit. It is written from the Intel SDM, and each form is
+  checked byte for byte against GNU `as`: the ignored test `external_encodings_match_gnu_as`
+  regenerates `tests/fixtures/x64_expected.hex`, and `encodings_match_fixture` keeps the check
+  running where no assembler is installed.
+- [`crates/core/xtensa-lx7/src/jit/x64.rs`](../crates/core/xtensa-lx7/src/jit/x64.rs): the
+  backend, the `jit::native` module on `x86_64`/Linux. It has the same contract as the AArch64
+  backend in [`jit/mod.rs`](../crates/core/xtensa-lx7/src/jit/mod.rs):
+  - the same block boundaries and the same exit codes (END, LEFT, TRAP, CUT, TRAP_PRE);
+  - `BlockInsn.off` resume entries and the `Helpers` table of `extern "C"` functions;
+  - an inline TLB probe for loads and stores, and the interpreter (`exec_insn`) for everything
+    it does not emit.
+- [`crates/core/xtensa-lx7/src/block.rs`](../crates/core/xtensa-lx7/src/block.rs): unchanged
+  apart from the wiring. It passes the pricing setting into `compile` and accounts the static
+  extras in `retire`.
 
-## Baseline (x86-64, release build, `taskset` to one core)
+Register plan (all callee-saved, so helpers can be called anywhere):
 
-| workload (`--device core2`, 10 emulated s, `--fast`) | timing | wall | guest instructions | Minsn/s |
-| --- | --- | --- | --- | --- |
-| Core2 v1.3 factory firmware | realistic (default) | 7.54–7.99 s (7 runs) | 460,286,267 | 58–61 |
-| Core2 v1.3 factory firmware | ideal | 7.03–7.07 s (4 runs) | 540,021,105 | 76–77 |
-| UIFlow2 2.5.5 Core2 | realistic | 7.59–7.72 s (3 runs) | 417.6–419.3 M | 54–55 |
-| UIFlow2 2.5.5 Core2 | ideal | 6.64–6.65 s (3 runs) | 453,704,969 | 68 |
-| Core2 factory test v2.2 (mostly idle) | realistic | 3.09 s | 139,517,782 | 45 |
-
-Paced to real time (no `--fast`), the factory firmware takes 8.3–8.4 s of host CPU for 10
-emulated seconds: 84 % of one core for a single board. UIFlow2 fell behind real time (12.05 s
-wall for 10 s).
-
-Noise: ideal timing repeats to within 0.6 %. Realistic timing spreads by up to 6 % between runs
-while other agents use the machine. UIFlow2's instruction count also changes from run to run in
-realistic mode, because the WiFi and NAT path reads the host clock. Only compare runs of one
-binary and one workload against each other, interleaved, with the instruction count checked.
-
-## Where the time goes
-
-Measurement method: `perf` is not available here (`perf_event_paranoid` is 4, and running it as
-root was refused), so a scratch harness sampled the run with `pprof-rs` (SIGPROF at 1 kHz), for
-8 emulated seconds after a 2-second warm-up. Fat LTO inlines most of the hot path, so
-attribution to individual functions is coarse. The totals are reliable:
-
-| share of host time (factory firmware, realistic) | |
+| register | holds |
 | --- | --- |
-| block interpreter: per-instruction loop, `exec_insn` and the memory accesses it makes | ~73 % |
-| machine dispatch between blocks: `step_blocks`, `finish_step`, `refresh_irq` and the interrupt-source scan | ~15 % |
-| device ticks (`flush_ticks`, timers, I2S, RMT, SPI/panel) | ~9 % |
+| rbx | `&Cpu` |
+| r15 | `&Bus` |
+| rbp | the TLB |
+| r12d | instructions left |
+| r13d | `windowbase*4` |
+| r14d | `lend − pc0` |
 
-Instruction census, weighted by execution count and taken from a `BLOCK` observer:
+The frame holds the helper table, the page-version counters and the budget. Guest register `n`
+is `ar[(r13d + n) & 63]`.
 
-- Factory firmware: 460.7 M instructions in 108.3 M dispatches, **4.25 instructions per
-  dispatch**. Top ops: `add.n` 7.5 %, `l32i.n` 6.9 %, `slli` 6.0 %, `memw` 5.9 %, `addi.n` 5.5 %,
-  `l32r` 5.0 %, `s32i.n` 4.7 %, `extui` 3.8 %, `j` 3.7 %. Together, ALU, shift, move, load,
-  store and branch ops are ~80 % of all instructions. `entry`, `retw`, `call8` and `callx8` are
-  6 %. FPU ops (the sound FFT) are 7 %, and RSR/WSR 1.4 %.
-- UIFlow2: 417.7 M instructions in 114.5 M dispatches, **3.65 per dispatch**. Calls, `entry`
-  and returns are 10.5 %, and RSR/WSR 3.4 %.
+Emitted inline:
+- ALU, shift, move, compare, multiply, `nsau`, `sext`, `extui`, SAR;
+- every branch, `j`, `jx`, `ret`, `call*`/`callx*`, `entry` and `retw`;
+- loads and stores (8/16/32 bit, `l32r`);
+- `lsi`/`ssi`, `wfr`/`rfr`/`mov.s`, and `add.s`/`sub.s`/`mul.s`. These use SSE, which is what
+  Rust's `f32` arithmetic compiles to on x86-64, so the results are bit-identical.
 
-What follows from this:
+Through the interpreter: the rare paths (a disabled coprocessor, `woe` clear, a window underflow,
+an illegal `retw`), special registers, MAC16, divide, `madd.s` (fused), and the rest of the FPU.
 
-1. Blocks are short, so per-dispatch cost limits any JIT that returns to the machine after every
-   block. Upstream measured the same on AArch64 (29 % of time between blocks with the JIT on; see
-   [speed-plan.md](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/docs/speed-plan.md)).
-   Upstream got 1.23–1.46× from its JIT without block chaining. Expect the same here at first.
-   Block chaining and inlined `call`/`entry`/`retw` are the steps after that.
-2. **The default timing mode disables native code.** `run_decoded_once` in
-   [`block.rs`](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/xtensa-lx7/src/block.rs)
-   interprets every block when `price_control` is set (`observed_timing`). m5emu sets that flag
-   unless `--timing ideal`. Even on an AArch64 Mac, m5emu therefore runs interpreted by default.
-   A JIT is only useful here if compiled code charges the same cycles the interpreter does.
-3. Cheaper wins that do not need a JIT, to measure separately:
-   - the per-dispatch interrupt-line refresh (`Peripherals::lines_dirty` scans every source);
-   - `TimerGroup::irq_sources`, which shows up in the device ticks;
-   - the machine's per-block bookkeeping in `step_blocks`.
+## Cycles: why the default timing mode needed work
 
-   Each of these is a few percent. None is a 2×.
+m5emu's default timing (`realistic`) sets `price_control`. Before this, `block.rs` interpreted
+every block while that flag was on, even on AArch64, because native code did not charge cycles.
+The x86-64 backend charges them the way the interpreter does (`jit::PRICES`):
 
-## How the JIT plugs in
+- **Static extras.** `retire` adds the `static_extras` (load-use, FP readiness) of every
+  instruction that completed. As in the interpreter, a trapping instruction pays nothing.
+- **Taken branches and calls.** Static targets add `control_price` plus the precomputed
+  `BlockInsn.straddle` in their exit stub. Dynamic targets (`jx`, `ret`, `retw`, `callx`) call
+  `h_straddle` for the alignment cycle.
+- **Fallbacks.** `h_exec` prices its instruction the way `run_decoded_once` does
+  (`control_taken`, `control_price`, `straddles`).
+- **The flash/PSRAM cache model.** `Bus::priced_sources` names the `TlbEntry::src` values whose
+  CPU accesses the bus prices. The inline probe takes the helper path for those, so every
+  access to flash and PSRAM reaches `crates/soc/esp32/src/cache.rs`. A bus that does not
+  answer gets no inline memory accesses while pricing is on.
+- **Changing `price_control`.** Code is compiled for one setting of `price_control`; the cache
+  is flushed when it changes.
 
-Upstream code that matters for the design:
+## Measurements
 
-- [`block.rs`](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/xtensa-lx7/src/block.rs):
-  block discovery (`ends_block`, `must_start_block`, at most 32 instructions, the stub/probe
-  bloom), the 128 K-entry cache, and validation by the write versions of the at most two
-  256-byte pages a block spans. It also holds resume-after-cut, the CCOMPARE bound
-  (`timer_limit`) and `retire` (instruction count, CCOUNT, the exit codes).
-- [`jit/mod.rs`](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/xtensa-lx7/src/jit/mod.rs):
-  the AArch64 backend, selected as `mod native` by `cfg`. Its contract:
-  - `compile(cache, &mut [BlockInsn], pc0, fast) -> Option<offset>` fills each `BlockInsn.off`,
-    which is the resume entry point.
-  - `run(code, cpu, bus, helpers, limit, entry, fast_mem) -> done | exit << 16`, with the exit
-    codes END, LEFT, TRAP, CUT and TRAP_PRE.
-  - A `Helpers` table of `extern "C"` functions, generic over the bus: read and write by width,
-    `exec` (one instruction through `exec_insn`), `raise_mem`, the window-overflow check, and
-    PIE.
-  - ALU, shift, move, compare and every branch are emitted inline. Loads and stores probe the
-    bus's TLB inline (`Bus::fast_mem`) and call a helper on a miss.
-  - Guest register `n` lives at `ar[(windowbase*4 + n) & 63]`, with the window base cached per
-    block and reloaded after a helper. The overflow pre-check is emitted once per frame size
-    per block.
-  - The zero-overhead loop is tested after every fall-through instruction, and `block_break`
-    after every bus access.
-- [`emu-core/src/jit_a64.rs`](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/emu-core/src/jit_a64.rs):
-  the AArch64 encoder. [`emu-core/src/bus.rs`](https://github.com/joakimeriksson/esp32sim-dev/blob/2f9443a90a8cfbd81764af7fdabcbd8d33eaf283/emu-core/src/bus.rs):
-  `TlbEntry` (a 32-byte C layout), `FastMem` and the page-version hooks.
-- Cycle accounting: the core charges control flow through `timing_extra`. That is the sum of
-  `static_extras` (the load-use cycle and FP result readiness, computed per block), plus
-  `control_price` (taken branch, `j`, call and return +2, `jx` and `callx` +5, loop setup +4,
-  divide +3/+4), plus one cycle when a taken transfer lands on an instruction that straddles a
-  fetch word, plus 6 for taking an exception or interrupt. The machine collects this after every
-  dispatch, together with `Bus::take_timing_penalty`. That penalty is the flash/PSRAM cache model in
-  [`crates/esp32/src/cache.rs`](../crates/esp32/src/cache.rs), which prices every CPU load or
-  store that the bus resolves to flash or PSRAM.
+The host is x86-64. Every run is pinned to one core with `taskset`, while other agents share
+the machine. The workload is `--device core2 --no-web --fast --seconds 10` on the Core2 v1.3
+factory firmware. Runs alternate between binaries, and the instruction counts are identical
+with and without `--jit`.
 
-### Where the backend goes
+| build | realistic (460,286,267 insns) | ideal (540,021,105 insns) |
+| --- | --- | --- |
+| interpreter | 8.36 s, 8.42 s (55 Minsn/s) | 7.40 s, 7.35 s (73 Minsn/s) |
+| `--jit`, AArch64 op set | 6.12 s, 6.16 s (1.37×) | 5.62 s, 5.65 s (1.31×) |
+| `--jit`, plus calls, `entry`/`retw` and FPU moves inline | 5.61 s, 5.47 s (**1.51×**) | 5.03 s, 5.20 s (**1.44×**) |
 
-The CPU crates are becoming ours, so the backend goes where the AArch64 one already is:
+On a quieter machine an hour earlier the interpreter took 7.54–7.99 s realistic and 7.03–7.07 s
+ideal. Compare the rows of the table with each other, not with those runs.
 
-- `emu-core/src/jit_x64.rs`: an x86-64 encoder beside `jit_a64.rs`. It covers mov, ALU,
-  shifts, `imul`, `movzx`/`movsx`, `lea`, `setcc`/`cmovcc`, `lzcnt`/`bsr`, jumps and calls with
-  label fixups, and push/pop. It is written from the Intel SDM and checked against
-  `objdump`/GNU `as` in a unit test, as `jit_a64.rs` is checked against clang.
-- `xtensa-lx7/src/jit/x64.rs`: the x86-64 `mod native`. It has the same contract as the AArch64
-  backend (compile, run, `Helpers`, exit codes, `BlockInsn.off`), so `block.rs` needs only its
-  `cfg` widened (`code_short` and the module selection).
-  - Executable memory comes from `mmap` RWX on Linux. A later W^X variant would use
-    `mprotect`.
-  - Register plan (SysV callee-saved, so helpers can be called freely): rbx = `&Cpu`,
-    r12d = instructions left, r13d = `windowbase*4`, r14d = `lend − pc0`, r15 = `&Bus`,
-    rbp = TLB base. The `Helpers` pointer and the page-version pointer sit in the frame.
-- `--jit` on the m5emu command line calls `Core::set_jit(true)`. It stays off by default until
-  the differential test has run clean across the firmware set.
+What was measured and is not in the tree:
 
-Options that were weighed before the absorption, and why they lose now:
+- **Block chaining inside `run_block`** (several blocks per dispatch while the machine has
+  nothing to do between them). It chained 91 % of the dispatches and changed nothing measurable
+  (±2 %, which is noise), so it was taken out. What the machine does between dispatches is
+  cheap. The remaining cost lies elsewhere:
+  - per scheduling round (64 instructions): `idle_budget`, `after_round` and the device ticks
+    are about a fifth of the time;
+  - in the generated code, where every guest register access is an indexed memory access;
+  - in the helpers: slow-path loads and stores of flash and PSRAM, and the interpreter
+    fallbacks.
+- **Quantum 256 instead of 64** for the approximate timing: 10–12 % faster with and without the
+  JIT (7.64 s interpreted, 5.32 s with the JIT). It is a change to the timing model (it moves
+  instruction counts), so it is not the JIT's to make.
 
-- A wrapper `Core` in our own crate, using only the public API of `xtensa-lx7`. `exec_insn`,
-  `check_overflow`, `static_extras` and `control_price` are crate-private, so the wrapper would
-  have to fall back to `exec::step` and reimplement block discovery, resume and the cycle model
-  next to the originals. That gives two copies of the timing model, plus subtle interplay with
-  the interpreter's private resume state.
-- A visibility-only patch to a vendored `xtensa-lx7`. It is small, but it still duplicates
-  `block.rs`.
-- A fork. It is the same code with no way to land it here.
+## Correctness
 
-### Cycles in compiled code (needed for the default mode)
+- **Randomized parity** (`crates/core/xtensa-lx7/tests/jit_parity.rs`): random programs from
+  any decodable word, half of them drawn from sampled encodings of every op the backend emits.
+  The registers are random, including infinities and NaNs in the FP registers, and so are the
+  window, loop and coprocessor state. Each program runs with and without pricing, and through
+  both the inline TLB path and the helpers. After every dispatch the compiled and the
+  interpreted core and their memories must be identical. 20,000 trials run by default;
+  `JIT_PARITY_TRIALS=300000` passes.
+- **Lockstep on real firmware** (`crates/m5emu/tests/jit_lockstep.rs`, ignored by default). Two
+  machines, one with `--jit` and one without, are compared every million instructions: every
+  register of both cores, CCOUNT, the instruction count, `timing_extra` and bus cycles, and the
+  display at the end. Both modes run for 10 emulated seconds each. The machines get the same
+  RTC time and the same WDEV seed (`Wdev::seeded`), so the random number generator cannot make
+  them differ.
 
-`observed_timing` is replaced by "the backend prices". It is true for the x86-64 backend, and
-for AArch64 once that backend emits the same prices.
+  ```sh
+  M5EMU_ROM=$PWD/rom/esp32_rev300_rom.elf M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,fire:$PWD/fire.bin \
+      cargo test --release -p m5emu --test jit_lockstep -- --ignored --nocapture
+  ```
 
-- `decode_block` already computes `extras[k]` before `compile`. Pass the slice to `compile`.
-  The generated code adds the prefix sum of the instructions it retired to `cpu.timing_extra`
-  at each exit. A trapping instruction pays nothing, as in the interpreter.
-- A taken branch or `j` adds `control_price(op, true)` plus `BlockInsn.straddle`, both
-  compile-time constants, in its exit stub.
-- `h_exec` (the interpreter fallback) prices its instruction the way `run_decoded_once` does,
-  using the same functions, so the two cannot drift. A trap adds the +6 in `run_block`, which
-  already happens.
-- The flash/PSRAM cache model needs every such access to reach the bus. `TlbEntry` gains a
-  `priced` flag, set by `tlb_fill` while the cache model is on. The inline probe takes the
-  helper path for priced entries, so internal SRAM and ROM stay inline.
-- `icache_fill` (the experimental fetch-line model) keeps the interpreter for now.
+  It passes for the Core2 v1.3 factory firmware, Core2 factory test 2.2, UIFlow2 2.5.5 Core2,
+  UIFlow1 1.15.5 Fire, the Basic factory test, the M5GO factory image, and the StickC and
+  StickC Plus factory tests.
 
-## Slices
+Found on the way: the zero-overhead loop ends a block in the AArch64 backend even when LBEG
+is the next instruction anyway, while the interpreter carries on. That changes block boundaries
+and therefore cycle prices. The x86-64 backend follows the interpreter.
 
-1. **x86-64 backend, interpreter parity.** The encoder, the backend with the AArch64 op set,
-   priced exits and the `priced` TLB flag. `--jit` stays opt-in.
-   - Correctness: per-op randomized tests (one-instruction blocks against `exec_insn` on a
-     `FlatRam`, with the full `Cpu` compared). Then a lockstep test that runs a JIT machine and
-     an interpreter machine on real firmware in chunks of 1 M instructions and compares every
-     core register, `insn_count`, CCOUNT, `timing_extra`, bus cycles and the display.
-     Firmware and ROM are found through environment variables, and the test is `#[ignore]`d
-     when they are absent.
-   - Expected: 1.2–1.5×.
-2. **Inline `call*`/`entry`/`retw`/`ret`** (6–10 % of instructions, and every function start).
-   Also `rsr`/`wsr` of the registers that are exact anywhere in a block (`exact_rsr`), and the
-   FP ops the factory firmware's FFT uses (SSE scalar, with Xtensa rounding and NaN rules checked
-   by the randomized tests).
-3. **Block chaining.** Jump from one compiled block straight into the next when no check is due.
-   - The checks to fold into generated code: the budget, the CCOMPARE bound, a pending
-     interrupt, `block_break` and the stub/probe bloom.
-   - The penalty the machine takes after each dispatch must then be taken inside the chain.
-     Expected to be the largest single step, because blocks average 3.7–4.3 instructions.
-4. **Register caching** within a block (the windowed registers in host registers, spilled
-   around helpers).
+## Next steps, by expected value
+
+1. **Keep guest registers in host registers** within a block, written back at exits and around
+   helpers. Today every access is a `lea`/`and`/load chain through memory.
+2. **The per-round machine work** (`idle_budget`, `next_deadline`, device ticks), which is
+   outside the JIT and costs as much as the JIT saved.
+3. **Inline the flash/PSRAM cache probe**: a hit costs nothing, so the line lookup of
+   `ExtCache` can be generated code and only a miss calls the bus. `l32r` from flash is 5 % of
+   all instructions.
+4. **The rest of the FPU** (`madd.s` needs FMA or a helper), RSR/WSR of the registers that are
+   exact anywhere in a block, and `quou`/`remu`.
+5. **The same pricing in the AArch64 backend**, so macOS hosts run compiled in the default mode
+   too.
 
 ## RISC-V (C3, C6, C5, P4)
 
-`riscv-rv32` has a plain interpreter: no block cache, no JIT. The path:
+`riscv-rv32` has a plain interpreter: no block cache, no JIT. The way there:
 
 1. Move the ISA-neutral half of `block.rs` into `emu-core`: the entry table, page-version
-   validation, resume-after-cut, the timer bound and the code-cache ownership. Do this together
-   with the executable-memory allocator and the TLB-probe emitter, which are already ISA-neutral.
-2. Give `riscv-rv32` blocks first, and measure: the interpreter-only gain was 1.24–1.42× on
-   Xtensa.
-3. Then a RISC-V emitter on the same x86-64 encoder and exit protocol. RV32IMC maps onto x86-64
-   more directly than Xtensa does: no register windows, no zero-overhead loops, and `x0` is a
-   constant.
+   validation, resume after a cut, the CCOMPARE/timer bound, and code-cache ownership.
+2. Give the RISC-V core blocks.
+3. Write an emitter on `jit_x64.rs` with the same exit protocol and helper table. RV32IMC is a
+   closer fit than Xtensa: no windows, no zero-overhead loops, and `x0` is a constant.
 
-## Open risks
+## Risks
 
-- Exactness is the bar. `--jit` must give the same instruction count, registers and display
-  as the interpreter, in both timing modes. The lockstep test is what keeps that true; build it
-  before the speed work.
-- RWX pages on Linux are allowed by default, but hardened kernels and some containers forbid
-  them. The backend must fall back to the interpreter when `mmap` fails, and later use W^X.
-- Upstream measured the dispatch share at about 30 % with the AArch64 JIT on. Without chaining,
-  this backend will plateau at a similar level.
-- Two caches, per core, each up to 256 MiB of reserved address space. Committed memory stays
-  small, but 190 boards × parallel runs should be checked against the 15 GB machine.
+- **RWX memory.** Code memory is mapped read-write-execute (`MAP_NORESERVE`, 256 MiB of address
+  space per core, committed as written, unmapped on drop). Hardened kernels may refuse this; the
+  core then runs without code. W^X with `mprotect` is the fix.
+- **Writes to the running block.** A store that rewrites a later instruction of its own block
+  takes effect at the next block entry. The interpreter behaves the same way, and silicon needs
+  `isync`.
+- **Address 1.** The block cache uses pc 1 as its empty-slot marker. A jump to address 1 then
+  runs a phantom block in both the interpreter and the JIT, instead of raising a fetch
+  exception. This predates the JIT. The parity test avoids it.
