@@ -23,6 +23,7 @@ pub mod pcm5100a;
 pub mod pcm5101a;
 pub mod pcm5102a;
 pub mod pdm_mic;
+pub mod tlv320aic3204;
 pub mod sph0645lm4h_b;
 pub mod spm1423;
 
@@ -163,6 +164,51 @@ impl Regs {
     }
     pub fn get(&self, a: u8) -> u8 { self.r[a as usize] }
     pub fn bit(&self, a: u8, b: u8) -> bool { self.r[a as usize] >> b & 1 != 0 }
+}
+
+/// A paged register file (the TI parts): 128 registers per page, register 0 of every page
+/// selects the page; with books (TAS58xx), register 0x7F of page 0 selects the book. The
+/// pointer wraps within the page after register 127.
+#[derive(Clone)]
+pub(crate) struct Paged {
+    pages: std::collections::HashMap<u16, [u8; 128]>,
+    defaults: &'static [(u8, u8, u8)],
+    pub page: u8,
+    pub book: u8,
+    books: bool,
+    pub p: crate::RegPtr,
+}
+
+impl Paged {
+    /// `defaults`: (page, register, value) of book 0.
+    pub fn new(defaults: &'static [(u8, u8, u8)], books: bool) -> Self {
+        let mut s = Paged { pages: Default::default(), defaults, page: 0, book: 0, books, p: crate::RegPtr::default() };
+        s.reset();
+        s
+    }
+    pub fn reset(&mut self) {
+        self.pages.clear();
+        self.page = 0;
+        self.book = 0;
+        for &(pg, r, v) in self.defaults { self.pages.entry(pg as u16).or_insert([0; 128])[r as usize & 0x7F] = v; }
+    }
+    fn key(&self, pg: u8) -> u16 { (self.book as u16) << 8 | pg as u16 }
+    /// Register `r` of page `pg` in the current book.
+    pub fn get(&self, pg: u8, r: u8) -> u8 {
+        if r & 0x7F == 0 { return self.page; }
+        if self.books && pg == 0 && r == 0x7F { return self.book; }
+        self.pages.get(&self.key(pg)).map(|p| p[r as usize & 0x7F]).unwrap_or(0)
+    }
+    pub fn bit(&self, pg: u8, r: u8, b: u8) -> bool { self.get(pg, r) >> b & 1 != 0 }
+    /// Store a value as the chip does: register 0 selects the page, 0x7F of page 0 the book.
+    pub fn set(&mut self, r: u8, v: u8) {
+        let r = r & 0x7F;
+        if r == 0 { self.page = v; return; }
+        if self.books && self.page == 0 && r == 0x7F { self.book = v; return; }
+        let k = self.key(self.page);
+        self.pages.entry(k).or_insert([0; 128])[r as usize] = v;
+    }
+    pub fn next(&mut self) { self.p.ptr = (self.p.ptr & 0x80) | (self.p.ptr.wrapping_add(1) & 0x7F); }
 }
 
 #[cfg(test)]
