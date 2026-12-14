@@ -170,7 +170,8 @@ Known discrepancies:
   (reason 200).
 - WiFi with several access points: the channel the station listens on is taken from its last
   probe request or from the access point it addresses, because the radio's tuning registers are
-  not decoded. 802.11r fast transition is not modelled.
+  not decoded. 802.11r is FT-PSK over the air only (no FT over the DS, no FT-EAP or SAE), with
+  each access point deriving the keys from the passphrase itself.
 - Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.

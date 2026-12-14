@@ -349,7 +349,8 @@ components:
             power=DBM for T[ms|s]`, `pathloss tgax`, `pathloss logdist N`, `medium off`, `ap NAME
             [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]` (another access point; the first is AP1),
             `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME btm TARGET [disassoc=N]` (an
-            802.11v BSS transition request; `enterprise` profile), `move ap NAME to X,Y [speed M/S]`, `net
+            802.11v BSS transition request; the `enterprise` profile, which also runs 802.11k and
+            802.11r FT-PSK), `move ap NAME to X,Y [speed M/S]`, `net
             captive on|off`. Metres.
           examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms"]
 
