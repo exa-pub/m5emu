@@ -396,7 +396,8 @@ def run_group(group, args, jobs):
         exits = dict(re.findall(r"^\[branch\] (.+?): (exit \d+|signal \d+)$", trunk, re.M))
         for k, (p, r, out) in enumerate(ready):
             logs = [tmp / f"{k}.out", tmp / f"{k}.err"]
-            log = "".join(f.read_text(errors="replace") for f in logs if f.exists())
+            # as bytes: the console's \r\n must reach the checks as a single run's pipe gives it
+            log = "".join(f.read_bytes().decode(errors="replace") for f in logs if f.exists())
             how = exits.get(p["name"])
             code = 0 if how == "exit 0" else int(how.split()[1]) if how and how.startswith("exit") else (status if status == "timeout" else how or "no branch")
             # the wall time of a branch: from the trunk's start until its output was last written
