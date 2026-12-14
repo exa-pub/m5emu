@@ -2,7 +2,12 @@
 
 ESP32-S3 board with a 0.75" 160x160 TFT LCD (GC9D01N, SPI) display; audio: MAX98357A. 2 variants below.
 
-Research records: `lilygo-t-circle-s3--v1-0-i2s-msm261-mic`, `lilygo-t-circle-s3--v1-1-pdm-mic` (fit good). Not emulated yet.
+`t-circle-s3` (V1.0) and `t-circle-s3-v1.1`: parts on pins and wiring in [mod.rs](mod.rs), the
+description and looks in [device.toml](device.toml).
+
+Emulated: the Original_Test V1.0.1 reads the CST816D's ID, follows touches through its tests and
+fades the backlight; xiaozhi v2.6.0 (V1.1) boots to its WiFi configuration screen and plays its
+prompt through the MAX98357A. Not modelled: the APA102 LED (two-wire, no model).
 
 ## Common to all variants
 

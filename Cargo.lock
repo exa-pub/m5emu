@@ -245,6 +245,7 @@ dependencies = [
  "m5stack",
  "nologo",
  "raspiaudio",
+ "seeed",
  "spotpear",
  "waveshare",
  "wireless_tag",
@@ -311,6 +312,16 @@ name = "riscv-rv32"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+]
+
+[[package]]
+name = "seeed"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

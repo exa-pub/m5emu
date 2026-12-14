@@ -171,6 +171,9 @@ pub trait BoardModel {
     fn input_levels(&self) -> Vec<(u8, bool)> { Vec::new() }
     /// Voltages the board puts on analog pads (keys on a resistor ladder): (GPIO, volts).
     fn analog_levels(&self) -> Vec<(u8, f32)> { Vec::new() }
+    /// The pins resistors on the board pull up (the lines of an I2C bus) and down, as masks:
+    /// they read so while nothing drives them, whatever pull the pad has.
+    fn board_pulls(&self) -> (u64, u64) { (0, 0) }
     /// Whether GPIO edge polling is needed. Cached by `attach_board_devices`.
     fn uses_gpio_edges(&self) -> bool { true }
     /// Use instruction-sized, unmodeled quanta for GPIO pulse decoding, overriding timing models.

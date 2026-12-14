@@ -1,0 +1,81 @@
+# Seeed Studio XIAO ESP32-S3 and XIAO ESP32-S3 Sense. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Seeed Studio"
+name = "XIAO ESP32-S3"
+docs = ["https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/"]
+
+[common]
+parts = ["camera", "mic", "sd", "wifi"]
+expansion = [[1, "D0"], [2, "D1"], [3, "D2"], [4, "D3"], [5, "D4 SDA"], [6, "D5 SCL"], [43, "D6 TX"], [44, "D7 RX"], [7, "D8 SCK"], [8, "D9 MISO"], [9, "D10 MOSI"]]
+passive = ["MSM261D3526H1CPM PDM microphone"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 8
+psram_mb = 8
+
+# 21 x 17.8 mm (15 mm high with the Sense board), seen from the top with the Sense board on:
+# the camera module on its FPC folded over the board, the microSD slot under it, USB-C at one
+# end, the castellated pins down the long sides, the user LED (G21, low = lit) and the boot and
+# reset keys beside the USB-C. Positions approximate, from the product photos.
+[common.look]
+width = 17.8
+height = 21.0
+corner = 1.2
+color = "#2b2f36"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "boot", label = "B", kind = "push", at = [2.2, 2.0, 2.0, 1.6] },
+]
+lamps = [{ source = "led", at = [13.8, 2.2, 1.0, 1.0], color = "#f59e0b" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [5.4, -1.0, 7.0, 1.0] },
+  { id = "left", label = "D0-D6", kind = "header", at = [-0.6, 3.0, 0.6, 17.0], pins = [[1, "D0"], [2, "D1"], [3, "D2"], [4, "D3"], [5, "D4"], [6, "D5"], [43, "D6"]] },
+  { id = "right", label = "D7-D10", kind = "header", at = [17.8, 3.0, 0.6, 17.0], pins = [[44, "D7"], [7, "D8"], [8, "D9"], [9, "D10"]] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [3.4, 20.2, 11.0, 0.8] },
+]
+holes = [
+  { kind = "camera", at = [6.4, 8.6, 5.0, 5.0], label = "camera" },
+  { kind = "mic", at = [14.6, 17.6, 0.8, 0.8], label = "microphone" },
+  { kind = "key", at = [13.6, 4.0, 2.0, 1.6], shape = "rect", label = "Reset key: the page's reset button" },
+]
+
+[[device]]
+id = "xiao-esp32s3-sense"
+aliases = ["xiao-s3-sense"]
+title = "Seeed Studio XIAO ESP32-S3 Sense (OV5640)"
+summary = "ESP32-S3R8; Sense board: OV5640 camera, PDM microphone, microSD"
+components = ["ov5640", "sdcard"]
+
+[[device]]
+id = "xiao-esp32s3-sense-ov3660"
+title = "Seeed Studio XIAO ESP32-S3 Sense (OV3660)"
+summary = "ESP32-S3R8; Sense board: OV3660 camera, PDM microphone, microSD"
+components = ["ov3660", "sdcard"]
+
+[[device]]
+id = "xiao-esp32s3-sense-ov2640"
+title = "Seeed Studio XIAO ESP32-S3 Sense (OV2640, first units)"
+summary = "ESP32-S3R8; Sense board: OV2640 camera, PDM microphone, microSD"
+components = ["ov2640", "sdcard"]
+
+# Without the Sense board: the module alone.
+[[device]]
+id = "xiao-esp32s3"
+aliases = ["xiao-s3"]
+title = "Seeed Studio XIAO ESP32-S3"
+summary = "ESP32-S3R8, the user LED on G21"
+parts = ["wifi"]
+passive = []
+[device.look]
+height = 21.0
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [5.4, -1.0, 7.0, 1.0] },
+  { id = "left", label = "D0-D6", kind = "header", at = [-0.6, 3.0, 0.6, 17.0], pins = [[1, "D0"], [2, "D1"], [3, "D2"], [4, "D3"], [5, "D4"], [6, "D5"], [43, "D6"]] },
+  { id = "right", label = "D7-D10", kind = "header", at = [17.8, 3.0, 0.6, 17.0], pins = [[44, "D7"], [7, "D8"], [8, "D9"], [9, "D10"]] },
+]
+holes = [{ kind = "key", at = [13.6, 4.0, 2.0, 1.6], shape = "rect", label = "Reset key: the page's reset button" }]

@@ -1,9 +1,9 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh t_circle_s3` downloads it into
-# firmware/lilygo/t_circle_s3/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/lilygo/t_circle_s3/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Original_Test (V1.0)"
+devices = ["t-circle-s3"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -13,6 +13,7 @@ sha256 = "8c4d3180d7ae706c3dbca133b7396b31018632854d46d1983c1019c9dd5060d9"
 
 [[firmware]]
 name = "Original_Test (V1.1)"
+devices = ["t-circle-s3-v1.1"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -23,6 +24,7 @@ notes = "file name prefix (Chinese) says V1.1 changed the microphone"
 
 [[firmware]]
 name = "Music_Loop (V1.0)"
+devices = ["t-circle-s3"]
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
@@ -32,6 +34,7 @@ sha256 = "bcee86d9db59a51ce15146cb33267ef4a7b9b4b050ad3da66eab06589368ca08"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-circle-s3)"
+devices = ["t-circle-s3"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -41,6 +44,7 @@ notes = "image: merged-binary.bin (9603233 bytes, sha256 a6958aaee8a6048e..., me
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (lilygo-t-circle-s3-v11)"
+devices = ["t-circle-s3-v1.1"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
