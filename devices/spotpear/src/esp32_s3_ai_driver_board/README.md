@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311.
 
-Research records: `spotpear-sp-esp32-s3-1.28-box` (fit good). Not emulated yet.
+Research records: `spotpear-sp-esp32-s3-1.28-box` (fit good). Emulated as `--device
+sp-esp32-s3-1.28-box` (GC9A01, round) and `--device sp-esp32-s3-1.54-muma` (ST7789)
+([mod.rs](mod.rs), [device.toml](device.toml)): panel, CST816D, ES8311 with the amplifier enable,
+WS2812 and BOOT. Proven with xiaozhi v2.6.0 (`spotpear-sp-esp32-s3-1.28-box`, `-1.54-muma`): both
+boot to the WiFi configuration screen and play its prompt, a tap on the Box's touch panel starts
+the audio test; and with the vendor's touch clock (Box) and weather clock (MUMA) images.
+
+Known discrepancies: the Box's GC9A01 glass is taken to have its source lines reversed (xiaozhi
+mirrors X for it only); the microSD slot (pins not published), the battery ADC and the charge
+status are not modelled; the amplifier is not named; the looks are estimated from photos.
 
 ## Summary
 
