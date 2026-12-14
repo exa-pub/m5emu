@@ -1,10 +1,10 @@
 # TAS5805M
 
-Texas Instruments amplifier, I2C + I2S, I2C address 0x2C-0x2F.
+Texas Instruments stereo class-D amplifier with DSP, I2C + I2S. Default I2C address differs: 0x2E in esp_codec_dev ([tas5805m_dac.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/include/tas5805m_dac.h#L18), 8-bit 0x5C), 0x2D in ESPHome ([tas58xx](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/tas58xx/audio_dac.py#L70)); the ADR pin selects it, range 0x2C-0x2F unverified.
 
 ## For the model
 
-- Stereo class-D amplifier with DSP, I2S in, I2C control (books/pages).
+- Paged registers: reg 0x00 selects the page, reg 0x7F the book ([linux tas5805m.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/tas5805m.c#L35)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,8 +13,9 @@ Texas Instruments amplifier, I2C + I2S, I2C address 0x2C-0x2F.
 
 ## Reference drivers
 
-- [esp-adf: device/tas5805m](https://github.com/espressif/esp-adf/tree/master/components/esp_codec_dev/device/tas5805m)
-- [linux: codecs/tas5805m.c](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/tas5805m.c)
+- [linux tas5805m.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/tas5805m.c)
+- [esp_codec_dev tas5805m.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/tas5805m/tas5805m.c)
+- [ESPHome tas58xx.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/tas58xx/tas58xx.cpp)
 
 ## Devices using it (1 families, 1 variants)
 

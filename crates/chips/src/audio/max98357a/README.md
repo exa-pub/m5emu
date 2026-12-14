@@ -4,7 +4,7 @@ Analog Devices (Maxim) amplifier, I2S.
 
 ## For the model
 
-- I2S input class-D amplifier with no control bus: a model is an I2S TX sink (m5emu plays the Core2 NS4168 this way).
+- I2S input class-D amplifier with no control bus: a model is an I2S TX sink (m5emu plays the Core2 NS4168 this way). The only control is the SD_MODE pin ([linux max98357a.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/max98357a.c#L131)).
 
 ## Datasheets
 
@@ -12,7 +12,7 @@ Analog Devices (Maxim) amplifier, I2S.
 
 ## Reference drivers
 
-- [linux: codecs/max98357a.c](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/max98357a.c)
+- [linux max98357a.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/max98357a.c)
 
 ## Devices using it (13 families, 17 variants)
 

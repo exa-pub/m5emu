@@ -1,10 +1,10 @@
 # GC0308
 
-GalaxyCore camera sensor, DVP, I2C address 0x21 (SCCB).
+GalaxyCore VGA camera sensor, DVP, SCCB address 0x21 ([esp32-camera sensor.h](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/include/sensor.h#L73)).
 
 ## For the model
 
-- VGA DVP sensor.
+- 8-bit registers in pages selected by 0xFE; with page 0 selected reg 0x00 reads chip ID 0x9B ([esp32-camera gc0308.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/gc0308.c#L780)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,8 +13,8 @@ GalaxyCore camera sensor, DVP, I2C address 0x21 (SCCB).
 
 ## Reference drivers
 
-- [esp32-camera: sensors/gc0308.c](https://github.com/espressif/esp32-camera/blob/master/sensors/gc0308.c)
-- [esp-video-components: sensors/gc0308](https://github.com/espressif/esp-video-components/tree/master/esp_cam_sensor/sensors/gc0308)
+- [esp32-camera gc0308.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/gc0308.c)
+- [esp_cam_sensor gc0308](https://github.com/espressif/esp-video-components/tree/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/gc0308/)
 
 ## Devices using it (9 families, 9 variants)
 

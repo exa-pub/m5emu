@@ -1,10 +1,10 @@
 # BF3901
 
-BYD camera sensor, DVP.
+BYD VGA camera sensor with an SPI video interface, not DVP ([esp_cam_sensor bf3901.c](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/bf3901/bf3901.c#L855)), SCCB address 0x6E ([esp_cam_sensor bf3901.h](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/bf3901/include/bf3901.h#L15)).
 
 ## For the model
 
-- VGA sensor.
+- Chip ID 0xFC/0xFD reads 0x39/0x01 ([esp_cam_sensor bf3901_regs.h](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/bf3901/private_include/bf3901_regs.h#L18)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,7 +13,7 @@ BYD camera sensor, DVP.
 
 ## Reference drivers
 
-- [esp-video-components: sensors/bf3901](https://github.com/espressif/esp-video-components/tree/master/esp_cam_sensor/sensors/bf3901)
+- [esp_cam_sensor bf3901.c](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/bf3901/bf3901.c)
 
 ## Devices using it (1 families, 1 variants)
 

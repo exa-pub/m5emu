@@ -1,10 +1,10 @@
 # RX8130CE
 
-Epson RTC, I2C, I2C address 0x32.
+Epson RTC with backup-battery switch, I2C, I2C address 0x32 ([M5Unified RX8130_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/rtc/RX8130_Class.hpp#L15)).
 
 ## For the model
 
-- Epson RTC with backup-battery switch.
+- BCD time 0x10-0x16, alarm 0x17-0x19, extension 0x1C, flag 0x1D (bit 1 = VLF), control 0x1E ([ESPHome rx8130.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8130/rx8130.cpp#L8), [linux rtc-ds1307.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-ds1307.c#L117)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,8 +14,9 @@ Epson RTC, I2C, I2C address 0x32.
 
 ## Reference drivers
 
-- [M5Unified: rtc/RX8130_Class.inl](https://github.com/m5stack/M5Unified/blob/master/src/utility/rtc/RX8130_Class.inl)
-- [linux: rtc/rtc-ds1307.c](https://github.com/torvalds/linux/blob/master/drivers/rtc/rtc-ds1307.c)
+- [M5Unified RX8130_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/rtc/RX8130_Class.inl)
+- [linux rtc-ds1307.c (rx_8130)](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-ds1307.c)
+- [ESPHome rx8130.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8130/rx8130.cpp)
 
 ## Devices using it (4 families, 4 variants)
 

@@ -1,10 +1,11 @@
 # ES8388
 
-Everest Semiconductor codec / ADC / DAC, I2C + I2S, I2C address 0x10 (0x11 with CE high).
+Everest Semiconductor stereo codec, I2C + I2S. I2C address 0x10, alternative 0x11 ([esp_codec_dev es8388_codec.h](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/include/es8388_codec.h#L21), 8-bit 0x20/0x22; ESPHome default 0x10). That CE selects it: unverified.
 
 ## For the model
 
-- Stereo codec; register-compatible with the ES8328 (Linux es8328 driver).
+- Linux drives it with the ES8328 driver ([linux es8328-i2c.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8328-i2c.c#L27)), so the register maps match.
+- No chip-ID register in the drivers checked.
 - m5emu: not modelled.
 
 ## Datasheets
@@ -14,9 +15,9 @@ Everest Semiconductor codec / ADC / DAC, I2C + I2S, I2C address 0x10 (0x11 with 
 
 ## Reference drivers
 
-- [esp-adf: device/es8388](https://github.com/espressif/esp-adf/tree/master/components/esp_codec_dev/device/es8388)
-- [xiaozhi-esp32: codecs/es8388_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8388_audio_codec.cc)
-- [linux: codecs/es8328.c](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/es8328.c)
+- [esp_codec_dev es8388.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es8388/es8388.c)
+- [linux es8328.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/es8328.c)
+- [ESPHome es8388.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/es8388/es8388.cpp)
 
 ## Devices using it (8 families, 8 variants)
 

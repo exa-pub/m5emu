@@ -4,7 +4,7 @@ Texas Instruments codec / ADC / DAC, I2S.
 
 ## For the model
 
-- Plain I2S stereo DAC in hardware mode: no control bus, so a model is an I2S sink.
+- I2S stereo DAC with no control bus, so a model is an I2S sink. Linux treats the family as a codec with no registers, only an optional reset/mute GPIO ([linux pcm5102a.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/pcm5102a.c#L47)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,7 +13,7 @@ Texas Instruments codec / ADC / DAC, I2S.
 
 ## Reference drivers
 
-- [linux: codecs/pcm5102a.c](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/pcm5102a.c)
+- [linux pcm5102a.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/sound/soc/codecs/pcm5102a.c)
 
 ## Devices using it (2 families, 3 variants)
 

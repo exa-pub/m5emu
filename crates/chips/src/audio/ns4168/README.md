@@ -8,7 +8,7 @@ Nsiway amplifier, I2S.
 
 ## Datasheets
 
-- [Nsiway-NS4168.pdf](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/main/Docs/Nsiway-NS4168.pdf) (github.com copy, from the research)
+- [Nsiway-NS4168.pdf](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/089cad41d664e3a814077a779fd1bbe7e2fada4e/Docs/Nsiway-NS4168.pdf) (github.com copy, from the research)
 - [NS4168_CN_datasheet.pdf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/NS4168_CN_datasheet.pdf) (m5stack.oss-cn-shenzhen.aliyuncs.com copy, from the research)
 - No official datasheet from the maker linked yet (the copies above are mirrors).
 

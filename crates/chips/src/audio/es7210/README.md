@@ -1,10 +1,13 @@
 # ES7210
 
-Everest Semiconductor codec / ADC / DAC, I2C + I2S/TDM, I2C address 0x40-0x43 (AD0/AD1).
+Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x43 from AD0/AD1 ([esp-bsp es7210.h](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/es7210/include/es7210.h#L35); esp_codec_dev uses the 8-bit form 0x80).
 
 ## For the model
 
-- Four-channel audio ADC with I2S/TDM output. On esp-box style boards MIC1/MIC2 are microphones and MIC3 carries the DAC output as the echo reference.
+- With three or more mics enabled the driver switches the output to TDM (reg 0x12 = 0x02), otherwise I2S (0x00) ([esp_codec_dev es7210.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es7210/es7210.c#L230)).
+- TDM slot order is MIC1, MIC3, MIC2, MIC4, unlike the gain masks which use MIC numbers ([xiaozhi box_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/audio/codecs/box_audio_codec.cc#L214)).
+- On esp-box style boards one input carries the codec output as the echo reference; which one (MIC3?) is unverified.
+- Chip-ID registers: none of the drivers checked reads one (unverified).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -16,9 +19,9 @@ Everest Semiconductor codec / ADC / DAC, I2C + I2S/TDM, I2C address 0x40-0x43 (A
 
 ## Reference drivers
 
-- [esp-adf: device/es7210](https://github.com/espressif/esp-adf/tree/master/components/esp_codec_dev/device/es7210)
-- [esp-bsp: components/es7210](https://github.com/espressif/esp-bsp/tree/master/components/es7210)
-- [xiaozhi-esp32: codecs/box_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/box_audio_codec.cc)
+- [esp_codec_dev es7210.c](https://github.com/espressif/esp-adf/blob/dc76461e6e24b021d3d33f51281ed0b5206f7a9b/components/esp_codec_dev/device/es7210/es7210.c)
+- [esp-bsp es7210.c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/es7210/es7210.c)
+- [ESPHome es7210.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/es7210/es7210.cpp)
 
 ## Devices using it (49 families, 53 variants)
 

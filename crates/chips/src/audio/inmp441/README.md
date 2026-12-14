@@ -4,7 +4,7 @@ TDK InvenSense microphone, I2S.
 
 ## For the model
 
-- I2S MEMS microphone: a model is an I2S RX source (24-bit samples left-justified in 32-bit slots, L/R pin selects the slot).
+- I2S MEMS microphone: a model is an I2S RX source (24-bit samples left-justified in 32-bit slots, L/R pin selects the slot; per the datasheets, unverified against code).
 - m5emu: not modelled.
 
 ## Datasheets

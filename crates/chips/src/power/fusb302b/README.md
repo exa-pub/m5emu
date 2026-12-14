@@ -1,10 +1,10 @@
 # FUSB302B
 
-onsemi PMIC / charger / gauge, I2C, I2C address 0x22.
+onsemi USB-C PD controller, I2C. Default address 0x22 ([ESPHome](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/fusb302b/__init__.py#L46)); other part variants use 0x23-0x25.
 
 ## For the model
 
-- USB-C PD controller.
+- Reg 0x01 is DEVICE_ID: version in bits 7:4 (0x80 = A, 0x90 = B), product variant (the I2C address) in bits 3:2, revision in bits 1:0 ([ESPHome fusb302b_registers.h](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/fusb302b/fusb302b_registers.h#L25)).
 - m5emu: not modelled.
 
 ## Datasheets
@@ -13,7 +13,8 @@ onsemi PMIC / charger / gauge, I2C, I2C address 0x22.
 
 ## Reference drivers
 
-- [linux: tcpm/fusb302.c](https://github.com/torvalds/linux/blob/master/drivers/usb/typec/tcpm/fusb302.c)
+- [linux fusb302.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/usb/typec/tcpm/fusb302.c)
+- [ESPHome fusb302b.cpp](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/fusb302b/fusb302b.cpp)
 
 ## Devices using it (1 families, 1 variants)
 

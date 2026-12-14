@@ -4,7 +4,7 @@ Microne PMIC / charger / gauge, no data bus.
 
 ## For the model
 
-- Linear Li-ion charger without a data bus: no model needed; firmware sees at most a charge-status pin or a battery ADC divider.
+- Li-ion charger without a data bus (that it is linear: unverified): no model needed; firmware sees at most a charge-status pin or a battery ADC divider.
 
 ## Datasheets
 
