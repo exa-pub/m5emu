@@ -44,6 +44,9 @@ impl<const V3: bool> Soc for P4Chip<V3> {
     fn new_core(i: usize) -> Cpu {
         let mut c = Cpu::new_rv32imafc_clic();
         c.hartid = i as u32;
+        // the PIE of the core: xespv2p1 before v3, xespv2p2 from v3 (ESP-IDF builds with
+        // _xespv2p1 / _xespv2p2 per CONFIG_ESP32P4_SELECTS_REV_LESS_V3, components/soc/project_include.cmake)
+        c.pie = Some((if V3 { riscv_rv32::pie::PieVersion::V2p2 } else { riscv_rv32::pie::PieVersion::V2p1 }, Box::default()));
         c.reset_pc = RESET_VECTOR;
         c.pc = RESET_VECTOR;
         c

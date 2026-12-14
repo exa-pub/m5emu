@@ -93,10 +93,15 @@ ROM prints its banner (`ESP-ROM:esp32p4-20230811`) and loads the bootloader; the
 configures the PLLs through the analog I2C master and loads the app; the app finds the 32 MB HEX
 PSRAM, copies its code and read-only data into PSRAM (`mmu_psram: .text xip on psram`), starts
 core 1 ("Multicore app"), runs at 360 MHz on both CLICs, sets up its heaps and the flash in QIO,
-and stops in ESP-Hosted's start (`sdio_mempool_create`: "mempool create failed: no mem"), the
-link to the C6 that is not modelled.
+and stops in ESP-Hosted's start (`sdio_mempool_create`: "mempool create failed: no mem").
+That stop is the firmware's own: ESP-Hosted v2.13.1 creates its two DMA pools (25 and 31 blocks
+of 1536 bytes, 86 KB) from a C++ constructor, before `main_task` enables the L2MEM heaps above the
+ROM stack (`heap_caps_enable_nonos_stack_heaps`, a pre-app-main handler); on v1 silicon only
+RETENT_RAM (67 KB, below the ROM stack at 0x4FF3_AFC0) is registered then, and the second pool
+does not fit. On v3 the ROM stack sits at 0x4FFB_CFC0 and RETENT_RAM is large enough
+(`components/heap/port/esp32p4/memory_layout.c`, `sdio_drv.c` `bus_init_internal`).
 
-Modelled: both cores (RV32IMAFC, Zc*, the hardware loops; the CLIC per core, chosen by the core
+Modelled: both cores (RV32IMAFC, Zc*, the hardware loops, PIE; the CLIC per core, chosen by the core
 that accesses it), the interrupt matrix of each core, HP_SYS software interrupts,
 HP_SYS_CLKRST strobes and PLL calibration, LP_SYS/LP_CLKRST/LP_TIMER/LP_WDT (reset cause,
 software reset, core 1's boot address, RTC time), eFuse chip revision and PSRAM capacity, the
@@ -110,9 +115,16 @@ prints `ESP-ROM:esp32p4-eco5-20250430` and loads the bootloader, which resets th
 boot. Not followed yet: the v3 register set (`register/hw_ver3`) differs from v1's, and the v3
 ROM uses blocks v1 lacks (the LP TRNG at 0x5012_6000 for its stack guard).
 
-Missing, in the order the firmware needs it: why ESP-Hosted's first allocation fails, then SDIO
-host and the C6 behind it, the PIE instructions (decoded by objdump only; esp-sr and esp-dsp use
-them), MIPI-DSI and the panels, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
+PIE (`riscv-rv32/src/pie.rs`): every instruction of both versions decodes and disassembles from
+Espressif's own opcode tables (`scripts/piegen.py` turns binutils' `riscv-opc.c` into
+`pie_table.rs`; 87,000 PIE instructions of the two apps match objdump); loads, stores, QACC/XACC
+multiply-accumulate, shifts out of QACC, saturating lane arithmetic, zip/unzip/extend, the
+unaligned-load pair and the register moves execute as the TRM's Operation sections (§ 4.7.2)
+say. The FFT, complex-multiply, compare and the remaining families stop the machine with their
+name.
+
+Missing, in the order the firmware needs it: SDIO host and the C6 behind it, the remaining PIE
+families, MIPI-DSI and the panels, I2S, the rest of v3, timing (v3 runs at 400 MHz but is counted at 360).
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

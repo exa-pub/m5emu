@@ -107,6 +107,9 @@ pub fn format(i: &Insn) -> String {
         LpCounti => format!("esp.lp.counti\t{},{}", i.rd, i.imm),
         LpSetup => format!("esp.lp.setup\t{},{},{}", i.rd, rs1, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
         LpSetupi => format!("esp.lp.setupi\t{},{},{}", i.rd, i.raw >> 20, (i.imm as u32).wrapping_sub(pc_of(i)) as i32),
+        // without a core to say which, the newer table, then the older
+        Pie => crate::pie::lookup(crate::pie::PieVersion::V2p2, i.raw).or_else(|| crate::pie::lookup(crate::pie::PieVersion::V2p1, i.raw))
+            .map_or_else(|| m("unimp"), |op| crate::pie::format(op, i.raw)),
         CmJt => format!("cm.jt\t{}", i.imm),
         CmJalt => format!("cm.jalt\t{}", i.imm),
         Illegal => m("unimp"),
