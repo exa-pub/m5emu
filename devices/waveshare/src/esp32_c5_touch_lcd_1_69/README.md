@@ -2,7 +2,7 @@
 
 ESP32-C5 board with a 1.69" 240x280 IPS LCD (ST7789V2, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-c5-touch-lcd-1.69` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c5-touch-lcd-1.69` (fit poor). Emulated as `--device esp32-c5-touch-lcd-1.69` ([mod.rs](mod.rs), [device.toml](device.toml)): the SoC and the panel; the I2C chips are not modelled yet.
 
 ## Summary
 

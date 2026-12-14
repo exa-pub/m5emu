@@ -24,6 +24,10 @@ impl Rng {
     pub fn new() -> Self { Rng::with_seed(DEFAULT_SEED) }
     /// The same generator from another seed (zero would stay zero: xorshift's fixed point).
     pub fn with_seed(seed: u32) -> Self { Rng { state: seed, now: 0 } }
+    /// The generator from a 64-bit seed (the world's `soc-rng` stream), folded to 32 bits.
+    pub fn from_seed64(seed: u64) -> Self { match (seed ^ (seed >> 32)) as u32 { 0 => Rng::new(), s => Rng::with_seed(s) } }
+    /// Go on with `old`'s sequence: a chip reset does not restart the noise source.
+    pub fn continue_from(&mut self, old: &Rng) { self.state = old.state; }
 }
 
 impl Default for Rng {

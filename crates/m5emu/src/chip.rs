@@ -95,6 +95,23 @@ macro_rules! riscv_chip {
 riscv_chip!(esp32c3::C3, esp32c3, 0x4000_0000..0x4006_0000);
 riscv_chip!(esp32c6::C6, esp32c6, 0x4000_0000..0x4005_0000);
 
+/// The C5: the C6's shape with a CLIC and in-package PSRAM behind the same MMU as the flash.
+/// Timing is one cycle per instruction.
+impl Chip for esp32c5::C5 {
+    const I2C_CONTROLLERS: u8 = 1;
+    const ROM_CODE: std::ops::Range<u32> = 0x4000_0000..0x4005_0000;
+    fn machine(mac: [u8; 6], chip: &ChipInfo, mut board: Board) -> Result<Machine<Self>, String> {
+        board.i2c_controllers = Self::I2C_CONTROLLERS;
+        let mut m = esp32c5::machine(mac, sized(chip.flash_mb), 0);
+        m.bus.set_flash_size(sized(chip.flash_mb));
+        m.bus.set_psram_size(sized(chip.psram_mb))?;
+        m.bus.board = Box::new(board);
+        m.bus.attach_board_devices();
+        Ok(m)
+    }
+    fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,6 +123,7 @@ mod tests {
         assert!(<esp32s3::S3 as Chip>::machine([0; 6], &info("esp32s3", 2), board()).is_ok());
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 0), board()).is_ok());
         assert!(<esp32c6::C6 as Chip>::machine([0; 6], &info("esp32c6", 0), board()).is_ok());
+        assert!(<esp32c5::C5 as Chip>::machine([0; 6], &info("esp32c5", 8), board()).is_ok());
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 2), board()).is_err());
     }
 }

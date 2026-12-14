@@ -89,8 +89,10 @@ pub struct WifiMac {
     pub events: u32,
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub txq_complete: u32, pub tx_pending: Vec<(u8, u32)>,
-    /// the access point, the network and the counts, shared with the other chips
-    pub link: esp_soc::wifi::StationLink,
+    /// the descriptor the hardware filled last, 0 before the first
+    pub rx_filled_desc: u32,
+    /// the air: the access point, the network and the counts, shared with the other chips
+    pub air: world::wifi::Station,
 }
 impl Default for WifiMac { fn default() -> Self { Self::new() } }
 
@@ -116,7 +118,7 @@ const SRAM_HIGH: u32 = 0x4080_0000;
 
 impl WifiMac {
     pub fn new() -> Self {
-        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), link: Default::default() }
+        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), rx_filled_desc: 0, air: Default::default() }
     }
     /// A descriptor address from the 20 bits a register holds.
     pub fn addr(&self, low: u32) -> u32 { SRAM_HIGH | (low & 0xf_ffff) }
@@ -131,7 +133,7 @@ impl WifiMac {
     }
     /// The hardware filled `desc` and moved on to `next`.
     pub fn rx_filled(&mut self, desc: u32, next: u32) {
-        self.rx_last = desc & 0xf_ffff; self.rx_next = next & 0xf_ffff; self.link.rx_delivered(desc); self.events |= EVENT_RX;
+        self.rx_last = desc & 0xf_ffff; self.rx_next = next & 0xf_ffff; self.rx_filled_desc = desc; self.events |= EVENT_RX;
     }
 }
 
@@ -142,7 +144,7 @@ impl Device for WifiMac {
             MAC_EVENTS => self.events,
             RX_BASE => self.rx_base & 0xf_ffff, RX_NEXT => self.rx_next & 0xf_ffff, RX_LAST => self.rx_last,
             TXQ_COMPLETE => self.txq_complete,
-            ADDR_HIGH => if self.link.last_rx_desc() != 0 { self.link.last_rx_desc() } else { SRAM_HIGH },
+            ADDR_HIGH => if self.rx_filled_desc != 0 { self.rx_filled_desc } else { SRAM_HIGH },
             TXQ_COMPLETE_CLR => 0,
             _ => self.ram.read(off),
         };

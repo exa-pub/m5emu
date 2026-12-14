@@ -8,6 +8,7 @@ description = "ESP32-S3 SoC emulation (memory map, cache MMU, peripherals) on th
 [dependencies]
 emu-core.workspace = true
 esp-periph.workspace = true
+world.workspace = true
 esp-soc.workspace = true
 xtensa-lx7.workspace = true
 

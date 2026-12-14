@@ -3,7 +3,7 @@
 //! and the AES-through-GDMA path the WPA2 supplicant needs.
 use esp32c6::wifi::{ModemBb, WifiMac, EVENT_RX, EVENT_TX_DONE};
 use esp_periph::Device;
-use esp_soc::wifi::{ApConfig, VirtualAp};
+use world::wifi::{ApConfig, VirtualAp};
 use riscv_rv32::bus::Bus;
 
 const MAC: u32 = 0x600a_4000;
@@ -12,7 +12,7 @@ const STATION: [u8; 6] = [0xdc, 0x1e, 0xd5, 0x6e, 0x8c, 0xdc];
 fn run_ms(m: &mut esp32c6::Machine, ms: u32) { for _ in 0..ms { m.bus.tick(160_000); } }
 fn machine_with_ap() -> esp32c6::Machine {
     let mut m = esp32c6::machine(STATION, 4 << 20);
-    m.bus.periph.wifi_mac.link.attach(Some(VirtualAp::new(ApConfig::parse("").unwrap(), false)), None);
+    m.bus.periph.wifi_mac.air.attach(Some(VirtualAp::new(ApConfig::parse("").unwrap(), false)), None);
     m
 }
 
@@ -89,7 +89,7 @@ fn a_beacon_fills_the_next_rx_descriptor() {
     assert_eq!(m.bus.read16(b0 + 92).unwrap(), 0x0080, "frame control: a beacon");
     let frame: Vec<u8> = (0..sig_len - 4).map(|i| m.bus.read8(b0 + 92 + i).unwrap()).collect();
     assert!(frame.windows(8).any(|w| w == b"esp32sim"), "with the SSID in it");
-    assert_eq!(m.bus.read32(b0 + 92 + sig_len - 4).unwrap(), esp_soc::wifi::fcs(&frame), "the FCS follows");
+    assert_eq!(m.bus.read32(b0 + 92 + sig_len - 4).unwrap(), world::wifi::fcs(&frame), "the FCS follows");
 
     assert_eq!(m.bus.read32(MAC + 0xc48).unwrap(), EVENT_RX);
     assert_eq!(Device::irq_sources(&m.bus.periph.wifi_mac), 1, "the MAC's interrupt source is up");
@@ -103,8 +103,8 @@ fn a_beacon_fills_the_next_rx_descriptor() {
     run_ms(&mut m, 110);
     assert_eq!(m.bus.read32(d1).unwrap() >> 30, 3);
     run_ms(&mut m, 110);
-    assert_eq!(m.bus.periph.wifi_mac.link.rx_frames(), 2, "both descriptors are full; nothing is overwritten");
-    assert!(m.bus.periph.wifi_mac.link.rx_dropped() > 0);
+    assert_eq!(m.bus.periph.wifi_mac.air.rx_frames(), 2, "both descriptors are full; nothing is overwritten");
+    assert!(m.bus.periph.wifi_mac.air.rx_dropped() > 0);
 }
 
 /// A probe request leaves queue 0: the packet is an 8-byte header (the frame's length in its
@@ -128,12 +128,12 @@ fn a_probe_request_leaves_its_tx_queue_and_is_answered() {
     assert_eq!(m.bus.read32(MAC + 0xd6c).unwrap() >> 30, 0, "the start bits are the hardware's to clear");
     m.bus.write32(MAC + 0xcb4, 1).unwrap();
     assert_eq!(m.bus.read32(MAC + 0xcb8).unwrap(), 0);
-    assert_eq!(m.bus.periph.wifi_mac.link.ap().unwrap().stats.1, 1, "one probe response");
+    assert_eq!(m.bus.periph.wifi_mac.air.ap().unwrap().stats.1, 1, "one probe response");
 
     // +0xCB8 and +0xC8C are 16-byte steps below queue 0 too, but past queue 10: not queues
     m.bus.write32(MAC + 0xc8c, 0xc000_0000).unwrap();
     run_ms(&mut m, 1);
-    assert_eq!(m.bus.periph.wifi_mac.link.tx_frames(), 1);
+    assert_eq!(m.bus.periph.wifi_mac.air.tx_frames(), 1);
 }
 
 /// AES-128 ECB of the FIPS-197 vector through GDMA peripheral 6, which is how ESP-IDF's driver

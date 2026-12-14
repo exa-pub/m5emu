@@ -1,0 +1,604 @@
+//! ESP32-C5 peripherals.
+//!
+//! Register offsets are from ESP-IDF `components/soc/esp32c5/register/soc/*_reg.h` and
+//! `include/soc/*.h` (esp-idf 2ef4b3a9, the commit the README links). Blocks whose layout is the
+//! C6's — UART, USB-Serial/JTAG, systimer, timer groups, I2C, GP-SPI, RMT, SPI0/1, AHB DMA, and
+//! LP_CLKRST/LP_AON/LP_TIMER/LP_WDT — reuse the C6 and `esp-periph` models unchanged (compared
+//! register by register against the C6 headers).
+
+use emu_core::{ClockDomain, ClockTree};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
+use esp_periph::{Aes, Efuse, Gpio, GpSpi, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
+use esp32c6::periph::{AssistDebug, GdmaC6, LpSys};
+
+/// The CPU clock the model counts in. The C5 runs at up to 240 MHz (`Kconfig.cpu`); ESP-IDF's
+/// default for it is 240 MHz.
+pub const CPU_HZ: u64 = 240_000_000;
+pub const PERIPH_BASE: u32 = 0x6000_0000;
+pub const PERIPH_END: u32 = 0x6010_0000;
+/// The CPU-subsystem windows: CLINT at 0x2000_0000 (`DR_REG_CLINT_M_BASE`), the CLIC at
+/// 0x2080_0000 and its per-interrupt registers at 0x2080_1000 (`soc/clic_reg.h`).
+pub const CLINT_BASE: u32 = 0x2000_0000;
+pub const CLINT_END: u32 = 0x2001_0000;
+pub const CLIC_BASE: u32 = 0x2080_0000;
+pub const CLIC_END: u32 = 0x2080_2000;
+
+/// Interrupt sources, numbered by the order of `INTERRUPT_CORE0_*_MAP_REG`
+/// (`register/soc/interrupt_matrix_reg.h`). Only the ones a model here can assert are named.
+pub mod src {
+    pub const LP_TIMER: usize = 7; pub const PMU: usize = 13; pub const EFUSE: usize = 14; pub const LP_RTC_TIMER: usize = 15;
+    pub const LP_WDT: usize = 18;
+    /// `INTPRI_CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield
+    pub const FROM_CPU0: usize = 23;
+    pub const GPIO: usize = 31; pub const MSPI: usize = 44; pub const I2S: usize = 45;
+    pub const UART0: usize = 47; pub const UART1: usize = 48; pub const LEDC: usize = 49;
+    pub const USB_SERIAL_JTAG: usize = 54; pub const RMT: usize = 55; pub const I2C_EXT0: usize = 56;
+    pub const TG0_T0: usize = 57; pub const TG0_WDT: usize = 58; pub const TG1_T0: usize = 59; pub const TG1_WDT: usize = 60;
+    pub const SYSTIMER_T0: usize = 61; pub const SYSTIMER_T1: usize = 62; pub const SYSTIMER_T2: usize = 63;
+    pub const DMA_IN_CH0: usize = 71; pub const DMA_OUT_CH0: usize = 74; pub const GPSPI2: usize = 77;
+    pub const AES: usize = 78; pub const SHA: usize = 79; pub const RSA: usize = 80;
+    pub const COUNT: usize = 84;
+}
+
+/// CLIC lines: 16 internal ones, then the 32 the interrupt matrix drives (IDF routes CPU
+/// interrupt n to CLIC id n + 16, `RV_EXTERNAL_INT_OFFSET`).
+pub const CLIC_LINES: usize = 48;
+
+/// The interrupt matrix (`INTMTX`, 0x60010000): one map register per source holding the CLIC
+/// line it drives (6 bits, `interrupt_clic_ll_route`'s `RV_INT_MASK`), then three status words.
+pub struct IntMatrix { pub map: [u32; src::COUNT], ram: RegRam, pub status: [u32; 4] }
+impl Default for IntMatrix { fn default() -> Self { Self::new() } }
+impl IntMatrix {
+    pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], ram: RegRam::new(), status: [0; 4] } }
+    /// Which CLIC lines the asserted sources drive.
+    pub fn lines(&self, status: &[u32; 4]) -> u64 {
+        let mut lines = 0u64;
+        for (w, &word) in status.iter().enumerate() {
+            let mut bits = word;
+            while bits != 0 {
+                let s = w * 32 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                if s < src::COUNT { lines |= 1u64 << (self.map[s] & 0x3f); }
+            }
+        }
+        lines
+    }
+}
+impl Device for IntMatrix {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            o if o < src::COUNT as u32 * 4 => self.map[(o / 4) as usize],
+            0x150..=0x158 => self.status[((off - 0x150) / 4) as usize],   // INT_STATUS_REG_0..2
+            0x7fc => 0x0240_0720,
+            _ => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off { o if o < src::COUNT as u32 * 4 => self.map[(o / 4) as usize] = v & 0x3f, _ => self.ram.write(off, v) }
+        WriteEffect::INTMAP
+    }
+}
+
+/// The CLIC (`soc/clic_reg.h`): `CLIC_INT_CONFIG` (nlbits) at 0x0, `CLIC_INT_INFO` (number of
+/// interrupts, CTLBITS) at 0x4, `CLIC_INT_THRESH` at 0x8, and per interrupt a word at 0x1000 +
+/// 4i of four byte-registers: IP (bit 0), IE (bit 8), ATTR (bits 23:16: shv, trig, mode) and
+/// CTL (bits 31:24, the level/priority, of which the top `nlbits` are implemented).
+///
+/// A level-triggered interrupt's IP follows its line; an edge-triggered one latches the edge and
+/// is cleared by software (ESP-IDF's `rv_utils_intr_edge_ack` writes IP = 0). The CLIC
+/// specification also lets hardware clear an edge IP when it vectors the interrupt; whether the
+/// C5 does is not documented, so the model leaves that to software (a guess, see the README).
+pub struct Clic {
+    pub ctrl: [u32; CLIC_LINES],
+    pub config: u32,
+    pub thresh: u32,
+    /// implemented bits of CTL, from the top (`NLBITS` in `soc/clic_reg.h`: 3 on the C5)
+    pub ctl_bits: u32,
+    /// external line levels, bit = CLIC id
+    pub lines: u64,
+    ram: RegRam,
+}
+impl Clic {
+    pub fn new(ctl_bits: u32) -> Self { Clic { ctrl: [0; CLIC_LINES], config: 0, thresh: 0, ctl_bits, lines: 0, ram: RegRam::new() } }
+    fn ctl_mask(&self) -> u32 { (0xff00u32 >> self.ctl_bits) & 0xff }
+    fn edge(&self, i: usize) -> bool { (self.ctrl[i] >> 17) & 1 != 0 }
+    /// New line levels from the matrix: a level line's IP follows, an edge line latches.
+    pub fn set_lines(&mut self, lines: u64) {
+        let rising = lines & !self.lines;
+        let falling = !lines & self.lines;
+        self.lines = lines;
+        for i in 0..CLIC_LINES {
+            let bit = 1u64 << i;
+            if self.edge(i) {
+                let falling_trig = (self.ctrl[i] >> 18) & 1 != 0;
+                if (if falling_trig { falling } else { rising }) & bit != 0 { self.ctrl[i] |= 1; }
+            } else {
+                self.ctrl[i] = (self.ctrl[i] & !1) | (lines & bit != 0) as u32;
+            }
+        }
+    }
+    /// The interrupt the hart sees: the enabled, pending one of the highest level, the highest id
+    /// among equals, as `riscv_rv32::state::clic_irq`.
+    pub fn pending(&self) -> Option<u32> {
+        let low = 0xffu32 >> self.ctl_bits;
+        let mut best: Option<(u32, usize)> = None;
+        for (i, &c) in self.ctrl.iter().enumerate() {
+            if c & 1 == 0 || c & (1 << 8) == 0 { continue; }
+            let level = ((c >> 24) & self.ctl_mask()) | low;
+            if best.is_none_or(|(l, _)| level >= l) { best = Some((level, i)); }
+        }
+        best.map(|(level, i)| riscv_rv32::state::clic_irq(i as u32, level as u8, self.ctrl[i] & (1 << 16) != 0))
+    }
+    pub fn read(&self, off: u32) -> u32 {
+        match off {
+            0x0 => self.config,
+            // NUM_INT 48, VERSION 0, CTLBITS = nlbits
+            0x4 => CLIC_LINES as u32 | self.ctl_bits << 21,
+            0x8 => self.thresh,
+            0x1000..=0x1fff if ((off - 0x1000) / 4) < CLIC_LINES as u32 => self.ctrl[((off - 0x1000) / 4) as usize],
+            _ => self.ram.read(off),
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off {
+            0x0 => self.config = v,
+            0x8 => self.thresh = v,
+            0x1000..=0x1fff if ((off - 0x1000) / 4) < CLIC_LINES as u32 => {
+                let i = ((off - 0x1000) / 4) as usize;
+                let low = 0xffu32 >> self.ctl_bits;
+                let ctl = ((v >> 24) & self.ctl_mask()) | low;
+                let mut c = (v & 0x00ff_0101) | ctl << 24;
+                // a level line's IP is the line; an edge line's IP is what software leaves
+                if !self.edge_of(c) { c = (c & !1) | ((self.lines >> i) & 1) as u32; }
+                self.ctrl[i] = c;
+            }
+            _ => self.ram.write(off, v),
+        }
+    }
+    fn edge_of(&self, c: u32) -> bool { (c >> 17) & 1 != 0 }
+}
+
+/// INTPRI (0x600C5000) is reduced to the four software-interrupt latches on the C5
+/// (`INTPRI_CPU_INTR_FROM_CPU_0..3_REG` at 0x90..0x9c); they are interrupt sources 23..26.
+pub struct IntPri { pub sw_int: u32, ram: RegRam }
+impl Default for IntPri { fn default() -> Self { Self::new() } }
+impl IntPri { pub fn new() -> Self { IntPri { sw_int: 0, ram: RegRam::new() } } }
+impl Device for IntPri {
+    fn read(&mut self, off: u32) -> u32 { match off { 0x90..=0x9c => (self.sw_int >> ((off - 0x90) / 4)) & 1, _ => self.ram.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x90..=0x9c => { let b = (off - 0x90) / 4; if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { (self.sw_int & 0xf) as u64 }
+}
+
+/// The L1 cache controller (`register/soc/cache_reg.h`): the ROM and the bootloader start a
+/// freeze, lock, sync, preload or autoload and poll for its DONE bit. Operations complete at
+/// once; configuration reads back.
+pub struct Cache { ram: RegRam }
+impl Default for Cache { fn default() -> Self { Self::new() } }
+impl Device for Cache {
+    fn read(&mut self, off: u32) -> u32 {
+        let v = self.ram.read(off);
+        match off {
+            0x028 => if v & (1 << 16) != 0 { v | (1 << 18) } else { v & !(1 << 18) },   // L1_CACHE_FREEZE_CTRL: DONE follows ENA
+            0x084 => (v & !0x3) | (1 << 2),                                             // LOCK_CTRL: LOCK/UNLOCK_ENA self-clear, LOCK_DONE
+            0x094 => (v & !0xf) | (1 << 4),                                             // SYNC_CTRL: the four ENA bits self-clear, SYNC_DONE
+            0x0bc | 0x0d4 => (v & !1) | (1 << 1),                                       // L1_ICACHE2 / L1_CACHE PRELOAD_CTRL: PRELOAD_DONE
+            0x108 | 0x130 => v | (1 << 1),                                              // AUTOLOAD_CTRL: AUTOLOAD_DONE
+            _ => v,
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+}
+impl Cache { pub fn new() -> Self { Cache { ram: RegRam::new() } } }
+
+/// `PCR_*_CONF` registers with READY bits (`register/soc/pcr_reg.h`): a block reports ready
+/// while its reset (bit 1, `*_RST_EN`) is released.
+const PCR_READY: &[(u32, u32)] = &[
+    (0x00, 1 << 2), (0x0c, 1 << 2), (0x18, 1 << 3), (0x28, 1 << 2), (0x30, 1 << 2), (0x38, 1 << 2), (0x48, 1 << 2),
+    (0x54, 7 << 2), (0x60, 7 << 2), (0x6c, 1 << 2), (0x74, 3 << 2), (0x94, 1 << 2), (0x98, 1 << 2), (0x9c, 1 << 2),
+    (0xa0, 1 << 2), (0xa4, 1 << 2), (0xac, 1 << 2), (0xc4, 1 << 2), (0xcc, 1 << 2), (0xd0, 1 << 2), (0xd4, 1 << 2),
+    (0xdc, 1 << 2), (0xe4, 1 << 2), (0xe8, 1 << 2), (0xec, 1 << 2), (0x164, 1 << 2), (0x16c, 1 << 2), (0x170, 1 << 2),
+];
+
+/// PCR: clock and reset configuration reads back. The fields the clock code derives frequencies
+/// from read their silicon values: the C5's crystal is 48 MHz (`SOC_XTAL_SUPPORT_48M`; the
+/// register header's default of 40 is the C6's), the SPLL 480 MHz. `BUS_CLOCK_UPDATE` (0x144)
+/// completes at once.
+pub struct Pcr { ram: RegRam }
+impl Default for Pcr { fn default() -> Self { Self::new() } }
+impl Pcr {
+    pub fn new() -> Self { Pcr { ram: RegRam::new() } }
+    pub fn read(&self, off: u32) -> u32 {
+        let v = self.ram.read(off);
+        match off {
+            0x110 => (v & 0x0003_0000) | 48 << 24 | 2 << 8 | 1 << 31,   // SYSCLK_CONF: XTAL 48 MHz, HS_DIV_NUM 2, SOC_CLK_SEL as written
+            0x124 => 480 << 8 | 20,                                    // SYSCLK_FREQ_QUERY_0: SPLL 480 MHz, FOSC 20 MHz (a guess, see the README)
+            0x144 => v & !1,                                           // BUS_CLK_UPDATE
+            0xffc => 0x0240_0720,
+            _ => match PCR_READY.iter().find(|&&(o, _)| o == off) {
+                Some(&(_, ready)) => if v & 2 == 0 { v | ready } else { v & !ready },
+                None => v,
+            },
+        }
+    }
+}
+impl Device for Pcr {
+    fn read(&mut self, off: u32) -> u32 { Pcr::read(self, off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+}
+
+/// The analog I2C master (`LP_I2C_ANA_MST`, 0x600B2400): CTRL (0x0) takes [7:0] the slave block,
+/// [15:8] the register, [23:16] the data and [24] write; a read's byte lands in DATA (0x8). The
+/// PLL, bias and RF trim registers behind it read back what was written.
+pub struct AnaMst { ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
+impl Default for AnaMst { fn default() -> Self { Self::new() } }
+impl AnaMst { pub fn new() -> Self { AnaMst { ram: RegRam::new(), ana: Default::default() } } }
+impl Device for AnaMst {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x0 => self.ram.read(0) & !(1 << 25),                       // never busy
+            0x8 => (self.ram.read(8) & !0xff) | *self.ana.get(&(self.ram.read(0) & 0xffff)).unwrap_or(&0) as u32,
+            _ => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off == 0 && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
+        self.ram.write(off, v);
+        WriteEffect::NONE
+    }
+}
+
+/// The C5's GPIO matrix has the C6's function but a new register layout
+/// (`register/soc/gpio_reg.h`): enable at 0x34, input at 0x64, status at 0x74, the pin registers
+/// at 0xd4, the input selection at 0x2d4 (7-bit pin field, invert at bit 7, matrix select at
+/// bit 8) and the output selection at 0xad4 (9-bit signal, output-enable select at bit 10). This
+/// maps it onto the shared model's layout.
+pub struct GpioC5(pub Gpio);
+pub const GPIO_PINS: u32 = 29;
+impl GpioC5 {
+    /// The strapping pins latch 0x18 on a board that boots from flash: bit 4 (GPIO28, BOOT) high
+    /// selects SPI boot in the ROM's `main` (bits 4:3 = 01 is download mode); GPIO27 is pulled
+    /// up too on the boards here (a guess from their schematics).
+    pub fn new() -> Self { let mut g = Gpio::new(); g.func_out_sel.fill(256); g.func_in_sel.fill(0x60); g.input_select = 0x100; g.strap = 0x18; GpioC5(g) }
+    fn map(off: u32) -> Option<u32> {
+        Some(match off {
+            0x00 => 0x38,                                           // STRAP
+            0x04..=0x18 => off,                                     // OUT, OUT1 and their W1TS/W1TC
+            0x34..=0x48 => off - 0x14,                              // ENABLE, ENABLE1 and their W1TS/W1TC
+            0x64 | 0x68 => off - 0x28,                              // IN, IN1
+            0x74..=0x88 => off - 0x30,                              // STATUS, STATUS1 and their W1TS/W1TC
+            0xa4 => 0x5c, 0xac => 0x68,                             // PROCPU_INT, PROCPU_INT1
+            0xd4..=0x144 if (off - 0xd4) / 4 < GPIO_PINS => off - 0xd4 + 0x74,
+            0x2d4..=0x6d0 => off - 0x2d4 + 0x154,                    // FUNCn_IN_SEL_CFG, n < 256
+            0xad4..=0xb44 => off - 0xad4 + 0x554,                    // FUNCn_OUT_SEL_CFG, n < 29
+            _ => return None,
+        })
+    }
+}
+impl Default for GpioC5 { fn default() -> Self { Self::new() } }
+impl Device for GpioC5 {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0xdfc => 0x0240_0720,
+            _ => match Self::map(off) { Some(o) => self.0.read(o), None => self.0.read(0x700 + off) },
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match Self::map(off) { Some(o) => Device::write(&mut self.0, o, v), None => Device::write(&mut self.0, 0x700 + off, v) }
+    }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.0) }
+}
+
+/// The AHB DMA (0x60080000): the C6's GDMA register layout (three channels of 0xc0 bytes from
+/// 0x70, interrupt registers in front), except that a link register only holds the control bits
+/// — OUT: STOP 0, START 1, RESTART 2; IN: AUTO_RET 0, STOP 1, START 2, RESTART 3 — and the
+/// descriptor address is a full 32-bit word of its own (`AHB_DMA_IN_LINK_ADDR_CHn` at 0x3ac,
+/// `OUT_LINK_ADDR_CHn` at 0x3b8, `register/soc/ahb_dma_reg.h`), so descriptors may sit in PSRAM.
+pub struct AhbDma { pub inner: GdmaC6, pub in_addr: [u32; 3], pub out_addr: [u32; 3] }
+impl Default for AhbDma { fn default() -> Self { Self::new() } }
+impl AhbDma { pub fn new() -> Self { AhbDma { inner: GdmaC6::new(), in_addr: [0; 3], out_addr: [0; 3] } } }
+impl Device for AhbDma {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x3ac..=0x3b4 => self.in_addr[((off - 0x3ac) / 4) as usize],
+            0x3b8..=0x3c0 => self.out_addr[((off - 0x3b8) / 4) as usize],
+            _ => Device::read(&mut self.inner, off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x3ac..=0x3b4 => self.in_addr[((off - 0x3ac) / 4) as usize] = v,
+            0x3b8..=0x3c0 => self.out_addr[((off - 0x3b8) / 4) as usize] = v,
+            o if (0x70..0x70 + 3 * 0xc0).contains(&o) && matches!((o - 0x70) % 0xc0, 0x10 | 0x70) => {
+                let n = ((o - 0x70) / 0xc0) as usize;
+                if (o - 0x70) % 0xc0 == 0x10 {
+                    // IN_LINK: STOP 1 -> C6 bit 21, START 2 -> 22, RESTART 3 -> 23
+                    let c6 = ((v >> 1) & 7) << 21;
+                    Device::write(&mut self.inner, o, c6);
+                    if v & (3 << 2) != 0 { self.inner.gdma.inp[n].desc = self.in_addr[n]; }
+                } else {
+                    // OUT_LINK: STOP 0 -> C6 bit 20, START 1 -> 21, RESTART 2 -> 22
+                    let c6 = (v & 7) << 20;
+                    Device::write(&mut self.inner, o, c6);
+                    if v & (3 << 1) != 0 { self.inner.gdma.out[n].desc = self.out_addr[n]; }
+                }
+            }
+            _ => { Device::write(&mut self.inner, off, v); }
+        }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.inner) }
+    fn debug(&mut self, on: bool) { Device::debug(&mut self.inner, on) }
+}
+
+/// IO_MUX (0x60090000): one register per pad at 4 × n (`IO_MUX_GPIOn_REG`, `register/soc/io_mux_reg.h`;
+/// the C6 starts at 4). Stored at 4 + 4 × n, where the shared pin-route decoder
+/// (`esp_soc::pins`) looks, and the pulls (FUN_PU bit 8, FUN_PD bit 7) go to the GPIO model.
+pub struct IoMuxC5(pub RegRam);
+impl IoMuxC5 {
+    /// The register of pad `pin` as the shared decoder reads it.
+    pub fn pad(&self, pin: u8) -> u32 { self.0.read(4 + 4 * pin as u32) }
+}
+impl Device for IoMuxC5 {
+    fn read(&mut self, off: u32) -> u32 { if off == 0x1fc { 0x0240_0720 } else { self.0.read(off + 4) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.0.write(off + 4, v); WriteEffect::NONE }
+}
+
+/// The eFuse controller: the shared model with the C5's register positions. The command
+/// register moved to 0x1d8 (`EFUSE_CMD_REG`) and completes at once; `EFUSE_RD_MAC_SYS2` (0x4c)
+/// holds the wafer revision ([3:0] minor, [5:4] major), the block revision ([10:8], [12:11]),
+/// FLASH_CAP [15:13], PSRAM_CAP [21:19] and PKG_VERSION [28:26].
+pub struct EfuseC5(pub Efuse);
+impl EfuseC5 {
+    /// A production chip: wafer v1.0 (`min_chip_rev_full` 100 in the images the boards ship),
+    /// block version v0.1 (a guess), `psram_cap` as given.
+    pub fn new(mac: [u8; 6], psram_cap: u32) -> Self {
+        let mut e = Efuse::new(mac);
+        e.write(0x48, (mac[0] as u32) << 8 | mac[1] as u32);
+        e.write(0x4c, 1 << 4 | 1 << 8 | (psram_cap & 7) << 19);
+        EfuseC5(e)
+    }
+}
+impl Device for EfuseC5 {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x1d4 => 1,                    // STATUS: state idle
+            0x1d8 => 0,                    // CMD: READ/PGM done
+            0x198 => 0x0240_0720,
+            _ => self.0.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { if off != 0x1d8 { self.0.write(off, v) } WriteEffect::NONE }
+}
+
+/// The always-on LP blocks are the C6's (`esp32c6::periph::LpSys`: reset cause, software reset,
+/// RTC timer, store registers, watchdog), except that `LP_TIMER_MAIN_TIMER_UPDATE` moved from
+/// bit 28 to bit 27 of `LP_TIMER_UPDATE` (`register/soc/lp_timer_reg.h`).
+pub struct LpSysC5(pub LpSys);
+impl Device for LpSysC5 {
+    fn read(&mut self, off: u32) -> u32 { match off { 0xc10 => self.0.read(off) & !(1 << 27), _ => self.0.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off == 0xc10 && v & (1 << 27) != 0 { self.0.time_latch = self.0.slow_ticks; }
+        self.0.write(off, v);
+        WriteEffect::NONE
+    }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
+    fn tick(&mut self, ticks: u64) { self.0.slow_ticks += ticks; }
+}
+
+/// The SPI flash/PSRAM controllers are the shared `SpiMem`; the C5 reports its AXI FIFOs empty in
+/// `SPI_SMEM_AXI_ADDR_CTRL` (0x178, bits 31:26, `register/soc/spi_mem_c_reg.h`), which the ROM's
+/// `SPI_init` polls before touching the flash (the C6 has these bits at 0x170).
+pub struct SpiMemC5(pub SpiMem);
+impl Device for SpiMemC5 {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x178 => (Device::read(&mut self.0, off) & 0x03ff_ffff) | 0xfc00_0000,
+            _ => Device::read(&mut self.0, off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.0, off, v) }
+    fn debug(&mut self, on: bool) { Device::debug(&mut self.0, on) }
+}
+
+/// LPPERI (0x600B2800): `LPPERI_RNG_DATA` (0x8) and `RNG_DATA_SYNC` (0x28, `WDEV_RND_REG`).
+pub use esp_periph::Rng;
+
+pub struct Peripherals {
+    pub uart: [Uart; 2],
+    pub usb: UsbSerialJtag,
+    pub systimer: Systimer,
+    pub timg: [TimerGroup; 2],
+    pub gpio: GpioC5,
+    pub io_mux: IoMuxC5,
+    pub i2c: esp_periph::i2c::I2c,
+    pub efuse: EfuseC5,
+    pub spi0: SpiMemC5,
+    pub spi1: SpiMemC5,
+    pub gdma: AhbDma,
+    pub spi2: GpSpi,
+    pub sha: Sha,
+    pub aes: Aes,
+    pub rsa: Rsa,
+    pub intmtx: IntMatrix,
+    pub intpri: IntPri,
+    pub clic: Clic,
+    pub cache: Cache,
+    pub lpsys: LpSysC5,
+    pub pcr: Pcr,
+    pub ana_mst: AnaMst,
+    /// the HP analog I2C master in the modem block (0x600AF800), the C6's: BBPLL calibration,
+    /// bias and RF trim (the bootloader polls `ANA_CONF0.BBPLL_CAL_DONE` at +0x18 bit 24)
+    pub i2c_ana_mst: esp32c6::periph::AnaMst,
+    pub assist_debug: AssistDebug,
+    pub rng: Rng,
+    /// the CLINT (0x2000_0000): machine timer and software interrupt, unused by ESP-IDF here
+    pub clint: RegRam,
+    pub misc: Misc,
+    pub spi_exec: bool,
+    clock: ClockTree<4>,
+    last_status: [u32; 4],
+}
+
+// Every peripheral, where it sits (4 KB block number from 0x60000000, `register/soc/reg_base.h`),
+// and its interrupt sources.
+device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), (ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
+    0x00 "UART0" (uart[0]) => [src::UART0];
+    0x01 "UART1" (uart[1]) => [src::UART1];
+    0x02 "SPI0" (spi0) => [];
+    0x03 "SPI1" (spi1) => [];
+    0x04 "I2C0" (i2c) => [src::I2C_EXT0];
+    0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
+    0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
+    0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
+    0x10 "INTMTX" (intmtx) => [];
+    // three channels; the model numbers its sources out 0..4 then in 0..4
+    0x80 "AHB_DMA" (gdma) => [src::DMA_OUT_CH0, src::DMA_OUT_CH0 + 1, src::DMA_OUT_CH0 + 2, NO_SOURCE, NO_SOURCE, src::DMA_IN_CH0, src::DMA_IN_CH0 + 1, src::DMA_IN_CH0 + 2, NO_SOURCE, NO_SOURCE];
+    0x81 "SPI2" (spi2) => [src::GPSPI2];
+    0x88 "AES" (aes) => [src::AES];
+    0x89 "SHA" (sha) => [];
+    0x8a "RSA" (rsa) => [src::RSA];
+    0x90 "IO_MUX" (io_mux) => [];
+    0x91 "GPIO" (gpio) => [src::GPIO];
+    0x96 "PCR" (pcr) => [];
+    0xaf "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
+    // the LP address space: the four always-on blocks are one device, at the C6's offsets
+    0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [];
+    0xb0 "LP_TIMER" alias (lpsys) @ 0xc00..=0xfff => [];
+    0xb1 "LP_AON" alias (lpsys) delta 0x400 @ 0x000..=0x3ff => [];
+    0xb1 "LP_WDT" alias (lpsys) delta -0x400 @ 0xc00..=0xfff => [];
+    0xb2 "LP_I2C_ANA_MST" (ana_mst) delta -0x400 @ 0x400..=0x7ff => [];
+    0xb2 "LPPERI_RNG" (rng) @ 0x808..=0x80b => [];
+    0xb2 "LPPERI_RNG_SYNC" alias (rng) delta -0x20 @ 0x828..=0x82b => [];
+    0xb4 "EFUSE" (efuse) delta -0x800 @ 0x800..=0xbff => [];
+    0xc2 "BUS_MONITOR" (assist_debug) => [];
+    0xc5 "INTPRI" (intpri) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
+    0xc8 "CACHE" (cache) => [];
+}
+
+impl DeviceSet for Peripherals {
+    const BASE: u32 = PERIPH_BASE;
+    fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
+    fn misc(&self) -> &Misc { &self.misc }
+    fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
+    fn pre_access(&mut self, block: u32, _off: u32, _write: bool) {
+        if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
+    }
+}
+
+impl Peripherals {
+    pub fn new(mac: [u8; 6], psram_cap: u32) -> Self {
+        Peripherals {
+            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new(),
+            efuse: EfuseC5::new(mac, psram_cap),
+            spi0: SpiMemC5(SpiMem::new(false)),
+            spi1: SpiMemC5(SpiMem::new(true)),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
+            intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
+            ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
+            misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
+        }
+    }
+
+    pub fn block_name(block: u32) -> &'static str {
+        match block {
+            0x00 => "UART0", 0x01 => "UART1", 0x02 => "SPIMEM0", 0x03 => "SPIMEM1", 0x04 => "I2C", 0x05 => "UHCI",
+            0x06 => "RMT", 0x07 => "LEDC", 0x08 => "TIMG0", 0x09 => "TIMG1", 0x0a => "SYSTIMER", 0x0b => "TWAI0",
+            0x0c => "I2S", 0x0d => "TWAI1", 0x0e => "APB_SARADC", 0x0f => "USB_SERIAL_JTAG", 0x10 => "INTMTX",
+            0x12 => "PCNT", 0x13 => "SOC_ETM", 0x14 => "MCPWM", 0x15 => "PARL_IO", 0x16 => "HINF", 0x17 => "SLC",
+            0x18 => "SLCHOST", 0x19 => "PVT_MONITOR", 0x1a => "PSRAM_MEM_MONITOR", 0x80 => "AHB_DMA", 0x81 => "SPI2",
+            0x82 => "BITSCRAMBLER", 0x87 => "KEYMNG", 0x88 => "AES", 0x89 => "SHA", 0x8a => "RSA", 0x8b => "ECC_MULT",
+            0x8c => "DS", 0x8d => "HMAC", 0x8e => "ECDSA", 0x90 => "IO_MUX", 0x91 => "GPIO/GPIO_EXT", 0x92 => "MEM_MONITOR",
+            0x93 => "PAU", 0x95 => "HP_SYSTEM", 0x96 => "PCR", 0x98 => "TEE", 0x99 => "HP_APM", 0x9a => "CPU_APM",
+            0x9f => "MISC", 0xa0..=0xab => "MODEM0", 0xac => "MODEM1", 0xad => "MODEM_PWR0", 0xaf => "MODEM_PWR1",
+            0xb0 => "PMU/LP_CLKRST/LP_TIMER", 0xb1 => "LP_AON/LP_UART/LP_I2C/LP_WDT", 0xb2 => "LP_I2C_ANA_MST/LPPERI/LP_ANA",
+            0xb3 => "HUK/LP_TEE/LP_APM", 0xb4 => "LP_IO_MUX/LP_GPIO/EFUSE/OTP_DEBUG", 0xc0 => "TRACE", 0xc2 => "BUS_MONITOR",
+            0xc5 => "INTPRI", 0xc8 => "CACHE",
+            _ => "?",
+        }
+    }
+
+    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
+    pub fn write32(&mut self, addr: u32, v: u32) {
+        if (0x6009_0000..0x6009_0000 + 4 * GPIO_PINS).contains(&addr) { self.gpio.0.set_pad(((addr - 0x6009_0000) / 4) as u8, v); }
+        if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+    }
+
+    /// The CPU-subsystem windows: the CLIC and the CLINT.
+    pub fn cpu_sub_read(&mut self, addr: u32) -> u32 {
+        if (CLIC_BASE..CLIC_END).contains(&addr) { self.clic.read(addr - CLIC_BASE) } else { self.clint.read(addr - CLINT_BASE) }
+    }
+    pub fn cpu_sub_write(&mut self, addr: u32, v: u32) {
+        if (CLIC_BASE..CLIC_END).contains(&addr) { self.clic.write(addr - CLIC_BASE, v) } else { self.clint.write(addr - CLINT_BASE, v) }
+    }
+
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
+
+    /// Re-derive the CLIC's external lines from the sources; true if the hart's input may differ.
+    pub fn refresh_lines(&mut self) -> bool {
+        let st = Dispatch::source_status(self);
+        self.intmtx.status = st;
+        let before = self.clic.pending();
+        self.clic.set_lines(self.intmtx.lines(&st));
+        let changed = st != self.last_status || before != self.clic.pending();
+        self.last_status = st;
+        changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clic_presents_the_highest_level_enabled_pending_line() {
+        let mut c = Clic::new(3);
+        // line 17: enabled, level-triggered, priority 1 (ctl 0x20), vectored
+        c.write(0x1000 + 17 * 4, 1 << 8 | 1 << 16 | 0x20 << 24);
+        // line 20: enabled, priority 3 (ctl 0x60)
+        c.write(0x1000 + 20 * 4, 1 << 8 | 0x60 << 24);
+        assert_eq!(c.pending(), None);
+        c.set_lines(1 << 17);
+        assert_eq!(c.pending(), Some(riscv_rv32::state::clic_irq(17, 0x3f, true)));
+        c.set_lines(1 << 17 | 1 << 20);
+        assert_eq!(c.pending(), Some(riscv_rv32::state::clic_irq(20, 0x7f, false)));
+        // level-triggered: IP follows the line
+        c.set_lines(0);
+        assert_eq!(c.pending(), None);
+        assert_eq!(c.read(0x1000 + 17 * 4) & 1, 0);
+        // unimplemented CTL bits read as ones
+        assert_eq!(c.read(0x1000 + 17 * 4) >> 24, 0x3f);
+    }
+
+    #[test]
+    fn clic_edge_lines_latch_until_software_clears_them() {
+        let mut c = Clic::new(3);
+        c.write(0x1000 + 18 * 4, 1 << 8 | 1 << 17 | 0x20 << 24);     // rising edge
+        c.set_lines(1 << 18);
+        c.set_lines(0);
+        assert!(c.pending().is_some());
+        c.write(0x1000 + 18 * 4, 1 << 8 | 1 << 17 | 0x20 << 24);     // IP = 0
+        assert_eq!(c.pending(), None);
+    }
+
+    #[test]
+    fn the_matrix_routes_sources_to_clic_lines() {
+        let mut p = Peripherals::new([0; 6], 0);
+        p.write32(PERIPH_BASE + 0x10000 + 4 * src::FROM_CPU0 as u32, 16 + 9);      // FROM_CPU_0 -> CPU interrupt 9
+        p.cpu_sub_write(CLIC_BASE + 0x1000 + 25 * 4, 1 << 8 | 1 << 16 | 0x20 << 24);
+        p.write32(PERIPH_BASE + 0xc5090, 1);                                       // INTPRI_CPU_INTR_FROM_CPU_0
+        assert!(p.refresh_lines());
+        assert_eq!(p.clic.pending().map(|i| i & 0xfff), Some(25));
+        p.write32(PERIPH_BASE + 0xc5090, 0);
+        p.refresh_lines();
+        assert_eq!(p.clic.pending(), None);
+    }
+}

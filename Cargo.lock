@@ -44,6 +44,7 @@ version = "0.1.0"
 dependencies = [
  "emu-core",
  "esp-periph",
+ "world",
 ]
 
 [[package]]
@@ -53,6 +54,7 @@ dependencies = [
  "emu-core",
  "esp-periph",
  "esp-soc",
+ "world",
  "xtensa-lx7",
 ]
 
@@ -64,6 +66,18 @@ dependencies = [
  "esp-periph",
  "esp-soc",
  "riscv-rv32",
+ "world",
+]
+
+[[package]]
+name = "esp32c5"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "esp32c6",
+ "riscv-rv32",
 ]
 
 [[package]]
@@ -74,6 +88,7 @@ dependencies = [
  "esp-periph",
  "esp-soc",
  "riscv-rv32",
+ "world",
 ]
 
 [[package]]
@@ -83,6 +98,7 @@ dependencies = [
  "emu-core",
  "esp-periph",
  "esp-soc",
+ "world",
  "xtensa-lx7",
 ]
 
@@ -118,9 +134,12 @@ dependencies = [
  "esp-soc",
  "esp32",
  "esp32c3",
+ "esp32c5",
  "esp32c6",
  "esp32s3",
  "m5stack",
+ "waveshare",
+ "world",
  "xtensa-lx7",
 ]
 
@@ -276,12 +295,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "waveshare"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "winnow"
 version = "0.7.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "world"
+version = "0.1.0"
+dependencies = [
+ "esp-periph",
 ]
 
 [[package]]

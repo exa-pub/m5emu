@@ -39,19 +39,25 @@ impl esp_soc::SocBus for SocBus {
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles) }
-    fn attach_wifi(&mut self, cfg: esp_soc::wifi::ApConfig, nat: Option<esp_soc::nat::Nat>) -> Result<(), String> {
-        self.periph.wifi_mac.link.attach_new(cfg, nat, &self.debug);
+    fn set_world(&mut self, clock: &world::Clock) {
+        self.flush_ticks();
+        let seed = clock.stream(0, "soc-rng").next_u64();
+        self.periph.rng = esp_periph::Rng::from_seed64(seed);
+        self.periph.wifi_mac.air.set_clock(*clock);
+    }
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+        self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"));
         Ok(())
     }
     fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> {
-        self.periph.wifi_mac.link.set_relay(enabled);
+        self.periph.wifi_mac.air.set_relay(enabled);
         Ok(())
     }
     fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> {
-        self.periph.wifi_mac.link.take_relay_frames()
+        self.periph.wifi_mac.air.take_relay_frames()
     }
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> {
-        self.periph.wifi_mac.link.receive_relay_frame(frame)
+        self.periph.wifi_mac.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> {
@@ -122,7 +128,8 @@ impl esp_soc::SocBus for SocBus {
         p.gpio.restore_external(&old.gpio);
         p.gpio.strap = old.gpio.strap;      // strapping pins are board wiring, not chip state
         // The access point and the network behind it are the world outside the chip.
-        p.wifi_mac.link = old.wifi_mac.link.surviving_reboot(); p.wifi_mac.log = old.wifi_mac.log;
+        p.wifi_mac.air = old.wifi_mac.air.surviving_reboot();
+        p.rng.continue_from(&old.rng); p.wifi_mac.log = old.wifi_mac.log;
         self.mmu = [0; MMU_ENTRIES];
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
@@ -188,7 +195,7 @@ impl esp_soc::SocBus for SocBus {
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
     fn flash_image(&self) -> &[u8] { &self.flash }
-    fn wifi_state(&self) -> String { self.periph.wifi_mac.link.host_state() }
+    fn wifi_state(&self) -> String { self.periph.wifi_mac.air.host_state() }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[s] == line).collect() }
     fn report(&self) -> String {
         let mut r = Vec::new();
@@ -196,7 +203,7 @@ impl esp_soc::SocBus for SocBus {
         if self.periph.rmt.rmt.tx_count > 0 { r.push(format!("[emu] rmt: {} transmissions", self.periph.rmt.rmt.tx_count)); }
         if self.periph.radio.scans > 0 { r.push(format!("[emu] 802.15.4: {} energy scans, last channel {} = {} dBm", self.periph.radio.scans, self.periph.radio.channel(), self.periph.radio.ed_rss)); }
         let b = self.board.report(); if !b.is_empty() { r.push(b); }
-        let wifi = self.periph.wifi_mac.link.report();
+        let wifi = self.periph.wifi_mac.air.report();
         if !wifi.is_empty() { r.push(wifi); }
         r.join("\n")
     }
