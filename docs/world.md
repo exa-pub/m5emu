@@ -266,9 +266,10 @@ and each one is listed in the README's known discrepancies when it ships.
     `r_rf_rssi_convert`, the payload in the buffer at +18). The event is set started (state 2,
     which `r_sch_prog_rx_isr` asserts), each PDU raises RX at its last bit, a scannable one in
     an active scan gets a SCAN_REQ and the world's SCAN_RSP, and the window's end raises END.
-    Guesses: the core hops 37, 38, 39 from window to window (CS+22 is a constant 0x8027 and the
-    channel field ROM writes stays zero on the S3), the active flag (a SCAN_REQ in the TX
-    descriptor), the channel and timestamp fields of a descriptor.
+    Format 8 is a passive scan (NimBLE, MicroPython's `gap_scan`), 9 an active one (Bluedroid's
+    GATTC demo). Guesses: the core hops 37, 38, 39 from window to window (CS+22 is a constant
+    0x8027 and the channel field ROM writes stays zero on the S3), the channel and timestamp
+    fields of a descriptor.
   - **Proofs.** The two factory images run to their test screens and count the world's three
     peers (RLCD-4.2 "BLE : 3", Touch-LCD-3.49 "scan: (3,1)"; new regression proofs `factory`).
     ESPHome on the Home Assistant Voice PE and the ReSpeaker Lite, which stopped after setup,
@@ -288,6 +289,65 @@ and each one is listed in the README's known discrepancies when it ships.
     classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
     (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its
     `lld.c` line 289 assertion; BLE/WiFi coexistence (step 8).
+
+- **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
+  is sent, never stepped.
+  - `world bss NAME chan=N power=DBM duty=F [burst=MS]`: another BSS's traffic, exponential
+    bursts (mean 1.5 ms) and gaps for the duty cycle (**guess** for the shape). At or above
+    -82 dBm it holds the medium for the access point and the station (they defer to the end of
+    the burst); below, it is noise.
+  - `world microwave NAME [at X,Y] [eirp=DBM] [mains=50|60]`: on for half of each mains cycle,
+    its leakage (0 dBm EIRP) spread over 2440-2475 MHz (**guesses**), weakened by the path loss:
+    3 m away it is -52 dBm on channel 11 and nothing on channel 1.
+  - A frame meets whatever was on while it was in the air (each MPDU of an A-MPDU its own
+    stretch), not only at its end. BLE channels get the share of an interferer that falls into
+    their 1 MHz.
+  - Coexistence: while the device's BLE controller scans (the S3/C3 link controller's windows,
+    `--ble`'s scan windows) or advertises, WiFi PPDUs for it in the first half of each window
+    (`world coex ble=P`, **guess** for ESP-IDF's arbiter) are lost.
+  - **Proof**, UIFlow2 on Core2, a 2 MB download from the world's source (10.0.2.100) 5 m from
+    the access point, a BSS on channel 6 at -60 dBm: 22.4 Mbit/s with none, 17.5 at 25 %
+    busy, 10.4 at 50 %, 5.3 at 75 % (71, 279 and 941 subframes sent again; 30, 138, 461
+    A-MPDUs without a block-ack: bursts that begin during a PPDU). A microwave oven 1 m from
+    the device at 30 m from the access point (-83 dBm on channel 6, just under CCA): 8.9
+    Mbit/s against 22.4, 524 A-MPDUs without a block-ack; Minstrel steps to 58.5 Mbit/s and
+    back, since the oven's off half-cycles keep MCS 7 the best rate on average.
+  - **Not working**: with BLE scanning on the S3 (MicroPython's `gap_scan` on the CoreS3),
+    ESP-IDF's WiFi stops sending even with `coex ble=0`: its coexistence arbiter waits for
+    hardware this model lacks. The station's own transmit rate is still fixed (54 Mbit/s),
+    so noise that leaves the access point a lower MCS can cut the uplink.
+  - **Cost**: none without sources (an empty list); UIFlow2's download runs the same
+    instructions in the same time as before.
+- **Step 9, power save** (built). The access point follows the Power Management bit of every
+  frame the station sends it. While the station dozes its unicast data wait in the power-save
+  buffer (64 frames, mac80211's `STA_MAX_TX_BUFFER`; more are dropped) and the TIM of each
+  beacon carries its AID bit; group data waits for the next DTIM beacon (bitmap control bit 0).
+  A PS-Poll releases one frame (More Data set while more wait); a frame with PM clear
+  releases everything. `world net ping every MS` makes the gateway ping the device, `net ping
+  off` reports the round trips. The station's receiver is taken to be on all the time
+  (**guess**), so what it misses is up to the firmware.
+  - **Proof**, UIFlow2 on Core2 (`openwrt-ath9k`: beacons 102.4 ms, DTIM 2), 80 pings 250 ms
+    apart: with MicroPython's default `PM_PERFORMANCE` (ESP-IDF's `WIFI_PS_MIN_MODEM`) the
+    station dozes between frames and the round trip is 0.3-103 ms, median 51.5 ms: one beacon
+    interval at most. With `PM_POWERSAVE` (max modem) it is 0.3-199 ms, median 103 ms: the
+    DTIM period. With `PM_NONE` 0.2-0.8 ms. Without the buffering every answer came at once.
+  - **Cost**: none measurable (the same download, the same instructions).
+- **Step 12, the physical world** (built). `world::ambient`: `world ambient temperature|
+  humidity|pressure|light V [over T]`, `ambient sound DB [tone HZ] [at X,Y]`, `pose
+  roll|pitch|yaw DEG [over T]`, `battery PCT [over T]`, as steps or linear ramps. The machine
+  samples it every 50 ms while something changes and hands it to the board as the page's
+  commands (`env`, `light`, `imu`, `battery`) and as microphone samples (a tone at the level
+  the distance leaves, -26 dBFS at 94 dB SPL), so any device with such a part follows and the
+  page stays device-neutral. The accelerometer reads the reaction to gravity in the device's
+  axes after yaw, pitch and roll; the gyroscope the body rates while a ramp turns it.
+  - **Proofs**: the RLCD-4.2's factory screen, with the temperature ramped to 35 °C and the
+    humidity to 70 % over 4 s, shows 30° and 69 % through its SHTC3 (its reading of the
+    default 23 °C is 18°: the firmware's own offset). UIFlow2 on the CoreS3 (BMI270):
+    `M5.Imu.getAccel()` gives (0, 0, 1) lying flat, the gyroscope 90 °/s about x while
+    `pose roll 90 over 1s` runs, then (0, 1, 0), and (-1, 0, 0) after `pose pitch 90`;
+    `battery 25` makes `M5.Power.getBatteryLevel()` 25. The microphone tone has no firmware
+    proof yet.
+  - **Cost**: one comparison per scheduling round while nothing changes.
 
 ## Principles
 

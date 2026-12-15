@@ -10,7 +10,8 @@
 //! (`esp_soc::ble`) turns them into HCI advertising reports. The world knows no chip.
 //!
 //! Timing (Core v5.4 Vol 6 Part B 4.4.2.2): an advertiser's events are `advInterval` +
-//! `advDelay` apart, the delay drawn from 0-10 ms; in each event it sends the PDU on 37, 38 and
+//! `advDelay` apart, the delay drawn from 0-10 ms (its mean accumulates, each draw jitters around
+//! it: `Peer::event_us`); in each event it sends the PDU on 37, 38 and
 //! 39 in turn. The gap between the channels (the PDU's airtime + 150 µs) is a **guess**: real
 //! controllers take 0.3-1 ms. Whether a PDU arrives is a draw from (seed, peer, event, channel),
 //! so asking twice or in other windows gives the same answer.
@@ -102,10 +103,14 @@ impl Peer {
     pub fn scan_rsp_pdu(&self) -> Vec<u8> { pdu(SCAN_RSP, self.random, &self.addr, &self.scan_rsp) }
     /// The channel gap within an advertising event.
     fn hop_us(&self) -> u64 { airtime_us(2 + 6 + self.adv_data.len()) + T_IFS_US }
-    /// When advertising event `k` begins: k intervals plus that event's advDelay.
+    /// When advertising event `k` begins. Each event follows the last by `advInterval` +
+    /// `advDelay`, so the delays add up and an advertiser drifts against a scanner's windows. A
+    /// draw for every event would make the start of event k a sum of k draws; instead the mean
+    /// delay (5 ms) accumulates and each event's own draw is its jitter around that (an
+    /// approximation: gaps of 95-115 ms for a 100 ms interval where the spec has 100-110).
     fn event_us(&self, k: u64, seed: u64) -> u64 {
         let delay = SplitMix64::new(seed ^ self.id.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ k.wrapping_mul(0xd1b5_4a32_d192_ed03)).below(10_001);
-        self.start_us + k * self.interval_us + delay
+        (self.start_us + k * (self.interval_us + 5_000) + delay).saturating_sub(5_000).max(self.start_us)
     }
 }
 
@@ -140,11 +145,15 @@ pub trait BleAir {
     fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64);
     /// The RSSI of the central connected to the device, if the world placed one.
     fn ble_central_rssi(&mut self, _now_us: u64) -> Option<f64> { None }
+    /// The device's radio is on BLE from `from_us` to `to_us`: a scan window (`scan`) or an
+    /// advertising event. WiFi frames for the device are not received meanwhile (coexistence).
+    fn ble_radio(&mut self, _from_us: u64, _to_us: u64, _scan: bool) {}
 }
 
 /// An empty world: nothing is heard, nothing answers.
 pub struct NoAir;
 impl BleAir for NoAir {
+    fn ble_radio(&mut self, _: u64, _: u64, _: bool) {}
     fn ble_heard(&mut self, _: u8, _: u64, _: u64) -> Vec<Heard> { Vec::new() }
     fn ble_scan_request(&mut self, _: usize, _: u8, _: u64) -> Option<Heard> { None }
     fn ble_device_tx(&mut self, _: u8, _: &[u8], _: u64) {}
@@ -165,7 +174,15 @@ pub struct Ble {
     /// advertising PDUs the device sent and the world received, scan requests answered
     pub device_pdus: u64,
     pub scan_responses: u64,
+    /// coexistence: the share of each scan window the radio gives BLE (`coex ble=P`; None: the
+    /// default), and the stretches it is on BLE
+    pub coex_share: Option<f64>,
+    radio: std::collections::VecDeque<(u64, u64)>,
 }
+
+/// The share of a BLE scan window the device's radio spends on BLE rather than WiFi (**guess**:
+/// ESP-IDF's coexistence arbiter is in the binary libraries; half of each window).
+pub const COEX_SCAN_SHARE: f64 = 0.5;
 
 impl Ble {
     pub fn set_clock(&mut self, clock: &Clock) {
@@ -191,7 +208,7 @@ impl Ble {
         if !(37..=39).contains(&channel) || to_us <= from_us { return out; }
         for (i, p) in self.peers.iter().enumerate().filter(|(_, p)| p.enabled && p.interval_us > 0) {
             let offset = (channel - 37) as u64 * p.hop_us();
-            let first = from_us.saturating_sub(p.start_us + 10_001 + offset) / p.interval_us;
+            let first = from_us.saturating_sub(p.start_us + 5_001 + offset) / (p.interval_us + 5_000);
             let mut k = first;
             loop {
                 let t = p.event_us(k, self.seed) + offset;
@@ -226,6 +243,17 @@ impl Ble {
         self.scan_responses += 1;
         Some(Heard { pdu: rsp, channel, start_us: now_us + T_IFS_US, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer })
     }
+
+    /// The device's radio goes to BLE from `from_us` to `to_us`: all of an advertising event,
+    /// the coexistence share of a scan window.
+    pub fn radio(&mut self, from_us: u64, to_us: u64, scan: bool) {
+        let to = if scan { from_us + ((to_us - from_us) as f64 * self.coex_share.unwrap_or(COEX_SCAN_SHARE)) as u64 } else { to_us };
+        if to <= from_us { return; }
+        while self.radio.front().is_some_and(|&(_, e)| e + 1_000_000 < from_us) { self.radio.pop_front(); }
+        if self.radio.len() < 4096 { self.radio.push_back((from_us, to)); }
+    }
+    /// Whether the radio was on BLE at some time in [from_us, to_us).
+    pub fn radio_busy(&self, from_us: u64, to_us: u64) -> bool { self.radio.iter().any(|&(s, e)| s < to_us && from_us < e) }
 
     /// The RSSI between the central (`ble central at X,Y`, a phone at 0 dBm) and the device.
     pub fn central_rssi(&self, medium: &Medium, now_us: u64) -> Option<f64> {
@@ -371,10 +399,10 @@ mod tests {
         b.peers[0].shadowing_db = 0.0;
         for ch in 37..=39 {
             let h = b.heard(&m, ch, 0, 1_000_000);
-            assert_eq!(h.len(), 10, "ten events in a second on channel {ch}");
+            assert!((9..=10).contains(&h.len()), "ten events in a second on channel {ch}: {}", h.len());
             let pl = 40.05 + 20.0 * 5f64.log10();
             assert!(h.iter().all(|x| x.rssi_dbm == (-pl).round() as i8 && x.pdu[0] & 15 == ADV_NONCONN_IND));
-            for w in h.windows(2) { let d = w[1].start_us - w[0].start_us; assert!((100_000 - 10_000..=110_000).contains(&d), "advDelay keeps events 100-110 ms apart: {d}"); }
+            for w in h.windows(2) { let d = w[1].start_us - w[0].start_us; assert!((95_000..=115_000).contains(&d), "advDelay keeps events 95-115 ms apart: {d}"); }
         }
         // the same answer for the same window, split or whole
         let whole = b.heard(&m, 38, 0, 1_000_000);
@@ -405,5 +433,20 @@ mod tests {
         m.interferers.push(crate::radio::Interferer { channel: 1, power_dbm: -60.0, from_us: 0, until_us: 2_000_000 });
         assert!(b.heard(&m, 37, 0, 2_000_000).len() < quiet / 2, "WiFi channel 1 covers BLE channel 37");
         assert_eq!(b.heard(&m, 39, 0, 2_000_000).len(), quiet, "channel 39 (2480 MHz) is clear of channel 1");
+    }
+}
+#[cfg(test)]
+mod late_tests {
+    use super::*;
+    #[test]
+    fn a_peer_added_late_is_heard_in_later_windows() {
+        let mut m = Medium::new(2.0, SplitMix64::new(1));
+        m.shadowing_db = 0.0;
+        let mut b = Ble::default();
+        b.set_clock(&Clock::new(1, 0));
+        b.command(&["B1", "beacon", "at", "3,0"], &m, 12_000_000).unwrap();
+        let mut n = 0;
+        for w in 0..30u64 { let from = 13_049_062 + w * 100_000; n += b.heard(&m, 37 + (w % 3) as u8, from, from + 50_000).len(); }
+        assert!(n > 8, "{n}");
     }
 }

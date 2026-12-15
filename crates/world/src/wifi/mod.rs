@@ -262,6 +262,11 @@ pub struct VirtualAp {
     pub seq: u16,
     /// beacons until the next DTIM beacon
     pub dtim_count: u8,
+    /// what the next beacon's TIM says: frames for the station, group frames, buffered while it
+    /// dozes (the station's link sets them); and that a DTIM beacon just went
+    pub tim_unicast: bool,
+    pub tim_group: bool,
+    pub dtim_sent: bool,
     pub queue: Vec<AirFrame>,
     pub log: bool,
     pub stats: (u64, u64, u64),   // beacons, probe responses, data frames from the station
@@ -335,7 +340,7 @@ impl VirtualAp {
             for i in 0..16 { wpa.gtk[i] = seed[(i + 3) % 20] ^ 0x5a; }
         }
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
-        VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0,
+        VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0, tim_unicast: false, tim_group: false, dtim_sent: false,
                     queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
                     name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0, btm_token: 0, btm_status: None, btm_disassoc_at: None }
     }
@@ -368,7 +373,11 @@ impl VirtualAp {
         f.push(0); f.push(self.cfg.ssid.len() as u8); f.extend_from_slice(self.cfg.ssid.as_bytes());
         f.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]);      // supported rates 1 2 5.5 11 (basic) 6 9 12 18
         f.extend_from_slice(&[3, 1, self.cfg.channel]);                                     // DS parameter set
-        f.extend_from_slice(&[5, 4, self.dtim_count, self.cfg.profile.dtim.max(1), 0, 0]);   // TIM: DTIM count and period
+        // TIM (9.4.2.5): DTIM count and period; bitmap control bit 0, group frames buffered (at a
+        // DTIM); the partial virtual bitmap from octet 0, the station's AID bit when frames for it
+        // wait in the power-save buffer
+        let pvb = if self.tim_unicast { 1u8 << (self.aid % 8) } else { 0 };
+        f.extend_from_slice(&[5, 4, self.dtim_count, self.cfg.profile.dtim.max(1), u8::from(self.tim_group && self.dtim_count == 0), pvb]);
         f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 1, 13, 20]);                          // country
         f.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);                              // extended rates 24 36 48 54
         if self.cfg.psk.is_some() { f.extend_from_slice(&self.rsn_ie(None)); }              // RSN: WPA2-PSK (and FT-PSK), CCMP
@@ -523,6 +532,7 @@ impl VirtualAp {
             self.next_beacon_us += self.beacon_interval_us;
             if self.next_beacon_us <= now_us { self.next_beacon_us = now_us + self.beacon_interval_us; }
             let b = self.beacon_like(8, &[0xff; 6], now_us); self.stats.0 += 1;
+            if self.dtim_count == 0 { self.dtim_sent = true; }
             self.dtim_count = if self.dtim_count == 0 { self.cfg.profile.dtim.max(1) - 1 } else { self.dtim_count - 1 };
             self.queue.push(AirFrame { at_us: now_us, frame: b });
         }

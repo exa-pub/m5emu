@@ -39,7 +39,36 @@ pub struct VirtualNet {
     pub pings: u64,
     pub unhandled: u64,
     now_us: u64,
+    /// the station's MAC, from its first frame: where the network's own pings go
+    sta_mac: Option<[u8; 6]>,
+    /// `net ping every MS`: the gateway pings the station, to measure downlink latency
+    pub pinger: Option<Pinger>,
 }
+
+/// The gateway's pings to the station: when each went, and the round trips of the answers.
+#[derive(Clone, Debug, Default)]
+pub struct Pinger {
+    pub interval_us: u64,
+    next_us: u64,
+    seq: u16,
+    sent: std::collections::BTreeMap<u16, u64>,
+    pub rtts_us: Vec<u64>,
+}
+
+impl Pinger {
+    pub fn new(interval_us: u64, now_us: u64) -> Self { Pinger { interval_us, next_us: now_us, ..Default::default() } }
+    /// "N sent, M answered, RTT min/median/max ms".
+    pub fn summary(&self) -> String {
+        let mut r = self.rtts_us.clone(); r.sort();
+        let ms = |v: u64| v as f64 / 1000.0;
+        if r.is_empty() { return format!("{} pings sent, none answered", self.seq); }
+        format!("{} pings sent, {} answered, round trip min {:.1} median {:.1} mean {:.1} max {:.1} ms", self.seq, r.len(), ms(r[0]), ms(r[r.len() / 2]),
+                ms(r.iter().sum::<u64>() / r.len() as u64), ms(r[r.len() - 1]))
+    }
+}
+
+/// The identifier of the gateway's pings.
+const PING_ID: u16 = 0x4d35;
 
 fn be16(b: &[u8]) -> u16 { u16::from_be_bytes([b[0], b[1]]) }
 fn ntp_fraction(nanos: u32) -> u32 {
@@ -50,7 +79,7 @@ impl VirtualNet {
     pub fn new(log: bool) -> Self {
         VirtualNet { gw_mac: GATEWAY_MAC, gw_ip: [10, 0, 2, 2], dns_ip: [10, 0, 2, 3],
                      sta_ip: [10, 0, 2, 15], mask: [255, 255, 255, 0],
-                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), captive: false, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0 }
+                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), captive: false, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0, sta_mac: None, pinger: None }
     }
 
     /// Handle one Ethernet frame from the station; returns frames to send back to it.
@@ -58,6 +87,7 @@ impl VirtualNet {
         if eth.len() < 14 { return Vec::new(); }
         self.now_us = now_us;
         let mut src = [0u8; 6]; src.copy_from_slice(&eth[6..12]);
+        if src[0] & 1 == 0 { self.sta_mac = Some(src); }
         match be16(&eth[12..14]) {
             0x0806 => self.arp(&eth[14..], &src),
             0x0800 => self.ipv4(&eth[14..], &src),
@@ -141,6 +171,17 @@ impl VirtualNet {
             17 if body.len() >= 8 && be16(&body[2..4]) == 53 => self.dns(&body[8..], src, &sip, &dip, be16(&body[0..2])),
             17 if body.len() >= 8 && be16(&body[2..4]) == 123 => self.ntp(&body[8..], src, &sip, &dip, be16(&body[0..2])),
             6 if body.len() >= 20 && body[13] & 0x02 != 0 && body[13] & 0x10 == 0 => self.tcp_reject(body, src, &sip, &dip),
+            1 if body.len() >= 8 && body[0] == 0 && dip == self.gw_ip && be16(&body[4..6]) == PING_ID => {   // an answer to the gateway's ping
+                let seq = be16(&body[6..8]);
+                let now = self.now_us;
+                if let Some(p) = &mut self.pinger {
+                    if let Some(t) = p.sent.remove(&seq) {
+                        p.rtts_us.push(now - t);
+                        if self.log { eprintln!("[net] ping {seq}: {:.1} ms", (now - t) as f64 / 1000.0); }
+                    }
+                }
+                Vec::new()
+            }
             1 if body.len() >= 8 && body[0] == 8 => {                              // ICMP echo request
                 let mut icmp = body.to_vec(); icmp[0] = 0; icmp[2] = 0; icmp[3] = 0;
                 let c = checksum(&icmp, 0).to_be_bytes(); icmp[2] = c[0]; icmp[3] = c[1];
@@ -210,8 +251,25 @@ impl VirtualNet {
         self.now_us = now_us;
         let mut out = self.endpoints.poll(now_us);
         if let Some(n) = &mut self.nat { out.extend(n.poll(now_us)); }
+        if let (Some(p), Some(mac)) = (&mut self.pinger, self.sta_mac) {
+            if now_us >= p.next_us && self.dhcp_acks > 0 {
+                p.next_us = now_us + p.interval_us;
+                p.seq = p.seq.wrapping_add(1);
+                p.sent.insert(p.seq, now_us);
+                if p.sent.len() > 64 { let first = *p.sent.keys().next().unwrap(); p.sent.remove(&first); }
+                // ICMP echo request, 32 bytes of data, as ping sends by default (56) is not needed
+                let mut icmp = vec![8, 0, 0, 0];
+                icmp.extend_from_slice(&PING_ID.to_be_bytes());
+                icmp.extend_from_slice(&p.seq.to_be_bytes());
+                icmp.extend((0..32u8).map(|i| b'a' + i % 26));
+                let c = checksum(&icmp, 0).to_be_bytes(); icmp[2] = c[0]; icmp[3] = c[1];
+                out.push(ethernet(&mac, &self.gw_mac, 0x0800, &ip_packet(1, &self.gw_ip, &self.sta_ip, &icmp)));
+            }
+        }
         out
     }
+    /// When the next ping goes, if pinging.
+    pub fn next_ping_us(&self) -> Option<u64> { self.pinger.as_ref().filter(|_| self.sta_mac.is_some() && self.dhcp_acks > 0).map(|p| p.next_us) }
 
     /// Answer A queries with the local resolver address, so name lookups resolve to something that
     /// exists in the emulated network (NTP in particular). AAAA is answered empty so IPv6 is skipped.

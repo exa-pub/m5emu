@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
 use crate::clock::SplitMix64;
-use crate::radio::{wall_loss, Interferer, Medium, PathLoss, Pos, Wall};
+use crate::radio::{wall_loss, Interferer, Medium, PathLoss, Pos, Source, SourceKind, Track, Wall};
 use crate::net::{nat::Nat, VirtualNet};
 
 /// The station's side of the air, the same behind every chip's MAC: the access point it hears, the
@@ -88,9 +88,18 @@ pub struct Station {
     rx_dropped: u64,
     /// the BLE peers on the same medium (`ble ...` commands)
     pub ble: crate::ble::Ble,
+    /// power save (docs/world.md step 9): the station said it dozes (PM bit of its last frame to
+    /// the access point), the PS-Polls not answered yet, and whether the group frames buffered
+    /// for the last DTIM beacon may go now
+    sta_ps: bool,
+    ps_polls: u32,
+    group_release: bool,
     /// relayed frames that were too long or found the relay queue full
     tx_dropped: u64,
 }
+
+/// mac80211's per-station power-save buffer (`STA_MAX_TX_BUFFER`, sta_info.h).
+const PS_BUFFER: usize = 64;
 
 /// The lowest basic rate this access point advertises: 1 Mbit/s DSSS, long preamble.
 const LOWEST_BASIC: Phy = Phy::Dsss { rate_100kbps: 10, short_preamble: false };
@@ -187,6 +196,10 @@ pub struct AirStats {
     pub missing_ba: u64, pub bars: u64,
     /// packets dropped because the queue was full, and by its AQM (CoDel or the lifetime)
     pub queue_drops: u64, pub aqm_drops: u64,
+    /// PPDUs the device missed while its radio was on BLE (coexistence)
+    pub coex_lost: u64,
+    /// frames dropped because the power-save buffer was full, frames released by a PS-Poll
+    pub ps_drops: u64, pub ps_polls: u64,
 }
 /// How long the air waits for software to recycle the last descriptor before it delivers anyway.
 const RX_STALL_US: u64 = 50_000;
@@ -335,6 +348,9 @@ impl Station {
             if f[0] == 0x88 && f[4] & 1 == 0 {
                 // a full queue drops what arrives (fq's and the firmware's limit, per profile)
                 if self.txq.len() >= ap.cfg.profile.queue_limit { self.stats.queue_drops += 1; continue; }
+                // while the station dozes the frames wait in its power-save buffer, 64 deep
+                // (mac80211 STA_MAX_TX_BUFFER)
+                if self.sta_ps && self.txq.len() >= PS_BUFFER { self.stats.ps_drops += 1; continue; }
                 self.txq.push_back(Mpdu { seq: None, frame: f, tries: 0, queued_us: now_us });
                 if ap.sta_ampdu_max.is_some() { ap.addba_request(now_us); }
             } else {
@@ -356,12 +372,35 @@ impl Station {
     /// access point's queue.
     fn next_rx(&mut self, now_us: u64) -> Option<(Vec<u8>, usize)> {
         let mut due: Vec<(AirFrame, usize)> = Vec::new();
+        let (ps, polls, txq) = (self.sta_ps, self.ps_polls, !self.txq.is_empty());
+        let data = |f: &[u8]| f.len() >= 24 && f[0] & 0x0c == 0x08;
+        let group = |f: &[u8]| f[4] & 1 != 0;
+        if let Some(ap) = self.ap.as_mut() {
+            // the TIM of the next beacon: what waits for a dozing station
+            ap.tim_unicast = ps && (txq || ap.queue.iter().any(|a| data(&a.frame) && !group(&a.frame)));
+            ap.tim_group = ps && ap.queue.iter().any(|a| data(&a.frame) && group(&a.frame));
+        }
         for i in 0..self.ap_count() {
             let hears = self.hears(i);
             let Some(ap) = self.ap_at(i) else { continue };
             // an access point on another channel sends all the same; the station does not hear it
             let frames = ap.step(now_us);
+            if i == 0 && std::mem::take(&mut ap.dtim_sent) { self.group_release = true; }
             if hears { due.extend(frames.into_iter().map(|f| (f, i))); }
+        }
+        if ps {
+            // a dozing station's data waits: unicast for a PS-Poll (or until it wakes), group
+            // frames for the next DTIM beacon (IEEE 802.11-2020 11.2.3)
+            let release_group = self.group_release;
+            let mut held = Vec::new();
+            let mut polls = polls;
+            for (a, i) in std::mem::take(&mut due) {
+                let ok = i != 0 || !data(&a.frame) || if group(&a.frame) { release_group } else if polls > 0 { polls -= 1; true } else { false };
+                if ok { due.push((a, i)); } else { held.push(a); }
+            }
+            self.ps_polls = polls;
+            if !held.is_empty() { if let Some(ap) = self.ap.as_mut() { ap.queue.extend(held); } }
+            if self.ap.as_ref().is_none_or(|ap| !ap.queue.iter().any(|a| data(&a.frame) && group(&a.frame))) { self.group_release = false; }
         }
         if due.is_empty() { return None; }
         due.sort_by_key(|(a, i)| (is_beacon(&a.frame), a.at_us, *i));
@@ -400,7 +439,9 @@ impl Station {
             let stage = s.stage();
             let phy = self.rc.as_ref().map_or(LOWEST_BASIC, |rc| rc.rates()[stage.rate]);
             (self.txq.iter().take(s.n).map(|m| m.frame.clone()).collect(), Kind::Queue { n: s.n, rate: stage.rate }, phy)
-        } else if { self.aqm(now_us); !self.txq.is_empty() && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
+        } else if { self.aqm(now_us); !self.txq.is_empty() && !(self.sta_ps && self.ps_polls == 0) && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
+            let polled = self.sta_ps;
+            if polled { self.ps_polls -= 1; self.stats.ps_polls += 1; }
             let max_rate_tries = self.profile().max_rate_tries;
             let Some(rc) = self.rate_ctl(now_us) else { return };
             let chain = rc.chain(now_us, max_rate_tries);
@@ -411,13 +452,16 @@ impl Station {
             let probe = matches!(rc, RateCtl::Minstrel(m) if m.sampling);
             let all_ht = rates.iter().all(|r| matches!(r, Phy::Ht { .. }));
             let slowest = *rates.iter().max_by_key(|&&r| airtime_us(r, 1538)).unwrap_or(&phy);
-            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && all_ht && !probe);
+            // a PS-Poll releases one frame (11.2.3.5)
+            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && all_ht && !probe && !polled);
             let ampdu_max_us = self.profile().ampdu_max_us;
             let ap = self.ap.as_mut().expect("a queue needs an access point");
             let number = |m: &mut Mpdu, ap: &mut VirtualAp| {
                 if m.seq.is_none() { let s = ap.take_qos_seq(); m.seq = Some(s); m.frame[22..24].copy_from_slice(&(s << 4).to_le_bytes()); }
             };
             number(&mut self.txq[0], ap);
+            // More Data (bit 13, outside CCMP's AAD): more waits for the dozing station
+            if polled { if self.txq.len() > 1 { self.txq[0].frame[1] |= 0x20; } else { self.txq[0].frame[1] &= !0x20; } }
             let n = match window {
                 Some(w) => {
                     let first = self.txq[0].seq.unwrap_or(0);
@@ -582,6 +626,7 @@ impl Station {
     }
     /// Until when an interferer above the CCA threshold holds the medium at `at_us` (or `at_us`).
     fn busy_until(&self, at_us: u64) -> u64 { self.medium.as_ref().and_then(|m| m.busy_until(self.channel(), at_us)).unwrap_or(at_us) }
+    fn sources_named(&self, name: &str) -> Option<usize> { self.medium.as_ref()?.sources.iter().position(|s| s.name == name) }
     pub fn medium_mut(&mut self) -> &mut Medium {
         let rng = self.clock.stream(4, "medium");
         self.medium.get_or_insert_with(|| Medium::new(2.0, rng))
@@ -643,6 +688,19 @@ impl Station {
                 let floor = track.pos(now_us).floor;
                 track.move_to(Pos { floor, ..pos }, speed, now_us);
                 Ok(format!("{} moving to {},{} at {speed} m/s", name.unwrap_or(who), pos.x, pos.y))
+            }
+            ["net", "ping", "off"] => {
+                let net = self.net.as_mut().ok_or("no network")?;
+                let p = net.pinger.take().ok_or("not pinging")?;
+                Ok(p.summary())
+            }
+            ["net", "ping", "every", ms] => {
+                // the gateway pings the station: downlink latency, power save (docs/world.md step 9)
+                let ms: f64 = ms.trim_end_matches("ms").parse().map_err(|_| format!("{ms}: milliseconds"))?;
+                if ms < 1.0 { return Err("every 1 ms at least".into()); }
+                let net = self.net.as_mut().ok_or("no network")?;
+                net.pinger = Some(crate::net::Pinger::new((ms * 1000.0) as u64, now_us));
+                Ok(format!("the gateway pings the station every {ms} ms"))
             }
             ["net", "captive", on @ ("on" | "off")] => {
                 let net = self.net.as_mut().ok_or("no network")?;
@@ -718,6 +776,72 @@ impl Station {
                 self.medium_mut().interferers.push(Interferer { channel, power_dbm, from_us: now_us, until_us: now_us + d });
                 Ok(format!("interference on channel {channel} at {power_dbm} dBm for {} ms", d / 1000))
             }
+            ["bss", name, args @ ..] => {
+                // another BSS's traffic as busy time: `bss NAME chan=N power=DBM duty=F [burst=MS]`, `bss NAME off|on`
+                let n = self.sources_named(name);
+                match (args, n) {
+                    (["off"], Some(i)) | (["on"], Some(i)) => { let on = args[0] == "on"; self.medium_mut().sources[i].enabled = on; return Ok(format!("{name} {}", args[0])); }
+                    (_, Some(_)) => return Err(format!("{name} exists: only off and on change it")),
+                    _ => {}
+                }
+                let (mut channel, mut power, mut duty, mut burst_ms) = (self.channel(), -65.0, 0.5, 1.5);
+                for a in args {
+                    let (k, v) = a.split_once('=').ok_or_else(|| format!("{a}: key=value"))?;
+                    let num = |v: &str| v.trim_end_matches("dBm").trim_end_matches("ms").trim_end_matches('%').parse::<f64>().map_err(|_| format!("{a}: not a number"));
+                    match k {
+                        "chan" | "channel" => channel = num(v)? as u8,
+                        "power" => power = num(v)?,
+                        "duty" => duty = if v.ends_with('%') { num(v)? / 100.0 } else { num(v)? },
+                        "burst" => burst_ms = num(v)?,
+                        _ => return Err(format!("bss: {a}?")),
+                    }
+                }
+                if !(0.0..=1.0).contains(&duty) { return Err("duty= is 0..1 or 0..100%".into()); }
+                let rng = self.clock.stream(100 + self.medium.as_ref().map_or(0, |m| m.sources.len()) as u64, "interference");
+                let kind = SourceKind::Bss { channel, power_dbm: power, duty, burst_us: (burst_ms * 1000.0) as u64 };
+                self.medium_mut().sources.push(Source::new(name, kind, now_us, rng));
+                Ok(format!("{name}: a BSS on channel {channel} at {power} dBm, busy {:.0} % in {burst_ms} ms bursts{}", duty * 100.0,
+                           if power >= crate::radio::CCA_DBM { " (it holds the medium)" } else { " (below CCA: noise)" }))
+            }
+            ["microwave", name, args @ ..] => {
+                // `microwave NAME [at X,Y] [eirp=DBM] [mains=50|60]`, `microwave NAME off|on`
+                let n = self.sources_named(name);
+                match (args, n) {
+                    (["off"], Some(i)) | (["on"], Some(i)) => {
+                        let on = args[0] == "on";
+                        let m = self.medium_mut();
+                        m.sources[i].enabled = on;
+                        if on { m.sources[i].from_us = now_us; }
+                        return Ok(format!("{name} {}", args[0]));
+                    }
+                    (_, Some(_)) => return Err(format!("{name} exists: only off and on change it")),
+                    _ => {}
+                }
+                let device = self.medium_mut().device.pos(now_us);
+                let (mut at, mut eirp, mut mains) = (Pos { x: device.x + 3.0, ..device }, 0.0, 50.0);
+                let mut it = args.iter();
+                while let Some(a) = it.next() {
+                    if *a == "at" { at = point(it.next().ok_or("at X,Y")?)?; continue; }
+                    let (k, v) = a.split_once('=').ok_or_else(|| format!("{a}: key=value"))?;
+                    let num = |v: &str| v.trim_end_matches("dBm").trim_end_matches("Hz").parse::<f64>().map_err(|_| format!("{a}: not a number"));
+                    match k { "eirp" => eirp = num(v)?, "mains" => mains = num(v)?, _ => return Err(format!("microwave: {a}?")) }
+                }
+                let rng = self.clock.stream(100, "interference");
+                let kind = SourceKind::Microwave { at: Track::at(at), eirp_dbm: eirp, mains_hz: mains };
+                let ch = self.channel();
+                let m = self.medium_mut();
+                m.sources.push(Source::new(name, kind, now_us, rng));
+                let p = m.source_power_dbm(m.sources.last().unwrap(), ch, now_us);
+                Ok(format!("{name}: a microwave oven at {},{}, {eirp} dBm EIRP, on half of each {mains} Hz cycle: {p:.0} dBm on channel {ch}", at.x, at.y))
+            }
+            ["coex", share] => {
+                // `coex ble=P`: the share of each BLE receive window the device's radio gives BLE
+                let v = share.strip_prefix("ble=").ok_or("coex ble=PERCENT")?.trim_end_matches('%');
+                let p: f64 = v.parse().map_err(|_| format!("{v}: a percentage"))?;
+                if !(0.0..=100.0).contains(&p) { return Err("coex ble= is 0..100".into()); }
+                self.ble.coex_share = Some(p / 100.0);
+                Ok(format!("BLE takes the radio for {p} % of each of its receive windows"))
+            }
             ["pathloss", "tgax"] => { self.medium_mut().model = PathLoss::Tgax; Ok("TGax path loss".into()) }
             ["pathloss", "logdist", n] => { let exponent = n.parse().map_err(|_| format!("{n}: not an exponent"))?; self.medium_mut().model = PathLoss::LogDistance { exponent }; Ok(format!("log-distance path loss, exponent {exponent}")) }
             _ => Err(format!("unknown world command {cmd:?}")),
@@ -778,6 +902,7 @@ impl Station {
         let mut lines = Vec::new();
         if self.tx_frames + self.rx_frames > 0 { lines.push(format!("[emu] wifi: {} frames sent by the station, {} received ({} dropped: no descriptor){}", self.tx_frames, self.rx_frames, self.rx_dropped, self.ap.as_ref().map_or(String::new(), |ap| format!("; AP: {} beacons, {} probe responses, {} data frames from the station, state {:?}", ap.stats.0, ap.stats.1, ap.stats.2, ap.state)))); }
         let a = &self.stats;
+        if a.coex_lost > 0 { lines.push(format!("[emu] air: {} PPDUs lost while the radio listened for BLE", a.coex_lost)); }
         if a.ampdus + a.retries + a.bars + a.queue_drops + a.aqm_drops > 0 {
             let window = self.ap.as_ref().map_or(String::new(), |ap| match ap.ba { super::BaState::Active(w) => format!("; block-ack window {w}"), _ => String::new() });
             let rate = self.data_rate_now().map_or(String::new(), |p| format!("; data at {:.1} Mbit/s", super::phy::rate_100kbps(p) as f64 / 10.0));
@@ -785,6 +910,7 @@ impl Station {
                                self.profile().name, a.ampdus, a.ampdu_mpdus, a.retries, a.given_up, a.missing_ba, a.bars, a.queue_drops, a.aqm_drops, window, rate));
         }
         if let Some(n) = &self.net { lines.push(format!("[emu] net: {} DHCP leases, {} ARP replies, {} DNS answers, {} NTP answers, {} TCP refused, {} pings, {} frames ignored", n.dhcp_acks, n.arp_replies, n.dns_answers, n.ntp_answers, n.tcp_rejects, n.pings, n.unhandled));
+            if let Some(p) = &n.pinger { lines.push(format!("[emu] net: {}", p.summary())); }
             if let Some(t) = &n.nat { lines.push(format!("[emu] nat: {} TCP connections ({} failed), {} UDP flows ({} evicted, {} send errors), {} bytes out, {} bytes in", t.tcp_opened, t.tcp_refused, t.udp_flows, t.udp_evicted, t.udp_send_errors, t.bytes_to_host, t.bytes_to_guest)); } }
         lines.join("\n")
     }
@@ -817,13 +943,24 @@ impl Air for Station {
         let (channel, track, fixed_rssi) = self.ap_ref(p.from).map_or((1, crate::radio::Track::at_origin(), -40), |ap| (ap.cfg.channel, ap.at, ap.cfg.rssi_dbm));
         // the fixed link: the configured RSSI over the noise floor; the medium: what the path
         // loss from the sending access point leaves of its power, and each MPDU arrives or not
-        let (rssi_dbm, noise_dbm, arrived) = match &mut self.medium {
+        // each MPDU ends where the bytes after it (with their delimiters) start
+        let lens: Vec<usize> = p.mpdus.iter().map(|m| m.len() + 4 + if p.mpdus.len() > 1 { 4 } else { 0 }).collect();
+        let total = super::phy::airtime_us(p.phy, lens.iter().sum());
+        let start_us = p.end_us.saturating_sub(total);
+        let mpdu_end = |i: usize| p.end_us.saturating_sub(super::phy::airtime_us(p.phy, lens[i + 1..].iter().sum()).saturating_sub(super::phy::airtime_us(p.phy, 0)));
+        let (rssi_dbm, noise_dbm, mut arrived) = match &mut self.medium {
             Some(m) => {
-                let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(&track, p.phy, channel, p.mpdus[i].len() + 4, p.end_us)).collect();
+                let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(&track, p.phy, channel, p.mpdus[i].len() + 4, mpdu_end(i))).collect();
                 (m.rssi_dbm(&track, p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
             }
             None => (fixed_rssi, NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
         };
+        // coexistence: while the device's radio listens for BLE, the PPDU is not received
+        if !arrived.is_empty() && self.ble.radio_busy(start_us, p.end_us) {
+            if self.log_air { eprintln!("[air] {} us: a PPDU lost to BLE coexistence", p.end_us); }
+            self.stats.coex_lost += 1;
+            arrived.clear();
+        }
         let ampdu = (p.mpdus.len() > 1).then_some((p.mpdus.len() as u8, 0));
         let meta = RxMeta { rssi_dbm, noise_dbm, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
         // a single frame that fails goes again first
@@ -901,6 +1038,22 @@ impl Air for Station {
         }
         if !arrived { return done; }
         let Some(i) = target else { return done };
+        if i == 0 && frame.len() >= 16 {
+            let (ty, st) = ((frame[0] >> 2) & 3, frame[0] >> 4);
+            if ty == 1 && st == 10 {
+                // PS-Poll: one buffered frame
+                self.ps_polls = (self.ps_polls + 1).min(PS_BUFFER as u32);
+                if self.log_air { eprintln!("[air] {end} us: PS-Poll"); }
+            } else if ty != 1 && frame.len() >= 24 {
+                // the Power Management bit of a frame the access point acknowledged (11.2.3.2)
+                let pm = frame[1] & 0x10 != 0;
+                if pm != self.sta_ps {
+                    self.sta_ps = pm;
+                    if !pm { self.ps_polls = 0; }
+                    if self.log_air { eprintln!("[air] {end} us: the station {}", if pm { "dozes" } else { "is awake" }); }
+                }
+            }
+        }
         let Some(eth) = self.deliver_to_ap(i, frame, end).and_then(|data| data_to_eth(&data)) else { return done };
         if !self.relay || (eth.len() <= RELAY_FRAME_MAX && self.eth_tx.len() < RELAY_QUEUE) { self.eth_tx.push(eth); } else { self.tx_dropped += 1; }
         done
@@ -1332,4 +1485,5 @@ impl crate::ble::BleAir for Station {
     }
     fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(channel, pdu, now_us) }
     fn ble_central_rssi(&mut self, now_us: u64) -> Option<f64> { self.ble.central_rssi(self.medium.as_ref()?, now_us) }
+    fn ble_radio(&mut self, from_us: u64, to_us: u64, scan: bool) { self.ble.radio(from_us, to_us, scan) }
 }
