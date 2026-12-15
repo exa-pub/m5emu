@@ -40,6 +40,7 @@ m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 m5emu --debug irq,pcs,coproc …        # interrupts taken per CPU line and source; the hottest code; a co-processor's registers and hot code
+M5EMU_TRACE=0 m5emu --no-jit …       # every instruction (from the Nth on) with registers, to stderr
 M5EMU_DUMP=0x4ff00000:0xc0000:l2.bin m5emu …   # memory as the CPU sees it, into a file, when the run ends (ADDR:LEN:FILE, comma-separated)
 M5EMU_TRACE_FN='send_ap_probe$,cnx_' m5emu --elf app.elf …   # print each call of these functions
 ```
