@@ -159,6 +159,19 @@ impl GpSpi {
         self.int_raw |= 1 << 12;
     }
 
+    /// DMA_TX_ENA with no GDMA out-link to read (none bound, or the one bound spent): the data
+    /// phase underflows. It still runs and the transaction completes — IDF's spi_master leaves
+    /// DMA_TX_ENA set after its first transmit and starts no out-link for a full-duplex read
+    /// without a transmit buffer (esp_driver_spi spi_master.c `s_spi_dma_prepare_data`), and
+    /// clients rely on such reads (Seeed's sscma_client `client_io_spi_available`). The TRM's
+    /// note on OUTFIFO_EMPTY_ERR says the master stops; that it completes instead, shifting out
+    /// zeros, and raises DMA_INT_RAW.OUTFIFO_EMPTY_ERR (bit 1) is a guess.
+    pub fn starve_dma_tx(&mut self) {
+        let Some(bits) = self.dma_tx_pending else { return };
+        self.complete_dma_tx(&vec![0; (bits as usize).div_ceil(8)]);
+        self.int_raw |= 1 << 1;
+    }
+
     /// The bus delivered the DMA data phase.
     pub fn complete_dma_tx(&mut self, data: &[u8]) {
         self.dma_tx_pending = None;

@@ -202,6 +202,10 @@ Known discrepancies:
   own dividers say, and the AW88298 plays the left channel. The reset values of both chips are
   guesses. A codec put on a data line through its `AudioChip` path hears the same sound on both
   microphone inputs, and its echo reference (the chip's own playback fed back) carries silence.
+- GP-SPI with DMA_TX_ENA and no GDMA out-link to read (IDF's full-duplex reads without a
+  transmit buffer): the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised;
+  the TRM's note on that bit says a master stops instead (guess from firmware that works on the
+  SenseCAP Watcher).
 - The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as
   LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
 - ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no

@@ -69,10 +69,10 @@ impl SocBus {
         }
         let channel = self.periph.gdma.out_channel_for(spi_host_index(host) as u32);
         if channel.is_none() && !self.periph.gdma.out.iter().any(|c| c.peri_sel as usize == spi_host_index(host) && c.desc != 0) {
-            // A DMA command without a bound channel cannot progress. Abort it just
-            // like a descriptor failure so firmware can issue a later CPU command.
-            // A stopped channel with a descriptor remains bound and can be restarted.
-            self.periph.gpspi(host).fail_dma_tx();
+            // No out-link to read: the data phase underflows and the transaction runs on
+            // (`GpSpi::starve_dma_tx`). A stopped channel with a descriptor remains bound and
+            // can be restarted.
+            if self.periph.gpspi(host).sct_enabled() { self.periph.gpspi(host).fail_dma_tx(); } else { self.periph.gpspi(host).starve_dma_tx(); }
             self.irq_dirty = true;
             return;
         }

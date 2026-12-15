@@ -245,24 +245,26 @@ fn start_dma(bus: &mut SocBus, bits: u32) {
 }
 
 #[test]
-fn spi2_dma_without_a_bound_channel_aborts_and_accepts_cpu_commands() {
+fn spi2_dma_without_an_out_link_underflows_and_completes() {
     for timing in [false, true] {
         let mut bus = bus_at_240(1024, 1024, [0; 6]);
         bus.spi2_timing = timing;
-        assert!(bus.periph.gdma.out_channel_for(0).is_none());
-        start_dma(&mut bus, 8);
-        bus.tick(256);
-        assert_eq!(bus.read32(SPI2).unwrap() & (1 << 24), 0, "unbound DMA must not stay busy");
-        assert!(bus.periph.spi2.dma_tx_pending.is_none());
-        assert_ne!(bus.periph.spi2.int_raw & (1 << 12), 0);
-        assert_eq!(bus.periph.spi2.transfers, 0, "abort must not reach the board");
         let events = Arc::new(Mutex::new(Vec::new()));
         bus.board = Box::new(ProbeBoard { events: events.clone() });
-        bus.write32(SPI2 + 0x30, 0).unwrap();
-        bus.write32(SPI2 + 0x98, 0xa5).unwrap();
+        assert!(bus.periph.gdma.out_channel_for(0).is_none());
+        // a full-duplex read of two bytes with DMA_TX_ENA left set and no out-link started
+        bus.write32(SPI2 + 0x30, 1 << 28).unwrap();
+        bus.write32(SPI2 + 0x10, (1 << 27) | (1 << 28) | 1).unwrap();
+        bus.write32(SPI2 + 0x1c, 15).unwrap();
         bus.write32(SPI2, 1 << 24).unwrap();
+        bus.tick(256);
+        assert_eq!(bus.read32(SPI2).unwrap() & (1 << 24), 0, "the transaction must not stay busy");
+        assert!(bus.periph.spi2.dma_tx_pending.is_none());
+        assert_ne!(bus.periph.spi2.int_raw & (1 << 12), 0, "TRANS_DONE");
+        assert_ne!(bus.periph.spi2.int_raw & (1 << 1), 0, "OUTFIFO_EMPTY_ERR");
         assert_eq!(bus.periph.spi2.transfers, 1);
-        assert_eq!(&*events.lock().unwrap(), &["spi:2:[a5]:0"]);
+        assert_eq!(&*events.lock().unwrap(), &["spi:2:[00, 00]:2"], "zeros on MOSI, the slave's answer read");
+        assert_eq!(bus.read32(SPI2 + 0x98).unwrap() & 0xffff, 0x5150);
     }
 }
 
