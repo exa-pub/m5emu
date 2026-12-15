@@ -364,7 +364,7 @@ impl SocBus {
     #[inline(never)]
     fn pending_work(&mut self) {
         if self.periph.ble_lc.enabled() {
-            self.periph.ble_lc.service(&mut self.sram);
+            self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
         }
         if self.periph.spi_exec { self.run_spi(); }
