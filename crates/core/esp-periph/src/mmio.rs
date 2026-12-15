@@ -37,6 +37,10 @@ pub trait Dispatch {
     /// CPU cycles until the earliest timer deadline (conservative by one device tick), or
     /// `u32::MAX` when nothing is armed.
     fn cycles_until_deadline(&self) -> u32;
+    /// `cycles_until_deadline` as it will read once `pending` more CPU cycles have been
+    /// delivered, before any deadline: what a bus that defers device time
+    /// (`esp_soc::devtime`) reports from now.
+    fn cycles_until_deadline_after(&self, pending: u64) -> u32;
     /// (block, name) of every modelled device, for tools and docs.
     fn devices() -> &'static [(u32, &'static str)];
     /// Switch debug output on for every device whose name starts with `area` (case-insensitive).
@@ -228,6 +232,18 @@ macro_rules! device_set {
                     if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
                         best = best.min(t.saturating_sub(1) * div);
+                    }
+                } )*
+                best.min(u32::MAX as u64) as u32
+            }
+            fn cycles_until_deadline_after(&self, pending: u64) -> u32 {
+                let mut best = u64::MAX;
+                $( if !(false $(|| stringify!($alias) == "alias")?) && $crate::Device::has_deadline(&self.$($f)+) {
+                    if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
+                        let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
+                        let total = self.$clk.cycles();
+                        let gone = (total + pending) / div - total / div;
+                        best = best.min(t.saturating_sub(gone).saturating_sub(1) * div);
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32

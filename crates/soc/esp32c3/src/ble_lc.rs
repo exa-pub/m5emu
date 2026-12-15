@@ -16,6 +16,8 @@ pub struct BleLc {
     ram: RegRam,
     pub(crate) accessible: bool,
     state: Option<Box<State>>,
+    /// SRAM offsets of the halfwords `service` wrote, for the bus's code-page versions
+    pub(crate) wrote: Vec<usize>,
 }
 
 #[derive(Default)]
@@ -233,6 +235,7 @@ impl BleLc {
         // r_sch_prog_end_isr_handler supplies callback a2=(state==4).
         let value = (half(sram, entry) & !0x38) | (status << 3);
         sram[entry..entry + 2].copy_from_slice(&value.to_le_bytes());
+        self.wrote.push(entry);
         // Inferred END interrupt bit 5: r_rwble_isr_hack;
         // r_ip_funcs_p+0x6c0 resolves to r_sch_prog_end_isr_hack.
         self.state.as_mut().unwrap().raise(1 << 5);

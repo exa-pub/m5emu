@@ -9,6 +9,10 @@
 //!     M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2:$PWD/fw.bin[,cores3:$PWD/other.bin][,board:$PWD/main.bin:$PWD/coproc.bin] \
 //!         cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 //!
+//! With `M5EMU_LOCKSTEP_EAGER=1` the interpreting machine also delivers device time at every
+//! round instead of lazily (`esp_soc::devtime`), which checks the lazy device time of the RISC-V
+//! buses as well.
+//!
 //! `M5EMU_ROM` is the directory with the ROM ELFs (or one file). `M5EMU_LOCKSTEP_SECONDS`
 //! (default 10) is the emulated time per image and timing mode, `M5EMU_LOCKSTEP_CHUNK` (default
 //! 1000000) the instructions between comparisons.
@@ -33,6 +37,7 @@ impl Repeatable for esp32::Esp32 {
 }
 impl Repeatable for esp32s3::S3 {}
 /// The RISC-V chips draw their randomness from the world's seed.
+impl Repeatable for esp32c3::C3 {}
 impl Repeatable for esp32c5::C5 {}
 impl Repeatable for esp32c6::C6 {}
 impl Repeatable for esp32p4::P4 {}
@@ -42,6 +47,16 @@ impl Repeatable for esp32p4::P4X {}
 fn clock() -> world::Clock { world::Clock::new(1, 1_765_200_000_000) }
 
 fn machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, realistic: bool, jit: bool) -> Result<Machine<C>, String> {
+    // M5EMU_LOCKSTEP_EAGER: the interpreting machine also delivers device time at every round
+    // (`esp_soc::devtime`), so the run also checks lazy device time against per-round delivery
+    let eager = !jit && env("M5EMU_LOCKSTEP_EAGER").is_some();
+    if eager { std::env::set_var("M5EMU_EAGER_DEVICES", "1"); }
+    let m = build_machine::<C>(device, image, coproc, realistic, jit);
+    if eager { std::env::remove_var("M5EMU_EAGER_DEVICES"); }
+    m
+}
+
+fn build_machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, realistic: bool, jit: bool) -> Result<Machine<C>, String> {
     let device = crate::devices::find(device).ok_or_else(|| format!("no device {device}"))?;
     let rom = crate::find_rom(env("M5EMU_ROM").as_deref(), C::ROM_ELF)?;
     let board = (device.build)();
@@ -153,8 +168,10 @@ fn lockstep<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, re
     }
     let dir = std::env::temp_dir();
     let (pa, pb) = (dir.join(format!("lockstep-jit-{}.png", std::process::id())), dir.join(format!("lockstep-int-{}.png", std::process::id())));
-    jit.write_tft_png(pa.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
-    interp.write_tft_png(pb.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
+    // a board without a display has nothing to compare there
+    let (ra, rb) = (jit.write_tft_png(pa.to_str().unwrap(), 1).map_err(|e| e.to_string()), interp.write_tft_png(pb.to_str().unwrap(), 1).map_err(|e| e.to_string()));
+    if let (Err(a), Err(b)) = (&ra, &rb) { if a == b { return Ok((jit.insns(), jit.cores.iter().map(|c| c.compiled_insns()).sum())); } }
+    ra?; rb?;
     let same = std::fs::read(&pa).ok() == std::fs::read(&pb).ok();
     let _ = (std::fs::remove_file(&pa), std::fs::remove_file(&pb));
     if !same { return Err("the displays differ at the end".into()); }
@@ -182,6 +199,7 @@ fn jit_and_interpreter_run_firmware_identically() {
             let result = match soc.as_str() {
                 "esp32" => lockstep::<esp32::Esp32>(device, &image, co, realistic, seconds, chunk),
                 "esp32s3" => lockstep::<esp32s3::S3>(device, &image, co, realistic, seconds, chunk),
+                "esp32c3" => lockstep::<esp32c3::C3>(device, &image, co, realistic, seconds, chunk),
                 "esp32c5" => lockstep::<esp32c5::C5>(device, &image, co, realistic, seconds, chunk),
                 "esp32c6" => lockstep::<esp32c6::C6>(device, &image, co, realistic, seconds, chunk),
                 "esp32p4" if p4x => lockstep::<esp32p4::P4X>(device, &image, co, realistic, seconds, chunk),

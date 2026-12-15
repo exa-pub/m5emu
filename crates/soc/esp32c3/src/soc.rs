@@ -32,44 +32,46 @@ impl Soc for C3 {
 }
 
 impl esp_soc::SocBus for SocBus {
-    fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> {
+    fn flush_ticks(&mut self) { self.flush_devices(); }
+    fn touch_devices(&mut self) { self.dtime.touch(); }
+    fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.host_edit();
         if self.periph.ble_lc.enabled() { return Err("HCI BLE and full BLE are mutually exclusive".into()) }
         self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), &<Self as esp_soc::ble::vhci::VhciBus>::abi()) }
-    fn enable_ble_full(&mut self, observe: bool) -> Result<(), String> {
+    fn enable_ble_full(&mut self, observe: bool) -> Result<(), String> { self.host_edit();
         if self.ble_enabled() { return Err("HCI BLE and full BLE are mutually exclusive".into()) }
         self.periph.enable_ble_full(observe);
         Ok(())
     }
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
-    fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
-    fn world_command(&mut self, cmd: &str) -> Result<String, String> {
+    fn ble_command(&mut self, command: &str) -> Result<(), String> { self.host_edit(); self.ble.command(command, self.cycles, periph::CPU_HZ) }
+    fn world_command(&mut self, cmd: &str) -> Result<String, String> { self.host_edit();
         self.flush_ticks();
         let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
         let r = self.periph.wifi.air.command(cmd, now_us);
         
         r
     }
-    fn set_world(&mut self, clock: &world::Clock) {
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
         self.flush_ticks();
         let seed = clock.stream(0, "soc-rng").next_u64();
         self.periph.rng = esp_periph::Rng::from_seed64(seed);
         self.periph.wifi.air.set_clock(*clock);
     }
-    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> {
+    fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> { self.host_edit();
         self.periph.wifi.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         self.periph.refresh_work();
         Ok(())
     }
-    fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> {
+    fn set_ethernet_relay(&mut self, enabled: bool) -> Result<(), String> { self.host_edit();
         self.periph.wifi.air.set_relay(enabled);
         self.periph.refresh_work();
         Ok(())
     }
-    fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> {
+    fn take_ethernet_frames(&mut self) -> Vec<Vec<u8>> { self.host_edit();
         self.periph.wifi.air.take_relay_frames()
     }
-    fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> {
+    fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.host_edit();
         self.periph.wifi.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
@@ -80,15 +82,16 @@ impl esp_soc::SocBus for SocBus {
     }
     fn next_deadline(&self) -> Option<u64> {
         if self.pins_active { return self.pin_deadline(); }
-        match self.periph.cycles_until_timer() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) }
+        // the timers as they read once the deferred device time is delivered
+        match self.timer_deadline() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) }
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
-    fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { SocBus::load_bytes(self, addr, data) }
-    fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { SocBus::write_flash(self, offset, data) }
+    fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::load_bytes(self, addr, data) }
+    fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::write_flash(self, offset, data) }
     /// Copy the RAM segments, map the flash-resident ones through the MMU, as the 2nd-stage bootloader would.
-    fn boot_app(&mut self, app_off: usize) -> Result<u32, String> {
+    fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
         self.periph.system.preset_after_bootloader();
@@ -120,6 +123,7 @@ impl esp_soc::SocBus for SocBus {
                 for i in 0..npages {
                     self.mmu[first_entry + i as usize] = first_page + i;
                 }
+                self.mmu_changed();
             } else {
                 let data = self.flash[start..end].to_vec();
                 SocBus::load_bytes(self, s.load_addr, &data)?;
@@ -128,8 +132,8 @@ impl esp_soc::SocBus for SocBus {
         Ok(img.entry)
     }
     /// Digital peripherals re-created, SRAM kept.
-    fn reboot(&mut self, mac: [u8; 6]) -> u32 {
-        if let Some((off, original)) = self.ble.original_flash.take() { self.flash[off..off + original.len()].copy_from_slice(&original); }
+    fn reboot(&mut self, mac: [u8; 6]) -> u32 { self.host_edit();
+        if let Some((off, original)) = self.ble.original_flash.take() { self.flash[off..off + original.len()].copy_from_slice(&original); self.flash_written(off, original.len()); }
         self.ble.reset();
         let cause = self.periph.rtc.reset_cause;
         let mut old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
@@ -157,45 +161,47 @@ impl esp_soc::SocBus for SocBus {
         // real silicon rather than POWERON.
         p.rtc.ram.write(0x38, cause | (cause << 6));
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
+        self.mmu_changed();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.rtc.sw_reset }
-    fn request_reset(&mut self, cause: u32) { self.periph.rtc.sw_reset = true; self.periph.rtc.reset_cause = cause; }
+    fn request_reset(&mut self, cause: u32) { self.host_edit(); self.periph.rtc.sw_reset = true; self.periph.rtc.reset_cause = cause; }
     fn reset_cause(&self) -> u32 { self.periph.rtc.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }
     fn console_take(&mut self) -> [Vec<u8>; 4] { [std::mem::take(&mut self.periph.usb.tx_out), std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), Vec::new()] }
-    fn serial_input(&mut self, data: &[u8]) {
+    fn serial_input(&mut self, data: &[u8]) { self.host_edit();
         let before = self.periph.usb.irq();
         self.periph.usb.host_input(data);
         self.irq_dirty |= before != self.periph.usb.irq();
     }
-    fn uart_input(&mut self, n: usize, data: &[u8]) {
+    fn uart_input(&mut self, n: usize, data: &[u8]) { self.host_edit();
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
     }
-    fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.periph.adc.analog.set(pin, src); }
-    fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { pin <= 5 && self.periph.adc.analog.set_raw(pin, raw) }
+    fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.adc.analog.set(pin, src); }
+    fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { self.host_edit(); pin <= 5 && self.periph.adc.analog.set_raw(pin, raw) }
     fn adc_observation(&self, pin: u8) -> Option<esp_periph::AdcObservation> {
         (pin <= 5).then(|| self.periph.adc.analog.observation(pin))
     }
-    fn gpio_release_input(&mut self, pin: u8) {
+    fn gpio_release_input(&mut self, pin: u8) { self.host_edit();
         self.irq_dirty |= esp_soc::gpio::release_and_report(&mut self.periph.gpio, &mut self.gpio_events, self.cycles, pin);
     }
-    fn gpio_set_input(&mut self, pin: u8, level: bool) {
+    fn gpio_set_input(&mut self, pin: u8, level: bool) { self.host_edit();
         self.irq_dirty |= self.periph.gpio.set_input(pin, level);
         self.periph.gpio.input_changes.clear();
         if let Some(ev) = &mut self.gpio_events { ev.push((self.cycles, pin, level)); }
     }
-    fn set_flash_size(&mut self, bytes: usize) {
+    fn set_flash_size(&mut self, bytes: usize) { self.host_edit();
         self.flash = vec![0xff; bytes];
+        self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.jedec[2] = cap; self.periph.spi0.jedec[2] = cap;
     }
-    fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
-    fn set_reset_cause(&mut self, c: u32) { self.periph.rtc.ram.write(0x38, c | (c << 6)); self.periph.rtc.reset_cause = c; }
+    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.strap = v; }
+    fn set_reset_cause(&mut self, c: u32) { self.host_edit(); self.periph.rtc.ram.write(0x38, c | (c << 6)); self.periph.rtc.reset_cause = c; }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();
         for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
@@ -216,7 +222,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.ledc.output(&self.periph.gpio, pin) }
 
-    fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
+    fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
     fn flash_image(&self) -> &[u8] { &self.flash }
@@ -226,8 +232,10 @@ impl esp_soc::SocBus for SocBus {
 
 impl SocBus {
     #[inline(never)]
+    /// `cycles_until_timer` once the deferred device time is delivered.
+    fn timer_deadline(&self) -> u32 { esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) }
     fn pin_deadline(&self) -> Option<u64> {
-        let timer = match self.periph.cycles_until_timer() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
+        let timer = match self.timer_deadline() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
         let timer = if self.periph.rmt.rmt.is_running() { Some(timer.unwrap_or(u64::MAX).min(31)) } else { timer };
         if !self.board_edges { return timer; }
         let board = self.board.next_deadline().map(|t| t.saturating_sub(self.cycles).max(1));

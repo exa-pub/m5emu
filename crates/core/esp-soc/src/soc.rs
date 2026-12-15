@@ -136,6 +136,9 @@ pub trait SocBus: Bus {
     fn refresh_irq(&mut self) -> bool;
     /// Deliver deferred device time now (a bus that defers it).
     fn flush_ticks(&mut self) {}
+    /// Something outside the chip may have changed what its devices see (a co-processor's
+    /// host between its turns): a bus with lazy device time delivers it at the next round.
+    fn touch_devices(&mut self) {}
     /// A device event the host must see at the instruction that caused it (a radio
     /// transmission starting): `Machine::run_until_cycle` stops its round there and returns
     /// `RunUntil::Yield`. Reading it clears it.
