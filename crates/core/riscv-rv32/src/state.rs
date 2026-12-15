@@ -135,8 +135,11 @@ pub struct Cpu {
     pub pie: Option<(crate::pie::PieVersion, Box<crate::pie::PieState>)>,
     pub pie_state: u32,
     /// `EXT_ILL` (0x7F0): why the last illegal instruction trapped (`exec::EXT_ILL_*`), on cores
-    /// with coprocessors (those with a PIE)
+    /// with coprocessors (those with a PIE, or `ext_ill_csr`)
     pub ext_ill: u32,
+    /// the core has `EXT_ILL` without a PIE this model decodes (the S31, whose PIE v3 is not
+    /// decoded yet: its FPU and hardware loops still trap lazily through it)
+    pub ext_ill_csr: bool,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,
     /// decoded and compiled blocks (`block.rs`); not architectural, kept across a reset
@@ -159,7 +162,7 @@ impl Cpu {
             mstatus: 0x1800,          // MPP = machine
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
-            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0, mintstatus_p4v1: false,
+            clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0, ext_ill_csr: false, mintstatus_p4v1: false,
             blocks: crate::block::BlockCache::new(), jit_trap: None, last_pc: 0,
         }
     }
@@ -196,7 +199,7 @@ impl Cpu {
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
         let (hartid, reset_pc) = (self.hartid, self.reset_pc);
         let pie = self.pie.as_ref().map(|(v, _)| (*v, Box::default()));
-        let p4v1 = self.mintstatus_p4v1;
+        let (p4v1, ext_ill_csr) = (self.mintstatus_p4v1, self.ext_ill_csr);
         let mut blocks = std::mem::take(&mut self.blocks);
         blocks.forget_resume();
         // (the F registers come out of reset undefined; zero is as good as any)
@@ -206,7 +209,7 @@ impl Cpu {
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
         self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc; self.pie = pie;
-        self.mintstatus_p4v1 = p4v1;
+        self.mintstatus_p4v1 = p4v1; self.ext_ill_csr = ext_ill_csr;
     }
 
     #[inline(always)]
@@ -229,7 +232,7 @@ impl Cpu {
             MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (n - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
             MHWLOOP_STATE => self.hwlp_state,
             PIE_STATE if self.pie.is_some() => self.pie_state,
-            EXT_ILL if self.pie.is_some() => self.ext_ill,
+            EXT_ILL if self.pie.is_some() || self.ext_ill_csr => self.ext_ill,
             MIE => self.mie,
             MTVEC => self.mtvec,
             MSCRATCH => self.mscratch,
@@ -270,7 +273,7 @@ impl Cpu {
             }
             MHWLOOP_STATE => self.hwlp_state = v & 7,
             PIE_STATE if self.pie.is_some() => self.pie_state = v & 3,
-            EXT_ILL if self.pie.is_some() => self.ext_ill = v & 0xf,
+            EXT_ILL if self.pie.is_some() || self.ext_ill_csr => self.ext_ill = v & 0xf,
             MTVEC => self.mtvec = v,
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,

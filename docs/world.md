@@ -237,6 +237,58 @@ and each one is listed in the README's known discrepancies when it ships.
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
   the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
+- **Step 11, BLE on the medium** (built: advertising and scanning on the S3's and C3's own
+  controller, connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`.
+  - **Peers.** `world ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ...`
+    puts an advertiser on the medium: its events are `advInterval` + a 0-10 ms `advDelay` apart
+    (Core v5.4 Vol 6 Part B 4.4.2.2), each on 37, 38 and 39. The RSSI comes from the same path
+    loss and walls as WiFi with the peer's own shadowing draw; a PDU is lost by the SNR in a
+    1 MHz channel (-97 dBm sensitivity, the S3 datasheet's, at 30.8 % PER for 37 bytes) and by
+    the share of a WiFi interferer that falls into it. Whether one arrives is a draw from (seed,
+    peer, event, channel): asking in other windows gives the same answer. `ble central at X,Y`
+    places the phone that connects.
+  - **The seam** (`world::ble::BleAir`) is the link layer's: the advertising PDUs a receiver
+    takes in on a channel in a window, the answer to a SCAN_REQ, the device's own advertising.
+  - **The S3's controller.** The factory images of the Waveshare RLCD-4.2 and Touch-LCD-3.49
+    hung in ROM's `r_rwip_time_get` (S3 0x4002bd50), polling the clock latch at 0x6003101c.
+    The S3's link controller is the C3's: the same registers at 0x6003_1000, the same ROM code
+    (`r_rwip_time_get`, `r_emi_get_mem_addr_by_offset` at S3 0x4000a360 / C3 0x40006976) and a
+    byte-equal `em_base_reg_lut` (S3 0x3ff1f526, C3 0x3ff1f518). So the C3's model moved to
+    `esp_soc::ble::lc` and serves both, enabled on the S3 when the firmware first touches the
+    block (source 8, `ETS_RWBLE_INTR_SOURCE`). The S3's `ip_funcs` table, read from a running
+    controller, maps the interrupt bits: 1 TX (`r_sch_prog_tx_isr`), 2 RX
+    (`r_sch_prog_rx_isr`), 5 end of event (the app's end ISR), 6 skip.
+  - **Scanning.** A scan event is control structure format 9 (`r_lld_scan_start`): the window
+    in CS+26 (`r_lld_scan_sched`: 625 µs slots with bit 15, else µs), the receive descriptors
+    from RXDESCPTR (+0x24, EM 0x1000) along their links, laid out as ROM's readers take them
+    apart (`r_lld_rxdesc_check`, `r_lld_scan_process_pkt_rx`, `_legacy_adv`, `_adv_rep`: the
+    done bit, the link label, the error bits, the header, the RSSI through
+    `r_rf_rssi_convert`, the payload in the buffer at +18). The event is set started (state 2,
+    which `r_sch_prog_rx_isr` asserts), each PDU raises RX at its last bit, a scannable one in
+    an active scan gets a SCAN_REQ and the world's SCAN_RSP, and the window's end raises END.
+    Guesses: the core hops 37, 38, 39 from window to window (CS+22 is a constant 0x8027 and the
+    channel field ROM writes stays zero on the S3), the active flag (a SCAN_REQ in the TX
+    descriptor), the channel and timestamp fields of a descriptor.
+  - **Proofs.** The two factory images run to their test screens and count the world's three
+    peers (RLCD-4.2 "BLE : 3", Touch-LCD-3.49 "scan: (3,1)"; new regression proofs `factory`).
+    ESPHome on the Home Assistant Voice PE and the ReSpeaker Lite, which stopped after setup,
+    now enable BLE and advertise Improv (their `setup` proofs check it).
+    ESP-IDF v5.5's `ble_ibeacon` receiver on the CoreS3 (`ai.tmp/firmware/test/esp-idf-ble-ibeacon/`)
+    prints each iBeacon's major, minor and "RSSI of packet" -40 and -62 dBm, the model's for
+    1 m at 0 dBm and 11.2 m at 4 dBm. NimBLE's `blehr` with `--ble`
+    (`ai.tmp/firmware/test/esp-idf-blehr/`): the world's central connects, discovers the four
+    services, reads the device name and the body sensor location, subscribes and gets a
+    heart-rate notification each second; walked to 300 m it is lost after the 5 s supervision
+    timeout ("disconnect; reason=520", 0x208).
+  - **Cost.** None for firmware that does not start BLE (the core joins the device set at its
+    first register access). xiaozhi on the RLCD-4.2 runs the same instructions in the same time (7.6 s user
+    for 15 s, before and after). The factory image scanning for 3.5 s with three peers takes 4.5 s
+    user for 12 s, as without peers (0.9 % more instructions: the firmware's own report handling).
+  - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
+    classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
+    (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its
+    `lld.c` line 289 assertion; BLE/WiFi coexistence (step 8).
+
 ## Principles
 
 - **Model mechanisms, not measurements.** An AP is a set of mechanisms (queues, aggregation, rate

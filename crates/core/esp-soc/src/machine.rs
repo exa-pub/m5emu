@@ -285,7 +285,9 @@ impl<S: Soc> Machine<S> {
     pub fn load_rom(&mut self, rom_elf: &[u8]) -> Result<(), String> {
         let e = elf::parse(rom_elf)?;
         for s in &e.segments {
-            if s.data.is_empty() { continue; }
+            // the S31's ROM ELF links its `.eh_frame` at address 0, which is no memory of the
+            // chip: unwinding tables, not ROM contents
+            if s.data.is_empty() || s.vaddr == 0 { continue; }
             self.bus.load_bytes(s.vaddr, &s.data)?;
             // the mask ROM also holds the initialiser image at paddr (copied by the reset handler)
             if s.paddr != s.vaddr { let _ = self.bus.load_bytes(s.paddr, &s.data); }
@@ -295,7 +297,7 @@ impl<S: Soc> Machine<S> {
         if dbg { eprintln!("[emu] rom: {} segments, {} alloc sections", e.segments.len(), e.sections.len()); }
         for s in &e.sections {
             if dbg { eprintln!("[emu]   section {:<36} addr {:#010x} len {:#x} bss={}", s.name, s.addr, s.data.len(), s.is_bss); }
-            if s.is_bss || s.data.is_empty() { continue; }
+            if s.is_bss || s.data.is_empty() || s.addr == 0 { continue; }
             if let Err(err) = self.bus.load_bytes(s.addr, &s.data) { eprintln!("[emu] rom section {} @ {:#x}: {}", s.name, s.addr, err); }
         }
         // The reset handler copies RAM initialisers from ROM using a 16-byte-entry table
@@ -316,6 +318,11 @@ impl<S: Soc> Machine<S> {
                 t += S::ROM_DATA_TABLE_STRIDE;
             }
             if dbg { eprintln!("[emu] rom: back-filled {} initialiser blocks into ROM from table {:#x}..{:#x}", n, ds, de); }
+        }
+        for &(name, pointer) in S::ROM_DATA_IMAGES {
+            let (Some(sec), Ok(at)) = (e.sections.iter().find(|s| s.name == name), self.bus.read32_unpriced(pointer)) else { continue };
+            if let Err(err) = self.bus.load_bytes(at, &sec.data) { eprintln!("[emu] rom image of {name} @ {at:#x}: {err}"); }
+            if dbg { eprintln!("[emu] rom: {name} image ({:#x} bytes) at {at:#x}", sec.data.len()); }
         }
         self.symbols.extend(e.symbols);
         Ok(())

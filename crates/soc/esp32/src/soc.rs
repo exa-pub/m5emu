@@ -63,6 +63,10 @@ impl Soc for Esp32 {
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64 * 8;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_start"];
+    // ESP-IDF's btdm_controller_mem_init (components/bt/controller/esp32/bt.c) copies the BT
+    // controller's .data from `_data_start_btdm_rom`, the word at 0x4000d4f4 (esp32.rom.ld)
+    // that holds 0x4000d890, the image's place in the ROM.
+    const ROM_DATA_IMAGES: &'static [(&'static str, u32)] = &[(".data_btdm", 0x4000_d4f4)];
     fn new_core(i: usize) -> Cpu { new_cpu(i) }
     /// CPENABLE leaves reset with the FPU (coprocessor 0) enabled. This is inferred, not read
     /// off a chip: neither the mask ROM nor the second-stage bootloader writes the register, and

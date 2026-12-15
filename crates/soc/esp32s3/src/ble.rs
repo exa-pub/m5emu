@@ -18,6 +18,7 @@ impl VhciBus for SocBus {
     fn valid_callback(&mut self, pc: u32) -> bool { self.fetch(pc).is_ok_and(|bytes| decode(pc, bytes).op == Op::Entry) }
     fn flash_offset(&mut self, pc: u32) -> Option<usize> { self.flash_off(pc) }
     fn ble_debug(&self) -> bool { self.debug.has("ble") }
+    fn ble_air(&mut self) -> (&mut Ble, &mut dyn world::ble::BleAir) { (&mut self.ble, &mut self.periph.wifi.air) }
 }
 
 // Xtensa little-endian, no-transform assembly, relative to controller_init.

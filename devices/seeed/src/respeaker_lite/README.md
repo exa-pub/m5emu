@@ -6,9 +6,8 @@ ESP32-S3 board without a display; audio: TLV320AIC3204. 2 variants below.
 the description and looks in [device.toml](device.toml). The Koala Satellite is not emulated.
 
 Emulated: formatBCE's ESPHome 2026.12.5 resets the XU316, reads its version (1.1.0: no update)
-and its microphone mute over I2C, configures the TLV320AIC3204 and finishes its setup. Not
-reached: its loop stops in the BLE controller's ROM (ESPHome enables BLE for Improv; the S3's
-BLE controller is emulated only with the application ELF). The XU316 is modelled at its
+and its microphone mute over I2C, configures the TLV320AIC3204 and finishes its setup. Its
+loop enables BLE for Improv on the S3's own controller and advertises it. The XU316 is modelled at its
 interface (`chips::dsp::xu316`): its DSP is a pass-through (a guess).
 
 ## Common to all variants

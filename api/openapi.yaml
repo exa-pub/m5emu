@@ -351,8 +351,12 @@ components:
             `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME btm TARGET [disassoc=N]` (an
             802.11v BSS transition request; the `enterprise` profile, which also runs 802.11k and
             802.11r FT-PSK), `move ap NAME to X,Y [speed M/S]`, `net
-            captive on|off`. Metres.
-          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms"]
+            captive on|off`; BLE peers on the same medium: `ble NAME beacon|ibeacon|sensor|phone
+            [at X,Y] [tx=DBM] [interval=MS] [name=S] [uuid=HEX] [major=N] [minor=N] [data=HEX]
+            [rsp=HEX] [addr=HEX] [shadowing=DB]` (an advertiser from now), `ble NAME at X,Y|off|on`,
+            `move ble NAME to X,Y [speed M/S]`, `ble central at X,Y` (the phone that connects
+            through `--ble`'s controller). Metres.
+          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms", "ble B1 ibeacon at 3,0 major=10 minor=1"]
 
     BoardCommand:
       description: A message for the device's own parts. Parts a device lacks are refused (see the log).
@@ -692,6 +696,18 @@ components:
               on: { type: boolean, description: On the air (`world ap NAME off` takes it off). }
               state: { type: string, description: "The station's state with it: Idle, Authenticated or Associated." }
               rssi: { type: number }
+              at: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
+        ble:
+          type: array
+          description: The BLE peers on the medium (`world ble NAME ...`), when there are any.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [Beacon, IBeacon, Sensor, Phone] }
+              addr: { type: string, description: Its address, most significant byte first. }
+              on: { type: boolean, description: Advertising. }
+              rssi: { type: [number, "null"], description: What the device receives from it, dBm. }
               at: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
         report: { type: string, description: Counters of the access point and of the network behind it, as text. }
 
