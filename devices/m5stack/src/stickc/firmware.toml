@@ -49,6 +49,7 @@ sha256 = "8bd01902abdc0f0f6bfbf36a563de027d01cc9640e59c30756cc7315b06ccb03"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+notes = "It draws its logo and then stops where its Bluetooth controller asserts (ld.c line 343): the ESP32's BLE core is not modelled."
 
 [[firmware]]
 name = "UIFlow2.0 StickC Plus v2.5.5"

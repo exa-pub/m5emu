@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_rlcd_4_2` downloads it into
 # firmware/waveshare/esp32_s3_rlcd_4_2/; the fields are described in devices/README.md. xiaozhi runs in m5emu to
-# Wi-Fi configuration; the factory image stalls in the Bluetooth controller after clearing the glass.
+# Wi-Fi configuration; the factory image runs its test screen and scans the world's BLE peers.
 
 [[firmware]]
 name = "ESP32-S3-RLCD-4.2_FactoryOnly_20261208"
@@ -10,6 +10,17 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/raw/main/firmware/ESP32-S3-RLCD-4.2_FactoryOnly_20261208.bin"
 sha256 = "58d633a2bf49f964bb620bf2486720eab823a37eb5f503224745b99da67b00b8"
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 12
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+0.0 world ble B2 ibeacon at 8,4
+0.0 world ble H1 sensor at 2,2 name=HRM
+"""
+console = ["GATTC_DEMO: scan start success"]
+notes = "Three BLE peers in the world: the scan counts them (BLE : 3) through the S3's own controller."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-rlcd-4.2"

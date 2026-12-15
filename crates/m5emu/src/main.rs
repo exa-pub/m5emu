@@ -60,6 +60,8 @@ options:
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
   --mac XX:XX:XX:XX:XX:XX   factory MAC address in the eFuses
   --elf FILE            symbols for traces and reports
+  --ble                 replace the firmware's BLE controller by the packet-level model at its VHCI
+                        (S3, C3, C6; needs --elf); without it the S3's runs on its link-controller model
   --coprocessor FILE    firmware of the board's co-processor (an app image or a merged image)
   --seconds N           stop after N seconds of emulated time
   --fast                run as fast as the host allows instead of in real time (the network then lags)
@@ -100,6 +102,7 @@ struct Options {
     lcd: Option<String>,
     mac: [u8; 6],
     elf: Option<String>,
+    ble: bool,
     coprocessor: Option<String>,
     seconds: Option<f64>,
     fast: bool,
@@ -195,6 +198,7 @@ fn parse_args() -> Result<Options, String> {
                 o.mac = bytes.try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
             }
             "--elf" => o.elf = Some(value("--elf")?),
+            "--ble" => o.ble = true,
             "--coprocessor" => o.coprocessor = Some(value("--coprocessor")?),
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
@@ -408,6 +412,11 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
     // M5EMU_TRACE=N: every instruction from the Nth on, with the core's registers, and every trap taken
     if let Ok(from) = std::env::var("M5EMU_TRACE") { m.add_observer(Box::new(esp_soc::observers::Trace { from: from.parse().unwrap_or(u64::MAX) })); }
+    if o.ble {
+        let path = o.elf.as_ref().ok_or("--ble needs --elf: the controller's entry points are found by name")?;
+        let elf = esp_soc::elf::parse(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?;
+        m.bus.enable_ble(&elf)?;
+    }
     // M5EMU_TRACE_FN=prefix,name$,...: print every call of these functions (needs --elf)
     if let Ok(patterns) = std::env::var("M5EMU_TRACE_FN") { for p in patterns.split(',').filter(|p| !p.is_empty()) { let n = m.trace_fns(p); m.host_log(format!("tracing {n} functions matching {p}")); } }
     m.bus.misc().log_unknown = o.log_periph;
