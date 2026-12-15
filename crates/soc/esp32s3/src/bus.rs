@@ -1027,6 +1027,11 @@ impl SocBus {
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if self.periph.usb_otg.frames_due > 0 { self.usb_frames(); }
+        if self.periph.ble_lc.enabled() {
+            // the link controller reads its event and control structures from exchange memory
+            self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
+        }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
         // the S3 runs its network even without an access point (the C3 and C6 only with one); nothing
         // reaches it then, but the host sockets are still read

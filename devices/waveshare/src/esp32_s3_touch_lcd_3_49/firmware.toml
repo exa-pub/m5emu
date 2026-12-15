@@ -1,6 +1,6 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_3_49` downloads it into
 # firmware/waveshare/esp32_s3_touch_lcd_3_49/; the fields are described in devices/README.md. The xiaozhi v2.6.0
-# builds run in m5emu to Wi-Fi configuration; the factory program stalls in the Bluetooth controller.
+# builds run in m5emu to Wi-Fi configuration; the factory program runs its test screen and scans the world's BLE peers.
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-3.49-FactoryProgram"
@@ -10,6 +10,18 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49/raw/main/Firmware/ESP32-S3-Touch-LCD-3.49-FactoryProgram.bin"
 sha256 = "921c41a413e75dce5f0da4954023864c21e159b16bf3b36311823acd9b96e4dc"
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-3.49"
+name = "factory"
+seconds = 14
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+0.0 world ble B2 ibeacon at 8,4
+0.0 world ble H1 sensor at 2,2 name=HRM
+"""
+console = ["scan: (3,1)"]
+notes = "Three BLE peers in the world: the scan counts them (BLE_Scan : 3) through the S3's own controller."
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-3.49-xiaozhi-v1.9.1"
