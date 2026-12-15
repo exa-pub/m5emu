@@ -317,6 +317,11 @@ impl<S: Soc> Machine<S> {
             }
             if dbg { eprintln!("[emu] rom: back-filled {} initialiser blocks into ROM from table {:#x}..{:#x}", n, ds, de); }
         }
+        for &(name, pointer) in S::ROM_DATA_IMAGES {
+            let (Some(sec), Ok(at)) = (e.sections.iter().find(|s| s.name == name), self.bus.read32_unpriced(pointer)) else { continue };
+            if let Err(err) = self.bus.load_bytes(at, &sec.data) { eprintln!("[emu] rom image of {name} @ {at:#x}: {err}"); }
+            if dbg { eprintln!("[emu] rom: {name} image ({:#x} bytes) at {at:#x}", sec.data.len()); }
+        }
         self.symbols.extend(e.symbols);
         Ok(())
     }

@@ -13,6 +13,8 @@ pub const PERIPH_BASE: u32 = 0x6000_0000;
 pub const PERIPH_END: u32 = 0x600D_0000;
 
 // interrupt sources (soc/interrupts.h, with the enum's explicit gaps)
+/// ETS_RWBLE_INTR_SOURCE (ESP-IDF v5.5 soc/esp32s3/include/soc/interrupts.h)
+pub const SRC_RWBLE: usize = 8;
 pub const SRC_GPIO: usize = 16;
 pub const SRC_UART0: usize = 27;
 pub const SRC_UART1: usize = 28;
@@ -569,11 +571,23 @@ pub struct Peripherals {
     pub intmatrix_dirty: bool,
     pub ledc: Ledc,
     pub mcpwm: [Mcpwm; 2],
+    /// the BLE link controller (`esp_soc::ble::lc`), the same core as the C3's; it joins the
+    /// device set when the firmware first touches its block
+    pub ble_lc: esp_soc::ble::lc::BleLc<BleLayout>,
+}
+
+/// The S3's DRAM begins at SRAM offset 0x8000 (`bus.rs`), its device time counts at 240 MHz.
+pub struct BleLayout;
+impl esp_soc::ble::lc::Layout for BleLayout {
+    const CPU_HZ: u64 = CPU_HZ;
+    const DRAM_LOW: u32 = crate::bus::DRAM_LOW;
+    const DRAM_IN_SRAM: usize = 0x8000;
 }
 
 // Every peripheral, where it sits, and its interrupt source numbers. Entries for one block are
 // tried in order: a range-limited entry goes before the full-block one behind it.
 device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), (ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
+    0x31 "BLE_LC" optional (ble_lc) => [SRC_RWBLE];
     0x00 "UART0" (uart[0]) => [SRC_UART0];
     0x10 "UART1" (uart[1]) => [SRC_UART1];
     0x2e "UART2" (uart[2]) => [SRC_UART2];
@@ -650,6 +664,10 @@ impl DeviceSet for Peripherals {
             0x35 => self.wifi.now_cycles = self.clock.cycles(),               // TSF timestamps
             0x08 => self.rtc.now_cycles = self.clock.cycles(),                // SENS ADC samples analog sources at this time
             0x06 => self.fe.done = self.wifi.air.has_ap(),                    // IQ estimation completes once there is an AP
+            // The link controller costs nothing until the firmware starts Bluetooth. Its power,
+            // clock and reset gating (SYSCON WIFI_CLK_EN / WIFI_RST_EN on the C3) is taken as
+            // open on the S3 (**guess**: the controller enables them before it touches the core).
+            0x31 if !self.ble_lc.enabled() => { self.ble_lc.enable_at(self.clock.cycles()); self.ble_lc.accessible = true; mmio::Dispatch::refresh_optional(self, 0x31); }
             _ => {}
         }
     }
@@ -659,7 +677,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
             usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], rtc: RtcCntl::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), rtc: RtcCntl::new(),
             efuse: Efuse::new(mac), system: SystemRegs::new(0x30), extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new(), crate::i2c::I2c::new()], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), spi3: GpSpi::new(), pcnt: Pcnt::new(), sdmmc: esp_periph::Sdmmc::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
             aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: I2cMst::new(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), rmt: Rmt::new(CPU_HZ),

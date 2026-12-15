@@ -143,6 +143,24 @@ impl Medium {
         base + walls + self.shadowing_db
     }
     pub fn rssi_dbm(&self, ap: &Track, now_us: u64) -> f64 { TX_POWER_DBM - self.path_loss_db(ap, now_us) }
+    /// The path loss between `a` and the device without the access point link's shadowing draw:
+    /// other links (BLE peers) draw their own.
+    pub fn path_loss_unshadowed_db(&self, a: &Track, now_us: u64) -> f64 { self.path_loss_db(a, now_us) - self.shadowing_db }
+    /// Noise and interference in a `bw_mhz` wide receiver centred on `mhz` (a BLE channel): thermal
+    /// noise with the same 7 dB noise figure, plus the share of each active 20 MHz interferer
+    /// that falls into the band (its power spread evenly over 20 MHz, none beyond ±10 MHz:
+    /// **guess**, a flat spectrum without skirts).
+    pub fn noise_narrow_dbm(&self, mhz: f64, bw_mhz: f64, now_us: u64) -> f64 {
+        let mut mw = 10f64.powf((-174.0 + 10.0 * (bw_mhz * 1e6).log10() + 7.0) / 10.0);
+        for i in self.interferers.iter().filter(|i| (i.from_us..i.until_us).contains(&now_us)) {
+            let centre = 2407.0 + 5.0 * i.channel as f64;
+            let overlap = ((centre + 10.0).min(mhz + bw_mhz / 2.0) - (centre - 10.0).max(mhz - bw_mhz / 2.0)).max(0.0);
+            if overlap > 0.0 { mw += 10f64.powf(i.power_dbm / 10.0) * overlap / 20.0; }
+        }
+        10.0 * mw.log10()
+    }
+    /// A uniform draw in [0, 1) from the medium's stream.
+    pub fn uniform(&mut self) -> f64 { (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 }
     /// Noise plus the interference on `channel` at `now_us`, in dBm.
     pub fn noise_dbm(&self, channel: u8, now_us: u64) -> f64 {
         let mut mw = 10f64.powf(THERMAL_NOISE_DBM / 10.0);

@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 3.49" 172x640 IPS LCD (AXS15231B, QSPI) display; audio: ES8311 + ES7210 + NS4150B. 2 variants below.
 
-Research records: `waveshare-esp32-s3-touch-lcd-3.49--v1`, `waveshare-esp32-s3-touch-lcd-3.49--v2` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-3.49` (V1) and `--device esp32-s3-touch-lcd-3.49-v2` ([mod.rs](mod.rs), [device.toml](device.toml)). xiaozhi v2.6.0 (both builds) boots to Wi-Fi configuration on the bar panel (it draws upright, so on the landscape case the text runs sideways, as on the device), reads the touch panel and plays its prompt through the ES8311 and the NS4150B. The factory program shows its colour test and then stalls in the Bluetooth controller's ROM (the S3's BLE baseband is not modelled far enough). Not modelled: the battery latch, the cell voltage, the RESET key.
+Research records: `waveshare-esp32-s3-touch-lcd-3.49--v1`, `waveshare-esp32-s3-touch-lcd-3.49--v2` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-3.49` (V1) and `--device esp32-s3-touch-lcd-3.49-v2` ([mod.rs](mod.rs), [device.toml](device.toml)). xiaozhi v2.6.0 (both builds) boots to Wi-Fi configuration on the bar panel (it draws upright, so on the landscape case the text runs sideways, as on the device), reads the touch panel and plays its prompt through the ES8311 and the NS4150B. The factory program shows its colour test and its test screen, with the BLE and Wi-Fi devices its scans find (the world's BLE peers, through the S3's own controller). Not modelled: the battery latch, the cell voltage, the RESET key.
 
 ## Common to all variants
 

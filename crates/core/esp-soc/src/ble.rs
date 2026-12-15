@@ -1,5 +1,6 @@
 //! A packet-level BLE controller and one virtual peer, independent of the guest CPU.
 mod opcodes;
+pub mod lc;
 pub mod peer;
 pub mod vhci;
 use opcodes::*;
@@ -18,6 +19,9 @@ pub trait HciController {
     fn reset(&mut self);
     fn advance_to(&mut self, cycles: u64);
     fn next_deadline(&self) -> Option<u64>;
+    /// Exchange with the world's BLE peers up to `now_us`: advertising reports while scanning,
+    /// the device's advertising, the link to the central.
+    fn air_step(&mut self, _air: &mut dyn world::ble::BleAir, _now_us: u64) {}
 }
 
 /// Packet-level link boundary. A replacement controller bridges its radio/link to these queues.
@@ -70,7 +74,33 @@ pub struct Controller {
     random: u64,
     local_name: [u8; 248],
     default_link_policy: u16,
+    /// LE scan parameters (interval, window in µs) and the scan in progress
+    scan_params: (u64, u64),
+    scan: Option<Scan>,
+    /// the RSSI of the central the world placed, while connected (READ_RSSI), and since when it
+    /// is out of reach
+    central_rssi: Option<i8>,
+    lost_since_us: Option<u64>,
+    /// the advertising PDU last put on the world's air, and the PDU type the host asked for
+    aired: Option<Vec<u8>>,
+    adv_pdu_type: u8,
 }
+
+/// An LE scan, Core v5.4 Vol 6 Part B 4.4.3: every `interval` a window on the next primary
+/// advertising channel.
+struct Scan {
+    /// up to when the world was asked
+    cursor_us: u64,
+    start_us: u64,
+    filter_duplicates: bool,
+    seen: std::collections::BTreeSet<([u8; 6], u8)>,
+}
+
+/// The receiver's sensitivity for the 1M PHY (the ESP32-S3 datasheet's -97 dBm); a central
+/// weaker than this for the supervision timeout drops the link.
+const SENSITIVITY_DBM: i8 = -97;
+/// The supervision timeout the controller reports in its connection complete event (500 x 10 ms).
+const SUPERVISION_US: u64 = 5_000_000;
 
 impl Default for Controller { fn default() -> Self { Self::new(Link::default()) } }
 impl Controller {
@@ -88,6 +118,12 @@ impl Controller {
             random: 0x3253_5045_424c_4531,
             local_name: [0; 248],
             default_link_policy: 0,
+            scan_params: (10_000, 10_000),
+            scan: None,
+            central_rssi: None,
+            lost_since_us: None,
+            aired: None,
+            adv_pdu_type: 0,
         }
     }
     pub fn pop_packet(&mut self) -> Option<Vec<u8>> { self.packets.pop_front() }
@@ -293,6 +329,8 @@ impl Controller {
                     return;
                 }
                 self.active_scan = p[0] == 1;
+                // interval and window in 0.625 ms units
+                self.scan_params = (word(&p[1..]) as u64 * 625, word(&p[3..]) as u64 * 625);
                 self.complete(op, &[0]);
             }
             LE_SET_SCAN_ENABLE => {
@@ -301,7 +339,11 @@ impl Controller {
                     return;
                 }
                 self.complete(op, &[0]);
-                if p[0] == 1 { self.emit(LinkEvent::Scan(self.active_scan)); }
+                if p[0] == 1 {
+                    // the start is set at the next world step, in its time
+                    self.scan = Some(Scan { cursor_us: u64::MAX, start_us: 0, filter_duplicates: p[1] == 1, seen: Default::default() });
+                    self.emit(LinkEvent::Scan(self.active_scan));
+                } else { self.scan = None; }
             }
             LE_CREATE_CONNECTION => {
                 if p[4] != 0 || p[5] != 0 || p[6..12] != PEER {
@@ -349,6 +391,11 @@ impl Controller {
                 response.extend_from_slice(&encrypted);
                 self.complete(op, &response);
             }
+            LE_SET_ADVERTISING_PARAMETERS => {
+                // Advertising_Type: ADV_IND, ADV_DIRECT_IND (high duty), ADV_SCAN_IND, ADV_NONCONN_IND, ADV_DIRECT_IND (low duty)
+                self.adv_pdu_type = match p[4] { 1 | 4 => 1, 2 => 6, 3 => 2, _ => 0 };
+                self.complete(op, &[0]);
+            }
             LE_RAND => {
                 // repeatable bytes for unpaired fixtures, never a cryptographic entropy source.
                 self.random ^= self.random << 13;
@@ -358,7 +405,7 @@ impl Controller {
                 response.extend_from_slice(&self.random.to_le_bytes());
                 self.complete(op, &response);
             }
-            READ_RSSI => self.complete(op, &[0, p[0], p[1], (-35i8) as u8]),
+            READ_RSSI => self.complete(op, &[0, p[0], p[1], self.central_rssi.unwrap_or(-35) as u8]),
             HOST_COMPLETED_PACKETS => {} // Host Number Of Completed Packets has no completion event.
             SET_EVENT_MASK
             | WRITE_CONNECTION_ACCEPT_TIMEOUT
@@ -376,7 +423,6 @@ impl Controller {
             | WRITE_SECURE_CONNECTIONS_HOST_SUPPORT
             | LE_SET_EVENT_MASK
             | LE_SET_RANDOM_ADDRESS
-            | LE_SET_ADVERTISING_PARAMETERS
             | LE_CREATE_CONNECTION_CANCEL
             | LE_CLEAR_FILTER_ACCEPT_LIST
             | LE_ADD_FILTER_ACCEPT_LIST
@@ -435,6 +481,11 @@ impl HciController for Controller {
             let action = self.link.borrow_mut().to_controller.pop_front();
             let Some(action) = action else { break };
             match action {
+                // a central the world placed out of reach does not get its CONNECT_IND through
+                LinkAction::Connect if self.central_rssi.is_some_and(|r| r < SENSITIVITY_DBM) => {
+                    self.link.borrow_mut().to_controller.push_front(LinkAction::Connect);
+                    break;
+                }
                 LinkAction::Connect if self.advertising && !self.connected => self.connect(false),
                 LinkAction::Advertisement(data, active) => {
                     let mut e = vec![2, 1, 0, 0];
@@ -454,4 +505,65 @@ impl HciController for Controller {
         }
     }
     fn next_deadline(&self) -> Option<u64> { (!self.link.borrow().to_controller.is_empty()).then_some(self.cycles) }
+    fn air_step(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) {
+        if self.advertising {
+            // what the world hears of the device: its ADV_IND with the address and data the host set
+            let mut pdu = vec![self.adv_pdu_type, 6 + self.adv.len() as u8];
+            pdu.extend_from_slice(&ADDRESS);
+            pdu.extend_from_slice(&self.adv);
+            if self.aired.as_ref() != Some(&pdu) { air.ble_device_tx(37, &pdu, now_us); self.aired = Some(pdu); }
+        } else { self.aired = None; }
+        self.central_rssi = air.ble_central_rssi(now_us).map(|r| r.round().clamp(-127.0, 20.0) as i8);
+        if self.connected {
+            match self.central_rssi {
+                Some(r) if r < SENSITIVITY_DBM => {
+                    let since = *self.lost_since_us.get_or_insert(now_us);
+                    if now_us - since >= SUPERVISION_US {
+                        // Disconnection Complete, reason 0x08: connection timeout
+                        self.event(5, &[0, HANDLE as u8, 0, 0x08]);
+                        self.connected = false;
+                        self.fragments.clear();
+                        self.lost_since_us = None;
+                        self.emit(LinkEvent::Disconnected);
+                    }
+                }
+                _ => self.lost_since_us = None,
+            }
+        }
+        let (interval, window) = self.scan_params;
+        let active = self.active_scan;
+        let Some(scan) = &mut self.scan else { return };
+        if scan.cursor_us == u64::MAX { scan.cursor_us = now_us; scan.start_us = now_us; }
+        let mut reports = Vec::new();
+        while scan.cursor_us < now_us {
+            let n = (scan.cursor_us - scan.start_us) / interval.max(1);
+            let (ws, we) = (scan.start_us + n * interval, scan.start_us + n * interval + window.min(interval));
+            let channel = 37 + (n % 3) as u8;
+            let to = we.min(now_us);
+            if scan.cursor_us < to {
+                for h in air.ble_heard(channel, scan.cursor_us.max(ws), to) {
+                    let scannable = active && matches!(h.pdu[0] & 15, world::ble::ADV_IND | world::ble::ADV_SCAN_IND);
+                    let end = h.start_us + world::ble::airtime_us(h.pdu.len());
+                    let rsp = if scannable { air.ble_scan_request(h.peer, channel, end + world::ble::T_IFS_US + world::ble::airtime_us(14)) } else { None };
+                    reports.push(h);
+                    reports.extend(rsp);
+                }
+            }
+            scan.cursor_us = if now_us < we { now_us } else { ws + interval.max(1) };
+        }
+        for h in reports {
+            let addr: [u8; 6] = h.pdu[2..8].try_into().unwrap();
+            let kind = match h.pdu[0] & 15 { 0 => 0, 1 => 1, 6 => 2, 2 => 3, 4 => 4, _ => continue };
+            if scan.filter_duplicates && !scan.seen.insert((addr, kind)) { continue; }
+            // LE Advertising Report (Core v5.4 Vol 4 Part E 7.7.65.2): one report
+            let mut e = vec![2, 1, kind, (h.pdu[0] >> 6) & 1];
+            e.extend_from_slice(&addr);
+            e.push(h.pdu.len() as u8 - 8);
+            e.extend_from_slice(&h.pdu[8..]);
+            e.push(h.rssi_dbm as u8);
+            let mut p = vec![4, 0x3e, e.len() as u8];
+            p.extend_from_slice(&e);
+            self.packets.push_back(p);
+        }
+    }
 }

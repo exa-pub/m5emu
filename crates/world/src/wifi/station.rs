@@ -86,6 +86,8 @@ pub struct Station {
     rx_frames: u64,
     /// received frames with no usable descriptor
     rx_dropped: u64,
+    /// the BLE peers on the same medium (`ble ...` commands)
+    pub ble: crate::ble::Ble,
     /// relayed frames that were too long or found the relay queue full
     tx_dropped: u64,
 }
@@ -198,13 +200,14 @@ impl Station {
     /// queues, pacing and counts start again; the relay mode and the world's clock stay.
     pub fn attach(&mut self, ap: Option<VirtualAp>, mut net: Option<VirtualNet>) {
         if let Some(n) = &mut net { n.clock = self.clock; }
-        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, others: std::mem::take(&mut self.others), ..Default::default() };
+        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, others: std::mem::take(&mut self.others), ble: std::mem::take(&mut self.ble), ..Default::default() };
         self.seed_draws();
     }
     /// The world's seed and epoch: NTP answers from this epoch, and the backoff draws come from
     /// this seed.
     pub fn set_clock(&mut self, clock: crate::Clock) {
         self.clock = clock;
+        self.ble.set_clock(&clock);
         if let Some(n) = &mut self.net { n.clock = clock; }
         self.seed_draws();
     }
@@ -225,7 +228,7 @@ impl Station {
     /// What a guest reboot keeps: the host's access point, network and relay mode. The queues, the
     /// pacing and the counts start again.
     pub fn surviving_reboot(self) -> Self {
-        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, others: self.others, ..Default::default() };
+        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, others: self.others, ble: self.ble, ..Default::default() };
         s.seed_draws();
         s
     }
@@ -579,7 +582,7 @@ impl Station {
     }
     /// Until when an interferer above the CCA threshold holds the medium at `at_us` (or `at_us`).
     fn busy_until(&self, at_us: u64) -> u64 { self.medium.as_ref().and_then(|m| m.busy_until(self.channel(), at_us)).unwrap_or(at_us) }
-    fn medium_mut(&mut self) -> &mut Medium {
+    pub fn medium_mut(&mut self) -> &mut Medium {
         let rng = self.clock.stream(4, "medium");
         self.medium.get_or_insert_with(|| Medium::new(2.0, rng))
     }
@@ -609,6 +612,18 @@ impl Station {
         };
         match w.as_slice() {
             ["medium", "off"] => { self.medium = None; Ok("the fixed link again".into()) }
+            ["ble", rest @ ..] => {
+                self.medium_mut();
+                self.ble.command(rest, self.medium.as_ref().unwrap(), now_us)
+            }
+            ["move", "ble", name, "to", p, rest @ ..] => {
+                let pos = point(p)?;
+                let speed = match rest { ["speed", v, ..] => v.parse().map_err(|_| format!("{v}: not a speed"))?, _ => 0.0 };
+                let peer = self.ble.peer_named(name).ok_or_else(|| format!("no BLE peer {name}"))?;
+                let floor = peer.at.pos(now_us).floor;
+                peer.at.move_to(Pos { floor, ..pos }, speed, now_us);
+                Ok(format!("{name} moving to {},{} at {speed} m/s", pos.x, pos.y))
+            }
             [who @ ("device" | "ap"), "at", p, rest @ ..] => {
                 let mut pos = point(p)?; pos.floor = floor(rest)?;
                 self.medium_mut();
@@ -749,6 +764,7 @@ impl Station {
                 }).collect();
                 let link = format!("{link},\"aps\":[{}]", aps.join(","));
                 let rate = self.data_rate_now().map_or(String::new(), |p| format!(",\"rate_mbps\":{:.1}", super::phy::rate_100kbps(p) as f64 / 10.0));
+                let link = if self.ble.peers.is_empty() { link } else { format!("{link},\"ble\":{}", self.ble.host_state(self.medium.as_ref(), self.now_us)) };
                 format!("\"ssid\":\"{}\",\"channel\":{},\"secured\":{},\"internet\":{},\"profile\":\"{}\"{link}{rate},\"report\":\"{}\"", crate::json_escape(&ap.cfg.ssid), ap.cfg.channel, ap.cfg.psk.is_some(),
                         self.net().is_some(), ap.cfg.profile.name, crate::json_escape(&report))
             }
@@ -1304,4 +1320,16 @@ fn an_enterprise_access_point_reports_neighbours_and_asks_for_a_transition() {
     let dis = late.iter().find(|f| f.frame[0] == 0xa0).expect("a disassociation");
     assert_eq!(&dis.frame[24..26], &[2, 0], "reason 2");
 }
+}
+
+impl crate::ble::BleAir for Station {
+    fn ble_heard(&mut self, channel: u8, from_us: u64, to_us: u64) -> Vec<crate::ble::Heard> {
+        match &self.medium { Some(m) if !self.ble.peers.is_empty() => self.ble.heard(m, channel, from_us, to_us), _ => Vec::new() }
+    }
+    fn ble_scan_request(&mut self, peer: usize, channel: u8, now_us: u64) -> Option<crate::ble::Heard> {
+        let m = self.medium.as_mut()?;
+        self.ble.scan_request(m, peer, channel, now_us)
+    }
+    fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(channel, pdu, now_us) }
+    fn ble_central_rssi(&mut self, now_us: u64) -> Option<f64> { self.ble.central_rssi(self.medium.as_ref()?, now_us) }
 }
