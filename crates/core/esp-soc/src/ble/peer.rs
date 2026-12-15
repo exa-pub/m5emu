@@ -400,6 +400,8 @@ impl Session {
         self.peer = Peer::new(self.peer.link.clone());
         self.cycles = 0;
     }
+    /// Exchange with the world's BLE peers up to `now_us` (`HciController::air_step`).
+    pub fn air_step(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) { self.controller.air_step(air, now_us); }
     pub fn advance_to(&mut self, cycles: u64) {
         self.cycles = cycles;
         for _ in 0..64 {

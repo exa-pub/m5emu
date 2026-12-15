@@ -22,6 +22,8 @@ pub trait VhciBus: crate::SocBus {
     fn valid_callback(&mut self, pc: u32) -> bool;
     fn flash_offset(&mut self, pc: u32) -> Option<usize>;
     fn ble_debug(&self) -> bool;
+    /// The controller session and the world's air, together.
+    fn ble_air(&mut self) -> (&mut Ble, &mut dyn world::ble::BleAir);
 }
 
 #[derive(Clone, Copy)]
@@ -159,6 +161,9 @@ pub fn intercept<C: Core, B: VhciBus>(cpu: &mut C, bus: &mut B, redirect: impl F
         return false;
     };
     let cycles = bus.cycles();
+    let now_us = cycles / (abi.hz / 1_000_000);
+    let (ble, air) = bus.ble_air();
+    ble.session.air_step(air, now_us);
     bus.ble().session.advance_to(cycles);
     let arg = cpu.arg(bus, 0);
     let mut result = 0;

@@ -58,6 +58,10 @@ pub trait Soc: 'static {
     const ROM_DATA_TABLE_END: &'static [&'static str] = &["_data_end"];
     /// Bytes per table entry: (dst_start, dst_end, rom_src[, 0]) — 16 on the S3 and C3, 12 on the C6.
     const ROM_DATA_TABLE_STRIDE: u32 = 16;
+    /// RAM initialisers the firmware copies out of the ROM itself: (section, address of the ROM
+    /// word that holds where in the ROM its image is). The ELF has the section but no
+    /// program header placing its image in the ROM.
+    const ROM_DATA_IMAGES: &'static [(&'static str, u32)] = &[];
     fn new_core(i: usize) -> Self::Core;
     /// Connect core-local state to resources owned by this machine's bus.
     fn new_core_with_bus(i: usize, _bus: &Self::Bus) -> Self::Core { Self::new_core(i) }

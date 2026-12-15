@@ -23,6 +23,7 @@ impl VhciBus for SocBus {
     }
     fn flash_offset(&mut self, pc: u32) -> Option<usize> { self.flash_off(pc) }
     fn ble_debug(&self) -> bool { self.debug.has("ble") }
+    fn ble_air(&mut self) -> (&mut Ble, &mut dyn world::ble::BleAir) { (&mut self.ble, &mut self.periph.wifi.air) }
 }
 
 // RV32IMC trampoline: create task, poll VHCI, call the guest callback, delay one tick.

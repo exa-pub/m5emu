@@ -16,9 +16,9 @@ device = "respeaker-lite"
 name = "setup"
 seconds = 8
 screen = false
-console = ["DFU version: 1.1.0", "Mic mute state: 0", "setup() finished successfully!"]
+console = ["DFU version: 1.1.0", "Mic mute state: 0", "setup() finished successfully!", "BLE server setup successfully", "AWAITING_AUTHORIZATION"]
 absent = ["Updating..."]
-notes = "ESPHome resets the XU316, reads its version over I2C (no update) and finishes its setup. Its loop then stops in the BLE controller's ROM (esp32_ble without the application ELF)."
+notes = "ESPHome resets the XU316, reads its version over I2C (no update) and finishes its setup; its loop enables BLE on the S3's own controller and advertises Improv."
 
 [[firmware]]
 name = "formatBCE ESPHome (Koala satellite)"
