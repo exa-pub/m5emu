@@ -23,6 +23,17 @@ impl RtcCntl {
     pub fn preset_after_bootloader(&mut self) { self.ram.write(0xc0, 0xFFD7_0028); self.ram.write(0xc4, 0xFF0F_00F0); }
     fn request_reset(&mut self, cause: u32) { if !self.sw_reset { self.sw_reset = true; self.reset_cause = cause; } }
     /// Advance the watchdog by RTC slow-clock ticks.
+    /// RTC slow ticks until `wdt_tick` acts (a stage times out, or skips its disabled stages at
+    /// the next tick: 0), while the watchdog runs.
+    pub fn slow_ticks_until_wdt(&self) -> Option<u64> {
+        let conf0 = self.ram.read(self.wdt_base);
+        if conf0 & (1 << 31) == 0 { return None; }
+        if self.wdt_stage >= 4 { return Some(0); }
+        let action = (conf0 >> (28 - 3 * self.wdt_stage as u32)) & 7;
+        if action == 0 { return Some(0); }
+        let timeout = self.ram.read(self.wdt_base + 4 + 4 * self.wdt_stage as u32) as u64;
+        Some(timeout.saturating_sub(self.wdt_count))
+    }
     pub fn wdt_tick(&mut self, ticks: u64) {
         let conf0 = self.ram.read(self.wdt_base);
         if conf0 & (1 << 31) == 0 { return; }

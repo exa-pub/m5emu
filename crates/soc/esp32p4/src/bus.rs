@@ -64,6 +64,9 @@ pub struct SocBus {
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// an MMU or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
+    /// device time not delivered yet (`esp_soc::devtime`): delivered at the devices' next
+    /// deadline (`device_budget`), at a register access, and at the round after one
+    pub dtime: esp_soc::devtime::DeviceTime,
 }
 
 /// How far the co-processor runs ahead in one turn: its answers on the SDIO bus come at most this
@@ -95,7 +98,7 @@ impl SocBus {
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0,
-            pages: PageMap::new(&[0; 7]),
+            pages: PageMap::new(&[0; 7]), dtime: Default::default(),
         }.with_pages()
     }
 
@@ -190,7 +193,54 @@ impl SocBus {
             || (CLIC_BASE..CLIC_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
     }
 
+    /// A register read: the devices see their time first, and their next deadline follows what
+    /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
+    /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
+        self.flush_devices();
+        let v = self.periph_read_now(addr, size);
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+        v
+    }
+    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+        self.flush_devices();
+        self.periph_write_now(addr, v, size);
+        self.dtime.touch();
+    }
+
+    /// Deliver the device time collected since the last delivery (in the round-sized pieces'
+    /// sum: every device's time is additive), then derive when the next one is due.
+    pub fn flush_devices(&mut self) {
+        let mut c = self.dtime.take();
+        if c == 0 { return; }
+        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+    }
+    /// The host changed something the devices see: deliver their time first, and the next round.
+    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+
+    /// CPU cycles from now until a device could do something without a register access: change
+    /// an interrupt line, memory or what the board sees, or the co-processor's next turn. Early
+    /// is fine, late is not; 0 is the next round.
+    fn device_budget(&mut self) -> u64 {
+        let p = &self.periph;
+        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() { return 0; }
+        let mut b = p.cycles_until_timer() as u64;
+        let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
+        at(p.usb.cycles_until_sof());
+        for i2s in &p.i2s { at(i2s.cycles_until_tx_frame()); at(i2s.cycles_until_rx_frame()); }
+        at(p.gdma.next_deadline());
+        // the co-processor's next turn: the first round at which its time is due
+        if self.coproc.is_some() {
+            let due = (self.coproc_next_ns as u128 * crate::periph::CPU_HZ as u128).div_ceil(1_000_000_000) as u64;
+            at(Some(due.saturating_sub(self.cycles)));
+        }
+        b
+    }
+
+    fn periph_read_now(&mut self, addr: u32, size: u32) -> u32 {
         let a = addr & !3;
         let w = match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
@@ -205,7 +255,7 @@ impl SocBus {
         match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
     }
 
-    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+    fn periph_write_now(&mut self, addr: u32, v: u32, size: u32) {
         let a = addr & !3;
         let old = if size == 4 { 0 } else { self.periph_read(a, 4) };
         let v = match size {
@@ -465,7 +515,12 @@ impl Bus for SocBus {
     fn tlb_entry(&mut self, addr: u32) -> Option<TlbEntry> { self.lookup(addr) }
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
-    fn tick(&mut self, cycles: u32) -> u32 { self.cycles += cycles as u64; self.devices(cycles); 1 }
+    fn tick(&mut self, cycles: u32) -> u32 {
+        self.cycles += cycles as u64;
+        if !self.dtime.tick(cycles as u64) { return 0; }
+        self.flush_devices();
+        1
+    }
     #[inline(always)]
     fn note_pc(&mut self, pc: u32) {
         self.periph.misc.cur_pc = pc;

@@ -11,6 +11,7 @@ pub mod coproc;
 pub mod cpu_clock;
 mod console;
 pub mod debug;
+pub mod devtime;
 pub mod devices;
 pub mod elf;
 pub mod gpio;

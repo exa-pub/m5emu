@@ -206,13 +206,12 @@ instruction, device models included. The items above should bring it to roughly 
 
 ## RISC-V (C5, C6, P4)
 
-The RISC-V cores (`riscv-rv32`: the C5 and C6, the P4's two cores, and the C5 or C6 a P4 board
+The RISC-V cores (`riscv-rv32`: the C3, C5 and C6, the P4's two cores, and the C5 or C6 a P4 board
 carries as its co-processor) run blocks, compiled to native code on x86-64/Linux and interpreted
 from the decoded arena on other hosts. `--no-jit` keeps the single-step interpreter
 (`exec::run_steps`), which is the oracle; `M5EMU_INTERPRET_BLOCKS=1` keeps the blocks but
-interprets them, which tells a block bug from a code-generation bug. The C3 bus has no page
-versions yet (no device uses the C3), so its core runs the single-step interpreter, as on any
-bus without them.
+interprets them, which tells a block bug from a code-generation bug. A bus without page
+versions gets the single-step interpreter.
 
 - [`crates/core/riscv-rv32/src/block.rs`](../crates/core/riscv-rv32/src/block.rs): the block
   cache and `Core::run`. Blocks are decoded once into an arena and entered from the shared
@@ -223,9 +222,10 @@ bus without them.
 - [`crates/core/riscv-rv32/src/jit/x64.rs`](../crates/core/riscv-rv32/src/jit/x64.rs): the
   backend, on the shared encoder, TLB probe, version bump, linking lookup and bus helpers.
 - [`crates/core/emu-core/src/pagemap.rs`](../crates/core/emu-core/src/pagemap.rs): the software
-  TLB and code-page versions the C5, C6 and P4 buses embed. Every write that can change code
-  moves a version: CPU stores, loaders, DMA through `DmaMemory`, the radio's buffers, SPI flash
-  and PSRAM programming, the C6 BLE controller's flash patch, and every MMU write (which also
+  TLB and code-page versions the C3, C5, C6 and P4 buses embed. Every write that can change code
+  moves a version: CPU stores, loaders, DMA through `DmaMemory` and the buses' own DMA paths,
+  the radios' buffers, SPI flash and PSRAM programming, the BLE controllers' flash patches and
+  the C3 link controller's descriptor writes, and every MMU write (which also
   moves all versions of flash and PSRAM, since code decoded through the old mapping is gone).
 
 What stays exactly as the interpreter has it, and how:
@@ -312,22 +312,66 @@ Gates:
   core's architectural state (pc, x and f registers, the CSRs, the counters, the hardware
   loops, the LR reservation) and an optional co-processor image as a third field.
 
-Next steps for RISC-V, by expected value (where a JIT run's time goes on the P4X xiaozhi image:
-generated code 25 %, device reads 32 %, the device tick of each round 35 %):
+### Device time on the RISC-V buses
 
-1. **Device time.** The C5, C6 and P4 buses tick every device at every round of 64
-   instructions (`SocBus::tick`), a third of a JIT run; the ESP32 bus collects ticks until a
-   device's own deadline. The same there would help the interpreter as much.
-2. **The P4's 2D-DMA reset.** ESP-IDF waits for `IN_RESET_AVAIL` (`DMA2D_IN_STATE_CH0`,
-   0x5008_8524, bit 23) after resetting a channel; the model never sets it, so the P4X xiaozhi
-   image spins at 0x4ff3f552: 337 million device reads in 3 emulated seconds, a third of its JIT
-   run. A model fix (`crates/soc/esp32p4/src/dsi.rs`), not a JIT one.
-3. **Rounds when one P4 core is idle**: the virtual-quantum path needs a deferral guard on the
-   RISC-V buses and in the helpers, as on the S3.
+The machine ends a round every 64 instructions and calls `SocBus::tick`. The C3, C5, C6 and P4
+buses used to deliver that time to every device at once and have the interrupt lines
+re-derived: a third of a JIT run, and as much of an interpreted one. They now collect it
+(`esp_soc::devtime::DeviceTime`) and deliver it only when something could happen:
+
+- at the next deadline their devices name after each delivery (`device_budget` in each bus):
+  the timers (`Dispatch::cycles_until_deadline`), the USB Serial/JTAG start of frame, the next
+  I2S frame of a running stream, the next overflow of a LEDC timer while an interrupt is enabled
+  or a duty waits for it, the C3's RTC watchdog, WiFi completions and air events, board edges,
+  the P4's AXI DMA and the next turn of its co-processor;
+- before every register access (so registers show exact time), with the deadline derived again
+  after a read and per-round delivery for the round after a write (what a write starts, a
+  countdown armed or a co-processor run, need not show in the deadlines);
+- before every host edit (input, board commands, loaders), and at a co-processor's next round
+  after its host had a turn (`SocBus::touch_devices`);
+- at every round while work is retried per round (a pending SPI or DMA transfer, GPIO changes
+  for the board, a busy SDIO slave) or a device is busy in a way the bus does not predict (the
+  C3's BLE link controller, a transmitting RMT, the C6's MCPWM, UART pins on the board).
+
+Device time is additive (a delivery of a + b cycles does what one of a and one of b do) and no
+deadline is late, so this is exact, not an approximation: what registers, interrupt lines,
+memory and the board see at every instruction is what per-round delivery shows.
+`SocBus::next_deadline`, which bounds the machine's idle skips, reads the timers as they will be
+once the collected time is delivered (`Dispatch::cycles_until_deadline_after`), so idle rounds
+are the same too. `M5EMU_EAGER_DEVICES=1` delivers every round; the lockstep test with
+`M5EMU_LOCKSTEP_EAGER=1` runs its interpreting machine (and its co-processor) that way, which
+checks lazy delivery and the JIT at once. It is identical on the C5 factory image (10 s), the
+P4 chatbot and the P4X xiaozhi images, the 4B (P4 + C6) and WTP4C5MP07S (P4 + C5) pairs, and
+the Kevin, Surfer, LCKFB and three Xmini C3 boards.
+
+| run (JIT on, user CPU seconds) | per round | lazy | gain |
+| --- | --- | --- | --- |
+| C5 Touch LCD 1.69, factory image, 10 s | 10.6 s | 1.8 s | 6× |
+| P4 Function EV board, Brookesia chatbot, 3 s | 10.0 s | 5.1 s | 2.0× |
+| 4B (P4 + C6 co-processor), factory image, 10 s | 32.1 s | 12.7 s | 2.5× |
+| WTP4C5MP07S (P4 + C5 co-processor), factory image, 3 s | 18.3 s | 12.3 s | 1.5× |
+| Surfer C3 1.14" TFT, xiaozhi 2.6.0, 8 s | 4.6 s | 1.9 s | 2.4× |
+| P4X Function EV board, xiaozhi 2.6.0, 3 s | 26.2 s | 20.1 s | 1.3× (load 12) |
+
+The P4X image spends most of its time polling a 2D-DMA register (next steps). The C3 proofs now
+run in 0.6–2.2 s of wall time for 6–8 emulated seconds.
+
+Next steps for RISC-V, by expected value:
+
+1. **The P4X's 2D-DMA channels.** ESP-IDF resets each channel and waits for its RESET_AVAIL bit.
+   The model sets it for OUT channels 0–2 and IN channels 0–2 (`dsi.rs`), but the v3 silicon has
+   a fourth OUT channel (`DMA2D_OUT_STATE_CH3_REG`, 0x5008_8324, `hw_ver3/soc/dma2d_reg.h`), on
+   which the xiaozhi image spins at 0x4ff3f576: 97 million device reads in 3 emulated seconds.
+2. **Interrupt refresh after register writes.** Every register write on these buses marks the
+   interrupt lines dirty, which ends the dispatch and has the machine re-derive them: a fifth
+   of the P4 chatbot's run. Writes that cannot move a line (the ESP32 bus skips GPIO output and
+   SPI data) need not.
+3. **Rounds when one P4 core is idle** (the virtual-quantum path): with lazy device time, rounds
+   of 1024 instead of 64 instructions for every core save 15 % on the P4 chatbot, an upper
+   bound for what one-core batching could save; not worth its deferral guard yet.
 4. **Generated code**: guest registers in host registers within a block, one budget check per
    block, direct jumps between linked blocks with static targets.
-5. **An AArch64 backend** (the blocks are interpreted there now), and page versions on the C3's
-   bus (its BLE controller patches memory the bus does not track yet).
+5. **An AArch64 backend** (the blocks are interpreted there now).
 
 ## Risks
 
