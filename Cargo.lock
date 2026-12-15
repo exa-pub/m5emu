@@ -354,6 +354,7 @@ dependencies = [
  "lilygo",
  "m5stack",
  "magiclick",
+ "maza_ai",
  "minsi",
  "mixgo",
  "movecall",
@@ -373,6 +374,7 @@ dependencies = [
  "xorigin",
  "xtensa-lx7",
  "yunliao",
+ "zhengchen",
 ]
 
 [[package]]
@@ -387,6 +389,16 @@ dependencies = [
 
 [[package]]
 name = "magiclick"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "maza_ai"
 version = "0.1.0"
 dependencies = [
  "board-kit",
@@ -711,6 +723,16 @@ dependencies = [
 
 [[package]]
 name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zhengchen"
 version = "0.1.0"
 dependencies = [
  "board-kit",

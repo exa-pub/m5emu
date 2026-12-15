@@ -49,8 +49,10 @@ members = [
     "devices/xmini",
     "devices/alientek",
     "devices/mixgo",
+    "devices/maza_ai",
     "devices/jiuchuan",
     "devices/chd",
+    "devices/zhengchen",
 ]
 
 [workspace.package]
@@ -115,8 +117,10 @@ lcdwiki    = { path = "devices/lcdwiki" }
 xmini      = { path = "devices/xmini" }
 alientek   = { path = "devices/alientek" }
 mixgo      = { path = "devices/mixgo" }
+maza_ai    = { path = "devices/maza_ai" }
 jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
+zhengchen  = { path = "devices/zhengchen" }
 
 [profile.release]
 opt-level = 3

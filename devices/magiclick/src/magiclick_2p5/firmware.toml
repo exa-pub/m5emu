@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh magiclick_2p5` downloads it into
-# firmware/magiclick/magiclick_2p5/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/magiclick/magiclick_2p5/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 magiclick-2p5"
@@ -10,6 +9,24 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p5.zip"
 sha256 = "79c35f2f8457bdb0499edaf71ac1bd82246ab9851d0cb2bd0d7c9b582eb6f921"
 notes = "zip holds merged-binary.bin (9651365 B, sha256 3a220c9b3cc47f87d6398a686b6589f53d358d68df59cf8cedf707d35cbc4f2f), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "magiclick-2p5"
+name = "xiaozhi"
+seconds = 15
+script = """
+13.0 board {"t":"key","name":"right","down":true}
+13.2 board {"t":"key","name":"right","down":false}
+"""
+console = ["Using GC9107 screen", "Wi-Fi Configuration Mode", "Set output volume to"]
+notes = "The strap on GPIO 3 reads low: PCB 2.5A, the GC9107; boots to the Wi-Fi configuration screen; the right key raises the volume."
+
+[[firmware.proof]]
+device = "magiclick-2p5a1"
+name = "xiaozhi"
+seconds = 15
+console = ["Using ST7735 screen", "Wi-Fi Configuration Mode"]
+notes = "The strap on GPIO 3 reads high: PCB 2.5A1, the ST7735; boots to the Wi-Fi configuration screen."
 
 [[firmware]]
 name = "MagiClick TinyUF2 bootloader hw 2.5"
