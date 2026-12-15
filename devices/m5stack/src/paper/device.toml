@@ -1,0 +1,51 @@
+# M5Stack Paper. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "M5Paper"
+docs = ["https://docs.m5stack.com/en/core/m5paper"]
+
+# 66 x 118 x 10 mm (docs), white, held upright as the factory firmware draws: the 4.7" e-paper
+# (about 58.6 x 104 mm active, 960 x 540 at 234 dpi, turned a quarter) over most of the face, the
+# three-way switch on the right edge near the top, USB-C and the three HY2.0 ports on the bottom
+# edge, the microSD slot on the left. Places are estimates from the product photos.
+[[device]]
+id = "paper"
+aliases = ["m5paper", "m5stack-paper"]
+title = "M5Stack Paper"
+summary = "ESP32-D0WDQ6-V3, 16 MB flash, 8 MB PSRAM, 4.7\" 960 x 540 e-paper (IT8951), GT911, SHT30, BM8563, three-way switch, microSD"
+parts = ["touch", "env", "rtc", "sd", "wifi"]
+panels = ["IT8951"]
+components = ["it8951", "gt911", "sht30", "bm8563", "sdcard"]
+passive = ["ED047TC1"]
+expansion = [[25, "Port A G25"], [32, "Port A G32"], [26, "Port B G26"], [33, "Port B G33"], [18, "Port C G18"], [19, "Port C G19"]]
+
+[device.chip]
+soc = "esp32"
+package = "ESP32-D0WDQ6-V3"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 66.0
+height = 118.0
+corner = 4.0
+color = "#f4f4f2"
+screen = [3.7, 5.0, 58.6, 104.0]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+pixels = [540, 960]
+touch = [540, 960]
+keys = [
+  { id = "up", label = "UP", kind = "push", at = [66.0, 10.0, 1.4, 4.0] },
+  { id = "push", label = "PUSH", kind = "push", at = [66.0, 14.5, 1.6, 4.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [66.0, 19.0, 1.4, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [28.5, 118.0, 9.0, 0.8] },
+  { id = "port-a", label = "A", kind = "hy2.0", at = [6.0, 118.0, 8.0, 1.0], color = "#ef4444", pins = [[25, "G25"], [32, "G32"]] },
+  { id = "port-b", label = "B", kind = "hy2.0", at = [15.0, 118.0, 8.0, 1.0], color = "#222", pins = [[26, "G26"], [33, "G33"]] },
+  { id = "port-c", label = "C", kind = "hy2.0", at = [43.0, 118.0, 8.0, 1.0], color = "#3b82f6", pins = [[18, "G18"], [19, "G19"]] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 80.0, 0.8, 11.0] },
+]

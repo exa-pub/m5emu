@@ -12,6 +12,7 @@ pub mod cardputer;
 pub mod core2;
 pub mod core_ink;
 pub mod dial;
+pub mod paper;
 pub mod cores3;
 pub mod stamps3;
 pub mod stickc;
@@ -36,5 +37,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(dial::devices());
     v.extend(stamps3::devices());
     v.extend(core_ink::devices());
+    v.extend(paper::devices());
     v
 }

@@ -410,6 +410,15 @@ impl Board {
             let panel_lost = (old.powered && !rails.powered) || (old.panel_power && !rails.panel_power) || (!old.panel_reset && rails.panel_reset);
             let card_lost = (old.powered && !rails.powered) || (old.card_power && !rails.card_power);
             if panel_lost { self.reset_displays(); }
+            let alive = |r: &Rails| r.powered && r.panel_power && !r.panel_reset;
+            if alive(&old) != alive(&rails) {
+                let now = alive(&rails);
+                if let Some(p) = self.panel_mut() { p.set_alive(now); }
+                if let Some(d) = &self.display_chip { d.lock().unwrap().set_alive(now); }
+                let mut edges = Vec::new();
+                for bus in &mut self.spi { bus.update_busy(&mut edges); }
+                for (pin, level) in edges { self.edge(pin, level); }
+            }
             if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
             if old.touch_reset != rails.touch_reset {
                 if let Some(t) = &self.touch {
