@@ -353,6 +353,8 @@ pub struct Peripherals {
     pub wifi_mac: WifiMac,
     /// the SDIO slave: the far end of a host's SD slot when the chip is a co-processor
     pub sdio: esp_periph::sdio_slave::SdioSlave,
+    /// the BLE controller's block cipher (0x600A9400, `ble_sec.rs`)
+    pub ble_sec: crate::ble_sec::BleSec,
     pub intmtx: IntMatrix,
     pub intc: Intc,
     pub cache: Cache,
@@ -403,6 +405,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xa0 "MODEM_BB" (modem_bb) => [];
     0xa3 "IEEE802154" (radio) => [src::ZB_MAC];
     0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
+    0xa9 "BLE_SEC" (ble_sec) delta -0x400 @ 0x400..=0x4ff => [];
     0xaf "I2C_ANA_MST" (ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     // the LP address space: PMU at 0xb0000 is generic; the four LP blocks below are one device
     0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [];
@@ -438,7 +441,7 @@ impl Peripherals {
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
-            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()),
+            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
             rng: Rng::new(), cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),
