@@ -75,18 +75,21 @@ impl<const V3: bool> Soc for P4Chip<V3> {
 }
 
 impl esp_soc::SocBus for SocBus {
+    fn flush_ticks(&mut self) { self.flush_devices(); }
+    fn touch_devices(&mut self) { self.dtime.touch(); }
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> {
-        let timer = match self.periph.cycles_until_timer() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
+        // the timers as they read once the deferred device time is delivered
+        let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
         let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
         timer.into_iter().chain(board).min()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
-    fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { SocBus::load_bytes(self, addr, data) }
-    fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { SocBus::write_flash(self, offset, data) }
-    fn boot_app(&mut self, app_off: usize) -> Result<u32, String> {
+    fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::load_bytes(self, addr, data) }
+    fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::write_flash(self, offset, data) }
+    fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
         for s in &img.segments {
@@ -110,7 +113,7 @@ impl esp_soc::SocBus for SocBus {
         }
         Ok(img.entry)
     }
-    fn reboot(&mut self, mac: [u8; 6]) -> u32 {
+    fn reboot(&mut self, mac: [u8; 6]) -> u32 { self.host_edit();
         let cause = self.periph.lp.reset_cause;
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac, self.rev));
         let p = &mut self.periph;
@@ -137,34 +140,34 @@ impl esp_soc::SocBus for SocBus {
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.lp.sw_reset }
-    fn request_reset(&mut self, cause: u32) { self.periph.lp.sw_reset = true; self.periph.lp.reset_cause = cause; }
+    fn request_reset(&mut self, cause: u32) { self.host_edit(); self.periph.lp.sw_reset = true; self.periph.lp.reset_cause = cause; }
     fn reset_cause(&self) -> u32 { self.periph.lp.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }
     fn console_take(&mut self) -> [Vec<u8>; 4] { [std::mem::take(&mut self.periph.usb.tx_out), std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), Vec::new()] }
-    fn serial_input(&mut self, data: &[u8]) {
+    fn serial_input(&mut self, data: &[u8]) { self.host_edit();
         let before = self.periph.usb.irq();
         self.periph.usb.host_input(data);
         self.irq_dirty |= before != self.periph.usb.irq();
     }
-    fn uart_input(&mut self, n: usize, data: &[u8]) {
+    fn uart_input(&mut self, n: usize, data: &[u8]) { self.host_edit();
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
     }
-    fn gpio_release_input(&mut self, pin: u8) {
+    fn gpio_release_input(&mut self, pin: u8) { self.host_edit();
         self.irq_dirty |= esp_soc::gpio::release_and_report(&mut self.periph.gpio, &mut self.gpio_events, self.cycles, pin);
     }
-    fn gpio_set_input(&mut self, pin: u8, level: bool) {
+    fn gpio_set_input(&mut self, pin: u8, level: bool) { self.host_edit();
         self.irq_dirty |= self.periph.gpio.set_input(pin, level);
         if let Some(ev) = &mut self.gpio_events { ev.push((self.cycles, pin, level)); }
     }
-    fn set_flash_size(&mut self, bytes: usize) {
+    fn set_flash_size(&mut self, bytes: usize) { self.host_edit();
         self.flash = vec![0xff; bytes];
         self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.flash1.0.jedec[2] = cap; self.periph.flash0.0.jedec[2] = cap;
     }
-    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
+    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> { self.host_edit();
         self.psram = vec![0; bytes];
         self.memory_resized();
         // PSRAM_CAP [15:13]: 0 none, 1 32 MB, 2 64 MB, 3 16 MB (`EFUSE_PSRAM_CAP`; a guess for the sizes)
@@ -177,8 +180,8 @@ impl esp_soc::SocBus for SocBus {
         self.periph.efuse.write(0x4c, (w & !(7 << 13)) | cap << 13);
         Ok(())
     }
-    fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
-    fn set_reset_cause(&mut self, c: u32) { self.periph.lp.reset_cause = c; }
+    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.strap = v; }
+    fn set_reset_cause(&mut self, c: u32) { self.host_edit(); self.periph.lp.reset_cause = c; }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();
         for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
@@ -188,7 +191,7 @@ impl esp_soc::SocBus for SocBus {
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
     fn gpio_input(&self) -> u64 { self.periph.gpio.input }
-    fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
+    fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
     fn flash_image(&self) -> &[u8] { &self.flash }
