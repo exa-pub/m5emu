@@ -31,6 +31,18 @@ impl Ledc {
         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
             unsupported_fade: [false; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, latched: 0 }
     }
+    /// APB ticks until `tick` could change what the CPU or a pin sees without a register access:
+    /// the next overflow of a running timer while an interrupt is enabled or a duty waits for
+    /// its overflow (`raw` bits are sticky and read through the registers otherwise).
+    pub fn apb_ticks_until_event(&self) -> Option<u64> {
+        let hz = self.source_hz();
+        if hz == 0 || self.active == 0 || (self.ena == 0 && !self.pending.iter().any(|&p| p)) { return None; }
+        (0..4).filter_map(|n| {
+            let (period, divider) = self.timer(n)?;
+            let modulus = (APB_HZ / 256) * divider * period;
+            Some(modulus.saturating_sub(self.phase[n]).div_ceil(hz))
+        }).min()
+    }
     fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3) { 8 } else { 6 } }
     fn shift(&self) -> u32 { u32::from(matches!(self.layout, LedcLayout::C6)) }
     fn source_hz(&self) -> u64 {

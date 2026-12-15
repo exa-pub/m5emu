@@ -160,6 +160,19 @@ impl<L: Layout> BleLc<L> {
         0x9000, 0x9400, 0x9800, 0x9c00, 0xa000, 0xa400, 0xa800, 0xac00,
         0xb000, 0xb400, 0xb800, 0xbc00, 0xc000, 0xc400, 0xc800,
     ];
+    /// Where in SRAM the exchange memory lies as the guest mapped it: (offset, length) of every
+    /// mapped region, the bytes `service` may write (for a bus's code-page versions).
+    pub fn em_regions(&self, sram_len: usize) -> impl Iterator<Item = (usize, usize)> + '_ {
+        (0..Self::EM_STARTS.len()).filter_map(move |i| {
+            let (start, end) = (Self::EM_STARTS[i], Self::EM_STARTS.get(i + 1).copied().unwrap_or(0xcc00));
+            let entry = self.ram.read(0x204 + i as u32 * 4);
+            if entry >> 18 != start / 4 || entry & 0x3ffff == 0 { return None }
+            let addr = 0x3fc00000 | ((entry << 2) & 0xffffc);
+            let index = addr.checked_sub(L::DRAM_LOW)? as usize + L::DRAM_IN_SRAM;
+            let len = ((end - start) as usize).min(sram_len.saturating_sub(index));
+            (len > 0).then_some((index, len))
+        })
+    }
     fn mapped(&self, offset: u32, len: usize, sram: &[u8]) -> Option<usize> {
         let i = Self::EM_STARTS.partition_point(|&start| start <= offset).checked_sub(1)?;
         let start = Self::EM_STARTS[i];

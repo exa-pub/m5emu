@@ -7,6 +7,8 @@
 mod pins;
 
 use crate::periph::{Peripherals, PERIPH_BASE, PERIPH_END};
+use emu_core::bus::{FastMem, TlbEntry};
+use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
 use world::{Air, RxMeta, RxView, TxVector};
 
@@ -32,6 +34,8 @@ pub const MMU_ENTRIES: usize = 128;
 /// bit 8 marks an entry invalid; bits 7:0 are the 64 KiB flash page
 pub const MMU_INVALID: u32 = 1 << 8;
 pub const PAGE: u32 = 0x1_0000;
+/// The memories, as `PageMap` sources.
+const SRC_SRAM: u32 = 0; const SRC_IROM: u32 = 1; const SRC_DROM: u32 = 2; const SRC_RTC: u32 = 3; const SRC_FLASH: u32 = 4;
 
 pub struct SocBus {
     pub ble: esp_soc::ble::vhci::Ble,
@@ -56,6 +60,12 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// the PWM signal on each pin as the board last heard of it
     pwm: esp_soc::board::PwmPins,
+    /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
+    /// `mmu` or a buffer's size must call `mmu_changed` or `memory_resized`
+    pages: PageMap,
+    /// device time not delivered yet (`esp_soc::devtime`): delivered at the devices' next
+    /// deadline (`device_budget`), at a register access, and at the round after one
+    pub dtime: esp_soc::devtime::DeviceTime,
 }
 
 impl SocBus {
@@ -70,7 +80,61 @@ impl SocBus {
             mmu: [MMU_INVALID; MMU_ENTRIES],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false, board_edges: false, pins_active: false,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(22),
-        }
+            pages: PageMap::new(&[0; 5]), dtime: Default::default(),
+        }.with_pages()
+    }
+
+    fn with_pages(mut self) -> Self { self.memory_resized(); self }
+    /// A buffer was replaced: size the version table again.
+    pub fn memory_resized(&mut self) {
+        let sizes = [self.sram.len(), self.irom.len(), self.drom.len(), self.rtc_slow.len(), self.flash.len()];
+        self.pages.resize(&sizes);
+    }
+    /// The MMU maps the cache windows differently.
+    pub fn mmu_changed(&mut self) { self.pages.remapped(1 << SRC_FLASH); }
+    /// Flash bytes changed behind the CPU's back (the BLE trampoline restored at a reboot).
+    pub(crate) fn flash_written(&mut self, off: usize, len: usize) { self.pages.written(SRC_FLASH, off, len); }
+
+    #[inline(always)]
+    fn buf(&self, src: u32) -> &[u8] {
+        match src { SRC_SRAM => &self.sram, SRC_IROM => &self.irom, SRC_DROM => &self.drom, SRC_RTC => &self.rtc_slow, _ => &self.flash }
+    }
+    #[inline(always)]
+    fn buf_mut(&mut self, src: u32) -> &mut Vec<u8> {
+        match src { SRC_SRAM => &mut self.sram, SRC_IROM => &mut self.irom, SRC_DROM => &mut self.drom, SRC_RTC => &mut self.rtc_slow, _ => &mut self.flash }
+    }
+    /// The mapping of `addr` from the TLB, filled from the memory map (as `resolve` reads it) on a miss.
+    #[inline(always)]
+    fn lookup(&mut self, addr: u32) -> Option<TlbEntry> {
+        match self.pages.get(addr) { Some(e) => Some(e), None => self.tlb_fill(addr) }
+    }
+    #[inline(never)]
+    fn tlb_fill(&mut self, addr: u32) -> Option<TlbEntry> {
+        let page = addr & !0xffff;
+        // a fixed region [lo, hi) of `src` from offset `base`, clipped to this 64 KiB page
+        let region = |lo: u32, hi: u32, src: u32, base: u32, w: bool| { let a = page.max(lo); (a, (page + 0x1_0000).min(hi), a - lo + base, src, w) };
+        let (lo, hi, off, src, w) = match addr {
+            DRAM_LOW..=0x3FCD_FFFF => region(DRAM_LOW, DRAM_HIGH, SRC_SRAM, DRAM_IN_SRAM as u32, true),
+            IRAM_LOW..=0x403D_FFFF => region(IRAM_LOW, IRAM_HIGH, SRC_SRAM, 0, true),
+            IROM_MASK_LOW..=0x4005_FFFF => region(IROM_MASK_LOW, IROM_MASK_HIGH, SRC_IROM, 0, false),
+            DROM_MASK_LOW..=0x3FF1_FFFF => region(DROM_MASK_LOW, DROM_MASK_HIGH, SRC_DROM, 0, false),
+            RTC_SLOW_LOW..=0x5000_1FFF => region(RTC_SLOW_LOW, RTC_SLOW_HIGH, SRC_RTC, 0, true),
+            DBUS_LOW..=0x3C7F_FFFF | IBUS_LOW..=0x427F_FFFF => {
+                let entry = self.mmu[((addr & 0x7F_FFFF) >> 16) as usize];
+                if entry & MMU_INVALID != 0 { return None; }
+                let off = (entry & 0xff) * PAGE;
+                // a page the flash ends inside is left to `resolve`
+                if off as usize + PAGE as usize > self.flash.len() { return None; }
+                (page, page + PAGE, off, SRC_FLASH, false)
+            }
+            _ => return None,
+        };
+        let base = self.buf_mut(src).as_mut_ptr().wrapping_add(off as usize);
+        Some(self.pages.insert(lo, hi, base, off, src, w))
+    }
+    /// Bytes at `addr` changed behind the TLB's back (loaders, DMA, a store that crossed mappings).
+    fn written_at(&mut self, addr: u32, len: usize) {
+        for a in (0..len as u32).map(|i| addr.wrapping_add(i)) { if let Some(e) = self.lookup(a) { self.pages.bump(&e, a, 1); } }
     }
 
     /// Resolve to (buffer, offset, writable). Cache windows go through the MMU.
@@ -95,7 +159,64 @@ impl SocBus {
     #[inline]
     fn is_periph(addr: u32) -> bool { (PERIPH_BASE..PERIPH_END).contains(&addr) }
 
+    /// A register read: the devices see their time first, and their next deadline follows what
+    /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
+    /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
+        self.flush_devices();
+        let v = self.periph_read_now(addr, size);
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+        v
+    }
+    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+        self.flush_devices();
+        self.periph_write_now(addr, v, size);
+        self.dtime.touch();
+    }
+
+    /// Deliver the device time collected since the last delivery (in the round-sized pieces'
+    /// sum: every device's time is additive), then derive when the next one is due.
+    pub fn flush_devices(&mut self) {
+        let mut c = self.dtime.take();
+        if c == 0 { return; }
+        while c > 0 {
+            let k = c.min(u32::MAX as u64) as u32;
+            if self.pins_active { self.tick_with_pins(k); } else { self.devices(k); }
+            c -= k as u64;
+        }
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+    }
+    /// The host changed something the devices see: deliver their time first, and the next round.
+    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+
+    /// CPU cycles from now until a device could do something without a register access: change
+    /// an interrupt line, memory or what the board sees. Early is fine, late is not; 0 is the
+    /// next round, for work that is retried at every round and for what is not predicted (the
+    /// BLE link controller's service, a transmitting RMT, the board's UART pins).
+    fn device_budget(&mut self) -> u64 {
+        let p = &self.periph;
+        if p.spi_exec || p.aes.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
+            || p.rmt.rmt.is_running() || !p.rmt.rmt.done.is_empty() || !p.gpio.changes.is_empty() || p.spi2.has_pending_transfer() { return 0; }
+        const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
+        const SLOW: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::RtcSlow);
+        let per_us = crate::periph::CPU_HZ / 1_000_000;
+        let now = self.cycles;
+        let until_us = |us: u64| (us * per_us).saturating_sub(now);
+        let mut b = p.cycles_until_timer() as u64;
+        for c in [p.usb.cycles_until_sof(), p.i2s.cycles_until_tx_frame(), p.i2s.cycles_until_rx_frame(),
+                  p.ledc.apb_ticks_until_event().map(|t| t.saturating_sub(1) * APB),
+                  p.rtc.slow_ticks_until_wdt().map(|t| t.saturating_sub(1) * SLOW),
+                  p.wifi.tx_completing.iter().map(|e| until_us(e.0)).min(),
+                  p.wifi.air.has_ap().then(|| world::Air::next_event_us(&p.wifi.air).map(until_us)).flatten(),
+                  self.board_edges.then(|| self.board.next_deadline().map(|t| t.saturating_sub(now))).flatten()].into_iter().flatten() {
+            b = b.min(c);
+        }
+        b
+    }
+
+    fn periph_read_now(&mut self, addr: u32, size: u32) -> u32 {
         // IDF v5.5.4 components/soc/esp32c3/register/soc/gpio_reg.h: GPIO_IN/IN1.
         if self.board_edges && matches!(addr & !3, 0x6000_403c | 0x6000_4040) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         if (MMU_TABLE..MMU_TABLE + (MMU_ENTRIES as u32) * 4).contains(&addr) {
@@ -105,9 +226,10 @@ impl SocBus {
         match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
     }
 
-    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+    fn periph_write_now(&mut self, addr: u32, v: u32, size: u32) {
         if (MMU_TABLE..MMU_TABLE + (MMU_ENTRIES as u32) * 4).contains(&addr) {
-            self.mmu[((addr - MMU_TABLE) >> 2) as usize] = v & 0x1ff;
+            let slot = &mut self.mmu[((addr - MMU_TABLE) >> 2) as usize];
+            if *slot != v & 0x1ff { *slot = v & 0x1ff; self.mmu_changed(); }
             return;
         }
         let a = addr & !3;
@@ -228,7 +350,9 @@ impl SocBus {
         self.periph.spi_exec = false;
         let mut no_psram = Vec::new();
         self.periph.spi1.execute(&mut self.flash, &mut no_psram);
-        self.periph.spi1.dirty.clear();
+        for (mem, off, len) in std::mem::take(&mut self.periph.spi1.dirty) {
+            if mem == esp_periph::spi_mem::DirtyMem::Flash { self.pages.written(SRC_FLASH, off, len); }
+        }
         self.periph.refresh_work();
     }
 
@@ -237,6 +361,7 @@ impl SocBus {
         let target = self.flash.get_mut(offset..).and_then(|tail| tail.get_mut(..data.len()))
             .ok_or("flash image too large")?;
         target.copy_from_slice(data);
+        self.pages.written(SRC_FLASH, offset, data.len());
         Ok(())
     }
 
@@ -257,6 +382,7 @@ impl SocBus {
         let Some(end) = offset.checked_add(data.len()) else { return false; };
         let Some(dst) = self.sram.get_mut(offset..end) else { return false; };
         dst.copy_from_slice(data);
+        self.pages.written(SRC_SRAM, offset, data.len());
         true
     }
 
@@ -386,6 +512,7 @@ impl SocBus {
                 _ => return Err(format!("load: address {:#010x} not mapped", a)),
             }
         }
+        self.written_at(addr, data.len());
         Ok(())
     }
 
@@ -409,6 +536,9 @@ impl SocBus {
     fn pending_work(&mut self) {
         if self.periph.ble_lc.enabled() {
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            // what the link controller may have written: its exchange memory
+            let regions: Vec<_> = self.periph.ble_lc.em_regions(self.sram.len()).collect();
+            for (at, len) in regions { self.pages.written(SRC_SRAM, at, len); }
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
         }
         if self.periph.spi_exec { self.run_spi(); }
@@ -448,42 +578,76 @@ macro_rules! rd {
     }};
 }
 
+/// A load through the TLB, when the access lies in one mapping.
+macro_rules! fast_rd {
+    ($self:ident, $addr:expr, $n:expr, $t:ty) => {
+        if let Some(e) = $self.lookup($addr) {
+            if e.hi - $addr >= $n {
+                let o = (e.off + ($addr - e.lo)) as usize;
+                return Ok(<$t>::from_le_bytes($self.buf(e.src)[o..o + $n].try_into().unwrap()));
+            }
+        }
+    };
+}
+/// A store through the TLB, when the access lies in one writable mapping.
+macro_rules! fast_wr {
+    ($self:ident, $addr:expr, $v:expr, $n:expr) => {
+        if let Some(e) = $self.lookup($addr) {
+            if e.writable != 0 && e.hi - $addr >= $n {
+                let o = (e.off + ($addr - e.lo)) as usize;
+                $self.buf_mut(e.src)[o..o + $n].copy_from_slice(&$v.to_le_bytes());
+                $self.pages.bump(&e, $addr, $n);
+                return Ok(());
+            }
+        }
+    };
+}
+
 impl Bus for SocBus {
-    fn note_code_page(&mut self, _vidx: u32) {} // All writes already update versions, or this bus has no decode cache.
+    fn note_code_page(&mut self, _vidx: u32) {}   // every store moves the versions of what it writes
     fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
+        fast_rd!(self, addr, 1, u8);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 1) as u8); }
         rd!(self, addr, 1, |b: &[u8]| b[0])
     }
     fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
+        fast_rd!(self, addr, 2, u16);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 2) as u16); }
         rd!(self, addr, 2, |b: &[u8]| u16::from_le_bytes(b.try_into().unwrap()))
     }
     fn read32(&mut self, addr: u32) -> Result<u32, Fault> {
+        fast_rd!(self, addr, 4, u32);
         if Self::is_periph(addr) { return Ok(self.periph_read(addr, 4)); }
         rd!(self, addr, 4, |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap()))
     }
     fn write8(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 1);
         if Self::is_periph(addr) { self.periph_write(addr, v as u32, 1); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o < b.len() => { b[o] = v; Ok(()) }
+            Some((b, o, true)) if o < b.len() => { b[o] = v; self.written_at(addr, 1); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn write16(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 2);
         if Self::is_periph(addr) { self.periph_write(addr, v as u32, 2); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o + 2 <= b.len() => { b[o..o + 2].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            Some((b, o, true)) if o + 2 <= b.len() => { b[o..o + 2].copy_from_slice(&v.to_le_bytes()); self.written_at(addr, 2); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn write32(&mut self, addr: u32, v: u32) -> Result<(), Fault> {
+        fast_wr!(self, addr, v, 4);
         if Self::is_periph(addr) { self.periph_write(addr, v, 4); return Ok(()); }
         match self.resolve(addr) {
-            Some((b, o, true)) if o + 4 <= b.len() => { b[o..o + 4].copy_from_slice(&v.to_le_bytes()); Ok(()) }
+            Some((b, o, true)) if o + 4 <= b.len() => { b[o..o + 4].copy_from_slice(&v.to_le_bytes()); self.written_at(addr, 4); Ok(()) }
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
     fn fetch(&mut self, pc: u32) -> Result<[u8; 4], Fault> {
+        if let Some(e) = self.lookup(pc) {
+            if e.hi - pc >= 4 { let o = (e.off + (pc - e.lo)) as usize; return Ok(self.buf(e.src)[o..o + 4].try_into().unwrap()); }
+        }
         match self.resolve(pc) {
             Some((b, o, _)) if o < b.len() => {
                 let mut r = [0u8; 4];
@@ -493,10 +657,17 @@ impl Bus for SocBus {
             _ => { self.last_fault = Some((pc, false)); Err(Fault::Unmapped) }
         }
     }
+    #[inline(always)]
+    fn page_versions(&self) -> &[u32] { self.pages.versions() }
+    fn code_page(&mut self, pc: u32) -> u32 { match self.lookup(pc) { Some(e) => PageMap::page_of(&e, pc), None => self.pages.unmapped() } }
+    fn fast_mem(&mut self) -> Option<FastMem> { Some(self.pages.fast_mem()) }
+    fn tlb_entry(&mut self, addr: u32) -> Option<TlbEntry> { self.lookup(addr) }
+    #[inline(always)]
+    fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
     fn tick(&mut self, cycles: u32) -> u32 {
         self.cycles += cycles as u64;
-        if self.pins_active { return self.tick_with_pins(cycles); }
-        self.devices(cycles);
+        if !self.dtime.tick(cycles as u64) { return 0; }
+        self.flush_devices();
         1
     }
     #[inline(always)]
@@ -521,7 +692,10 @@ mod tests {
         assert_eq!(bus.tick(64), 1);
         assert!(!bus.pins_active);
         assert!(bus.periph.rmt.rmt.done.is_empty());
-        assert_eq!(bus.tick(64), 1);
+        // nothing is due any more: device time waits for a deadline or an access (`devtime`)
+        assert_eq!(bus.tick(64), u32::from(!bus.dtime.lazy()));
+        bus.read32(0x6001_6010).unwrap();
+        assert_eq!(bus.dtime.pending(), 0, "an access delivers what was collected");
     }
 
     /// esp-idf's i2s_ll_tx_update / i2s_ll_rx_update set TX_CONF/RX_CONF.UPDATE (bit 8) and spin
