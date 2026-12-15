@@ -22,12 +22,14 @@
 //! (`main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.h`). The codecs hang on the 3.3 V rail,
 //! which is up while USB or the latched cell supplies the board. The PWR key pulls its pin low
 //! through a Schottky diode (B5819WS, about 0.3 V: read as low) while it switches the cell on.
-//! Not modelled: the battery voltage on GPIO1 (no analog input from the board) and the SD card in
-//! SDMMC mode, which the factory firmware uses (the slot answers in SPI mode only).
+//! The cell is the ETA6098's (`chips::power::eta6098`): GPIO1 reads it through the 1:3 divider and
+//! STAT follows its charging. Not modelled: the SD card in SDMMC mode, which the factory firmware
+//! uses (the slot answers in SPI mode only).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
+use chips::power::eta6098::Eta6098;
 use chips::display::st7789::ST7789_240X240;
 use chips::motion::qmi8658::Qmi8658;
 use chips::storage::sdcard::SdCard;
@@ -35,6 +37,7 @@ use chips::touch::cst816::{Cst816, Variant as TouchVariant};
 use std::sync::OnceLock;
 
 pub const PIN_KEY_MINUS: u8 = 0;
+pub const PIN_BATTERY: u8 = 1;
 pub const PIN_KEY_PLUS: u8 = 4;
 pub const PIN_KEY_PWR: u8 = 5;
 pub const PIN_PA: u8 = 7;
@@ -62,7 +65,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
-struct Lcd154Wiring { pa: Shared<Ns4150b> }
+struct Lcd154Wiring { pa: Shared<Ns4150b>, charger: Shared<Eta6098> }
 impl Wiring for Lcd154Wiring {
     fn rails(&self, lines: &Lines) -> Rails {
         // the NS4150B's CTRL follows GPIO7 (held off while the pin floats: a guess)
@@ -75,8 +78,8 @@ impl Wiring for Lcd154Wiring {
     }
     fn watched_pins(&self) -> u64 { 1 << PIN_PA | 1 << PIN_LCD_RESET | 1 << PIN_TOUCH_RESET | 1 << PIN_BACKLIGHT }
     fn load_ma(&self, r: &Rails) -> f64 { 100.0 + 60.0 * r.backlight }
-    /// USB is taken to be plugged in with no cell charging: the ETA6098's open-drain STAT is off.
-    fn inputs(&self, _: &Rails, _: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { vec![(3, true)] }
+    /// The ETA6098's open-drain STAT is pulled low while it charges.
+    fn inputs(&self, _: &Rails, _: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { vec![(3, !self.charger.lock().unwrap().stat_low())] }
 }
 
 fn build(id: &str, touch: bool) -> Board {
@@ -87,7 +90,9 @@ fn build(id: &str, touch: bool) -> Board {
     if touch { i2c = i2c.chip(0x15, &tp); }
     let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_240X240, PIN_LCD_CS, PIN_LCD_DC);
     let sd = SpiBus::new(PIN_SD_CLK, PIN_SD_MOSI, Some(PIN_SD_MISO)).card(PIN_SD_CS, Some(SdCard::formatted(64)));
-    let mut b = Board::new(family().device(id), Lcd154Wiring { pa: pa.clone() })
+    let charger = shared(Eta6098::new());
+    let mut b = Board::new(family().device(id), Lcd154Wiring { pa: pa.clone(), charger: charger.clone() })
+        .with_pmic(&charger).with_battery_divider(PIN_BATTERY, 1.0 / 3.0)
         .with_imu(&imu).with_key("boot", PIN_KEY_MINUS).with_key("plus", PIN_KEY_PLUS).with_key("pwr", PIN_KEY_PWR)
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa);
     if touch { b = b.with_touch(&tp, Some(PIN_TOUCH_INT), 240, 240); }

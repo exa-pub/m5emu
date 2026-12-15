@@ -8,7 +8,7 @@ name = "ESP32-S3-Touch-LCD-1.54"
 docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.54"]
 
 [common]
-parts = ["imu", "sd", "speaker", "mic", "wifi"]
+parts = ["power", "imu", "sd", "speaker", "mic", "wifi"]
 panels = ["ST7789-240x240"]
 expansion = [[41, "I2C SCL"], [42, "I2C SDA"], [43, "U0TXD"], [44, "U0RXD"]]
 
@@ -53,7 +53,7 @@ id = "esp32-s3-touch-lcd-1.54"
 aliases = ["waveshare-esp32-s3-touch-lcd-1.54", "s3-touch-lcd-1.54"]
 title = "Waveshare ESP32-S3-Touch-LCD-1.54"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7789 240 × 240 on SPI, CST816 touch, ES8311 + NS4150B speaker, ES7210 microphones, QMI8658, three keys, microSD"
-parts = ["imu", "sd", "touch", "speaker", "mic", "wifi"]
+parts = ["power", "imu", "sd", "touch", "speaker", "mic", "wifi"]
 look = { touch = [240, 240] }
 components = ["cst816", "st7789", "es8311", "es7210", "ns4150b", "qmi8658", "sdcard", "eta6098"]
 

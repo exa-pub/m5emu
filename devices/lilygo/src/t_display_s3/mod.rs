@@ -12,7 +12,7 @@
 //! Guesses: the backlight (an AW9364 LED driver whose brightness the factory sets by counting
 //! pulses on IO38) is on at full brightness while IO38 is high; the panel's supply does not
 //! follow POWER_ON (IO15), which matters only on battery (the factory's comment); the battery
-//! reads a charged cell.
+//! is a cell behind a charger without a model (`board_kit::Battery`).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
 use chips::display::st7789::ST7789;
 use chips::display::PanelSpec;
@@ -55,7 +55,7 @@ fn build(touch: bool) -> Board {
     let lcd = SpiBus::i80(PIN_LCD_WR, PIN_LCD_DATA).panel(ST7789_170X320, PIN_LCD_CS, PIN_LCD_DC);
     let id = if touch { "t-display-s3-touch" } else { "t-display-s3" };
     let b = Board::new(family().device(id), TDisplayWiring { touch }).with_key("boot", PIN_BOOT).with_key("key", PIN_KEY)
-        .with_ladder(PIN_BATTERY, 2.05).with_spi(lcd);
+        .with_battery_divider(PIN_BATTERY, 0.5).with_spi(lcd);
     if touch {
         let tp = shared(Cst816::new(TouchVariant::Cst816s));
         b.with_touch(&tp, Some(PIN_TOUCH_INT), 170, 320).with_i2c(I2cBus::new(PIN_TOUCH_SDA, PIN_TOUCH_SCL).chip(0x15, &tp)).ready()

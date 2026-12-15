@@ -731,6 +731,7 @@ components:
             module: { type: string, description: The module the chip sits in, when it is one. }
             flash_mb: { type: integer }
             psram_mb: { type: integer }
+            psram: { type: string, enum: [quad, octal], description: "The PSRAM's line mode, where the package and module part numbers do not tell it (ESP32-S3: R2 parts are quad, R8, R8V and R16V octal)." }
             flash_id: { type: string, description: "The flash chip's JEDEC ID (manufacturer, type, capacity) in hex, when the board says which chip it carries.", examples: [c84019] }
         components:
           type: array

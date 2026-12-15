@@ -7,7 +7,7 @@ name = "JC4827W543"
 docs = ["https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board"]
 
 [common]
-parts = ["sd", "speaker", "wifi"]
+parts = ["power", "sd", "speaker", "wifi"]
 panels = ["NV3041A"]
 expansion = [[5, "P2 (battery ADC)"], [9, "P2"], [14, "P2"], [46, "P2"], [6, "P3"], [7, "P3"], [15, "P3"], [16, "P3"],
              [17, "UART1 TXD"], [18, "UART1 RXD"]]
@@ -55,7 +55,7 @@ id = "jc4827w543"
 aliases = ["jc4827w543c", "guition-jc4827w543", "esp32-4827a043"]
 title = "Guition JC4827W543 (capacitive touch)"
 summary = "ESP32-S3, NV3041A 480x272 on QSPI, GT911, NS4168, microSD"
-parts = ["touch", "sd", "speaker", "wifi"]
+parts = ["power", "touch", "sd", "speaker", "wifi"]
 components = ["nv3041a", "gt911", "sdcard"]
 look = { touch = [480, 272] }
 

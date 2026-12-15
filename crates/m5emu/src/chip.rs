@@ -56,6 +56,7 @@ impl Chip for esp32s3::S3 {
         let mut m = esp32s3::machine(mac);
         m.bus.set_flash_size(sized(chip.flash_mb));
         m.bus.set_psram_size(sized(chip.psram_mb))?;
+        m.bus.set_psram_mode(chip.psram_mode()?);
         if let Some(id) = &chip.flash_id {
             let v = u32::from_str_radix(id, 16).map_err(|_| format!("flash_id {id}: not a hex JEDEC ID"))?;
             m.bus.set_flash_id([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
@@ -154,7 +155,7 @@ impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, flash_id: None } }
+    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, psram: None, flash_id: None } }
     fn board() -> Board { (crate::devices::find("cores3").unwrap().build)() }
 
     #[test]

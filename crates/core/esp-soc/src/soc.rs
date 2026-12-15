@@ -217,6 +217,8 @@ pub trait SocBus: Bus {
     fn set_flash_size(&mut self, bytes: usize);
     /// Resize the PSRAM, on chips that have one.
     fn set_psram_size(&mut self, _bytes: usize) -> Result<(), String> { Err("this chip has no PSRAM".into()) }
+    /// Which line mode the PSRAM die answers in, on chips that probe it (`esp_periph::PsramMode`).
+    fn set_psram_mode(&mut self, _mode: esp_periph::PsramMode) {}
     /// Strapping pins as the ROM reads them.
     fn set_strap(&mut self, v: u32);
     /// The reset cause the ROM will report (to reproduce a real board's boot).

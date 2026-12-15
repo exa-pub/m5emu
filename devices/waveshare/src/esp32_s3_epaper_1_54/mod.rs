@@ -26,18 +26,21 @@
 //! registers; the model takes the amplifier to play only while PAVCC is on and lets the
 //! microphone be heard whatever A3V3 does (a simplification). The microSD slot's DAT3/CS is not
 //! connected to the SoC, so the card cannot be used in SPI mode and is left out (the SDMMC host
-//! is not modelled). Not modelled: the cell voltage on GPIO4 (a script's `adc 4 <volts>` sets it),
-//! the battery latch (USB keeps the board on).
+//! is not modelled). The cell is the ETA6098's (`chips::power::eta6098`), read on GPIO4 through
+//! its 1:2 divider (xiaozhi `waveshare-s3-epaper-1.54.cc` `BatterygetVoltage`: ADC1 channel 3,
+//! twice the reading). Not modelled: the battery latch (USB keeps the board on).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
 use chips::display::ssd1681::SSD1681;
+use chips::power::eta6098::Eta6098;
 use chips::rtc::pcf85063a::Pcf85063a;
 use chips::sensor::shtc3::{Shtc3, Variant as Shtc3Variant};
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
 pub const PIN_LED: u8 = 3;
+pub const PIN_BATTERY: u8 = 4;
 pub const PIN_RTC_INT: u8 = 5;
 pub const PIN_EPD_POWER: u8 = 6;
 pub const PIN_EPD_BUSY: u8 = 8;
@@ -83,6 +86,7 @@ fn build(id: &str) -> Board {
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(chips::audio::es8311::address(false), &codec).chip(0x51, &rtc).chip(0x70, &env);
     let epd = SpiBus::new(PIN_EPD_SCLK, PIN_EPD_MOSI, None).panel_with_busy(SSD1681, PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_BUSY);
     Board::new(family().device(id), EpaperWiring { pa: pa.clone(), rtc: rtc.clone() })
+        .with_pmic(&shared(Eta6098::new())).with_battery_divider(PIN_BATTERY, 0.5)
         .with_rtc(&rtc).with_env(&env).with_key("boot", PIN_BOOT).with_key("pwr", PIN_PWR_KEY)
         .with_audio_chip_in(PIN_I2S_IN, &codec).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
         .with_i2c(i2c).with_spi(epd).ready()

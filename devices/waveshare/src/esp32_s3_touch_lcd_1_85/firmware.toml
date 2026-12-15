@@ -24,6 +24,9 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["500 mAh battery profile applied and verified", "bsp_1_85B: BQ27220 ready"]
+absent = ["BQ27220 unavailable"]
+notes = "The BSP writes its battery profile into the BQ27220's data memory once and reads it back."
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022"

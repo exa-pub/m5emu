@@ -13,6 +13,11 @@ Known discrepancies: the MAX98357A's SD_MODE strap is taken to play the mix of b
 V1.2 the microphone and the amplifier are taken to be off unless GPIO 18 is driven low (xiaozhi
 drives it low); the MSM261S4030H0R is taken to answer in the left slot; the AP1511B IR-cut
 filter and the battery connector's NTC are not modelled; the looks are estimated from photos.
+The PSRAM is modelled as quad (`chip.psram`): every image for the board carries only ESP-IDF's
+quad driver, against the shop's ESP32-S3R8. xiaozhi v2.6.0 never enables its I2S channels, on
+the board as here: xiaozhi's PR #1748 moved `i2s_channel_enable` out of `AudioCodec::Start` into
+each codec, and the board's own `Tcamerapluss3AudioCodec` (`EnableInput`/`EnableOutput` only
+record the state) was not given it, so it plays no prompt.
 
 ## Summary
 

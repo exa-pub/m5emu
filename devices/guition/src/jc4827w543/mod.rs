@@ -19,9 +19,9 @@
 //! "RTP_DIN/TF_MISO" and 13 "RTP_DIO/TF_MOSI"; the resistive-touch example drives DIN (the
 //! controller's input) from 11, so the card's MOSI is taken to be 11 and its MISO 13 (a guess).
 //!
-//! Not modelled: the TE output on GPIO 0, the battery and its charger (SW1 only wakes the
-//! charger's boost converter), the optional INMP441 on header P3; the NS4168 is taken to play
-//! the left slot.
+//! The cell reads on GPIO 5 through its divider; the charger has no model (`board_kit::Battery`:
+//! SW1 only wakes its boost converter). Not modelled: the TE output on GPIO 0, the optional
+//! INMP441 on header P3; the NS4168 is taken to play the left slot.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring, NO_PIN};
 use chips::audio::{ns4168, Src};
 use chips::display::nv3041a::NV3041A;
@@ -34,6 +34,7 @@ pub const PIN_BOOT: u8 = 0;
 pub const PIN_BACKLIGHT: u8 = 1;
 pub const PIN_TOUCH_INT: u8 = 3;
 pub const PIN_TOUCH_SCL: u8 = 4;
+pub const PIN_BATTERY: u8 = 5;
 pub const PIN_TOUCH_SDA: u8 = 8;
 pub const PIN_SD_CS: u8 = 10;
 pub const PIN_SD_MOSI: u8 = 11;
@@ -74,7 +75,9 @@ fn build(id: &'static str, touch: bool) -> Board {
     let card = SpiBus::new(PIN_SD_SCLK, PIN_SD_MOSI, Some(PIN_SD_MISO)).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     let amp = shared(ns4168::new(Src::Left));
     let mut b = Board::new(family().device(id), Jc4827Wiring)
-        .with_key("boot", PIN_BOOT).with_audio_chip_out(PIN_I2S_OUT, &amp).with_spi(lcd).with_spi(card);
+        .with_key("boot", PIN_BOOT).with_audio_chip_out(PIN_I2S_OUT, &amp).with_spi(lcd).with_spi(card)
+        // the cell through the fitted 160k / 220k divider (xiaozhi `config.h` BATTERY_*_RESISTOR)
+        .with_battery_divider(PIN_BATTERY, 220.0 / 380.0);
     if touch {
         let gt = shared(Gt911::new(TouchVariant::Gt911, 480, 272));
         let i2c = I2cBus::new(PIN_TOUCH_SDA, PIN_TOUCH_SCL).chip(0x5d, &shared(Gt911At::new(&gt, 0x5d))).chip(0x14, &shared(Gt911At::new(&gt, 0x14)));

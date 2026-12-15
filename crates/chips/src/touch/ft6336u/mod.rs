@@ -1,7 +1,11 @@
 //! FT6336U capacitive touch controller (I2C 0x38), from FocalTech's register document: two
 //! touch points, each with an event (down / up / contact), an id and 12-bit coordinates, behind
 //! the usual register pointer. The INT line is low while a report is waiting or a finger is on
-//! the glass (polling mode, G_MODE = 0) — the board mirrors `int_low()` onto the pin.
+//! the glass (polling mode, G_MODE = 0) — the board mirrors `int_low()` onto the pin. A lift-up
+//! keeps it low until the host has read the report, or has read TD_STATUS (02h) and found no
+//! finger: esp-bsp's driver stops there when the count is zero (`esp_lcd_touch_ft5x06.c`
+//! `read_data`), and brookesia apps that read only on an interrupt would otherwise never see the
+//! line rise again (a guess: the chip lets INT go when its scan finds the glass empty).
 //!
 //! The other FocalTech parts the drivers treat alike (esp-bsp `esp_lcd_touch_ft5x06`, SensorLib
 //! `TouchDrvFT6X36`, LovyanGFX `Touch_FT5x06`) are a `Variant`: the chip ID at 0xA3 (CIPHER) and
@@ -108,7 +112,7 @@ impl Ft6336u {
     }
     fn reg(&mut self, r: u8) -> u8 {
         match r {
-            0x02 => self.touching() as u8,
+            0x02 => { if self.touching() == 0 { self.up_pending = false; } self.touching() as u8 }
             0x03..=0x20 if r <= self.report_end() => {
                 let v = self.point_reg(((r - 0x03) / 6) as usize, (r - 0x03) % 6);
                 // the end of a full report: events become "contact", a lift-up is consumed
@@ -158,6 +162,19 @@ mod tests {
         let r = rd(&mut t, 0x02, 5);
         assert_eq!((r[0], r[1] >> 6), (0, 1), "no points, lift-up event");
         assert!(!t.int_low());
+    }
+
+    #[test]
+    fn reading_an_empty_td_status_releases_int_after_a_lift_up() {
+        let mut t = Ft6336u::new();
+        t.touch(0, 300, 250, true);
+        rd(&mut t, 0x02, 5);
+        t.touch(0, 0, 0, false);
+        assert!(t.int_low());
+        assert_eq!(rd(&mut t, 0x02, 1), [0], "the driver reads the count and stops");
+        assert!(!t.int_low(), "INT rises, so the next touch makes an edge");
+        t.touch(0, 10, 10, true);
+        assert!(t.int_low());
     }
 
     #[test]

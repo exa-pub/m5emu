@@ -22,10 +22,22 @@
 //!
 //! The default unseal key is 0414h then 3672h ([GaugeBQ27220.hpp L1129-L1142]).
 //!
+//! - Data memory: an address of 9000h and up written to 3Eh/3Fh (as one write, or a byte to each
+//!   as SensorLib does, [L1243-L1271]) brings the 32 bytes from there into the MAC buffer;
+//!   bytes written after the address or to 40h.. replace them, and MACDataSum (60h) with
+//!   MACDataLen (61h, the data plus 4) stores them when the sum is 0FFh minus the low byte of the
+//!   sum of the address and data bytes. Values are big-endian. Design Capacity (929Fh) is what
+//!   DesignCapacity() (3Ch) reports. Waveshare's ESP32-S3-Touch-LCD-1.85B BSP reads its battery
+//!   profile from there, writes what differs inside CFGUPDATE and reads it back to check.
+//!
 //! Guesses: the firmware and hardware versions (0102h…, 00A0h) are made up; the security level
 //! starts sealed, goes to unsealed after the default unseal key and to full access after two
-//! FFFFh words (an unprogrammed full-access key); data memory writes are accepted and ignored; the checksum is the one's
-//! complement of the byte sum of the subcommand and its data; cycle count 0, health 100 %.
+//! FFFFh words (an unprogrammed full-access key); data memory holds zeros but for the design and
+//! full-charge capacities (929Fh, 929Dh: the cell's) and takes writes while unsealed, in or out
+//! of CFGUPDATE; the subcommand checksum is the one's complement of the byte sum of the
+//! subcommand and its data; cycle count 0, health 100 %.
+//!
+//! [L1243-L1271]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1243-L1271
 //!
 //! [GaugeBQ27220.hpp L1344-L1381]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L1344-L1381
 //! [L679-L690]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/gauge/ti/GaugeBQ27220.hpp#L679-L690
@@ -41,6 +53,12 @@
 use crate::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
+
+/// Where data memory starts, and the capacities in it (TI BQ27220 TRM, data memory table;
+/// SensorLib `BQ27220_ROM_DESIGN_CAPACITY` 929Fh, `BQ27220_ROM_FULL_CHARGE_CAPACITY` 929Dh).
+const DM_START: u16 = 0x9000;
+const DM_DESIGN_CAPACITY: u16 = 0x929f;
+const DM_FULL_CHARGE_CAPACITY: u16 = 0x929d;
 
 pub struct Bq27220 {
     pub cell: Cell,
@@ -60,6 +78,10 @@ pub struct Bq27220 {
     mac: [u8; 32],
     mac_len: u8,
     keys: Vec<u16>,
+    /// data memory, by address (big-endian values)
+    dm: std::collections::BTreeMap<u16, u8>,
+    /// the MACDataSum written for a data memory block, waiting for MACDataLen
+    dm_sum: Option<u8>,
     p: RegPtr,
     written: Vec<u8>,
     now: u64,
@@ -69,7 +91,9 @@ impl Default for Bq27220 { fn default() -> Self { Self::new(Cell::new(1000.0, 0.
 impl Bq27220 {
     pub fn new(cell: Cell) -> Self {
         let mut g = Bq27220 { cell, usb: false, charge_set_ma: 500.0, load_ma: 80.0, temperature: 25.0, current_ma: 0.0, battery_mv: 0.0, security: 3, cfg_update: false,
-                              control: 0, mac_cmd: 0, mac: [0; 32], mac_len: 0, keys: Vec::new(), p: RegPtr::default(), written: Vec::new(), now: 0 };
+                              control: 0, mac_cmd: 0, mac: [0; 32], mac_len: 0, keys: Vec::new(), dm: Default::default(), dm_sum: None, p: RegPtr::default(), written: Vec::new(), now: 0 };
+        let cap = (g.cell.capacity_mah.round() as u16).to_be_bytes();
+        for (a, v) in [(DM_DESIGN_CAPACITY, cap), (DM_FULL_CHARGE_CAPACITY, cap)] { g.dm.insert(a, v[0]); g.dm.insert(a + 1, v[1]); }
         g.follow(&g.cell.clone(), 0.0, g.load_ma);
         g
     }
@@ -101,7 +125,8 @@ impl Bq27220 {
             }
             0x0c | 0x14 => (self.current_ma.round() as i16) as u16,
             0x10 => if present { rm as u16 } else { 0 },
-            0x12 | 0x3c => fcc as u16,
+            0x12 => fcc as u16,
+            0x3c => u16::from_be_bytes([self.dm_byte(DM_DESIGN_CAPACITY), self.dm_byte(DM_DESIGN_CAPACITY + 1)]),
             0x16 => if self.current_ma < 0.0 { (rm / -self.current_ma * 60.0).min(65534.0) as u16 } else { 0xffff },
             0x18 => if self.current_ma > 0.0 { ((fcc - rm).max(0.0) / self.current_ma * 60.0).min(65534.0) as u16 } else { 0xffff },
             0x2a => 0,
@@ -121,6 +146,26 @@ impl Bq27220 {
             0x61 => self.mac_len + 4,
             _ => self.word(a & !1).to_le_bytes()[(a & 1) as usize],
         }
+    }
+    fn dm_byte(&self, a: u16) -> u8 { self.dm.get(&a).copied().unwrap_or(0) }
+    /// 3Eh/3Fh hold a complete address: a data memory block is brought into the MAC buffer.
+    fn mac_address(&mut self, a: u16) {
+        self.mac_cmd = a;
+        self.dm_sum = None;
+        if a >= DM_START {
+            let block: Vec<u8> = (0..32).map(|i| self.dm_byte(a.wrapping_add(i))).collect();
+            self.reply(&block);
+        }
+    }
+    /// MACDataLen after MACDataSum: store the block if its checksum holds.
+    fn dm_commit(&mut self, len: u8) {
+        let Some(sum) = self.dm_sum.take() else { return };
+        let a = self.mac_cmd;
+        if a < DM_START || !(4..=36).contains(&len) || self.security > 2 { return; }
+        let data = self.mac[..(len - 4) as usize].to_vec();
+        let total = data.iter().fold((a as u8).wrapping_add((a >> 8) as u8), |s, &b| s.wrapping_add(b));
+        if sum != 0xff - total { return; }
+        for (i, &b) in data.iter().enumerate() { self.dm.insert(a.wrapping_add(i as u16), b); }
     }
     fn reply(&mut self, data: &[u8]) { self.mac = [0; 32]; self.mac[..data.len()].copy_from_slice(data); self.mac_len = data.len() as u8; }
     fn subcommand(&mut self, c: u16) {
@@ -146,11 +191,19 @@ impl Bq27220 {
         self.control = 0xffa5;
     }
     fn commit_write(&mut self) {
-        let Some((&r, data)) = self.written.split_first() else { return };
+        let written = std::mem::take(&mut self.written);
+        let Some((&r, data)) = written.split_first() else { return };
         match (r, data.len()) {
             (0x00, 2) => self.subcommand(u16::from_le_bytes([data[0], data[1]])),
-            (0x3e, n) if n >= 2 => self.mac_cmd = u16::from_le_bytes([data[0], data[1]]),
+            (0x3e, 1) => self.mac_cmd = (self.mac_cmd & 0xff00) | data[0] as u16,
+            (0x3f, 1) => self.mac_address((self.mac_cmd & 0x00ff) | (data[0] as u16) << 8),
+            (0x3e, n) if n >= 2 => {
+                self.mac_address(u16::from_le_bytes([data[0], data[1]]));
+                for (i, &b) in data[2..].iter().take(32).enumerate() { self.mac[i] = b; }
+            }
             (0x40..=0x5f, _) => for (i, &b) in data.iter().enumerate() { if let Some(m) = self.mac.get_mut((r - 0x40) as usize + i) { *m = b; } },
+            (0x60, n) if n >= 1 => { self.dm_sum = Some(data[0]); if n >= 2 { self.dm_commit(data[1]); } }
+            (0x61, 1..) => self.dm_commit(data[0]),
             _ => {}
         }
     }
@@ -240,6 +293,37 @@ mod tests {
         wr(&mut g, 0x00, &[0xff, 0xff]);
         wr(&mut g, 0x00, &[0xff, 0xff]);
         assert_eq!((w16(&mut g, 0x3a) >> 1) & 3, 1, "full access");
+    }
+
+    /// Waveshare's 1.85B BSP: unseal, CFGUPDATE, the address and value in one write to 3Eh,
+    /// sum and length to 60h, then the read-back of the address.
+    #[test]
+    fn data_memory_keeps_what_a_checked_block_write_stores() {
+        let mut g = Bq27220::new(Cell::new(500.0, 0.8));
+        wr(&mut g, 0x3e, &[0x9f, 0x92]);
+        assert_eq!(rd(&mut g, 0x3e, 4), [0x9f, 0x92, 0x01, 0xf4], "design capacity, big-endian");
+        wr(&mut g, 0x3e, &[0x6d, 0x92, 0x0e, 0x10]);
+        wr(&mut g, 0x60, &[0xff - (0x6du8.wrapping_add(0x92).wrapping_add(0x0e).wrapping_add(0x10)), 6]);
+        wr(&mut g, 0x3e, &[0x6d, 0x92]);
+        assert_eq!(rd(&mut g, 0x40, 2), [0, 0], "sealed: not stored");
+        wr(&mut g, 0x00, &[0x14, 0x04]);
+        wr(&mut g, 0x00, &[0x72, 0x36]);
+        wr(&mut g, 0x00, &[0x90, 0x00]);
+        wr(&mut g, 0x3e, &[0x6d, 0x92, 0x0e, 0x10]);
+        wr(&mut g, 0x60, &[0x00, 6]);
+        wr(&mut g, 0x3e, &[0x6d, 0x92]);
+        assert_eq!(rd(&mut g, 0x40, 2), [0, 0], "a wrong sum stores nothing");
+        // SensorLib: a byte to 3Eh and to 3Fh, the data at 40h, then 60h and 61h
+        wr(&mut g, 0x3e, &[0x9f]);
+        wr(&mut g, 0x3f, &[0x92]);
+        wr(&mut g, 0x40, &[0x03, 0xe8]);
+        wr(&mut g, 0x60, &[0xff - (0x9fu8.wrapping_add(0x92).wrapping_add(0x03).wrapping_add(0xe8))]);
+        wr(&mut g, 0x61, &[6]);
+        assert_eq!(w16(&mut g, 0x3c), 1000, "DesignCapacity() follows data memory");
+        wr(&mut g, 0x3e, &[0x6d, 0x92, 0x0e, 0x10]);
+        wr(&mut g, 0x60, &[0xff - (0x6du8.wrapping_add(0x92).wrapping_add(0x0e).wrapping_add(0x10)), 6]);
+        wr(&mut g, 0x3e, &[0x6d, 0x92]);
+        assert_eq!(rd(&mut g, 0x40, 2), [0x0e, 0x10]);
     }
 
     #[test]

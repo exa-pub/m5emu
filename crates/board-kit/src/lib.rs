@@ -7,12 +7,14 @@
 //!
 //! Adding a device: make a crate under `devices/`, build a `Board` in a function, describe it,
 //! and list it in the emulator's registry. See `devices/README.md`.
+pub mod battery;
 pub mod camera;
 pub mod i2c;
 pub mod info;
 pub mod softi2c;
 pub mod spi;
 
+pub use battery::Battery;
 pub use camera::CameraPort;
 pub use i2c::I2cBus;
 pub use info::*;
@@ -185,6 +187,8 @@ pub struct Board {
     pub ladder_keys: Vec<(&'static str, u8, f32, bool)>,
     /// the voltage of a ladder's pad while no key is held: pin, volts
     pub ladders: Vec<(u8, f32)>,
+    /// pads that read the cell's voltage through a divider: pin, the divider's ratio
+    pub battery_pads: Vec<(u8, f32)>,
     /// keys of the touch controller (marked areas it reports as keys, not points): id, number
     pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
@@ -255,7 +259,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -289,6 +293,15 @@ impl Board {
     pub fn with_coprocessor(mut self, wiring: esp_soc::coproc::CoprocessorWiring) -> Self { self.coprocessor = Some(wiring); self }
     /// A resistor ladder on analog pad `pin` that rests at `idle` volts.
     pub fn with_ladder(mut self, pin: u8, idle: f32) -> Self { self.ladders.push((pin, idle)); self }
+    /// An analog pad that reads the battery's terminal voltage through a resistor divider of
+    /// `ratio` (the pad's share: 0.5 for two equal resistors). The cell is the power chip's
+    /// (`with_pmic`, added before); a board whose charger has no model gets a `Battery`. The
+    /// pad follows the cell as the page or a script changes it (and at start).
+    pub fn with_battery_divider(mut self, pin: u8, ratio: f32) -> Self {
+        if self.pmic.is_none() { let b: Shared<dyn PowerChip> = shared(Battery::default()); self.pmic = Some(b); }
+        self.battery_pads.push((pin, ratio));
+        self
+    }
     /// A key on the ladder of `pin` that pulls the pad to `volts` while held.
     pub fn with_ladder_key(mut self, id: &'static str, pin: u8, volts: f32) -> Self { self.ladder_keys.push((id, pin, volts, false)); self }
     /// Key `n` of the touch controller, under the look's key `id` (a `touch` key without a
@@ -646,9 +659,15 @@ impl BoardModel for Board {
     /// A ladder's pad: the lowest voltage of the keys held on it (a key nearer ground wins, a
     /// guess for two at once), else its resting voltage.
     fn analog_levels(&self) -> Vec<(u8, f32)> {
-        self.ladders.iter().map(|&(pin, idle)| {
+        let mut v: Vec<(u8, f32)> = self.ladders.iter().map(|&(pin, idle)| {
             (pin, self.ladder_keys.iter().filter(|k| k.1 == pin && k.3).map(|k| k.2).fold(idle, f32::min))
-        }).collect()
+        }).collect();
+        if let Some(p) = &self.pmic {
+            let st = p.lock().unwrap().status();
+            let mv = if st.battery_present { st.battery_mv } else { 0.0 };
+            for &(pin, ratio) in &self.battery_pads { v.push((pin, (mv / 1000.0) as f32 * ratio)); }
+        }
+        v
     }
     fn input_levels(&self) -> Vec<(u8, bool)> {
         let mut v: Vec<(u8, bool)> = self.keys.iter().filter(|k| k.expander.is_none()).map(|k| (k.pin, !k.down)).collect();

@@ -12,11 +12,15 @@ panels = ["ST7789V"]
 expansion = [[43, "UART TX"], [44, "UART RX"]]
 passive = ["MAX98357A", "AP1511B"]
 
+# LilyGO's shop lists an ESP32-S3R8 (octal PSRAM), yet every image for the board — the factory
+# Lvgl_UI builds and xiaozhi — carries ESP-IDF's quad PSRAM driver only and finds 8 MB with it:
+# the PSRAM is taken to be quad.
 [common.chip]
 soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+psram = "quad"
 
 # The bare board as in LilyGO's product photos: black PCB, the display module on the front with
 # KEY1 below it, the camera with its IR-cut filter on the back. Sizes estimated from the photos

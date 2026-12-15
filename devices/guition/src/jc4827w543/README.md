@@ -10,9 +10,9 @@ configuration screen).
 
 Known discrepancies: the board is drawn as in the vendor's photo, where the stock firmware
 (MADCTL 00h) is upright; xiaozhi (MX | MY) then shows upside down, as on the board held that
-way. The battery divider on GPIO 5 reads 0 V (xiaozhi warns of a low battery); the panel's TE on
-GPIO 0, the resistive-touch R variant (XPT2046), the charger and the optional INMP441 are not
-modelled; the microSD's MOSI/MISO are taken from the resistive-touch example, the vendor table
+way. The battery divider on GPIO 5 reads the cell of the board's power model (80 % at start, set
+from the page's power tab); the panel's TE on GPIO 0, the resistive-touch R variant (XPT2046),
+the charger and the optional INMP441 are not modelled; the microSD's MOSI/MISO are taken from the resistive-touch example, the vendor table
 labels them the other way round; the NS4168 is taken to play the left slot.
 
 ## Summary

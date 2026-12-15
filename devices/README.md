@@ -36,7 +36,8 @@ src/<family>/
 - **`device.toml`** — read at build time (`include_str!`) by `Family::parse`. `[family]` names the
   vendor and the documentation, `[common]` is merged into every `[[device]]` (tables member by
   member, other values replaced). A device has `id`, `aliases`, `title`, `summary`, `chip`
-  (`soc` = `esp32`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32c5` or `esp32p4`, `package`, `module`, `flash_mb`, `psram_mb`),
+  (`soc` = `esp32`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32c5` or `esp32p4`, `package`, `module`, `flash_mb`, `psram_mb`, and `psram` = `quad` or `octal` where the part
+  numbers do not tell the PSRAM's line mode),
   `parts` (the controls the page offers), `panels`, `expansion` (free GPIOs), `components` and
   `passive` (for the catalog) and `look`: body, `screen`, `pixels`, `touch`, `keys`, `lamps`, `ports`,
   `holes`, `label` — millimetres from the body's top left corner, rectangles as `[x, y, w, h]`. The

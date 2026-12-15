@@ -5,6 +5,15 @@ use crate::regram::RegRam;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DirtyMem { Flash, Psram }
 
+/// The PSRAM die on CS1 and the line mode it answers in. A quad part (ESP-PSRAM / APS6404,
+/// "R2" packages) answers the SPI read-ID command 9Fh and not the OPI mode-register read; an
+/// octal part (APS6408, "R8"/"R8V"/"R16V") answers only the latter. Each driver of ESP-IDF
+/// probes its own kind (`esp_psram_impl_ap_quad.c` `psram_read_id`, `esp_psram_impl_octal.c`
+/// `s_get_psram_mode_reg`) and gives up on garbage ("PSRAM ID read error … or wrong PSRAM line
+/// mode"). `Any` answers both, for a board whose description does not say which part it has.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PsramMode { #[default] Any, Quad, Octal }
+
 // ------------------------------------------------------------------ SPI flash controller (SPI_MEM: SPI1 = command engine, SPI0 = cache path)
 pub struct SpiMem {
     /// Whether a PSRAM device sits on CS1. True for the S3; the C3 has no PSRAM, and without
@@ -22,9 +31,11 @@ pub struct SpiMem {
     pub log: bool,
     /// octal PSRAM (APS6408-like) mode registers MR0..MR8, device on CS1 (SPI1 only)
     pub psram_mr: [u8; 9],
+    /// which commands the PSRAM die answers
+    pub psram_mode: PsramMode,
 }
 impl SpiMem {
-    pub fn new(is_spi1: bool) -> Self { SpiMem { has_psram: true, regs: RegRam::new(), dirty: Vec::new(), w: [0; 16], pending_cmd: 0, status: 0x200, jedec: [0x20, 0x40, 0x17], is_spi1, log: false , psram_mr: [0x09, 0x0d, 0x8b, 0x00, 0x20, 0, 0, 0, 0x03] } }
+    pub fn new(is_spi1: bool) -> Self { SpiMem { has_psram: true, regs: RegRam::new(), dirty: Vec::new(), w: [0; 16], pending_cmd: 0, status: 0x200, jedec: [0x20, 0x40, 0x17], is_spi1, log: false , psram_mr: [0x09, 0x0d, 0x8b, 0x00, 0x20, 0, 0, 0, 0x03], psram_mode: PsramMode::Any } }
     pub fn read(&self, off: u32) -> u32 {
         match off {
             0x0 => 0,                                   // CMD: always idle after execution
@@ -75,6 +86,17 @@ impl SpiMem {
             // v4.4.8 components/esp_hw_support/port/esp32s3/spiram_psram.c:46-83
             // use the same commands, KGD and 2/4/8 MiB density encoding.
             // Revision bits and absent-device 0xff are inferred model choices.
+            // a die of the other kind decodes none of the other mode's commands: its data lines float
+            // (read as ones here, a guess), writes are lost, and the driver finds no ID it knows
+            let foreign = match c16 {
+                0x9f | 0x02 | 0x38 | 0x03 | 0x0b | 0xeb => self.psram_mode == PsramMode::Octal,   // SPI / QPI commands
+                0x4040 | 0xC0C0 | 0x8080 | 0x0000 => self.psram_mode == PsramMode::Quad,        // OPI DTR commands
+                _ => false,
+            };
+            if foreign {
+                if has_miso { self.set_w_bytes(&vec![0xff; miso_bytes]); }
+                return;
+            }
             match c16 {
                 0x9f => {
                     let density = match psize {
@@ -150,7 +172,28 @@ impl Device for SpiMem {
 
 #[cfg(test)]
 mod tests {
-    use super::SpiMem;
+    use super::{PsramMode, SpiMem};
+
+    /// The quad read-ID (9Fh) and the octal mode-register read (4040h) of one die.
+    fn ids(mode: PsramMode) -> (u32, u32) {
+        let mut spi = SpiMem::new(true);
+        spi.psram_mode = mode;
+        let mut psram = vec![0; 0x200000];
+        spi.write(0x18, (1 << 31) | (1 << 28));
+        spi.write(0x28, 47);
+        spi.write(0x34, 1);
+        let mut read = |c| { spi.write(0x20, c); spi.write(0, 1 << 18); spi.execute(&mut [], &mut psram); spi.w[0] & 0xffffff };
+        (read(0x9f), read(0x4040))
+    }
+
+    #[test]
+    fn a_die_answers_only_the_probe_of_its_line_mode() {
+        assert_eq!(ids(PsramMode::Quad), (0x025d0d, 0xffffff), "ESP32-S3FH4R2: 2 MB quad, KGD 5Dh");
+        let (quad, octal) = ids(PsramMode::Octal);
+        assert_eq!((quad, octal & 0x1f00), (0xffffff, 0x0d00), "an octal die: vendor ID 0Dh (AP) in MR1, no read-ID");
+        let (quad, octal) = ids(PsramMode::Any);
+        assert_eq!((quad, octal & 0x1f00), (0x025d0d, 0x0d00));
+    }
 
     #[test]
     fn cs1_quad_id_tracks_capacity_and_keeps_octal_and_flash_ids() {

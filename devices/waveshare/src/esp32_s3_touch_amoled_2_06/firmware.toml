@@ -15,6 +15,19 @@ notes = "flash 16 MB (image header)"
 name = "factory"
 seconds = 10
 
+[[firmware.proof]]
+name = "vibration"
+seconds = 11
+script = """
+8.0 touch 305 190 1
+8.15 touch 305 190 0
+9.5 touch 205 200 1
+9.6 touch 205 201 1
+9.8 touch 205 202 1
+10.2 touch 205 202 0
+"""
+notes = "The Vibration app counts a held press (\"Pulses sent: 1\"): its touch is read on the FT3168's interrupt, which rises again once the driver has found TD_STATUS empty after the lift-up that opened the app."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-2.06"
 kind = "xiaozhi"

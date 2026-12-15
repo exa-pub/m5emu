@@ -7,7 +7,7 @@ name = "ESP32-S3-ePaper-1.54"
 docs = ["https://docs.waveshare.com/ESP32-S3-ePaper-1.54"]
 
 [common]
-parts = ["rtc", "env", "speaker", "mic", "wifi"]
+parts = ["power", "rtc", "env", "speaker", "mic", "wifi"]
 panels = ["SSD1681"]
 expansion = [[1, "GP1"], [2, "GP2"], [3, "GP3 (LED)"], [19, "GP19"], [20, "GP20"], [43, "TXD"], [44, "RXD"], [47, "SDA"], [48, "SCL"]]
 

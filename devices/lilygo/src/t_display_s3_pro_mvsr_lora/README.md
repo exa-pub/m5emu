@@ -10,8 +10,10 @@ xiaozhi V1.6.1 build, and with xiaozhi v2.6.0 (to the WiFi configuration screen)
 
 Known discrepancies: the glass is taken to show the controller's sources mirrored (both the
 factory test and xiaozhi draw upright only so); the LR1121 radio, the ICM-20948 and the RT9080
-enable are not modelled; xiaozhi v2.6.0 does not start its I2S channels here (as on the
-T-CameraPlus-S3; cause not found); the looks are estimated.
+enable are not modelled; the looks are estimated. xiaozhi v2.6.0 never enables its I2S
+channels, on the board as here: xiaozhi's PR #1748 moved `i2s_channel_enable` out of
+`AudioCodec::Start` into each codec, and the board's own `Tdisplays3promvsrloraAudioCodec`
+(`EnableInput`/`EnableOutput` only switch the amplifier and microphone pins) was not given it.
 
 ## Summary
 

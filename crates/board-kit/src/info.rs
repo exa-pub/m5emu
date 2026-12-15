@@ -45,10 +45,41 @@ pub struct ChipInfo {
     pub flash_mb: u32,
     #[serde(default)]
     pub psram_mb: u32,
+    /// `quad` or `octal`: the PSRAM's line mode, where the package and module names do not
+    /// tell it (`ChipInfo::psram_mode`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub psram: Option<String>,
     /// the flash chip's JEDEC ID in hex (`c84019` for a GD25Q256), when the board says which part it
     /// carries: firmware picks its flash driver by it (above 16 MB, only some drivers address it)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flash_id: Option<String>,
+}
+
+impl ChipInfo {
+    /// The line mode of the PSRAM die: `psram` when the description gives it, else what the ESP32-S3
+    /// part numbers say — the in-package and module PSRAM of an "R2" part is a 2 MB quad die,
+    /// that of an "R8", "R8V" or "R16V" part an octal one (ESP32-S3 datasheet, "Series
+    /// comparison"; ESP32-S3-WROOM-1 and -PICO-1 datasheets, "Ordering information"); `Any` when
+    /// neither names it (the model then answers both drivers' probes).
+    pub fn psram_mode(&self) -> Result<esp_periph::PsramMode, String> {
+        use esp_periph::PsramMode;
+        match self.psram.as_deref() {
+            Some("quad") => return Ok(PsramMode::Quad),
+            Some("octal") => return Ok(PsramMode::Octal),
+            Some(other) => return Err(format!("chip.psram {other:?}: quad or octal")),
+            None => {}
+        }
+        if self.psram_mb == 0 { return Ok(PsramMode::Any); }
+        for name in std::iter::once(&self.package).chain(self.module.as_ref()) {
+            let upper = name.to_ascii_uppercase();
+            // the PSRAM code is the last "R<digits>[V]" of the part number (N8R2, FH4R2, R8V)
+            let Some(at) = upper.rfind('R') else { continue };
+            let code: String = upper[at + 1..].chars().take_while(|c| c.is_ascii_digit()).collect();
+            if code.is_empty() || !upper.starts_with("ESP32-S3") { continue; }
+            return Ok(match code.as_str() { "2" => PsramMode::Quad, _ => PsramMode::Octal });
+        }
+        Ok(PsramMode::Any)
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
@@ -278,5 +309,27 @@ pub fn check_family(family: &'static Family, devices: &[Device]) {
         let b = (dev.build)();
         assert_eq!(b.info.id, dev.info.id, "built as {} but listed as {}", b.info.id, dev.info.id);
         assert!(serde_json::from_str::<serde_json::Value>(&b.info.to_json()).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ChipInfo;
+    use esp_periph::PsramMode;
+
+    fn chip(package: &str, module: Option<&str>, psram: Option<&str>) -> ChipInfo {
+        ChipInfo { soc: "esp32s3".into(), package: package.into(), module: module.map(Into::into), flash_mb: 8, psram_mb: 2, psram: psram.map(Into::into), flash_id: None }
+    }
+
+    #[test]
+    fn the_psram_line_mode_comes_from_the_part_number_unless_given() {
+        assert_eq!(chip("ESP32-S3FH4R2", None, None).psram_mode(), Ok(PsramMode::Quad));
+        assert_eq!(chip("ESP32-S3R8", None, None).psram_mode(), Ok(PsramMode::Octal));
+        assert_eq!(chip("ESP32-S3R8V", None, None).psram_mode(), Ok(PsramMode::Octal));
+        assert_eq!(chip("ESP32-S3", Some("ESP32-S3-WROOM-1-N8R2"), None).psram_mode(), Ok(PsramMode::Quad));
+        assert_eq!(chip("ESP32-S3", Some("ESP32-S3-PICO-1-N8R8"), None).psram_mode(), Ok(PsramMode::Octal));
+        assert_eq!(chip("ESP32-S3", Some("ESP32-S3-WROOM-1"), None).psram_mode(), Ok(PsramMode::Any));
+        assert_eq!(chip("ESP32-S3R8", None, Some("quad")).psram_mode(), Ok(PsramMode::Quad));
+        assert!(chip("ESP32-S3", None, Some("hex")).psram_mode().is_err());
     }
 }

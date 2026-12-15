@@ -231,8 +231,6 @@ Known discrepancies:
   before the result is cut to 16 bits, which the TRM leaves open.
 - ESP32-S3-Korvo-2: its LCD board's panel is modelled as an ILI9342C (the guide says ILI9341;
   the drivers use it 320 columns wide); xiaozhi's release image is built for the ST7789 LCD board.
-- Cardputer: its User Demo v1.1 draws without the panel's offsets (its M5GFX does not detect the
-  board here); UIFlow2 and xiaozhi draw right.
 - A display's D/C line that firmware has not configured yet reads low (a command): xiaozhi reads
   the AtomS3 and AtomS3R panels' IDs that way and tells them apart on the devices (guess).
 - Keys on a resistor ladder (ESP32-S3-BOX-Lite, EYE, Korvo-2) put the middle of the firmware's voltage window on
@@ -254,6 +252,14 @@ Known discrepancies:
   its cycles at the pixel clock.
 - Alientek ATK-DNESP32S3-BOX: the XL9555's P0.5 is taken to read high at reset on the ES8311
   version (xiaozhi tells the versions apart by it) and to enable the amplifier while high.
+- ESP32-S3 PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal
+  mode-register read) when the part number in the device's description says which it is (R2:
+  quad; R8, R8V, R16V: octal) or its `chip.psram` does; the other probe reads all ones (a guess
+  at floating lines). A description that names neither answers both.
+- Battery voltage on an ADC pad (`with_battery_divider`): the pad follows the cell of the board's
+  power model when the page or a script changes it and at start, not as the cell drains.
+- FocalTech touch controllers (FT6336U, FT3168, FT5x06 …): after a lift-up the INT line rises
+  once the host has read the report or found TD_STATUS empty (a guess).
 - A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the
   start of every 60 Hz frame; the frame rate and pulse width are guesses.
 - ESP32-S3 Bluetooth: Waveshare's factory programs that start the BLE controller (RLCD-4.2,

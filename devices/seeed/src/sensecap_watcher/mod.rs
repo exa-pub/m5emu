@@ -10,7 +10,8 @@
 //! SDA 39, SCL 38 with the SPD2010's touch (0x53); the LCD's QSPI on PCLK 7, D0 9, D1 1, D2 14,
 //! D3 13, CS 45, no reset line, the backlight on GPIO8; SPI2 on SCLK 4, MOSI 5, MISO 6 with the
 //! microSD (CS 46) and the HX6538 (CS 21); I2S MCLK 10, BCLK 11, WS 12, DIN 15, DOUT 16; the wheel's
-//! encoder on GPIO41 (A) and 42 (B); the LED on GPIO40. The TCA9555: inputs P0.0 charging, P0.1
+//! encoder on GPIO41 (A) and 42 (B); the LED on GPIO40; the cell through a 62k / 20k divider on
+//! GPIO3 (ADC1 channel 2). The TCA9555: inputs P0.0 charging, P0.1
 //! standby, P0.2 VBUS, P0.3 the wheel's button, P0.4 the card detect, P0.5 the touch interrupt,
 //! P0.6 the HX6538's SYNC (high while it has data for the host); outputs P1.0 the card's supply, P1.1 the LCD's, P1.2 the system's,
 //! P1.3 the HX6538's, P1.4 the amplifier's enable, P1.6 Grove, P1.7 the battery ADC; P0.7 the
@@ -18,7 +19,9 @@
 //!
 //! The HX6538 is modelled at its SSCMA protocol (`chips::dsp::hx6538`). Guesses: the card detect
 //! reads low with a card in; the charging, standby and VBUS lines read high; the wheel's button
-//! reads low while pressed; which way A leads when turned clockwise.
+//! reads low while pressed; which way A leads when turned clockwise; the cell's divider reads
+//! whatever P1.7 does (its switch is not modelled) and the charger has no model
+//! (`board_kit::Battery`).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, NO_PIN};
 use chips::audio::es7243e::Es7243e;
 use chips::audio::es8311::{self, Es8311};
@@ -33,6 +36,7 @@ use chips::touch::spd2010::{self as touch, Spd2010Touch};
 use std::sync::OnceLock;
 
 pub const PIN_LCD_D1: u8 = 1;
+pub const PIN_BATTERY_ADC: u8 = 3;
 pub const PIN_SPI_SCLK: u8 = 4;
 pub const PIN_SPI_MOSI: u8 = 5;
 pub const PIN_SPI_MISO: u8 = 6;
@@ -105,6 +109,8 @@ pub fn board() -> Board {
         .with_touch(&tp, None, 412, 412).with_rtc(&rtc)
         .with_expander_key("press", &io, IO_WHEEL_KEY).with_encoder("wheel", PIN_ENC_A, PIN_ENC_B)
         .with_strip("led", PIN_LED, 1)
+        // the cell through 62k over 20k (xiaozhi `config.h` BSP_BAT_VOL_RATIO, BSP_BAT_ADC_CHAN)
+        .with_battery_divider(PIN_BATTERY_ADC, 20.0 / 82.0)
         .with_audio_chip_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
         .with_i2c(i2c).with_i2c(touch_bus).with_spi(lcd).with_spi(spi2).ready()
 }

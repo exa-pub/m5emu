@@ -7,7 +7,7 @@ name = "T-Display-S3"
 docs = ["https://github.com/Xinyuan-LilyGO/T-Display-S3", "https://lilygo.cc/products/t-display-s3"]
 
 [common]
-parts = ["wifi"]
+parts = ["power", "wifi"]
 panels = ["ST7789-170x320"]
 expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [16, "IO16"], [17, "IO17"], [18, "IO18"], [21, "IO21"], [43, "IO43"], [44, "IO44"]]
 components = ["st7789"]
@@ -51,7 +51,7 @@ summary = "ESP32-S3R8, ST7789V 170 x 320 on an 8-bit i80 bus, two keys"
 id = "t-display-s3-touch"
 title = "LILYGO T-Display-S3 Touch"
 summary = "ESP32-S3R8, ST7789V 170 x 320 on an 8-bit i80 bus, CST816 touch"
-parts = ["touch", "wifi"]
+parts = ["power", "touch", "wifi"]
 components = ["st7789", "cst816"]
 expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [43, "IO43"], [44, "IO44"]]
 [device.look]
