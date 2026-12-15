@@ -1,0 +1,42 @@
+# Waveshare ESP32-C6-LCD-1.69. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-LCD-1.69"
+docs = ["https://docs.waveshare.com/ESP32-C6-LCD-1.69"]
+
+# The bare board, 30.00 x 37.12 mm, under the 240 x 280 glass (visible 27.97 x 32.63 mm, product
+# page dimensions); RST, BOOT and PWR on the top edge, USB-C at the bottom. Places approximate.
+[[device]]
+id = "esp32-c6-lcd-1.69"
+aliases = ["waveshare-esp32-c6-lcd-1.69", "c6-lcd-1.69"]
+title = "Waveshare ESP32-C6-LCD-1.69"
+summary = "ESP32-C6 (16 MB flash), ST7789V2 240 x 280, ES8311, PCF85063A, QMI8658, BOOT and PWR keys"
+parts = ["wifi", "rtc", "imu", "speaker", "mic"]
+panels = ["ST7789V2"]
+components = ["st7789", "es8311", "ns4150b", "pcf85063a", "qmi8658", "eta6098"]
+expansion = [[8, "I2C SDA"], [7, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+[device.look]
+width = 30.0
+height = 37.12
+corner = 3.0
+color = "#1d1f23"
+screen = [1.0, 2.2, 27.97, 32.63]
+pixels = [240, 280]
+label = "WAVESHARE · ESP32-C6"
+label_at = [15.0, 36.4]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [12.0, -1.0, 5.0, 1.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [20.0, -1.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [10.5, 37.1, 9.0, 1.0] },
+]

@@ -68,6 +68,9 @@ pub fn voltage_code(volts: f32, atten: u32, calibration: Calibration) -> u32 {
     (0..4096).min_by_key(|&raw| (i64::from(millivolts(raw, atten, calibration) as i32) - want).abs()).unwrap()
 }
 
+/// TSENS_OUT for a die at about 25 °C (see `read`).
+const TSENS_25C: u32 = 104;
+
 pub struct SarAdc {
     pub analog: AnalogInputs,
     pub now_cycles: u64,
@@ -86,6 +89,11 @@ impl Device for SarAdc {
             0x44 => self.raw,
             0x48 => self.raw & self.ram.read(0x40),
             0x4c => 0,
+            // APB_TSENS_CTRL: TSENS_OUT [7:0] reads the code of about 25 °C: ESP-IDF converts it as
+            // 0.4386 · out - 27.88 · offset - 20.52 (`temperature_sensor_ll.h`, C3 and C6 alike), so
+            // 104 is 25.1 °C at the default range's offset 0 and stays inside the driver's -40..125
+            // °C at any other (the die temperature itself is a guess)
+            0x58 => (self.ram.read(off) & !0xff) | TSENS_25C,
             _ => self.ram.read(off),
         }
     }

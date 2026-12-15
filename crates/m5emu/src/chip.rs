@@ -83,8 +83,7 @@ impl Chip for esp32s3::S3 {
 /// The power-on reset cause, the same number on every chip.
 pub const RST_POWERON: u32 = 1;
 
-/// The RISC-V chips: one core, no PSRAM, timing one cycle per instruction. No device uses them
-/// yet, so this is untested beyond building the machine (see the unit test below).
+/// The RISC-V chips: one core, no PSRAM, timing one cycle per instruction.
 macro_rules! riscv_chip {
     ($soc:ty, $krate:ident, $rom:expr) => {
         impl Chip for $soc {

@@ -13,6 +13,12 @@ file = "m5burner_paper_factory_test_v2.1.bin"
 sha256 = "9c9f0d3644f4faf86ab1e132674e860e5360f1ca7623632a4211dfceaf0ec5e3"
 notes = "M5Burner, category paper; the bootloader at 0x1000"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+console = ["M5EPD initializing...", "OK"]
+notes = "M5EPD brings the IT8951 up and the launcher draws its icons and the 16-level picture, portrait."
+
 [[firmware]]
 name = "UIFlow2.0 Paper v2.5.5"
 kind = "uiflow2"
@@ -23,6 +29,12 @@ file = "m5burner_uiflow2_paper_v2.5.5.bin"
 sha256 = "bc2285c5141ae06a4497fcfd2573c526b0d6b3723160f52df6831da7dbba61bc"
 notes = "M5Burner UIFlow2.0, category paper"
 
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 16
+console = ["WiFi initialized"]
+notes = "M5GFX finds the M5Paper by the IT8951's HRDY and device info; UIFlow's start page with the MAC."
+
 [[firmware]]
 name = "UIFlow Paper v1.15.5"
 kind = "uiflow1"
@@ -32,3 +44,9 @@ url = "https://m5burner-cdn.m5stack.com/firmware/9b35168a11872e4a643b584123d9a86
 file = "m5burner_uiflow1_paper_v1.15.5.bin"
 sha256 = "02ce16be7112c6e3fd6cdf7216ecd86e98cd1cb2729945dec444987e4bc04c80"
 notes = "M5Burner UIFlow 1"
+
+[[firmware.proof]]
+name = "uiflow1"
+seconds = 16
+console = ["BOARD NAME: M5STACK-PAPER"]
+notes = "UIFlow 1 opens its access point and shows the Wi-Fi configuration."
