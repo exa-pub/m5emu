@@ -240,7 +240,7 @@ impl SocBus {
     }
 
     /// A word of SRAM for the DMA engines (descriptors and buffers live there).
-    fn sram32(&self, addr: u32) -> u32 {
+    pub(crate) fn sram32(&self, addr: u32) -> u32 {
         let o = addr.wrapping_sub(SRAM_LOW) as usize;
         if o.checked_add(4).is_some_and(|end| end <= self.sram.len()) { u32::from_le_bytes(self.sram[o..o + 4].try_into().unwrap()) } else { 0 }
     }
@@ -284,11 +284,11 @@ impl SocBus {
     /// GP-SPI2's MOSI data phase through the GDMA out-channel bound to it (trigger 0): walk the
     /// descriptor chain, hand the bytes to the SPI model, and complete the channel.
     /// Bytes of HP SRAM for the WiFi MAC's DMA, or nothing if the range is not all SRAM.
-    fn sram_bytes(&self, addr: u32, len: usize) -> Option<&[u8]> {
+    pub(crate) fn sram_bytes(&self, addr: u32, len: usize) -> Option<&[u8]> {
         let o = addr.wrapping_sub(SRAM_LOW) as usize;
         o.checked_add(len).filter(|&end| end <= self.sram.len()).map(|end| &self.sram[o..end])
     }
-    fn sram_store(&mut self, addr: u32, data: &[u8]) -> bool {
+    pub(crate) fn sram_store(&mut self, addr: u32, data: &[u8]) -> bool {
         let o = addr.wrapping_sub(SRAM_LOW) as usize;
         match o.checked_add(data.len()).filter(|&end| end <= self.sram.len()) {
             Some(end) => { self.sram[o..end].copy_from_slice(data); self.pages.written(SRC_SRAM, o, data.len()); true }
@@ -481,7 +481,13 @@ impl SocBus {
                 // register/soc/io_mux_reg.h:182-209,243-272 gives native function 2 and pins.
                 let pins = esp_soc::pins::ChipPins::C6.routes(&self.periph.gpio, &self.periph.io_mux)
                     .spi_pins(&self.periph.spi2, [63, 64, 65, 68, 101, 102, 103, 104, 105], 128, &[(2, 6, 7, 2, &[16, 17, 18, 19, 20, 21])]);
-                self.board.spi_transfer_pins(2, pins, &transfer.tx, transfer.rx_len)
+                // the transaction phase by phase, as the C5 and the S3 hand it over: a pin-aware
+                // board (board-kit's) takes it through `spi_exchange`, whose default flattens it
+                // into `spi_transfer_pins`
+                let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
+                let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
+                self.board.spi_exchange(&esp_soc::board::SpiTransfer { host: 2, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
+                                                                    tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep })
             } else {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };
@@ -539,6 +545,7 @@ impl SocBus {
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.periph.tick(cycles as u64);
+        self.i2s_step(cycles as u64);
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin).or_else(|| p.mcpwm.output(&p.gpio, pin)));
