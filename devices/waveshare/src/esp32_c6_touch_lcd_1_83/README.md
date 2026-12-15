@@ -2,7 +2,11 @@
 
 ESP32-C6 board with a 1.83" 240x284 IPS LCD (ST7789P, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-lcd-1.83` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-lcd-1.83` (fit poor).
+
+`esp32-c6-touch-lcd-1.83`: parts on pins and wiring in [mod.rs](mod.rs), the description and
+looks in [device.toml](device.toml). Emulated: the factory firmware (esp-brookesia's launcher with
+the AXP2101's battery) and xiaozhi v2.6.0 (its configuration access point).
 
 ## Summary
 
@@ -46,3 +50,9 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (microSD over SPI (sha
 ## Confidence
 
 high - Schematic Rev1.2 read: U1 ESP32-C6, U2 W25Q128JVSIQ, U9 ES8311, U12 ES7210 (0x40), U13 NS4150B, U5 QMI8658C, U6 PCF85063ATL, AXP2101. Second mic has no designator. Display/touch controllers from docs (on FPC; xiaozhi drives CST816D as CST816S). Speaker spec not given.
+
+## Known discrepancies
+
+- The AXP2101 starts ALDO1 as on the S3 version (a guess carried over); the PWR key on GPIO18 is
+  taken as active low (xiaozhi treats it as an ordinary button); the I2C addresses are the S3
+  version's.

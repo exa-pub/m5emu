@@ -1,0 +1,63 @@
+# Waveshare ESP32-C6-Touch-LCD-1.54 and ESP32-C6-LCD-1.54 (one board, with or without the touch
+# panel). The schema is described at the top of crates/board-kit/src/info.rs; the page draws the
+# device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-Touch-LCD-1.54"
+docs = ["https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.54"]
+
+[common]
+parts = ["imu", "sd", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x240"]
+expansion = [[7, "I2C SCL"], [8, "I2C SDA"], [16, "U0TXD"], [17, "U0RXD"]]
+
+[common.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+# The S3 version's case (the wiki's dimension drawing): a white 46 x 46 mm cube with R5.8
+# corners, the 28.12 x 28.12 mm visible area 6.02 mm inside the 40.15 mm front glass; on the top
+# edge three round keys on a 10 mm pitch (from the front: BOOT/-, PWR, +/KEY); the microSD slot
+# and a microphone hole on the left side, USB-C on the bottom. Positions approximate.
+[common.look]
+width = 46.0
+height = 46.0
+corner = 5.8
+color = "#f1f1ef"
+screen = [8.95, 8.95, 28.12, 28.12]
+cover = [2.93, 2.93, 40.15, 40.15]
+cover_corner = 3.0
+pixels = [240, 240]
+label = ""
+keys = [
+  { id = "boot", label = "BOOT/-", kind = "push", at = [10.4, -1.0, 5.0, 1.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [20.5, -1.0, 5.0, 1.0] },
+  { id = "plus", label = "+/KEY", kind = "push", at = [30.6, -1.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.7, 46.0, 9.0, 0.6] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 16.1, 0.6, 13.4] },
+]
+holes = [
+  { kind = "mic", at = [0.2, 10.2, 0.7, 0.7], label = "microphone" },
+  { kind = "mic", at = [40.8, 45.1, 0.7, 0.7], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-c6-touch-lcd-1.54"
+aliases = ["waveshare-esp32-c6-touch-lcd-1.54", "c6-touch-lcd-1.54"]
+title = "Waveshare ESP32-C6-Touch-LCD-1.54"
+summary = "ESP32-C6 (16 MB flash), ST7789 240 × 240 on SPI, CST816 touch, ES8311 + NS4150B speaker, ES7210 microphones, QMI8658, three keys, microSD"
+parts = ["imu", "sd", "touch", "speaker", "mic", "wifi"]
+look = { touch = [240, 240] }
+components = ["cst816", "st7789", "es8311", "es7210", "ns4150b", "qmi8658", "sdcard", "eta6098"]
+
+[[device]]
+id = "esp32-c6-lcd-1.54"
+aliases = ["waveshare-esp32-c6-lcd-1.54", "c6-lcd-1.54"]
+title = "Waveshare ESP32-C6-LCD-1.54"
+summary = "ESP32-C6 (16 MB flash), ST7789 240 × 240 on SPI (no touch), ES8311 + NS4150B speaker, ES7210 microphones, QMI8658, three keys, microSD"
+components = ["st7789", "es8311", "es7210", "ns4150b", "qmi8658", "sdcard", "eta6098"]
