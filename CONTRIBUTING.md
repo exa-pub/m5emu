@@ -40,6 +40,7 @@ m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends
 m5emu --debug irq,pcs,coproc …        # interrupts taken per CPU line and source; the hottest code; a co-processor's registers and hot code
+M5EMU_TRACE=0 m5emu --no-jit …       # every instruction (from the Nth on) with registers, to stderr
 M5EMU_DUMP=0x4ff00000:0xc0000:l2.bin m5emu …   # memory as the CPU sees it, into a file, when the run ends (ADDR:LEN:FILE, comma-separated)
 M5EMU_TRACE_FN='send_ap_probe$,cnx_' m5emu --elf app.elf …   # print each call of these functions
 ```
@@ -69,7 +70,9 @@ memory gets the interpreter, with a line saying so. After a change to a CPU core
 bus's memory map (the RISC-V buses keep a software TLB and code-page versions, `emu_core::pagemap`,
 which every write that can change code must move), run the lockstep test on a few firmware
 images (it compares a JIT machine with an interpreting one every million instructions; a third
-field is the image of the board's co-processor; see [docs/jit.md](docs/jit.md)):
+field is the image of the board's co-processor; with `M5EMU_LOCKSTEP_EAGER=1` the interpreting
+machine also delivers device time at every round instead of lazily, which checks the RISC-V
+buses' lazy device time too; see [docs/jit.md](docs/jit.md)):
 
 ```sh
 M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin,esp32-p4-wifi6-touch-lcd-4b:$PWD/p4.bin:$PWD/c6.bin \

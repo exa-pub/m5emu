@@ -17,6 +17,7 @@ esp32c3.workspace = true
 esp32c6.workspace = true
 esp32c5.workspace = true
 esp32p4.workspace = true
+esp32s31.workspace = true
 board-kit.workspace = true
 m5stack.workspace = true
 waveshare.workspace = true

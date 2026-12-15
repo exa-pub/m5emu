@@ -54,6 +54,8 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
     fn run_until_ns(&mut self, ns: u64) {
         self.now_ns = ns;
         if !self.enabled { return; }
+        // the main chip may have handed the SDIO slave something since the last turn
+        self.machine.bus.touch_devices();
         let target = self.cycles_at(ns);
         for _ in 0..1000 {
             match self.machine.run_until_cycle(self.machine.bus.cycles().max(target)) {

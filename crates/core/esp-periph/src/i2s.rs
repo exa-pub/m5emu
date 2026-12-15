@@ -107,6 +107,16 @@ impl I2s {
         let bits = ((self.rx_conf1 >> 13) & 0x1f) + 1;
         if bits == 24 && self.rx_conf & (1 << 16) != 0 { 4 } else { bits.div_ceil(8) as usize }
     }
+    /// CPU cycles until the next received frame is due (`rx_frames_due`), while receiving.
+    pub fn cycles_until_rx_frame(&self) -> Option<u64> {
+        let rate = self.rx_rate() as u64;
+        (self.rx_running() && rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
+    }
+    /// CPU cycles until the next transmitted frame is due (`frames_due`), while transmitting.
+    pub fn cycles_until_tx_frame(&self) -> Option<u64> {
+        let rate = self.sample_rate as u64;
+        (self.tx_running() && rate != 0).then(|| self.cpu_hz.saturating_sub(self.acc).div_ceil(rate))
+    }
     /// Frames due after `cycles` CPU cycles at the receive rate.
     pub fn rx_frames_due(&mut self, cycles: u64) -> u32 {
         if !self.rx_running() { self.rx_acc = 0; return 0; }

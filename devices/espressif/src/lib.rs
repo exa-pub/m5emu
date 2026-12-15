@@ -3,6 +3,7 @@
 use board_kit::Device;
 
 pub mod esp32_p4_function_ev_board;
+pub mod esp32_s31_function_coreboard_1;
 pub mod esp32_s3_box;
 pub mod esp32_s3_box_3;
 pub mod esp32_s3_box_lite;
@@ -20,5 +21,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_korvo_2::devices());
     v.extend(esp32_s3_lcd_ev_board::devices());
     v.extend(esp32_p4_function_ev_board::devices());
+    v.extend(esp32_s31_function_coreboard_1::devices());
     v
 }
