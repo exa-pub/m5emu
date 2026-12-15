@@ -318,6 +318,7 @@ fn run() -> Result<(), String> {
         // v3 silicon is named by its package: ESP32-P4X… (m5emu's convention, see the device files)
         "esp32p4" if device.info.chip.package.contains("P4X") => run_on::<esp32p4::P4X>(o, device),
         "esp32p4" => run_on::<esp32p4::P4>(o, device),
+        "esp32s31" => run_on::<esp32s31::S31>(o, device),
         other => Err(format!("{}: the emulator has no {other} yet", device.id())),
     }
 }
@@ -405,6 +406,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     m.load_rom(&rom)?;
     if let Some(path) = &o.elf { m.add_symbols(&std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)?; }
+    // M5EMU_TRACE=N: every instruction from the Nth on, with the core's registers, and every trap taken
+    if let Ok(from) = std::env::var("M5EMU_TRACE") { m.add_observer(Box::new(esp_soc::observers::Trace { from: from.parse().unwrap_or(u64::MAX) })); }
     // M5EMU_TRACE_FN=prefix,name$,...: print every call of these functions (needs --elf)
     if let Ok(patterns) = std::env::var("M5EMU_TRACE_FN") { for p in patterns.split(',').filter(|p| !p.is_empty()) { let n = m.trace_fns(p); m.host_log(format!("tracing {n} functions matching {p}")); } }
     m.bus.misc().log_unknown = o.log_periph;
