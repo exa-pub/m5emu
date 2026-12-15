@@ -84,8 +84,93 @@ pub struct Medium {
     pub walls: Vec<Wall>,
     pub model: PathLoss,
     pub interferers: Vec<Interferer>,
+    /// processes that hold the channel part of the time: other BSSs, microwave ovens
+    pub sources: Vec<Source>,
     pub shadowing_db: f64,
     rng: SplitMix64,
+}
+
+/// Something else on the air that comes and goes (docs/world.md, "Interference and contention"):
+/// it is sampled when a frame is sent, never stepped.
+#[derive(Debug)]
+pub struct Source {
+    pub name: String,
+    pub kind: SourceKind,
+    pub enabled: bool,
+    /// when it was switched on: a microwave's mains phase counts from here
+    pub from_us: u64,
+    /// a busy-time process's on-periods, drawn ahead as they are asked for
+    timeline: std::cell::RefCell<Timeline>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SourceKind {
+    /// another BSS on `channel`, heard at the device at `power_dbm`, busy `duty` of the time in
+    /// bursts of `burst_us` on average: on and off periods are exponential (a renewal process,
+    /// **guess** for the shape of foreign traffic)
+    Bss { channel: u8, power_dbm: f64, duty: f64, burst_us: u64 },
+    /// a microwave oven at `at` leaking `eirp_dbm` over 2440-2475 MHz, on for one half of every
+    /// mains cycle (the magnetron conducts on one half-wave; the band, the 0 dBm default and the
+    /// flat spectrum are **guesses** in the range of published measurements, -40 to -60 dBm a few
+    /// metres away)
+    Microwave { at: Track, eirp_dbm: f64, mains_hz: f64 },
+}
+
+#[derive(Debug)]
+struct Timeline { rng: SplitMix64, spans: std::collections::VecDeque<(u64, u64)>, horizon: u64 }
+
+/// The band a microwave oven's leakage covers, MHz.
+const MICROWAVE_MHZ: (f64, f64) = (2440.0, 2475.0);
+
+impl Source {
+    pub fn new(name: &str, kind: SourceKind, now_us: u64, rng: SplitMix64) -> Self {
+        Source { name: name.to_string(), kind, enabled: true, from_us: now_us, timeline: std::cell::RefCell::new(Timeline { rng, spans: Default::default(), horizon: now_us }) }
+    }
+    /// The on-period around `t`, if it is on then.
+    pub fn on_at(&self, t: u64) -> Option<(u64, u64)> {
+        if !self.enabled || t < self.from_us { return None; }
+        match self.kind {
+            SourceKind::Microwave { mains_hz, .. } => {
+                let period = (1e6 / mains_hz.max(1.0)) as u64;
+                let phase = (t - self.from_us) % period;
+                (phase < period / 2).then(|| (t - phase, t - phase + period / 2))
+            }
+            SourceKind::Bss { duty, burst_us, .. } => {
+                if duty <= 0.0 { return None; }
+                if duty >= 1.0 { return Some((t, u64::MAX)); }
+                let mut tl = self.timeline.borrow_mut();
+                let off_mean = burst_us as f64 * (1.0 - duty) / duty;
+                while tl.horizon <= t {
+                    let u1 = ((tl.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64).max(1e-12);
+                    let u2 = ((tl.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64).max(1e-12);
+                    let start = tl.horizon + (-off_mean * u1.ln()) as u64;
+                    let end = start + ((-(burst_us as f64) * u2.ln()) as u64).max(1);
+                    tl.spans.push_back((start, end));
+                    tl.horizon = end;
+                }
+                // what lies far behind is not asked for again (frames are sent in time order)
+                while tl.spans.len() > 4096 { tl.spans.pop_front(); }
+                let i = tl.spans.partition_point(|&(_, e)| e <= t);
+                tl.spans.get(i).copied().filter(|&(s, _)| s <= t)
+            }
+        }
+    }
+    /// Whether it is on at any time in [from, to).
+    fn on_during(&self, from: u64, to: u64) -> bool {
+        match self.kind {
+            SourceKind::Microwave { mains_hz, .. } => {
+                if to.saturating_sub(from) >= (1e6 / mains_hz.max(1.0)) as u64 / 2 { return self.enabled && to > self.from_us; }
+                self.on_at(from).is_some() || self.on_at(to.saturating_sub(1)).is_some()
+            }
+            SourceKind::Bss { .. } => {
+                if self.on_at(from).is_some() { return true; }
+                // a burst that starts inside the window
+                self.on_at(to.saturating_sub(1)); // draws far enough
+                let tl = self.timeline.borrow();
+                tl.spans.iter().any(|&(s, e)| s < to && e > from)
+            }
+        }
+    }
 }
 
 /// Segments ab and cd cross (on the same floor).
@@ -127,7 +212,7 @@ impl Medium {
         let (u1, u2) = ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64, (rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64);
         let shadowing_db = 5.0 * (-2.0 * u1.max(1e-12).ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
         Medium { device: Track::at(Pos::new(distance, 0.0)), walls: Vec::new(), model: PathLoss::Tgax,
-                 interferers: Vec::new(), shadowing_db, rng }
+                 interferers: Vec::new(), sources: Vec::new(), shadowing_db, rng }
     }
     /// The path loss between an access point at `ap` and the device.
     pub fn path_loss_db(&self, ap: &Track, now_us: u64) -> f64 {
@@ -157,17 +242,50 @@ impl Medium {
             let overlap = ((centre + 10.0).min(mhz + bw_mhz / 2.0) - (centre - 10.0).max(mhz - bw_mhz / 2.0)).max(0.0);
             if overlap > 0.0 { mw += 10f64.powf(i.power_dbm / 10.0) * overlap / 20.0; }
         }
+        for s in self.sources.iter().filter(|s| s.on_at(now_us).is_some()) {
+            let p = match s.kind {
+                SourceKind::Bss { channel, power_dbm, .. } => {
+                    let centre = 2407.0 + 5.0 * channel as f64;
+                    let overlap = ((centre + 10.0).min(mhz + bw_mhz / 2.0) - (centre - 10.0).max(mhz - bw_mhz / 2.0)).max(0.0);
+                    if overlap > 0.0 { power_dbm + 10.0 * (overlap / 20.0).log10() } else { -200.0 }
+                }
+                SourceKind::Microwave { at, eirp_dbm, .. } => self.microwave_share_dbm(at, eirp_dbm, mhz - bw_mhz / 2.0, mhz + bw_mhz / 2.0, now_us),
+            };
+            mw += 10f64.powf(p / 10.0);
+        }
         10.0 * mw.log10()
     }
     /// A uniform draw in [0, 1) from the medium's stream.
     pub fn uniform(&mut self) -> f64 { (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 }
     /// Noise plus the interference on `channel` at `now_us`, in dBm.
-    pub fn noise_dbm(&self, channel: u8, now_us: u64) -> f64 {
+    pub fn noise_dbm(&self, channel: u8, now_us: u64) -> f64 { self.noise_during_dbm(channel, now_us, now_us + 1) }
+    /// Noise plus every interferer on `channel` that is on at some time in [from_us, to_us): a
+    /// frame in the air then meets it.
+    pub fn noise_during_dbm(&self, channel: u8, from_us: u64, to_us: u64) -> f64 {
         let mut mw = 10f64.powf(THERMAL_NOISE_DBM / 10.0);
-        for i in self.interferers.iter().filter(|i| (i.from_us..i.until_us).contains(&now_us)) {
+        for i in self.interferers.iter().filter(|i| i.from_us < to_us && from_us < i.until_us) {
             mw += 10f64.powf((i.power_dbm - Self::rejection_db(channel, i.channel)) / 10.0);
         }
+        for s in self.sources.iter().filter(|s| s.on_during(from_us, to_us)) {
+            mw += 10f64.powf(self.source_power_dbm(s, channel, from_us) / 10.0);
+        }
         10.0 * mw.log10()
+    }
+    /// What a source puts into a 20 MHz receiver on `channel`, dBm.
+    pub fn source_power_dbm(&self, s: &Source, channel: u8, now_us: u64) -> f64 {
+        match s.kind {
+            SourceKind::Bss { channel: c, power_dbm, .. } => power_dbm - Self::rejection_db(channel, c),
+            SourceKind::Microwave { at, eirp_dbm, .. } => {
+                let centre = 2407.0 + 5.0 * channel as f64;
+                self.microwave_share_dbm(at, eirp_dbm, centre - 10.0, centre + 10.0, now_us)
+            }
+        }
+    }
+    /// A microwave's power in [lo, hi] MHz at the device: its leakage spread evenly over its band.
+    fn microwave_share_dbm(&self, at: Track, eirp_dbm: f64, lo: f64, hi: f64, now_us: u64) -> f64 {
+        let overlap = (hi.min(MICROWAVE_MHZ.1) - lo.max(MICROWAVE_MHZ.0)).max(0.0);
+        if overlap == 0.0 { return -200.0; }
+        eirp_dbm - self.path_loss_unshadowed_db(&at, now_us) + 10.0 * (overlap / (MICROWAVE_MHZ.1 - MICROWAVE_MHZ.0)).log10()
     }
     /// How much of an interferer `other` reaches a receiver on `channel`: 20 MHz channels 5 MHz
     /// apart overlap by 75, 50 and 25 % one to three channels away, and four away the spectral
@@ -177,14 +295,20 @@ impl Medium {
     }
     /// Until when an interferer strong enough to trip CCA keeps the medium busy, if one does now.
     pub fn busy_until(&self, channel: u8, now_us: u64) -> Option<u64> {
-        self.interferers.iter()
+        let bursts = self.interferers.iter()
             .filter(|i| (i.from_us..i.until_us).contains(&now_us) && i.power_dbm - Self::rejection_db(channel, i.channel) >= CCA_DBM)
-            .map(|i| i.until_us).max()
+            .map(|i| i.until_us);
+        let sources = self.sources.iter()
+            .filter_map(|s| s.on_at(now_us).filter(|_| self.source_power_dbm(s, channel, now_us) >= CCA_DBM)).map(|(_, end)| end);
+        bursts.chain(sources).max()
     }
     pub fn snr_db(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(ap, now_us) - self.noise_dbm(channel, now_us) }
     /// Whether one MPDU of `bytes` at `phy` arrives: a draw from the seeded stream against its PER.
     pub fn arrives(&mut self, ap: &Track, phy: Phy, channel: u8, bytes: usize, now_us: u64) -> bool {
-        let p = per(phy, self.snr_db(ap, channel, now_us), bytes);
+        // the frame ends at `now_us`; whatever was on while it was in the air counts
+        let start = now_us.saturating_sub(crate::wifi::phy::airtime_us(phy, bytes));
+        let snr = self.rssi_dbm(ap, now_us) - self.noise_during_dbm(channel, start, now_us.max(start + 1));
+        let p = per(phy, snr, bytes);
         (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 >= p
     }
 
@@ -239,5 +363,25 @@ mod tests {
         assert_eq!(m.busy_until(6, 1500), Some(2000));
         assert_eq!(m.busy_until(11, 1500), None, "five channels away");
         assert!(m.noise_dbm(6, 2500) < THERMAL_NOISE_DBM + 0.01, "over");
+    }
+
+    #[test]
+    fn a_foreign_bss_holds_the_medium_its_duty_and_a_microwave_half_of_each_mains_cycle() {
+        let mut m = medium(5.0);
+        for (duty, i) in [(0.25, 0u64), (0.5, 1), (0.75, 2)] {
+            m.sources.clear();
+            m.sources.push(Source::new("B", SourceKind::Bss { channel: 6, power_dbm: -60.0, duty, burst_us: 1500 }, 0, SplitMix64::new(i)));
+            let busy = (0..200_000u64).filter(|t| m.busy_until(6, t * 10).is_some()).count() as f64 / 200_000.0;
+            assert!((busy - duty).abs() < 0.03, "duty {duty}: busy {busy}");
+            assert!(m.busy_until(1, 0).is_none() && m.noise_dbm(1, 0) < THERMAL_NOISE_DBM + 0.1, "five channels away");
+        }
+        m.sources.clear();
+        m.sources.push(Source::new("oven", SourceKind::Microwave { at: Track::at(Pos::new(8.0, 0.0)), eirp_dbm: 0.0, mains_hz: 50.0 }, 1000, SplitMix64::new(0)));
+        // 3 m away: 40 + 9.5 dB of path loss, the 20 MHz of channel 11 hold 4/7 of its band
+        let on = m.noise_dbm(11, 1000 + 5_000);
+        assert!((on - (-49.6 + 10.0 * (20.0f64 / 35.0).log10())).abs() < 0.5, "{on}");
+        assert!(m.noise_dbm(11, 1000 + 15_000) < THERMAL_NOISE_DBM + 0.1, "the other half-cycle is quiet");
+        assert_eq!(m.busy_until(11, 1000 + 2_000), Some(1000 + 10_000), "above CCA it holds the medium to the end of the half-cycle");
+        assert!(m.noise_dbm(1, 1000 + 5_000) < THERMAL_NOISE_DBM + 0.1, "channel 1 is below its band");
     }
 }
