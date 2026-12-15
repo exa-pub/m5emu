@@ -24,7 +24,7 @@ notes = "Three BLE peers in the world: the scan counts them (BLE : 3) through th
 
 [[firmware.proof]]
 name = "ambient"
-seconds = 12
+seconds = 14
 script = """
 6.0 world ambient temperature 35 over 4s
 6.0 world ambient humidity 70 over 4s
