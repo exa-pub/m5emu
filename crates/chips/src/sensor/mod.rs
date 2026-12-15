@@ -1,4 +1,4 @@
-//! Environment and light sensors: temperature, humidity and pressure (SHTC3, SHT4x, AHT20, BME280), ambient
+//! Environment and light sensors: temperature, humidity and pressure (SHTC3, SHT3x, SHT4x, AHT20, BME280), ambient
 //! light and proximity (LTR-553ALS, LTR-303ALS). Each chip implements the host-facing trait of
 //! what it measures — `EnvironmentSensor` or `LightSensor` — through which the host (the page
 //! now, a world model later, see docs/world.md) sets the quantities the chip reads.
@@ -8,6 +8,7 @@ pub mod bme280;
 pub mod gxhtc3;
 pub mod ltr553;
 pub mod ltr_303als;
+pub mod sht30;
 pub mod sht40;
 pub mod shtc3;
 

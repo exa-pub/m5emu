@@ -371,6 +371,8 @@ pub struct Peripherals {
     clock: ClockTree<4>,
     last_status: [u32; 4],
     pub ledc: Ledc,
+    /// I2S0 (0x6000C000): the S3's model; its clock dividers are mirrored in from PCR
+    pub i2s: esp_periph::I2s,
     pub mcpwm: Mcpwm,
 }
 
@@ -384,6 +386,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x03 "SPI1" (spi1) => [];
     0x06 "RMT" (rmt) => [src::RMT];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
+    0x0c "I2S0" (i2s) => [src::I2S];
     0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
     0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
@@ -436,7 +439,7 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), ledc: Ledc::new(LedcLayout::C6), mcpwm: Mcpwm::new(87, 8),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
@@ -497,6 +500,14 @@ impl Peripherals {
             let conf = self.pcr.read(0x34); let clock = self.pcr.read(0x38);
             self.ledc.external_clock_hz = if conf & 3 != 1 || clock & (1 << 22) == 0 { 0 } else { match (clock >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 } };
             self.refresh_optional(0x07);
+        }
+        // PCR_I2S_{TX,RX}_CLKM_CONF (0x70, 0x78): DIV_NUM [19:12], SEL [21:20], EN [22]; the
+        // *_DIV_CONF (0x74, 0x7c) have the S3's x/y/z/yn1 layout (esp32c6 pcr_reg.h). The model
+        // reads them in its own CLKM_CONF layout (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]) at 0x34/0x3c
+        // and 0x30/0x38, as on the C5.
+        if let Some(o) = match addr.wrapping_sub(PERIPH_BASE + 0x96000) { 0x70 => Some(0x34), 0x74 => Some(0x3c), 0x78 => Some(0x30), 0x7c => Some(0x38), _ => None } {
+            let w = if o == 0x34 || o == 0x30 { ((v >> 12) & 0xff) | ((v >> 22) & 1) << 26 | ((v >> 20) & 3) << 27 } else { v };
+            Device::write(&mut self.i2s, o, w);
         }
         if addr == PERIPH_BASE + 0x9609c || addr == PERIPH_BASE + 0x960a0 {
             let conf = self.pcr.read(0x9c); let clock = self.pcr.read(0xa0);

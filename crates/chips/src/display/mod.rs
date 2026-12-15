@@ -8,7 +8,9 @@
 //!   NV3041A, the QSPI AMOLED drivers CO5300 and SH8601, ST77916, AXS15231B, ST7701S on RGB);
 //! - `ssd1306::Oled` — the page-addressed monochrome OLED drivers SSD1306 and SH1106 (I2C or SPI);
 //! - `ssd1681::Epaper` — the SSD16xx e-paper drivers with their BUSY pin and refresh cycle;
-//! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD.
+//! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD;
+//! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677) with BUSY_N;
+//! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory.
 pub mod dcs;
 pub mod ek79007;
 pub mod st7703;
@@ -21,6 +23,7 @@ pub mod gc9a01;
 pub mod gc9d01n;
 pub mod ili9341;
 pub mod ili9342c;
+pub mod it8951;
 pub mod nv3023;
 pub mod nv3041a;
 pub mod rm67162;
@@ -31,7 +34,10 @@ pub mod ssd1306;
 pub mod ssd1677;
 pub mod ssd1681;
 pub mod ssd16xx;
+pub mod ssd2677;
 pub mod st7305;
+pub mod uc81xx;
+pub mod jd79653a;
 pub mod st7701s;
 pub mod st7735s;
 pub mod st7789;
@@ -56,6 +62,10 @@ pub enum Controller {
     Ssd16xx,
     /// ST7305 reflective LCD: 1 bit per pixel in 4 × 2 blocks (`st7305::Rlcd`)
     St7305,
+    /// UC81xx-class e-paper: data RAMs 10h / 13h, refresh 12h, BUSY_N (`uc81xx::Epaper`)
+    Uc81xx,
+    /// IT8951 e-paper timing controller: preamble words, image memory, LUT engines (`it8951::It8951`)
+    It8951,
 }
 
 /// How the controller hears the SoC.
@@ -184,6 +194,10 @@ pub trait Display: Send {
     fn reset(&mut self);
     /// The picture stays when the supply goes (e-paper) — the board shows it unpowered.
     fn keeps_picture(&self) -> bool { false }
+    /// The controller's supply and reset line as the board has them now: `false` while it is
+    /// unpowered or held in reset. Called when that changes, for controllers whose outputs
+    /// (a ready line) say so.
+    fn set_alive(&mut self, _alive: bool) {}
 
     // ---------------------------------------------------------------- serial lines
     /// The D/C line: low = command, high = parameter or pixel data. 3-wire, QSPI and I2C
@@ -236,6 +250,8 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
         Controller::Ssd1306 | Controller::Sh1106 => Box::new(ssd1306::Oled::new(spec)),
         Controller::Ssd16xx => Box::new(ssd1681::Epaper::new(spec)),
         Controller::St7305 => Box::new(st7305::Rlcd::new(spec)),
+        Controller::Uc81xx => Box::new(uc81xx::Epaper::new(spec)),
+        Controller::It8951 => Box::new(it8951::It8951::new(spec)),
     }
 }
 
@@ -243,7 +259,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
     for list in [ek79007::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
-                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS] {
+                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
         v.extend_from_slice(list);
     }
     v
