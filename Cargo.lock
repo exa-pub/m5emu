@@ -25,6 +25,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "chd"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "chips"
 version = "0.1.0"
 dependencies = [
@@ -306,6 +316,7 @@ version = "0.1.0"
 dependencies = [
  "alientek",
  "board-kit",
+ "chd",
  "dfrobot",
  "diy",
  "doit",

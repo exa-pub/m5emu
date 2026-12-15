@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311; camera: yes, sensor unnamed.
 
-Research records: `chd-esp32s3-eye` (fit good). Not emulated yet.
+Research records: `chd-esp32s3-eye` (fit good). Emulated as `--device chd-esp32s3-eye` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311 with its amplifier enable, the camera on the shared I2C bus, the BOOT key.
+Proven with xiaozhi v2.6.0 (`chd-esp32s3-eye`): it detects the camera, takes its first frame and
+boots to the Wi-Fi configuration screen.
+
+Known discrepancies: the camera sensor is not named; it is taken to be the OV2640 of Espressif's
+ESP32-S3-EYE, whose display and camera pins this board repeats one for one. Amplifier and
+microphone are not named; the looks are a guess (nothing about the hardware is published),
+memory sizes are xiaozhi's defaults.
 
 ## Summary
 
@@ -18,6 +26,7 @@ Research records: `chd-esp32s3-eye` (fit good). Not emulated yet.
 | soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
+| camera | [OV2640](../../../../crates/chips/src/camera/ov2640) (assumed) | DVP + SCCB |
 
 ## Links
 
