@@ -144,6 +144,8 @@ Known discrepancies:
   axes reversed against the glass, which the vendor image corrects.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
+- ESP32-S31: counted at 320 MHz; its GPIO matrix is read for the first 49 pins only; its Wi-Fi,
+  PIE v3, AHB DMA and audio are not modelled, so xiaozhi stops in its PHY calibration.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a

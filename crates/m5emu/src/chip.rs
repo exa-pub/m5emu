@@ -151,6 +151,26 @@ impl<const V3: bool> Chip for esp32p4::P4Chip<V3> {
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
 }
 
+/// The S31: the P4's design at the S31's addresses; one cycle per instruction.
+impl Chip for esp32s31::S31 {
+    const I2C_CONTROLLERS: u8 = 2;
+    const ROM_CODE: std::ops::Range<u32> = 0x2F80_0000..0x2F85_0000;
+    fn machine(mac: [u8; 6], chip: &ChipInfo, mut board: Board) -> Result<Machine<Self>, String> {
+        board.i2c_controllers = Self::I2C_CONTROLLERS;
+        let mut m = esp32s31::machine(mac, sized(chip.flash_mb), 0);
+        m.bus.set_flash_size(sized(chip.flash_mb));
+        m.bus.set_psram_size(sized(chip.psram_mb))?;
+        if let Some(id) = &chip.flash_id {
+            let v = u32::from_str_radix(id, 16).map_err(|_| format!("flash_id {id}: not a hex JEDEC ID"))?;
+            m.bus.set_flash_id([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
+        }
+        m.bus.board = Box::new(board);
+        m.bus.attach_board_devices();
+        Ok(m)
+    }
+    fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,6 +182,7 @@ mod tests {
         assert!(<esp32s3::S3 as Chip>::machine([0; 6], &info("esp32s3", 2), board()).is_ok());
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 0), board()).is_ok());
         assert!(<esp32c6::C6 as Chip>::machine([0; 6], &info("esp32c6", 0), board()).is_ok());
+        assert!(<esp32s31::S31 as Chip>::machine([0; 6], &info("esp32s31", 16), board()).is_ok());
         assert!(<esp32c5::C5 as Chip>::machine([0; 6], &info("esp32c5", 8), board()).is_ok());
         assert!(<esp32p4::P4 as Chip>::machine([0; 6], &info("esp32p4", 32), board()).is_ok());
         assert!(<esp32c3::C3 as Chip>::machine([0; 6], &info("esp32c3", 2), board()).is_err());

@@ -15,7 +15,8 @@ esp32c3_rev3_rom.elf:19ac22e08707df926fb0cf4c54795d4067b983fae8635f396ded173a6d7
 esp32c6_rev0_rom.elf:788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551
 esp32c5_rev100_rom.elf:49693d745eb4b4e6e6c77be4f5213765d545d8c7a1d9742a8a619bf596c4e27a
 esp32p4_rev0_rom.elf:948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44
-esp32p4_rev300_rom.elf:90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97"
+esp32p4_rev300_rom.elf:90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97
+esp32s31_rev0_rom.elf:a52ad7513deb656a910a5740125f1cce2c7941f11ce57213b7b43aea93d5ab87"
 
 # The digest is computed and compared here rather than with `-c`: check mode differs between
 # the GNU tool and the BSD one that macOS ships, reading a file from standard input does not.
