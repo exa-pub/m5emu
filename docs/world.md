@@ -271,6 +271,8 @@ and each one is listed in the README's known discrepancies when it ships.
     descriptor), the channel and timestamp fields of a descriptor.
   - **Proofs.** The two factory images run to their test screens and count the world's three
     peers (RLCD-4.2 "BLE : 3", Touch-LCD-3.49 "scan: (3,1)"; new regression proofs `factory`).
+    ESPHome on the Home Assistant Voice PE and the ReSpeaker Lite, which stopped after setup,
+    now enable BLE and advertise Improv (their `setup` proofs check it).
     ESP-IDF v5.5's `ble_ibeacon` receiver on the CoreS3 (`ai.tmp/firmware/test/esp-idf-ble-ibeacon/`)
     prints each iBeacon's major, minor and "RSSI of packet" -40 and -62 dBm, the model's for
     1 m at 0 dBm and 11.2 m at 4 dBm. NimBLE's `blehr` with `--ble`
