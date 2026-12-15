@@ -2,7 +2,21 @@
 
 ESP32-C6 board with a 1.69" 240x280 IPS LCD (ST7789V2, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-c6-lcd-1.69` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-lcd-1.69` (fit poor).
+
+`esp32-c6-lcd-1.69`: parts on pins and wiring in [mod.rs](mod.rs), the description and looks in
+[device.toml](device.toml). Emulated: the factory test (its colour test, then with BOOT its
+system page with the die temperature, the battery and the clock) and xiaozhi v2.6.0 (its
+configuration access point and prompt through the ES8311).
+
+Not yet: the factory test's Wi-Fi test joins an access point named WSTEST; given one
+(`--wifi ssid=WSTEST,psk=waveshare0755`) the C6's connection stalls and the UI stops (not
+investigated).
+
+## Known discrepancies
+
+- The QMI8658 is taken at 0x6B (SA0 high, as on Waveshare's other boards); the amplifier as always
+  on; the board as on USB whatever GPIO15 says; the cell as 3.9 V.
 
 ## Summary
 
