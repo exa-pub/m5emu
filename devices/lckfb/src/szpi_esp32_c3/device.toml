@@ -1,0 +1,44 @@
+# LCKFB SZPI ESP32-C3 (立创·实战派 C3). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCKFB"
+name = "SZPI ESP32-C3 (立创·实战派 C3)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lckfb/szpi-esp32c3"]
+
+[[device]]
+id = "szpi-esp32c3"
+aliases = ["lckfb-szpi-esp32c3", "lichuang-c3-dev"]
+title = "LCKFB SZPI ESP32-C3"
+summary = "ESP32-C3, 8 MB flash, ST7789 320x240 IPS, ES8311 + NS4150B, BOOT key (touch, IMU and compass not used by xiaozhi)"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789-320x240-SZPI"]
+components = ["st7789", "es8311", "ns4150b", "ft6336u", "qmi8658", "qmc5883l"]
+
+[device.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 8
+psram_mb = 0
+
+# The C3 board in the SZPI shell, taken to look like the S3's (docs/v1/lichuang-s3.jpg): the 2.0"
+# landscape glass under a black cover on the right, the speaker grille on the left, USB-C on the
+# right edge. Sizes as for the S3 board; the C3 board is not photographed in the sources.
+[device.look]
+width = 69.0
+height = 42.0
+corner = 5.0
+color = "#f3e8c8"
+screen = [16.3, 5.0, 40.8, 30.6]
+cover = [13.0, 2.0, 55.0, 39.0]
+cover_corner = 2.5
+pixels = [320, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [4.0, -1.2, 6.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [69.0, 8.0, 0.6, 9.0] },
+]
+holes = [
+  { kind = "speaker", at = [3.5, 22.0, 7.5, 12.0], shape = "rect", label = "speaker" },
+]

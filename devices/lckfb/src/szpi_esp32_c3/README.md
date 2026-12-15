@@ -2,7 +2,13 @@
 
 ESP32-C3 board with a 2.0" 240x320 IPS LCD (ST7789, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `lckfb-szpi-esp32c3` (fit poor). Not emulated yet.
+Research records: `lckfb-szpi-esp32c3` (fit poor). Emulated as `--device szpi-esp32c3` ([mod.rs](mod.rs), [device.toml](device.toml)) on the
+ESP32-C3: the ST7789 (drawn landscape, as on the S3 board), the ES8311 with the NS4150B on GPIO 13,
+BOOT. Proven with xiaozhi v2.6.0 (`lckfb-lichuang-c3-dev`): it boots to the Wi-Fi configuration
+screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the FT6336, QMI8658C and QMC5883L are not modelled (the board code does not
+use them); the glass's mounting is the S3 board's; the looks are taken from the S3 board.
 
 ## Summary
 
@@ -32,7 +38,7 @@ Research records: `lckfb-szpi-esp32c3` (fit poor). Not emulated yet.
 - firmware: [xiaozhi board lckfb/szpi-esp32c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lckfb/szpi-esp32c3)
 - firmware: [LCKFB open-source software / ESP-IDF examples](https://wiki.lckfb.com/zh-hans/szpi-esp32c3/open-source-software/open-source-software.html)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT button (IO9); reset button; capacitive touch; QMI8658C IMU; QMC5883L magnetometer
 

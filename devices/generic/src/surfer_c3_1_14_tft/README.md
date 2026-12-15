@@ -2,7 +2,14 @@
 
 ESP32-C3 board with a 1.14" 240x135 TFT LCD (ST7789, SPI) display; audio: ES8311.
 
-Research records: `surfer-c3-1.14tft` (fit poor). Not emulated yet.
+Research records: `surfer-c3-1.14tft` (fit poor). Emulated as `--device surfer-c3-1.14tft` ([mod.rs](mod.rs), [device.toml](device.toml)) on the
+ESP32-C3: the ST7789 (135 x 240, drawn landscape), the ES8311, BOOT. Proven with xiaozhi v2.6.0
+(`surfer-c3-1.14tft`): it boots to the Wi-Fi configuration screen and plays its prompt; BOOT
+starts the audio test.
+
+Known discrepancies: the battery on GPIO 2 is not modelled (it reads 0 V); the glass's place in
+the ST7789's RAM is the usual 135 x 240 module's, inferred from xiaozhi's offsets; the board's
+looks are estimates.
 
 ## Summary
 
@@ -24,7 +31,7 @@ Research records: `surfer-c3-1.14tft` (fit poor). Not emulated yet.
 - firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/surfer-c3-1.14tft)
 - sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/914)
 
-## Looks (from the research only)
+## Looks
 
 - inputs: BOOT GPIO9
 - battery: battery voltage on GPIO2 (ADC1 CH2), no charge-detect pin; capacity unknown

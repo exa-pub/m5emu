@@ -434,6 +434,12 @@ pub struct Peripherals {
     pub sdio: esp_periph::sdio_slave::SdioSlave,
     /// MODEM0 (0x600A0000, 48 KB): the PHY's calibration handshakes (`modem.rs`)
     pub modem: crate::modem::Modem,
+    /// the BLE baseband's control block (0x600A1000, `bt.rs`)
+    pub ble: crate::bt::BleBaseband,
+    /// the modem's LP timer (0x600AD000, `bt.rs`): the BLE controller's sleep clock
+    pub modem_lp_timer: crate::bt::ModemLpTimer,
+    /// the BLE controller's block cipher and resolving-list search (0x600A9800), the C6's engine
+    pub ble_sec: esp32c6::ble_sec::BleSec,
     /// the 802.11 MAC (0x600A4000), the C6's model (`wifi.rs`)
     pub wifi_mac: esp32c6::wifi::WifiMac,
     pub aes: Aes,
@@ -486,6 +492,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x91 "GPIO" (gpio) => [src::GPIO];
     0x96 "PCR" (pcr) => [];
     0xa0 "MODEM0" (modem) => [];
+    0xa1 "BLE" (ble) => [];
+    0xa9 "BLE_SEC" (ble_sec) delta -0x800 @ 0x800..=0x8ff => [];
+    0xad "MODEM_LP_TIMER" (modem_lp_timer) @ 0x000..=0x7ff => [];
     0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0xaf "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     // the LP address space: the four always-on blocks are one device, at the C6's offsets
@@ -520,7 +529,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::new(CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: crate::bt::BleBaseband::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],

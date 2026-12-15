@@ -316,6 +316,12 @@ impl Device for Dma2d {
         if off < 0x1000 && off & 0xff == OUT_INT_ST && (off < 0x300 || (IN_BASE..IN_BASE + 0x300).contains(&off)) {
             return self.r(off - 8) & self.r(off - 4);
         }
+        // OUT_STATE (0x24) and IN_STATE (0x524) of each channel: RESET_AVAIL (bit 24 out, bit 23
+        // in; reset value 1, `register/hw_ver1/soc/dma2d_reg.h`) says the channel may be reset
+        // safely, which ESP-IDF waits for before it resets one. Transfers end at once here, so a
+        // channel is always idle.
+        if off < 0x300 && off & 0xff == 0x24 { return self.r(off) | 1 << 24; }
+        if (IN_BASE..IN_BASE + 0x300).contains(&off) && off & 0xff == 0x24 { return self.r(off) | 1 << 23; }
         if off < 0x1000 { self.r(off) } else { 0 }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -338,6 +344,13 @@ mod tests {
     impl DmaMemory for Ram {
         fn read(&mut self, a: u32, b: &mut [u8]) -> bool { let a = a as usize; b.copy_from_slice(&self.0[a..a + b.len()]); true }
         fn write(&mut self, a: u32, d: &[u8]) -> bool { let a = a as usize; self.0[a..a + d.len()].copy_from_slice(d); true }
+    }
+    #[test]
+    fn channels_may_always_be_reset() {
+        let mut d = Dma2d::new();
+        assert_eq!(d.read(0x24) & 1 << 24, 1 << 24);
+        assert_eq!(d.read(0x124) & 1 << 24, 1 << 24);
+        assert_eq!(d.read(IN_BASE + 0x24) & 1 << 23, 1 << 23);
     }
     fn put(m: &mut Ram, a: usize, words: &[u32]) { for (i, w) in words.iter().enumerate() { m.0[a + 4 * i..a + 4 * i + 4].copy_from_slice(&w.to_le_bytes()); } }
 

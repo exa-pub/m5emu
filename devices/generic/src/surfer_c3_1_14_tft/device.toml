@@ -1,0 +1,40 @@
+# Surfer ESP32-C3 1.14" TFT (unbranded). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Unbranded"
+name = "Surfer C3 1.14-inch TFT"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/surfer-c3-1.14tft"]
+
+[[device]]
+id = "surfer-c3-1.14tft"
+aliases = ["surfer-c3"]
+title = "Surfer ESP32-C3 1.14\" TFT"
+summary = "ESP32-C3, 16 MB flash, ST7789 135x240, ES8311 speaker and microphone, BOOT key"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789-135x240-Surfer"]
+components = ["st7789", "es8311"]
+
+[device.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 16
+psram_mb = 0
+
+# The bare board with the 1.14" module (24.9 x 14.0 mm active) landscape over its top, BOOT below
+# it, USB-C at the bottom. No photo or drawing is published: sizes and places are estimates.
+[device.look]
+width = 40.0
+height = 34.0
+corner = 2.0
+color = "#16324f"
+screen = [7.5, 4.0, 24.9, 14.0]
+cover = [5.5, 2.0, 29.0, 18.0]
+cover_corner = 1.0
+pixels = [240, 135]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [6.0, 24.0, 5.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 34.0, 9.0, 0.6] },
+]

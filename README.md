@@ -129,8 +129,8 @@ downloads a device's into `firmware/`.
 Not emulated: Bluetooth, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
-the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi but no
-BLE, 802.15.4 or timing model.
+the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and initialises
+its BLE controller, but sends nothing over BLE and has no 802.15.4 or timing model.
 
 Known discrepancies:
 
@@ -138,6 +138,12 @@ Known discrepancies:
   application image and starts it without a bootloader; its MAC is the main chip's with the top
   bit of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its
   answers on SDIO come up to that late. All guesses.
+- ESP32-C5 BLE: the controller's microsecond clock and the modem LP timer it sleeps by are read
+  off the controller's polling loops; their units (1 µs, 100 kHz) and how the LP timer reports
+  an edge or a target are guesses. On the WTP4C5MP07S the touch panel is taken to report both
+  axes reversed against the glass, which the vendor image corrects.
+- The EK79007 shows the picture once out of sleep without DISPON, because its driver never
+  sends one; whether the controller needs it is not documented.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a

@@ -1,0 +1,48 @@
+# LCDWIKI ES3C28P (Freenove FNK0104). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCDWIKI"
+name = "ES3C28P 2.8\" ESP32-S3 Display"
+docs = ["https://www.lcdwiki.com/2.8inch_ESP32-S3_Display",
+        "https://github.com/Freenove/Freenove_ESP32_S3_Display"]
+
+[[device]]
+id = "es3c28p"
+aliases = ["lcdwiki-es3c28p", "freenove-esp32s3-display-2.8-lcd", "fnk0104"]
+title = "LCDWIKI ES3C28P 2.8\" ESP32-S3 Display"
+summary = "ESP32-S3R8, 16 MB flash, ILI9341V 320x240 IPS, FT6336G touch, ES8311 + SC8002B, WS2812B, BOOT key, microSD"
+parts = ["touch", "speaker", "mic", "leds", "wifi"]
+panels = ["ILI9341V-ES3C28P"]
+components = ["ili9341", "ft6336u", "es8311", "sc8002b", "lma2718b381_oa7", "tp4054"]
+passive = ["WS2812B", "25VQ128"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The module seen from the glass side, landscape as xiaozhi draws on it: the 2.8" active area
+# (57.6 x 43.2 mm) on a black glass that covers most of the 86 x 50 mm PCB (LCDWIKI's drawing
+# gives the outline; places of the keys and ports along the edges are estimates).
+[device.look]
+width = 86.0
+height = 50.0
+corner = 2.0
+color = "#1b1b1b"
+screen = [10.0, 3.4, 57.6, 43.2]
+cover = [8.0, 1.0, 64.0, 48.0]
+cover_corner = 1.0
+pixels = [320, 240]
+touch = [320, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [86.0, 30.0, 1.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [86.0, 18.0, 0.6, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 18.0, 0.6, 12.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [78.0, 6.0, 2.0, 2.0] },
+]

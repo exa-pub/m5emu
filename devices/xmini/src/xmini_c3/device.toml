@@ -1,0 +1,68 @@
+# Xmini C3, three revisions. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Xmini"
+name = "Xmini C3"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["SSD1306"]
+passive = ["WS2812"]
+
+[common.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 16
+psram_mb = 0
+
+# The bare board seen from the component side, as xiaozhi's photo shows it (docs/v1/xmini-c3.jpg):
+# a black 39 x 40 mm PCB under the blue 0.96" OLED module, the BOOT switch on the right edge,
+# USB-C at the bottom between the speaker and battery connectors, the microphone and the WS2812 at
+# the top. Sizes are read off the photo against the OLED module (27 mm wide).
+[common.look]
+width = 39.0
+height = 40.0
+corner = 1.5
+color = "#1a1a1a"
+screen = [8.8, 7.9, 21.7, 10.9]
+cover = [5.8, 3.0, 27.7, 24.0]
+cover_corner = 1.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#36c4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [39.0, 12.0, 1.2, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.0, 40.0, 9.0, 0.6] },
+  { id = "spk", label = "SPK", kind = "header", at = [2.0, 35.0, 6.0, 3.0] },
+  { id = "bat", label = "BAT", kind = "header", at = [31.0, 35.0, 6.0, 3.0] },
+]
+holes = [
+  { kind = "mic", at = [3.0, 1.0, 1.0, 1.0], label = "microphone" },
+]
+lamps = [
+  { source = "strip:led:0", at = [12.0, 0.8, 1.5, 1.5] },
+]
+
+[[device]]
+id = "xmini-c3"
+title = "Xmini C3"
+summary = "ESP32-C3, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT"
+components = ["ssd1306", "es8311", "ns4150b"]
+
+[[device]]
+id = "xmini-c3-v3"
+title = "Xmini C3 V3"
+summary = "ESP32-C3, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT, battery monitor"
+parts = ["speaker", "mic", "leds", "wifi"]
+components = ["ssd1306", "es8311", "ns4150b", "zts6216"]
+
+[[device]]
+id = "xmini-c3-4g"
+title = "Xmini C3 4G"
+summary = "ESP32-C3, 8 MB flash, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT, battery monitor, ML307R 4G (not modelled)"
+components = ["ssd1306", "es8311", "ns4150b", "zts6216", "ml307"]
+chip = { flash_mb = 8 }

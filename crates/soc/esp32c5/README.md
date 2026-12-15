@@ -48,7 +48,12 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   - the transmit result word at 0x600A_5514 - 120 × queue (`hal_mac_get_txq_complete`).
 
   The PHY handshakes in `src/modem.rs` were read off the PHY library's polling loops.
-  Calibration ends with no signal, and the channel switch reports done at once. No BLE or 802.15.4, no timing model: one cycle per
+  Calibration ends with no signal, and the channel switch reports done at once.
+- The BLE controller initialises (`src/bt.rs`): its microsecond clock latched through the
+  baseband block at 0x600A_1000 and the modem's LP timer at 0x600A_D000 that it sleeps by, both
+  read off the controller's own polling loops; the HCI commands that need no radio are answered
+  by the controller itself; its AES engine and resolving-list search (0x600A_9800) are the C6's model (`esp32c6::ble_sec`). ESP-IDF v5.5's `bleprph` example gets through host sync to its first advertising set. Advertising, scanning and connections need the baseband's event
+  scheduler, which is not modelled, so nothing goes on the air. No 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
 
 ## Datasheets
@@ -71,5 +76,6 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
 As a co-processor: the C6's SDIO slave (`esp_periph::sdio_slave`) at the same addresses (HINF,
 SLC, SLCHOST at 0x6001_6000..0x6001_8FFF; SLC0 is interrupt source 69). On the Wireless-Tag
 WTP4C5MP07S the vendor's ESP-Hosted slave (`c5-slave.network_adapter`, a merged image) boots
-from the ROM through its bootloader into BT and PHY init and stops there (BLE is not modelled),
-so the P4 gives up waiting for IO ready.
+from the ROM through its bootloader, initialises BT and the PHY, and serves the P4 over
+ESP-Hosted: the factory UI's Wi-Fi settings scan through it (2.4 and 5 GHz) and join the
+world's access point, and the P4 gets its address over the link.

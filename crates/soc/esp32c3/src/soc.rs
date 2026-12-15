@@ -74,7 +74,9 @@ impl esp_soc::SocBus for SocBus {
     }
     fn cycles(&self) -> u64 { self.cycles }
     fn report(&self) -> String {
-        self.periph.wifi.air.report()
+        let i2s = &self.periph.i2s;
+        let i2s = if i2s.frames_out + i2s.frames_in > 0 { format!("[emu] i2s: {} frames out at {} Hz, {} frames in", i2s.frames_out, i2s.sample_rate, i2s.frames_in) } else { String::new() };
+        [i2s, self.board.report(), self.periph.wifi.air.report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
     }
     fn next_deadline(&self) -> Option<u64> {
         if self.pins_active { return self.pin_deadline(); }

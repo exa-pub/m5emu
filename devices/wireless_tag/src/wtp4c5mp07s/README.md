@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 7.0" 1024x600 LCD (type unknown) (EK79007, MIPI-DSI) display; audio: ES8311 + NS4150B.
 
-Research records: `fork-wireless-tag-wtp4c5mp07s` (fit good). Emulated as `--device wtp4c5mp07s` ([mod.rs](mod.rs), [device.toml](device.toml)): the P4 (v1.x), the EK79007 on MIPI-DSI, the GT911 and ES8311, and the ESP32-C5 co-processor on SDIO running the vendor's slave image given with `--coprocessor`.
+Research records: `fork-wireless-tag-wtp4c5mp07s` (fit good). Emulated as `--device wtp4c5mp07s` ([mod.rs](mod.rs), [device.toml](device.toml)): the P4 (v1.x), the EK79007 on MIPI-DSI, the GT911 and ES8311, and the ESP32-C5 co-processor on SDIO running the vendor's slave image given with `--coprocessor`. The factory image shows its home screen; Settings → Wi-Fi scans through the C5, and after the passphrase is typed the C5 joins the emulated access point and the P4 gets its address over ESP-Hosted. The touch panel reports both axes reversed against the glass (the vendor image mirrors them back).
 
 ## Summary
 
