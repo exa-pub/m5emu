@@ -14,3 +14,4 @@ pub mod ble_lc;
 
 pub mod wifi;
 mod gdma;
+mod i2s;

@@ -3,6 +3,7 @@
 //! board.
 use board_kit::Device;
 
+pub mod surfer_c3_1_14_tft;
 pub mod hu_087;
 pub mod lc_s3_wifi_1_54_tft;
 
@@ -11,5 +12,6 @@ pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(lc_s3_wifi_1_54_tft::devices());
     v.extend(hu_087::devices());
+    v.extend(surfer_c3_1_14_tft::devices());
     v
 }

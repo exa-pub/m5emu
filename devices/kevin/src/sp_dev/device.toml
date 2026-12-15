@@ -1,0 +1,49 @@
+# Kevin SP V4 dev board. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Kevin"
+name = "SP dev board"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/sp-v4-dev"]
+
+[[device]]
+id = "kevin-sp-v4-dev"
+aliases = ["kevin-sp-v4", "kevin-sp"]
+title = "Kevin SP V4 dev board"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7789 240x280 IPS, ES8311 + NS4150B, OV2640 camera, WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "camera", "wifi"]
+panels = ["ST7789-240x280"]
+components = ["st7789", "es8311", "ns4150b", "ov2640", "cst816"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The bare board seen from the component side with the 1.69" module (27.97 x 32.63 mm active)
+# over its upper part, the camera beside it, BOOT and the WS2812 below. No drawing is published:
+# sizes and places are estimates.
+[device.look]
+width = 52.0
+height = 66.0
+corner = 2.0
+color = "#1c3f73"
+screen = [6.0, 6.0, 27.97, 32.63]
+cover = [4.0, 3.0, 32.0, 39.0]
+cover_corner = 3.0
+pixels = [240, 280]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [8.0, 54.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.5, 66.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "camera", at = [40.0, 10.0, 7.0, 7.0], label = "OV2640" },
+]
+lamps = [
+  { source = "strip:led:0", at = [24.0, 55.0, 2.0, 2.0] },
+]

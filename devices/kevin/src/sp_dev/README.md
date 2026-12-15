@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.69" 240x280 IPS LCD (ST7789, SPI) display; audio: ES8311 + NS4150B; camera: OV2640. 2 variants below.
 
-Research records: `kevin-sp-dev--sp-v4-es8311`, `kevin-sp-dev--sp-v3-no-codec-i2s` (fit good, partial). Not emulated yet.
+Research records: `kevin-sp-dev--sp-v4-es8311`, `kevin-sp-dev--sp-v3-no-codec-i2s` (fit good, partial). Emulated as `--device kevin-sp-v4-dev` ([mod.rs](mod.rs), [device.toml](device.toml)): the SP V4
+board with the ST7789 (240 x 280), the ES8311 with the NS4150B, the OV2640 on the codec's bus,
+the WS2812 and BOOT. Proven with xiaozhi v2.6.0 (`kevin-sp-v4-dev`): it boots to the Wi-Fi
+configuration screen and plays its prompt, the camera answers and streams frames; holding BOOT
+runs the audio test. The SP V3 (no codec) is not emulated.
+
+Known discrepancies: the CST816S touch panel of the V4 is not modelled (its pins are not in the
+board code); the looks are estimates.
 
 ## Variants
 
@@ -46,7 +53,7 @@ Other parts: WS2812 (RGB status LED GPIO38); TF card slot (SPI/SDMMC storage); C
 - firmware: [酷世DIY ESP-IDF tutorials and examples](https://github.com/Kevincoooool/esp-idf-docs)
 - sources: [xiaozhi-esp32: sp-v4-dev/kevin-sp-v4_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v4-dev/kevin-sp-v4_board.cc), [xiaozhi-esp32: sp-v3-dev/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v3-dev/config.h), [xiaozhi-esp32: sp-v3-dev/kevin-sp-v3_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/sp-v3-dev/kevin-sp-v3_board.cc)
 
-## Looks (from the research only)
+## Looks
 
 - SP V4 (ES8311): inputs: BOOT button GPIO0; reset button; CST816S capacitive touch (hardware)
 - SP V4 (ES8311): battery: 1S Li-ion connector

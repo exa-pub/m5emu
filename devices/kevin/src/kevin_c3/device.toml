@@ -1,0 +1,47 @@
+# Kevin C3. The schema is described at the top of crates/board-kit/src/info.rs; the page draws the
+# device from `look`.
+
+[family]
+vendor = "Kevin"
+name = "Kevin C3"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/c3"]
+
+[[device]]
+id = "kevin-c3"
+title = "Kevin C3"
+summary = "ESP32-C3, no display, ES8311 speaker and microphone, ring of 8 WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "wifi"]
+components = ["es8311"]
+passive = ["WS2812 x8"]
+
+[device.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 16
+psram_mb = 0
+
+# A round speaker puck seen from above: the ring of eight LEDs around the grille, BOOT on the
+# rim. Nothing about the enclosure is published: size and places are guesses.
+[device.look]
+width = 56.0
+height = 56.0
+corner = 28.0
+color = "#2a2c30"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [25.5, 52.0, 5.0, 3.0] },
+]
+holes = [
+  { kind = "speaker", at = [18.0, 18.0, 20.0, 20.0], label = "speaker" },
+]
+lamps = [
+  { source = "strip:ring:0", at = [27.0, 8.0, 2.0, 2.0] },
+  { source = "strip:ring:1", at = [39.0, 13.0, 2.0, 2.0] },
+  { source = "strip:ring:2", at = [44.0, 27.0, 2.0, 2.0] },
+  { source = "strip:ring:3", at = [39.0, 41.0, 2.0, 2.0] },
+  { source = "strip:ring:4", at = [27.0, 46.0, 2.0, 2.0] },
+  { source = "strip:ring:5", at = [15.0, 41.0, 2.0, 2.0] },
+  { source = "strip:ring:6", at = [10.0, 27.0, 2.0, 2.0] },
+  { source = "strip:ring:7", at = [15.0, 13.0, 2.0, 2.0] },
+]
