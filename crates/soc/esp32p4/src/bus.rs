@@ -193,12 +193,14 @@ impl SocBus {
             || (CLIC_BASE..CLIC_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
     }
 
-    /// A register read: the devices see their time first, and get the next round in case the
-    /// read changed what they do.
+    /// A register read: the devices see their time first, and their next deadline follows what
+    /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
+    /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
         self.flush_devices();
         let v = self.periph_read_now(addr, size);
-        self.dtime.touch();
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
         v
     }
     fn periph_write(&mut self, addr: u32, v: u32, size: u32) {

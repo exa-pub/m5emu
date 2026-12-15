@@ -202,12 +202,14 @@ impl SocBus {
         (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr)
     }
 
-    /// A register read: the devices see their time first, and get the next round in case the
-    /// read changed what they do.
+    /// A register read: the devices see their time first, and their next deadline follows what
+    /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
+    /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
         self.flush_devices();
         let v = self.periph_read_now(addr, size);
-        self.dtime.touch();
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
         v
     }
     fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
@@ -234,7 +236,7 @@ impl SocBus {
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
         if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
-            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() { return 0; }
+            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;

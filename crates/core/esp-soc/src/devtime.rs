@@ -47,10 +47,6 @@ impl DeviceTime {
     pub fn until_due(&self) -> u64 { self.budget.saturating_sub(self.pending).max(1) }
 }
 
-/// The CPU cycles until a countdown of `ticks` of a clock `div` CPU cycles per tick, counted
-/// from a fractional `acc` (CPU cycles already into the current tick), runs out.
-pub fn cycles_for_ticks(ticks: u64, div: u64, acc: u64) -> u64 { (ticks * div).saturating_sub(acc) }
-
 #[cfg(test)]
 mod tests {
     use super::*;
