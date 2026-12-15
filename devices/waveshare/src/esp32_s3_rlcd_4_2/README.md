@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 4.2" 400x300 RLCD (reflective) (ST7305, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-rlcd-4.2` (fit ideal). Emulated as `--device esp32-s3-rlcd-4.2` ([mod.rs](mod.rs), [device.toml](device.toml)). xiaozhi v2.6.0 boots to Wi-Fi configuration on the reflective glass and plays its prompt through the ES8311 and the NS4150B (it warns of a low battery: the cell voltage on GPIO4 is not modelled; a script's `adc 4 <volts>` sets it). The factory image clears the glass and then stalls in the Bluetooth controller's ROM (`r_rwip_time_get`): the S3's BLE baseband is not modelled far enough. The microSD slot is wired for SDMMC only (R7 to GPIO17 not fitted) and left out; the PWR key's power switch is drawn, not modelled.
+Research records: `waveshare-esp32-s3-rlcd-4.2` (fit ideal). Emulated as `--device esp32-s3-rlcd-4.2` ([mod.rs](mod.rs), [device.toml](device.toml)). xiaozhi v2.6.0 boots to Wi-Fi configuration on the reflective glass and plays its prompt through the ES8311 and the NS4150B (it warns of a low battery: the cell voltage on GPIO4 is not modelled; a script's `adc 4 <volts>` sets it). The factory image draws its test screen: temperature and humidity from the SHTC3, and the BLE and Wi-Fi devices its scans find (the world's BLE peers, through the S3's own controller). The microSD slot is wired for SDMMC only (R7 to GPIO17 not fitted) and left out; the PWR key's power switch is drawn, not modelled.
 
 ## Summary
 

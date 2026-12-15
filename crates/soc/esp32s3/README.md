@@ -7,6 +7,7 @@ Espressif SoC.
 - m5emu models it in this crate ([src](src)); the M5Stack CoreS3 runs on it. The research found it on 111 of 121 good boards.
 - Dual-core Xtensa (LX7 per datasheet), up to 240 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32s3.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32s3/Kconfig.cpu#L13-L16), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L145)).
 - Wi-Fi 4 + BLE (no Bluetooth Classic), SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L35-L62), [BLE](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s3/include/soc/soc_caps.h#L493)).
+- BLE: the link controller at 0x6003_1000 is the C3's (`esp_soc::ble::lc`, the same core and the same ROM code: `r_rwip_time_get`, `r_emi_get_mem_addr_by_offset` and `em_base_reg_lut` agree byte for byte). ESP-IDF's controller runs on it: its clock, timers, advertising and scanning (the world's peers, `world ble ...`); connections do not. `--ble` with the application's ELF replaces the controller at its VHCI by the packet-level model, which connects to the world's central.
 
 ## Datasheets
 
