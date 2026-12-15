@@ -49,6 +49,7 @@ members = [
     "devices/xmini",
     "devices/alientek",
     "devices/mixgo",
+    "devices/jiuchuan",
     "devices/chd",
 ]
 
@@ -114,6 +115,7 @@ lcdwiki    = { path = "devices/lcdwiki" }
 xmini      = { path = "devices/xmini" }
 alientek   = { path = "devices/alientek" }
 mixgo      = { path = "devices/mixgo" }
+jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
 
 [profile.release]

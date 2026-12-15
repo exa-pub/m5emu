@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 240x296 TFT LCD (GC9309NA, SPI) display; audio: ES8311.
 
-Research records: `jiuchuan-s3` (fit good). Not emulated yet.
+Research records: `jiuchuan-s3` (fit good). Emulated as `--device jiuchuan-s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+GC9309NA, the ES8311 with its amplifier enable, the WS2812, BOOT, the active-high power key and
+the volume keys. Proven with xiaozhi v2.6.0 (`jiuchuan-s3`): it boots to the Wi-Fi configuration
+screen and plays its prompt; volume + raises the volume.
+
+Known discrepancies: the panel's orientation and colour order are inferred from the driver (it
+writes MADCTL 48h whatever mirroring is asked for); the GC9309NA's RAM is taken to be its
+240x296 window. The board is taken to be on USB and charging (GPIO 4 high); the battery ADC and
+the TF card (on SDMMC in later board code) are not modelled; amplifier and microphone are not
+named; the looks are a guess, memory sizes are xiaozhi's defaults.
 
 ## Summary
 
