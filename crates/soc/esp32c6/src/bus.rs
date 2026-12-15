@@ -61,6 +61,9 @@ pub struct SocBus {
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
+    /// device time not delivered yet (`esp_soc::devtime`): delivered at the devices' next
+    /// deadline (`device_budget`), at a register access, and at the round after one
+    pub dtime: esp_soc::devtime::DeviceTime,
 }
 
 impl SocBus {
@@ -88,7 +91,7 @@ impl SocBus {
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
-            pages: PageMap::new(&[0; 4]),
+            pages: PageMap::new(&[0; 4]), dtime: Default::default(),
         }.with_pages()
     }
 
@@ -171,7 +174,58 @@ impl SocBus {
     #[inline]
     fn is_periph(addr: u32) -> bool { (PERIPH_BASE..PERIPH_END).contains(&addr) || (CPU_SUB_BASE..CPU_SUB_END).contains(&addr) }
 
+    /// A register read: the devices see their time first, and get the next round in case the
+    /// read changed what they do.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
+        self.flush_devices();
+        let v = self.periph_read_now(addr, size);
+        self.dtime.touch();
+        v
+    }
+    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+        self.flush_devices();
+        self.periph_write_now(addr, v, size);
+        self.dtime.touch();
+    }
+
+    /// Deliver the device time collected since the last delivery (in the round-sized pieces'
+    /// sum: every device's time is additive), then derive when the next one is due.
+    pub fn flush_devices(&mut self) {
+        let mut c = self.dtime.take();
+        if c == 0 { return; }
+        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+    }
+    /// The host changed something the devices see: deliver their time first, and the next round.
+    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+
+    /// CPU cycles from now until a device could do something without a register access: change
+    /// an interrupt line, memory or what the board sees. Early is fine, late is not; 0 is the
+    /// next round, for work that is retried at every round until it can go ahead and for devices
+    /// whose time is not predicted (MCPWM, the board's UART pins).
+    fn device_budget(&mut self) -> u64 {
+        let p = &self.periph;
+        if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
+            || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service()
+            || p.radio.rx_write.is_some() || p.radio.tx_request.is_some() || !p.rmt.rmt.done.is_empty() || self.uart_pins
+            || esp_periph::Device::clock(&p.mcpwm).is_some() { return 0; }
+        const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
+        let per_us = crate::periph::CPU_HZ / 1_000_000;
+        let now = self.cycles;
+        let until_us = |us: u64| (us * per_us).saturating_sub(now);
+        let mut b = p.cycles_until_timer() as u64;
+        for c in [p.usb.cycles_until_sof(),
+                  p.ledc.apb_ticks_until_event().map(|t| t.saturating_sub(1) * APB),
+                  p.wifi_mac.tx_completing.iter().map(|e| until_us(e.0)).min(),
+                  p.wifi_mac.air.has_ap().then(|| world::Air::next_event_us(&p.wifi_mac.air).map(until_us)).flatten(),
+                  self.board_edges.then(|| self.board.next_deadline().map(|t| t.saturating_sub(now))).flatten()].into_iter().flatten() {
+            b = b.min(c);
+        }
+        b
+    }
+
+    fn periph_read_now(&mut self, addr: u32, size: u32) -> u32 {
         // IDF v5.5.4 components/soc/esp32c6/register/soc/gpio_reg.h: GPIO_IN/IN1.
         if self.board_edges && matches!(addr & !3, 0x6009_103c | 0x6009_1040) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         let w = if (CPU_SUB_BASE..CPU_SUB_END).contains(&addr) {
@@ -188,7 +242,7 @@ impl SocBus {
         match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
     }
 
-    fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+    fn periph_write_now(&mut self, addr: u32, v: u32, size: u32) {
         let a = addr & !3;
         let merge = |old: u32| match size {
             4 => v,
@@ -679,7 +733,8 @@ impl Bus for SocBus {
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
     fn tick(&mut self, cycles: u32) -> u32 {
         self.cycles += cycles as u64;
-        self.devices(cycles);
+        if !self.dtime.tick(cycles as u64) { return 0; }
+        self.flush_devices();
         1
     }
     #[inline(always)]

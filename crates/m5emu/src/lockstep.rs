@@ -9,6 +9,10 @@
 //!     M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2:$PWD/fw.bin[,cores3:$PWD/other.bin][,board:$PWD/main.bin:$PWD/coproc.bin] \
 //!         cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 //!
+//! With `M5EMU_LOCKSTEP_EAGER=1` the interpreting machine also delivers device time at every
+//! round instead of lazily (`esp_soc::devtime`), which checks the lazy device time of the RISC-V
+//! buses as well.
+//!
 //! `M5EMU_ROM` is the directory with the ROM ELFs (or one file). `M5EMU_LOCKSTEP_SECONDS`
 //! (default 10) is the emulated time per image and timing mode, `M5EMU_LOCKSTEP_CHUNK` (default
 //! 1000000) the instructions between comparisons.
@@ -42,6 +46,16 @@ impl Repeatable for esp32p4::P4X {}
 fn clock() -> world::Clock { world::Clock::new(1, 1_765_200_000_000) }
 
 fn machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, realistic: bool, jit: bool) -> Result<Machine<C>, String> {
+    // M5EMU_LOCKSTEP_EAGER: the interpreting machine also delivers device time at every round
+    // (`esp_soc::devtime`), so the run also checks lazy device time against per-round delivery
+    let eager = !jit && env("M5EMU_LOCKSTEP_EAGER").is_some();
+    if eager { std::env::set_var("M5EMU_EAGER_DEVICES", "1"); }
+    let m = build_machine::<C>(device, image, coproc, realistic, jit);
+    if eager { std::env::remove_var("M5EMU_EAGER_DEVICES"); }
+    m
+}
+
+fn build_machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, realistic: bool, jit: bool) -> Result<Machine<C>, String> {
     let device = crate::devices::find(device).ok_or_else(|| format!("no device {device}"))?;
     let rom = crate::find_rom(env("M5EMU_ROM").as_deref(), C::ROM_ELF)?;
     let board = (device.build)();
