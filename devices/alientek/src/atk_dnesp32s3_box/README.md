@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 2.4" 320x240 TFT LCD (ST7789V, 8080) display; audio: ES8311.
 
-Research records: `alientek-atk-dnesp32s3-box` (fit good). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3-box` (fit good).
+
+Emulated as `atk-dnesp32s3-box` (the V1.1 with the ES8311; [device.toml](device.toml),
+[mod.rs](mod.rs)): xiaozhi v2.6.0 draws over the 8-bit i80 bus and runs its audio test.
+Not modelled: the QMI8658, the buzzer, the TF card and the NS4168 version. Guesses: P0.5 reads
+high at reset on the ES8311 version, the amplifier plays while it is high, and the glass's
+mounting is what xiaozhi's swap and mirror imply.
 
 ## Summary
 

@@ -40,6 +40,10 @@ pub(super) struct Spi2DmaCompletion {
 }
 
 
+/// What the LCD's async FIFO holds ahead of the pixel clock, bytes (16 words and the word on the
+/// way: a guess).
+const LCD_FIFO_BYTES: usize = 17 * 2;
+
 /// Bound work even when guest descriptors make no progress. Streaming rings are valid: the
 /// bound applies to one pump call, not the lifetime of an I2S or LCD channel.
 struct DescriptorWalk { remaining: usize, budget: usize }
@@ -703,7 +707,7 @@ impl SocBus {
         let (ha, va, bpp, frame_cycles) = self.periph.lcd_cam.lcd_geometry();
         let frame_bytes = (ha * va * bpp) as usize;
         if frame_bytes == 0 { return; }
-        const FIFO_BYTES: usize = 17 * 2;
+        const FIFO_BYTES: usize = LCD_FIFO_BYTES;
         self.periph.lcd_cam.lcd_acc += cycles;
         let due = (self.periph.lcd_cam.lcd_acc as u128 * frame_bytes as u128 / frame_cycles as u128) as usize;
         if due < 512 { return; }
@@ -784,20 +788,13 @@ impl SocBus {
             phases.push((level(30), words));
         }
         if user & (1 << 25) != 0 { cycles += u64::from((user >> 29) & 3) + 1; }
-        if user & (1 << 24) != 0 {
-            let limit = if user & (1 << 13) != 0 { usize::MAX } else { ((user & 0x1fff) as usize + 1) * if wide { 2 } else { 1 } };
-            let mut bytes = Vec::new();
-            if let Some(ch) = self.periph.gdma.out_channel_for(5).filter(|&ch| self.periph.gdma.out[ch].running) {
-                match self.gather_dma_out(ch, limit.min(1 << 24)) {
-                    Ok(b) => {
-                        bytes = b;
-                        let c = &mut self.periph.gdma.out[ch];
-                        c.running = false; c.desc = 0; c.int_raw |= 1 << 3;            // OUT_TOTAL_EOF: the link is spent
-                    }
-                    Err(_) => self.fail_dma_out(ch),
-                }
-                self.irq_dirty = true;
-            }
+        // GDMA moves data into the LCD's FIFO as soon as its channel runs, data phase or not:
+        // esp_lcd (IDF v6.1 esp_lcd_panel_io_i80.c `lcd_periph_trigger_quick_trans_done_event`)
+        // mounts a 4-byte buffer for its dummy-only start and expects the descriptor back.
+        let dout = user & (1 << 24) != 0;
+        let limit = if !dout { LCD_FIFO_BYTES } else if user & (1 << 13) != 0 { 1 << 24 } else { ((user & 0x1fff) as usize + 1) * if wide { 2 } else { 1 } };
+        let mut bytes = self.lcd_dma_fetch(limit, !dout);
+        if dout {
             if user & (1 << 19) != 0 { for pair in bytes.chunks_exact_mut(2) { pair.swap(0, 1); } }
             let mut words: Vec<u16> = if wide {
                 bytes.chunks(2).map(|c| { let (a, b) = (c[0] as u16, c.get(1).copied().unwrap_or(0) as u16); if user & (1 << 22) != 0 { a << 8 | b } else { b << 8 | a } }).collect()
@@ -816,6 +813,39 @@ impl SocBus {
         cam.i80_transfers += 1;
         let duration = (cycles as f64 * crate::periph::CPU_HZ as f64 / cam.pclk_hz().max(1.0)).ceil() as u64;
         cam.i80_until = Some(self.cycles + duration.max(1));
+    }
+
+    /// Bytes from the GDMA out-channel bound to LCD_CAM (trigger 5), up to `limit`, completing
+    /// each descriptor it empties (owner written back, OUT_DONE, OUT_EOF, OUT_TOTAL_EOF at the
+    /// end of the link). With `whole`, a descriptor that does not fit is left for later (the
+    /// FIFO is full).
+    fn lcd_dma_fetch(&mut self, limit: usize, whole: bool) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let Some(ch) = self.periph.gdma.out_channel_for(5).filter(|&ch| self.periph.gdma.out[ch].running) else { return bytes };
+        let mut walk = DescriptorWalk::new(GDMA_DESCRIPTOR_STEP_BUDGET);
+        self.irq_dirty = true;
+        while bytes.len() < limit {
+            let c = self.periph.gdma.out[ch];
+            if !c.running || c.desc == 0 { break; }
+            let Ok((control, d)) = walk.read(self, c.desc) else { self.fail_dma_out(ch); break };
+            if c.conf1 & (1 << 12) != 0 && !d.owner_dma { self.fail_dma_out(ch); break; }
+            let remaining = d.length.saturating_sub(c.buf_pos) as usize;
+            if whole && remaining > limit - bytes.len() { break; }
+            let take = remaining.min(limit - bytes.len());
+            if self.append_mapped_bytes(d.buf.wrapping_add(c.buf_pos), take, &mut bytes).is_err() { self.fail_dma_out(ch); break; }
+            self.periph.gdma.out[ch].buf_pos += take as u32;
+            if take < remaining { break; }
+            // OUT_AUTO_WRBACK (CONF0 bit 2) hands the descriptor back to the CPU
+            if c.conf0 & (1 << 2) != 0 && self.write32_unpriced(c.desc, control & !(1 << 31)).is_err() { self.fail_dma_out(ch); break; }
+            let r = &mut self.periph.gdma.out[ch];
+            r.int_raw |= 1 << 0;
+            if d.eof { r.int_raw |= 1 << 1; r.eof_desc = c.desc; }
+            r.buf_pos = 0;
+            if d.next == 0 { r.running = false; r.desc = 0; r.int_raw |= 1 << 3; break; }
+            r.desc = d.next;
+            if d.eof { break; }
+        }
+        bytes
     }
 
     /// Ends the running i80 transaction once its time is over.

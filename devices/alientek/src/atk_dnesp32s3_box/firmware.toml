@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3_box` downloads it into
-# firmware/alientek/atk_dnesp32s3_box/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/alientek/atk_dnesp32s3_box/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box)"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box.zip"
 sha256 = "546f95f5e49dfc3913f46a5a30033c5452affe0049877207356749613cadb305"
 notes = "image: merged-binary.bin (10164289 bytes, sha256 acd16b1f64a2af20..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"k0","down":true}
+5.2 board {"t":"key","name":"k0","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The ST7789 comes up over the i80 bus (LCD_CAM, IDF v6.1's esp_lcd, which mounts a DMA buffer even for its dummy-only start); P0.5 reads high, so xiaozhi takes the ES8311; K0 (BOOT) starts the audio test."

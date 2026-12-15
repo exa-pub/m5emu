@@ -97,6 +97,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `esp32-s3-lcd-ev-board`, `-v1.4` | ESP32-S3-LCD-EV-Board with sub board 2 (main board v1.5, v1.4) | ESP32-S3, GC9503CV 480 × 480 RGB panel configured through a TCA9554, FT5x06, ES8311 + NS4150, ES7210 | LVGL demos, xiaozhi |
 | `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
 | `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
+| `atk-dnesp32s3-box` | Alientek ATK-DNESP32S3-BOX V1.1 | ESP32-S3, ST7789V 320 × 240 on an 8-bit i80 bus, ES8311, XL9555 with the backlight, amplifier and two keys | xiaozhi |
 | `t-display-s3`, `t-display-s3-touch` | LILYGO T-Display-S3 (no touch, touch) | ESP32-S3, ST7789V 170 × 320 on an 8-bit i80 bus, two keys, CST816 on the touch version | factory test, LVGL widgets demo |
 | `t-display-s3-pro-mvsrlora` | LILYGO T-Display-S3-Pro MVSR LoRa | ESP32-S3, ST7796U 222 × 480, CST226SE, SY6970, PCF85063A, LTR-553, MAX98357A, PDM microphone, microSD | factory test, xiaozhi |
 | `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
@@ -247,6 +248,8 @@ Known discrepancies:
   strobe nothing a panel latches; a board's i80 bus has 8 data lines (16-bit panels are not
   modelled). The transaction's words reach the panel when it starts; TRANS_DONE follows after
   its cycles at the pixel clock.
+- Alientek ATK-DNESP32S3-BOX: the XL9555's P0.5 is taken to read high at reset on the ES8311
+  version (xiaozhi tells the versions apart by it) and to enable the amplifier while high.
 - A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the
   start of every 60 Hz frame; the frame rate and pulse width are guesses.
 - ESP32-S3 Bluetooth: Waveshare's factory programs that start the BLE controller (RLCD-4.2,

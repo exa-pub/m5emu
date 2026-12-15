@@ -1,0 +1,48 @@
+# Alientek ATK-DNESP32S3-BOX. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Alientek"
+name = "ATK-DNESP32S3-BOX (正点原子)"
+docs = ["https://www.openedv.com/docs/boards/esp32/ATK-DNESP32S3BVXX.html", "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box"]
+
+[[device]]
+id = "atk-dnesp32s3-box"
+aliases = ["alientek-atk-dnesp32s3-box", "alientek-box"]
+title = "Alientek ATK-DNESP32S3-BOX"
+summary = "ESP32-S3R8, ST7789V 320x240 on an 8-bit i80 bus, ES8311 speaker and microphone, XL9555, three keys"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789V-320x240-ATK-BOX"]
+components = ["st7789", "es8311", "xl9555"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ATK-MWS3S-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# A box with the 2.4" glass on its face and the keys K2, K1, K0 along the top edge from the left
+# (muse-gadget-sdk's notes). No drawing with dimensions is published: sizes and places are
+# estimates.
+[device.look]
+width = 66.0
+height = 54.0
+corner = 5.0
+color = "#2b2d31"
+screen = [8.0, 6.0, 50.0, 37.5]
+cover = [5.0, 3.5, 56.0, 42.5]
+cover_corner = 2.0
+pixels = [320, 240]
+keys = [
+  { id = "k2", label = "K2", kind = "push", at = [14.0, -1.2, 6.0, 1.2] },
+  { id = "k1", label = "K1", kind = "push", at = [30.0, -1.2, 6.0, 1.2] },
+  { id = "k0", label = "K0", kind = "push", at = [46.0, -1.2, 6.0, 1.2] },
+]
+lamps = [{ source = "led", at = [60.0, 48.0, 1.5, 1.5], color = "#ef4444" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [28.5, 54.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [24.0, 47.5, 18.0, 4.0], shape = "rect", label = "speaker" },
+]
