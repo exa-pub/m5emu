@@ -37,6 +37,7 @@ impl Repeatable for esp32::Esp32 {
 }
 impl Repeatable for esp32s3::S3 {}
 /// The RISC-V chips draw their randomness from the world's seed.
+impl Repeatable for esp32c3::C3 {}
 impl Repeatable for esp32c5::C5 {}
 impl Repeatable for esp32c6::C6 {}
 impl Repeatable for esp32p4::P4 {}
@@ -167,8 +168,10 @@ fn lockstep<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, re
     }
     let dir = std::env::temp_dir();
     let (pa, pb) = (dir.join(format!("lockstep-jit-{}.png", std::process::id())), dir.join(format!("lockstep-int-{}.png", std::process::id())));
-    jit.write_tft_png(pa.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
-    interp.write_tft_png(pb.to_str().unwrap(), 1).map_err(|e| e.to_string())?;
+    // a board without a display has nothing to compare there
+    let (ra, rb) = (jit.write_tft_png(pa.to_str().unwrap(), 1).map_err(|e| e.to_string()), interp.write_tft_png(pb.to_str().unwrap(), 1).map_err(|e| e.to_string()));
+    if let (Err(a), Err(b)) = (&ra, &rb) { if a == b { return Ok((jit.insns(), jit.cores.iter().map(|c| c.compiled_insns()).sum())); } }
+    ra?; rb?;
     let same = std::fs::read(&pa).ok() == std::fs::read(&pb).ok();
     let _ = (std::fs::remove_file(&pa), std::fs::remove_file(&pb));
     if !same { return Err("the displays differ at the end".into()); }
@@ -196,6 +199,7 @@ fn jit_and_interpreter_run_firmware_identically() {
             let result = match soc.as_str() {
                 "esp32" => lockstep::<esp32::Esp32>(device, &image, co, realistic, seconds, chunk),
                 "esp32s3" => lockstep::<esp32s3::S3>(device, &image, co, realistic, seconds, chunk),
+                "esp32c3" => lockstep::<esp32c3::C3>(device, &image, co, realistic, seconds, chunk),
                 "esp32c5" => lockstep::<esp32c5::C5>(device, &image, co, realistic, seconds, chunk),
                 "esp32c6" => lockstep::<esp32c6::C6>(device, &image, co, realistic, seconds, chunk),
                 "esp32p4" if p4x => lockstep::<esp32p4::P4X>(device, &image, co, realistic, seconds, chunk),
