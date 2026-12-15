@@ -217,7 +217,7 @@ impl SocBus {
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
         let mut b = p.cycles_until_timer() as u64;
-        for c in [p.usb.cycles_until_sof(),
+        for c in [p.usb.cycles_until_sof(), p.i2s.cycles_until_tx_frame(), p.i2s.cycles_until_rx_frame(),
                   p.ledc.apb_ticks_until_event().map(|t| t.saturating_sub(1) * APB),
                   p.wifi_mac.tx_completing.iter().map(|e| until_us(e.0)).min(),
                   p.wifi_mac.air.has_ap().then(|| world::Air::next_event_us(&p.wifi_mac.air).map(until_us)).flatten(),
