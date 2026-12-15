@@ -512,3 +512,63 @@ fn camera_large_frame_slow_clock_progress_does_not_overflow() {
     assert_eq!(bus.read32(M2M_DST).unwrap(), 0x5a5a5a5a);
     assert_eq!(bus.periph.gdma.inp[0].int_raw, 0x13);
 }
+
+/// What reaches the board of an i80 transaction: (pins, D/C and words of each phase).
+#[derive(Clone, Default)]
+struct I80Board(Arc<std::sync::Mutex<Vec<(esp_soc::board::I80Pins, Vec<(bool, Vec<u16>)>)>>>);
+impl crate::board::BoardModel for I80Board {
+    fn name(&self) -> &'static str { "i80-test" }
+    fn i80_transfer(&mut self, t: &esp_soc::board::I80Transfer) {
+        self.0.lock().unwrap().push((t.pins, t.phases.iter().map(|p| (p.dc, p.words.to_vec())).collect()));
+    }
+}
+
+/// esp_lcd's i80 transaction (esp_lcd_panel_io_i80.c `lcd_start_transaction`): the command in
+/// LCD_CMD_VALUE, the parameters through GDMA, D/C low for the command and high for the data
+/// (`lcd_ll_set_dc_level(dev, 0, 0, 0, 1)`), WR on GPIO8, D/C on 7, CS on 6, D0 on 39.
+#[test]
+fn an_i80_transaction_sends_its_command_then_its_dma_data_and_ends_with_trans_done() {
+    let mut bus = bus_with_out(5, 3, 0);
+    bus.write32(DESC, (1 << 31) | (1 << 30) | (3 << 12) | 3).unwrap();
+    bus.write32(INPUT, 0x00_33_22_11).unwrap();
+    let seen = I80Board::default();
+    bus.board = Box::new(seen.clone());
+    for (pin, signal) in [(8, 154), (7, 153), (6, 132), (39, 133)] {
+        bus.periph.io_mux.write(4 + 4 * pin, 1 << 12);                     // MCU_SEL = 1: the GPIO matrix
+        bus.periph.gpio.func_out_sel[pin as usize] = signal;
+    }
+    let lcd = 0x6004_1000;
+    bus.periph_write(lcd, (3 << 29) | (1 << 9) | 9);                        // PLL_F160M / 1 / 10: a 16 MHz WR
+    bus.periph_write(lcd + 0x18, 1 << 28);                                  // CD_DATA_SET: D/C high in the data phase
+    bus.periph_write(lcd + 0x64, 1 << 1);                                   // TRANS_DONE enabled
+    bus.periph_write(lcd + 0x28, 0x2a);
+    bus.periph_write(lcd + 0x14, (1 << 13) | (1 << 24) | (1 << 26) | (1 << 20) | (1 << 27));
+    let got = seen.0.lock().unwrap().clone();
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].1, vec![(false, vec![0x2a]), (true, vec![0x11, 0x22, 0x33])]);
+    let pins = got[0].0;
+    assert_eq!((pins.wr, pins.dc, pins.cs, pins.data[0], pins.data[1]), (1 << 8, 1 << 7, 1 << 6, 39, u8::MAX));
+    assert_eq!(bus.periph.lcd_cam.read(0x6c), 0, "the transaction takes its time");
+    assert_ne!(bus.periph.lcd_cam.read(0x14) & (1 << 27), 0);
+    // 1 command + 3 data + 2 blank cycles at 16 MHz: 90 CPU cycles
+    bus.cycles += 90;
+    bus.lcd_i80_step();
+    assert_eq!(bus.periph.lcd_cam.read(0x6c), 1 << 1);
+    assert_eq!(bus.periph.lcd_cam.read(0x14) & (1 << 27), 0, "LCD_START clears");
+    assert!(!bus.periph.gdma.out[0].running);
+    assert_ne!(bus.periph.gdma.out[0].int_raw & (1 << 1), 0, "OUT_EOF");
+}
+
+/// LCD_8BITS_ORDER swaps each pair of bytes (esp_lcd's swap_color_bytes); without
+/// LCD_ALWAYS_OUT_EN the data phase lasts LCD_DOUT_CYCLELEN + 1 cycles.
+#[test]
+fn i80_swizzle_and_a_counted_data_phase() {
+    let mut bus = bus_with_out(5, 4, 0);
+    bus.write32(DESC, (1 << 31) | (1 << 30) | (4 << 12) | 4).unwrap();
+    bus.write32(INPUT, 0x44_33_22_11).unwrap();
+    let seen = I80Board::default();
+    bus.board = Box::new(seen.clone());
+    bus.periph_write(0x6004_1014, (1 << 19) | (1 << 24) | 1 | (1 << 27));
+    let got = seen.0.lock().unwrap().clone();
+    assert_eq!(got[0].1, vec![(false, vec![0x22, 0x11])]);
+}

@@ -639,6 +639,8 @@ impl SocBus {
         }
         self.periph.write32(a, v);
         if let Some(host) = cmd_of.filter(|_| v & (1 << 23) != 0) { self.spi_apply_idle_level(host); }
+        // LCD_CAM LCD_USER: LCD_START of an i80 transaction
+        if a == 0x6004_1014 && self.periph.lcd_cam.i80_start { self.lcd_i80_start(); }
         // SPI0, EXTMEM, SYSTEM: what the caches look like and what a miss costs may have changed
         if matches!(a >> 12, 0x60003 | 0x600c4 | 0x600c0) { self.refresh_cache_config(); }
         // SYSTEM_CPU_PER_CONF, SYSTEM_SYSCLK_CONF: the CPU clock
@@ -956,7 +958,7 @@ impl SocBus {
     fn cadence_active(&self) -> bool {
         let p = &self.periph;
         p.i2s0.tx_running() || p.i2s1.tx_running() || p.i2s0.rx_running() || p.i2s1.rx_running()
-            || p.lcd_cam.cam_active() || p.lcd_cam.lcd_running()
+            || p.lcd_cam.cam_active() || p.lcd_cam.lcd_running() || p.lcd_cam.i80_busy()
             // EX157: a running GDMA IN channel is passive. Its only producers are the camera
             // (capture or VSYNC enabled), AES (dma_pending) and mem-to-mem (needs the OUT side running),
             // all listed here, so an armed-but-idle receive channel does not hold the cadence.
@@ -977,6 +979,10 @@ impl SocBus {
         let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
         for (deadline, _) in self.spi_scheduled.iter().flatten() {
+            let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
+            budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
+        }
+        if let Some(deadline) = self.periph.lcd_cam.i80_until {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
             budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
         }
@@ -1021,6 +1027,7 @@ impl SocBus {
         self.dma_i2s_step(cycles as u64);
         self.dma_cam_step(cycles as u64);
         self.dma_lcd_step(cycles as u64);
+        if self.periph.lcd_cam.i80_busy() { self.lcd_i80_step(); }
         self.dma_m2m_step();
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }

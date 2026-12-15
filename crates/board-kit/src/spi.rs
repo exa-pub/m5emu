@@ -4,9 +4,13 @@
 //! identify the panel that way, and wake a storage card that way, before any controller is
 //! configured. A display that answers on its data pin (3-wire) is read back on MOSI. A display
 //! with a BUSY output (e-paper) drives it on its pin.
+//!
+//! A parallel Intel 8080 ("i80") bus is the same shape: WR in place of the clock, eight data
+//! lines in place of MOSI, the panel with its select and D/C pins (`SpiBus::i80`); the SoC's
+//! LCD controller reaches it with one `I80Transfer` per transaction.
 use chips::display::{self, Display, PanelSpec};
 use chips::storage::sdcard::SdCard;
-use esp_soc::board::SpiTransfer;
+use esp_soc::board::{I80Transfer, SpiTransfer};
 
 /// No D/C pin: 3-wire, QSPI and RGB panels take the command / data distinction from the words.
 pub const NO_PIN: u8 = u8::MAX;
@@ -30,6 +34,8 @@ pub struct SpiBus {
     sclk_level: bool,
     mosi_level: bool,
     pub miso_level: bool,
+    /// The data lines D0, D1, … of an i80 bus, whose `sclk` is WR; empty for a serial bus.
+    pub parallel: Vec<u8>,
 }
 
 /// A transaction reaches the slave whose select the controller drives; failing that, one whose
@@ -40,7 +46,10 @@ fn driven(t: &SpiTransfer, cs: u8) -> bool { cs < crate::EXT_PIN && t.pins.cs & 
 fn held(cs: u8, cs_level: bool) -> bool { cs != NO_PIN && !cs_level }
 
 impl SpiBus {
-    pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true } }
+    pub fn new(sclk: u8, mosi: u8, miso: Option<u8>) -> Self { SpiBus { sclk, mosi, miso, slaves: Vec::new(), sclk_level: false, mosi_level: false, miso_level: true, parallel: Vec::new() } }
+    /// An 8-bit Intel 8080 bus: WR on `wr`, D0..D7 on `data`. Only the SoC's LCD controller
+    /// drives it (`exchange_i80`); toggling its lines as GPIOs moves the selects and D/C only.
+    pub fn i80(wr: u8, data: [u8; 8]) -> Self { SpiBus { mosi: NO_PIN, parallel: data.to_vec(), ..SpiBus::new(wr, NO_PIN, None) } }
     /// A display controller with its select and D/C pins (`NO_PIN` for none: a select tied low
     /// keeps the controller selected, it takes every transaction on the bus's clock; such a panel
     /// is taken to be driven by the SPI controller only, so that the clock's idle level changes
@@ -95,7 +104,7 @@ impl SpiBus {
     /// A line driven as a GPIO changed. What the slaves drive back is appended to `edges`.
     pub fn pin_change(&mut self, pin: u8, level: bool, alive: Alive, edges: &mut Vec<(u8, bool)>) {
         let mut ours = pin == self.sclk || pin == self.mosi;
-        let rising = pin == self.sclk && level && !self.sclk_level;
+        let rising = self.parallel.is_empty() && pin == self.sclk && level && !self.sclk_level;
         if pin == self.sclk { self.sclk_level = level; }
         if pin == self.mosi { self.mosi_level = level; }
         let (mosi, mosi_pin) = (self.mosi_level, self.mosi);
@@ -200,8 +209,29 @@ impl SpiBus {
         self.update_busy(edges);
     }
 
+    /// A transaction of the SoC's i80 LCD controller; false when it is not for this bus. The
+    /// panel takes each phase's words as bytes on its D0..D7 with D/C at the phase's level,
+    /// where the controller drives the D/C pin (else at the level the pin holds as a GPIO).
+    pub fn exchange_i80(&mut self, t: &I80Transfer, alive: Alive) -> bool {
+        if self.parallel.is_empty() || self.sclk >= 64 || t.pins.wr & (1u64 << self.sclk) == 0 { return false; }
+        let target = self.slaves.iter().position(|s| matches!(s, SpiSlave::Panel(p) if p.cs == NO_PIN || (p.cs < crate::EXT_PIN && t.pins.cs & (1u64 << p.cs) != 0)))
+            .or_else(|| self.slaves.iter().position(|s| matches!(s, SpiSlave::Panel(p) if held(p.cs, p.cs_level))));
+        let Some(SpiSlave::Panel(p)) = target.and_then(|i| self.slaves.get_mut(i)) else { return false };
+        if !alive.panel { return true; }
+        let dc_driven = p.dc < 64 && t.pins.dc & (1u64 << p.dc) != 0;
+        for phase in t.phases {
+            if dc_driven { p.panel.set_dc(phase.dc); }
+            let bytes: Vec<u8> = phase.words.iter().map(|&w| t.pins.on_lines(w, &self.parallel) as u8).collect();
+            p.panel.write_bits(&bytes, bytes.len() * 8);
+        }
+        // the controller's select goes high when the transaction ends
+        if p.cs_level { p.panel.deselect(); }
+        true
+    }
+
     /// A transaction of an SPI controller. `None` when it is not for a slave of this bus.
     pub fn exchange(&mut self, t: &SpiTransfer, alive: Alive) -> Option<Vec<u8>> {
+        if !self.parallel.is_empty() { return None; }
         if t.pins.sclk != 0 && t.pins.sclk & (1u64 << self.sclk) == 0 { return None; }
         let rx_bytes = t.rx_bits.div_ceil(8);
         let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level), SpiSlave::Device(d) => (d.cs, d.cs_level) };

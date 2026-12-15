@@ -246,27 +246,48 @@ pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_
                     cam_frame: Option<std::sync::Arc<Vec<u8>>>, cam_active: bool, cam_clock_active: bool,
                     clock_enabled: bool, pub frame_dropped: bool, pub frame_start: u64,
                     /// bytes of sensor data handed to GDMA: in all, and of the frame now on the bus
-                    pub delivered: u64, pub frame_delivered: u64 }
+                    pub delivered: u64, pub frame_delivered: u64,
+                    /// i80 (8080) mode: LCD_START written with RGB mode off, waiting for the bus to run
+                    /// the transaction; when the running one ends (TRANS_DONE); transactions run
+                    pub i80_start: bool, pub i80_until: Option<u64>, pub i80_transfers: u64 }
 impl Default for LcdCam { fn default() -> Self { Self::new() } }
 
 impl LcdCam {
     pub fn new() -> Self { LcdCam { ram: RegRam::new(), cam_ctrl: 0, cam_ctrl1: 0, int_raw: 0, int_ena: 0, running: false, cam_active: false, cam_clock_active: false, cam_frame: None, clock_enabled: false, frame_dropped: false, frame_start: 0, delivered: 0, frame_delivered: 0, frame_cycles: CPU_HZ / 10, acc: 0, frames: 0, dropped: 0,
-                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false } }
+                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
+                                    i80_start: false, i80_until: None, i80_transfers: 0 } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     /// LCD RGB mode running: LCD_START (USER bit 27) with LCD_RGB_MODE_EN (CTRL bit 31).
     pub fn lcd_running(&self) -> bool { self.lcd_user & (1 << 27) != 0 && self.lcd_ctrl & (1 << 31) != 0 }
+    /// An i80 transaction is waiting to run or running.
+    pub fn i80_busy(&self) -> bool { self.i80_start || self.i80_until.is_some() }
+    /// The pixel clock (WR on an i80 bus), Hz: LCD_CLK_SEL picks XTAL (1), PLL_F240M (2) or
+    /// PLL_F160M (3) (IDF v5.5 hal/esp32s3/include/hal/lcd_ll.h `lcd_ll_select_clk_src`); the
+    /// module clock is that over DIV_NUM + DIV_B / DIV_A, the pixel clock that over CLKCNT_N + 1,
+    /// or the module clock itself with CLK_EQU_SYSCLK.
+    pub fn pclk_hz(&self) -> f64 {
+        let src = match (self.lcd_clock >> 29) & 3 { 1 => 40_000_000f64, 2 => 240_000_000.0, _ => 160_000_000.0 };
+        let div_num = ((self.lcd_clock >> 9) & 0xff).max(1) as f64; let div_b = ((self.lcd_clock >> 17) & 0x3f) as f64; let div_a = ((self.lcd_clock >> 23) & 0x3f) as f64;
+        let lcd_clk = src / (div_num + if div_a > 0.0 { div_b / div_a } else { 0.0 });
+        let n = if self.lcd_clock & (1 << 6) != 0 { 1.0 } else { (self.lcd_clock & 0x3f) as f64 + 1.0 };
+        lcd_clk / n
+    }
+    /// The running i80 transaction is over: LCD_START clears and LCD_TRANS_DONE_INT is raised
+    /// (ESP32-S3 TRM, LCD_CAM, "LCD_START ... cleared by hardware after the transaction";
+    /// esp_lcd polls the raw-and-enabled bit, esp_lcd_panel_io_i80.c `panel_io_i80_tx_param`).
+    pub fn i80_done(&mut self) {
+        self.i80_until = None;
+        self.lcd_user &= !(1 << 27);
+        self.int_raw |= 1 << 1;
+        if self.lcd_log { eprintln!("[lcd] i80 transaction done"); }
+    }
     /// (active width, active height, bytes per pixel, CPU cycles per frame) from the timing registers.
     pub fn lcd_geometry(&self) -> (u32, u32, u32, u64) {
         // the registers hold (value - 1): lcd_ll_set_horizontal/vertical_timing
         let ha = ((self.lcd_ctrl1 >> 8) & 0xfff) + 1; let ht = ((self.lcd_ctrl1 >> 20) & 0xfff) + 1;
         let va = ((self.lcd_ctrl >> 11) & 0x3ff) + 1; let vt = ((self.lcd_ctrl >> 21) & 0x3ff) + 1;
         let bpp = if self.lcd_user & (1 << 23) != 0 { 2 } else { 1 };
-        // lcd_clk = src / (div_num + div_b/div_a); pclk = lcd_clk / (clkcnt_n + 1) unless CLK_EQU_SYSCLK
-        let src = match (self.lcd_clock >> 29) & 3 { 1 => 40_000_000f64, 2 => 240_000_000.0, _ => 160_000_000.0 };
-        let div_num = ((self.lcd_clock >> 9) & 0xff).max(1) as f64; let div_b = ((self.lcd_clock >> 17) & 0x3f) as f64; let div_a = ((self.lcd_clock >> 23) & 0x3f) as f64;
-        let lcd_clk = src / (div_num + if div_a > 0.0 { div_b / div_a } else { 0.0 });
-        let n = if self.lcd_clock & (1 << 6) != 0 { 1.0 } else { (self.lcd_clock & 0x3f) as f64 + 1.0 };
-        let pclk = (lcd_clk / n).max(1_000_000.0) as u64;
+        let pclk = self.pclk_hz().max(1_000_000.0) as u64;
         let frame_px = (ht as u64) * (vt as u64);
         (ha, va, bpp, frame_px * CPU_HZ / pclk)
     }
@@ -278,7 +299,9 @@ impl LcdCam {
         match off {
             0x00 => self.lcd_clock = v,
             0x14 => { let was = self.lcd_running(); self.lcd_user = v;
-                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; }                       // LCD_RESET
+                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      // LCD_START with RGB mode off: an i80 transaction, run by the bus (it reads GDMA)
+                      if v & (1 << 27) != 0 && v & (1 << 28) == 0 && self.lcd_ctrl & (1 << 31) == 0 && !self.i80_busy() { self.i80_start = true; }
                       if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; }
                       if self.lcd_log { eprintln!("[lcd] USER <- {:#010x} (start {} reset {} update {})", v, v >> 27 & 1, v >> 28 & 1, v >> 20 & 1); } }
             0x18 => { if v & (1 << 27) != 0 { self.lcd_fifo.clear(); if self.lcd_log { eprintln!("[lcd] AFIFO reset"); } } self.ram.write(off, v); }   // LCD_MISC.AFIFO_RESET

@@ -585,6 +585,11 @@ impl BoardModel for Board {
         rx.unwrap_or_else(|| vec![0xff; t.rx_bits.div_ceil(8)])
     }
 
+    fn i80_transfer(&mut self, t: &esp_soc::board::I80Transfer) {
+        let alive = self.alive();
+        for bus in &mut self.spi { if bus.exchange_i80(t, alive) { break; } }
+    }
+
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
         let alive = self.alive().panel;
         let (w, h, frame) = self.with_shown(|p| {

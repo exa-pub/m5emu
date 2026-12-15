@@ -45,6 +45,47 @@ pub struct SpiTransfer<'a> {
     pub cs_keep: bool,
 }
 
+/// The pins of a parallel (Intel 8080, "i80") LCD bus as the GPIO matrix routes the SoC's
+/// signals: WR (the pixel clock), D/C and the chip select as output masks (`cs` only while the
+/// controller asserts it, active low), and for each data signal D0..D15 the pin carrying it
+/// (`u8::MAX`: none).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct I80Pins {
+    pub wr: u64,
+    pub dc: u64,
+    pub cs: u64,
+    pub data: [u8; 16],
+}
+impl Default for I80Pins { fn default() -> Self { I80Pins { wr: 0, dc: 0, cs: 0, data: [u8::MAX; 16] } } }
+impl I80Pins {
+    /// The bits a bus whose data lines are `lines` (its D0, D1, … pins) sees of `word`, the
+    /// value on the SoC's data signals.
+    pub fn on_lines(&self, word: u16, lines: &[u8]) -> u16 {
+        let mut v = 0;
+        for (j, &pin) in lines.iter().enumerate() {
+            if let Some(k) = self.data.iter().position(|&p| p == pin && p != u8::MAX) { v |= ((word >> k) & 1) << j; }
+        }
+        v
+    }
+}
+
+/// One phase of an i80 transaction: `words` strobed on WR, one per cycle, with D/C at `dc`.
+#[derive(Clone, Copy, Debug)]
+pub struct I80Phase<'a> {
+    pub dc: bool,
+    pub words: &'a [u16],
+}
+
+/// One transaction of the SoC's i80 LCD controller as it appears on the wires: the command,
+/// then the data, with chip select held for all of it.
+#[derive(Clone, Copy, Debug)]
+pub struct I80Transfer<'a> {
+    pub pins: I80Pins,
+    /// data signals the controller drives: 8 or 16
+    pub width: u8,
+    pub phases: &'a [I80Phase<'a>],
+}
+
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel {
     fn name(&self) -> &'static str;
@@ -83,6 +124,8 @@ pub trait BoardModel {
         tx.extend_from_slice(&t.tx[..t.tx_bits.div_ceil(8).min(t.tx.len())]);
         self.spi_transfer_pins(t.host, t.pins, &tx, t.rx_bits.div_ceil(8))
     }
+    /// A transaction of the SoC's parallel (i80) LCD controller.
+    fn i80_transfer(&mut self, _t: &I80Transfer) {}
     /// A control message from the host (web UI, API) for what only this board has: its power
     /// supply, sensors, storage. The message is an object with a `t` member naming the action.
     fn host_command(&mut self, _cmd: &crate::json::Json) -> Result<(), String> { Err("this board takes no commands".into()) }

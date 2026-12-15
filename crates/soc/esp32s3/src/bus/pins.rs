@@ -1,5 +1,5 @@
 use crate::periph::Peripherals;
-use esp_soc::{board::SpiPins, pins::ChipPins};
+use esp_soc::{board::{I80Pins, SpiPins}, pins::ChipPins};
 
 impl Peripherals {
     pub(crate) fn i2c_pin(&self, signal: usize) -> Option<u8> { ChipPins::S3.routes(&self.gpio, &self.io_mux).i2c_pin(signal) }
@@ -24,6 +24,21 @@ impl Peripherals {
             if matrix || native { mask |= 1 << pin; }
         }
         mask
+    }
+    /// The pads LCD_CAM drives in i80 mode through the GPIO matrix (it has no IO_MUX function):
+    /// LCD_PCLK 154 (WR), LCD_DC 153, LCD_CS 132, LCD_DATA_OUT0..15 133..148 (IDF v5.5
+    /// soc/esp32s3/include/soc/gpio_sig_map.h). A pad whose output is inverted in the matrix
+    /// (a chip select made active high) is taken as not carrying the signal.
+    pub(crate) fn lcd_i80_pins(&self) -> I80Pins {
+        let routes = ChipPins::S3.routes(&self.gpio, &self.io_mux);
+        let mut pins = I80Pins::default();
+        for pin in 0..49usize {
+            if routes.matrix_output(pin, 154) { pins.wr |= 1 << pin; }
+            if routes.matrix_output(pin, 153) { pins.dc |= 1 << pin; }
+            if routes.matrix_output(pin, 132) { pins.cs |= 1 << pin; }
+            for k in 0..16 { if pins.data[k] == u8::MAX && routes.matrix_output(pin, 133 + k as u32) { pins.data[k] = pin as u8; } }
+        }
+        pins
     }
     /// GP-SPI2 or GP-SPI3
     pub(crate) fn gpspi(&mut self, host: u8) -> &mut esp_periph::GpSpi { if host == 3 { &mut self.spi3 } else { &mut self.spi2 } }

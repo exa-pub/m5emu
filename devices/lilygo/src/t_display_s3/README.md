@@ -1,12 +1,17 @@
 # LILYGO T-Display-S3
 
-ESP32-S3R8 board (16 MB flash, 8 MB octal PSRAM) with a 1.9" 170 × 320 ST7789 on an 8-bit
-parallel (Intel 8080) bus, two keys, a battery connector; the touch version adds a CST816 over
-the glass. Not emulated yet: the panel's 8080 bus is driven by the S3's LCD_CAM in i80 mode,
-which m5emu models only in RGB mode.
+`t-display-s3` and `t-display-s3-touch`: an ESP32-S3R8 board (16 MB flash, 8 MB octal PSRAM)
+with a 1.9" 170 × 320 ST7789 on an 8-bit parallel (Intel 8080) bus, two keys, a battery
+connector; the touch version adds a CST816 over the glass.
 
 - Product page: <https://lilygo.cc/products/t-display-s3>
-- Official firmware: [firmware.toml](firmware.toml)
+- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
+- Parts on pins and wiring: [mod.rs](mod.rs) (from the factory example's `pin_config.h`)
+
+Emulated: the factory image brings the panel up with esp_lcd's i80 driver on the S3's LCD_CAM
+and shows its WiFi scan and connection screens; LVGL's widgets demo runs on the touch version.
+Guesses: the backlight is on at full brightness while IO38 is high (the AW9364's pulse-counted
+brightness is not modelled), and the panel's supply does not follow POWER_ON (IO15).
 - Repository: <https://github.com/Xinyuan-LilyGO/T-Display-S3> (examples, schematic, 3D files)
 
 ## Summary
@@ -34,12 +39,6 @@ which m5emu models only in RGB mode.
 | soc | [ESP32-S3](../../../../crates/soc/esp32s3) | |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) (170 × 320 glass) | i80 8-bit |
 | touch | [CST816](../../../../crates/chips/src/touch/cst816) (touch version) | I2C |
-
-## For the model
-
-What adding it needs: the S3's LCD_CAM in i80 mode (LCD_CMD and data phases from LCD_USER, the
-data through GDMA out-channel trigger 5, the D/C level per phase), delivering commands and data to
-the panel's DCS model; then a device as `t_display_s3_amoled` is one.
 
 ## Looks
 

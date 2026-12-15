@@ -752,6 +752,81 @@ impl SocBus {
         }
     }
 
+    /// An i80 (Intel 8080) transaction of LCD_CAM, started by LCD_START with RGB mode off
+    /// (ESP32-S3 TRM v1.6 §29.4 "LCD_CAM", i80 format; register fields from IDF v5.5
+    /// soc/esp32s3/register/soc/lcd_cam_struct.h; how esp_lcd drives them in
+    /// esp_lcd/i80/esp_lcd_panel_io_i80.c `lcd_start_transaction`):
+    /// - command phase (LCD_CMD): one cycle with LCD_CMD_VALUE[15:0] on the data lines, a second
+    ///   with [31:16] when LCD_CMD_2_CYCLE_EN;
+    /// - dummy phase (LCD_DUMMY): LCD_DUMMY_CYCLELEN + 1 cycles;
+    /// - data phase (LCD_DOUT): from the GDMA out-channel bound to LCD_CAM (trigger 5), until its
+    ///   EOF descriptor when LCD_ALWAYS_OUT_EN, else LCD_DOUT_CYCLELEN + 1 cycles. A cycle takes
+    ///   one byte, or two with LCD_2BYTE_EN (16 lines, the first byte on D7..D0 unless
+    ///   LCD_BYTE_ORDER); LCD_8BITS_ORDER swaps each pair of bytes, LCD_BIT_ORDER mirrors the lines.
+    /// D/C idles at LCD_CD_IDLE_EDGE and is inverted in a phase whose LCD_CD_*_SET is set
+    /// (`lcd_ll_set_dc_level`). The words reach the board at the start; the transaction ends
+    /// (TRANS_DONE) after its cycles at the pixel clock, plus the blank cycles before and after.
+    /// Guess: the dummy cycles strobe nothing a panel latches, so the board does not see them.
+    pub(super) fn lcd_i80_start(&mut self) {
+        self.periph.lcd_cam.i80_start = false;
+        let cam = &self.periph.lcd_cam;
+        let (user, misc, cmd_val) = (cam.lcd_user, cam.ram.read(0x18), cam.ram.read(0x28));
+        let wide = user & (1 << 23) != 0;
+        let idle = misc & (1 << 31) != 0;
+        let level = |set_bit: u32| idle ^ (misc & (1 << set_bit) != 0);
+        let mut cycles = 2u64;                                         // the front and back blank cycles
+        let mut phases: Vec<(bool, Vec<u16>)> = Vec::new();
+        let lines = |w: u32| if wide { w & 0xffff } else { w & 0xff } as u16;
+        if user & (1 << 26) != 0 {
+            let mut words = vec![lines(cmd_val)];
+            if user & (1 << 31) != 0 { words.push(lines(cmd_val >> 16)); }
+            cycles += words.len() as u64;
+            phases.push((level(30), words));
+        }
+        if user & (1 << 25) != 0 { cycles += u64::from((user >> 29) & 3) + 1; }
+        if user & (1 << 24) != 0 {
+            let limit = if user & (1 << 13) != 0 { usize::MAX } else { ((user & 0x1fff) as usize + 1) * if wide { 2 } else { 1 } };
+            let mut bytes = Vec::new();
+            if let Some(ch) = self.periph.gdma.out_channel_for(5).filter(|&ch| self.periph.gdma.out[ch].running) {
+                match self.gather_dma_out(ch, limit.min(1 << 24)) {
+                    Ok(b) => {
+                        bytes = b;
+                        let c = &mut self.periph.gdma.out[ch];
+                        c.running = false; c.desc = 0; c.int_raw |= 1 << 3;            // OUT_TOTAL_EOF: the link is spent
+                    }
+                    Err(_) => self.fail_dma_out(ch),
+                }
+                self.irq_dirty = true;
+            }
+            if user & (1 << 19) != 0 { for pair in bytes.chunks_exact_mut(2) { pair.swap(0, 1); } }
+            let mut words: Vec<u16> = if wide {
+                bytes.chunks(2).map(|c| { let (a, b) = (c[0] as u16, c.get(1).copied().unwrap_or(0) as u16); if user & (1 << 22) != 0 { a << 8 | b } else { b << 8 | a } }).collect()
+            } else { bytes.iter().map(|&b| b as u16).collect() };
+            if user & (1 << 21) != 0 { for w in &mut words { *w = if wide { w.reverse_bits() } else { (*w as u8).reverse_bits() as u16 }; } }
+            cycles += words.len() as u64;
+            phases.push((level(28), words));
+        }
+        let pins = self.periph.lcd_i80_pins();
+        if self.periph.lcd_cam.lcd_log {
+            eprintln!("[lcd] i80 start: {}", phases.iter().map(|(dc, w)| format!("dc={} {} words {:02x?}", *dc as u8, w.len(), &w[..w.len().min(8)])).collect::<Vec<_>>().join(", "));
+        }
+        let views: Vec<esp_soc::board::I80Phase> = phases.iter().map(|(dc, words)| esp_soc::board::I80Phase { dc: *dc, words }).collect();
+        if !views.is_empty() { self.board.i80_transfer(&esp_soc::board::I80Transfer { pins, width: if wide { 16 } else { 8 }, phases: &views }); }
+        let cam = &mut self.periph.lcd_cam;
+        cam.i80_transfers += 1;
+        let duration = (cycles as f64 * crate::periph::CPU_HZ as f64 / cam.pclk_hz().max(1.0)).ceil() as u64;
+        cam.i80_until = Some(self.cycles + duration.max(1));
+    }
+
+    /// Ends the running i80 transaction once its time is over.
+    pub(super) fn lcd_i80_step(&mut self) {
+        if self.periph.lcd_cam.i80_start { self.lcd_i80_start(); }
+        if self.periph.lcd_cam.i80_until.is_some_and(|t| self.cycles >= t) {
+            self.periph.lcd_cam.i80_done();
+            self.irq_dirty = true;
+        }
+    }
+
     /// Gather a finite crypto transaction. Descriptor visits bound both runtime and allocation
     /// (4096 * 4095 bytes maximum); a visited set rejects cycles independently of owner checking.
     fn gather_dma_out(&mut self, ch: usize, limit: usize) -> Result<Vec<u8>, DmaDescriptorFault> {

@@ -1,0 +1,58 @@
+# LILYGO T-Display-S3 (1.9", ST7789V on an 8-bit i80 bus), without and with touch. The schema is
+# described at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LILYGO"
+name = "T-Display-S3"
+docs = ["https://github.com/Xinyuan-LilyGO/T-Display-S3", "https://lilygo.cc/products/t-display-s3"]
+
+[common]
+parts = ["wifi"]
+panels = ["ST7789-170x320"]
+expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [16, "IO16"], [17, "IO17"], [18, "IO18"], [21, "IO21"], [43, "IO43"], [44, "IO44"]]
+components = ["st7789"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The board seen from the front, held as the factory draws (landscape, "the screen faces you, and
+# the USB is on the left"): LilyGO's pinout picture turned a quarter. The 1.9" glass over most of
+# the face, USB-C at the left end, the BOOT key (IO0) and the IO14 key on the long edges beside
+# it. About 62 x 26 mm (the T-Display layout); sizes and positions approximate.
+[common.look]
+width = 62.0
+height = 26.0
+corner = 2.0
+color = "#1b1c1e"
+screen = [11.0, 4.1, 42.7, 17.8]
+screen_corner = 1.0
+pixels = [170, 320]
+screen_rotation = 90
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [4.0, -1.2, 4.0, 1.2] },
+  { id = "key", label = "IO14", kind = "push", at = [4.0, 26.0, 4.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 9.0, 1.0, 8.0] },
+  { id = "qwiic", label = "STEMMA QT", kind = "jst-sh", at = [60.5, 10.5, 1.5, 5.0], pins = [[43, "IO43"], [44, "IO44"]] },
+]
+
+[[device]]
+id = "t-display-s3"
+title = "LILYGO T-Display-S3"
+summary = "ESP32-S3R8, ST7789V 170 x 320 on an 8-bit i80 bus, two keys"
+
+# The touch version: a CST816 over the glass on I2C SDA 18, SCL 17, its interrupt on IO16 and
+# its reset on IO21.
+[[device]]
+id = "t-display-s3-touch"
+title = "LILYGO T-Display-S3 Touch"
+summary = "ESP32-S3R8, ST7789V 170 x 320 on an 8-bit i80 bus, CST816 touch"
+parts = ["touch", "wifi"]
+components = ["st7789", "cst816"]
+expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [43, "IO43"], [44, "IO44"]]
+[device.look]
+touch = [170, 320]
