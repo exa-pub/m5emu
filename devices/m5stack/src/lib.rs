@@ -10,6 +10,7 @@ pub mod atoms3r_echo_base;
 pub mod basic;
 pub mod cardputer;
 pub mod core2;
+pub mod core_ink;
 pub mod dial;
 pub mod cores3;
 pub mod stamps3;
@@ -34,5 +35,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(stickc_plus2::devices());
     v.extend(dial::devices());
     v.extend(stamps3::devices());
+    v.extend(core_ink::devices());
     v
 }
