@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh sparkbot` downloads it into
-# firmware/espressif/sparkbot/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/espressif/sparkbot/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-sparkbot)"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sparkbot.zip"
 sha256 = "477b12c131cf6bf2baed0f1baea486cd8ceeae2572e0b919a47a60c9dcf6dc2e"
 notes = "image: merged-binary.bin (10052877 bytes, sha256 4425eee85286d136..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Detected Camera sensor PID=0x26", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The OV2640 answers on the codec's bus; BOOT starts the audio test."

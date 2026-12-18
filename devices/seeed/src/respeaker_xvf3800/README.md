@@ -2,7 +2,15 @@
 
 ESP32-S3 board without a display; audio: TLV320AIC3104.
 
-Research records: `seeed-xiao-esp32s3-respeaker-xvf3800` (fit ideal). Not emulated yet.
+Research records: `seeed-xiao-esp32s3-respeaker-xvf3800` (fit ideal). Emulated as `--device respeaker-xvf3800` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+XIAO ESP32-S3 with the XVF3800 as a stub (its I2C control port at 0x2C and its I2S link, the
+microphones through and the playback out) and the XIAO's BOOT key and LED. Proven with xiaozhi
+v2.6.0 (its default build, the ESP32 the I2S master at 16 kHz): it finds the XVF3800, starts its
+Wi-Fi setup access point, and BOOT starts the audio test.
+
+Known discrepancies: the XVF3800's processing, its LED ring and mute key, and the codec and
+amplifier behind it are not modelled (the XMOS is a passthrough); the control framing is
+assumed to be the XU316's; the 48 kHz build (the XMOS the I2S master) is not run.
 
 ## Summary
 

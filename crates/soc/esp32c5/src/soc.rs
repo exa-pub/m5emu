@@ -108,6 +108,7 @@ impl esp_soc::SocBus for SocBus {
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac, psram_cap));
         let p = &mut self.periph;
         p.efuse = old.efuse;
+        p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
         p.lpsys = old.lpsys;
@@ -142,6 +143,12 @@ impl esp_soc::SocBus for SocBus {
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
+    }
+    /// ADC1's six channels are on GPIO 1..=6.
+    fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.adc.analog.set(pin, src); }
+    fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { self.host_edit(); (1..=6).contains(&pin) && self.periph.adc.analog.set_raw(pin, raw) }
+    fn adc_observation(&self, pin: u8) -> Option<esp_periph::AdcObservation> {
+        (1..=6).contains(&pin).then(|| self.periph.adc.analog.observation(pin))
     }
     fn gpio_release_input(&mut self, pin: u8) { self.host_edit();
         self.irq_dirty |= esp_soc::gpio::release_and_report(&mut self.periph.gpio.0, &mut self.gpio_events, self.cycles, pin);

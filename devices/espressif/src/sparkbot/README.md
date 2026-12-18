@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311; camera: OV2640.
 
-Research records: `espressif-esp-sparkbot` (fit good). Not emulated yet.
+Research records: `espressif-esp-sparkbot` (fit good). Emulated as `--device esp-sparkbot` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789, the ES8311, the OV2640 on the codec's I2C bus, the BMI270 and the BOOT key. Proven with
+xiaozhi v2.6.0: it finds the camera, boots to the Wi-Fi setup screen, and BOOT starts the audio
+test.
+
+Known discrepancies: xiaozhi gives GPIO 46 to both the backlight and the codec's PA line, and the
+speaker stage is not documented, so the ES8311's output is taken to reach the speaker directly;
+the BMI270's address is the README's; the head's touch pads, the tracked chassis (UART) and the
+battery are not modelled; the head's size and the places of its parts are estimates.
 
 ## Summary
 

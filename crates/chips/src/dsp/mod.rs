@@ -3,3 +3,4 @@
 //! they hand over), not as processors.
 pub mod hx6538;
 pub mod xu316;
+pub mod xvf3800;

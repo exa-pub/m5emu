@@ -2,7 +2,15 @@
 
 ESP32-C3 board with a 128x128 TFT LCD (NV3023, SPI) display; audio: ES8311. 2 variants below.
 
-Research records: `magiclick-c3--c3-nv3023`, `magiclick-c3--c3-v2-gc9a01` (fit poor). Not emulated yet.
+Research records: `magiclick-c3--c3-nv3023`, `magiclick-c3--c3-v2-gc9a01` (fit poor). Emulated as `--device magiclick-c3` (NV3023) and `--device magiclick-c3-v2` (GC9107)
+([mod.rs](mod.rs), [device.toml](device.toml)): the panel, the ES8311, the WS2812 and the key.
+Proven with xiaozhi v1.9.4 (Wi-Fi setup screen; the key starts the audio test). xiaozhi v2.6.0
+panics at start on both, in the boards' own `SetupUI`, which styles `content_`, an object only
+the WeChat layout creates (the MagiClick 2.4's bug): a firmware bug, not run as a proof.
+
+Known discrepancies: no schematic or vendor page of a C3 MagiClick exists — the amplifier is
+taken as switched by the PA line, the battery's divider is not modelled, the flash size is
+xiaozhi's 16 MB partition table's, and the looks are the S3 MagiClick's keycap shell.
 
 ## Common to all variants
 

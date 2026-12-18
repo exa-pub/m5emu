@@ -2,7 +2,15 @@
 
 ESP32-C5 board without a display; audio: ES8311 + NS4150B.
 
-Research records: `espressif-esp-spot` (fit poor). Not emulated yet.
+Research records: `espressif-esp-spot` (fit poor). Emulated as `--device esp-spot` (the C5 build; [mod.rs](mod.rs), [device.toml](device.toml)):
+the ES8311 with the NS4150B, the BMI270, the WS2812, the BOOT key and the KEY (active high), the
+MCU and peripheral supply switches. Proven with xiaozhi v2.6.0 (`espressif-esp-spot-c5`): it
+boots to its Wi-Fi setup access point and the KEY starts the audio test. Bringing it up gave the
+C5 model its RMT (the WS2812) and its SAR ADC (the battery's voltage), both the C6's.
+
+Known discrepancies: the codec and the IMU are taken to hang on the peripheral supply (GPIO 0)
+for their audio paths only; the battery's divider is not documented and not modelled; the
+magnetometer without a part number is left out; the shell's size and places are estimates.
 
 ## Summary
 

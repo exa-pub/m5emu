@@ -1,0 +1,54 @@
+# MagiClick C3 and C3 V2. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "MagiClick"
+name = "MagiClick C3"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/c3", "https://github.com/MakerM0/MagiClick-esp32s3"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+
+[common.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 16
+psram_mb = 0
+
+# No drawing of a C3 MagiClick exists: drawn as the S3 MagiClick 2.5's keycap shell (38 mm,
+# the glass under the cap, which is the key), USB-C at the bottom, the LED at a corner. An
+# estimate throughout.
+[common.look]
+width = 38.0
+height = 38.0
+corner = 3.0
+color = "#8a7c96"
+screen = [11.2, 10.2, 15.6, 15.6]
+cover = [8.0, 7.0, 22.0, 22.0]
+cover_corner = 2.0
+pixels = [128, 128]
+keys = [
+  { id = "key", label = "key", kind = "push", at = [11.2, 10.2, 15.6, 15.6] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [14.5, 38.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [4.0, 33.0, 2.0, 2.0] },
+]
+
+[[device]]
+id = "magiclick-c3"
+aliases = ["magiclick-c3-nv3023"]
+title = "MagiClick C3"
+summary = "ESP32-C3, NV3023 128x128 under the key cap, ES8311, WS2812, one key"
+panels = ["NV3023-0.85"]
+components = ["nv3023", "es8311"]
+
+[[device]]
+id = "magiclick-c3-v2"
+aliases = ["magiclick-c3-gc9107"]
+title = "MagiClick C3 V2"
+summary = "ESP32-C3, GC9107 128x128 under the key cap, ES8311, WS2812, one key"
+panels = ["GC9107-128x128-0.85"]
+components = ["gc9107", "es8311"]

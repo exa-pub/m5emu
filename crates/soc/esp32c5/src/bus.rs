@@ -12,6 +12,9 @@ use emu_core::pagemap::PageMap;
 use esp_periph::read_desc;
 use riscv_rv32::bus::{Bus, Fault};
 
+/// GPIO matrix output signal of RMT TX channel 0 on the C5 (`soc/gpio_sig_map.h`, RMT_SIG_OUT0_IDX); channel n is this + n.
+const RMT_SIG_OUT0: u32 = 64;
+
 /// The C5's GPIO matrix to the shared pin-route decoder: 29 pads, matrix input select at bit 8,
 /// OUT_SEL and OUT_INV in bits 9:0 (`register/soc/gpio_reg.h`).
 pub const PINS: esp_soc::pins::ChipPins = esp_soc::pins::ChipPins { valid: (1 << 29) - 1, input_select: 0x100, output_mask: 0x3ff };
@@ -265,7 +268,8 @@ impl SocBus {
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
         if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
-            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending { return 0; }
+            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending
+            || !p.rmt.rmt.done.is_empty() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
@@ -343,7 +347,7 @@ impl SocBus {
         // display's D/C line is a GPIO set right before each transaction)
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
-        if self.periph.spi2.has_pending_transfer() || !self.periph.gpio.0.changes.is_empty() { self.deliver_board_events(); }
+        if self.periph.spi2.has_pending_transfer() || !self.periph.gpio.0.changes.is_empty() || !self.periph.rmt.rmt.done.is_empty() { self.deliver_board_events(); }
         self.irq_dirty = true;
     }
 
@@ -409,6 +413,13 @@ impl SocBus {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };
             self.periph.spi2.finish_transfer(transfer, &rx);
+        }
+        if !self.periph.rmt.rmt.done.is_empty() {
+            for (ch, bits) in std::mem::take(&mut self.periph.rmt.rmt.done) {
+                let pin = self.periph.gpio.0.pin_for_signal(RMT_SIG_OUT0 + ch as u32).unwrap_or(u8::MAX);
+                self.board.rmt_frame(pin, &bits);
+            }
+            self.irq_dirty = true;
         }
     }
 

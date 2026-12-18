@@ -4,7 +4,7 @@ XMOS voice DSP / co-processor, I2S + I2C.
 
 ## For the model
 
-- XMOS voice processor (4-mic array, AEC): I2S audio, I2C control. m5emu: not modelled.
+- XMOS voice processor (4-mic array, AEC): I2S audio, I2C control. m5emu: a stub ([mod.rs](mod.rs)).
 - I2C address 0x2C ([host_control transport_config.yaml](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/host_control/rpi_64bit/transport_config.yaml#L1)).
 - Control is by resource ID + command ID + length; a read sets bit 7 of the command ID. Example: VERSION = resid 48, cmd 0, 3 bytes ([respeaker_get_doa.py](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/python_control/respeaker_get_doa.py#L9-L70), full list in [xvf_host.py](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/python_control/xvf_host.py)). Over I2C the framing is assumed to match the XU316 one (see [XU316](../xu316/README.md)), (unverified).
 - Seeed ships I2S master (48 kHz) and I2S slave (16 kHz) firmwares ([xmos_firmwares/i2s](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/xmos_firmwares/i2s)).

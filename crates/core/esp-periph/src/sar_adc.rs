@@ -1,4 +1,4 @@
-//! S3/C3/C6 default-eFuse voltage transfer curves and C3/C6 APB SAR one-shot controller.
+//! S3/C3/C6 default-eFuse voltage transfer curves and C3/C5/C6 APB SAR one-shot controller.
 use crate::{AnalogInputs, Device, RegRam, WriteEffect};
 
 #[derive(Clone, Copy)]
@@ -75,13 +75,19 @@ pub struct SarAdc {
     pub analog: AnalogInputs,
     pub now_cycles: u64,
     c6: bool,
+    /// the C5: the C6's register layout, ADC1 channel n on GPIO n + 1 (`soc/esp32c5/include/soc/
+    /// adc_channel.h`); the analog inputs are numbered by GPIO
+    c5: bool,
     ram: RegRam,
     raw: u32,
 }
 impl SarAdc {
     pub fn new(c6: bool, cpu_hz: u64) -> Self {
-        Self { analog: AnalogInputs::new(cpu_hz), now_cycles: 0, c6, ram: RegRam::new(), raw: 0 }
+        Self { analog: AnalogInputs::new(cpu_hz), now_cycles: 0, c6, c5: false, ram: RegRam::new(), raw: 0 }
     }
+    /// The C5's controller. Its voltage curve is taken to be the C6's (a guess: the C5's
+    /// curve-fitting coefficients are not in this model).
+    pub fn new_c5(cpu_hz: u64) -> Self { Self { c5: true, ..Self::new(true, cpu_hz) } }
 }
 impl Device for SarAdc {
     fn read(&mut self, off: u32) -> u32 {
@@ -106,6 +112,8 @@ impl Device for SarAdc {
                     let channel = (value >> 25) & 15;
                     let unit = channel >> 3;
                     let pin = match (self.c6, channel) {
+                        (true, 0..=5) if self.c5 => Some(channel as u8 + 1),
+                        _ if self.c5 => None,
                         (true, 0..=6) | (false, 0..=4) => Some(channel as u8),
                         (false, 8) => Some(5),
                         _ => None,

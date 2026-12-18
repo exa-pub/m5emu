@@ -430,6 +430,10 @@ impl Device for SpiMemC5 {
 pub use esp_periph::Rng;
 
 pub struct Peripherals {
+    /// APB_SARADC (0x6000E000): the C6's one-shot controller, ADC1 channel n on GPIO n + 1
+    pub adc: esp_periph::sar_adc::SarAdc,
+    /// RMT (0x60006000): the C6's model (`esp32c6::periph::RmtC6`)
+    pub rmt: esp32c6::periph::RmtC6,
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
     pub systimer: Systimer,
@@ -489,6 +493,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x02 "SPI0" (spi0) => [];
     0x03 "SPI1" (spi1) => [];
     0x04 "I2C0" (i2c) => [src::I2C_EXT0];
+    0x06 "RMT" (rmt) => [src::RMT];
+    0x0e "APB_SARADC" (adc) => [];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
     0x0c "I2S0" (i2s) => [src::I2S];
     0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
@@ -534,6 +540,7 @@ impl DeviceSet for Peripherals {
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, _off: u32, _write: bool) {
+        if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); }
         if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
     }
 }
@@ -541,6 +548,7 @@ impl DeviceSet for Peripherals {
 impl Peripherals {
     pub fn new(mac: [u8; 6], psram_cap: u32) -> Self {
         Peripherals {
+            adc: esp_periph::sar_adc::SarAdc::new_c5(CPU_HZ), rmt: esp32c6::periph::RmtC6::new(CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new(),
             efuse: EfuseC5::new(mac, psram_cap),

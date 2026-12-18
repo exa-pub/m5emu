@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh respeaker_xvf3800` downloads it into
-# firmware/seeed/respeaker_xvf3800/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/seeed/respeaker_xvf3800/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800)"
@@ -10,6 +9,18 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_seeed-xiao-esp32s3-respeaker-xvf3800.zip"
 sha256 = "f9da8b004bd2fb5db3f147e2f98ede9d47a824000ed1ab8ee5b5591429866c7f"
 notes = "image: merged-binary.bin (6852557 bytes, sha256 02dc1d34c74507f9..., merged, bootloader at 0x0)"
+
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+screen = false
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["XVF3800 detected at I2C address 0x2C", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "No screen: the XIAO's BOOT key starts the audio test."
 
 [[firmware]]
 name = "formatBCE ESPHome (XVF3800)"
