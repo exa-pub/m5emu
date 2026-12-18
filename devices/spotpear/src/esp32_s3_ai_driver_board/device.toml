@@ -8,7 +8,7 @@ docs = ["https://spotpear.cn/wiki/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-
         "https://spotpear.cn/wiki/ESP32-S3-AI-1.54-inch-LCD-Display-TouchScreen-N16R8-muma-DeepSeek.html"]
 
 [common]
-parts = ["touch", "speaker", "mic", "leds", "wifi"]
+parts = ["touch", "sd", "speaker", "mic", "leds", "wifi"]
 passive = ["WS2812"]
 
 [common.chip]

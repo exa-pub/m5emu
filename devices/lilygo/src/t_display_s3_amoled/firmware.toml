@@ -38,5 +38,22 @@ file = "t-display-s3-amoled_factory_firmware.bin"
 sha256 = "27af4dd06233f2e71b68cf8ed52b1da69b8e4bb9be46b8a67d973ad9a991c075"
 size = 1077904
 notes = "The repository's first factory example (examples/factory): colour bars, then WiFi and the LVGL UI"
-status = "partial"
-status_notes = "fills the panel red, the first step of its colour test, and draws nothing more in 20 s while the CPU stays busy; not investigated"
+
+[[firmware.proof]]
+device = "t-display-s3-amoled"
+name = "colour-test"
+seconds = 16
+script = """
+3.0 board {"t":"key","name":"boot","down":true}
+3.15 board {"t":"key","name":"boot","down":false}
+4.0 board {"t":"key","name":"boot","down":true}
+4.15 board {"t":"key","name":"boot","down":false}
+5.0 board {"t":"key","name":"boot","down":true}
+5.15 board {"t":"key","name":"boot","down":false}
+6.0 board {"t":"key","name":"boot","down":true}
+6.15 board {"t":"key","name":"boot","down":false}
+7.0 board {"t":"key","name":"boot","down":true}
+7.15 board {"t":"key","name":"boot","down":false}
+"""
+console = ["T-DISPLAY-S3-AMOLED FACTORY TEST", "scan done", "Connecting to xinyuandianzi"]
+notes = "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in."

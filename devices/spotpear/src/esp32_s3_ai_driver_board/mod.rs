@@ -18,9 +18,15 @@
 //! charge LED on GPIO 3); the panels' set-up (GC9A01 with BGR order and inversion, ST7789 with
 //! RGB order and inversion) from the two boards' `.cc` files.
 //!
-//! Not modelled: the microSD slot (its pins are not published), the battery and the charger's
-//! status line; the amplifier is not named, its enable is taken as the speaker's supply.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
+//! The microSD slot's pins are not published (the wiki only shows the socket); Spotpear's own
+//! SD video demo (`ESP32-S3-1.28-BOX-Touch-SDvideo-250813.bin`) routes the SD host's CLK, CMD and
+//! DAT0 to GPIO 17, 18 and 21 and uses one data line, and the socket is modelled so — a guess
+//! from the vendor's firmware (README, known discrepancies).
+//!
+//! Not modelled: the battery and the charger's status line; the amplifier is not named, its
+//! enable is taken as the speaker's supply.
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, SpiBus, Wiring, NC};
+use chips::storage::sdcard::SdCard;
 use chips::audio::es8311::Es8311;
 use chips::display::gc9a01::GC9A01;
 use chips::display::st7789::ST7789_240X240;
@@ -45,6 +51,8 @@ pub const PIN_BACKLIGHT: u8 = 42;
 pub const PIN_PA: u8 = 46;
 pub const PIN_LCD_DC: u8 = 47;
 pub const PIN_LED: u8 = 48;
+/// microSD CLK, CMD, DAT0, as Spotpear's SD video demo routes the SD host (a guess: see above)
+pub const SD_PINS: SdPins = SdPins { clk: 17, cmd: 18, data: [21, NC, NC, NC] };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Model { Box128, Muma154 }
@@ -84,7 +92,7 @@ fn build(model: Model) -> Board {
         .with_touch(&touch, Some(PIN_TOUCH_INT), 240, 240)
         .with_key("boot", PIN_BOOT).with_strip("led", PIN_LED, 1)
         .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_chip_in(PIN_I2S_IN, &codec)
-        .with_i2c(i2c).with_i2c(tp).with_spi(spi).ready()
+        .with_i2c(i2c).with_i2c(tp).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
 pub fn board_box() -> Board { build(Model::Box128) }

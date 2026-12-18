@@ -10,7 +10,8 @@ Emulated with sub board 2: the LVGL demos (v5.5) run on the RGB panel, which the
 a 3-wire SPI bit-banged through the TCA9554, and take touches; xiaozhi v2.6.0 (1p4 build) boots
 to its WiFi configuration screen and plays its prompt. The looks are approximate (no dimension
 drawing read). Not yet: sub board 3 (LCD-EV-Board-2: 800 x 480 ST7262 with GT1151). The
-"Factory 1.0.3" image is a USB OTG device test without a display.
+"Factory 1.0.3" image is the ESP32-S3-USB-OTG's factory demo (the launchpad lists it as such): it
+looks for an ST7789 on SPI and an SD card on GPIO 33-38, and is not run.
 
 ## Common to all variants
 

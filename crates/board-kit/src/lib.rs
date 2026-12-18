@@ -35,6 +35,30 @@ use std::sync::{Arc, Mutex};
 
 pub type Shared<T> = Arc<Mutex<T>>;
 pub fn shared<T>(value: T) -> Shared<T> { Arc::new(Mutex::new(value)) }
+/// A card socket: the card in it, if any. The SPI bus and the SoC's SD host on the same pins
+/// reach the same card.
+pub type CardSlot = Shared<Option<SdCard>>;
+pub use esp_periph::sdmmc::{SdPins, NC};
+
+/// A socket's card as the SoC's SD host sees it on CMD and DAT (SD mode), while the board
+/// supplies it.
+struct SdHostCard { slot: CardSlot, power: Arc<std::sync::atomic::AtomicBool>, four_lines: bool }
+impl SdHostCard {
+    fn powered(&self) -> bool { self.power.load(std::sync::atomic::Ordering::Relaxed) }
+}
+impl esp_periph::sdmmc::SdCard for SdHostCard {
+    fn command(&mut self, index: u8, arg: u32) -> Option<esp_periph::sdmmc::Response> {
+        if !self.powered() { return None; }
+        self.slot.lock().unwrap().as_mut()?.sd_command(index, arg)
+    }
+    fn read_data(&mut self, len: usize) -> Vec<u8> { self.slot.lock().unwrap().as_mut().map_or_else(|| vec![0xff; len], |c| c.sd_read_data(len)) }
+    fn write_data(&mut self, data: &[u8]) { if let Some(c) = self.slot.lock().unwrap().as_mut() { c.sd_write_data(data); } }
+    fn present(&self) -> bool { self.slot.lock().unwrap().is_some() }
+    fn data_width(&self) -> Option<u8> {
+        let w = self.slot.lock().unwrap().as_ref().map_or(1, |c| c.bus_width());
+        Some(if w == 1 || self.four_lines { w } else { 0 })
+    }
+}
 
 /// CPU cycles per second of the clock board time is counted in.
 pub const CYCLES_PER_SECOND: u64 = 240_000_000;
@@ -234,6 +258,10 @@ pub struct Board {
     display_turns: u8,
     /// a second chip with its own firmware (a Wi-Fi co-processor) and its wiring
     coprocessor: Option<esp_soc::coproc::CoprocessorWiring>,
+    /// card sockets on pins the SoC's SD host can drive
+    sd_host: Vec<(SdPins, CardSlot)>,
+    /// the sockets are supplied (`Rails::card_power`)
+    card_power: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// A `w` × `h` picture turned `n` quarter turns clockwise.
@@ -266,7 +294,8 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
+                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)) }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -294,6 +323,17 @@ impl Board {
     /// The glass is mounted `n` quarter turns clockwise from its controller's own scan (a
     /// portrait panel in a landscape device): the page shows the picture turned that way.
     pub fn with_display_turns(mut self, n: u8) -> Self { self.display_turns = n % 4; self }
+    /// A card socket wired for SD mode: CLK, CMD and DAT0..3 on `pins` (`NC` where a data line
+    /// is not wired, as on a board made for one data line). The SoC's SD host reaches the card in
+    /// whichever slot its signals are routed to these pins; where DAT3 is wired, a SPI master
+    /// reaches it too (CLK as SCLK, CMD as MOSI, DAT0 as MISO, DAT3 as CS), which puts it in SPI
+    /// mode until it loses power.
+    pub fn with_sd_card(mut self, pins: SdPins, card: Option<SdCard>) -> Self {
+        let slot = shared(card);
+        if pins.data[3] != NC && pins.data[0] != NC { self.spi.push(SpiBus::new(pins.clk, pins.cmd, Some(pins.data[0])).card_in(pins.data[3], &slot)); }
+        self.sd_host.push((pins, slot));
+        self
+    }
     /// A co-processor chip with its own firmware: its enable on a GPIO, its SDIO slave in a slot.
     pub fn with_coprocessor(mut self, wiring: esp_soc::coproc::CoprocessorWiring) -> Self { self.coprocessor = Some(wiring); self }
     /// A resistor ladder on analog pad `pin` that rests at `idle` volts.
@@ -431,8 +471,8 @@ impl Board {
         if let Some(p) = self.panel_mut() { p.reset(); }
         if let Some(d) = &self.display_chip { d.lock().unwrap().reset(); }
     }
-    fn card_slot(&mut self) -> Option<&mut Option<SdCard>> { self.spi.iter_mut().find_map(|b| b.card_slot()) }
-    fn card(&self) -> Option<&Option<SdCard>> { self.spi.iter().find_map(|b| b.card_ref()) }
+    /// The board's card socket: the one the SD host reaches, else one on an SPI bus.
+    fn card_slot(&self) -> Option<CardSlot> { self.sd_host.first().map(|(_, s)| s.clone()).or_else(|| self.spi.iter().find_map(|b| b.card_slot().cloned())) }
     fn alive(&self) -> Alive {
         Alive { panel: self.rails.powered && self.rails.panel_power && !self.rails.panel_reset, card: self.rails.powered && self.rails.card_power }
     }
@@ -459,7 +499,8 @@ impl Board {
                 for bus in &mut self.spi { bus.update_busy(&mut edges); }
                 for (pin, level) in edges { self.edge(pin, level); }
             }
-            if card_lost { if let Some(Some(c)) = self.card_slot() { c.power_cycle(); } }
+            self.card_power.store(rails.powered && rails.card_power, std::sync::atomic::Ordering::Relaxed);
+            if card_lost { if let Some(slot) = self.card_slot() { if let Some(c) = slot.lock().unwrap().as_mut() { c.power_cycle(); } } }
             if old.touch_reset != rails.touch_reset {
                 if let Some(t) = &self.touch {
                     let mut chip = t.chip.lock().unwrap();
@@ -672,6 +713,9 @@ impl BoardModel for Board {
     fn display_quiet_push(&self) -> bool { true }
     fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.with_shown(|p| p.gram()) }
     fn coprocessor(&self) -> Option<esp_soc::coproc::CoprocessorWiring> { self.coprocessor.clone() }
+    fn sd_cards(&self) -> Vec<(SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> {
+        self.sd_host.iter().map(|(pins, slot)| (*pins, Box::new(SdHostCard { slot: slot.clone(), power: self.card_power.clone(), four_lines: pins.four_lines() }) as Box<dyn esp_periph::sdmmc::SdCard + Send>)).collect()
+    }
     /// A DSI packet from the SoC's MIPI-DSI host: DCS and generic writes carry the command in
     /// their first byte and its parameters after it; reads return the panel's answer.
     fn dsi_packet(&mut self, dt: u8, payload: &[u8], read_len: usize) -> Vec<u8> {
@@ -863,7 +907,7 @@ impl BoardModel for Board {
                     }),
                     other => return Err(format!("sd: unknown action {other:?}")),
                 };
-                *self.card_slot().ok_or_else(|| no("card slot"))? = card;
+                *self.card_slot().ok_or_else(|| no("card slot"))?.lock().unwrap() = card;
                 self.state_version += 1;
             }
             // {"t":"lcd","variant":"ILI9342E"} — which controller the panel carries
@@ -906,7 +950,7 @@ impl BoardModel for Board {
                 let mut data = data;
                 data.resize(data.len().div_ceil(sdcard::BLOCK) * sdcard::BLOCK, 0);
                 let id: &'static str = &self.info.id;
-                *self.card_slot().ok_or_else(|| format!("{id} has no card slot"))? = Some(SdCard::new(sdcard::Backing::Memory(data)));
+                *self.card_slot().ok_or_else(|| format!("{id} has no card slot"))?.lock().unwrap() = Some(SdCard::new(sdcard::Backing::Memory(data)));
                 self.state_version += 1;
                 Ok(())
             }
@@ -920,8 +964,10 @@ impl BoardModel for Board {
         }
     }
     fn host_blob_get(&mut self, kind: &str) -> Option<Vec<u8>> {
-        match (kind, self.card()) {
-            ("sd", Some(Some(SdCard { backing: sdcard::Backing::Memory(image), .. }))) => Some(image.clone()),
+        let slot = self.card_slot().filter(|_| kind == "sd")?;
+        let card = slot.lock().unwrap();
+        match card.as_ref() {
+            Some(SdCard { backing: sdcard::Backing::Memory(image), .. }) => Some(image.clone()),
             _ => None,
         }
     }
@@ -952,10 +998,11 @@ impl BoardModel for Board {
                 .chain(self.ladder_keys.iter().map(|k| format!("\"{}\":{}", k.0, k.3))).collect();
             s += &format!(",\"keys\":{{{}}}", keys.join(","));
         }
-        match self.card() {
-            Some(Some(c)) => s += &format!(",\"sd\":{{\"present\":true,\"bytes\":{},\"reads\":{},\"writes\":{}}}", c.size_bytes(), c.blocks_read, c.blocks_written),
-            Some(None) => s += ",\"sd\":{\"present\":false}",
-            None => {}
+        if let Some(slot) = self.card_slot() {
+            match slot.lock().unwrap().as_ref() {
+                Some(c) => s += &format!(",\"sd\":{{\"present\":true,\"bytes\":{},\"reads\":{},\"writes\":{}}}", c.size_bytes(), c.blocks_read, c.blocks_written),
+                None => s += ",\"sd\":{\"present\":false}",
+            }
         }
         if let Some(c) = &self.rtc { s += &format!(",\"rtc\":{}", c.lock().unwrap().unix()); }
         if let Some(c) = &self.camera { s += &format!(",\"camera\":{{{}}}", c.state()); }
@@ -989,7 +1036,9 @@ impl BoardModel for Board {
         }
         if let Some(p) = &self.pmic { let st = p.lock().unwrap().status(); s += &format!("\n[emu] {}: {}, battery {:.0}% {:.0} mV, load {:.0} mA", st.chip, if st.on { "on" } else { "off" }, st.level * 100.0, st.battery_mv, st.load_ma); }
         for bus in &self.i2c { s += &format!("\n[emu] i2c on {}/{}: chips at {:02x?}, {} bit-banged transactions", bus.sda, bus.scl, bus.addresses(), bus.soft_transactions()); }
-        if let Some(Some(c)) = self.card() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written", c.commands, c.blocks_read, c.blocks_written); }
+        if let Some(slot) = self.card_slot() {
+            if let Some(c) = slot.lock().unwrap().as_ref() { s += &format!("\n[emu] sd: {} commands, {} blocks read, {} written{}", c.commands, c.blocks_read, c.blocks_written, if c.spi_mode() { " (SPI mode)" } else { "" }); }
+        }
         for sp in &self.strips { s += &format!("\n[emu] leds {}: {} refreshes", sp.id, sp.strip.frames); }
         for p in &self.audio_in { if p.frames > 0 { s += &format!("\n[emu] audio in on GPIO{}: {} frames, {}", p.pin, p.frames, level(p.peak)); } }
         for p in &self.audio_out { if p.frames > 0 { s += &format!("\n[emu] audio out on GPIO{}: {} samples, {}", p.pin, p.frames, level(p.peak)); } }

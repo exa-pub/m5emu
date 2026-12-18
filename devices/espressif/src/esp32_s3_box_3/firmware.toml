@@ -94,5 +94,10 @@ url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/2
 sha256 = "bfa4073f2aa7e6c51384b5f2c242c696a99bfc2e8b70b7a112d782db5206e7d0"
 size = 4840944
 notes = "ESPHome wake-word-voice-assistants 26.6.1"
-status = "partial"
-status_notes = "ESPHome starts (microWakeWord, BLE improv) but the display stays blank: the ILI9342C is set up and never written; why is not known"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "esphome"
+seconds = 34
+console = ["Setting MADCTL for rotation 0, value C8", "setup() finished successfully!"]
+notes = "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."

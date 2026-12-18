@@ -385,8 +385,27 @@ impl Peripherals {
         }
     }
 
-    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
+    pub fn read32(&mut self, addr: u32) -> u32 {
+        // SDHOST CDETECT: the card detect inputs SD_CARD_DETECT_N_1/2_PAD_IN (126/127,
+        // `gpio_sig_map.h`) as the GPIO matrix routes them (constant inputs 0x3F and 0x3E,
+        // `gpio_pins.h`); ESP-IDF ties them to zero when the board has no detect switch
+        if addr == 0x5008_3050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio.g.signal_in(126 + s, 0x3f, 0x3e); } }
+        mmio::read32(self, addr)
+    }
     pub fn write32(&mut self, addr: u32, v: u32) {
+        // SDHOST CMD with START_CMD (bit 31): the cards on board pins answer in the slot whose
+        // clock and command reach them. Slot 0 has only the IO MUX: CLK on GPIO 43 and CMD on
+        // GPIO 44 in function 0 (FUNC_GPIO43_SD1_CCLK_PAD, FUNC_GPIO44_SD1_CCMD_PAD; MCU_SEL is
+        // bits 14:12 of IO_MUX_GPIOn at 4 + 4n, `register/hw_ver3/soc/io_mux_reg.h`). Slot 1 goes
+        // through the GPIO matrix: SD_CARD_CCLK_2_PAD_OUT_IDX = 0, SD_CARD_CCMD_2_PAD_OUT_IDX = 1
+        // (`include/soc/gpio_sig_map.h`).
+        if addr == 0x5008_302c && v & (1 << 31) != 0 {
+            let mcu_sel = |p: &mut Self, pin: u8| (p.io_mux.read(4 + 4 * pin as u32) >> 12) & 7;
+            let slot0 = (mcu_sel(self, 43), mcu_sel(self, 44)) == (0, 0);
+            let out = self.gpio.g.func_out_sel;
+            let sig = |pin: u8| out.get(pin as usize).map(|s| s & 0x1ff);
+            self.sdmmc.route(|p| if slot0 && (p.clk, p.cmd) == (43, 44) { Some(0) } else if sig(p.clk) == Some(0) && sig(p.cmd) == Some(1) { Some(1) } else { None });
+        }
         // I2Cn CTR.TRANS_START (bit 5), before the command list runs: the controller drives the pads whose GPIO_FUNCn_OUT_SEL_CFG
         // (0x558 + 4n) selects its SCL and SDA signals, 68/69 for I2C0 and 70/71 for I2C1
         // (`include/soc/gpio_sig_map.h`, `register/hw_ver1/soc/gpio_reg.h`)

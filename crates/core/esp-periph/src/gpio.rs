@@ -124,6 +124,16 @@ impl Gpio {
         }
         input_changed
     }
+    /// The level of peripheral input signal `sig` as the GPIO matrix routes it (GPIO_FUNCn_IN_SEL:
+    /// SIG_IN_SEL bit 7, IN_INV_SEL bit 6, IN_SEL bits 5:0, where `one` and `zero` are the chip's
+    /// constant inputs, GPIO_MATRIX_CONST_ONE_INPUT and _ZERO_INPUT). `None` when the matrix does
+    /// not route it (it comes through the IO MUX).
+    pub fn signal_in(&self, sig: usize, one: u32, zero: u32) -> Option<bool> {
+        let sel = *self.func_in_sel.get(sig)?;
+        if sel & 0x80 == 0 { return None; }
+        let level = match sel & 0x3f { s if s == one => true, s if s == zero => false, pin => self.level(pin as u8) };
+        Some(level ^ (sel & 0x40 != 0))
+    }
     /// The pin the matrix routes peripheral output signal `sig` to, if any.
     pub fn pin_for_signal(&self, sig: u32) -> Option<u8> {
         self.func_out_sel.iter().position(|&s| s & 0x1ff == sig).map(|p| p as u8)

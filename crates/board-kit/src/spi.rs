@@ -16,7 +16,7 @@ use esp_soc::board::{I80Transfer, SpiTransfer};
 pub const NO_PIN: u8 = u8::MAX;
 
 pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, pub te: Option<u8>, cs_level: bool, busy_level: bool, te_level: bool }
-pub struct CardPort { pub card: Option<SdCard>, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
+pub struct CardPort { pub card: crate::CardSlot, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
 /// Another slave: a radio, a co-processor (`chips::SpiDevice`), with its select and the pin its
 /// BUSY output drives, where it has one.
 pub struct DevicePort { pub dev: crate::Shared<dyn chips::SpiDevice>, pub cs: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
@@ -94,12 +94,14 @@ impl SpiBus {
         self.slaves.push(SpiSlave::Device(DevicePort { dev, cs, busy, cs_level: true, busy_level }));
         self
     }
-    pub fn card(mut self, cs: u8, card: Option<SdCard>) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card, cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
+    pub fn card(self, cs: u8, card: Option<SdCard>) -> Self { self.card_in(cs, &crate::shared(card)) }
+    /// A card in a socket that something else reaches too (the SoC's SD host on the same pins).
+    pub fn card_in(mut self, cs: u8, slot: &crate::CardSlot) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card: slot.clone(), cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
 
     pub fn panel_ref(&self) -> Option<&dyn Display> { self.slaves.iter().find_map(|s| match s { SpiSlave::Panel(p) => Some(&*p.panel), _ => None }) }
     pub fn panel_mut(&mut self) -> Option<&mut Box<dyn Display>> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Panel(p) => Some(&mut p.panel), _ => None }) }
-    pub fn card_slot(&mut self) -> Option<&mut Option<SdCard>> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Card(c) => Some(&mut c.card), _ => None }) }
-    pub fn card_ref(&self) -> Option<&Option<SdCard>> { self.slaves.iter().find_map(|s| match s { SpiSlave::Card(c) => Some(&c.card), _ => None }) }
+    /// The socket of the card on this bus, if there is one.
+    pub fn card_slot(&self) -> Option<&crate::CardSlot> { self.slaves.iter().find_map(|s| match s { SpiSlave::Card(c) => Some(&c.card), _ => None }) }
 
     /// A line driven as a GPIO changed. What the slaves drive back is appended to `edges`.
     pub fn pin_change(&mut self, pin: u8, level: bool, alive: Alive, edges: &mut Vec<(u8, bool)>) {
@@ -122,11 +124,13 @@ impl SpiBus {
                     if pin == d.cs { ours = true; d.cs_level = level; if level { d.dev.lock().unwrap().deselect(); } }
                 }
                 SpiSlave::Card(c) => {
-                    let present = alive.card && c.card.is_some();
+                    if pin != c.cs && !(rising && !c.cs_level) { continue; }
+                    let mut slot = c.card.lock().unwrap();
+                    let present = alive.card && slot.is_some();
                     if pin == c.cs {
                         ours = true;
                         c.cs_level = level; c.nbits = 0; c.shift = 0;
-                        match &mut c.card { Some(card) if level => card.deselect(), Some(card) if present => c.out = card.peek(), _ => c.out = 0xff }
+                        match &mut *slot { Some(card) if level => card.deselect(), Some(card) if present => c.out = card.peek(), _ => c.out = 0xff }
                     }
                     if rising && !c.cs_level {
                         c.shift = (c.shift << 1) | mosi as u8;
@@ -134,7 +138,7 @@ impl SpiBus {
                         if c.nbits == 8 {
                             let byte = c.shift;
                             c.nbits = 0; c.shift = 0;
-                            c.out = match &mut c.card { Some(card) if present => { card.xfer(byte); card.peek() } _ => 0xff };
+                            c.out = match &mut *slot { Some(card) if present => { card.xfer(byte); card.peek() } _ => 0xff };
                         }
                     }
                 }
@@ -167,7 +171,7 @@ impl SpiBus {
         let mut level = true;
         for slave in &mut self.slaves {
             match slave {
-                SpiSlave::Card(c) if !c.cs_level && alive.card && c.card.is_some() => { level = c.out & (0x80 >> c.nbits) != 0; break; }
+                SpiSlave::Card(c) if !c.cs_level && alive.card && c.card.lock().unwrap().is_some() => { level = c.out & (0x80 >> c.nbits) != 0; break; }
                 SpiSlave::Panel(p) if !p.cs_level && p.panel.reading() => { level = p.panel.out_level(); break; }
                 _ => {}
             }
@@ -282,7 +286,8 @@ impl SpiBus {
                 }
                 SpiSlave::Card(c) => {
                     let software_cs = !c.cs_level;
-                    let Some(card) = c.card.as_mut().filter(|_| alive.card) else { return Some(vec![0xff; rx_bytes]) };
+                    let mut slot = c.card.lock().unwrap();
+                    let Some(card) = slot.as_mut().filter(|_| alive.card) else { return Some(vec![0xff; rx_bytes]) };
                     for &b in &t.pre[..(t.pre_bits / 8).min(t.pre.len())] { card.xfer(b); }
                     for _ in 0..t.dummy_bits / 8 { card.xfer(0xff); }
                     let tx = &t.tx[..(t.tx_bits / 8).min(t.tx.len())];

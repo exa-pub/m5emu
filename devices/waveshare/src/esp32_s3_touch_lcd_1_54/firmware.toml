@@ -1,7 +1,7 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_54` downloads it into
 # firmware/waveshare/esp32_s3_touch_lcd_1_54/; the fields are described in devices/README.md. The factory,
-# esp-brookesia and xiaozhi images run in m5emu (`--device esp32-s3-touch-lcd-1.54`); the SD card does not
-# mount (no SDMMC host).
+# esp-brookesia and xiaozhi images run in m5emu (`--device esp32-s3-touch-lcd-1.54`); the SD card test
+# mounts the card through the SD host.
 
 [[firmware]]
 name = "01_factory"
@@ -86,8 +86,14 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmwar
 sha256 = "d5e2196730cfce3fa40f566c29b545d578a3389c4057cd733e930809f5dcbd9a"
 size = 356816
 notes = "flash 2 MB (image header)"
-status = "partial"
-status_notes = "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\""
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "sd-card"
+seconds = 4
+screen = false
+console = ["Filesystem mounted", "Read from file: 'Hello EMUSD!'", "Read from file: 'Nihao EMUSD!'", "Card unmounted"]
+notes = "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
 
 [[firmware]]
 name = "06_esp-brookesia"
