@@ -192,5 +192,5 @@ impl esp_soc::SocBus for SocBus {
     fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
-    fn report(&self) -> String { [self.board.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+    fn report(&self) -> String { [self.board.report(), self.coproc.as_ref().map_or(String::new(), |(cp, _)| cp.summary()), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
 }
