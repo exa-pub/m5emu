@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-462 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 398 proven, 17 partial, 16 firmware bug, 19 not run, 12 not emulated.
+463 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 399 proven, 17 partial, 16 firmware bug, 19 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,13 +31,13 @@ What an image does in the emulator, on a device:
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 36 | 36 |  |  |  |  |
 | esp32p4 | 51 | 27 | 2 | 7 | 15 |  |
-| esp32s3 | 299 | 263 | 13 | 7 | 4 | 12 |
+| esp32s3 | 300 | 264 | 13 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 10 | 10 |  |  |  |  |
-| [demo](#demo) | 47 | 42 | 1 |  | 3 | 1 |
+| [demo](#demo) | 48 | 43 | 1 |  | 3 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
 | [factory](#factory) | 117 | 105 | 5 |  | 4 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -97,6 +97,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Atom EchoS3R USB UAC Demo latest-windows |  | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **proven** |
 | esp32s3 | Echo Pyramid BT Audio v1.0.0 | 1.0.0 | [m5stack/atoms3r_echo_pyramid](#m5stackatoms3r_echo_pyramid) | `atoms3r-echo-pyramid` | **not run** |
 | esp32s3 | ESP-IDF v5.5 WiFi + BLE scan (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
+| esp32s3 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
 | esp32s3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
 | esp32s3 | Walkie-Talkie Demo v1.0 | 1.0 | [m5stack/sticks3](#m5stacksticks3) | `sticks3` | **proven** |
 | esp32s3 | RYMCU BigSmart ESP-Brookesia demo |  | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
@@ -1781,6 +1782,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **proven**: `coex` serial, ble, 21 s |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 
@@ -1793,6 +1795,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **not run** |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **not run** |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **not run** |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **not run** |
 
 #### m5stack/dial
 

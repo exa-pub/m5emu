@@ -425,8 +425,27 @@ and each one is listed in the README's known discrepancies when it ships.
     (`cores3/bleprph`, `esp-hi/bleprph`): ESP-IDF v5.5's NimBLE `bleprph` on the S3 and the C3
     without `--ble`: the world's central connects ("connection established; status=0"),
     discovers the four services, their characteristics and descriptors, and reads the device
-    name "nimble-bleprph". Not yet: the S3's and C3's controller as a central (initiating, format
-    2 master events).
+    name "nimble-bleprph".
+  - **The S3's and C3's controller as a central** (built). An initiating event is control
+    structure format 14 (`r_lld_init_start`, C3 0x4001f484..4a0: `snez(ext) + 14`): a scan
+    window (CS+22, CS+26 as for scanning) in which the core answers only its target's
+    connectable PDU (CS+44..50 under filter policy 0, the filter accept list at EM 0xc00 under
+    policy 1; ROM takes the first error-free connectable descriptor as the answered one,
+    `r_lld_init_process_pkt_rx`, 0x4001de7a) with the CONNECT_IND software prepared in the TX
+    descriptor at CS+28 (header +2, LLData at +4 from `r_lld_init_connect_req_pack`; InitA from
+    CS+6, AdvA the advertiser's), marks it done and ends the event, with no TX interrupt
+    (`r_lld_init_frm_cbk` asserts on one). Software computed WinOffset (CS+30) for a CONNECT_IND
+    at the event's start and reads the one sent from CS+68: the core moves it on by the 1.25 ms
+    units elapsed, modulo the interval (CS+34) (**guess** at the rounding: the CONNECT_IND's end
+    rounded up to 312.5 µs as `r_lld_init_*` rounds it). Master events (format 2) transmit at
+    the event's start and listen T_IFS after each PDU, with the same descriptors, sequence
+    numbers and interrupts as a slave's. With CSA #1, CS+22 bits 5:0 hold the last event's
+    unmapped channel (0 for event 0) and the core adds the hop increment: read from the master's
+    events, whose world peer follows Vol 6 Part B 4.5.8.2. Proof (`cores3/blecent`): ESP-IDF
+    v5.5's NimBLE `blecent` finds the world's sensor advertising the Alert Notification service,
+    connects ("Connection established"), discovers its GATT (the world peer's server) and ends
+    the link because the service is not there (reason 534, as it does on hardware with such a
+    peer).
   - **Not yet.** The classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds
     its ROM data (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops
     at its `lld.c` line 289 assertion.

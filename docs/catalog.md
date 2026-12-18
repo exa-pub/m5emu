@@ -123,8 +123,8 @@ Do not edit by hand.
 | `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
 | `core-ink` M5Stack Core Ink | [m5stack/core_ink](../devices/m5stack/src/core_ink) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | jd79653a, bm8563 | 3 |
 | `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c | 2 |
-| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 7 |
-| `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 7 |
+| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 8 |
+| `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 8 |
 | `dial` M5Stack Dial | [m5stack/dial](../devices/m5stack/src/dial) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | gc9a01, ft5x06, bm8563, WS1850S* | 1 |
 | `paper` M5Stack Paper | [m5stack/paper](../devices/m5stack/src/paper) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | it8951, gt911, sht30, bm8563, sdcard | 3 |
 | `stackchan` M5Stack StackChan | [m5stack/stackchan](../devices/m5stack/src/stackchan) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308, m5ioe1, si12t*, ina226, SCS0009 x2*, ST25R3916*, TPS61088* | 3 |
@@ -858,6 +858,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/cores3 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [ESP-IDF v5.5 WiFi + BLE scan (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [ESP-IDF v5.5 bluetooth/nimble/bleprph (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
+| m5stack/cores3 | [ESP-IDF v5.5 bluetooth/nimble/blecent (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
 | m5stack/dial | [UIFlow2.0 Dial v2.5.5](https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin) | uiflow2 | merged-bin | dial |
 | m5stack/paper | [M5Paper FactoryTest v2.1](https://m5burner-cdn.m5stack.com/firmware/3cefb67da1256e6b7e41b560a84b6353.bin) | factory | merged-bin | paper |
 | m5stack/paper | [UIFlow2.0 Paper v2.5.5](https://m5burner-cdn.m5stack.com/firmware/8e1fc5f299b335fe55da9bb5d944c373.bin) | uiflow2 | merged-bin | paper |

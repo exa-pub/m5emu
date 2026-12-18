@@ -387,7 +387,10 @@ impl Ble {
     /// The device, initiating, sent a CONNECT_IND: a world peer it addresses that was
     /// advertising connectably and hears it becomes the peripheral of a link.
     fn device_connects(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], start_us: u64) {
-        let Some((_, adv_a, params)) = link::ConnParams::parse(pdu) else { return };
+        let Some((_, adv_a, mut params)) = link::ConnParams::parse(pdu) else { return };
+        // Algorithm #2 only if the advertiser set ChSel too (Vol 6 Part B 4.5.8.1); the world's
+        // peers do not
+        params.csa2 = false;
         let Some(i) = self.peers.iter().position(|p| p.addr == adv_a && p.enabled && p.pdu_type & 15 == ADV_IND) else { return };
         if self.peer_links.iter().any(|(j, _, _)| *j == i) { return }
         let p = &self.peers[i];

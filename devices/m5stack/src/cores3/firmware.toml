@@ -158,3 +158,23 @@ script = """
 console = ["connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 absent = ["BLE assert"]
 notes = "The chip's own controller (ROM and library link layer on the link controller model) and the world's link-layer central: CONNECT_IND, connection events on hopping channels, acknowledgements; the central discovers the services and reads the device name."
+
+# ESP-IDF's own NimBLE central on the S3's own controller.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/blecent (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-blecent-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blecent esp32s3"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "blecent"
+seconds = 3
+screen = false
+script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
+console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
+absent = ["BLE assert", "reason = 0x3e"]
+notes = "The S3 initiates: the world's sensor advertises the Alert Notification service, the chip's own controller answers its ADV_IND with a CONNECT_IND and runs master connection events; blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link."
