@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 1.75" 466x466 AMOLED (CO5300, QSPI) display; audio: ES8311 + AW8737A.
 
-Research records: `m5stack-stopwatch` (fit ideal). Not emulated yet.
+Research records: `m5stack-stopwatch` (fit ideal). Emulated as `--device stopwatch` ([mod.rs](mod.rs), [device.toml](device.toml)): the CO5300
+AMOLED, the CST820B touch panel, the ES8311 with the AW8737A, the BMI270, the RX8130CE, the
+M5PM1 and the M5IOE1 (a new model) through which the wiring powers and resets the panel, the
+touch panel, the codec, the amplifier and the vibration motor; KEY A and KEY B. Proven with the
+StopWatch User Demo V1.0 (its guide, then holding A and B opens the launcher) and with xiaozhi
+v2.6.0 (Wi-Fi setup screen; KEY A starts the audio test).
+
+Known discrepancies: the RX8130CE's and the BMI270's addresses are the parts' defaults; the
+M5IOE1's power-on registers, UID and revision are guesses; the CH442E on the expansion port,
+the battery and the power key are not modelled; places of keys and ports are estimates.
 
 ## Summary
 

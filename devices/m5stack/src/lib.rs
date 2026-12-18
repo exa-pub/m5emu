@@ -21,6 +21,7 @@ pub mod stamps3;
 pub mod stickc;
 pub mod stickc_plus2;
 pub mod sticks3;
+pub mod stopwatch;
 
 /// Every M5Stack device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -44,5 +45,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(tab5::devices());
     v.extend(atoms3r_cam_m12_echo_base::devices());
     v.extend(atommatrix_echo_base::devices());
+    v.extend(stopwatch::devices());
     v
 }
