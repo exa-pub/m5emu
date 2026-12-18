@@ -60,6 +60,7 @@ options:
   --sd FILE             microSD card image (default: a blank 64 MB FAT16 card); --no-sd for an empty slot
   --flash FILE          keep the flash contents in FILE across runs (created when missing)
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
+  --chip-rev N          the ESP32-P4's silicon, for boards built with either: 1 (v1.x) or 3 (v3.x); default the device's
   --mac XX:XX:XX:XX:XX:XX   factory MAC address in the eFuses
   --elf FILE            symbols for traces and reports
   --ble                 replace the firmware's BLE controller by the packet-level model at its VHCI
@@ -106,6 +107,7 @@ struct Options {
     no_sd: bool,
     flash_file: Option<String>,
     lcd: Option<String>,
+    chip_rev: Option<u32>,
     mac: [u8; 6],
     elf: Option<String>,
     ble: bool,
@@ -200,6 +202,7 @@ fn parse_args() -> Result<Options, String> {
             "--no-sd" => o.no_sd = true,
             "--flash" => o.flash_file = Some(value("--flash")?),
             "--lcd" => o.lcd = Some(value("--lcd")?),
+            "--chip-rev" => o.chip_rev = Some(match value("--chip-rev")?.as_str() { "1" => 1, "3" => 3, v => return Err(format!("--chip-rev {v}: 1 or 3")) }),
             "--mac" => {
                 let v = value("--mac")?;
                 let bytes: Vec<u8> = v.split(':').filter_map(|b| u8::from_str_radix(b, 16).ok()).collect();
@@ -324,13 +327,15 @@ fn run() -> Result<(), String> {
     if let Some(areas) = &o.debug { std::env::set_var("ESP_EMU_DEBUG", areas); }
     let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
     match device.info.chip.soc.as_str() {
+        soc if soc != "esp32p4" && o.chip_rev.is_some() => Err(format!("--chip-rev: {} is not an ESP32-P4 board", device.id())),
         "esp32" => run_on::<esp32::Esp32>(o, device),
         "esp32s3" => run_on::<esp32s3::S3>(o, device),
         "esp32c3" => run_on::<esp32c3::C3>(o, device),
         "esp32c6" => run_on::<esp32c6::C6>(o, device),
         "esp32c5" => run_on::<esp32c5::C5>(o, device),
-        // v3 silicon is named by its package: ESP32-P4X… (m5emu's convention, see the device files)
-        "esp32p4" if device.info.chip.package.contains("P4X") => run_on::<esp32p4::P4X>(o, device),
+        // v3 silicon is named by its package: ESP32-P4X… (m5emu's convention, see the device files);
+        // --chip-rev picks the other silicon for a board that was built with both
+        "esp32p4" if o.chip_rev.map_or(device.info.chip.package.contains("P4X"), |r| r >= 3) => run_on::<esp32p4::P4X>(o, device),
         "esp32p4" => run_on::<esp32p4::P4>(o, device),
         "esp32s31" => run_on::<esp32s31::S31>(o, device),
         other => Err(format!("{}: the emulator has no {other} yet", device.id())),
@@ -549,7 +554,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     // the options that shape the machine, and the world's seed and epoch
     for (k, v) in [("mac", o.mac.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")), ("wifi", o.wifi.clone().unwrap_or("none".into())),
                    ("internet", o.internet.to_string()), ("timing", if o.ideal_timing { "ideal" } else { "realistic" }.into()), ("ble", o.ble.to_string()),
-                   ("lcd", o.lcd.clone().unwrap_or("-".into())), ("sd", if o.no_sd { "none" } else { "default" }.into()),
+                   ("lcd", o.lcd.clone().unwrap_or("-".into())), ("chip_rev", o.chip_rev.map_or("-".into(), |r| r.to_string())), ("sd", if o.no_sd { "none" } else { "default" }.into()),
                    ("seed", clock.seed.to_string()), ("epoch_ms", clock.epoch_ms.to_string())] { id.add(k, v); }
     if o.ble { id.add("elf", snapshot::digest(&std::fs::read(o.elf.as_deref().unwrap_or_default()).map_err(|e| format!("--elf: {e}"))?)); }
     if let Some((path, saved, state)) = loaded.take() {
