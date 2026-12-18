@@ -87,6 +87,40 @@ fn step_blocks_and_jit_agree() {
     assert_ne!(u32::from_le_bytes(m0[0..4].try_into().unwrap()), 0, "the loop stored to memory");
 }
 
+/// The same program with the code cache flushed after every few blocks it builds
+/// (`BlockCache::flush_every`): compiled code is written over code that ran a moment ago, again
+/// and again, and every block, linked entry and cut resume must still run the bytes just written.
+#[test]
+fn jit_agrees_while_its_code_cache_is_written_over_again_and_again() {
+    let prog = asm(MIX);
+    let run_with = |mode: Mode, every: u64| {
+        let mut ram = FlatRam::new(BASE, 64 * 1024);
+        ram.mem[..prog.len()].copy_from_slice(&prog);
+        let mut cpu = Cpu::new(0);
+        cpu.blocks.flush_every = every;
+        cpu.pc = BASE; cpu.ps = 0; cpu.vecbase = VECBASE; cpu.set_ar(2, BASE + 0x100);
+        // budgets of 1..=7 instructions cut blocks and resume them across the flushes
+        let mut left = 20_000u32;
+        let mut budget = 1;
+        while left > 0 {
+            if mode == Mode::Step { step(&mut cpu, &mut ram).unwrap(); left -= 1; continue; }
+            cpu.blocks.jit_enabled = true;
+            let (used, t) = run_block(&mut cpu, &mut ram, budget.min(left));
+            assert!(t.is_none(), "every {every}: unexpected trap {t:?}");
+            left -= used;
+            budget = budget % 7 + 1;
+        }
+        (state(&cpu), ram.mem[0x100..0x110].to_vec(), cpu.blocks.flushes)
+    };
+    let (s0, m0, _) = run_with(Mode::Step, 0);
+    for every in [1, 2, 3, 5] {
+        let (s, m, flushes) = run_with(Mode::Jit, every);
+        assert_eq!(s, s0, "flushing every {every} builds: state differs from Step");
+        assert_eq!(m, m0, "flushing every {every} builds: memory differs from Step");
+        assert!(flushes > 1000 / every, "flushing every {every} builds: only {flushes} flushes");
+    }
+}
+
 /// A call8 chain deeper than the 16-window file: the overflow exception is raised at the
 /// `call8` that first touches the wrapped window (not at the `entry`), with the frame-size-2 vector.
 #[test]

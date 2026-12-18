@@ -247,6 +247,63 @@ extern "C" {
     fn munmap(addr: *mut std::ffi::c_void, len: usize) -> std::ffi::c_int;
 }
 
+/// Make the instruction stream of this CPU catch up with the stores to code memory: SERIALIZE
+/// where the CPU has it, else IRET to the next instruction, which is core-serializing at any
+/// privilege level and, unlike CPUID, never exits to a hypervisor. This is Linux's `sync_core`
+/// (arch/x86/include/asm/sync_core.h); stores alone, even with MFENCE, are not enough.
+///
+/// Without it, generated code sometimes ran the bytes a block had before the code cache was
+/// reset and the place was written again: under load on a KVM guest, about one run in twenty of
+/// a firmware that restarts all the time (and every run when the cache is reset every 200
+/// blocks, `M5EMU_JIT_FLUSH_EVERY`) died of SIGSEGV or SIGILL in generated code, at an
+/// instruction pointer whose bytes could not have faulted that way.
+pub fn sync_core() {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    // 0 unknown, 1 SERIALIZE, 2 IRET
+    static HOW: AtomicU8 = AtomicU8::new(0);
+    let how = match HOW.load(Ordering::Relaxed) {
+        0 => {
+            // CPUID.(EAX=7, ECX=0):EDX[14] (Intel SDM vol. 2, CPUID; SERIALIZE)
+            let leaves = std::arch::x86_64::__cpuid(0).eax;
+            let serialize = leaves >= 7 && std::arch::x86_64::__cpuid_count(7, 0).edx & (1 << 14) != 0;
+            let how = if serialize { 1 } else { 2 };
+            HOW.store(how, Ordering::Relaxed);
+            how
+        }
+        h => h,
+    };
+    if how == 1 {
+        // SAFETY: SERIALIZE (0f 01 e8) exists on this CPU (checked above); it only waits.
+        unsafe { std::arch::asm!(".byte 0x0f, 0x01, 0xe8", options(nostack, preserves_flags)) };
+    } else {
+        iret_to_self();
+    }
+}
+
+/// IRET to the next instruction (Linux's `iret_to_self` for x86-64).
+#[inline(never)]
+fn iret_to_self() {
+    // SAFETY: pushes an IRET frame for the current privilege level (SS, the stack pointer before
+    // the pushes, RFLAGS, CS, the address after IRETQ), which returns to the next instruction
+    // with the stack and flags as they were.
+    unsafe {
+        std::arch::asm!(
+            "mov {t:e}, ss",
+            "push {t}",
+            "push rsp",
+            "add qword ptr [rsp], 8",
+            "pushfq",
+            "mov {t:e}, cs",
+            "push {t}",
+            "lea {t}, [rip + 2f]",
+            "push {t}",
+            "iretq",
+            "2:",
+            t = out(reg) _,
+        );
+    }
+}
+
 /// Executable memory for compiled blocks, appended to until the owner resets it.
 pub struct CodeCache { base: *mut u8, size: usize, used: usize }
 // SAFETY: Moving the cache transfers ownership of its process-local mapping. Access to the
@@ -276,10 +333,13 @@ impl CodeCache {
         let off = (self.used + 15) & !15;
         if off + bytes.len() > self.size { return None; }
         // SAFETY: The bounds check keeps the destination inside the owned mapping, the source is
-        // a distinct slice, and the exclusive borrow prevents concurrent writes. x86 keeps
-        // instruction fetch coherent with stores, so no cache maintenance is needed.
+        // a distinct slice, and the exclusive borrow prevents concurrent writes.
         unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.base.add(off), bytes.len()); }
         self.used = off + bytes.len();
+        // The bytes may replace code that ran here before a reset, and the thread may have moved
+        // to another CPU since, or move before it jumps here: cross-modifying code, whose new
+        // bytes only a core-serializing instruction makes sure the CPU runs (`sync_core`).
+        sync_core();
         Some(off as u32)
     }
     /// Copy the executable address without retaining a reference to this cache.
@@ -539,6 +599,33 @@ mod tests {
     }
 
     fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{:02x}", x)).collect() }
+
+    #[test]
+    fn both_ways_of_serializing_return() {
+        for _ in 0..1000 { iret_to_self(); sync_core(); }
+    }
+
+    /// What a block cache does all the time: reset the code cache and write different code where
+    /// other code ran a moment ago, then run it at once. Every call must run the new bytes.
+    #[test]
+    fn code_written_over_code_that_ran_runs_its_new_bytes() {
+        let mut cc = CodeCache::new(1 << 20).expect("executable memory");
+        for i in 0..200_000u32 {
+            if i % 64 == 0 { cc.reset(); }
+            // three shapes, so that stale bytes would decode differently
+            let mut a = Asm::new();
+            match i % 3 {
+                0 => a.mov_imm(RAX, i),
+                1 => { a.alu(Alu::Xor, RAX, RAX); a.alu_imm(Alu::Add, RAX, i as i32); }
+                _ => { a.nop(); a.mov_imm64(RAX, i as u64 | 1 << 40); }
+            }
+            a.ret();
+            let off = cc.write(&a.finish()).expect("room");
+            // SAFETY: the code just written is a complete function of the C ABI returning in RAX
+            let f: extern "C" fn() -> u64 = unsafe { std::mem::transmute(cc.entry_point(off)) };
+            assert_eq!(f() as u32, i, "iteration {i} ran stale code");
+        }
+    }
 
     #[test]
     fn encodings_match_fixture() {

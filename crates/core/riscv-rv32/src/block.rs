@@ -67,6 +67,8 @@ pub struct BlockCache {
     bloom: u64,
     pub builds: u64,
     pub flushes: u64,
+    /// Flush every this many builds (0: only when full); `M5EMU_JIT_FLUSH_EVERY`, as on Xtensa.
+    pub flush_every: u64,
     pub compiled: u64,
     /// instructions retired through compiled code (including its interpreter helpers)
     pub jit_instructions: u64,
@@ -79,7 +81,7 @@ impl BlockCache {
     pub fn new() -> Self {
         BlockCache {
             entries: Vec::new(), victims: Default::default(), arena: Vec::new(), resume: (0, 0, 1), cut_ei: 0, cut_k: 0,
-            code: None, jit_enabled: true, bloom: 0, builds: 0, flushes: 0, compiled: 0, jit_instructions: 0,
+            code: None, jit_enabled: true, bloom: 0, builds: 0, flushes: 0, flush_every: emu_core::blocks::flush_every_from_env(), compiled: 0, jit_instructions: 0,
         }
     }
     /// Allocate the entry table, the arena and the code memory, once.
@@ -151,7 +153,8 @@ fn stores(op: Op) -> bool {
 fn build<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u32, u32)> {
     let mut bytes = bus.fetch(pc0).ok()?;
     let code_short = cpu.blocks.code.as_ref().is_some_and(|c| c.remaining() < crate::jit::MAX_BLOCK_CODE);
-    if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short { cpu.blocks.flush(); }
+    let every = cpu.blocks.flush_every;
+    if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short || (every != 0 && cpu.blocks.builds % every == every - 1) { cpu.blocks.flush(); }
     let b = &mut cpu.blocks;
     let start = b.arena.len() as u32;
     let (mut pc, mut n, mut last) = (pc0, 0u32, pc0);
