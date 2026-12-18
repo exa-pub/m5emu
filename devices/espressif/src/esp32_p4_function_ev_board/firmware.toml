@@ -30,9 +30,9 @@ notes = "Variant ESP32-P4X (rev 3)."
 device = "esp32-p4x-function-ev-board"
 name = "chatbot"
 seconds = 4
-console = ["main_task: Calling app_main()", "Successfully initialized LCD display: display_lcd (sub_type: dsi)"]
+console = ["main_task: Calling app_main()", "Successfully initialized LCD display: display_lcd (sub_type: dsi)", "sc2336: Detected Camera sensor PID=0xcb3a", "CSI camera initialized successfully"]
 absent = ["Timed out waiting for LCD draw completion"]
-notes = "The clock on the panel, drawn through v3's third 2D-DMA RX channel."
+notes = "The clock on the panel, drawn through v3's third 2D-DMA RX channel; the SC2336 module on the MIPI-CSI connector is found and opened."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board)"

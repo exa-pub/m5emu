@@ -143,6 +143,7 @@ impl Device for Dsi {
 
 const DMAC_CFG: u32 = 0x10; const DMAC_CHEN0: u32 = 0x18; const DMAC_INTSTATUS: u32 = 0x30;
 const DMAC_RESET: u32 = 0x58;
+const CH_SAR: u32 = 0x00; const CH_DAR: u32 = 0x08; const CH_BLOCK_TS: u32 = 0x10; const CH_CTL: u32 = 0x18; const CH_CFG: u32 = 0x20;
 const CH_LLP: u32 = 0x28; const CH_INTSTATUS_ENABLE: u32 = 0x80; const CH_INTSTATUS: u32 = 0x88;
 const CH_INTSIGNAL_ENABLE: u32 = 0x90; const CH_INTCLEAR: u32 = 0x98;
 const BLOCK_TFR_DONE: u32 = 1; const DMA_TFR_DONE: u32 = 2;
@@ -153,26 +154,53 @@ pub struct DwGdma {
     /// CPU cycles left until each enabled channel's transfer completes
     busy: [Option<u64>; GDMA_CHANNELS],
     pub frame_cycles: u64,
+    /// a camera frame's time: a channel that reads the CSI bridge completes once a frame has come
+    pub camera_frame_cycles: u64,
+}
+
+/// A transfer the controller finished.
+pub enum Done {
+    /// a linked list walked: the bytes it read (a frame for the DSI bridge)
+    Frame(Vec<u8>),
+    /// channel `ch` (contiguous, from the CSI bridge's window) is due to receive a frame at `dar`,
+    /// at most `max` bytes; the bus fills it and calls `csi_done`
+    Csi { ch: usize, dar: u32, max: usize },
 }
 
 impl DwGdma {
-    pub fn new(cpu_hz: u64) -> Self { DwGdma { regs: vec![0; 0x400], busy: [None; GDMA_CHANNELS], frame_cycles: cpu_hz / 60 } }
+    pub fn new(cpu_hz: u64) -> Self { DwGdma { regs: vec![0; 0x400], busy: [None; GDMA_CHANNELS], frame_cycles: cpu_hz / 60, camera_frame_cycles: cpu_hz / 30 } }
+    /// Channel `n` reads from the CSI bridge in a single contiguous block (`CFG.SRC_MULTBLK_TYPE` 0).
+    fn from_csi(&self, n: usize) -> bool { self.r(Self::ch(n, CH_CFG)) & 3 == 0 && self.r(Self::ch(n, CH_SAR)) == crate::csi::CSI_BRIDGE_MEM }
     fn r(&self, off: u32) -> u32 { self.regs[(off / 4) as usize] }
     fn ch(n: usize, off: u32) -> u32 { 0x100 * (n as u32 + 1) + off }
     pub fn irq(&self) -> bool {
         self.r(DMAC_CFG) & 2 != 0 && (0..GDMA_CHANNELS).any(|n| self.r(Self::ch(n, CH_INTSTATUS)) & self.r(Self::ch(n, CH_INTSIGNAL_ENABLE)) != 0)
     }
-    /// Let `cycles` pass; a channel whose transfer is due walks its linked list. Returns the
-    /// bytes it moved (a frame, for the DSI bridge) when one finished.
-    pub fn advance(&mut self, cycles: u64, mem: &mut dyn DmaMemory) -> Option<Vec<u8>> {
-        let mut frame = None;
+    /// Let `cycles` pass; a channel whose transfer is due walks its linked list, or (from the
+    /// CSI bridge) asks for a camera frame. Returns what finished.
+    pub fn advance(&mut self, cycles: u64, mem: &mut dyn DmaMemory) -> Vec<Done> {
+        let mut done = Vec::new();
         for n in 0..GDMA_CHANNELS {
             let Some(left) = self.busy[n] else { continue };
             if left > cycles { self.busy[n] = Some(left - cycles); continue; }
             self.busy[n] = None;
-            frame = Some(self.transfer(n, mem));
+            if self.from_csi(n) {
+                // BLOCK_TS + 1 items of the CTL's source width
+                let width = 1usize << ((self.r(Self::ch(n, CH_CTL)) >> 8) & 7);
+                done.push(Done::Csi { ch: n, dar: self.r(Self::ch(n, CH_DAR)), max: (self.r(Self::ch(n, CH_BLOCK_TS)) as usize + 1) * width });
+            } else {
+                done.push(Done::Frame(self.transfer(n, mem)));
+            }
         }
-        frame
+        done
+    }
+    /// The CSI channel `n` got no frame: it waits for the next one.
+    pub fn retry(&mut self, n: usize) { if self.r(DMAC_CHEN0) & 1 << n != 0 { self.busy[n] = Some(self.camera_frame_cycles); } }
+    /// The CSI channel `n` received its frame: the block and the transfer are done.
+    pub fn csi_done(&mut self, n: usize) {
+        let i = (Self::ch(n, CH_INTSTATUS) / 4) as usize;
+        self.regs[i] |= (BLOCK_TFR_DONE | DMA_TFR_DONE) & self.r(Self::ch(n, CH_INTSTATUS_ENABLE));
+        self.regs[(DMAC_CHEN0 / 4) as usize] &= !(1 << n);
     }
     pub fn next_deadline(&self) -> Option<u64> { self.busy.iter().flatten().min().copied() }
     /// The linked list from LLP (DW_axi_dmac LLI: SAR at 0x00, BLOCK_TS at 0x10, LLP at 0x18,
@@ -222,7 +250,10 @@ impl Device for DwGdma {
                 let we = (v >> 8) & 0xf;
                 let old = self.r(DMAC_CHEN0);
                 let new = (old & !we) | (v & we);
-                for n in 0..GDMA_CHANNELS { if new & !old & 1 << n != 0 { self.busy[n] = Some(self.frame_cycles); } if new & 1 << n == 0 { self.busy[n] = None; } }
+                for n in 0..GDMA_CHANNELS {
+                    if new & !old & 1 << n != 0 { self.busy[n] = Some(if self.from_csi(n) { self.camera_frame_cycles } else { self.frame_cycles }); }
+                    if new & 1 << n == 0 { self.busy[n] = None; }
+                }
                 self.regs[(DMAC_CHEN0 / 4) as usize] = new;
             }
             DMAC_RESET => { if v & 1 != 0 { self.regs.iter_mut().for_each(|r| *r = 0); self.busy = [None; GDMA_CHANNELS]; } }
@@ -264,11 +295,12 @@ mod tests {
         for i in 0..32 { m.0[0x1000 + i] = i as u8; }
         let mut g = DwGdma::new(600);
         g.write(DMAC_CFG, 3);
+        g.write(DwGdma::ch(0, CH_CFG), 3 | 3 << 2);
         g.write(DwGdma::ch(0, CH_LLP), 0x100);
         g.write(DwGdma::ch(0, CH_INTSTATUS_ENABLE), 3); g.write(DwGdma::ch(0, CH_INTSIGNAL_ENABLE), 3);
         g.write(DMAC_CHEN0, 0x101);
-        assert!(g.advance(5, &mut m).is_none(), "a frame takes its time");
-        let f = g.advance(10, &mut m).unwrap();
+        assert!(g.advance(5, &mut m).is_empty(), "a frame takes its time");
+        let Some(Done::Frame(f)) = g.advance(10, &mut m).pop() else { panic!("no frame") };
         assert_eq!((f.len(), f[31]), (32, 31));
         assert!(g.irq());
         assert_eq!(g.read(DMAC_CHEN0) & 1, 0);

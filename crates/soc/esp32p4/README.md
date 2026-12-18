@@ -60,7 +60,7 @@ the AHB and AXI GDMA (the AXI one with separate link-address registers like the 
 I2S0..2, LEDC. Displays: MIPI-DSI host and bridge (0x500A_0000) fed by the DPI from the 2D-DMA and
 PSRAM frame buffers — the model reads the frame buffer and gives it to the board's panel, the
 DSI link itself is not simulated beyond the DCS commands panels are initialised with. Cameras:
-MIPI-CSI and the ISP, later. Storage and WiFi: SDMMC host (0x5008_3000) with the card on the
+MIPI-CSI and the ISP (`csi.rs`, below). Storage and WiFi: SDMMC host (0x5008_3000) with the card on the
 board, and the ESP-Hosted link to the C6/C5 co-processor (SDIO on most boards): the co-processor
 is a second machine whose SDIO slave the P4's SDMMC host talks to.
 
@@ -125,6 +125,17 @@ three TX and two RX channels before v3, four and three on v3 with their interrup
 as ESP-IDF's `DMA2D_CHANNEL_FUNCTION_FLAG_SIBLING` pairs them; the RGB565/RGB888/YUV conversions
 and byte scrambles of the TX and RX channels) and the PPA (`ppa.rs`: scale-rotate-mirror, blend
 and fill, fed by the 2D-DMA's `PERI_SEL` 1, 2 and 3).
+
+Cameras (`csi.rs`): the MIPI-CSI bridge and the ISP. A DW_GDMA channel that reads the bridge's
+window (`MIPI_CSI_BRG_MEM_BASE`, contiguous block, the bridge as flow controller) receives the
+board camera's next frame a frame time after it starts (30 frames a second, a guess), converted
+by the ISP from the sensor's RAW Bayer pixels as `CNTL` and `FRAME_CFG` say (RAW8/10/12 in,
+2 × 2-cell demosaicing, RGB565/RGB888/YUV422/YUV420/RAW8 out); ESP-IDF's camera controller
+(`esp_cam_ctlr_csi.c`) re-arms the channel for the next frame in its transfer-done callback.
+The D-PHY and the CSI-2 host are configured open loop and are not modelled beyond their
+registers. On the Function EV board the SC2336 answers on the board's I2C bus (0x30); ESP-IDF
+v5.5's `mipi_isp_dsi` example shows its picture on the EK79007. The SAR ADC reports finished conversions while its timer runs (ESP-IDF v5.5's
+bootloader waits for one before it seeds the RNG); conversions themselves are not modelled.
 
 The panels of the Function EV boards show the Brookesia chatbot's picture on both silicon
 revisions: its LVGL flushes go through ESP-IDF's DPI draw hook, which copies each area into the

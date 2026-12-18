@@ -8,6 +8,7 @@
 pub mod bus;
 pub mod periph;
 pub mod dsi;
+pub mod csi;
 pub mod dma2d;
 pub mod ppa;
 mod i2s;

@@ -357,17 +357,34 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
-    /// The AXI DMA's frame transfers; a finished one is the picture the DSI bridge sends.
+    /// The AXI DMA's transfers: a finished linked list is the picture the DSI bridge sends; a
+    /// channel reading the CSI bridge gets the camera's next frame through the ISP.
     fn advance_gdma(&mut self, cycles: u64) {
         if self.periph.gdma.next_deadline().is_none() { return; }
         let mut g = std::mem::replace(&mut self.periph.gdma, crate::dsi::DwGdma::new(0));
-        let frame = g.advance(cycles, self);
+        let done = g.advance(cycles, self);
         self.periph.gdma = g;
-        let Some(frame) = frame else { return };
-        self.irq_dirty = true;
-        let (w, h) = self.periph.dsi.video_size();
-        if w == 0 || h == 0 { return; }
-        if let Some(px) = self.periph.dsi.pixel_format().to_rgb565(&frame, w as usize, h as usize) { self.board.lcd_frame(w, h, &px); }
+        for d in done {
+            self.irq_dirty = true;
+            match d {
+                crate::dsi::Done::Frame(frame) => {
+                    let (w, h) = self.periph.dsi.video_size();
+                    if w == 0 || h == 0 { continue; }
+                    if let Some(px) = self.periph.dsi.pixel_format().to_rgb565(&frame, w as usize, h as usize) { self.board.lcd_frame(w, h, &px); }
+                }
+                crate::dsi::Done::Csi { ch, dar, max } => {
+                    // nothing streams while the bridge is off or the sensor is not: the channel waits
+                    let frame = if self.periph.csi.enabled() { self.board.camera_frame() } else { None };
+                    let Some((w, h, raw)) = frame else { self.periph.gdma.retry(ch); continue };
+                    let out = self.periph.isp.process(&raw, w as usize, h as usize);
+                    // the bridge is the flow controller (`DW_GDMA_FLOW_CTRL_SRC`): the frame's
+                    // length, not BLOCK_TS, ends the block
+                    if self.periph.csi.debug { eprintln!("[csi] frame {w}x{h}, {} bytes to {dar:#010x} (block {max})", out.len()); }
+                    esp_periph::sdmmc::DmaMemory::write(self, dar, &out);
+                    self.periph.gdma.csi_done(ch);
+                }
+            }
+        }
     }
 
     fn run_spi(&mut self) {
