@@ -42,6 +42,8 @@ fn read_i2c(bus: &mut esp32c6::bus::SocBus) -> (bool, u8) {
     ] {
         bus.write32(base + off, value).unwrap();
     }
+    // the command list completes after its time on the wire
+    bus.periph.tick(1_000_000);
     (
         bus.read32(base + 0x20).unwrap() & (1 << 10) == 0,
         bus.read32(base + 0x1c).unwrap() as u8,
