@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_minsi-k08-dual.zip"
 sha256 = "ae73c4e4ca9cdc518c40aba00db14d8696d37df8ff53d2b6bd0ce9316e0039f9"
+size = 2700015
 notes = "zip holds merged-binary.bin (10052877 B, sha256 365d722bcae0ae23cc5ea95a3172b9a8a67e6e890fcb9a40edc92b808971f2a8), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]

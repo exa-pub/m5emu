@@ -9,7 +9,10 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-nano-10.1-a.zip"
 sha256 = "4597fd5686ec1e74ea70c15906e89b518874cc635072edacc864f6d53b28716c"
+size = 3360206
 notes = "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "not-run"
+status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-nano-10.1-a"
@@ -18,6 +21,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-nano-10.1-a.zip"
 sha256 = "2b03b0110dfc2cf470db872f60a4323d2d2a6800d3b8eb40d030a43deaf4172b"
+size = 3357031
 notes = "Variant P4 rev3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware.proof]]

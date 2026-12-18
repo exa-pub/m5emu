@@ -9,6 +9,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-k10.zip"
 sha256 = "708c8203acd82f36990d8659144b2bab92c37ce0d5d744e9e49d237cc1f0eafd"
+size = 2824143
 notes = "image: merged-binary.bin (10164289 bytes, sha256 fb54c83c2868a819..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

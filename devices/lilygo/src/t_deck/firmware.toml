@@ -11,6 +11,7 @@ offset = 0x0
 url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Deck/master/firmware/tdeck-sx1262-factory-20261103-0x0.bin"
 file = "tdeck-sx1262-factory-20261103-0x0.bin"
 sha256 = "d7389eaed791ebb77648feacda0dccb59e7c649b5da6f15427b85cdee3239945"
+size = 16711680
 notes = "LILYGO's latest factory firmware for the T-Deck and T-Deck Plus (firmware/README.MD)"
 
 [[firmware.proof]]
@@ -26,6 +27,7 @@ offset = 0x0
 url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Deck/master/firmware/T-Deck_UnitTest_251113.bin"
 file = "T-Deck_UnitTest_251113.bin"
 sha256 = "b4c60f11b94c626dee8cbe1b6226c508b3463e50ce8f5d3a138993f1208f8dad"
+size = 1869008
 notes = "the older factory firmware (examples/UnitTest)"
 
 [[firmware.proof]]

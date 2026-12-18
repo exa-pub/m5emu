@@ -9,4 +9,5 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin"
 sha256 = "dd3ab35c72a4ba24aec90a22d322ec0307c912cc15a7941b0a25f13845574cef"
+size = 3308624
 notes = "ESPHome; XMOS firmware from FutureProofHomes/Satellite1-XMOS"

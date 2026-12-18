@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quandong-esp32-s3-spi-4.0.zip"
 sha256 = "43766fe042a6bc371afa9003904ddabaa73e6554fdeff469e8a6b572ed9e2041"
+size = 2788386
 notes = "zip holds merged-binary.bin (10164289 B, sha256 d322b000a5cf8267863247d405a98bbe8d9d1590e692268fcc2da9ac3d56e558), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]

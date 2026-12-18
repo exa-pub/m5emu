@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.2/esp32-s3-eye-v2.2-firmware-v0.2.0-en.bin"
 sha256 = "dff35e1b5a02d959035c642db3b9610ac897fdf727d50819f57532e3a7122c60"
+size = 7745536
 notes = "v2.1 build in default_bin/esp32-s3-eye/v2.1"
 
 [[firmware.proof]]
@@ -21,3 +22,4 @@ format = "merged-bin"
 offset = 0x0
 url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.1/esp32-s3-eye-v2.1-firmware-v0.2.0-en.bin"
 sha256 = "56eb9148d4b1ad4b5288881178d9bf1df174723e1772a4f3898c4279619b9164"
+size = 7745536

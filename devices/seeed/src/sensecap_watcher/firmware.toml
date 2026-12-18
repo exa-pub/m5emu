@@ -8,7 +8,10 @@ format = "zip"
 offset = 0x110000
 url = "https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/download/fw-v1.1.7/V1.1.7.zip"
 sha256 = "a34f1d381b2923a559d4b3ff3e0ade6425c7bc3c4960b8eff0719043db88f349"
+size = 3521052
 notes = "app-bin factory_firmware.bin at 0x110000; bootloader.bin 0x0, partition-table.bin 0x8000, ota_data_initial.bin 0x10d000, srmodels.bin 0x1910000, storage.bin 0x1a10000 (32 MB flash)"
+status = "partial"
+status_notes = "keeps data above 16 MB, which the ESP32-S3's flash model does not reach"
 
 [[firmware]]
 name = "OpenAI realtime example app"
@@ -17,6 +20,7 @@ format = "app-bin"
 offset = 0x110000
 url = "https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/openai-realtime.bin"
 sha256 = "4cc15d192aee50ce9c1f1c0ad1205484db1a4119733a398fdcdd3dd17f5c00fe"
+size = 6636320
 notes = "split image: the bootloader at 0x0 and the partition table at 0x8000 are in the same folder; the application at 0x110000"
 parts = [
     { offset = 0x0, url = "https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/bootloader/bootloader.bin", file = "openai-realtime-bootloader.bin", sha256 = "60b99efa5ffa51227fb06aa197bc728a7d4529d1eb19248ccfd2982cebf3a241" },
@@ -38,6 +42,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_sensecap-watcher.zip"
 sha256 = "e7655b59b4c227d9013338fcf3994e2edddc446d8d817f62e3866c7235b34bba"
+size = 3313631
 notes = "image: merged-binary.bin (13583073 bytes, sha256 d8ef5a3d8d695860..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

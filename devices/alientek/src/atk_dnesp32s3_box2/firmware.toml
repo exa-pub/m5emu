@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-4g.zip"
 sha256 = "ca420978c38b29faf3157cd46d7b56c05cb031539d3ab4e15d0f2affe8759630"
+size = 2819249
 notes = "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)"
 
 [[firmware]]
@@ -17,6 +18,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-wifi.zip"
 sha256 = "49e1a57ad307122d025ec96e8a1bce0140831a8d2c2c461cc0f04f008d51fce6"
+size = 2781135
 notes = "image: merged-binary.bin (10164289 bytes, sha256 33c61f08797b04f5..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

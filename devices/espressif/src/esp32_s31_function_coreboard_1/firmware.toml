@@ -9,6 +9,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip"
 sha256 = "0b55cfae77215237ef52108f262a74044734628972a579a1abe0fc8bb98eba3a"
+size = 1639839
 notes = "image: merged-binary.bin (8949709 bytes, sha256 5871735502ce5f66..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]
@@ -28,6 +29,7 @@ kind = "demo"
 format = "merged-bin"
 file = "idf-wifi-station-s31.bin"
 build = "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y"
+source = "ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it"
 notes = "the example as ESP-IDF v6.1 ships it, for the board's 16 MB flash (with the default 2 MB ESP-IDF picks 32 KB MMU pages, which the model does not have); needs docker"
 
 [[firmware.proof]]

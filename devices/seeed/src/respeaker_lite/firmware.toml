@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/lite-firmware-esp32s3-2026.12.5.bin"
 sha256 = "8beec63605df4c8691b720d891ac580e827c70cb932a370075fc8167a40abca4"
+size = 3071200
 devices = ["respeaker-lite"]
 notes = "Variant Lite kit (XIAO ESP32-S3). Seeed-endorsed; ESP32 side only, the XMOS XU316 runs its own firmware (respeaker/ReSpeaker_Lite xmos_firmwares)"
 
@@ -27,3 +28,4 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/koala-firmware-esp32s3-2026.12.5.bin"
 sha256 = "9426277f6fa0e9b1951d27291152cf6c7a0b0a821d9e6332a95acc8f82fb321b"
+size = 3080560

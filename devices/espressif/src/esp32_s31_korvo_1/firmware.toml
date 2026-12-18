@@ -9,4 +9,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip"
 sha256 = "4e4bbd646f46cc88dae7c40c501d6b700675cf06c86983d5d6fa78a9aecf2d56"
+size = 3117291
 notes = "image: merged-binary.bin (11374509 bytes, sha256 a283786e165c17e2..., merged, bootloader at 0x2000)"

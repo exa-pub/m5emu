@@ -11,6 +11,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/3cefb67da1256e6b7e41b560a84b6353.bin"
 file = "m5burner_paper_factory_test_v2.1.bin"
 sha256 = "9c9f0d3644f4faf86ab1e132674e860e5360f1ca7623632a4211dfceaf0ec5e3"
+size = 2262480
 notes = "M5Burner, category paper; the bootloader at 0x1000"
 
 [[firmware.proof]]
@@ -27,6 +28,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/8e1fc5f299b335fe55da9bb5d944c373.bin"
 file = "m5burner_uiflow2_paper_v2.5.5.bin"
 sha256 = "bc2285c5141ae06a4497fcfd2573c526b0d6b3723160f52df6831da7dbba61bc"
+size = 16773120
 notes = "M5Burner UIFlow2.0, category paper"
 
 [[firmware.proof]]
@@ -43,6 +45,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/9b35168a11872e4a643b584123d9a86e.bin"
 file = "m5burner_uiflow1_paper_v1.15.5.bin"
 sha256 = "02ce16be7112c6e3fd6cdf7216ecd86e98cd1cb2729945dec444987e4bc04c80"
+size = 4186112
 notes = "M5Burner UIFlow 1"
 
 [[firmware.proof]]

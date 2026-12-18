@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin"
 sha256 = "3dfbaeab63bd2aad1fc471c3edf8b61f4587a34d731a06eb622b8e63c6df67ad"
+size = 4194304
 notes = "full 4 MB image"
 
 [[firmware.proof]]

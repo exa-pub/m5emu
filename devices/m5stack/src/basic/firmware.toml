@@ -9,6 +9,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin"
 sha256 = "d0236ca1bac3e346c99da591c00d6e5ad2dcfbfa93cdf33269a31a7b79eb4be7"
+size = 16773120
 notes = "Boots to its menu."
 
 [[firmware.proof]]
@@ -24,6 +25,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin"
 sha256 = "8f195f07535ba2e3af292a585482135b7abc207e8364fe5fd1696d20acb2c5d8"
+size = 4190208
 notes = "For the older Basic with 4 MB of flash."
 
 [[firmware]]
@@ -34,6 +36,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-fire-v2.5.5-20261118.bin"
 sha256 = "a7479f07c0d39bc001918c2fb7b62dd3934abbccc39e4cbfc24b9ae676499d93"
+size = 16773120
 notes = "Boots to its menu."
 
 [[firmware]]
@@ -45,6 +48,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin"
 file = "core-factory-test-v0.4.bin"
 sha256 = "fe8fb0305384e6b4b5c4b8ff497bf12323a7f8ed68ef218966886e5ab85a1d05"
+size = 1302544
 notes = "M5Burner \"Core Factory Test\" (Arduino)."
 
 [[firmware.proof]]
@@ -66,6 +70,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/62529487faef4388e025b72f9e2a69b9.bin"
 file = "uiflow1-v1.10.6.1-m5go.bin"
 sha256 = "9b5e590db2f5a823a6713c8916b942d8fec04a2e6f7399f5616c310c025e2d7c"
+size = 4186112
 notes = "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies)."
 
 [[firmware]]
@@ -77,6 +82,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/0d2fae5f7eef1df4b5262269021e814b.bin"
 file = "uiflow1-v1.15.5-fire.bin"
 sha256 = "a8a01323f7a0f2d032e784a99ad82e64882278e28b40ae95843f612ea5f93328"
+size = 12574720
 notes = "M5Burner \"UIFlow_Fire\"."
 
 [[firmware]]
@@ -88,6 +94,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin"
 file = "m5burner_uiflow2.0_v2.5.5-16MB.bin"
 sha256 = "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2"
+size = 16773120
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
@@ -99,6 +106,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/2c134b13fad7a2dc04bcb80a4ce4ddfc.bin"
 file = "m5burner_uiflow2.0_fire_v2.5.5.bin"
 sha256 = "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435"
+size = 16773120
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware.proof]]
@@ -115,4 +123,5 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/0aaddd0b9dfca7d1e355ff64e675dd58.bin"
 file = "m5burner_uiflow_v1.15.5.bin"
 sha256 = "8558f670ce0db612b5dbe8f8dfc89be4c52b6efd2fa0d307b2ac4dd3ae96dc9c"
+size = 12574720
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"

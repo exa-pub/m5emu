@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-2.16.zip"
 sha256 = "cf670f3dcf73802e2c1f6fe585471ef0a060f9456fcf82f0b3d7398d9e416e25"
+size = 2869413
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware.proof]]

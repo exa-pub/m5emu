@@ -13,6 +13,7 @@ offset = 0x10000
 url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/at_server_demo.bin"
 file = "sscma_xiao_esp32s3_at_server_demo_v2024.01.10.bin"
 sha256 = "e228457c0ff855c7db24817ca34eae8fdb7de086ad9facf808d0a073906a579c"
+size = 1432128
 notes = "split image: the bootloader at 0x0, the partition table at 0x8000, the application at 0x10000; a model goes at 0x400000"
 parts = [
     { offset = 0x0, url = "https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/bootloader/bootloader.bin", file = "sscma_xiao_esp32s3_bootloader_v2024.01.10.bin", sha256 = "571ad0de6027c46b0e797efd3a8a9eead218fa61fc4eb65a7344c7af81aa8b0e" },

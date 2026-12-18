@@ -9,4 +9,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_labplus-ledong-v2.zip"
 sha256 = "53f6517d241060f1b14a5a984a196ed8cba3699145a95d8a431ce963d8ac68af"
+size = 2682479
 notes = "image: merged-binary.bin (10052877 bytes, sha256 711dedfd65a6fc28..., merged, bootloader at 0x0)"
+status = "firmware-bug"
+status_notes = "built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board"

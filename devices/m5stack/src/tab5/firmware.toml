@@ -11,6 +11,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin"
 file = "m5burner_tab5_userdemo_v0.4.bin"
 sha256 = "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781"
+size = 5813840
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware.proof]]
@@ -27,6 +28,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip"
 sha256 = "8e229886acdd584daa305b5217a34427ffc13bff5c024d94474e29cc2f889408"
+size = 3399917
 notes = "image: merged-binary.bin (11374509 bytes, sha256 c59983ef61710eef..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]
@@ -43,6 +45,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip"
 sha256 = "2ac9b173cc368570af46e83d7af70b0fde7d20b980781706582d46e7635de338"
+size = 3397631
 notes = "image: merged-binary.bin (11374509 bytes, sha256 64ca1b62742b6ee2..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]
@@ -59,6 +62,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin"
 sha256 = "2c825bb9d53871a76ad090194f0007e89c8eeedf9f30a0d0d6f911901f34cbc9"
+size = 5706544
 notes = "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it"
 
 [[firmware]]
@@ -69,7 +73,10 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin"
 sha256 = "852e853570ee454f51d38dd711213772d2cbcd964f91a0d07c213ee3ca5caaad"
+size = 5705392
 notes = "M5Stack esphome-yaml 2026.11.0"
+status = "not-run"
+status_notes = "for the ST7123 panel revision, which is not modelled (the device has the ILI9881C)"
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
@@ -80,4 +87,5 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin"
 file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
+size = 16121856
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
