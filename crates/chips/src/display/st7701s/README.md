@@ -1,6 +1,6 @@
 # ST7701S
 
-Sitronix display controller, RGB or MIPI-DSI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): nine-bit 3-wire commands, Command2 banks, SDIR / MADCTL.ML mirroring, the picture from the SoC's RGB stream (LCD_CAM). The RGB path runs the xiaozhi v2.6.0 firmware of the Waveshare 4B (its 3-wire lines go through a TCA9554, a device matter).
+Sitronix display controller, RGB or MIPI-DSI. Modelled in [mod.rs](mod.rs) with the shared DCS model ([dcs.rs](../dcs.rs)): nine-bit 3-wire commands, Command2 banks, SDIR / MADCTL.ML mirroring, the picture from the SoC's RGB stream (LCD_CAM). The RGB path runs the xiaozhi v2.6.0 firmware of the Waveshare 4B (its 3-wire lines go through a TCA9554, a device matter); the MIPI-DSI variant (`ST7701S_DSI_480X800`, commands as DSI packets) the xiaozhi firmware of the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3. Its RDDID answer (88h 80h 00h) is a guess: the driver only logs it.
 
 ## For the model
 

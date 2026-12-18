@@ -72,6 +72,14 @@ build = "scripts/esp-hosted/build.sh 1.4.7 esp32c6"
 notes = "for the on-board ESP32-C6 of the 3.4C, 4C, 7, 8 and 10.1, whose factory images carry the ESP-Hosted 1.x host (XC repository: espressif/esp_hosted ^1.4.7; X repository docs/p4-c6-hosted-wifi.md: 1.4.* on ESP-IDF v5.5) and whose C6 image Waveshare does not publish: built from the registry's esp_hosted 1.4.7 slave/ with its defaults (needs docker)"
 
 [[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)"
+kind = "coprocessor"
+format = "merged-bin"
+file = "esp-hosted-c6-2.13.1.bin"
+build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
+notes = "for the on-board ESP32-C6 under xiaozhi v2.6.0, whose P4 images carry the ESP-Hosted 2.x host (host/api/src/esp_hosted_transport_config.c): built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"
+
+[[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106"
 kind = "factory"
 devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
@@ -255,7 +263,7 @@ notes = "Variant 4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4.3"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4.3.zip"
@@ -265,17 +273,24 @@ notes = "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 1
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4.3"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4.3.zip"
 sha256 = "ba869ea455ce351ed791be945d67df0cd03de28893fa318508b1a632b8b7c2fa"
 notes = "Variant 4.3, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
 
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["st7701_mipi: LCD ID: 88 80 00", "transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
+notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-5"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-5.zip"
@@ -285,13 +300,20 @@ notes = "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-5"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-5.zip"
 sha256 = "64d5bf46d67ff38df8f660945359027af52d0eae5ab089c982e93ed93cb4f7b5"
 notes = "Variant 5, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
 
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
+notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7"
 kind = "xiaozhi"
@@ -315,7 +337,7 @@ notes = "Variant 7, P4 rev3. image inside: merged-binary.bin (merged, flash 16 M
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip"
@@ -325,13 +347,20 @@ notes = "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b"
 kind = "xiaozhi"
-devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip"
 sha256 = "0c38d51a4efcf04df117c3955d733f8f5027ff60e0660084da471a0f1ca850fd"
 notes = "Variant 7B, P4 rev3. image inside: merged-binary.bin (merged, flash 32 MB)"
 
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 3
+screen = false
+console = ["main_task: Calling app_main()", "ek79007: version", "LcdDisplay: Initialize LVGL library"]
+notes = "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board."
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-8"
 kind = "xiaozhi"
