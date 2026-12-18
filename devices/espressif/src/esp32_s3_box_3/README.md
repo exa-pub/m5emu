@@ -18,7 +18,7 @@ GPIO47.
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1 (16 MB quad flash, 16 MB octal PSRAM; exact ordering code not printed in docs), 2 cores at 240 MHz; 16 MB flash, 16 MB octal PSRAM
 - Display: 2.4" 320x240 TFT LCD (ILI9342C, SPI); touch TT21100 or GT911 (esp-bsp supports both)
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

@@ -18,7 +18,7 @@ drawing).
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
 - Display: 128x64 OLED (SSD1306, I2C)
-- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Note: Tudouzi config.h is byte-identical to kevin/box-2 (groups 4, 5).
 
 ## Parts

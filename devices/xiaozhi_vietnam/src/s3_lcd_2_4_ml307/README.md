@@ -22,7 +22,7 @@ board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: 
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, PSRAM unknown
 - Display: 2.4" 320x240 TFT LCD (ILI9341, SPI)
-- Audio: ES8311 + ES7210; mics: ? x analog; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210; mics: ? x analog; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 
 ## Parts
 

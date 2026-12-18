@@ -8,7 +8,7 @@ Research records: `waveshare-esp32-s3-touch-amoled-2.06` (fit ideal). Emulated a
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 32 MB flash, 8 MB octal PSRAM
 - Display: 2.06" 410x502 AMOLED (CO5300, QSPI); touch FT3168 (FocalTech)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

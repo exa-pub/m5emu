@@ -103,7 +103,9 @@ pub(crate) fn assemble<W: Wiring + 'static>(info: &'static board_kit::DeviceInfo
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ILI9342C, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     let b = Board::new(info, wiring(CoreS3Wiring { pmic: pmic.clone(), io, touch: touch.clone() }))
         .with_pmic(&pmic).with_rtc(&rtc).with_touch(&touch, None, 320, 240)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp)
+        // echo reference: the AW88298's SPK_VOP through C102 (1 µF) and R40 (150k) into AEC_P, the ES7210's
+        // MIC3P (Sch_M5_CoreS3_v1.0 sheet 5)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_out(PIN_I2S_OUT, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_spi(spi);
     // the SE leaves out the camera, the IMU with its magnetometer and the light sensor
     if se { return b.with_i2c(bus); }

@@ -27,12 +27,11 @@ pub fn board() -> Board {
     let (imu, touch) = (shared(Icm42607::new()), shared(Tt21100::new()));
     let (i2c, codec, adc, amp) = box3::audio(I2cBus::new(box3::PIN_I2C_SDA, box3::PIN_I2C_SCL).chip(0x68, &imu).chip(tt21100::ADDRESS, &touch));
     // the echo reference: DAC_AOUTLP into MIC3P through R52 (0 Ω), SCH_ESP32-S3-BOX_V2.5 sheet "AEC"
-    adc.lock().unwrap().set_reference_inputs(1 << 2);
     let spi = SpiBus::new(box3::PIN_SCLK, box3::PIN_MOSI, None).panel(box3::PANEL, box3::PIN_LCD_CS, box3::PIN_LCD_DC);
     Board::new(family().device("esp32-s3-box"), BoxWiring { amp: amp.clone(), muted: false, reset_pin: box3::PIN_LCD_RESET, reset_active_high: false, backlight_pin: PIN_BACKLIGHT })
         .with_imu(&imu).with_touch(&touch, Some(box3::PIN_TOUCH_INT), 320, 240).touch_mounted(TouchMount { mirror_x: true, ..TouchMount::default() })
         .with_key("boot", box3::PIN_BOOT).with_touch_key("home", 0)
-        .with_audio_in(box3::PIN_I2S_IN, &adc).with_audio_chip_out_then(box3::PIN_I2S_OUT, &codec, &amp).with_audio_reference(box3::PIN_I2S_IN, box3::PIN_I2S_OUT)
+        .with_audio_in(box3::PIN_I2S_IN, &adc).with_audio_chip_out_then(box3::PIN_I2S_OUT, &codec, &amp).with_audio_reference(box3::PIN_I2S_IN, box3::PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

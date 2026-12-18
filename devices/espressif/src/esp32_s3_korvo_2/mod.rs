@@ -97,7 +97,9 @@ pub fn board() -> Board {
         .with_ladder(PIN_LADDER, 3.3).with_ladder_key("rec", PIN_LADDER, 2.41).with_ladder_key("mute", PIN_LADDER, 1.98)
         .with_ladder_key("play", PIN_LADDER, 1.65).with_ladder_key("set", PIN_LADDER, 1.11)
         .with_ladder_key("vol-", PIN_LADDER, 0.82).with_ladder_key("vol+", PIN_LADDER, 0.38)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P
+        // (SCH_ESP32-S3-KORVO-2_V3_0 sheet "AEC")
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

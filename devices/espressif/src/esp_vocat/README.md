@@ -17,7 +17,7 @@ power switch are not modelled; the shell's size and the places are estimates.
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R16VA (user guide; V1.2 schematic symbol reads N32R16V), 2 cores at 240 MHz; 16 MB flash, 16 MB octal PSRAM
 - Display: 1.85" 360x360 IPS LCD (ST77916, QSPI); touch CST816T
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x LMA3729T381-OY3S; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x LMA3729T381-OY3S; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

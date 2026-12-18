@@ -88,7 +88,9 @@ fn build(rev: Rev) -> Board {
     let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(ST77916, PIN_LCD_CS, NO_PIN);
     Board::new(family().device(rev.id()), VocatWiring { rev, amp: amp.clone(), codecs })
         .with_pmic(&gauge).with_imu(&imu).with_touch(&touch, Some(PIN_TOUCH_INT), 360, 360).with_key("boot", PIN_BOOT)
-        .with_audio_in(in_pin, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P (ESP-
+        // VoCat_SCH_V1_2, block "AEC")
+        .with_audio_in(in_pin, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(in_pin, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(lcd).ready()
 }
 

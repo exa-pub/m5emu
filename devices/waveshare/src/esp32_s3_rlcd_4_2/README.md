@@ -8,7 +8,7 @@ Research records: `waveshare-esp32-s3-rlcd-4.2` (fit ideal). Emulated as `--devi
 
 - SoC: ESP32-S3R8, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 4.2" 400x300 RLCD (reflective) (ST7305, SPI)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

@@ -69,7 +69,9 @@ pub fn board() -> Board {
     Board::new(family().device("corep4x"), CoreP4xWiring { ioe, amp: amp.clone() })
         .with_display(&panel).with_touch(&touch, Some(PIN_TOUCH_INT), 480, 480)
         .with_imu(&imu).with_rtc(&rtc).with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's DAC_P through R54, R56 2.2k, C68 470 nF, R58 10k / R60 20k,
+        // C72 220 nF into AEC_P, R109 (0 Ω), MIC3P (CoreP4X_SCH_20261112 sheet 4 "AEC")
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()

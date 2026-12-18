@@ -99,11 +99,10 @@ fn build(id: &str, tt21100: bool) -> Board {
     let (i2c, codec, adc, amp) = audio(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x68, &imu));
     // the echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P through R52 (0 Ω, fitted;
     // PA_OUTL+ through R53 not fitted), SCH_ESP32-S3-BOX-3-MB_V1.1 sheet "AEC"
-    adc.lock().unwrap().set_reference_inputs(1 << 2);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(PANEL, PIN_LCD_CS, PIN_LCD_DC);
     let b = Board::new(family().device(id), BoxWiring { amp: amp.clone(), muted: false, reset_pin: PIN_LCD_RESET, reset_active_high: true, backlight_pin: PIN_BACKLIGHT })
         .with_imu(&imu).with_key("boot", PIN_BOOT).with_touch_key("home", 0)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT).with_spi(spi);
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3).with_spi(spi);
     if tt21100 {
         // its x runs against the picture's (esp-bsp mirrors x for the TT21100, esp-box-3.c L726)
         let touch = shared(Tt21100::new());

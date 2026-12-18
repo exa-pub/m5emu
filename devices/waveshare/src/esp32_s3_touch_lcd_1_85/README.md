@@ -13,7 +13,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.85--1-85b-es7210-es8311`, `wav
 ### 1.85B (ES7210+ES8311)
 
 - Display: 1.85" 360x360 TFT LCD (ST77916, QSPI); touch CST816S
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ### 1.85C (ES7210+ES8311, round)
 

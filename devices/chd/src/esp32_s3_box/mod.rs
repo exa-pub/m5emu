@@ -82,7 +82,10 @@ fn build(model: Model) -> Board {
     let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(panel, PIN_LCD_CS, PIN_LCD_DC);
     Board::new(family().device(model.id()), ChdWiring { pa: pa.clone() })
         .with_key("boot", PIN_BOOT).with_touch(&touch, None, w, h)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: xiaozhi's chd/chd-esp32s3-box/config.h sets AUDIO_INPUT_REFERENCE
+        // (BoxAudioCodec takes the reference from TDM slot 1, the ES7210's MIC3); no schematic is
+        // published: unverified
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(lcd).ready()
 }
 

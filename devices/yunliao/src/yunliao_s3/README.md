@@ -16,7 +16,7 @@ guesses.
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
 - Display: 2.8" 320x240 IPS LCD (ST7789, SPI)
-- Audio: ES8388; mics: ? x analog; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8388; mics: ? x analog; duplex full, echo reference board-loopback (unverified: the ES8388's right input as xiaozhi's Es8388AudioCodec reads it, no schematic; wired in the model)
 
 ## Parts
 

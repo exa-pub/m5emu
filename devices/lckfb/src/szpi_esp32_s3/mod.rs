@@ -84,7 +84,10 @@ pub fn board() -> Board {
     Board::new(family().device("szpi-esp32s3"), SzpiWiring { io, amp: amp.clone() })
         .with_touch(&touch, None, 240, 320).touch_mounted(TouchMount { swap_xy: true, mirror_x: true, mirror_y: false })
         .with_imu(&imu).with_camera(&camera, None, None).with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: xiaozhi's lckfb/szpi-esp32s3/config.h sets AUDIO_INPUT_REFERENCE
+        // (BoxAudioCodec takes the reference from TDM slot 1, the ES7210's MIC3); the schematic is
+        // on oshwhub only, not read: unverified
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

@@ -110,7 +110,9 @@ fn build(model: Model) -> Board {
     }
     let mut b = Board::new(family().device(model.id()), Lcd185Wiring { model, io, pa: pa.clone(), rtc: rtc.clone() })
         .with_rtc(&rtc).with_touch(&touch, Some(PIN_TOUCH_INT), 360, 360).with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-S3-Touch-LCD-1.85B Rev1.1 and 1.85C V2 schematics, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(lcd);
     if let Some(q) = imu { b = b.with_imu(&q); }
     if let Some(g) = gauge { b = b.with_pmic(&g); }

@@ -71,7 +71,11 @@ pub fn board() -> Board {
     let spi = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_YUNLIAO, NO_PIN, PIN_LCD_DC);
     Board::new(family().device("yunliao-s3"), YunliaoWiring)
         .with_key("key", PIN_KEY)
-        .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_chip_in(PIN_I2S_IN, &codec)
+        // echo reference: xiaozhi's yunliao-s3/config.h sets AUDIO_INPUT_REFERENCE and its
+        // Es8388AudioCodec takes
+        // the reference from the right ADC channel; no schematic is published: which input carries the
+        // codec's output is unverified (the model wires the right one)
+        .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_chip_in(PIN_I2S_IN, &codec).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, 2)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

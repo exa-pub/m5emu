@@ -65,7 +65,9 @@ pub fn board() -> Board {
         .with_rtc(&rtc).with_key("boot", PIN_BOOT)
         .with_expander_key("key1", &io, EXIO_KEY1).with_expander_key("key2", &io, EXIO_KEY2).with_expander_key("key3", &io, EXIO_KEY3)
         .with_strip("ring", PIN_RING, 7)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-S3-AUDIO-Board 1.1 schematic, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).ready()
 }
 

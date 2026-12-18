@@ -19,7 +19,7 @@ them; the isolated IO, the charger and the microSD card (SDMMC) are not modelled
 
 - SoC: ESP32-S3R16V, in ESP32-S3-WROOM-2-N32R16V, 2 cores at 240 MHz; 32 MB flash, 16 MB octal PSRAM
 - Display: 7.0" 800x480 IPS LCD (ST7262, RGB); touch GT911
-- Audio: ES8389 + ES7210 + NS4150B (x2, left/right); mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8389 + ES7210 + NS4150B (x2, left/right); mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

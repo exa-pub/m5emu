@@ -20,7 +20,7 @@ dimensions).
 - SoC: ESP32-S3, in ESP32-S3 N16R8 (per assistant-core config.h comment), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. RealDeco YAML: flash_size 16MB, psram mode octal 80 MHz; assistant-core config.h comment: 'MCU: ESP32-S3 (N16R8)'. TienHuyIoT fork config.json inherits xiaozhi defaults (16 MB, octal). Module vs bare chip not confirmed.
 - Display: 1.83" 284x240 TFT LCD (NV3030B, SPI)
 - Display options: 284x240 TFT (NV3030B-class (esp_lcd NV3023 driver), SPI)
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Note: Same pins, panel offset and ES8311+ES7210 in all three (group 5); OEM unconfirmed. Group 4 notes that a codec-less TienHuyIoT build also uses the "1.83 cube" name.
 
 ## Parts
