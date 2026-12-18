@@ -24,8 +24,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "5ea305349157b278f9ebc5e218460d13ab9dd0173459dd16f71f4704bb6f7d2a"
 size = 2789397
 notes = "image: merged-binary.bin (10164289 bytes, sha256 dd108037e1bb058e..., merged, bootloader at 0x0)"
-status = "partial"
-status_notes = "Wi-Fi setup screen comes out turned and mirrored (MADCTL 88h on the ST7789); the ESPHome image is upright: the glass's orientation for this build is not modelled"
+status = "firmware-bug"
+status_notes = "drives the panel as a 320-column landscape controller (esp_lcd_ili9341 with ILI9342 init commands, no axis swap, MADCTL 88h: `main/boards/espressif/esp32-s3-box-lite`), where Espressif's BSP and the factory demo shipped with the board drive a portrait ST7789 with its axes swapped and Y mirrored (esp-bsp `esp-box-lite.c` L321-L322): on that glass the Wi-Fi setup screen comes out turned and its columns past 240 are lost, as here"
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -42,4 +42,4 @@ device = "esp32-s3-box-lite"
 name = "esphome"
 seconds = 15
 console = ["[I][app:"]
-notes = "ESPHome's voice assistant, idle."
+notes = "ESPHome's voice assistant, idle. Its S3BOXLITE display model, like xiaozhi's build, writes 320 columns without swapping the axes of the BSP's portrait ST7789, so its picture comes out turned and cut (the golden shows that)."

@@ -7,10 +7,10 @@
   "families": 172,
   "boards_documented": 10,
   "status": {
-   "proven": 376,
-   "partial": 34,
-   "firmware-bug": 13,
-   "not-run": 13,
+   "proven": 385,
+   "partial": 23,
+   "firmware-bug": 14,
+   "not-run": 14,
    "not-emulated": 19
   },
   "soc": {
@@ -48,18 +48,18 @@
    },
    "esp32p4": {
     "images": 51,
-    "proven": 24,
-    "partial": 5,
+    "proven": 25,
+    "partial": 4,
     "firmware-bug": 6,
     "not-run": 12,
     "not-emulated": 4
    },
    "esp32s3": {
     "images": 298,
-    "proven": 254,
-    "partial": 26,
-    "firmware-bug": 5,
-    "not-run": 1,
+    "proven": 262,
+    "partial": 16,
+    "firmware-bug": 6,
+    "not-run": 2,
     "not-emulated": 12
    },
    "esp32s31": {
@@ -82,26 +82,26 @@
    },
    "demo": {
     "images": 41,
-    "proven": 32,
-    "partial": 5,
+    "proven": 36,
+    "partial": 1,
     "firmware-bug": 0,
     "not-run": 1,
     "not-emulated": 3
    },
    "esphome": {
     "images": 23,
-    "proven": 18,
-    "partial": 3,
+    "proven": 21,
+    "partial": 0,
     "firmware-bug": 1,
     "not-run": 1,
     "not-emulated": 0
    },
    "factory": {
     "images": 117,
-    "proven": 103,
-    "partial": 10,
+    "proven": 105,
+    "partial": 7,
     "firmware-bug": 0,
-    "not-run": 0,
+    "not-run": 1,
     "not-emulated": 4
    },
    "sscma": {
@@ -139,8 +139,8 @@
    "xiaozhi": {
     "images": 227,
     "proven": 181,
-    "partial": 13,
-    "firmware-bug": 12,
+    "partial": 12,
+    "firmware-bug": 13,
     "not-run": 11,
     "not-emulated": 10
    }
@@ -6477,22 +6477,42 @@
    "size": 4840944,
    "parts": [],
    "notes": "ESPHome wake-word-voice-assistants 26.6.1",
-   "status": "partial",
-   "status_notes": "ESPHome starts (microWakeWord, BLE improv) but the display stays blank: the ILI9342C is set up and never written; why is not known",
-   "status_link": "devices/espressif/src/esp32_s3_box_3/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box-3",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     },
     {
      "id": "esp32-s3-box-3-tt21100",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 34,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Setting MADCTL for rotation 0, value C8",
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/esphome.png",
+     "notes": "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box_lite/factory_demo-ESP-BOX-Lite-1_2_4.bin",
@@ -6566,13 +6586,13 @@
    "size": 2789397,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 dd108037e1bb058e..., merged, bootloader at 0x0)",
-   "status": "partial",
-   "status_notes": "Wi-Fi setup screen comes out turned and mirrored (MADCTL 88h on the ST7789); the ESPHome image is upright: the glass's orientation for this build is not modelled",
+   "status": "firmware-bug",
+   "status_notes": "drives the panel as a 320-column landscape controller (esp_lcd_ili9341 with ILI9342 init commands, no axis swap, MADCTL 88h: `main/boards/espressif/esp32-s3-box-lite`), where Espressif's BSP and the factory demo shipped with the board drive a portrait ST7789 with its axes swapped and Y mirrored (esp-bsp `esp-box-lite.c` L321-L322): on that glass the Wi-Fi setup screen comes out turned and its columns past 240 are lost, as here",
    "status_link": "devices/espressif/src/esp32_s3_box_lite/README.md",
    "devices": [
     {
      "id": "esp32-s3-box-lite",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -6627,7 +6647,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/esphome.png",
-     "notes": "ESPHome's voice assistant, idle."
+     "notes": "ESPHome's voice assistant, idle. Its S3BOXLITE display model, like xiaozhi's build, writes 320 columns without swapping the axes of the BSP's portrait ST7789, so its picture comes out turned and cut (the golden shows that)."
     }
    ]
   },
@@ -6941,18 +6961,18 @@
    "size": 3493888,
    "parts": [],
    "notes": "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml",
-   "status": "partial",
-   "status_notes": "fails to mount its microSD card (the SD host has no card model) and never starts the RGB panel",
-   "status_link": "devices/espressif/src/esp32_s3_lcd_ev_board/README.md",
+   "status": "not-run",
+   "status_notes": "the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo (\"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have",
+   "status_link": "https://dl.espressif.com/AE/esp-dev-kits/config.toml",
    "devices": [
     {
      "id": "esp32-s3-lcd-ev-board",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     },
     {
      "id": "esp32-s3-lcd-ev-board-v1.4",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
@@ -7932,17 +7952,33 @@
    "size": 1483136,
    "parts": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
-   "status": "partial",
-   "status_notes": "draws its set-up page into a narrow strip, turned, at the side of the 3.5\" panel; how this build sets up the ST7796 is not resolved",
-   "status_link": "devices/freenove/src/media_kit_3_5/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "freenove-media-kit-3.5",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "openai"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "freenove-media-kit-3.5",
+     "name": "openai",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/freenove-media-kit-3.5/openai.png",
+     "notes": "Its set-up page: the green band asking to join its access point and open 192.168.4.1. It drives the ST7796 through esp_lcd's ST7789 driver with MADCTL 20h, the LVGL demo's orientation (28h) but RGB order, so the page shows it the way up the demo is; the band runs along the long side of the glass."
+    }
+   ]
   },
   {
    "id": "futureproofhomes/satellite1/satellite1.factory.bin",
@@ -10964,17 +11000,38 @@
    "size": 1077904,
    "parts": [],
    "notes": "The repository's first factory example (examples/factory): colour bars, then WiFi and the LVGL UI",
-   "status": "partial",
-   "status_notes": "fills the panel red, the first step of its colour test, and draws nothing more in 20 s while the CPU stays busy; not investigated",
-   "status_link": "devices/lilygo/src/t_display_s3_amoled/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "t-display-s3-amoled",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "colour-test"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-display-s3-amoled",
+     "name": "colour-test",
+     "role": "main",
+     "seconds": 16,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [
+      "T-DISPLAY-S3-AMOLED FACTORY TEST",
+      "scan done",
+      "Connecting to xinyuandianzi"
+     ],
+     "absent": [],
+     "golden": "tests/golden/t-display-s3-amoled/colour-test.png",
+     "notes": "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in."
+    }
+   ]
   },
   {
    "id": "lilygo/t_display_s3_pro_mvsr_lora/rtc_T-Display-S3-Pro-MVSRLora_V1.0_Original_Test_lr1121_870mhz__firmware_202603311030.bin",
@@ -12077,17 +12134,39 @@
    "size": 1368432,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.3.0 (camera only)",
-   "status": "partial",
-   "status_notes": "ESPHome panics at start (LoadProhibited on core 1) and restarts into safe mode; not investigated",
-   "status_link": "devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "atoms3r-m12-echo-base",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r-m12-echo-base",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Soft reset sucessful",
+      "Config loaded successfully",
+      "setup() finished successfully!"
+     ],
+     "absent": [
+      "Guru Meditation"
+     ],
+     "golden": null,
+     "notes": "ESPHome sets up the BMI270 on its own bus (SDA 45, SCL 0) and the OV3660 on the SCCB lines. With the BMI270 missing there, the component's setup dereferences a null pointer after the I2C error (LoadProhibited)."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3r_echo_base/m5burner_atoms3r_user_demo_v0.3.bin",
@@ -15683,17 +15762,36 @@
    "size": 5706544,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it",
-   "status": "partial",
-   "status_notes": "ESPHome sends the ILI9881C its frames but no pixel reaches the panel (frames counted, none drawn); not investigated",
-   "status_link": "devices/m5stack/src/tab5/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "tab5",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "tab5",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5/esphome.png",
+     "notes": "ESPHome's Home Assistant panel: LVGL's home page on the ILI9881C. Its setup hashes through the SHA accelerator in DMA mode (the AXI DMA feeding it), which must finish for the main loop to run."
+    }
+   ]
   },
   {
    "id": "m5stack/tab5/tab5-hmi-st7123.factory.bin",
@@ -15752,7 +15850,7 @@
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
    "status": "partial",
-   "status_notes": "runs without drawing: the ILI9881C stays asleep; not investigated",
+   "status_notes": "starts the ILI9881C and fills it white, then both cores idle and nothing more is drawn or printed within 30 s (the C6 co-processor is not given); where it waits is not resolved",
    "status_link": "devices/m5stack/src/tab5/README.md",
    "devices": [
     {
@@ -17525,17 +17623,40 @@
    "size": 15655202,
    "parts": [],
    "notes": "vendor-recommended image (xiaozhi plus weather, calendar, NES launcher); V2.3.19 kept as fallback in the same folder; bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "draws its screen, then fails to mount the microSD card (the SoC's SD host has no card model) and panics",
-   "status_link": "devices/rymcu/src/bigsmart/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "rymcu-bigsmart",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "v2-3-28"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "rymcu-bigsmart",
+     "name": "v2-3-28",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "SD card mounted at /sdcard",
+      "Created SD card directory: /sdcard/music",
+      "Launch SettingsNetwork total="
+     ],
+     "absent": [
+      "Failed to mount SD card"
+     ],
+     "golden": "tests/golden/rymcu-bigsmart/v2-3-28.png",
+     "notes": "RYMCU's own build mounts the microSD card in SD mode with one data line, makes its folders there and opens its network settings."
+    }
+   ]
   },
   {
    "id": "rymcu/bigsmart/espressif-brookesia-merged.bin",
@@ -18472,17 +18593,36 @@
    "size": 492640,
    "parts": [],
    "notes": "plays MJPEG from the SD card",
-   "status": "partial",
-   "status_notes": "plays video from its microSD card: the card on the SD host has no model, so it shows noise",
-   "status_link": "devices/spotpear/src/esp32_s3_ai_driver_board/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "sp-esp32-s3-1.28-box",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "sd-video"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "sp-esp32-s3-1.28-box",
+     "name": "sd-video",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Failed to open /video1.mjpeg file for reading"
+     ],
+     "absent": [],
+     "golden": "tests/golden/sp-esp32-s3-1.28-box/sd-video.png",
+     "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
+    }
+   ]
   },
   {
    "id": "spotpear/esp32_s3_ai_driver_board/CN-ESP32-S3-1.28-BOX-Touch-Clock-250516.bin",
@@ -23678,17 +23818,38 @@
    "size": 356816,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "partial",
-   "status_notes": "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\"",
-   "status_link": "devices/waveshare/src/esp32_s3_lcd_0_85/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-lcd-0.85",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "sd-card"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "sd-card",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Filesystem mounted",
+      "Read from file: 'Hello EMUSD!'",
+      "Read from file: 'Nihao EMUSD!'",
+      "Card unmounted"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/05_lvgl_example.bin",
@@ -25245,22 +25406,43 @@
    "size": 356816,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "partial",
-   "status_notes": "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\"",
-   "status_link": "devices/waveshare/src/esp32_s3_touch_lcd_1_54/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.54",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "sd-card"
+     ]
     },
     {
      "id": "esp32-s3-lcd-1.54",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.54",
+     "name": "sd-card",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Filesystem mounted",
+      "Read from file: 'Hello EMUSD!'",
+      "Read from file: 'Nihao EMUSD!'",
+      "Card unmounted"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_54/06_esp-brookesia.bin",
