@@ -2,7 +2,17 @@
 
 ESP32-C6 board with a 1.43" 466x466 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-amoled-1.43` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-amoled-1.43` (fit poor). Emulated as `--device esp32-c6-touch-amoled-1.43` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the CO5300 AMOLED and the microSD card on one SPI bus, the FT6146, the
+TCA9554 (the amplifier's enable, the battery latch, the AMOLED's enable), the ES8311 with the
+NS4150B, the ES7210, the PCF85063A, the QMI8658, BOOT and PWR. Proven with Waveshare's factory
+firmware (its touch test shows where a finger is) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT
+starts the audio test).
+
+Known discrepancies: the AMOLED's enable (EXIO2) is never driven by either image and is taken to
+be pulled up; the touch panel's INT reaches the SoC only through the expander and is not
+modelled; the QMI8658 fails the factory image's self-test; the latch does not cut the supply;
+places on the rim are estimates.
 
 ## Summary
 

@@ -1,0 +1,51 @@
+# Waveshare ESP32-S3-AUDIO-Board. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-AUDIO-Board"
+docs = ["https://docs.waveshare.com/ESP32-S3-AUDIO-Board"]
+
+# The round board (58 mm across, the wiki's dimensions) seen from above through its clear cover,
+# the seven LEDs on a ring, BOOT and KEY1..3 on the rim, USB-C at the bottom. Places of the LEDs
+# and keys are estimates.
+[[device]]
+id = "esp32-s3-audio-board"
+aliases = ["waveshare-esp32-s3-audio-board", "s3-audio-board"]
+title = "Waveshare ESP32-S3-AUDIO-Board"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ES8311 + NS4150B speaker, ES7210 microphone array, TCA9555 (amplifier, three keys), PCF85063A, seven WS2812s"
+parts = ["rtc", "speaker", "mic", "leds", "wifi"]
+components = ["es8311", "es7210", "ns4150b", "tca9555", "pcf85063a", "sk6812"]
+expansion = [[11, "I2C SDA"], [10, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 58.0
+height = 58.0
+corner = 29.0
+color = "#1b1c1f"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [8.0, 40.0, 4.0, 3.0] },
+  { id = "key1", label = "KEY1", kind = "push", at = [17.0, 47.0, 4.0, 3.0] },
+  { id = "key2", label = "KEY2", kind = "push", at = [27.0, 50.0, 4.0, 3.0] },
+  { id = "key3", label = "KEY3", kind = "push", at = [37.0, 47.0, 4.0, 3.0] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [28.0, 8.0, 2.0, 2.0] },
+  { source = "strip:ring:1", at = [43.6, 15.5, 2.0, 2.0] },
+  { source = "strip:ring:2", at = [47.5, 32.5, 2.0, 2.0] },
+  { source = "strip:ring:3", at = [36.7, 46.0, 2.0, 2.0] },
+  { source = "strip:ring:4", at = [19.3, 46.0, 2.0, 2.0] },
+  { source = "strip:ring:5", at = [8.5, 32.5, 2.0, 2.0] },
+  { source = "strip:ring:6", at = [12.4, 15.5, 2.0, 2.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.5, 57.4, 9.0, 0.6] },
+]

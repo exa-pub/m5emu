@@ -2,7 +2,15 @@
 
 ESP32-C6 board with a 2.16" 480x480 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-amoled-2.16` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-amoled-2.16` (fit poor). Emulated as `--device esp32-c6-touch-amoled-2.16` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the CO5300 AMOLED and the microSD card on one SPI bus, the CST9220,
+the AXP2101 (its ALDO2 the amplifier's enable, ALDO3 the AMOLED's reset), the ES8311 with the
+NS4150B, the ES7210, the PCF85063A, the QMI8658, BOOT and KEY. Proven with xiaozhi v2.6.0 (Wi-Fi
+setup screen; BOOT starts the audio test); Waveshare publishes no factory image.
+
+Known discrepancies: the glass is taken to be a quarter turn from the CO5300's scan, as on the
+ESP32-S3 sibling, whose factory image is upright with xiaozhi's MADCTL A0h; the CO5300's 480
+gates are a guess.
 
 ## Summary
 

@@ -2,7 +2,14 @@
 
 ESP32-C6 board with a 2.06" 410x502 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-amoled-2.06` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-amoled-2.06` (fit poor). Emulated as `--device esp32-c6-touch-amoled-2.06` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the CO5300 AMOLED on quad SPI, the FT3168, the AXP2101, the ES8311
+with the NS4150B, the ES7210, the PCF85063A, the QMI8658, BOOT and PWR. Proven with Waveshare's
+factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio
+test).
+
+Known discrepancies: the AXP2101's start-up programming (ALDO1..3 on, as on the S3 sibling) and
+the QMI8658's address are guesses; places of the keys and ports are estimates.
 
 ## Summary
 

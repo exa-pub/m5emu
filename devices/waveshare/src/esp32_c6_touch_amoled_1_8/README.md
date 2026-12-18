@@ -2,7 +2,18 @@
 
 ESP32-C6 board with a 1.8" 368x448 AMOLED (CO5300, QSPI) display; audio: ES8311 + NS4150B. 2 variants below.
 
-Research records: `waveshare-esp32-c6-touch-amoled-1.8--v2-co5300`, `waveshare-esp32-c6-touch-amoled-1.8--v1-sh8601` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-amoled-1.8--v2-co5300`, `waveshare-esp32-c6-touch-amoled-1.8--v1-sh8601` (fit poor). Emulated as `--device esp32-c6-touch-amoled-1.8` (V1: SH8601, FT3168) and
+`--device esp32-c6-touch-amoled-1.8-v2` (V2: CO5300, CST820) ([mod.rs](mod.rs),
+[device.toml](device.toml)): the AMOLED and touch panel, the AXP2101, the TCA9554 with the
+resets and the amplifier's enable, the ES8311 with the NS4150B, the PCF85063A, the QMI8658, the
+microSD card on its own SPI pins, BOOT and PWR. Proven with xiaozhi v2.6.0's two builds (Wi-Fi
+setup screen; BOOT starts the audio test).
+
+Known discrepancies: Waveshare's factory image (V1) draws no frame: its LVGL task finds the SPI
+device in the middle of the start-up's polling transaction ("Cannot acquire bus when a polling
+transaction is in progress") and stops; why the emulated timing lets the two tasks meet is not
+known. That EXIO3 reads the PWR key, the AXP2101's start-up programming (ALDO1 on) and the
+QMI8658's address are guesses; the V3 board (PCB V1.2, other pins) is not modelled.
 
 ## Common to all variants
 

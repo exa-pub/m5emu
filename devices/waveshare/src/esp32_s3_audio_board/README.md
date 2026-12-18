@@ -2,7 +2,14 @@
 
 ESP32-S3 board without a display; audio: ES8311 + ES7210 + NS4150B; camera: none included: 24-pin 0.5 mm DVP FPC connector (J3); xiaozhi build autodetects OV2640 / OV5640.
 
-Research records: `waveshare-esp32-s3-audio-board` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-audio-board` (fit ideal). Emulated as `--device esp32-s3-audio-board` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the ES8311 with the NS4150B, the ES7210, the TCA9555 (the amplifier's
+enable, KEY1..3), the PCF85063A, the seven WS2812s and BOOT. Proven with xiaozhi v2.6.0 (BOOT
+starts the audio test).
+
+Known discrepancies: the add-on LCD and camera are not fitted, so Waveshare's factory image (an
+LVGL demo for the add-on LCD) only reports its touch panel missing; the microSD card (SDMMC) is not
+modelled.
 
 ## Summary
 

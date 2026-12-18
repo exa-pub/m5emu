@@ -1,0 +1,47 @@
+# Waveshare ESP32-C6-ePaper-1.54. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-ePaper-1.54"
+docs = ["https://docs.waveshare.com/ESP32-C6-ePaper-1.54"]
+
+# The white case (the wiki's dimensions): 39.8 x 53.0 mm, R4.5 corners, the 27.8 mm e-paper window
+# near the top; BOOT and PWR, the microSD slot and the LED on the right side. Places along the edge
+# are estimates.
+[[device]]
+id = "esp32-c6-epaper-1.54"
+aliases = ["waveshare-esp32-c6-epaper-1.54", "c6-epaper-1.54"]
+title = "Waveshare ESP32-C6-ePaper-1.54"
+summary = "ESP32-C6 (16 MB flash), SSD1681 200 × 200 e-paper on SPI, TCA9554 (supplies, amplifier, LED, latch), ES8311 + NS4150B speaker and microphone, PCF85063A, SHTC3, microSD, BOOT and PWR"
+parts = ["battery", "rtc", "env", "sd", "speaker", "mic", "wifi"]
+panels = ["SSD1681"]
+components = ["ssd1681", "tca9554", "es8311", "ns4150b", "pcf85063a", "shtc3", "eta6098", "sdcard"]
+expansion = [[18, "I2C SDA"], [8, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+[device.look]
+width = 39.8
+height = 53.0
+corner = 4.5
+color = "#f0f0ee"
+screen = [6.0, 10.9, 27.8, 27.8]
+cover = [5.0, 9.9, 29.8, 29.8]
+cover_corner = 0.8
+pixels = [200, 200]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [39.8, 28.3, 1.0, 6.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [39.8, 38.5, 1.0, 6.0] },
+]
+lamps = [{ source = "led", at = [39.0, 8.0, 0.8, 0.8], color = "#22c55e" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.4, 53.0, 9.0, 0.6] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [39.8, 10.8, 0.5, 12.7] },
+]
