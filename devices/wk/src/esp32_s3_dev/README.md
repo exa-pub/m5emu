@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a selectable in menuconfig (128x32 .. 320x480) OLED (one of ST7789, ILI9341, GC9A01, NV3030B, ILI9486 (SPI LCD) or SSD1306/SH1106 (I2C OLED), SPI (LCD) / I2C (OLED)) display; audio: unnamed.
 
-Research records: `wk-esp32s3-dev` (fit good). Not emulated yet.
+Research records: `wk-esp32s3-dev` (fit good). Emulated as `--device wk-esp32-s3-dev` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the build of xiaozhi's published image — the SSD1306 128 × 32 OLED on I2C, the I2S microphone and
+amplifier, the WS2812, BOOT and the volume keys. Proven with xiaozhi v2.6.0 (Wi-Fi setup on the
+OLED; BOOT starts the audio test).
+
+Known discrepancies: the microphone's and the amplifier's parts are generic; the board's other
+display choices (menuconfig) and the motor variant are not modelled.
 
 ## Summary
 

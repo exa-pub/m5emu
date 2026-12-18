@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 320x240 TFT LCD (ST7789V, SPI) display; audio: ES8388.
 
-Research records: `raspiaudio-muse-radio` (fit good). Not emulated yet.
+Research records: `raspiaudio-muse-radio` (fit good). Emulated as `--device muse-radio` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789V, the ES8388 (the speaker on its second output, as the image routes it with the jack out),
+the DAC mute, the two encoders, the mute and Assist keys and the key ladder. Proven with
+RaspiAudio's ESPHome image (its "Ready for Home Assistant" setup screen).
+
+Known discrepancies: the IR receiver and the battery are not modelled; the ladder's resting
+voltage (3.3 V) is a guess.
 
 ## Summary
 

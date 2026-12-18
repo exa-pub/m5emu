@@ -2,7 +2,12 @@
 
 ESP32 board with a 1.3" 128x64 OLED (SH1106, I2C) display; audio: PCM5102A (per review; vendor page says only "32 bit 384 kHz DAC").
 
-Research records: `raspiaudio-mangacast` (fit poor). Not emulated yet.
+Research records: `raspiaudio-mangacast` (fit poor). Emulated as `--device mangacast` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+SH1106 OLED, the I2S DAC and microphone, the DAC mute, the encoder with its push and the WS2812.
+Proven with RaspiAudio's ESPHome image (its "Playing" screen with the volume bar).
+
+Known discrepancies: the DAC is taken to be a PCM5102A (RaspiAudio names none); the microphone is
+a generic part; the IR receiver and the standby key are not modelled.
 
 ## Summary
 

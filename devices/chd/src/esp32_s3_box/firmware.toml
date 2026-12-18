@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_box` downloads it into
-# firmware/chd/esp32_s3_box/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/chd/esp32_s3_box/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 chd-esp32s3-box"
@@ -8,8 +7,19 @@ kind = "xiaozhi"
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_chd-esp32s3-box.zip"
+devices = ["chd-esp32-s3-box"]
 sha256 = "937ebd84df2391c85d7a54123ee3835588adafc9ac48e60044c5f74921626d51"
 notes = "zip holds merged-binary.bin (10164289 B, sha256 337a5c0f5fd1a0dfee220ccb7e2241a2d1455e42c37518c06fa9c63e0eeb6e08), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The 2.8\" build: Wi-Fi setup screen; BOOT starts the audio test."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 chd-esp32s3-box-lcd35"
@@ -17,5 +27,16 @@ kind = "xiaozhi"
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_chd-esp32s3-box-lcd35.zip"
+devices = ["chd-esp32-s3-box-lcd35"]
 sha256 = "9cd7dc16dbcce1f48b15886051690cdf9ef67ae1a89d7de2f2656d72ebf26d1b"
 notes = "zip holds merged-binary.bin (10164289 B, sha256 942407c083cdb6ede3514973080261bc6828bd62f08af224b8a9d59d34419fa5), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The 3.5\" build: Wi-Fi setup screen; BOOT starts the audio test."

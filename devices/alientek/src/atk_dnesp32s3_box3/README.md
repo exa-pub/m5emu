@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 2.4" 320x240 TFT LCD (ST7789V2, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308.
 
-Research records: `alientek-atk-dnesp32s3-box3` (fit ideal). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3-box3` (fit ideal). Emulated as `--device atk-dnesp32s3-box3` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the ST7789 on SPI (landscape), the GC0308 camera, the ES8311 with the NS4150B, the ES7210, the
+AW9523B with K1, K2, the amplifier's enable, the backlight and the LEDs, and K0 (BOOT). Proven
+with xiaozhi v2.6.0 (Wi-Fi setup screen; K0 starts the audio test).
+
+Known discrepancies: the backlight is taken to light while the AW9523B's P1.0 is low (the image
+only writes 0 there); the camera's XCLK is not connected; the CHSC5432 touch panel and the SC7A20,
+which the image does not use, are not modelled.
 
 ## Summary
 

@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh media_kit_3_5` downloads it into
-# firmware/freenove/media_kit_3_5/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/freenove/media_kit_3_5/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "LVGL demo app (3.5\")"
@@ -9,7 +8,21 @@ format = "app-bin"
 offset = 0x10000
 url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/lvgl.bin"
 sha256 = "655e5e29578ad33d704ca32d0db48d4d634b68701c8c64b1b0a77e3b92cea838"
+parts = [
+    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/bootloader.bin", file = "lvgl-bootloader.bin", sha256 = "041d05958230c6dc526da17663235c7084858e3efae018306214c98340719f70" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/partitions.bin", file = "lvgl-partitions.bin", sha256 = "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9" },
+    { offset = 0xe000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/boot_app0.bin", file = "lvgl-boot_app0.bin", sha256 = "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0" },
+]
 notes = "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0xe000, lvgl.bin 0x10000 (folder Upload_Bin/Upload_LVGL_Bin/3.5inch/bin)"
+
+[[firmware.proof]]
+name = "lvgl"
+seconds = 10
+script = """
+6.0 board {"t":"key","name":"right","down":true}
+6.3 board {"t":"key","name":"right","down":false}
+"""
+notes = "The demo's menu (camera, music, ...); the five-way switch's right moves the selection."
 
 [[firmware]]
 name = "OpenAI realtime app (3.5\")"

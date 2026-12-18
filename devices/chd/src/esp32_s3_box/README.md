@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 2.8" 320x240 TFT LCD (ST7789, SPI) display; audio: ES8311 + ES7210; camera: yes, sensor unnamed.
 
-Research records: `chd-esp32s3-box` (fit good). Not emulated yet.
+Research records: `chd-esp32s3-box` (fit good). Emulated as `--device chd-esp32-s3-box` (2.8" ST7789) and `--device chd-esp32-s3-box-lcd35`
+(3.5" ST7796) ([mod.rs](mod.rs), [device.toml](device.toml)): the panel, the FT5x06 touch panel,
+the ES8311 with its amplifier, the ES7210 and BOOT. Proven with xiaozhi v2.6.0's two builds (Wi-Fi
+setup screen; BOOT starts the audio test).
+
+Known discrepancies: the camera's sensor is not named, so the camera port is left empty (the
+images report no camera); the touch controller is taken to be the FT5x06 the images try first;
+the 4G edition (an ML307) and the battery are not modelled.
 
 ## Summary
 

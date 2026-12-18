@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_ai_camera` downloads it into
-# firmware/dfrobot/esp32_s3_ai_camera/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/dfrobot/esp32_s3_ai_camera/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (dfrobot-df-s3-ai-cam)"
@@ -10,3 +9,14 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-s3-ai-cam.zip"
 sha256 = "33e48131c9eb42fa48cbd09fb7b237ba02079a2d7897f1cd6d4ec34b1cbf04ed"
 notes = "image: merged-binary.bin (8949709 bytes, sha256 d5cf365caa9905c0..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+screen = false
+notes = "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."

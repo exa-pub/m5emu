@@ -22,6 +22,7 @@ pub mod esp32_p4_wifi6_touch_lcd;
 pub mod esp32_p4_wifi6_touch_lcd_3_5;
 pub mod esp32_s3_audio_board;
 pub mod esp32_s3_epaper_1_54;
+pub mod esp32_s3_epaper_3_97;
 pub mod esp32_s3_lcd_0_85;
 pub mod esp32_s3_rlcd_4_2;
 pub mod esp32_s3_touch_amoled_1_32;
@@ -36,6 +37,7 @@ pub mod esp32_s3_touch_lcd_1_83;
 pub mod esp32_s3_touch_lcd_1_85;
 pub mod esp32_s3_touch_lcd_3_49;
 pub mod esp32_s3_touch_lcd_3_5;
+pub mod esp32_s3_touch_lcd_4_3c;
 pub mod esp32_s3_touch_lcd_4b;
 pub mod esp32_touch_lcd_3_5;
 
@@ -62,6 +64,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_p4_wifi6_touch_lcd_3_5::devices());
     v.extend(esp32_s3_audio_board::devices());
     v.extend(esp32_s3_epaper_1_54::devices());
+    v.extend(esp32_s3_epaper_3_97::devices());
     v.extend(esp32_s3_lcd_0_85::devices());
     v.extend(esp32_s3_rlcd_4_2::devices());
     v.extend(esp32_s3_touch_amoled_1_32::devices());
@@ -76,6 +79,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_touch_lcd_1_85::devices());
     v.extend(esp32_s3_touch_lcd_3_49::devices());
     v.extend(esp32_s3_touch_lcd_3_5::devices());
+    v.extend(esp32_s3_touch_lcd_4_3c::devices());
     v.extend(esp32_s3_touch_lcd_4b::devices());
     v.extend(esp32_touch_lcd_3_5::devices());
     v

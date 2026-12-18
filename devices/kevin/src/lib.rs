@@ -6,6 +6,7 @@ pub mod kevin_c3;
 pub mod sp_dev;
 pub mod box_1;
 pub mod box_2;
+pub mod yuying_313lcd;
 
 /// Every Kevin device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -14,5 +15,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(box_2::devices());
     v.extend(sp_dev::devices());
     v.extend(kevin_c3::devices());
+    v.extend(yuying_313lcd::devices());
     v
 }
