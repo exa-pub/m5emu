@@ -19,7 +19,7 @@
 //! HX8394 and the 7B (1024 × 600) on an EK79007 (xiaozhi's `esp32-p4-wifi6-touch-lcd/config.h`). Their factory images carry the ESP-Hosted 1.x host; their C6 runs
 //! an ESP-Hosted 1.4.7 slave built from source (`scripts/esp-hosted/build.sh`).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
-use chips::display::{ek79007::EK79007, hx8394::HX8394_720X1280, ili9881c::ILI9881C_720X1280, jd9365, st7701s::ST7701S_DSI_480X800, st7703::ST7703_720X720, Panel, PanelSpec};
+use chips::display::{ek79007::EK79007, hx8394::HX8394_720X1280, ili9881c::ILI9881C_720X1280, jd9365, st7701s::ST7701S_DSI_480X800, st7703::ST7703_720X720, waveshare_dsi_mcu, Panel, PanelSpec};
 use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
@@ -54,18 +54,26 @@ pub fn board_4_3() -> Board { build("esp32-p4-wifi6-touch-lcd-4.3", ST7701S_DSI_
 pub fn board_5() -> Board { build("esp32-p4-wifi6-touch-lcd-5", HX8394_720X1280, 720, 1280) }
 pub fn board_7b() -> Board { build("esp32-p4-wifi6-touch-lcd-7b", EK79007, 1024, 600) }
 
-fn build(id: &str, spec: PanelSpec, w: u16, h: u16) -> Board {
+fn build(id: &str, spec: PanelSpec, w: u16, h: u16) -> Board { assemble(family().device(id), spec, w, h, true, false) }
+
+/// The board of this family and of the boards built around the same P4 core (the 86 Panel, the
+/// Nano with a DSI display): `es7210` where the ES7210 microphone ADC is fitted, `dsi_mcu` where the
+/// display board carries Waveshare's backlight microcontroller (its brightness is not followed: the
+/// backlight is taken as on).
+pub(crate) fn assemble(info: &'static board_kit::DeviceInfo, spec: PanelSpec, w: u16, h: u16, es7210: bool, dsi_mcu: bool) -> Board {
     let panel = shared(Panel::new(spec));
     let touch = shared(Gt911::new(Variant::Gt911, w, h));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
-    let (codec, adc) = (shared(Es8311::new()), shared(Es7210::new()));
-    let i2c = i2c.chip(es8311::address(false), &codec).chip(0x40, &adc);
-    Board::new(family().device(id), Lcd4bWiring).with_display(&panel).with_touch(&touch, None, w, h)
+    let codec = shared(Es8311::new());
+    let i2c = i2c.chip(es8311::address(false), &codec);
+    let i2c = if dsi_mcu { i2c.chip(waveshare_dsi_mcu::ADDRESS, &shared(waveshare_dsi_mcu::WaveshareDsiMcu::new())) } else { i2c };
+    let (i2c, adc) = if es7210 { let adc = shared(Es7210::new()); (i2c.chip(0x40, &adc), Some(adc)) } else { (i2c, None) };
+    let b = Board::new(info, Lcd4bWiring).with_display(&panel).with_touch(&touch, None, w, h)
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
-        .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
-        .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
-        .ready()
+        .with_audio_chip_out(PIN_I2S_DOUT, &codec)
+        .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 });
+    match adc { Some(adc) => b.with_audio_in(PIN_I2S_DIN, &adc), None => b.with_audio_chip_in(PIN_I2S_DIN, &codec) }.ready()
 }
 
 pub fn devices() -> Vec<Device> {

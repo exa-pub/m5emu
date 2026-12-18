@@ -47,6 +47,7 @@ pub mod st7735s;
 pub mod st7789;
 pub mod st77916;
 pub mod st7796;
+pub mod waveshare_dsi_mcu;
 
 pub use dcs::Panel;
 pub use ili9342c::{ILI9342C, ILI9342C_TN, ILI9342E};

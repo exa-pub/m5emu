@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 4.0" 720x720 IPS LCD (ST7703, MIPI-DSI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-p4-86-panel-eth` (fit good). Not emulated yet.
+Research records: `waveshare-esp32-p4-86-panel-eth` (fit good). Emulated as `--device esp32-p4-86-panel` ([mod.rs](mod.rs), [device.toml](device.toml)): the 4B's main board (the same parts on the same pins), its C6 running the 4B's `esp_hosted-3.0.10.bin`. The 4B's factory image reaches its home screen, with the 86 Panel's Relay Control, RS485 and Ethernet apps; the relays, RS485 and the Ethernet PHY are not modelled.
 
 ## Summary
 
