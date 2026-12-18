@@ -26,6 +26,13 @@ impl Soc for S3 {
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64 * 8;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_start"];
+    // The BT controller's ROM data: ROM's `btdm_controller_rom_data_init` (0x40006f10, which
+    // ESP-IDF v5.5's `btdm_controller_mem_init` calls) copies 12 bytes to 0x3fcef174 from where
+    // the word `_data_start_btdm_rom` (0x40057350) points, 0x40057d28: past the ROM ELF's code, so
+    // the image (`.data_btdm`) goes there. It holds the MISC task's handler table (0x3fcef178:
+    // message 0x901, `misc_free_em_buf_handler`), without which an ACL buffer the link
+    // controller frees in its interrupt is never freed.
+    const ROM_DATA_IMAGES: &'static [(&'static str, u32)] = &[(".data_btdm", 0x4005_7350)];
     fn new_core(i: usize) -> Cpu { let mut c = Cpu::new(if i == 0 { 0xCDCD } else { 0xABAB }); c.cpenable = 1; c }
     fn new_core_with_bus(i: usize, bus: &SocBus) -> Cpu {
         let mut core = Self::new_core(i);
@@ -63,8 +70,10 @@ impl Soc for S3 {
 
 impl esp_soc::SocBus for SocBus {
     fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), &<Self as esp_soc::ble::vhci::VhciBus>::abi()) }
-    fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
-    fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
+    // without `--ble` the commands go to the world's central, which connects to the chip's own
+    // controller on the air
+    fn ble_enabled(&self) -> bool { true }
+    fn ble_pending_commands(&self) -> usize { self.ble.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.ble.command(command, self.cycles, periph::CPU_HZ) }
     fn world_command(&mut self, cmd: &str) -> Result<String, String> {
         self.flush_ticks();

@@ -60,6 +60,27 @@ struct State {
     rx_dropped: u64,
     /// the channel each scanning control structure listened on last
     scan_channel: std::collections::BTreeMap<u16, u8>,
+    /// what the core keeps of each connection itself, by link (control structure index)
+    links: std::collections::BTreeMap<u16, LinkHw>,
+}
+
+/// The core's own state of a connection (**inferred**: ROM never reads it). Software zeroes no
+/// sequence numbers and writes the TX descriptor pointer (CS+28) only when the connection starts
+/// (`r_lld_con_start`, C3 0x4001bff8), and inserts no SN/NESN bits into the descriptors' headers:
+/// so the core keeps SN and NESN (Core v5.4 Vol 6 Part B 4.5.9), follows the TX descriptors'
+/// links itself, and tells software that one was acknowledged by setting its done bit.
+#[derive(Default, emu_snap::Snap)]
+struct LinkHw {
+    sn: bool,
+    nesn: bool,
+    /// the TX descriptor the core sends next (EM offset)
+    tx_ptr: u32,
+    /// the PDU sent last and not acknowledged: an empty one (None) or a descriptor
+    unacked: Option<Option<u32>>,
+    /// the event counter (CS+80) of the last event
+    counter: u16,
+    /// the MD bit of the PDU the core sent last
+    last_md: bool,
 }
 
 impl<L: Layout> BleLc<L> {
@@ -116,7 +137,31 @@ struct Event {
 }
 
 #[derive(emu_snap::Snap)]
-enum Activity { Adv(Advertising), Scan(Scan) }
+enum Activity { Adv(Advertising), Scan(Scan), Conn(Conn) }
+
+/// A connection event (control structure format 2 for a master, 3 for a slave; `r_lld_con_start`,
+/// C3 0x4001b7d4..b890: 2 + (role != 0)). A slave listens for the master's PDU and answers T_IFS
+/// after it; a master sends first at the event's start and listens T_IFS after its PDU. Either
+/// goes on while one side has more data (MD).
+#[derive(emu_snap::Snap)]
+struct Conn {
+    channel: u8,
+    label: u16,
+    stage: ConnStage,
+    /// the other end's last PDU had MD set: it has more to send in this event
+    peer_md: bool,
+    /// the core is the master (format 2): it transmits first and the slave answers
+    master: bool,
+}
+#[derive(emu_snap::Snap)]
+enum ConnStage {
+    /// a PDU of the master is in; its last bit is at the event's due time
+    Rx(world::ble::Heard),
+    /// the core transmits at the event's due time
+    Tx,
+    /// nothing more: the event ends at its due time
+    End,
+}
 
 /// A scan window on one channel: what arrives in it, in time order, and when it closes.
 #[derive(emu_snap::Snap)]
@@ -129,6 +174,11 @@ struct Scan {
     /// the PDUs due, with the cycle their last bit arrives
     rx: VecDeque<(u64, world::ble::Heard)>,
     end: u64,
+    /// an initiating event (format 14): the control structure, whose target the core answers
+    /// with a CONNECT_IND
+    initiating: Option<usize>,
+    /// when the event started, cycles
+    start: u64,
 }
 
 #[derive(emu_snap::Snap)]
@@ -136,6 +186,10 @@ struct Advertising {
     channels: u8,
     pdu: Vec<u8>,
     scan_response: Vec<u8>,
+    /// the control structure's index (the link label of what it receives)
+    label: u16,
+    /// a CONNECT_IND for this advertiser, received by the event's due time
+    connect: Option<world::ble::Heard>,
 }
 
 impl State {
@@ -222,7 +276,8 @@ impl<L: Layout> BleLc<L> {
             }
             next = (half(sram, tx) & 0x7fff) as u32;
             if next == 0 || next == first {
-                return Ok(Advertising { channels, pdu: advertising.ok_or("missing advertising PDU")?, scan_response });
+                let label = ((half(sram, et + 8) as u32 * 2).saturating_sub(0x400) / 90) as u16;
+                return Ok(Advertising { channels, pdu: advertising.ok_or("missing advertising PDU")?, scan_response, label, connect: None });
             }
         }
         Err("unterminated TX descriptor chain")
@@ -239,8 +294,10 @@ impl<L: Layout> BleLc<L> {
     /// A legacy scan event (control structure format 8 or 9),
     /// from the registers and exchange memory as the firmware leaves them:
     /// - CS+6: the device's address; CS+12: the access address;
-    /// - CS+26: the receive window, in 625 µs slots with bit 15 set, else in µs
-    ///   (`r_lld_scan_sched`, C3 0x40026362..88 and 0x4002647e..9a);
+    /// - CS+26: the receive window, with bit 15 set in units of 312.5 µs (625 half-µs: the
+    ///   scheduler builds it from a half-µs quantity as bit 15 | ceil(half-µs / 625) when that
+    ///   is 0x8000 or more), else in µs (`r_lld_scan_sched`, C3 0x40026362..88 and
+    ///   0x4002647e..9a; `r_sch_prog_push` builds ET+10 the same way, 0x40030fa2..fe8);
     /// - CS+22: 0x8027, written once by `r_lld_scan_start` (C3 0x4002715e); ROM's
     ///   `r_lld_scan_sched` puts the channel into CS+38 bits 15:10 (0x4002638c..f0), but the S3's
     ///   controller leaves that zero and the structure is the same from event to event. So the
@@ -261,13 +318,13 @@ impl<L: Layout> BleLc<L> {
             _ => (hop & 0x3f) as u8,
         };
         let w = half(sram, cs + 26);
-        let window_us = if w & 0x8000 != 0 { (w & 0x7fff) as u64 * 625 } else { w as u64 };
+        let window_us = window_us(w);
         let cycles_us = L::CPU_HZ / 1_000_000;
         let (from_us, to_us) = (start / cycles_us, start / cycles_us + window_us);
         air.ble_radio(from_us, to_us, true);
         let rx = air.ble_heard(channel, from_us, to_us).into_iter()
             .map(|h| ((h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us, h)).collect();
-        Scan { channel, label, active, rx, end: to_us * cycles_us }
+        Scan { channel, label, active, rx, end: to_us * cycles_us, initiating: None, start }
     }
 
     /// Write a received PDU into the next receive descriptor, as the core does: from the
@@ -277,9 +334,15 @@ impl<L: Layout> BleLc<L> {
     /// buffer), `r_lld_scan_process_pkt_rx` (0x4002581a: +2 & 0x402d errors, +4 the PDU
     /// header), `r_lld_scan_process_pkt_rx_legacy_adv` (0x400246a2: the payload, AdvA first, in
     /// the buffer) and `_adv_rep` (0x40024838: +6 bits 7:0 the RSSI in dBm, through
-    /// `r_rf_rssi_convert`, a sign extension). The channel in +6 bits 13:8 and the timestamps in
-    /// +8..+12 are **guesses**. Returns false when no descriptor was free.
-    fn receive(&mut self, sram: &mut [u8], label: u16, h: &world::ble::Heard, at: u64) -> bool {
+    /// `r_rf_rssi_convert`, a sign extension). +6 bits 13:8 hold the channel
+    /// (`r_lld_con_rx_channel_assess_hack` reads them). +8, +10 bits 11:0 and +12 bits 9:0 are
+    /// the time of the PDU's sync word as the core's clock and fine count: `r_lld_adv_pkt_rx_
+    /// connect_post` (C3 0x40015e28..ed2) and `r_lld_con_rx_sync_time_update` (0x4001a04e)
+    /// subtract twice `exp_sync_pos[rate]` half-µs to get the PDU's start, a delay the library's
+    /// `r_lld_core_init` takes from registers 0x90/0x94/0x98 ([`Self::sync_us`]). +14 (the
+    /// resolving list entry) stays 0. `status` goes into +2 (0: received well). Returns false
+    /// when no descriptor was free.
+    fn receive(&mut self, sram: &mut [u8], label: u16, h: &world::ble::Heard, status: u16) -> bool {
         let Some(ptr) = self.state.as_ref().and_then(|s| s.rx_ptr) else { return false };
         let Some(desc) = self.mapped(ptr, 20, sram) else { return false };
         let link = half(sram, desc);
@@ -290,9 +353,10 @@ impl<L: Layout> BleLc<L> {
             return false;
         };
         sram[data..data + len].copy_from_slice(&h.pdu[2..]);
-        let hus = at / Self::HALF_US_CYCLES;
+        let hus = (h.start_us + self.sync_us()) * 2;
         let put = |sram: &mut [u8], off: usize, v: u16| sram[desc + off..desc + off + 2].copy_from_slice(&v.to_le_bytes());
-        put(sram, 2, 0);
+        put(sram, 2, status);
+        put(sram, 14, 0);
         put(sram, 4, u16::from_le_bytes([h.pdu[0], h.pdu[1]]));
         put(sram, 6, (h.rssi_dbm as u8 as u16) | ((h.channel as u16 & 0x3f) << 8));
         put(sram, 8, (hus / 625) as u16);
@@ -301,6 +365,175 @@ impl<L: Layout> BleLc<L> {
         put(sram, 0, link | 0x8000);
         self.state.as_mut().unwrap().rx_ptr = Some((link & 0x7fff) as u32);
         true
+    }
+
+    /// When the core timestamps a PDU on the 1M PHY after its first bit, µs: `exp_sync_pos[0]`,
+    /// which the library's `r_lld_core_init` sets to ((REG 0x90 >> 8) & 0x7f) + 40 (C3 library
+    /// `r_lld_core_init` +0x396..3f6, the S3 app's copy at 0x42037c6b).
+    fn sync_us(&self) -> u64 { ((self.ram.read(0x90) >> 8) & 0x7f) as u64 + 40 }
+
+    /// A connection event (control structure format 2 or 3) at `start`, cycles:
+    /// - the channel: with CSA #1 (CS+22 bit 14 clear) software writes a channel into CS+22 bits
+    ///   5:0 every event (`r_lld_con_evt_start_cbk`, C3 0x4001ae4e..aeae): 0 for event 0, then
+    ///   the hop increment (CS+22 bits 12:8) further each event, so it is the last event's
+    ///   unmapped channel, and the core adds the increment and remaps the result through the
+    ///   channel map in CS+34..+38 bits 4:0 (Core v5.4 Vol 6 Part B 4.5.8.2; **inferred** from
+    ///   the master's events, whose peer follows the specification); with CSA #2 software writes no
+    ///   channel, so the core computes it from the event counter (CS+80, written every event at
+    ///   0x4001ad2e) and the access address (CS+12, +14) (**inferred**: nothing else can);
+    /// - the receive window: the event is scheduled at the window's centre less half its width
+    ///   (`r_lld_con_sched_hack` +0x2a6..2dc) and CS+26 holds half the width (µs, or bit 15 |
+    ///   312.5 µs units; **inferred** from that arithmetic), so the core listens from the event's
+    ///   start for twice CS+26.
+    fn conn(&mut self, cs: usize, label: u16, start: u64, sram: &[u8], air: &mut dyn world::ble::BleAir) -> (Conn, u64) {
+        let cycles_us = L::CPU_HZ / 1_000_000;
+        let hop = half(sram, cs + 22);
+        let map = { let (a, b, c) = (half(sram, cs + 34), half(sram, cs + 36), half(sram, cs + 38)); [a as u8, (a >> 8) as u8, b as u8, (b >> 8) as u8, c as u8 & 0x1f] };
+        let counter = half(sram, cs + 80);
+        let channel = if hop & 0x4000 != 0 {
+            let aa = half(sram, cs + 12) as u32 | (half(sram, cs + 14) as u32) << 16;
+            world::ble::link::csa2_channel(counter, aa, &map)
+        } else { world::ble::link::csa1_remap(((hop & 0x3f) + ((hop >> 8) & 0x1f)) as u8 % 37, &map) };
+        // a new connection on this link (its first event) starts the core's own state afresh
+        let tx_ptr = half(sram, cs + 28) as u32;
+        let st = self.state.as_mut().unwrap();
+        let fresh = st.links.get(&label).is_none_or(|l| counter == 0 && l.counter != 0xffff);
+        if fresh { st.links.insert(label, LinkHw { tx_ptr, ..LinkHw::default() }); }
+        st.links.get_mut(&label).unwrap().counter = counter;
+        if half(sram, cs) & 0x1f == 2 {
+            // a master transmits at the event's start, the anchor
+            return (Conn { channel, label, stage: ConnStage::Tx, peer_md: false, master: true }, start);
+        }
+        let (from_us, to_us) = (start / cycles_us, start / cycles_us + 2 * window_us(half(sram, cs + 26)));
+        air.ble_radio(from_us, to_us, false);
+        match air.ble_conn_rx(channel, from_us, to_us) {
+            Some(h) => {
+                let due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us;
+                (Conn { channel, label, stage: ConnStage::Rx(h), peer_md: false, master: false }, due)
+            }
+            None => (Conn { channel, label, stage: ConnStage::End, peer_md: false, master: false }, to_us * cycles_us),
+        }
+    }
+
+    /// The master's PDU of a connection event is in: acknowledgement, the receive descriptor, the
+    /// RX interrupt (for every PDU, empty ones too: software resynchronises the anchor and
+    /// refreshes the supervision timer only from descriptors).
+    fn conn_rx(&mut self, sram: &mut [u8], label: u16, h: &world::ble::Heard) {
+        let header = h.pdu[0];
+        let st = self.state.as_mut().unwrap();
+        let hw = st.links.get_mut(&label).unwrap();
+        let mut acked = None;
+        if hw.unacked.is_some() && (header & 4 != 0) != hw.sn {
+            hw.sn = !hw.sn;
+            acked = hw.unacked.take().unwrap();
+        }
+        let new = (header & 8 != 0) == hw.nesn;
+        if new { hw.nesn = !hw.nesn; }
+        if let Some(d) = acked {
+            if let Some(desc) = self.mapped(d, 14, sram) {
+                // done: software frees it (`r_lld_con_tx`, from the TX interrupt)
+                let link = half(sram, desc);
+                sram[desc..desc + 2].copy_from_slice(&(link | 0x8000).to_le_bytes());
+                let st = self.state.as_mut().unwrap();
+                st.links.get_mut(&label).unwrap().tx_ptr = (link & 0x7fff) as u32;
+                st.raise(1 << 1);
+            }
+        }
+        // a PDU sent again (its SN is not the one expected) is marked so that software drops it
+        // and still counts it for supervision: bit 6 of the status (**guess**: one of the bits
+        // in 0x66 that `r_lld_con_rx` discards, C3 0x4001a214)
+        let took = self.receive(sram, label, h, if new { 0 } else { 0x40 });
+        let s = self.state.as_mut().unwrap();
+        if took { s.raise(1 << 2); }
+    }
+
+    /// The core's answer: the unacknowledged PDU again, else the TX descriptor at its pointer if
+    /// software handed it over (+0 bit 15 clear: `r_lld_con_tx_prog_new_packet_hack` +0x24c),
+    /// else an empty PDU. The header is the descriptor's (LLID, MD, length; read now, software
+    /// may set MD later) with the core's SN and NESN.
+    fn conn_tx_pdu(&mut self, sram: &[u8], label: u16) -> Vec<u8> {
+        let hw = self.state.as_ref().unwrap().links.get(&label).unwrap();
+        let (sn, nesn, unacked, ptr) = (hw.sn, hw.nesn, hw.unacked, hw.tx_ptr);
+        let desc = match unacked {
+            Some(None) => None,
+            Some(Some(d)) => Some(d),
+            None => self.mapped(ptr, 14, sram).filter(|&d| half(sram, d) & 0x8000 == 0).map(|_| ptr),
+        };
+        let seq = (nesn as u8) << 2 | (sn as u8) << 3;
+        let pdu = desc.and_then(|d| {
+            let at = self.mapped(d, 14, sram)?;
+            let header = half(sram, at + 2);
+            let len = (header >> 8) as usize;
+            let data = if len == 0 { at } else { self.mapped(half(sram, at + 4) as u32, len, sram)? };
+            let mut pdu = vec![(header as u8 & 0x13) | seq, len as u8];
+            pdu.extend_from_slice(&sram[data..data + len]);
+            Some(pdu)
+        });
+        let hw = self.state.as_mut().unwrap().links.get_mut(&label).unwrap();
+        match pdu {
+            Some(pdu) => { hw.unacked = Some(desc); pdu }
+            None => { hw.unacked = Some(None); vec![1 | seq, 0] }
+        }
+    }
+
+    /// Whether an initiating event (control structure format 14: `r_lld_init_start`, C3
+    /// 0x4001f484..4a0, `snez(ext) + 14`) answers `pdu`: an ADV_IND, or an ADV_DIRECT_IND to the
+    /// device's address (CS+6..11), from the target at CS+44..49 with its type in CS+50 bit 0
+    /// (filter policy 0, CS+20 bits 9:8), or from an entry of the filter accept list (policy 1:
+    /// EM 0xc00 + 8 x i, +0 bit 15 valid, bit 14 the type, +2..7 the address; `r_lld_white_list_
+    /// add`, C3 0x40020598), while software has handed over the CONNECT_IND's TX descriptor
+    /// (CS+28, +0 bit 15 clear). **Inferred**: ROM takes the first error-free connectable
+    /// descriptor as the answered one (`r_lld_init_process_pkt_rx`, C3 0x4001de7a), so the core
+    /// must filter.
+    fn init_target(&self, cs: usize, pdu: &[u8], sram: &[u8]) -> bool {
+        if pdu.len() < 8 { return false }
+        let kind = pdu[0] & 15;
+        if kind == 1 && (pdu.len() < 14 || pdu[8..14] != sram[cs + 6..cs + 12]) { return false }
+        if kind != world::ble::ADV_IND && kind != 1 { return false }
+        let tx_add = (pdu[0] >> 6) & 1;
+        let target = match (half(sram, cs + 20) >> 8) & 3 {
+            0 => pdu[2..8] == sram[cs + 44..cs + 50] && sram[cs + 50] & 1 == tx_add,
+            _ => (0..16u32).any(|i| self.mapped(0xc00 + 8 * i, 8, sram).is_some_and(|e| {
+                let h = half(sram, e);
+                h & 0x8000 != 0 && ((h >> 14) & 1) as u8 == tx_add && sram[e + 2..e + 8] == pdu[2..8]
+            })),
+        };
+        let tx = half(sram, cs + 28) as u32;
+        target && self.mapped(tx, 14, sram).is_some_and(|d| half(sram, d) & 0x8000 == 0)
+    }
+
+    /// The CONNECT_IND, T_IFS after the target's PDU: the header and LLData from the TX
+    /// descriptor at CS+28 (+2 the header, 0x2225 | RxAdd; +4 the 22 bytes `r_lld_init_connect_
+    /// req_pack` wrote, C3 0x4001eb72), InitA from CS+6 and TxAdd from CS+2 bit 7, AdvA from the
+    /// advertiser. Software prepares WinOffset for a CONNECT_IND sent at the event's start (CS+30,
+    /// `r_lld_init_compute_winoffset`, 0x4001d404) and reads the one sent from CS+68
+    /// (0x4001e070): the core moves it on by the 1.25 ms units since the event's start, modulo
+    /// the interval (CS+34) (**guess** at the rounding: the CONNECT_IND's end rounded up to
+    /// 312.5 µs, as software takes it). The descriptor is marked done; no TX interrupt
+    /// (`r_lld_init_frm_cbk` asserts on one, 0x4001e754).
+    fn connect(&mut self, cs: usize, adv: &world::ble::Heard, event_start: u64, sram: &mut [u8], air: &mut dyn world::ble::BleAir) {
+        let tx = half(sram, cs + 28) as u32;
+        let Some(d) = self.mapped(tx, 14, sram) else { return };
+        let header = half(sram, d + 2);
+        let Some(data) = self.mapped(half(sram, d + 4) as u32, 22, sram) else { return };
+        let start_us = adv.start_us + world::ble::airtime_us(adv.pdu.len()) + world::ble::T_IFS_US;
+        let end_us = start_us + world::ble::airtime_us(36);
+        let (t_s, end) = (event_start / Self::HALF_US_CYCLES / 625, (end_us * 2).div_ceil(625));
+        let interval = half(sram, cs + 34).max(1);
+        let elapsed = (end.saturating_sub(t_s)).div_ceil(4) as u16;
+        let win_offset = (half(sram, cs + 30) + interval - elapsed % interval) % interval;
+        sram[cs + 68..cs + 70].copy_from_slice(&win_offset.to_le_bytes());
+        let mut pdu = vec![(header as u8 & 0xbf) | ((half(sram, cs + 2) >> 7) & 1) as u8 * 0x40, 34];
+        pdu.extend_from_slice(&sram[cs + 6..cs + 12]);
+        pdu.extend_from_slice(&adv.pdu[2..8]);
+        pdu.extend_from_slice(&sram[data..data + 22]);
+        pdu[22..24].copy_from_slice(&win_offset.to_le_bytes());
+        air.ble_device_tx(adv.channel, &pdu, start_us);
+        air.ble_radio(start_us, end_us, false);
+        let link = half(sram, d);
+        sram[d..d + 2].copy_from_slice(&(link | 0x8000).to_le_bytes());
+        let s = self.state.as_mut().unwrap();
+        s.observe(|| format!("[ble-air] hus={} channel={} type=CONNECT_IND {}", start_us * 2, adv.channel, hex(&pdu)));
     }
 
     pub fn service(&mut self, sram: &mut [u8], air: &mut dyn world::ble::BleAir) {
@@ -328,8 +561,20 @@ impl<L: Layout> BleLc<L> {
         }
         if event.activity.is_none() {
             let format = self.control_structure(event.entry, sram);
-            if let Some((cs, label, f @ (8 | 9))) = format {
-                let scan = self.scan(cs, label, f == 9, event.due, sram, air);
+            if let Some((cs, label, f @ (2 | 3))) = format {
+                let (conn, due) = self.conn(cs, label, event.due, sram, air);
+                let value = (half(sram, event.entry) & !0x38) | (2 << 3);
+                sram[event.entry..event.entry + 2].copy_from_slice(&value.to_le_bytes());
+                let s = self.state.as_mut().unwrap();
+                s.observe(|| format!("[ble-conn] hus={} link={label} {} channel={} window={} us", event.due / Self::HALF_US_CYCLES,
+                    if f == 2 { "master" } else { "slave" }, conn.channel, 2 * window_us(half(sram, cs + 26))));
+                event.due = due;
+                event.activity = Some(Activity::Conn(conn));
+                s.event = Some(event);
+                return;
+            } else if let Some((cs, label, f @ (8 | 9 | 14))) = format {
+                let mut scan = self.scan(cs, label, f == 9, event.due, sram, air);
+                if f == 14 { scan.initiating = Some(cs); }
                 // the event has started (state 2): r_sch_prog_rx_isr asserts it (C3 0x40030854)
                 let value = (half(sram, event.entry) & !0x38) | (2 << 3);
                 sram[event.entry..event.entry + 2].copy_from_slice(&value.to_le_bytes());
@@ -370,10 +615,20 @@ impl<L: Layout> BleLc<L> {
                     let Some(Activity::Scan(scan)) = event.activity.as_mut() else { unreachable!() };
                     if scan.rx.front().is_none_or(|&(at, _)| at > now) { break; }
                     let (at, h) = scan.rx.pop_front().unwrap();
-                    let (label, channel, active) = (scan.label, scan.channel, scan.active);
+                    let (label, channel, active, initiating, start) = (scan.label, scan.channel, scan.active, scan.initiating, scan.start);
                     // the coexistence arbiter may have had the radio on WiFi meanwhile
                     if !air.ble_granted(h.start_us, at / (L::CPU_HZ / 1_000_000)) { continue; }
-                    let took = self.receive(sram, label, &h, at);
+                    if let Some(cs) = initiating {
+                        // only the target's connectable PDU is reported, and answered
+                        if !self.init_target(cs, &h.pdu, sram) { continue }
+                        let took = self.receive(sram, label, &h, 0);
+                        let s = self.state.as_mut().unwrap();
+                        if took { s.raise(1 << 2); }
+                        self.connect(cs, &h, start, sram, air);
+                        self.complete(event.entry, 3, sram);
+                        return;
+                    }
+                    let took = self.receive(sram, label, &h, 0);
                     let s = self.state.as_mut().unwrap();
                     s.observe(|| format!("[ble-rx] hus={} channel={channel} rssi={} {}{}", at / Self::HALF_US_CYCLES, h.rssi_dbm, world::ble::describe(&h.pdu), if took { "" } else { " (no descriptor)" }));
                     if !took { continue; }
@@ -398,7 +653,66 @@ impl<L: Layout> BleLc<L> {
                     self.state.as_mut().unwrap().event = Some(event);
                 }
             }
+            Activity::Conn(conn) => {
+                let (channel, label) = (conn.channel, conn.label);
+                let cycles_us = L::CPU_HZ / 1_000_000;
+                match std::mem::replace(&mut conn.stage, ConnStage::End) {
+                    ConnStage::Rx(h) => {
+                        if air.ble_granted(h.start_us, event.due / cycles_us) {
+                            self.conn_rx(sram, label, &h);
+                            let s = self.state.as_mut().unwrap();
+                            s.observe(|| format!("[ble-conn-rx] hus={} channel={channel} {}", event.due / Self::HALF_US_CYCLES, hex(&h.pdu)));
+                            let Some(Activity::Conn(conn)) = event.activity.as_mut() else { unreachable!() };
+                            conn.peer_md = h.pdu[0] & 0x10 != 0;
+                            // a slave always answers; a master goes on if either side has more
+                            let own_md = self.state.as_ref().unwrap().links.get(&label).is_some_and(|l| l.last_md);
+                            if !conn.master || conn.peer_md || own_md {
+                                conn.stage = ConnStage::Tx;
+                                event.due += world::ble::T_IFS_US * cycles_us;
+                            }
+                        } else { event.due += 1; }
+                        self.state.as_mut().unwrap().event = Some(event);
+                    }
+                    ConnStage::Tx => {
+                        let (peer_md, master) = (conn.peer_md, conn.master);
+                        let pdu = self.conn_tx_pdu(sram, label);
+                        let start_us = event.due / cycles_us;
+                        air.ble_conn_tx(channel, &pdu, start_us);
+                        let end_us = start_us + world::ble::airtime_us(pdu.len());
+                        air.ble_radio(start_us, end_us, false);
+                        let s = self.state.as_mut().unwrap();
+                        s.observe(|| format!("[ble-conn-tx] hus={} channel={channel} {}", event.due / Self::HALF_US_CYCLES, hex(&pdu)));
+                        self.state.as_mut().unwrap().links.get_mut(&label).unwrap().last_md = pdu[0] & 0x10 != 0;
+                        let s = self.state.as_mut().unwrap();
+                        let Some(Activity::Conn(conn)) = event.activity.as_mut() else { unreachable!() };
+                        if master || peer_md || pdu[0] & 0x10 != 0 {
+                            // listen T_IFS after it: a master for the slave's answer, a slave for
+                            // the master's next PDU
+                            let at = end_us + world::ble::T_IFS_US;
+                            match air.ble_conn_rx(channel, at.saturating_sub(2), at + 32) {
+                                Some(h) => { event.due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us; conn.stage = ConnStage::Rx(h); }
+                                None => event.due = (at + 32) * cycles_us,
+                            }
+                        } else { event.due = end_us * cycles_us; }
+                        s.event = Some(event);
+                    }
+                    ConnStage::End => self.complete(event.entry, 3, sram),
+                }
+            }
             Activity::Adv(advertising) => {
+                if let Some(h) = advertising.connect.take() {
+                    // the CONNECT_IND is in: the core writes it like any PDU and ends the event;
+                    // software takes it at the END interrupt (`r_lld_adv_frm_cbk` returns at
+                    // once for RX, C3 0x400175be; `r_lld_adv_pkt_rx` reads it at END)
+                    let label = advertising.label;
+                    let took = self.receive(sram, label, &h, 0);
+                    let s = self.state.as_mut().unwrap();
+                    s.observe(|| format!("[ble-rx] hus={} channel={} rssi={} CONNECT_IND {}{}", event.due / Self::HALF_US_CYCLES, h.channel, h.rssi_dbm,
+                        hex(&h.pdu[2..]), if took { "" } else { " (no descriptor)" }));
+                    if took { s.raise(1 << 2); }
+                    self.complete(event.entry, 3, sram);
+                    return;
+                }
                 let s = self.state.as_mut().unwrap();
                 if advertising.channels != 0 {
                     let channel = advertising.channels.trailing_zeros() as u8;
@@ -413,6 +727,18 @@ impl<L: Layout> BleLc<L> {
                     let at_us = event.due / (L::CPU_HZ / 1_000_000);
                     air.ble_device_tx(37 + channel, pdu, at_us);
                     air.ble_radio(at_us, at_us + 8 * (pdu.len() as u64 + 8) + 300, false);
+                    // a connectable PDU: the core listens T_IFS after it, and takes a CONNECT_IND
+                    // addressed to its AdvA (the core filters: ROM checks neither the address
+                    // nor the filter policy, `r_lld_adv_pkt_rx_connect_ind`, C3 0x40016012)
+                    if pdu[0] & 15 == world::ble::ADV_IND {
+                        let end_us = at_us + world::ble::airtime_us(pdu.len());
+                        if let Some(h) = air.ble_adv_response(37 + channel, pdu, end_us).filter(|h| h.pdu.len() == 36 && h.pdu[0] & 15 == world::ble::CONNECT_IND && h.pdu[8..14] == pdu[2..8]) {
+                            event.due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * (L::CPU_HZ / 1_000_000);
+                            advertising.connect = Some(h);
+                            s.event = Some(event);
+                            return;
+                        }
+                    }
                     // Model choice: 1M PHY airtime (preamble, access address, CRC) plus a
                     // 300 us silent receive window. No RX or SCAN_RSP is emitted without RX.
                     event.due += (8 * (pdu.len() as u64 + 8) + 300) * 2 * Self::HALF_US_CYCLES;
@@ -434,6 +760,9 @@ impl<L: Layout> BleLc<L> {
         self.state.as_mut().unwrap().raise(1 << 5);
     }
 }
+
+/// A window or duration field (CS+26, ET+10): µs, or with bit 15 set in 312.5 µs units.
+fn window_us(w: u16) -> u64 { if w & 0x8000 != 0 { (w & 0x7fff) as u64 * 625 / 2 } else { w as u64 } }
 
 fn ad_fields(data: &[u8]) -> String {
     let mut fields = crate::ble::peer::advertising_fields(data);
@@ -730,6 +1059,80 @@ mod tests {
         assert_eq!((half(&ram, bus::DRAM_IN_SRAM) >> 3) & 7, 4);
     }
 
+
+    /// A central on the air for the connection tests: it sends `pdus` in turn, one per window
+    /// asked, 40 µs into it, and records what the device sends.
+    struct Central { pdus: Vec<Vec<u8>>, sent: Vec<(u8, Vec<u8>, u64)>, asked: Vec<(u8, u64, u64)> }
+    impl world::ble::BleAir for Central {
+        fn ble_heard(&mut self, _: u8, _: u64, _: u64) -> Vec<world::ble::Heard> { Vec::new() }
+        fn ble_scan_request(&mut self, _: usize, _: u8, _: u64) -> Option<world::ble::Heard> { None }
+        fn ble_device_tx(&mut self, _: u8, _: &[u8], _: u64) {}
+        fn ble_conn_rx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<world::ble::Heard> {
+            self.asked.push((channel, from_us, to_us));
+            if self.pdus.is_empty() || to_us - from_us < 40 { return None }
+            Some(world::ble::Heard { pdu: self.pdus.remove(0), channel, start_us: from_us + 40, rssi_dbm: -50, peer: usize::MAX })
+        }
+        fn ble_conn_tx(&mut self, channel: u8, pdu: &[u8], start_us: u64) { self.sent.push((channel, pdu.to_vec(), start_us)); }
+    }
+
+    /// A slave connection event (format 3): the master's PDU goes into a receive descriptor with
+    /// RX, the answer is the TX descriptor software handed over, with the core's SN/NESN, and the
+    /// master's acknowledgement in the next event marks it done with TX.
+    #[test]
+    fn a_slave_connection_event_answers_with_the_tx_descriptor_and_takes_its_acknowledgement() {
+        let mut d = BleLc::default();
+        d.enable();
+        for (i, &start) in BleLc::EM_STARTS.iter().enumerate() { d.write(0x204 + i as u32 * 4, (start / 4) << 18 | (0x20000 + start / 4)); }
+        d.write(0x24, 0x1000);
+        d.write(0x0c, 0x26);
+        let mut ram = vec![0u8; 0x14000];
+        let base = bus::DRAM_IN_SRAM;
+        let put = |ram: &mut Vec<u8>, off: usize, v: u16| ram[base + off..base + off + 2].copy_from_slice(&v.to_le_bytes());
+        // the event table entry: at slot 10, the control structure at EM 0x400
+        for (off, v) in [(0, 2), (2, 10), (6, 624), (8, 0x200)] { put(&mut ram, off, v); }
+        // CS: format 3, access address, CSA #1 with last unmapped channel 2 and hop 7 (unmapped 9),
+        // half window 100 µs, TX descriptors from 0x1400, all channels but 9 (remapped: 9 mod 36
+        // = channel 10), counter 0
+        for (off, v) in [(0, 3), (12, 0x4129), (14, 0x7176), (22, 0x8000 | 7 << 8 | 2), (26, 100), (28, 0x1400),
+                         (34, 0xfdff), (36, 0xffff), (38, 0x1f), (80, 0)] { put(&mut ram, 0x400 + off, v); }
+        // two TX descriptors in a ring: the first handed over (LLID start, 4 bytes at 0x2400)
+        for (off, v) in [(0x1400, 0x140e), (0x1402, 0x0402), (0x1404, 0x2400), (0x140e, 0x8000 | 0x1400)] { put(&mut ram, off, v); }
+        ram[base + 0x2400..base + 0x2404].copy_from_slice(&[0, 0, 4, 0]);
+        // a receive descriptor (its own successor) with its buffer at 0x2c00
+        for (off, v) in [(0x1000, 0x1000), (0x1012, 0x2c00)] { put(&mut ram, off, v); }
+        let mut air = Central { pdus: vec![vec![0x01, 0], vec![0x0d, 0]], sent: Vec::new(), asked: Vec::new() };
+        d.write(0x100, REQUEST);
+        for _ in 0..8 {
+            d.service(&mut ram, &mut air);
+            if let Some(t) = d.next_deadline() { d.tick(t); }
+        }
+        // the window: from the event's start (slot 10) for twice CS+26, on the remapped channel
+        assert_eq!(air.asked[0], (10, 6250 / 2, 6250 / 2 + 200));
+        assert_eq!(air.sent.len(), 1);
+        let (ch, pdu, at) = &air.sent[0];
+        assert_eq!((*ch, at), (10, &(6250 / 2 + 40 + 80 + 150)), "T_IFS after the master's empty PDU");
+        assert_eq!(pdu, &vec![0x02 | 0x04, 4, 0, 0, 4, 0], "LLID start, NESN 1 (the master's PDU was new), SN 0");
+        assert_eq!(half(&ram, base + 0x1000) & 0x8000, 0x8000, "the master's PDU is in a descriptor");
+        assert_eq!(half(&ram, base + 0x1004), 0x0001);
+        assert_eq!(half(&ram, base + 0x1400) & 0x8000, 0, "not acknowledged yet");
+        assert_eq!((half(&ram, base) >> 3) & 7, 3, "the event ended");
+        // the next event: the master's NESN 1 acknowledges; the descriptor is done, TX is raised
+        let s = d.state.as_mut().unwrap();
+        s.fifo.clear(); s.raw = 0;
+        put(&mut ram, 0x400 + 80, 1);
+        put(&mut ram, 0x1000, 0x1000);
+        put(&mut ram, 2, 20);
+        put(&mut ram, 0, 2);
+        d.write(0x100, REQUEST);
+        for _ in 0..8 {
+            d.service(&mut ram, &mut air);
+            if let Some(t) = d.next_deadline() { d.tick(t); }
+        }
+        assert_eq!(half(&ram, base + 0x1400) & 0x8000, 0x8000, "acknowledged: done");
+        assert_ne!(d.state.as_ref().unwrap().raw & 2, 0, "TX");
+        let (_, pdu, _) = &air.sent[1];
+        assert_eq!(pdu, &vec![0x01 | 0x08, 0], "an empty PDU with SN 1: the next descriptor is software's");
+    }
 
     #[test]
     fn latch_is_atomic_and_wraps_in_modeled_time() {

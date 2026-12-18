@@ -1514,8 +1514,20 @@ impl crate::ble::BleAir for Station {
         let m = self.medium.as_mut()?;
         self.ble.scan_request(m, peer, channel, now_us)
     }
-    fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(channel, pdu, now_us) }
+    fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(self.medium.as_mut(), channel, pdu, now_us) }
     fn ble_central_rssi(&mut self, now_us: u64) -> Option<f64> { self.ble.central_rssi(self.medium.as_ref()?, now_us) }
     fn ble_radio(&mut self, from_us: u64, to_us: u64, scan: bool) { self.ble.radio(from_us, to_us, scan) }
     fn ble_granted(&mut self, from_us: u64, to_us: u64) -> bool { self.ble.granted(from_us, to_us) }
+    fn ble_adv_response(&mut self, channel: u8, pdu: &[u8], end_us: u64) -> Option<crate::ble::Heard> {
+        self.ble.adv_response(self.medium.as_mut()?, channel, pdu, end_us)
+    }
+    fn ble_conn_rx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<crate::ble::Heard> {
+        self.ble.conn_rx(self.medium.as_mut()?, channel, from_us, to_us)
+    }
+    fn ble_conn_tx(&mut self, channel: u8, pdu: &[u8], start_us: u64) {
+        if let Some(m) = self.medium.as_mut() { self.ble.conn_tx(m, channel, pdu, start_us) }
+    }
+    fn ble_host_connect(&mut self) { self.ble.host_connect() }
+    fn ble_host_send(&mut self, cid: u16, payload: &[u8]) { self.ble.host_send(cid, payload) }
+    fn ble_host_poll(&mut self, now_us: u64) -> Option<crate::ble::link::HostEvent> { self.ble.host_poll(now_us) }
 }

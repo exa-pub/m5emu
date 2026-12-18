@@ -223,6 +223,12 @@ impl DeviceSet for Peripherals {
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, _off: u32, _write: bool) {
+        // The link controller costs nothing until the firmware starts Bluetooth, as on the S3
+        if block == 0x31 && !self.ble_lc.enabled() {
+            self.ble_lc.enable_at(self.clock.cycles());
+            self.refresh_work();
+            self.refresh_optional(0x31);
+        }
         if block == 0x31 && self.ble_lc.enabled() {
             // IDF v5.5.5 soc/esp32c3/register/soc/{syscon,rtc_cntl}_reg.h.
             // Checked on C3 rev v0.3: pre-init BT is powered down and isolated,

@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 460,
+  "images": 463,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 396,
+   "proven": 399,
    "partial": 17,
    "firmware-bug": 16,
    "not-run": 19,
@@ -23,8 +23,8 @@
     "not-emulated": 0
    },
    "esp32c3": {
-    "images": 13,
-    "proven": 11,
+    "images": 14,
+    "proven": 12,
     "partial": 0,
     "firmware-bug": 2,
     "not-run": 0,
@@ -55,8 +55,8 @@
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 298,
-    "proven": 262,
+    "images": 300,
+    "proven": 264,
     "partial": 13,
     "firmware-bug": 7,
     "not-run": 4,
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 45,
-    "proven": 40,
+    "images": 48,
+    "proven": 43,
     "partial": 1,
     "firmware-bug": 0,
     "not-run": 3,
@@ -7437,6 +7437,63 @@
    ]
   },
   {
+   "id": "espressif/esp_hi/idf-bleprph-c3.bin",
+   "vendor": "espressif",
+   "family": "esp_hi",
+   "name": "ESP-IDF v5.5 bluetooth/nimble/bleprph (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-bleprph-c3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/nimble/bleprph esp32c3",
+   "source": "ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp-hi",
+     "status": "proven",
+     "proofs": [
+      "bleprph"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-hi",
+     "name": "bleprph",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "connection established; status=0",
+      "service start=0x000e end=0x001a uuid=1811",
+      "discovery complete",
+      "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
+     ],
+     "absent": [
+      "BLE assert"
+     ],
+     "golden": null,
+     "notes": "The C3's own controller (ROM and library link layer on the link controller model, which it shares with the S3) and the world's link-layer central: the central connects, discovers the services and reads the device name."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp_mosaico/v2.6.0_espressif-esp-mosaico.zip",
    "vendor": "espressif",
    "family": "esp_mosaico",
@@ -14584,6 +14641,132 @@
      ],
      "golden": null,
      "notes": "Five 100 kB downloads while NimBLE scans (passive, 100 ms interval, 50 ms window) complete, and the scan reports advertisements: the S3's coexistence on the MAC's TBTT interrupt."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/cores3/idf-bleprph-s3.bin",
+   "vendor": "m5stack",
+   "family": "cores3",
+   "name": "ESP-IDF v5.5 bluetooth/nimble/bleprph (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-bleprph-s3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/nimble/bleprph esp32s3",
+   "source": "ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "cores3",
+     "status": "proven",
+     "proofs": [
+      "bleprph"
+     ]
+    },
+    {
+     "id": "cores3-se",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "bleprph",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "connection established; status=0",
+      "service start=0x000e end=0x001a uuid=1811",
+      "discovery complete",
+      "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
+     ],
+     "absent": [
+      "BLE assert"
+     ],
+     "golden": null,
+     "notes": "The chip's own controller (ROM and library link layer on the link controller model) and the world's link-layer central: CONNECT_IND, connection events on hopping channels, acknowledgements; the central discovers the services and reads the device name."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/cores3/idf-blecent-s3.bin",
+   "vendor": "m5stack",
+   "family": "cores3",
+   "name": "ESP-IDF v5.5 bluetooth/nimble/blecent (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-blecent-s3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blecent esp32s3",
+   "source": "ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "cores3",
+     "status": "proven",
+     "proofs": [
+      "blecent"
+     ]
+    },
+    {
+     "id": "cores3-se",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "blecent",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "GAP procedure initiated: connect",
+      "Connection established",
+      "Service discovery complete; status=0",
+      "Peer doesn't support the Supported New Alert Category characteristic",
+      "disconnect; reason=534"
+     ],
+     "absent": [
+      "BLE assert",
+      "reason = 0x3e"
+     ],
+     "golden": null,
+     "notes": "The S3 initiates: the world's sensor advertises the Alert Notification service, the chip's own controller answers its ADV_IND with a CONNECT_IND and runs master connection events; blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link."
     }
    ]
   },
