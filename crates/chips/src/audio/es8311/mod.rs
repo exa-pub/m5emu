@@ -30,6 +30,7 @@ const DEFAULTS: &[(u8, u8)] = &[
 
 pub const CHIP_ID: [u8; 2] = [0x83, 0x11];
 
+#[derive(emu_snap::Snap)]
 pub struct Es8311 { regs: Regs }
 
 impl Default for Es8311 { fn default() -> Self { Self::new() } }

@@ -15,6 +15,16 @@ pub enum Backing {
     Memory(Vec<u8>),
     File { file: std::fs::File, blocks: u32, read_only: bool },
 }
+/// A card in memory is saved with the machine; an image file on the host is written in place
+/// and is not (docs/snapshots.md).
+impl emu_snap::Snap for Backing {
+    fn snap(&mut self, s: &mut emu_snap::Snapper) {
+        match self {
+            Backing::Memory(v) => { let mut memory = true; emu_snap::Snap::snap(&mut memory, s); if !memory { s.fail("the snapshot's card was an image file"); } v.snap(s) }
+            Backing::File { .. } => s.fail("an SD card image file (--sd FILE) is written in place and cannot be saved in a snapshot"),
+        }
+    }
+}
 impl Backing {
     pub fn blocks(&self) -> u32 { match self { Backing::Memory(v) => (v.len() / BLOCK) as u32, Backing::File { blocks, .. } => *blocks } }
     fn read(&mut self, block: u32, out: &mut [u8; BLOCK]) -> bool {
@@ -34,8 +44,10 @@ impl Backing {
     }
 }
 
+#[derive(emu_snap::Snap)]
 enum Rx { Command, WriteToken { block: u32, multi: bool }, WriteData { block: u32, multi: bool } }
 
+#[derive(emu_snap::Snap)]
 pub struct SdCard {
     pub backing: Backing,
     rx: Rx,

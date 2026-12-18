@@ -66,6 +66,7 @@ pub fn family() -> &'static Family {
 /// The wiring the BOX family shares (the ESP32-S3-BOX differs in its pins and reset polarity):
 /// the NS4150's enable on a pin, the LCD and touch reset on one pin, the backlight on a PWM pin,
 /// the mute flip-flop that cuts the ES7210 off and reports on GPIO1.
+#[derive(emu_snap::Snap)]
 pub(crate) struct BoxWiring { pub amp: Shared<Ns4150b>, pub muted: bool, pub reset_pin: u8, pub reset_active_high: bool, pub backlight_pin: u8 }
 impl Wiring for BoxWiring {
     fn rails(&self, lines: &Lines) -> Rails {

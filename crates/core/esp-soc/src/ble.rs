@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 /// `advance_to` must drain the link's `to_controller` queue into controller-owned
 /// state, even for actions deferred until a later connection event. A Session
 /// bounds same-cycle exchanges to 64 rounds; remaining actions wait for the next poll.
-pub trait HciController {
+pub trait HciController: emu_snap::Snap {
     fn send_h4(&mut self, packet: &[u8]);
     fn poll_h4(&mut self) -> Option<Vec<u8>>;
     fn reset(&mut self);
@@ -26,11 +26,12 @@ pub trait HciController {
 
 /// Packet-level link boundary. A replacement controller bridges its radio/link to these queues.
 pub type Link = std::rc::Rc<std::cell::RefCell<LinkQueues>>;
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct LinkQueues {
     pub to_peer: VecDeque<LinkEvent>,
     pub to_controller: VecDeque<LinkAction>,
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkEvent {
     Advertising(Vec<u8>, Vec<u8>),
     AdvertisingStopped,
@@ -42,12 +43,14 @@ pub enum LinkEvent {
     Invalid(LinkError),
     Unsupported(u16),
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkError {
     H4,
     AclLength,
     AclContinuation,
     L2capLength,
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkAction {
     Connect,
     Advertisement(Vec<u8>, bool),
@@ -61,6 +64,7 @@ const PEER: [u8; 6] = [2, 0, 0, 0x49, 0x53, 2];
 fn word(b: &[u8]) -> u16 { u16::from_le_bytes([b[0], b[1]]) }
 /// No RF, encryption sessions or pairing. One ACL link is enough for the Arduino examples.
 /// `send` and `pop_packet` exchange complete H4 packets including the packet-type byte.
+#[derive(emu_snap::Snap)]
 pub struct Controller {
     packets: VecDeque<Vec<u8>>,
     link: Link,
@@ -91,6 +95,7 @@ pub struct Controller {
 
 /// An LE scan, Core v5.4 Vol 6 Part B 4.4.3: every `interval` a window on the next primary
 /// advertising channel.
+#[derive(emu_snap::Snap)]
 struct Scan {
     /// up to when the world was asked
     cursor_us: u64,

@@ -35,9 +35,10 @@ pub const PIN_KEY_B: u8 = 39;
 /// the SPM1423's PDM data
 pub const PIN_MIC_DATA: u8 = 34;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { StickC, Plus }
 
+#[derive(emu_snap::Snap)]
 struct StickWiring { pmic: Shared<Axp192> }
 impl Wiring for StickWiring {
     fn rails(&self, lines: &Lines) -> Rails {

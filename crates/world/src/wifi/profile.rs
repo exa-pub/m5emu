@@ -7,7 +7,7 @@
 //! (`HAS_RATE_CONTROL`: the firmware chooses rates).
 
 /// How the access point chooses the rate of data to the station.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub enum RateControl {
     /// mac80211's Minstrel-HT, reimplemented from its documented behaviour (`rate.rs`)
     MinstrelHt,
@@ -20,7 +20,7 @@ pub enum RateControl {
 }
 
 /// What limits the time a packet waits in the access point's queue.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Aqm {
     /// CoDel (RFC 8289) as mac80211's fq_codel runs it per station queue
     Codel { target_us: u64, interval_us: u64 },
@@ -28,7 +28,7 @@ pub enum Aqm {
     Lifetime { us: u64 },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Profile {
     pub name: &'static str,
     /// beacon interval in TU and DTIM period

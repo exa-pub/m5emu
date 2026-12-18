@@ -23,6 +23,7 @@ const POINT_EVENT: u32 = 0x2000_002c;
 const CMD_BUFF: u32 = 0x2000_0000;
 const SCAN_NS: u64 = 10_000_000;
 
+#[derive(emu_snap::Snap)]
 pub struct Chsc5816 {
     fingers: Fingers<1>,
     boot: [u8; 4],

@@ -5,6 +5,7 @@ use emu_core::ClockDomain;
 /// map. The TX channels' CONF0 bits and the interrupt bits the model raises (TX_END n, TX_THR
 /// 8+n) are the same, so this only maps offsets onto the shared model; the RX channels read back
 /// what was written.
+#[derive(emu_snap::Snap)]
 pub struct RmtCompact {
     pub rmt: Rmt,
     ram: RegRam,

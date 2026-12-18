@@ -5,6 +5,7 @@ use crate::regram::RegRam;
 /// The block-mode AES accelerator. Firmware writes the key, the mode and one 16-byte block, pulses
 /// TRIGGER and polls STATE until it reads idle again. Used by mbedTLS and — the reason it is here —
 /// by the WPA supplicant to unwrap the group key during the four-way handshake.
+#[derive(emu_snap::Snap)]
 pub struct Aes { pub key: [u32; 8], pub text_in: [u32; 4], pub text_out: [u32; 4], pub mode: u32, pub blocks: u64,
                  pub dma: bool, pub block_mode: u32, pub num_blocks: u32, pub iv: [u32; 4], pub state: u32,
                  pub dma_pending: bool, pub int_raw: u32, pub int_ena: u32, ram: RegRam }

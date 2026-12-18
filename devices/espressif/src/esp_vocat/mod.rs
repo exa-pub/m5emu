@@ -47,7 +47,7 @@ pub const PIN_BACKLIGHT: u8 = 44;
 pub const PIN_LCD_D0: u8 = 46;
 pub const PIN_CODEC_POWER: u8 = 48;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Rev { V1_0, V1_2 }
 impl Rev {
     fn id(self) -> &'static str { match self { Rev::V1_2 => "esp-vocat", Rev::V1_0 => "esp-vocat-v1.0" } }
@@ -61,6 +61,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct VocatWiring { rev: Rev, amp: Shared<Ns4150b>, codecs: PowerGate }
 impl Wiring for VocatWiring {
     fn rails(&self, lines: &Lines) -> Rails {

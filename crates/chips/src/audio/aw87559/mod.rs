@@ -21,6 +21,7 @@ const ID: u8 = 0x5a;
 const SYSCTRL: u8 = 0x01;
 const PAGR: u8 = 0x06;
 
+#[derive(emu_snap::Snap)]
 pub struct Aw87559 { regs: Regs }
 impl Default for Aw87559 { fn default() -> Self { Self::new() } }
 

@@ -45,6 +45,7 @@ pub mod src {
 /// register per source with the CLIC line (6 bits), the status words at 0x200; v3's three later
 /// sources have their map registers at 0x214..0x21C and their status word at 0x220
 /// (`register/hw_ver3/soc/interrupt_core0_reg.h`).
+#[derive(emu_snap::Snap)]
 pub struct IntMatrix { pub map: [[u32; src::COUNT]; 2], pub status: [u32; 5], ram: RegRam }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
@@ -87,6 +88,7 @@ impl Device for IntMatrix {
 
 /// HP_SYS (0x500E_5000): configuration reads back; `CPU_INT_FROM_CPU_0..3` (0x10..0x1c) are
 /// the four software interrupts, sources 79..82.
+#[derive(emu_snap::Snap)]
 pub struct HpSys { pub sw_int: u32, ram: RegRam }
 impl Default for HpSys { fn default() -> Self { Self::new() } }
 impl HpSys { pub fn new() -> Self { HpSys { sw_int: 0, ram: RegRam::new() } } }
@@ -105,6 +107,7 @@ impl Device for HpSys {
 /// HP_SYS_CLKRST (0x500E_6000, `hp_sys_clkrst_reg.h`): clock configuration reads back; the
 /// divider-update strobes (`SOC_CLK_DIV_UPDATE` 0x04 bit 4, `SDIO_LS_CLK_EDGE_CFG_UPDATE` 0x38
 /// bit 8) complete at once and the PLL calibrations report done (0xBC: `*_CAL_END`).
+#[derive(emu_snap::Snap)]
 pub struct ClkRst { pub ram: RegRam }
 impl Default for ClkRst { fn default() -> Self { Self::new() } }
 impl ClkRst { pub fn new() -> Self { ClkRst { ram: RegRam::new() } } }
@@ -120,6 +123,7 @@ impl Device for ClkRst {
 /// software reset in `SYS_CTRL` bit 1, core 1's boot address at 0x164, the scratch registers),
 /// LP_CLKRST (0x1000, the reset cause of both HP cores at 0x10 bits 12:7 and 19:14), LP_TIMER
 /// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000).
+#[derive(emu_snap::Snap)]
 pub struct LpAon { pub ram: RegRam, pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64 }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
@@ -149,6 +153,7 @@ impl Device for LpAon {
 
 /// The cache controller (`register/hw_ver1/soc/cache_reg.h`, at 0x3FF1_0000): freeze, lock,
 /// sync, preload and autoload complete at once; configuration reads back.
+#[derive(emu_snap::Snap)]
 pub struct Cache { ram: RegRam }
 impl Default for Cache { fn default() -> Self { Self::new() } }
 impl Cache {
@@ -191,6 +196,7 @@ pub fn efuse(mac: [u8; 6], major: u32, minor: u32) -> Efuse {
 /// 24) both SAR units report a finished conversion (`INT_RAW` 0x054 bits 31 and 30), which
 /// ESP-IDF v5.5's `bootloader_random_enable` waits for. Conversions are not modelled (the data
 /// registers read back as written); everything else reads back as written.
+#[derive(emu_snap::Snap)]
 pub struct Adc { ram: RegRam }
 impl Default for Adc { fn default() -> Self { Adc { ram: RegRam::new() } } }
 impl Device for Adc {
@@ -205,6 +211,7 @@ impl Device for Adc {
 /// 57 pin registers from 0x74, the input selections from 0x158 and the output selections from
 /// 0x558 (the S3 has 49 pins, its selections from 0x154 and 0x554). 55 pads (GPIO 0-54) on the
 /// shared model; the second interrupt-status word of core 0 is at 0x60 (the S3's at 0x68).
+#[derive(emu_snap::Snap)]
 pub struct P4Gpio { pub g: Gpio, ram: esp_periph::RegRam }
 impl P4Gpio {
     pub const PINS: u8 = 55;
@@ -239,6 +246,7 @@ impl Device for P4Gpio {
     fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,

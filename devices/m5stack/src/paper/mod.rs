@@ -49,6 +49,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct PaperWiring;
 impl Wiring for PaperWiring {
     /// GPIO23 supplies the IT8951 and the glass's power circuit.

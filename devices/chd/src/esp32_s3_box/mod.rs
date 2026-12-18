@@ -49,7 +49,7 @@ pub const ST7789_CHD_2_8: PanelSpec = PanelSpec { ips: false, swap_xy: true, row
 /// exchanges X and Y, inverts, BGR).
 pub const ST7796_CHD_3_5: PanelSpec = PanelSpec { name: "ST7796-480x320-CHD", ips: true, bgr_glass: true, swap_xy: true, ..ST7796 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Lcd28, Lcd35 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Lcd28 => "chd-esp32-s3-box", Model::Lcd35 => "chd-esp32-s3-box-lcd35" } }
@@ -62,6 +62,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct ChdWiring { pa: Shared<Ns4150b> }
 impl Wiring for ChdWiring {
     fn rails(&self, lines: &Lines) -> Rails {

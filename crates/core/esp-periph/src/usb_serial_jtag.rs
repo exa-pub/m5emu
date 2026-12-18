@@ -7,6 +7,7 @@ use emu_core::ClockDomain;
 /// the USB full-speed bulk packet size the Serial/JTAG device presents to the host
 pub const USB_PACKET: usize = 64;
 
+#[derive(emu_snap::Snap)]
 pub struct UsbSerialJtag {
     pub connected: bool,          // emulate a host: SOF every 1 ms
     sof_period: u64,

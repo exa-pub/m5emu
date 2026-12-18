@@ -46,6 +46,7 @@ pub const COM7: u8 = 0x12;
 pub const MIDH: u8 = 0x1c;
 pub const MIDL: u8 = 0x1d;
 
+#[derive(emu_snap::Snap)]
 pub struct Ov2640 {
     pub dsp: [u8; 256],
     pub sensor: [u8; 256],

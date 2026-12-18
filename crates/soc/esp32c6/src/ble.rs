@@ -14,7 +14,7 @@ const HEAP_SIZE: u32 = 512 + 16 * 288;
 const INVALID_ARG: u32 = 0x102;
 const INVALID_STATE: u32 = 0x103;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 enum Hook {
     Init,
     InitNext,
@@ -32,7 +32,7 @@ enum Hook {
     PowerGet,
     PowerSet,
 }
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 enum Receive {
     #[default]
     Poll,
@@ -44,7 +44,7 @@ enum Receive {
     Freed,
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Ble {
     pub session: Session,
     pub hooks: Vec<u32>,

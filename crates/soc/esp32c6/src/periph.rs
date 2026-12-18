@@ -44,6 +44,7 @@ pub mod src {
 
 /// The interrupt matrix (`INTMTX`, 0x60010000): 77 peripheral sources, each mapped to one of the
 /// 31 CPU interrupt lines.
+#[derive(emu_snap::Snap)]
 pub struct IntMatrix { pub map: [u32; src::COUNT], ram: RegRam }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
@@ -65,6 +66,7 @@ impl Device for IntMatrix {
 /// C3's register order plus the four software-interrupt latches). A line is taken when it is
 /// enabled, its priority is at or above the threshold, and `mstatus.MIE` is set; the CPU then
 /// vectors to `mtvec + 4*line`. Level lines follow the source; edge lines latch until cleared.
+#[derive(emu_snap::Snap)]
 pub struct Intc {
     pub lines: esp_periph::intmtx::Lines,
     /// INTPRI_CPU_INTR_FROM_CPU_0..3
@@ -121,6 +123,7 @@ impl Device for Intc {
 
 /// The L1 cache controller. As on the C3 only the "operation finished" bits matter: the ROM and
 /// the bootloader kick a sync/lock/preload and poll for done.
+#[derive(emu_snap::Snap)]
 pub struct Cache { ram: RegRam }
 impl Default for Cache { fn default() -> Self { Self::new() } }
 impl Cache {
@@ -147,6 +150,7 @@ impl Device for Cache {
 /// The always-on LP system blocks, one device: LP_CLKRST at 0x000 (reset cause, CPU reset),
 /// LP_AON at 0x400 (the ten STORE registers, the software-reset bits), LP_WDT at 0x800, LP_TIMER
 /// at 0xc00 (the RTC counter the app reads for wall time). All of it survives a CPU reset.
+#[derive(emu_snap::Snap)]
 pub struct LpSys {
     pub ram: RegRam,
     pub reset_cause: u32,
@@ -188,6 +192,7 @@ impl Device for LpSys {
 /// The C6's SPI flash controller is the shared `SpiMem` plus a few status registers of its own:
 /// the ROM's `SPI_init` waits for the AXI FIFOs to report empty (AXI_ERR_ADDR, 0x170) before
 /// touching the flash.
+#[derive(emu_snap::Snap)]
 pub struct SpiMemC6(pub SpiMem);
 impl Device for SpiMemC6 {
     fn read(&mut self, off: u32) -> u32 {
@@ -206,6 +211,7 @@ impl Device for SpiMemC6 {
 /// register), like the S3 model. Two things the blobs poll for must come back set:
 /// `ANA_CONF0.BBPLL_CAL_DONE`, and the RF block's (0x63) status bits — its registers read as
 /// 0xff until written, which is what the PHY's calibration loops wait for.
+#[derive(emu_snap::Snap)]
 pub struct AnaMst { ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
 impl AnaMst {
@@ -237,6 +243,7 @@ impl Device for AnaMst {
 
 /// ASSIST_DEBUG: the ROM enables PC recording at boot and, after a reset, prints the last
 /// recorded PC as `Saved PC` — the instruction after the store that requested the reset.
+#[derive(emu_snap::Snap)]
 pub struct AssistDebug { pub saved_pc: u32, ram: RegRam }
 impl Default for AssistDebug { fn default() -> Self { Self::new() } }
 impl AssistDebug {
@@ -252,6 +259,7 @@ pub use esp_periph::rmt_compact::RmtCompact as RmtC6;
 /// The C6's GDMA: three channels with the S3's per-channel registers but the interrupt registers
 /// gathered at the front of the block (IN at 0x00 + 0x10n, OUT at 0x30 + 0x10n) and the channel
 /// blocks starting at 0x70. Mapped onto the shared model; descriptors live in SRAM.
+#[derive(emu_snap::Snap)]
 pub struct GdmaC6 { pub gdma: Gdma, ram: RegRam }
 impl Default for GdmaC6 { fn default() -> Self { Self::new() } }
 impl GdmaC6 {
@@ -283,6 +291,7 @@ impl Device for GdmaC6 {
 /// tree fields read their silicon values, because the clock code derives the current CPU
 /// frequency from them (SOC_ROOT → HP_ROOT is a fixed ÷3 on the PLL path, XTAL is 40 MHz, the
 /// PLL is 480 MHz) and asserts on a divider it cannot explain.
+#[derive(emu_snap::Snap)]
 pub struct Pcr { ram: RegRam }
 impl Default for Pcr { fn default() -> Self { Self::new() } }
 impl Pcr {
@@ -328,6 +337,7 @@ pub fn efuse_c6(mac: [u8; 6], rev_major: u32, rev_minor: u32, pkg: u32, blk_majo
     e
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub adc: esp_periph::sar_adc::SarAdc,
     pub uart: [Uart; 2],

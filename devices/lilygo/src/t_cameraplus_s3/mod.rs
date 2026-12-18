@@ -51,10 +51,11 @@ pub const PIN_I2S_LRCLK: u8 = 42;
 pub const PIN_SCCB_SDA: u8 = 1;
 pub const PIN_SCCB_SCL: u8 = 2;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Revision { V1_1, V1_2 }
 
 /// The pins that differ between the revisions.
+#[derive(emu_snap::Snap)]
 pub struct Pins { pub sclk: u8, pub mosi: u8, pub miso: u8, pub lcd_cs: u8, pub lcd_rst: Option<u8>, pub sda: u8, pub scl: u8,
                   pub touch_rst: Option<u8>, pub cam_reset: Option<u8>, pub cam_pwdn: Option<u8>, pub mic_data: u8, pub amp_data: u8,
                   pub audio_en: Option<u8> }
@@ -79,6 +80,7 @@ pub fn family() -> &'static Family {
 
 fn bit(p: Option<u8>) -> u64 { p.map_or(0, |p| 1u64 << p) }
 
+#[derive(emu_snap::Snap)]
 struct TCameraPlusWiring { pins: Pins }
 impl Wiring for TCameraPlusWiring {
     /// The SY6970's system output supplies the board (the board kit asks it); the panel and

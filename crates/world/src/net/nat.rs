@@ -88,9 +88,23 @@ fn connect(addr: SocketAddr) -> Option<Receiver<io::Result<TcpStream>>> {
 
 /// A flow's host side: the connect worker's answer (None in replay), the socket (None in replay).
 enum Transport { Connecting(Option<Receiver<io::Result<TcpStream>>>), Connected(HostTcp), TimeWait, Closed }
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// A flow of the world's own endpoints holds no host socket and is saved; a flow to the host's
+/// network cannot be (docs/snapshots.md).
+impl emu_snap::Snap for Transport {
+    fn snap(&mut self, s: &mut emu_snap::Snapper) {
+        let current = match self { Transport::Connecting(None) => 0u8, Transport::Connected(None) => 1, Transport::TimeWait => 2, Transport::Closed => 3,
+                                   Transport::Connecting(Some(_)) | Transport::Connected(Some(_)) => { s.fail(HOST_FLOWS); return; } };
+        let mut v = current;
+        v.snap(s);
+        *self = match v { 0 => Transport::Connecting(None), 1 => Transport::Connected(None), 2 => Transport::TimeWait, 3 => Transport::Closed, _ => { s.fail("bad TCP transport"); return; } };
+    }
+}
+const HOST_FLOWS: &str = "a connection to the host's network cannot be saved in a snapshot: run with --no-internet";
+fn snap_host_udp(sock: &mut HostUdp, s: &mut emu_snap::Snapper) { if sock.is_some() { s.fail(HOST_FLOWS); } }
+#[derive(Clone, Copy, PartialEq, Eq, emu_snap::Snap)]
 enum GuestWrite { Open, Draining, Closed }
 
+#[derive(emu_snap::Snap)]
 struct Sent {
     seq: u32,
     flags: u8,
@@ -101,6 +115,7 @@ impl Sent {
     fn len(&self) -> usize { self.data.len() + usize::from(self.flags & (SYN | FIN) != 0) }
 }
 
+#[derive(emu_snap::Snap)]
 struct Tcp {
     /// the flow's number in the boundary's recording
     id: u64,
@@ -223,14 +238,17 @@ fn flush_pending(writer: &mut impl Write, pending: &mut VecDeque<u8>) -> io::Res
     Ok(written)
 }
 
+#[derive(emu_snap::Snap)]
 struct Udp {
     id: u64,
     guest_mac: [u8; 6], guest_ip: [u8; 4], guest_port: u16, dst_ip: [u8; 4], dst_port: u16,
     reply_src: [u8; 4], // DNS's guest-visible address, before host resolver redirection
+    #[snap(with = "snap_host_udp")]
     sock: HostUdp,
     last_activity_us: u64,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Nat {
     tcp: Vec<Tcp>,
     udp: Vec<Udp>,

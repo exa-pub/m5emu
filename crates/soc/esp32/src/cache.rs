@@ -16,7 +16,7 @@ const DIRTY: u32 = 1 << 31;
 const OVERHEAD: u32 = 12;
 
 /// SPI clocks to move one cache line, per kind of transfer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Prices { pub flash_fill: u32, pub psram_fill: u32, pub psram_flush: u32 }
 
 /// How flash is read (SPI_CTRL of the cache's SPI controller), as SPI clocks for one 32-byte
@@ -43,9 +43,10 @@ impl Prices {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct Stats { pub hits: u64, pub flash_misses: u64, pub psram_misses: u64, pub writebacks: u64, pub cycles: u64 }
 
+#[derive(emu_snap::Snap)]
 pub struct ExtCache {
     /// per set, most recently used first: line number + 1 (0 = empty), bit 30 = PSRAM, bit 31 = dirty
     sets: Vec<[u32; 2]>,

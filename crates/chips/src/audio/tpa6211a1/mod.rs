@@ -8,6 +8,7 @@
 //! external resistors set, is taken as 0 dB.
 use super::{AudioChip, Path, Port, Src};
 
+#[derive(emu_snap::Snap)]
 pub struct Tpa6211a1 { enabled: bool }
 
 impl Default for Tpa6211a1 { fn default() -> Self { Self::new() } }

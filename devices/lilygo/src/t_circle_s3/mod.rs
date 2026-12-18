@@ -29,7 +29,7 @@ pub const PIN_MOSI: u8 = 17;
 pub const PIN_BACKLIGHT: u8 = 18;
 pub const PIN_AMP_SD: u8 = 45;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Revision { V1_0, V1_1 }
 impl Revision {
     fn id(self) -> &'static str { match self { Revision::V1_0 => "t-circle-s3", Revision::V1_1 => "t-circle-s3-v1.1" } }
@@ -41,6 +41,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct CircleWiring;
 impl Wiring for CircleWiring {
     fn rails(&self, lines: &Lines) -> Rails {

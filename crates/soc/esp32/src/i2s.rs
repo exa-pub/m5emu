@@ -32,7 +32,7 @@ const CONF2_CAMERA_EN: u32 = 1 << 0;
 const CONF2_LCD_EN: u32 = 1 << 5;
 
 /// A camera frame on its way into the receiver.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct CameraRx {
     /// the frame on the bus, and how many of its bytes have been clocked in or lost
     pub frame: Option<std::sync::Arc<Vec<u8>>>,
@@ -54,6 +54,7 @@ pub struct CameraRx {
 /// The transmit FIFO: 64 words of 32 bits (ESP32 TRM, I2S).
 pub const TX_FIFO_BYTES: u32 = 256;
 
+#[derive(emu_snap::Snap)]
 pub struct I2s {
     pub index: u8,
     pub ram: RegRam,

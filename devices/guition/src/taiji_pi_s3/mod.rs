@@ -47,7 +47,7 @@ pub const PIN_MUTE: u8 = 48;
 /// The round glass, mounted half a turn (xiaozhi mirrors both axes).
 pub const ST77916_TAIJI: PanelSpec = PanelSpec { name: "ST77916-taiji", upside_down: true, ..ST77916 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Mic { I2s, Pdm }
 impl Mic {
     fn id(self) -> &'static str { match self { Mic::I2s => "taiji-pi-s3", Mic::Pdm => "taiji-pi-s3-pdm" } }
@@ -59,6 +59,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct TaijiWiring { amp: Shared<I2sAmp> }
 impl Wiring for TaijiWiring {
     /// GPIO 48 high unmutes the amplifier (low or floating mutes it: a guess for a floating line).

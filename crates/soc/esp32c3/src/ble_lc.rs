@@ -1,5 +1,6 @@
 //! The C3's link controller is the shared model in `esp_soc::ble::lc`; it is opt-in here
 //! (`enable_ble_full`), gated by the SYSCON and RTC power registers.
+#[derive(emu_snap::Snap)]
 pub struct C3;
 impl esp_soc::ble::lc::Layout for C3 {
     const CPU_HZ: u64 = crate::periph::CPU_HZ;

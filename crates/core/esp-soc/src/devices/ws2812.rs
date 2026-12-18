@@ -8,6 +8,7 @@ pub const RESET_US: u64 = 50;
 /// B, MSB first, in chain order. `leds` holds the colours in *physical* order when the chain was
 /// made with a map (a ring wired out of sequence, a grid wired serpentine), so everything above
 /// the board — the page, the PNG, the report, the tests — sees the module as the eye does.
+#[derive(emu_snap::Snap)]
 pub struct Ws2812Chain {
     pub leds: Vec<[u8; 3]>,
     pub updates: u64,
@@ -16,7 +17,7 @@ pub struct Ws2812Chain {
     gpio_hz: u32,
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct GpioStream {
     high_since: Option<u64>,
     low_since: Option<u64>,

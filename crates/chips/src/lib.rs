@@ -34,6 +34,7 @@ use std::sync::{Arc, Mutex};
 /// A chip the board keeps a handle on while the I2C controller owns the bus-side endpoint.
 /// `pins` names the (SDA, SCL) GPIOs the chip is wired to, so it answers whichever controller
 /// the firmware routes there.
+#[derive(emu_snap::Snap)]
 pub struct OnBus<T> { pub chip: Arc<Mutex<T>>, pub pins: Option<(u8, u8)> }
 impl<T: I2cDevice> I2cDevice for OnBus<T> {
     fn pins(&self) -> Option<(u8, u8)> { self.pins }
@@ -45,7 +46,7 @@ impl<T: I2cDevice> I2cDevice for OnBus<T> {
 
 /// An SPI slave that is not a display or a storage card (a radio, a co-processor): what it
 /// shifts out for what it is sent while its select is low. A transaction ends at `deselect`.
-pub trait SpiDevice: Send {
+pub trait SpiDevice: Send + emu_snap::Snap {
     /// `tx` shifted in; returns the `rx_len` bytes shifted out: in full duplex one for each byte
     /// of `tx` (`rx_len` is `tx.len()`), otherwise the bytes clocked out after `tx`.
     fn transfer(&mut self, tx: &[u8], rx_len: usize, full_duplex: bool) -> Vec<u8>;
@@ -59,7 +60,7 @@ pub trait SpiDevice: Send {
 
 /// The usual I2C register pointer: the first byte written after a write-addressed start selects
 /// the register, further bytes are data; reads continue from the pointer.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, emu_snap::Snap)]
 pub struct RegPtr { pub ptr: u8, first: bool }
 impl RegPtr {
     pub fn start(&mut self, read: bool) { if !read { self.first = true; } }

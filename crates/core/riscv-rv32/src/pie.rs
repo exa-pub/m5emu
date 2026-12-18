@@ -13,7 +13,7 @@
 use crate::bus::Bus;
 
 /// Which PIE a core has.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum PieVersion { V2p1, V2p2, V3p0 }
 
 #[derive(Clone, Copy)]
@@ -67,7 +67,7 @@ pub fn format(op: &PieOp, raw: u32) -> String {
 }
 
 /// The unit's state.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub struct PieState {
     pub q: [[u8; 16]; 8],
     /// QACC_L then QACC_H: 512 bits as sixteen 32-bit (8-bit MACs) or eight 64-bit (16-bit MACs) lanes

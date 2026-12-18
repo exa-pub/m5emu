@@ -2,6 +2,7 @@
 use crate::{Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
+#[derive(emu_snap::Snap)]
 pub struct Mcpwm {
     regs: RegRam,
     timers: [u32; 3],

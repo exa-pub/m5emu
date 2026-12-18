@@ -54,6 +54,7 @@ pub const CPU_HZ: u64 = 240_000_000;
 
 // ------------------------------------------------------------------ Interrupt matrix
 /// `status` is the live source state, refreshed by `Peripherals::pre_access` before a read.
+#[derive(emu_snap::Snap)]
 pub struct IntMatrix { pub map: [[u32; NUM_SOURCES]; 2], ram: RegRam, pub status: [u32; 4] }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 
@@ -85,6 +86,7 @@ pub const SRC_WIFI_MAC: usize = 0;
 ///       bits 31:30 start the transmission. Completion: TXQ_STATE_COMPLETE (0xcc8) bit n, cleared via 0xcc4;
 ///       DMA_INT_STATUS (0xc48) bit 7, cleared via 0xc4c.
 ///   RX: descriptor ring base at 0x088 (dma_list_item: size:12 length:12 _:6 has_data:1 owner:1, packet, next).
+#[derive(emu_snap::Snap)]
 pub struct WifiMac { pub ram: RegRam, pub ram2: RegRam,
                      /// block 0x35's registers (its timers), apart from block 0x34's
                      pub ram3: RegRam, pub log: bool,
@@ -207,7 +209,7 @@ impl WifiMac {
 /// Guesses: the TBTT interrupt comes its early time before the TBTT (the power manager wakes the
 /// radio for the beacon with it); the model keeps one TSF, which every TSF index reads and loads; a
 /// timer compares its target with that TSF's low 32 bits and fires once per arming.
-#[derive(Default, Clone)]
+#[derive(Default, Clone, emu_snap::Snap)]
 pub struct MacPmTimers {
     /// TSF value of each TBTT's next interrupt (None: no start loaded)
     tbtt_next: [Option<u64>; 4],
@@ -273,6 +275,7 @@ impl MacPmTimers {
 /// 1 increment, 2 decrement) and a control input modifies that (hctrl/lctrl mode 0 keep, 1 invert,
 /// 2 disable). Inputs arrive through the GPIO matrix (signals 33 + 4*unit .. 36 + 4*unit).
 /// Counters are 16-bit signed; high/low limits, thresholds and zero crossings raise the unit's interrupt.
+#[derive(emu_snap::Snap)]
 pub struct Pcnt { pub conf: [[u32; 3]; 4], pub cnt: [i16; 4], pub status: [u32; 4], pub int_raw: u32, pub int_ena: u32, pub ctrl: u32, ram: RegRam, pub events: u64 }
 impl Default for Pcnt { fn default() -> Self { Self::new() } }
 
@@ -334,6 +337,7 @@ impl Pcnt {
 // ------------------------------------------------------------------ LCD_CAM (camera side)
 /// LCD_CAM captures sensor frames through GDMA trigger 5 while CAM_START is set.
 /// The sensor frame clock and VSYNC continue while capture is stopped.
+#[derive(emu_snap::Snap)]
 pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_raw: u32, int_ena: u32, running: bool,
                     pub frame_cycles: u64, pub acc: u64, pub frames: u64, pub dropped: u64,
                     // LCD side (RGB / DPI mode): the panel is refreshed from a GDMA out-channel on trigger 5
@@ -425,6 +429,7 @@ impl LcdCam {
 }
 
 // ------------------------------------------------------------------ EXTMEM (cache controller; MMU table lives in the bus)
+#[derive(emu_snap::Snap)]
 pub struct Extmem { pub ram: RegRam }
 impl Default for Extmem { fn default() -> Self { Self::new() } }
 
@@ -449,6 +454,7 @@ impl Extmem {
 }
 
 // ------------------------------------------------------------------ WDEV (radio) block: only the hardware RNG register matters to us
+#[derive(emu_snap::Snap)]
 pub struct Wdev { state: u64, ram: RegRam }
 impl Default for Wdev { fn default() -> Self { Self::new() } }
 
@@ -468,6 +474,7 @@ impl Wdev {
 }
 
 // ------------------------------------------------------------------ I2C_MST: analog "regi2c" master (PLL / SAR ADC trim registers)
+#[derive(emu_snap::Snap)]
 pub struct I2cMst { pub ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
 impl Default for I2cMst { fn default() -> Self { Self::new() } }
 
@@ -533,6 +540,7 @@ impl Device for I2cMst {
 }
 /// The FE (RF front end) block is otherwise unmodelled; the one bit the WiFi blob polls is the
 /// "IQ estimation done" flag at +0x174, set once a virtual AP exists (`pre_access` keeps it current).
+#[derive(emu_snap::Snap)]
 pub struct FeIq { word: u32, pub done: bool }
 impl Device for FeIq {
     fn read(&mut self, _off: u32) -> u32 { self.word | if self.done { 1 << 16 } else { 0 } }
@@ -562,6 +570,7 @@ const SIG_USB_SRP_BVALID: usize = 60;
 /// only while RTC_CNTL_USB_CONF routes that transceiver to the wrapper instead of to USB
 /// Serial/JTAG (TRM v1.8 §32.3.1). Every millisecond the host gets a frame; the bus runs it
 /// (`frames_due`), because with buffer DMA the core needs memory around the frame's transactions.
+#[derive(emu_snap::Snap)]
 pub struct UsbOtg {
     pub core: esp_periph::Dwc2,
     pub host: esp_soc::usb_host::UsbHost,
@@ -649,6 +658,7 @@ impl Device for UsbOtg {
 }
 
 // ------------------------------------------------------------------ all together
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub usb: UsbSerialJtag,
     pub usb_otg: UsbOtg,
@@ -697,6 +707,7 @@ pub struct Peripherals {
 }
 
 /// The S3's DRAM begins at SRAM offset 0x8000 (`bus.rs`), its device time counts at 240 MHz.
+#[derive(emu_snap::Snap)]
 pub struct BleLayout;
 impl esp_soc::ble::lc::Layout for BleLayout {
     const CPU_HZ: u64 = CPU_HZ;

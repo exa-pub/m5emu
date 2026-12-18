@@ -6,6 +6,7 @@ license.workspace = true
 description = "Waveshare devices: ESP32-C5-Touch-LCD-1.69"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

@@ -31,6 +31,7 @@ const DEFAULTS: &[(u8, u8, u8)] = &[
     (0, 0x50, 0x07), (0, 0x5D, 0xF8), (0, 0x6D, 0x50), (0, 0x6E, 0x11), (0, 0x6F, 0x24), (0, 0x75, 0xF8),
 ];
 
+#[derive(emu_snap::Snap)]
 pub struct Tas5805m { regs: Paged, pdn_low: bool }
 
 impl Default for Tas5805m { fn default() -> Self { Self::new() } }

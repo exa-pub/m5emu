@@ -38,6 +38,7 @@ pub const DEFAULT_SLICE_NS: u64 = 100_000;
 pub const RSSI_DBM: i8 = -65;
 pub const LQI: u8 = 255;
 
+#[derive(emu_snap::Snap)]
 pub struct Node {
     pub m: Machine,
     /// when this node leaves reset, in network time
@@ -59,6 +60,7 @@ impl Node {
     fn running(&self, now_ns: u64) -> bool { self.booted && !self.halted && now_ns >= self.start_ns }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Network {
     pub nodes: Vec<Node>,
     pub now_ns: u64,

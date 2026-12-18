@@ -231,6 +231,7 @@ fn m2m_desc(bus: &mut SocBus, addr: u32, control: u32, buffer: u32, next: u32) {
     for (offset, word) in [(0, control), (4, buffer), (8, next)] { bus.write32(addr + offset, word).unwrap(); }
 }
 
+#[derive(emu_snap::Snap)]
 struct CameraBoard(Option<Arc<Vec<u8>>>);
 impl crate::board::BoardModel for CameraBoard {
     fn name(&self) -> &'static str { "camera-test" }
@@ -241,6 +242,7 @@ impl crate::board::BoardModel for CameraBoard {
 
 #[test]
 fn camera_untouched_lcd_cam_does_no_work() {
+    #[derive(emu_snap::Snap)]
     struct NoCameraWork;
     impl crate::board::BoardModel for NoCameraWork {
         fn name(&self) -> &'static str { "no-camera-work" }
@@ -514,7 +516,7 @@ fn camera_large_frame_slow_clock_progress_does_not_overflow() {
 }
 
 /// What reaches the board of an i80 transaction: (pins, D/C and words of each phase).
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 struct I80Board(Arc<std::sync::Mutex<Vec<(esp_soc::board::I80Pins, Vec<(bool, Vec<u16>)>)>>>);
 impl crate::board::BoardModel for I80Board {
     fn name(&self) -> &'static str { "i80-test" }

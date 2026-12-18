@@ -11,7 +11,7 @@
 pub type PpduId = u64;
 
 /// The PHY a PPDU was sent with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Phy {
     /// 802.11b DSSS/CCK: 1, 2, 5.5 or 11 Mbit/s (`rate_100kbps` 10, 20, 55, 110), long or
     /// short preamble.
@@ -23,7 +23,7 @@ pub enum Phy {
 }
 
 /// What the receiver measured and decoded, for the chip's receive header (`rx_ctrl`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct RxMeta {
     pub rssi_dbm: i8,
     pub noise_dbm: i8,
@@ -39,7 +39,7 @@ pub struct RxMeta {
 
 /// A PPDU on the air for the station: one MPDU, or the MPDUs of an A-MPDU, delivered at the
 /// PPDU's end.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Ppdu {
     pub id: PpduId,
     /// the MPDUs without FCS
@@ -48,7 +48,7 @@ pub struct Ppdu {
 }
 
 /// What the station's receive ring can take now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct RxView {
     /// descriptors the hardware may fill, counted from where it would write next
     pub free_descriptors: u32,
@@ -61,12 +61,12 @@ pub struct RxView {
 
 /// How the station's MAC sends a frame. Which rate the PLCP words ask for is not decoded yet
 /// (docs/world.md, step 5); `phy` is None until it is.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct TxVector { pub phy: Option<Phy> }
 
 /// What became of a frame the station sent: whether it was acknowledged, and when the
 /// exchange (backoff, the frame, SIFS, the acknowledgement) is over.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct TxOutcome { pub acked: bool, pub done_at_us: u64 }
 
 /// The air as a station's MAC sees it.

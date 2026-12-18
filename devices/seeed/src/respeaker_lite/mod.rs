@@ -34,6 +34,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct LiteWiring { xmos: Shared<Xu316>, muted: AtomicBool, toggle_low: AtomicBool }
 impl LiteWiring {
     fn toggle(&self) { let m = !self.muted.load(Ordering::Relaxed); self.muted.store(m, Ordering::Relaxed); self.xmos.lock().unwrap().set_mic_muted(m); }

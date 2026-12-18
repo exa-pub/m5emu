@@ -29,6 +29,7 @@ const DESC_CTRL: u32 = 0x90c;
 const DESC_BUSY: u32 = 1 << 30;
 
 /// The ticks this block is clocked with per microsecond: the systimer domain of the chip.
+#[derive(emu_snap::Snap)]
 pub struct BleBaseband { ram: RegRam, ticks: u64, ticks_per_us: u64 }
 
 impl BleBaseband {

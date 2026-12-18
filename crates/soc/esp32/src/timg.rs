@@ -8,7 +8,7 @@
 use emu_core::ClockDomain;
 use esp_periph::{Device, RegRam, WriteEffect, RTC_SLOW_HZ, XTAL_HZ};
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, emu_snap::Snap)]
 pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u64, pub load: u64, prescale_acc: u64 }
 
 impl Timer {
@@ -71,6 +71,7 @@ impl Timer {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct TimerGroup {
     ram: RegRam,
     /// T0, T1, LACT

@@ -4,9 +4,10 @@
 use crate::{Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub enum LedcLayout { S3, C3, C6 }
 
+#[derive(emu_snap::Snap)]
 pub struct Ledc {
     layout: LedcLayout,
     regs: RegRam,

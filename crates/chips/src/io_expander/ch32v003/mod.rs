@@ -19,6 +19,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x24;
 
+#[derive(emu_snap::Snap)]
 pub struct Ch32v003 {
     /// 1 = output
     pub direction: u8,

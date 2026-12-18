@@ -24,6 +24,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub fn address(ce_high: bool) -> u8 { 0x08 | ce_high as u8 }
 
+#[derive(emu_snap::Snap)]
 pub struct Es8156 { regs: Regs }
 
 impl Default for Es8156 { fn default() -> Self { Self::new() } }

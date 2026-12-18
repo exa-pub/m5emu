@@ -6,6 +6,7 @@ license.workspace = true
 description = "WDMomo devices: the ESP32-CGC carrier boards"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

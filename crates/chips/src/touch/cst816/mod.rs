@@ -37,7 +37,7 @@ use esp_periph::i2c::I2cDevice;
 
 /// The part, told apart by firmware through the chip ID at 0xA7 (SensorLib
 /// `TouchDrvCST816.hpp` L111-L115).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Cst816s, Cst816t, Cst816d, Cst820, Cst716 }
 impl Variant {
     pub fn chip_id(self) -> u8 {
@@ -70,6 +70,7 @@ const IRQ_EN_CHANGE: u8 = 0x20;
 const IRQ_EN_MOTION: u8 = 0x10;
 const IRQ_ONCE_WLP: u8 = 0x01;
 
+#[derive(emu_snap::Snap)]
 pub struct Cst816 {
     pub variant: Variant,
     pub regs: [u8; 256],

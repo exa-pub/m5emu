@@ -53,6 +53,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct RobotWiring;
 impl Wiring for RobotWiring {
     /// The backlight, the panel's reset, the amplifier's enable and the LED are SoC pins.

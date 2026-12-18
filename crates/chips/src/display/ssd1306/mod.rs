@@ -33,9 +33,10 @@ pub const SSD1306_SPI: PanelSpec = PanelSpec { name: "SSD1306-SPI", interface: I
 pub const SPECS: &[PanelSpec] = &[SSD1306, SSD1306_128X32, SH1106, SSD1306_SPI];
 
 /// The address modes of 20h.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 enum Mode { Horizontal, Vertical, Page }
 
+#[derive(emu_snap::Snap)]
 pub struct Oled {
     pub spec: PanelSpec,
     /// GDDRAM, `pages` × `mem_width` bytes

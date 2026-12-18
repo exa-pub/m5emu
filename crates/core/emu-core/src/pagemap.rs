@@ -30,6 +30,12 @@ pub struct PageMap {
     pages: [u32; MAX_SOURCES],
 }
 
+/// A cache of the bus's own map: a snapshot does not hold it. Loaded over, it forgets every
+/// mapping and moves every version, as after a remap of all sources.
+impl emu_snap::Snap for PageMap {
+    fn snap(&mut self, s: &mut emu_snap::Snapper) { if s.loading() { self.remapped(u32::MAX); } }
+}
+
 impl PageMap {
     /// A map for sources of these sizes in bytes (source `i` is `sizes[i]` long).
     pub fn new(sizes: &[usize]) -> Self {

@@ -27,6 +27,7 @@ pub const MIRROR_FLIP: u16 = 0x3221;
 pub const COLOR_BAR: u16 = 0x0100;
 pub const ARRAY: (u32, u32) = (1280, 720);
 
+#[derive(emu_snap::Snap)]
 pub struct Sc101iot {
     regs: HashMap<u16, u8>,
     common: [u8; 16],

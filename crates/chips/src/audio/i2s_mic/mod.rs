@@ -15,7 +15,7 @@
 //! microphone's sensitivity is not modelled (a full-scale host sample is a full-scale word).
 use super::{AudioChip, Framing, Path, Port, Src};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
     Generic,
     Inmp441,
@@ -29,6 +29,7 @@ impl Variant {
     pub fn bits(self) -> u8 { if self == Variant::Sph0645lm4hB { 18 } else { 24 } }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct I2sMic {
     pub variant: Variant,
     /// the L/R (SELECT) pin is tied high: the microphone answers in the right slot

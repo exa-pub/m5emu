@@ -15,6 +15,7 @@ use crate::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Ip5306 {
     pub regs: [u8; 256],
     p: RegPtr,

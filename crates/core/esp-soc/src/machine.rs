@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, HashMap};
 mod modeled;
 mod web;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
     /// Sound for the board's microphones, as the page sends it: rate and mono samples.
     Mic(u32, Vec<i16>),
@@ -32,6 +32,7 @@ pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u
 
 /// Guest console output: everything ever printed (`all`), the per-source backlogs the web UI
 /// replays to a late client, and what goes to stdout.
+#[derive(emu_snap::Snap)]
 pub struct Console {
     pub all: Vec<u8>,
     pub usb: Vec<u8>,
@@ -44,6 +45,7 @@ pub struct Console {
 }
 
 /// Host actions scheduled at emulated times (`--script`, and the UI's encoder detents).
+#[derive(emu_snap::Snap)]
 pub struct Script { pub events: Vec<(u64, ScriptAction)>, pub pos: usize, pub log: bool, knob_next: u64,
                    /// UART0 text seen so far (capped) and where the pending wait started looking
                    uart0_seen: Vec<u8>, wait_mark: Option<usize> }
@@ -70,7 +72,7 @@ struct WebState { last_push_cycles: u64, /// EX170: `CPU_HZ / display_push_hz()`
 
 /// What the host asked for that the machine cannot do inside a scheduling round: the front-end
 /// that owns the run loop takes these when `run` returns `Stop::Halted`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, emu_snap::Snap)]
 pub enum HostRequest {
     /// stop executing until `Resume`
     Pause,
@@ -101,17 +103,22 @@ pub struct Host {
     display_pushed_at: Option<std::time::Instant>,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Machine<S: Soc> {
+    #[snap(skip)]
     pub host: Host,
     pub mac: [u8; 6],
     pub reboots: u64,
     /// function stubs: at this pc (a function entry), return `value` immediately
+    #[snap(skip)]
     pub stubs: HashMap<u32, u32>,
     /// one bit per pc bucket for `stubs` / `fn_probes`, so the common case costs a shift and a test
     /// instead of hashing every pc (a hash lookup per instruction cost ~16% of run time)
+    #[snap(skip)]
     stub_bloom: u64, probe_bloom: u64,
     pub stub_hits: u64,
     /// function-entry tracing: pc -> name (`--trace-fn PREFIX`)
+    #[snap(skip)]
     pub fn_probes: HashMap<u32, String>,
     pub cores: Vec<S::Core>,
     /// a secondary core held in reset by its SoC registers (reset when released)
@@ -120,10 +127,14 @@ pub struct Machine<S: Soc> {
     /// and pinned totals hold for these); another value changes the interleaving of two busy cores (EX047).
     pub quantum: u64,
     pub bus: S::Bus,
+    #[snap(skip)]
     pub symbols: BTreeMap<u32, String>,
+    #[snap(skip)]
     pub dbg: Debug,
     /// analyses watching the run (`add_observer`); `probes` is the union of what they want
+    #[snap(skip)]
     pub observers: Vec<Box<dyn Observer<S>>>,
+    #[snap(skip)]
     probes: Wants,
     prev_irq: Vec<u32>,
     pub exceptions: u64,
@@ -136,21 +147,29 @@ pub struct Machine<S: Soc> {
     ambient_phase: u64,
     /// the kinds of part the board said it lacks, reported once
     ambient_missing: Vec<&'static str>,
+    #[snap(skip)]
     pub max_cycles: u64,
     pub console: Console,
     /// live web UI
+    #[snap(skip)]
     pub web: Option<WebServer>,
+    #[snap(skip)]
     pub camera_input: Option<std::sync::Arc<std::sync::Mutex<Option<crate::picture::Picture>>>>,
     /// The page's Restart (`reset` on the WebSocket) is honoured: the front-end sets this when it
     /// can bring the machine back up after the reset. Otherwise the message is ignored, so a run
     /// that stops at a chip reset is not ended from the page.
+    #[snap(skip)]
     pub web_restart: bool,
     button_reset: bool,
+    #[snap(skip)]
     ws: WebState,
+    #[snap(skip)]
     pub rt: Realtime,
+    #[snap(skip)]
     debug_rom: bool,
     /// the ROM's RAM initialisers that no table copies at reset (`.data.interface.*`, `.data_*`):
     /// the ROM boots with them, so every reset puts them back
+    #[snap(skip)]
     rom_ram_init: Vec<(u32, Vec<u8>)>,
     cost: Option<Box<dyn CostModel>>,
     model_accesses: Vec<MemoryAccess>,
@@ -180,6 +199,7 @@ pub struct Machine<S: Soc> {
     /// `run` returns (`Stop::Halted`) at the first scheduling round boundary at or after this bus
     /// cycle. Unlike `max_cycles` it shortens no round, so a run paused here and resumed repeats
     /// the uninterrupted run exactly (m5emu's branches, docs/snapshots.md). `u64::MAX`: never.
+    #[snap(skip)]
     pub pause_at: u64,
     /// The scheduling count of the run that paused, which the next run continues.
     resume_count: u64,

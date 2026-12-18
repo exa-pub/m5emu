@@ -2,7 +2,7 @@ use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
 /// Which array a SPI command wrote (the SoC maps this to its own buffer ids).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum DirtyMem { Flash, Psram }
 
 /// The PSRAM die on CS1 and the line mode it answers in. A quad part (ESP-PSRAM / APS6404,
@@ -11,10 +11,11 @@ pub enum DirtyMem { Flash, Psram }
 /// probes its own kind (`esp_psram_impl_ap_quad.c` `psram_read_id`, `esp_psram_impl_octal.c`
 /// `s_get_psram_mode_reg`) and gives up on garbage ("PSRAM ID read error … or wrong PSRAM line
 /// mode"). `Any` answers both, for a board whose description does not say which part it has.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, emu_snap::Snap)]
 pub enum PsramMode { #[default] Any, Quad, Octal }
 
 // ------------------------------------------------------------------ SPI flash controller (SPI_MEM: SPI1 = command engine, SPI0 = cache path)
+#[derive(emu_snap::Snap)]
 pub struct SpiMem {
     /// Whether a PSRAM device sits on CS1. True for the S3; the C3 has no PSRAM, and without
     /// this a flash command issued with CS0 disabled is misrouted to the PSRAM branch and

@@ -7,6 +7,7 @@ use crate::regram::RegRam;
 /// The most pins a chip's matrix has (the S31's 62); `Gpio::pins` says how many this one has.
 pub const MAX_PINS: usize = 64;
 
+#[derive(emu_snap::Snap)]
 pub struct Gpio {
     pub out: u64, pub enable: u64, pub input: u64, pub status: u64, pub pin: [u32; MAX_PINS],
     pub func_in_sel: [u32; 256], pub func_out_sel: [u32; MAX_PINS], ram: RegRam,

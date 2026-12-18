@@ -34,6 +34,7 @@ pub const RESID_CONFIG: u8 = 241;
 const DFU_GETSTATUS: u8 = 3;
 const DFU_GETVERSION: u8 = 88;
 
+#[derive(emu_snap::Snap)]
 pub struct Xu316 {
     pub version: [u8; 3],
     in_reset: bool,

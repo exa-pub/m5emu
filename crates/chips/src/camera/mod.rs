@@ -23,7 +23,7 @@ pub mod sc101iot;
 pub mod sc2336;
 
 /// An RGB picture, 8 bits a channel, row by row from the top left.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Image { pub width: u32, pub height: u32, pub rgb: Vec<u8> }
 
 impl Image {
@@ -43,10 +43,10 @@ impl Image {
 }
 
 /// The order of the bytes of a pair of YUV 4:2:2 pixels on the bus.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum YuvOrder { Yuyv, Yvyu, Uyvy, Vyuy }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum PixelFormat {
     /// 5-6-5 bits, the byte with red first when `big_endian`
     Rgb565 { big_endian: bool },
@@ -60,7 +60,7 @@ pub enum PixelFormat {
 }
 
 /// The colours of a Bayer cell, row by row.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Bayer { Bggr, Gbrg, Grbg, Rggb }
 impl Bayer {
     /// The channel (0 red, 1 green, 2 blue) of the pixel at (x, y).
@@ -89,7 +89,7 @@ impl PixelFormat {
 }
 
 /// A picture the sensor makes itself instead of reading the pixel array.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum TestPattern {
     /// eight vertical bars: white, yellow, cyan, green, magenta, red, blue, black
     ColorBars,
@@ -102,7 +102,7 @@ pub enum TestPattern {
 }
 
 /// What a sensor streams, as its registers say.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Output {
     pub width: u32,
     pub height: u32,
@@ -119,7 +119,7 @@ pub struct Output {
 pub const FULL: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 /// The host-facing side of a camera sensor.
-pub trait CameraSensor {
+pub trait CameraSensor: emu_snap::Snap {
     fn chip(&self) -> &'static str;
     /// What the sensor streams now; `None` while it is powered down, held in reset, or its
     /// output is switched off.
@@ -131,7 +131,7 @@ pub trait CameraSensor {
 }
 
 /// What is in front of the lens.
-pub trait CameraSource {
+pub trait CameraSource: emu_snap::Snap {
     /// `test`, `image`, `live`: what the page shows as the source
     fn name(&self) -> &'static str;
     /// The scene and a counter that changes whenever it does.
@@ -140,6 +140,7 @@ pub trait CameraSource {
 
 /// A test card: colour bars over a grey ramp, a frame of alternating squares and a centre
 /// circle, so that size, crop, mirror and flip can be told by looking.
+#[derive(emu_snap::Snap)]
 pub struct TestCard { image: Image }
 impl Default for TestCard { fn default() -> Self { Self::new() } }
 impl TestCard {
@@ -177,6 +178,7 @@ impl CameraSource for TestCard {
 }
 
 /// A picture from the host: a still image, or the latest of the frames a page pushes.
+#[derive(emu_snap::Snap)]
 pub struct Picture { image: Image, version: u64, live: bool }
 impl Picture {
     pub fn still(image: Image) -> Picture { Picture { image, version: 1, live: false } }
@@ -293,7 +295,7 @@ pub fn quality_from_qs(qs: u8) -> u8 { (95i32 - 2 * qs as i32).clamp(10, 95) as 
 
 /// A 16-bit register pointer, as the OmniVision sensors with 16-bit addresses use: two address
 /// bytes, high first, after a write-addressed start; data bytes and reads advance it.
-#[derive(Default, Clone, Copy, Debug)]
+#[derive(Default, Clone, Copy, Debug, emu_snap::Snap)]
 pub struct RegPtr16 { pub ptr: u16, phase: u8 }
 impl RegPtr16 {
     pub fn start(&mut self, read: bool) { if !read { self.phase = 0; } }

@@ -54,7 +54,7 @@ pub const PIN_LCD_SCLK: u8 = 38;
 pub const PIN_PA: u8 = 46;
 
 /// What differs between the two boards.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Amoled175, Amoled175C }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Amoled175 => "esp32-s3-touch-amoled-1.75", Model::Amoled175C => "esp32-s3-touch-amoled-1.75c" } }
@@ -79,6 +79,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct AmoledWiring { model: Model, pmic: Shared<Axp2101>, pa: Shared<Ns4150b>, io: Option<(Shared<Pca953x>, Shared<Pcf85063a>)> }
 impl Wiring for AmoledWiring {
     fn rails(&self, lines: &Lines) -> Rails {

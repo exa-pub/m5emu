@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub enum AnalogSource {
     Const(f32),
     /// `samples` volts at `rate_hz`, starting at `start_cycles`; before the start it reads the first
@@ -23,10 +23,10 @@ impl std::fmt::Debug for AnalogSource {
 }
 
 /// Last completed conversion. Generation starts at zero and wraps at u64::MAX.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct AdcObservation { pub generation: u64, pub raw: u16 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct AnalogInputs { pins: HashMap<u8, AnalogSource>, raw: HashMap<u8, u16>, observed: HashMap<u8, AdcObservation>, pub cpu_hz: u64 }
 impl AnalogInputs {
     pub fn new(cpu_hz: u64) -> Self { AnalogInputs { cpu_hz, ..Default::default() } }

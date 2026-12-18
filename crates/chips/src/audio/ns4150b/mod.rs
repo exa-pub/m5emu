@@ -12,6 +12,7 @@
 //! not modelled.
 use super::{AudioChip, Path, Port, Src};
 
+#[derive(emu_snap::Snap)]
 pub struct Ns4150b { enabled: bool }
 
 impl Default for Ns4150b { fn default() -> Self { Self::new() } }

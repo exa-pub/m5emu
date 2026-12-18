@@ -8,6 +8,7 @@
 //! board stays on while either can supply it (no key, no switch-off).
 use chips::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 
+#[derive(emu_snap::Snap)]
 pub struct Battery {
     pub cell: Cell,
     pub usb: bool,

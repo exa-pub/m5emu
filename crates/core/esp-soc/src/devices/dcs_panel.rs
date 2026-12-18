@@ -3,6 +3,7 @@
 /// COLMOD, inversion, on/off, sleep, software reset, and on the ST7789 RAMCTRL's byte order); the
 /// panel-specific porch, gamma and voltage commands are accepted and ignored. The RAM is the controller's, not the glass's — a
 /// module's visible window is the board's business.
+#[derive(emu_snap::Snap)]
 pub struct DcsPanel {
     pub cols: usize, pub rows: usize,
     /// row-major, `row * cols + col`, RGB565 as the firmware sent it

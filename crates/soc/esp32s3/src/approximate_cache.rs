@@ -4,7 +4,7 @@
 //! Functional writes remain immediate. No DMA coherence, prefetch, cache
 //! instructions, MMU alias handling or overlapping misses are modeled.
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct CacheConfig {
     pub capacity_bytes: usize,
     pub line_bytes: u32,
@@ -25,7 +25,7 @@ impl Default for CacheConfig {
         }
     }
 }
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct CacheAccess {
     pub hits: u64,
     pub line_fills: u64,
@@ -45,7 +45,7 @@ use emu_core::bus::{FastCache, FastCacheLine as Line};
 /// Feed both CPUs' data accesses into one shared instance. Only pass cacheable
 /// external addresses. Virtual keys misrepresent MMU aliases; callers with
 /// physical identity should normalize keys. Use separate I/D instances.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct CacheTiming {
     config: CacheConfig,
     lines: Vec<Line>,

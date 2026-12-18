@@ -7,6 +7,7 @@ use esp_soc::{BoardModel, CoreState, Soc};
 use xtensa_lx7::state::ps;
 use xtensa_lx7::Cpu;
 
+#[derive(emu_snap::Snap)]
 pub struct Esp32;
 pub type Machine = esp_soc::Machine<Esp32>;
 
@@ -15,7 +16,7 @@ pub const PSRAM_SIZE: usize = 8 << 20;
 
 /// What varies between ESP32 modules: the package (which the efuses report and firmware
 /// reads to tell boards apart) and the memories bonded or soldered to it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct ChipConfig { pub flash_bytes: usize, pub psram_bytes: usize, /// EFUSE_RD_CHIP_VER_PKG: 0 = D0WDQ6, 5 = PICO-D4, 6 = PICO-V3-02, 7 = D0WDR2-V3
     pub package: u32 }
 impl Default for ChipConfig { fn default() -> Self { ChipConfig { flash_bytes: FLASH_SIZE, psram_bytes: PSRAM_SIZE, package: 0 } } }

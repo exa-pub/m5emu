@@ -42,6 +42,7 @@ const _: () = {
     assert!(DBUS_LOW.is_multiple_of(16) && IBUS_LOW.is_multiple_of(16));
 };
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: esp_soc::ble::vhci::Ble,
     pub sram: Vec<u8>,
@@ -79,6 +80,7 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// Software TLB: the last resolved mapping per 64 KiB page, so loads, stores and fetches skip
     /// the address-range walk and the flash MMU. Cleared whenever the MMU changes.
+    #[snap(with = "emu_core::bus::snap_tlb")]
     tlb: Vec<TlbEntry>,
     /// One version counter per `VPAGE`-byte page of every buffer, bumped by each write there. The
     /// decode and block caches store the versions they were built under, so a stale decode can
@@ -117,7 +119,7 @@ pub struct SocBus {
 }
 
 /// The caches' configuration as last read off the registers, and what the DCache counted.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct CacheModel {
     pub config: crate::cache::Config,
     pub flash_misses: u64,
@@ -128,7 +130,7 @@ pub struct CacheModel {
 
 /// One shared external resource, occupied only by priced fills/writebacks.
 /// Requests within a compiled batch are serialized at its supplied start time.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct CacheResource {
     enabled: bool,
     busy_until: u64,

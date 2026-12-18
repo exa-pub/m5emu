@@ -36,6 +36,7 @@ fn to_engine(op: u32) -> u32 { match op { 0 => 6, 2 => 3, 3 => 2, other => other
 /// And back, for software reading its commands (and their done bits).
 fn to_classic(op: u32) -> u32 { match op { 6 => 0, 3 => 2, 2 => 3, other => other } }
 
+#[derive(emu_snap::Snap)]
 pub struct I2c32 {
     pub c: I2c,
     /// Paused in an END command: SCL is held low until the next start.

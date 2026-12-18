@@ -60,6 +60,7 @@ const DM_START: u16 = 0x9000;
 const DM_DESIGN_CAPACITY: u16 = 0x929f;
 const DM_FULL_CHARGE_CAPACITY: u16 = 0x929d;
 
+#[derive(emu_snap::Snap)]
 pub struct Bq27220 {
     pub cell: Cell,
     /// when the gauge runs its own cell: an adapter feeds a charger in front of it

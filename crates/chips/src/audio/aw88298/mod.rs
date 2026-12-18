@@ -20,6 +20,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub const CHIP_ID: u16 = 0x1852;
 
+#[derive(emu_snap::Snap)]
 pub struct Aw88298 {
     pub regs: [u16; 0x80],
     powered: bool,

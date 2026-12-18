@@ -42,6 +42,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct StickS3Wiring { pm: Shared<M5pm1>, amp: Shared<Aw8737a> }
 impl Wiring for StickS3Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

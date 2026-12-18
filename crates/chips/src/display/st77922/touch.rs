@@ -14,7 +14,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x55;
 const MAX_POINTS: usize = 5;
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct St77922Touch {
     fingers: Fingers<MAX_POINTS>,
     reg: u16,

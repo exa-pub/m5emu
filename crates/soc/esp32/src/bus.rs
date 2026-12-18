@@ -68,6 +68,7 @@ const MAX_TICK_DEFER: u32 = 256;
 /// The same while every device is quiet.
 const QUIET_TICK_DEFER: u32 = 32768;
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub dram: Vec<u8>,
     pub iram: Vec<u8>,
@@ -91,6 +92,7 @@ pub struct SocBus {
     pub irq_dirty: bool,
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
+    #[snap(with = "emu_core::bus::snap_tlb")]
     tlb: Vec<TlbEntry>,
     /// one version counter per 256 bytes of every buffer, for the CPU's decode and block caches
     page_ver: Vec<u32>,
@@ -1162,6 +1164,7 @@ mod tests {
     /// a half buffer, starts the in-link and the receiver.
     #[test]
     fn i2s0_in_camera_mode_takes_a_frame_after_vsync() {
+        #[derive(emu_snap::Snap)]
         struct Cam;
         impl esp_soc::board::BoardModel for Cam {
             fn name(&self) -> &'static str { "cam" }

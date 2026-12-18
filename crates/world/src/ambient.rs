@@ -18,7 +18,7 @@
 //! - `battery PERCENT [over T]`.
 
 /// A value that steps, or ramps linearly from `from` at `t0` to `to` at `t1`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Ramp { from: f64, to: f64, t0_us: u64, t1_us: u64 }
 
 impl Ramp {
@@ -38,7 +38,7 @@ impl Ramp {
 }
 
 /// The quantities, as the board's commands carry them.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, emu_snap::Snap)]
 pub struct Sample {
     pub temperature: f64, pub humidity: f64, pub pressure: f64, pub lux: f64,
     /// accelerometer (g) and gyroscope (°/s) in the device's axes
@@ -48,7 +48,7 @@ pub struct Sample {
     pub sound: Option<(f64, f64)>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct Ambient {
     pub temperature: Ramp, pub humidity: Ramp, pub pressure: Ramp, pub lux: Ramp,
     pub roll: Ramp, pub pitch: Ramp, pub yaw: Ramp,
@@ -62,7 +62,7 @@ pub struct Ambient {
     pub next_us: Option<u64>,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct Touched { pub env: bool, pub light: bool, pub imu: bool, pub battery: bool }
 
 /// How often the machine samples while a ramp runs (**guess**: fast enough for sensors polled at

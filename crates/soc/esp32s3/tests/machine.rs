@@ -494,6 +494,7 @@ fn light_grid_reports_the_glass_not_the_chain() {
 #[test]
 fn zero_display_rate_is_safe_and_virtual_rounds_reuse_the_interval() {
     use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+    #[derive(emu_snap::Snap)]
     struct DisplayRate(Arc<AtomicUsize>);
     impl esp_soc::board::BoardModel for DisplayRate {
         fn name(&self) -> &'static str { "zero-rate" }
@@ -572,6 +573,7 @@ fn reset_partial_round_delivers_mmio_and_round_observations() {
 #[test]
 fn zero_display_rate_is_safe() {
     use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+    #[derive(emu_snap::Snap)]
     struct DisplayRate(Arc<AtomicUsize>);
     impl esp_soc::board::BoardModel for DisplayRate {
         fn name(&self) -> &'static str { "zero-rate" }

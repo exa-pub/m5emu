@@ -24,7 +24,7 @@ const LINK_START: u32 = 1 << 29;
 const LINK_STOP: u32 = 1 << 28;
 
 /// One USR transaction of a general-purpose controller, decoded from the registers.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct Transfer {
     /// command then address, packed MSB first
     pub pre: Vec<u8>,
@@ -45,6 +45,7 @@ pub struct Transfer {
     pub cs_keep: bool,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Spi {
     pub index: u8,
     pub regs: RegRam,

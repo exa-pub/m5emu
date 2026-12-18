@@ -11,6 +11,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x45;
 pub const REG_BRIGHTNESS: u8 = 0x96;
 
+#[derive(emu_snap::Snap)]
 pub struct WaveshareDsiMcu { regs: [u8; 256], p: RegPtr }
 
 impl Default for WaveshareDsiMcu { fn default() -> Self { Self::new() } }

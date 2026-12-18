@@ -1,4 +1,5 @@
 //! ESP-IDF application image format (what esptool writes to flash).
+#[derive(emu_snap::Snap)]
 pub struct ImageSegment {
     pub load_addr: u32,
     /// offset of the segment data from the start of the image
@@ -6,6 +7,7 @@ pub struct ImageSegment {
     pub len: u32,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct AppImage {
     pub entry: u32,
     pub segments: Vec<ImageSegment>,

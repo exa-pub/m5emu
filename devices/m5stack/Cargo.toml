@@ -6,6 +6,7 @@ license.workspace = true
 description = "M5Stack devices: Core2, the first-generation Core (Basic, Gray, M5GO, Fire), M5StickC"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

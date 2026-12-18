@@ -11,12 +11,12 @@ pub mod sc7a20;
 pub mod qmi8658;
 
 /// What a motion sensor is held in: acceleration in g, rotation in degrees per second.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Motion { pub accel_g: [f32; 3], pub gyro_dps: [f32; 3], pub temperature: f32 }
 impl Default for Motion { fn default() -> Self { Motion { accel_g: [0.0, 0.0, 1.0], gyro_dps: [0.0; 3], temperature: 28.0 } } }
 
 /// The host-facing side of an accelerometer / gyroscope.
-pub trait MotionSensor {
+pub trait MotionSensor: emu_snap::Snap {
     fn set_motion(&mut self, m: Motion);
     fn motion(&self) -> Motion;
     /// Emulated time, ns, for sensors that keep a sample clock.
@@ -24,7 +24,7 @@ pub trait MotionSensor {
 }
 
 /// The host-facing side of a magnetometer: the magnetic field at the chip, µT, in its own axes.
-pub trait Magnetometer {
+pub trait Magnetometer: emu_snap::Snap {
     fn set_field(&mut self, ut: [f32; 3]);
     fn field(&self) -> [f32; 3];
     /// Emulated time, ns, for sensors that sample at a rate.

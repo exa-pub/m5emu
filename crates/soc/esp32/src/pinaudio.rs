@@ -10,7 +10,7 @@ const AMPLITUDE: f64 = 9000.0;
 /// Cycles of the CPU clock per second.
 const CPU_HZ: u64 = 240_000_000;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug, emu_snap::Snap)]
 enum Source {
     Silent,
     /// a square wave: frequency, fraction high
@@ -19,6 +19,7 @@ enum Source {
     Level(f64),
 }
 
+#[derive(emu_snap::Snap)]
 pub struct PinAudio {
     source: Source,
     /// CPU cycle up to which samples exist

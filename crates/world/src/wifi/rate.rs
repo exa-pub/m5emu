@@ -45,12 +45,13 @@ pub fn rate_set(ht: bool) -> Vec<Phy> {
 }
 
 /// One stage of the multi-rate retry chain: an index into the rate set and its tries.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Stage { pub rate: usize, pub tries: u32 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 struct Stats { attempts: u32, success: u32, prob: Option<f64> }
 
+#[derive(emu_snap::Snap)]
 pub struct Minstrel {
     pub rates: Vec<Phy>,
     stats: Vec<Stats>,
@@ -168,6 +169,7 @@ impl Minstrel {
 }
 
 /// The vendor model: one current rate, stepped by its packet error rate.
+#[derive(emu_snap::Snap)]
 pub struct Stepper {
     pub rates: Vec<Phy>,
     pub current: usize,
@@ -201,6 +203,7 @@ impl Stepper {
 }
 
 /// The access point's rate control for one station.
+#[derive(emu_snap::Snap)]
 pub enum RateCtl { Minstrel(Minstrel), Stepper(Stepper), Fixed(Vec<Phy>) }
 
 impl RateCtl {

@@ -13,9 +13,10 @@ use esp_periph::i2c::I2cDevice;
 const CHARGE_MA: [f64; 16] = [100.0, 190.0, 280.0, 360.0, 450.0, 550.0, 630.0, 700.0, 780.0, 880.0, 960.0, 1000.0, 1080.0, 1160.0, 1240.0, 1320.0];
 
 /// What changed at the supply, for the board to act on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum PowerEvent { None, On, Off }
 
+#[derive(emu_snap::Snap)]
 pub struct Axp192 {
     pub regs: [u8; 256],
     p: RegPtr,

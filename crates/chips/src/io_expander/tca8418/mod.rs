@@ -29,6 +29,7 @@ use std::collections::VecDeque;
 pub const ADDRESS: u8 = 0x34;
 pub const FIFO_DEPTH: usize = 10;
 
+#[derive(emu_snap::Snap)]
 pub struct Tca8418 {
     pub regs: [u8; 0x30],
     fifo: VecDeque<u8>,

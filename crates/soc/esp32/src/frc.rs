@@ -18,7 +18,7 @@ const CTRL_ENABLE: u32 = 1 << 7;
 const CTRL_AUTOLOAD: u32 = 1 << 6;
 const CTRL_INT_STATUS: u32 = 1 << 8;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, emu_snap::Snap)]
 struct Timer { load: u32, count: u32, ctrl: u32, alarm: u32, pending: bool, /// APB ticks not yet a whole count
     fraction: u64 }
 impl Timer {
@@ -26,7 +26,7 @@ impl Timer {
     fn prescale(&self) -> u64 { match (self.ctrl >> 1) & 7 { 0 => 1, 2 => 16, 4 => 256, _ => 1 } }
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Frc { t: [Timer; 2] }
 
 impl Frc {

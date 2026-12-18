@@ -32,7 +32,7 @@ pub mod tt21100;
 pub mod xpt2046;
 
 /// The host-facing side of a touch controller.
-pub trait TouchPanel {
+pub trait TouchPanel: emu_snap::Snap {
     /// Finger `id` at panel coordinates.
     fn touch(&mut self, id: usize, x: u16, y: u16, down: bool);
     /// The interrupt line is pulled low.
@@ -52,11 +52,11 @@ pub trait TouchPanel {
 }
 
 /// A finger as the host put it on the glass.
-#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Finger { pub down: bool, pub x: u16, pub y: u16 }
 
 /// Up to `N` fingers by id, with the ids that changed since the chip last reported.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct Fingers<const N: usize> { pub f: [Finger; N], pub changed: bool }
 impl<const N: usize> Default for Fingers<N> { fn default() -> Self { Fingers { f: [Finger::default(); N], changed: false } } }
 impl<const N: usize> Fingers<N> {
@@ -76,7 +76,7 @@ impl<const N: usize> Fingers<N> {
 }
 
 /// An interrupt output: low while a level is held (`hold`) or until a pulse ends.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct Irq { pub now: u64, pulse_end: u64, pub hold: bool }
 impl Irq {
     /// A low pulse of `width_ns` from now.
@@ -87,9 +87,9 @@ impl Irq {
 
 /// The path of one finger from press to lift, for chips that report swipes, clicks and long
 /// presses. The thresholds are the caller's: the chips' datasheets do not give them.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct Stroke { pub start: (u16, u16), pub last: (u16, u16), pub t0: u64, pub active: bool }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Swipe { Up, Down, Left, Right }
 impl Stroke {
     pub fn press(&mut self, x: u16, y: u16, now: u64) { *self = Stroke { start: (x, y), last: (x, y), t0: now, active: true }; }
@@ -108,7 +108,7 @@ impl Stroke {
 /// The register pointer of chips with 16-bit, big-endian register addresses (Goodix,
 /// Hynitron's HYN series): the first two bytes of a write select the register, further bytes
 /// are data for consecutive registers; reads continue from the pointer.
-#[derive(Default, Clone, Copy, Debug)]
+#[derive(Default, Clone, Copy, Debug, emu_snap::Snap)]
 pub struct Reg16 { pub ptr: u16, n: u8 }
 impl Reg16 {
     pub fn start(&mut self, read: bool) { if !read { self.n = 0; } }

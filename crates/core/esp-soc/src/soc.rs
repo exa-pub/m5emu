@@ -5,7 +5,7 @@ use emu_core::{Bus, Core, LifecycleKind};
 use esp_periph::Misc;
 
 /// Why `Machine::run` returned.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub enum Stop {
     MaxInsns,
     Halted,
@@ -27,7 +27,7 @@ pub enum Stop {
 }
 
 /// Why `Machine::run_until_cycle` returned.
-#[derive(Debug)]
+#[derive(Debug, emu_snap::Snap)]
 pub enum RunUntil {
     /// device time is at (or, by the last instruction, just past) the target cycle
     Reached,
@@ -37,12 +37,12 @@ pub enum RunUntil {
 }
 
 /// A secondary core's state as its SoC registers say.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum CoreState { Running, Held, Reset }
 
 pub trait Soc: 'static {
-    type Core: Core;
-    type Bus: SocBus;
+    type Core: Core + emu_snap::Snap;
+    type Bus: SocBus + emu_snap::Snap;
     const NAME: &'static str;
     /// Flash offset for a separately supplied bootloader image.
     const BOOTLOADER_OFFSET: usize = 0;
@@ -78,7 +78,7 @@ pub trait Soc: 'static {
 }
 
 /// Programmed GPIO state, not the resolved electrical level or peripheral-matrix output.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 #[non_exhaustive]
 pub struct GpioState {
     pub output: bool,

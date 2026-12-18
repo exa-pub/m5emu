@@ -26,6 +26,7 @@ const EVENT: u32 = 0x010308;
 const CMD: u32 = 0x010174;
 const SCAN_NS: u64 = 10_000_000;
 
+#[derive(emu_snap::Snap)]
 pub struct Gt9895 {
     fingers: Fingers<10>,
     event: Option<Vec<u8>>,

@@ -38,11 +38,12 @@ use crate::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Sy6970, Bq25896 }
 
 const DEFAULTS: [u8; 21] = [0x08, 0x06, 0x31, 0x1a, 0x20, 0x13, 0x5e, 0x9d, 0x03, 0x44, 0x73, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0];
 
+#[derive(emu_snap::Snap)]
 pub struct Sy6970 {
     pub variant: Variant,
     pub regs: [u8; 21],

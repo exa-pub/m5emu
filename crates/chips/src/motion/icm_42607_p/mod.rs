@@ -28,6 +28,7 @@ pub const ADDRESS: u8 = 0x68;
 pub const WHO_AM_I: u8 = 0x60;
 const INVALID: i16 = -32768;
 
+#[derive(emu_snap::Snap)]
 pub struct Icm42607 {
     pub regs: [u8; 128],
     /// MREG1..MREG3, 256 bytes each

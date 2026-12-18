@@ -29,7 +29,7 @@ const VID_PKT_SIZE: u32 = 0x3c; const VID_VACTIVE_LINES: u32 = 0x60;
 const BRG_DPI_CONFIG_UPDATE: u32 = 0x844; const BRG_PIXEL_TYPE: u32 = 0x818;
 
 /// How the bridge reads the frame buffer's bytes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub enum PixelFormat { Rgb565, Rgb666, Rgb888, Yuv422, Gray8 }
 impl PixelFormat {
     /// Bytes per pixel × 2.
@@ -62,6 +62,7 @@ impl PixelFormat {
 /// parameter bytes, for long ones the payload).
 pub type DsiPacket = (u8, Vec<u8>);
 
+#[derive(emu_snap::Snap)]
 pub struct Dsi {
     regs: Vec<u32>,
     pld_w: Vec<u8>,
@@ -149,6 +150,7 @@ const CH_INTSIGNAL_ENABLE: u32 = 0x90; const CH_INTCLEAR: u32 = 0x98;
 const BLOCK_TFR_DONE: u32 = 1; const DMA_TFR_DONE: u32 = 2;
 pub const GDMA_CHANNELS: usize = 4;
 
+#[derive(emu_snap::Snap)]
 pub struct DwGdma {
     regs: Vec<u32>,
     /// CPU cycles left until each enabled channel's transfer completes
@@ -159,6 +161,7 @@ pub struct DwGdma {
 }
 
 /// A transfer the controller finished.
+#[derive(emu_snap::Snap)]
 pub enum Done {
     /// a linked list walked: the bytes it read (a frame for the DSI bridge)
     Frame(Vec<u8>),

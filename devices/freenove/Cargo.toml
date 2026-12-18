@@ -6,6 +6,7 @@ license.workspace = true
 description = "Freenove devices: Media Kit 1.14\""
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

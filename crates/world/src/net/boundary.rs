@@ -142,6 +142,23 @@ pub type HostTcp = Option<TcpStream>;
 /// A UDP flow's host side.
 pub type HostUdp = Option<UdpSocket>;
 
+/// The world's own endpoints are state of the world and saved; the host's network is not: a
+/// live boundary saves nothing (its flows refuse, in the NAT), and a recording or a replay
+/// refuses.
+impl emu_snap::Snap for Boundary {
+    fn snap(&mut self, s: &mut emu_snap::Snapper) {
+        let mut kind: u8 = match &self.mode { Mode::Live => 0, Mode::Virtual { .. } => 1, Mode::Record(_) | Mode::Replay { .. } => {
+            s.fail("a run that records or replays the host's network (--record, --replay) cannot be saved in a snapshot"); return; } };
+        kind.snap(s);
+        match (&mut self.mode, kind) {
+            (Mode::Live, 0) => {}
+            (Mode::Virtual { flows }, 1) => flows.snap(s),
+            _ => s.fail("the snapshot's network boundary differs from this run's (--no-internet?)"),
+        }
+        self.log.snap(s);
+    }
+}
+
 impl Default for Boundary { fn default() -> Self { Boundary::live() } }
 
 impl Boundary {

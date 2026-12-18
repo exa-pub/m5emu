@@ -2,7 +2,7 @@
 use emu_core::ClockDomain;
 
 /// What a register write may have changed beyond the device's own state, for the SoC to act on.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub struct WriteEffect(pub u8);
 impl WriteEffect {
     pub const NONE: WriteEffect = WriteEffect(0);

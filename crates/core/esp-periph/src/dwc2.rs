@@ -102,26 +102,27 @@ const PKT_SETUP_DATA: u32 = 6;
 /// DSTS.EnumSpd for full speed on the dedicated FS PHY at 48 MHz (dwc2_type.h DCFG_SPEED_FULL_48MHZ).
 const SPEED_FS_48MHZ: u32 = 3;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 struct InEp { ctl: u32, int: u32, tsiz: u32, dma: u32, fifo: VecDeque<u32>,
               /// buffer DMA: bytes of the enabled transfer not yet fetched into the FIFO
               dma_left: u32 }
 
 /// A memory access the core's DMA wants made (`Dwc2::dma_next`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum DmaOp {
     /// read `len` bytes at `addr` into the TX FIFO of IN endpoint `ep` (`Dwc2::dma_fetched`)
     Fetch { ep: usize, addr: u32, len: usize },
     /// write `data` at `addr`; `ep` is the OUT endpoint it belongs to, for `Dwc2::dma_failed`
     Store { ep: usize, addr: u32, data: Vec<u8> },
 }
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 struct OutEp { ctl: u32, int: u32, tsiz: u32, dma: u32 }
 
 /// One RX FIFO status entry and the data words behind it.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 struct RxEntry { status: u32, data: Vec<u32> }
 
+#[derive(emu_snap::Snap)]
 pub struct Dwc2 {
     gotgctl: u32, gotgint: u32, gahbcfg: u32, gusbcfg: u32, gintsts: u32, gintmsk: u32,
     grxfsiz: u32, gnptxfsiz: u32, gdfifocfg: u32, hptxfsiz: u32, dieptxf: [u32; 4],

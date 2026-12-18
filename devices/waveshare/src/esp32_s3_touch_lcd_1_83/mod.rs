@@ -72,6 +72,7 @@ pub fn family() -> &'static Family {
 /// analyser hears the microphones behind it. A guess from that; the OTP is not documented.
 const AXP2101_OTP: &[(u8, u8)] = &[(0x90, 0x01), (0x92, 0x1c)];
 
+#[derive(emu_snap::Snap)]
 struct Lcd183Wiring { pmic: Shared<Axp2101>, pa: Shared<Ns4150b>, rtc: Shared<Pcf85063a> }
 impl Wiring for Lcd183Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

@@ -52,6 +52,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct KnobWiring { dac: Shared<I2sAmp> }
 impl Wiring for KnobWiring {
     /// GPIO 46 is the DAC's XSMT (high plays); the panel's and the touch panel's resets and the

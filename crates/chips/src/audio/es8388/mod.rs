@@ -22,7 +22,7 @@ use esp_periph::i2c::I2cDevice;
 pub fn address(ad0_high: bool) -> u8 { 0x10 | ad0_high as u8 }
 
 /// The output pair the board's speaker or line out hangs on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Output { Out1, Out2 }
 
 /// Reset defaults, datasheet §6 (registers not listed reset to 0).
@@ -34,6 +34,7 @@ const DEFAULTS: &[(u8, u8)] = &[
     (37, 0xFF), (39, 0x38), (40, 0x28), (41, 0x28), (42, 0x38), (51, 0xAA), (52, 0xAA),
 ];
 
+#[derive(emu_snap::Snap)]
 pub struct Es8388 { regs: Regs, pub output: Output }
 
 impl Es8388 {

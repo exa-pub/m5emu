@@ -44,6 +44,7 @@ pub mod src {
 
 /// The interrupt matrix of both cores (`DR_REG_INTR0_BASE` 0x2058_5000, core 1 at +0x800): one
 /// map register per source with the CLIC line (6 bits), the status words at 0x2A8.
+#[derive(emu_snap::Snap)]
 pub struct IntMatrix { pub map: [[u32; src::COUNT]; 2], pub status: [u32; 4], ram: RegRam }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
@@ -80,6 +81,7 @@ impl Device for IntMatrix {
 
 /// HP_SYSTEM (0x2058_6000): configuration reads back; `CPU_INT_FROM_CPU_0..3` (0x10..0x1C, as on
 /// the P4) are the four software interrupts, sources 65..68.
+#[derive(emu_snap::Snap)]
 pub struct HpSys { pub sw_int: u32, ram: RegRam }
 impl Default for HpSys { fn default() -> Self { Self::new() } }
 impl HpSys { pub fn new() -> Self { HpSys { sw_int: 0, ram: RegRam::new() } } }
@@ -101,6 +103,7 @@ impl Device for HpSys {
 /// of ANA_PLL_CTRL0 0x174). `HPCORE1_CTRL0` (0x20)
 /// holds core 1: CPU_CLK_EN (bit 1, reset 0) and GLOBAL_RST_EN (bit 2, reset 1); the app starts
 /// core 1 by enabling its clock and releasing its reset.
+#[derive(emu_snap::Snap)]
 pub struct ClkRst { pub ram: RegRam }
 impl Default for ClkRst { fn default() -> Self { Self::new() } }
 impl ClkRst {
@@ -125,6 +128,7 @@ impl Device for ClkRst {
 /// 0x164, as on the P4), LP_AONCLKRST (0x1000: each HP core's reset cause in bits 6:1 of 0x30
 /// and 0x34, the crystal's 40 MHz in `HP_CLK_CTRL` 0x48 bits 6:0, `lp_clkrst_reg.h`), and the RTC timer (0x10_0000: `UPDATE` bit 27 of 0x10 latches the
 /// count into 0x14/0x18, `rtc_timer_reg.h`).
+#[derive(emu_snap::Snap)]
 pub struct LpAon { pub ram: RegRam, pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64 }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
@@ -160,6 +164,7 @@ impl Device for LpAon {
 /// registers 4 bytes further on. Freeze, lock, sync, preload and autoload complete at once;
 /// configuration reads back; the size registers hold their reset values (L1 ICache 32 KB, DCache
 /// 64 KB, L2 256 KB, all with 64-byte lines).
+#[derive(emu_snap::Snap)]
 pub struct Cache { ram: RegRam }
 impl Default for Cache { fn default() -> Self { Self::new() } }
 impl Cache {
@@ -192,6 +197,7 @@ impl Cache {
 /// The strapping word reads 0x10: the ROM boots from flash when bit 4 is set and takes 0x08
 /// (bits 4:3 = 01) as download mode (`ets_main`, 0x2F80_4728 in `esp32s31_rev0_rom.elf`), unlike
 /// `boot_mode.h`'s `IS_1XXX`.
+#[derive(emu_snap::Snap)]
 pub struct S31Gpio { pub g: Gpio, ram: RegRam }
 impl S31Gpio {
     /// GPIO 0-61 (`SOC_GPIO_PIN_COUNT`)
@@ -238,6 +244,7 @@ impl Device for S31Gpio {
 /// where the S3 keeps its clock dividers: those read back as written and do not reach the model.
 /// The clocks themselves live in HP_SYS_CLKRST and are not mirrored in yet, and no DMA moves the
 /// frames: the driver's register handshakes complete, audio does not flow.
+#[derive(emu_snap::Snap)]
 pub struct S31I2s { pub i2s: esp_periph::I2s, recomb: RegRam }
 impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::new(CPU_HZ), recomb: RegRam::new() } } }
 impl Default for S31I2s { fn default() -> Self { Self::new() } }
@@ -272,6 +279,7 @@ pub fn efuse(mac: [u8; 6]) -> Efuse {
 /// (`AHB_DMA_PERI_IN_SEL_CH0`), which the model connects to I2S port 0 and 1 as the C5's id 3 and
 /// a free id 4. Five channels exist; the model has the C5's three, so channels 3 and 4 only read
 /// back (ESP-IDF allocates from channel 0).
+#[derive(emu_snap::Snap)]
 pub struct S31AhbDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
 impl Default for S31AhbDma { fn default() -> Self { Self::new() } }
 impl S31AhbDma {
@@ -325,6 +333,7 @@ impl Device for S31AhbDma {
 /// and gives up waiting for the sigma-delta modulator after 0x270F of its counts; the counter is
 /// taken to count microseconds (a guess: no register documentation for this block). Everything
 /// else reads back as written.
+#[derive(emu_snap::Snap)]
 pub struct ModemPwr { ram: RegRam, ticks: u64 }
 impl Default for ModemPwr { fn default() -> Self { ModemPwr { ram: RegRam::new(), ticks: 0 } } }
 impl Device for ModemPwr {
@@ -340,6 +349,7 @@ impl Device for ModemPwr {
 /// `phy_rfpll_chgp_cal` (register 14 bit 7) poll for up to 100 rounds before reporting
 /// "chgp_cal no done" (mask ROM, 0x2F82_5874 and 0x2F82_5CD4): calibrations finish at once (a
 /// guess, as on the C5/C6, whose PHY handshakes the model answers the same way).
+#[derive(emu_snap::Snap)]
 pub struct S31AnaMst(pub esp32c6::periph::AnaMst);
 impl Default for S31AnaMst { fn default() -> Self { S31AnaMst(esp32c6::periph::AnaMst::new()) } }
 impl Device for S31AnaMst {
@@ -357,6 +367,7 @@ impl Device for S31AnaMst {
 /// transmit queue 0 at +0xD70 (the C6's +0xD6C), read off its polling loop and its writes. Where
 /// the shift begins between the receive registers (the C6's, which the S31 fills as they are) and
 /// the queues is a guess, as is the rest of the map.
+#[derive(emu_snap::Snap)]
 pub struct S31WifiMac { pub mac: esp32c6::wifi::WifiMac }
 impl Default for S31WifiMac {
     fn default() -> Self { let mut mac = esp32c6::wifi::WifiMac::new(); mac.sram_high = 0x2F00_0000; S31WifiMac { mac } }
@@ -393,6 +404,7 @@ impl Device for S31WifiMac {
 /// starts a frame when LCD_START is written and runs on frame after frame (as with
 /// LCD_NEXT_FRAME_EN, which ESP-IDF sets). Not modelled: i80 mode, the camera, the colour
 /// converter, underruns; anything else reads back as written.
+#[derive(emu_snap::Snap)]
 pub struct S31LcdCam {
     pub ram: RegRam,
     pub int_raw: u32,
@@ -477,6 +489,7 @@ impl Device for S31LcdCam {
 /// (SAR1_DATA_STATUS 0x40, SAR2 0x44) reads 0: no pad voltage is modelled (a **guess** for what a
 /// pad reads; the S31's raw codes fall as the voltage rises, so 0 is the top of the range: an idle
 /// key ladder). Anything else reads back as written.
+#[derive(emu_snap::Snap)]
 pub struct S31Adc { ram: RegRam, int_raw: u32 }
 impl Default for S31Adc { fn default() -> Self { S31Adc { ram: RegRam::new(), int_raw: 0 } } }
 impl Device for S31Adc {
@@ -493,6 +506,7 @@ impl Device for S31Adc {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,

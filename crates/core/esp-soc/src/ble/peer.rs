@@ -35,7 +35,7 @@ fn uuid(b: &[u8]) -> String {
     } else { s }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, emu_snap::Snap)]
 enum Request {
     Services,
     Characteristics,
@@ -44,7 +44,7 @@ enum Request {
     Write(u16),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, emu_snap::Snap)]
 pub enum Command {
     Connect,
     Discover,
@@ -82,6 +82,7 @@ impl std::str::FromStr for Command {
         })
     }
 }
+#[derive(emu_snap::Snap)]
 pub struct Peer {
     link: Link,
     log: Vec<String>,
@@ -382,6 +383,7 @@ impl Peer {
 }
 
 /// Guest H4 endpoint plus an independently replaceable controller and peer link.
+#[derive(emu_snap::Snap)]
 pub struct Session {
     pub controller: Box<dyn HciController>,
     pub peer: Peer,
@@ -449,6 +451,7 @@ mod tests {
     }
     #[test]
     fn deferred_controller_is_bounded_and_pending_commands_survive() {
+        #[derive(emu_snap::Snap)]
         struct Deferred { link: Link, calls: std::rc::Rc<std::cell::Cell<usize>> }
         impl HciController for Deferred {
             fn send_h4(&mut self, _: &[u8]) {}
@@ -614,6 +617,7 @@ mod tests {
 
     #[test]
     fn peer_works_with_a_different_timed_controller() {
+        #[derive(emu_snap::Snap)]
         struct Timed {
             link: Link,
             now: u64,

@@ -1,7 +1,7 @@
 //! S3/C3/C6 default-eFuse voltage transfer curves and C3/C5/C6 APB SAR one-shot controller.
 use crate::{AnalogInputs, Device, RegRam, WriteEffect};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub enum Calibration {
     S3Adc1,
     S3Adc2,
@@ -71,6 +71,7 @@ pub fn voltage_code(volts: f32, atten: u32, calibration: Calibration) -> u32 {
 /// TSENS_OUT for a die at about 25 °C (see `read`).
 const TSENS_25C: u32 = 104;
 
+#[derive(emu_snap::Snap)]
 pub struct SarAdc {
     pub analog: AnalogInputs,
     pub now_cycles: u64,

@@ -28,6 +28,7 @@ fn block_words(blk: u32) -> &'static [u32] {
     match blk { 0 => &B0, 1 => &B1, 2 => &B2, 3 => &B3, 4..=10 => &KEYS[(blk - 4) as usize], _ => &[] }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Efuse { pub ram: RegRam }
 impl Efuse {
     pub fn new(mac: [u8; 6]) -> Self {

@@ -37,6 +37,7 @@ pub const PAGE: u32 = 0x1_0000;
 /// The memories, as `PageMap` sources.
 const SRC_SRAM: u32 = 0; const SRC_IROM: u32 = 1; const SRC_DROM: u32 = 2; const SRC_RTC: u32 = 3; const SRC_FLASH: u32 = 4;
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: esp_soc::ble::vhci::Ble,
     pub sram: Vec<u8>,

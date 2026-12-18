@@ -42,7 +42,7 @@ pub const PIN_KEY: u8 = 41;
 pub const PIN_IR: u8 = 47;
 
 /// Which controller sits on the base.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Cam, M12 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Cam => "atoms3r-cam-echo-base", Model::M12 => "atoms3r-m12-echo-base" } }
@@ -54,6 +54,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct CamWiring { amp: Shared<Ns4150b>, io: Shared<Pi4ioe5v6408> }
 impl Wiring for CamWiring {
     /// The expander's P0 drives the NS4150B's CTRL (pulled up while it is an input).

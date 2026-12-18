@@ -44,6 +44,7 @@ const GAIN_DB: [f64; 16] = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27
 /// The reference-input mask of MIC3, where the boards with an echo reference wire it.
 pub const MIC3: u8 = 1 << 2;
 
+#[derive(emu_snap::Snap)]
 pub struct Es7210 {
     pub regs: [u8; 0x50],
     powered: bool,

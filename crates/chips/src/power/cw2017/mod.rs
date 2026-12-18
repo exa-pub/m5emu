@@ -22,6 +22,7 @@ pub const ADDRESS: u8 = 0x63;
 const VERSION: u8 = 0x10;
 const NS_PER_HOUR: f64 = 3_600e9;
 
+#[derive(emu_snap::Snap)]
 pub struct Cw2017 { pub cell: Cell, usb: bool, load_ma: f64, charge_set_ma: f64, regs: [u8; 256], p: RegPtr, now: u64 }
 impl Default for Cw2017 { fn default() -> Self { Self::new(Cell::new(1000.0, 0.7)) } }
 

@@ -1,0 +1,14 @@
+[package]
+name = "emu-snap-derive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "#[derive(Snap)]: visits every field of a structure for emu-snap"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = "3"

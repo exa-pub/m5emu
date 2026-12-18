@@ -11,7 +11,7 @@
 //! sensitivity are not modelled.
 use super::{AudioChip, Framing, Path, Port, Src};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
     Generic,
     Spm1423,
@@ -20,6 +20,7 @@ pub enum Variant {
     Msm261dhp006,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct PdmMic {
     pub variant: Variant,
     /// SELECT tied high: the right channel

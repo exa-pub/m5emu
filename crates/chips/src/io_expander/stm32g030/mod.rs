@@ -27,6 +27,7 @@ pub const ADDRESS: u8 = 0x1a;
 const LEDS_PER_STRING: usize = 14;
 const STRINGS: [(u8, u8); 2] = [(0x20, 0x10), (0x60, 0x11)];
 
+#[derive(emu_snap::Snap)]
 pub struct EchoPyramidCtrl { regs: [u8; 256], p: RegPtr, pub speaker_restarts: u32 }
 impl Default for EchoPyramidCtrl { fn default() -> Self { Self::new() } }
 

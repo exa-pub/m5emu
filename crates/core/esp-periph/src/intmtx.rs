@@ -1,6 +1,6 @@
 //! CPU interrupt-line state shared by the C3 matrix and the C6 PLIC/INTPRI front ends.
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Lines {
     pub enable: u32,
     pub int_type: u32,

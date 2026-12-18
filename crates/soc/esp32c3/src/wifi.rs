@@ -3,6 +3,7 @@ use esp_periph::{Device, RegRam, WriteEffect};
 /// The 802.11 MAC the closed `libpp`/`libnet80211` drive. Undocumented by Espressif; the
 /// C3 register layout is modelled from the closed driver's accesses, using the S3 model as a starting
 /// point. esp32-open-mac describes the classic ESP32, not this MAC. No C3 silicon comparison.
+#[derive(emu_snap::Snap)]
 pub struct WifiMac {
     pub ram: RegRam,
     pub ram2: RegRam,
@@ -191,7 +192,7 @@ impl Default for WifiMac {
 /// then polls DONE. Correlation outputs remain zero, matching the S3 radio model.
 /// Completion latency is deterministic, not an analog timing model. The driver polls DONE;
 /// evaluate its timestamp on access so this non-interrupting device needs no ticking or deadline.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct FeIq {
     ram: RegRam,
     pub now_cycles: u64,
@@ -213,6 +214,7 @@ impl Device for FeIq {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct I2cMst {
     pub ram: RegRam,
     pub ana: std::collections::HashMap<u32, u8>,

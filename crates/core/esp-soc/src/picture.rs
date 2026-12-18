@@ -2,6 +2,7 @@
 //! Anything a page uploads comes through here, so a bad header is an error, never a panic.
 pub const MAX_PIXELS: u64 = 64 * 1024 * 1024;
 pub const MAX_RGBA_BYTES: u64 = 8 << 20;
+#[derive(emu_snap::Snap)]
 pub struct Picture { pub w: u32, pub h: u32, pub rgb: Vec<u8> }
 
 impl Picture {
@@ -24,7 +25,7 @@ pub fn rgba_len(w: u32, h: u32) -> Option<usize> {
     (n + 5 <= MAX_RGBA_BYTES).then_some(n as usize)
 }
 fn luma(r: f32, g: f32, b: f32) -> f32 { 0.299 * r + 0.587 * g + 0.114 * b }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub enum PixelFormat { Rgb565, Yuyv, Grayscale }
 
 pub fn load(path: &str) -> Result<Picture, String> {

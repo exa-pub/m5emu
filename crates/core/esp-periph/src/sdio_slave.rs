@@ -41,7 +41,7 @@ const TX_DONE: u32 = 1 << 14; const TX_SUC_EOF: u32 = 1 << 15; const RX_DONE: u3
 const LINK_STOP: u32 = 1 << 28; const LINK_START: u32 = 1 << 29; const LINK_RESTART: u32 = 1 << 30;
 
 /// What both chips see of the bus between them.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Bus {
     /// SLCHOST registers as the slave set them (conf_w*, interrupt enables)
     host_regs: Vec<u32>,
@@ -125,6 +125,7 @@ impl Bus {
 // ---------------------------------------------------------------- the host's card
 
 /// The slave as an SD host sees it in its slot.
+#[derive(emu_snap::Snap)]
 pub struct HostCard { link: Link, data: Option<(bool, u8, u32, u32)>, debug: bool }
 
 impl HostCard {
@@ -225,6 +226,7 @@ impl SdCard for HostCard {
 // ---------------------------------------------------------------- the slave's peripheral
 
 /// HINF at offset 0, SLC at 0x1000, SLCHOST at 0x2000 (the C6's and C5's 0x6001_6000..0x6001_8FFF).
+#[derive(emu_snap::Snap)]
 pub struct SdioSlave {
     pub link: Link,
     hinf: Vec<u32>,

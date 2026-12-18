@@ -53,6 +53,7 @@ pub trait Engines {
 }
 
 /// No engines: only memory-to-memory transfers.
+#[derive(emu_snap::Snap)]
 pub struct NoEngines;
 impl Engines for NoEngines {
     fn started(&self, _: u32) -> bool { false }
@@ -61,11 +62,11 @@ impl Engines for NoEngines {
 
 /// The pixels a TX channel read, as a block `w` × `h` of `bytes2` / 2 bytes per pixel (after its
 /// color conversion).
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, emu_snap::Snap)]
 pub struct Picture { pub data: Vec<u8>, pub w: usize, pub h: usize, pub bytes2: usize }
 
 /// A 2D-DMA descriptor (`dma2d_descriptor_t`, 24 bytes).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 struct Desc2d { w0: u32, w1: u32, w2: u32, buf: u32, next: u32 }
 impl Desc2d {
     fn read(mem: &mut dyn DmaMemory, a: u32) -> Option<Desc2d> {
@@ -94,6 +95,7 @@ impl Desc2d {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Dma2d { regs: Vec<u32>, tx: usize, rx: usize, debug: bool }
 
 impl Default for Dma2d { fn default() -> Self { Self::new(false) } }

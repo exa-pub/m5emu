@@ -5,7 +5,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub type VirtualCycle = u64;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub struct BoardEdge {
     pub cycle: VirtualCycle,
     pub pin: u8,
@@ -14,7 +14,7 @@ pub struct BoardEdge {
 
 /// Physical routes for a single-lane SPI transaction. Output masks allow mirrored routes.
 /// `cs` contains asserted active-low hardware selects and low, enabled software GPIO selects.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, emu_snap::Snap)]
 pub struct SpiPins {
     pub sclk: u64,
     pub mosi: u64,
@@ -49,7 +49,7 @@ pub struct SpiTransfer<'a> {
 /// signals: WR (the pixel clock), D/C and the chip select as output masks (`cs` only while the
 /// controller asserts it, active low), and for each data signal D0..D15 the pin carrying it
 /// (`u8::MAX`: none).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub struct I80Pins {
     pub wr: u64,
     pub dc: u64,
@@ -87,7 +87,7 @@ pub struct I80Transfer<'a> {
 }
 
 /// What a board does with the SoC's pin-level activity.
-pub trait BoardModel {
+pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
     /// GPIO output level changes, in order.
     fn gpio_changes(&mut self, _changes: &[(u8, bool)]) {}
@@ -245,6 +245,7 @@ pub trait BoardModel {
 /// The PWM signals a SoC's pins carry, as last told to the board: each SoC asks its LEDC and
 /// MCPWM models (`Soc::pwm_output`) after something that can change them, and the board hears
 /// of every pin whose signal changed through `BoardModel::pwm_changed`.
+#[derive(emu_snap::Snap)]
 pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64 }
 impl PwmPins {
     pub fn new(pins: u8) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0 } }
@@ -268,6 +269,7 @@ impl PwmPins {
 pub type Board = Box<dyn BoardModel>;
 
 /// A bare module: nothing on the pins, console only.
+#[derive(emu_snap::Snap)]
 pub struct NoBoard;
 impl BoardModel for NoBoard {
     fn name(&self) -> &'static str { "none" }

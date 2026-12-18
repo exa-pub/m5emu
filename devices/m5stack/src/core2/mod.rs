@@ -50,7 +50,7 @@ pub const PIN_MIC_DATA: u8 = 34;
 pub const TOUCH_WIDTH: u16 = 320;
 pub const TOUCH_HEIGHT: u16 = 280;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Revision { V10, V11, V13 }
 
 /// Backlight luminance from the voltage of the rail that feeds the LED driver: it starts
@@ -58,6 +58,7 @@ pub enum Revision { V10, V11, V13 }
 fn backlight(mv: u32) -> f64 { if mv < 2400 { 0.0 } else { (0.08 + 0.92 * (mv as f64 - 2400.0) / 900.0).clamp(0.0, 1.0) } }
 fn motor(mv: u32) -> f64 { if mv == 0 { 0.0 } else { (mv as f64 / 3300.0).clamp(0.3, 1.0) } }
 
+#[derive(emu_snap::Snap)]
 struct Axp192Wiring { pmic: Shared<Axp192> }
 impl Wiring for Axp192Wiring {
     fn rails(&self, _: &Lines) -> Rails {
@@ -73,6 +74,7 @@ impl Wiring for Axp192Wiring {
     }
 }
 
+#[derive(emu_snap::Snap)]
 struct Axp2101Wiring { pmic: Shared<Axp2101>, monitor: Shared<Ina3221> }
 impl Wiring for Axp2101Wiring {
     fn rails(&self, _: &Lines) -> Rails {

@@ -21,7 +21,7 @@ const INT_TX_DONE: u32 = 1 << 14;
 const INT_ALWAYS: u32 = INT_TXFIFO_EMPTY | INT_TX_DONE;
 
 /// What differs between the chips' UART register maps (IDF `uart_reg.h` per chip).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct UartLayout {
     /// CONF1 rxfifo_full_thrhd: mask of the field at bit 0; txfifo_empty_thrhd starts right above it
     pub thrhd_mask: u32,
@@ -37,6 +37,7 @@ impl UartLayout {
 }
 
 // ------------------------------------------------------------------ UART
+#[derive(emu_snap::Snap)]
 pub struct Uart { pub tx_out: Vec<u8>, pub int_raw: u32, pub int_ena: u32, layout: UartLayout, rx: VecDeque<u8>, ram: RegRam }
 impl Uart {
     pub fn new(layout: UartLayout) -> Self { Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new() } }

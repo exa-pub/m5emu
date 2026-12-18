@@ -14,7 +14,7 @@
 use crate::{Device, WriteEffect};
 
 /// The answer to a command.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Response {
     /// 48-bit response: the 32 bits between the index and the CRC
     Short(u32),
@@ -23,7 +23,7 @@ pub enum Response {
 }
 
 /// A card in a slot, as the host sees it on CMD and DAT.
-pub trait SdCard {
+pub trait SdCard: emu_snap::Snap {
     /// Command `index` with `arg`; `None` when the card does not answer.
     fn command(&mut self, index: u8, arg: u32) -> Option<Response>;
     /// The data phase of the last command, card to host: `len` bytes.
@@ -69,8 +69,10 @@ const BMOD_SWR: u32 = 1 << 0; const BMOD_DE: u32 = 1 << 7;
 
 /// A data transfer the IDMAC has not finished: it stopped at a descriptor the CPU did not hand
 /// over yet (`DU`) and goes on at the next poll demand.
+#[derive(emu_snap::Snap)]
 struct Transfer { write: bool, data: Vec<u8>, pos: usize, slot: usize }
 
+#[derive(emu_snap::Snap)]
 pub struct Sdmmc {
     regs: [u32; 0x40],
     /// the CLK_EDGE_SEL and other registers past the DesignWare block (0x800..)
@@ -294,6 +296,7 @@ mod tests {
         fn write(&mut self, a: u32, d: &[u8]) -> bool { let a = a as usize; if a + d.len() > self.0.len() { return false; } self.0[a..a + d.len()].copy_from_slice(d); true }
     }
     /// An SDIO function that echoes: CMD53 reads return what the last write sent.
+    #[derive(emu_snap::Snap)]
     struct Echo(Vec<u8>);
     impl SdCard for Echo {
         fn command(&mut self, index: u8, arg: u32) -> Option<Response> { (index != 8).then_some(Response::Short(arg ^ 0xffff)) }
@@ -307,6 +310,7 @@ mod tests {
     }
 
     /// A card whose interrupt line the test drives.
+    #[derive(emu_snap::Snap)]
     struct Irq(std::sync::Arc<std::sync::atomic::AtomicBool>);
     impl SdCard for Irq {
         fn command(&mut self, _: u8, _: u32) -> Option<Response> { None }

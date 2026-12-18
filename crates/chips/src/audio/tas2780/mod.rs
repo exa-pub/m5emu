@@ -43,6 +43,7 @@ const DEFAULTS: &[(u8, u8, u8)] = &[
     (0x04, 0x48, 0x6C), (0x04, 0x49, 0xCC), (0x04, 0x4A, 0xCD), (0xFD, 0x3E, 0x45),
 ];
 
+#[derive(emu_snap::Snap)]
 pub struct Tas2780 { regs: Paged, offset: u8, sdz_low: bool }
 
 impl Tas2780 {

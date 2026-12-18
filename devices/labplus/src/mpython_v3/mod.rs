@@ -55,6 +55,7 @@ pub fn family() -> &'static Family {
 }
 
 /// The backlight is an SoC pin through a transistor (high = lit); the amplifier has no enable.
+#[derive(emu_snap::Snap)]
 pub(crate) struct LabplusWiring { pub backlight: u8 }
 impl Wiring for LabplusWiring {
     fn rails(&self, lines: &Lines) -> Rails { Rails { backlight: lines.average(self.backlight, 0.0), ..Rails::default() } }

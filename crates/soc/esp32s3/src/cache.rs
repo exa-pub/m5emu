@@ -36,7 +36,7 @@
 pub const OVERHEAD: u32 = 12;
 
 /// Size in bytes, ways, line size in bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Geometry { pub bytes: u32, pub ways: u32, pub line: u32 }
 impl Geometry {
     pub fn icache(ctrl: u32) -> Geometry {
@@ -58,7 +58,7 @@ pub trait Registers {
 }
 
 /// How one transfer is carried: SPI clocks per phase.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Transfer { pub clocks: u32, pub mhz: u32 }
 impl Transfer {
     /// CPU cycles the transfer stalls a CPU running at `cpu_mhz` for.
@@ -136,11 +136,11 @@ pub fn psram(r: &impl Registers, line: u32, write: bool) -> Transfer {
 }
 
 /// Prices in CPU cycles of the transfers a cache miss makes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct Prices { pub icache_fill: u32, pub flash_fill: u32, pub psram_fill: u32, pub psram_flush: u32 }
 
 /// Both caches' geometry and the prices of their misses as the registers stand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Config { pub icache: Geometry, pub dcache: Geometry, pub prices: Prices, pub flash: Transfer, pub psram: Transfer }
 impl Config {
     pub fn read(r: &impl Registers, icache_ctrl: u32, dcache_ctrl: u32) -> Config {

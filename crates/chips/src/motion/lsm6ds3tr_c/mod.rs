@@ -19,6 +19,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x6a;
 pub const WHO_AM_I: u8 = 0x6a;
 
+#[derive(emu_snap::Snap)]
 pub struct Lsm6ds3trC {
     regs: [u8; 0x80],
     motion: Motion,

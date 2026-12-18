@@ -58,6 +58,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct MagiclickWiring;
 impl Wiring for MagiclickWiring {
     /// GPIO 13 lights the panel, GPIO 14 resets it.

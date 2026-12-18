@@ -13,6 +13,7 @@ fn bus_at_240(flash: usize, psram: usize, mac: [u8; 6]) -> SocBus {
     bus
 }
 
+#[derive(emu_snap::Snap)]
 struct ProbeBoard {
     events: Arc<Mutex<Vec<String>>>,
 }
@@ -28,6 +29,7 @@ impl crate::board::BoardModel for ProbeBoard {
     }
 }
 
+#[derive(emu_snap::Snap)]
 struct FixedDeadlineBoard {
     deadline: u64,
 }
@@ -991,6 +993,7 @@ fn read_flush_reports_terminal_i2s_and_lcd_dma_descriptors() {
 
 #[test]
 fn read_flush_reports_falling_board_level_interrupt() {
+    #[derive(emu_snap::Snap)]
     struct FallingEdge;
     impl crate::board::BoardModel for FallingEdge {
         fn name(&self) -> &'static str { "falling-edge" }
@@ -1055,6 +1058,7 @@ fn no_edge_touch_keeps_pending_cycles_in_the_deadline_threshold() {
 
 #[test]
 fn reattaching_board_inputs_notifies_configured_level_irqs() {
+    #[derive(emu_snap::Snap)]
     struct InputBoard(bool);
     impl crate::board::BoardModel for InputBoard {
         fn name(&self) -> &'static str { "input-restoration" }
@@ -1100,6 +1104,7 @@ fn reboot_reattaches_amoled_i2c_devices_and_restores_board_input_levels() {
 
 #[test]
 fn non_mmio_gpio_activation_restores_cadence_without_losing_pending_time() {
+    #[derive(emu_snap::Snap)]
     struct InputBoard;
     impl crate::board::BoardModel for InputBoard {
         fn name(&self) -> &'static str { "pcnt-input" }
@@ -1343,6 +1348,7 @@ fn stable_pages_move_their_epoch() {
 
 #[test]
 fn released_and_same_cycle_inputs_restore_pcnt_cadence() {
+    #[derive(emu_snap::Snap)]
     struct Falling(bool);
     impl crate::board::BoardModel for Falling {
         fn name(&self) -> &'static str { "falling" }
@@ -1401,6 +1407,7 @@ fn bare_gpio_toggle_loop_keeps_quiet_cadence_and_no_pcnt_work() {
 
 #[test]
 fn bare_input_reads_do_not_refresh_board_deadlines() {
+    #[derive(emu_snap::Snap)]
     struct Idle;
     impl crate::board::BoardModel for Idle {
         fn name(&self) -> &'static str { "idle" }
@@ -1503,6 +1510,7 @@ fn time_follows_the_cpu_clock_the_system_registers_select() {
 /// so a change of the idle clock level (SPI mode 3) clocks no deselected slave.
 #[test]
 fn a_chip_select_pad_reads_high_while_its_controller_idles() {
+    #[derive(emu_snap::Snap)]
     struct Levels(Arc<Mutex<Vec<(u64, u64)>>>);
     impl crate::board::BoardModel for Levels {
         fn name(&self) -> &'static str { "levels" }

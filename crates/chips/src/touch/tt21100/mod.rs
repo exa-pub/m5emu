@@ -30,6 +30,7 @@ const MAX: usize = 10;
 /// a held button's signal (guess: drivers only test it for non-zero, in its low byte)
 const BUTTON_SIGNAL: u16 = 0x0190;
 
+#[derive(emu_snap::Snap)]
 pub struct Tt21100 {
     fingers: Fingers<MAX>,
     /// the report waiting to be read, if any

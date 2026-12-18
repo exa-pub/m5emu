@@ -39,6 +39,7 @@ pub fn family() -> &'static Family {
 const IO_LCD_RST: u8 = 4;
 const IO_TP_RST: u8 = 5;
 
+#[derive(emu_snap::Snap)]
 struct Tab5Wiring { io1: Shared<Pi4ioe5v6408> }
 impl Wiring for Tab5Wiring {
     fn rails(&self, _: &Lines) -> Rails {

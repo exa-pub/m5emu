@@ -34,7 +34,7 @@ pub fn phy_words(phy: Phy, ampdu: Option<(u8, u8)>) -> (u32, u32) {
 }
 
 /// Which rate codes a MAC's transmit PLCP word carries.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum RateCodes {
     /// the ESP32, S3 and C3: HT MCS 0-7 at 0x10-0x17 (long GI) and 0x18-0x1F (short)
     Ht,

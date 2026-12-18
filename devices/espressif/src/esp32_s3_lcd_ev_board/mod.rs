@@ -37,6 +37,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct EvWiring { amp: Shared<Ns4150b>, io: Shared<Pca953x> }
 impl Wiring for EvWiring {
     fn rails(&self, _: &Lines) -> Rails {
@@ -53,7 +54,7 @@ impl Wiring for EvWiring {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 enum Mb { V1_4, V1_5 }
 
 fn build(mb: Mb) -> Board {

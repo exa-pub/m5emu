@@ -18,9 +18,10 @@ use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x30;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Channel { R, G, B, W }
 
+#[derive(emu_snap::Snap)]
 pub struct Lp5562 { pub regs: [u8; 0x80], p: RegPtr }
 
 impl Default for Lp5562 { fn default() -> Self { Self::new() } }

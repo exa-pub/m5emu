@@ -38,6 +38,7 @@
 use crate::{Motion, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Qmi8658 {
     pub regs: [u8; 128],
     p: RegPtr,

@@ -8,16 +8,17 @@ pub(super) const SPI2_DMA_DESCRIPTOR_STEP_BUDGET: usize = 1024;
 const GDMA_DESCRIPTOR_STEP_BUDGET: usize = 4096;
 
 /// Which end of a memory-to-memory copy faulted.
+#[derive(emu_snap::Snap)]
 pub(super) enum M2mFault { Source, Destination }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum DmaDescriptorWord {
     Control,
     Buffer,
     Next,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum DmaDescriptorFault {
     Read { descriptor: u32, word: DmaDescriptorWord, fault: Fault },
     BufferRead { descriptor: u32, address: u32, fault: Fault },
@@ -28,6 +29,7 @@ pub enum DmaDescriptorFault {
     PayloadTooShort { expected: usize, actual: usize },
 }
 
+#[derive(emu_snap::Snap)]
 pub(super) struct Spi2DmaCompletion {
     pub(super) channel: usize,
     desc: u32,
@@ -46,6 +48,7 @@ const LCD_FIFO_BYTES: usize = 17 * 2;
 
 /// Bound work even when guest descriptors make no progress. Streaming rings are valid: the
 /// bound applies to one pump call, not the lifetime of an I2S or LCD channel.
+#[derive(emu_snap::Snap)]
 struct DescriptorWalk { remaining: usize, budget: usize }
 impl DescriptorWalk {
     fn new(budget: usize) -> Self { Self { remaining: budget, budget } }
@@ -1016,6 +1019,7 @@ impl SocBus {
 
 /// An out-channel read byte by byte, for a stream whose parts the peripheral interprets (SCT):
 /// a descriptor read only in part keeps its rest, as in a data phase.
+#[derive(emu_snap::Snap)]
 struct OutStream { ch: esp_periph::gdma::GdmaOutCh, fault: bool }
 impl OutStream {
     fn bytes(&mut self, bus: &mut SocBus, mut n: usize, out: &mut Vec<u8>) -> bool {

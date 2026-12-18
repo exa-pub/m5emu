@@ -1,7 +1,7 @@
 use emu_core::Bus;
 use esp_soc::board::{BoardEdge, BoardModel};
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct Feedback {
     now: u64,
     edges: Vec<BoardEdge>,
@@ -132,6 +132,7 @@ fn released_inputs_resolve_pulls_outputs_and_irq() {
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, bit, "floating model is high");
 }
 
+#[derive(emu_snap::Snap)]
 struct ReleaseBoard { now: u64 }
 impl BoardModel for ReleaseBoard {
     fn name(&self) -> &'static str { "release" }
@@ -187,6 +188,7 @@ fn reboot_preserves_host_drives_but_resets_pad_state() {
 
 #[test]
 fn inactive_board_never_polls_inputs() {
+    #[derive(emu_snap::Snap)]
     struct Idle;
     impl BoardModel for Idle {
         fn name(&self) -> &'static str { "idle" }
@@ -203,6 +205,7 @@ fn inactive_board_never_polls_inputs() {
 
 #[test]
 fn first_read_delivers_feedback_for_each_width_and_bank() {
+    #[derive(emu_snap::Snap)]
     struct OnWrite { pin: u8, pending: bool }
     impl BoardModel for OnWrite {
         fn name(&self) -> &'static str { "widths" }
@@ -233,6 +236,7 @@ fn first_read_delivers_feedback_for_each_width_and_bank() {
 
 #[test]
 fn unchanged_board_levels_do_not_dirty_irqs() {
+    #[derive(emu_snap::Snap)]
     struct Stable;
     impl BoardModel for Stable {
         fn name(&self) -> &'static str { "stable" }

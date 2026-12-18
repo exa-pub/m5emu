@@ -5,7 +5,7 @@
 //! Flash and PSRAM deliberately share one resource. No per-access allocation.
 use crate::bus::*;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum MemoryKind { Internal, Rom, Flash, Psram, Mmio }
 
 /// Follow the simulator's MMU, including remapping. None means unmapped.
@@ -24,7 +24,7 @@ pub fn memory_kind(address: u32, mmu: &[u32; MMU_ENTRIES]) -> Option<MemoryKind>
     })
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct MemoryPrice {
     pub latency: u32,
     pub bytes_per_beat: u32,
@@ -40,7 +40,7 @@ impl MemoryPrice {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct MemoryConfig {
     pub internal: MemoryPrice,
     pub rom: MemoryPrice,
@@ -57,7 +57,7 @@ impl Default for MemoryConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct MemoryCharge {
     pub finish: u64,
     pub service_cycles: u64,
@@ -67,7 +67,7 @@ impl MemoryCharge {
     pub fn cycles(self) -> u64 { self.service_cycles.saturating_add(self.wait_cycles) }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct MemoryStats {
     pub transactions: u64,
     pub bytes: u64,
@@ -75,7 +75,7 @@ pub struct MemoryStats {
     pub wait_cycles: u64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct MemoryTiming {
     pub config: MemoryConfig,
     // Internal, ROM, external, MMIO.

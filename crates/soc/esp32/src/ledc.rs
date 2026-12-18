@@ -20,6 +20,7 @@ const APB_HZ: f64 = 80_000_000.0;
 const REF_TICK_HZ: f64 = 1_000_000.0;
 const RTC8M_HZ: f64 = 8_500_000.0;
 
+#[derive(emu_snap::Snap)]
 pub struct Ledc { regs: RegRam, pub log: bool }
 impl Default for Ledc { fn default() -> Self { Self::new() } }
 

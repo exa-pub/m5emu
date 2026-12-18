@@ -13,6 +13,7 @@ use super::IoExpander;
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Aw9523b {
     pub output: [u8; 2],
     /// 1 = input

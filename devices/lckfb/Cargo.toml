@@ -6,6 +6,7 @@ license.workspace = true
 description = "LCKFB (立创开发板) devices: the SZPI (实战派) ESP32-S3 board"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

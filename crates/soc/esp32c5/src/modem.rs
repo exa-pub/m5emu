@@ -29,6 +29,7 @@ const FREQ_START: u32 = 1 << 17 | 1 << 29;
 const FREQ_STATUS: u32 = 0x028;
 const FREQ_DONE: u32 = 1 << 8;
 
+#[derive(emu_snap::Snap)]
 pub struct Modem { ram: RegRam, freq_done: bool }
 impl Default for Modem { fn default() -> Self { Self::new() } }
 impl Modem { pub fn new() -> Self { Modem { ram: RegRam::new(), freq_done: false } } }

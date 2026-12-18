@@ -5,6 +5,7 @@
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Ina3221 {
     pub regs: [u16; 256],
     /// per channel: the bus voltage, mV, and the voltage across the shunt, µV

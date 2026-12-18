@@ -1,6 +1,6 @@
 //! JSON at the host protocol boundary, shared by Cooja NDJSON and web controls.
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, emu_snap::Snap)]
 pub enum Json {
     Null,
     Bool(bool),

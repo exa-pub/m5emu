@@ -4,6 +4,7 @@ use crate::regram::RegRam;
 // ------------------------------------------------------------------ SYSTEM
 /// SYSTEM registers, including the `SYSTEM_CPU_INTR_FROM_CPU_0..3` software-interrupt latches
 /// (at `sw_int_off`: 0x30 on the S3, 0x28 on the C3), which are interrupt sources.
+#[derive(emu_snap::Snap)]
 pub struct SystemRegs { pub ram: RegRam, pub sw_int: u32, sw_int_off: u32 }
 impl SystemRegs {
     /// values the 2nd-stage bootloader leaves behind; used by the HLE app-boot shortcut

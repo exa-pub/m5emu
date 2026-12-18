@@ -21,6 +21,7 @@
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Ina226 {
     pub config: u16,
     pub calibration: u16,

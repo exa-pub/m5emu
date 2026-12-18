@@ -5,12 +5,13 @@ use crate::{RTC_SLOW_HZ, XTAL_HZ};
 use emu_core::ClockDomain;
 
 // ------------------------------------------------------------------ Timer group (T0/T1 + WDT + RTC calibration)
+#[derive(emu_snap::Snap)]
 pub struct TimerGroup {
     ram: RegRam,
     pub t: [Timer; 2],
     pub int_raw: u32, pub int_ena: u32,
 }
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, emu_snap::Snap)]
 pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u64, pub load: u64, pub prescale_acc: u64 }
 impl TimerGroup {
     pub fn new() -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::default(); 2], int_raw: 0, int_ena: 0 } }

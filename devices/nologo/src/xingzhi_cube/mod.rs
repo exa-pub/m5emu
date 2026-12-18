@@ -53,7 +53,7 @@ pub const PIN_LED: u8 = 48;
 /// xiaozhi sets MADCTL.MY and the BGR order for it with zero offsets.
 pub const NV3023_085: PanelSpec = PanelSpec { name: "NV3023-0.85", rows_reversed: true, bgr_glass: true, ..NV3023 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Tft154, Tft085, Oled096 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Tft154 => "xingzhi-cube-1.54tft", Model::Tft085 => "xingzhi-cube-0.85tft", Model::Oled096 => "xingzhi-cube-0.96oled" } }
@@ -65,6 +65,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct CubeWiring;
 impl Wiring for CubeWiring {
     /// GPIO 13 lights a TFT, GPIO 18 resets it.

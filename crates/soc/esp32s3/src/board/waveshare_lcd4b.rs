@@ -3,6 +3,7 @@ use esp_soc::board::BoardModel;
 /// Waveshare ESP32-S3-Touch-LCD-4B: ST7701S 480x480 on the LCD_CAM RGB bus (16-bit, DE 17, VSYNC 3,
 /// HSYNC 46, PCLK 9), its init SPI bit-banged through a TCA9554 (I2C0 @0x20, SDA 47 / SCL 48),
 /// GT911 touch @0x14, ES8311/ES7210 codecs on I2S0 (MCLK 5, BCLK 16), backlight LEDC on GPIO 4.
+#[derive(emu_snap::Snap)]
 pub struct WaveshareLcd4b {
     pub gpio_events: u64, pub w: u32, pub h: u32, pub frame: Vec<u16>, pub frames: u64,
     pub panel: std::sync::Arc<std::sync::Mutex<crate::i2c::St7701State>>,

@@ -63,6 +63,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct EpaperWiring { pa: Shared<Ns4150b>, rtc: Shared<Pcf85063a> }
 impl Wiring for EpaperWiring {
     fn rails(&self, lines: &Lines) -> Rails {

@@ -4,6 +4,7 @@ use crate::Motion;
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Mpu6886 { pub regs: [u8; 128], p: RegPtr, pub motion: Motion }
 
 impl Default for Mpu6886 { fn default() -> Self { Self::new() } }

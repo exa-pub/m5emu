@@ -66,6 +66,7 @@ pub const SIG_GPIO: u32 = 256;
 /// address, the cache control handshakes the ROM waits on, the software interrupts, and the
 /// interrupt matrix (one 5-bit CPU interrupt number per source and core). The cache MMU tables
 /// at 0x3FF1_0000 belong to the bus.
+#[derive(emu_snap::Snap)]
 pub struct Dport {
     pub ram: RegRam,
     pub map: [[u32; NUM_SOURCES]; 2],
@@ -124,6 +125,7 @@ impl Device for Dport {
 /// / status words sit where the shared model has them; the per-CPU interrupt views, the pin
 /// configuration and the function-select tables are at this chip's offsets, and a pin's
 /// interrupt goes to the PRO CPU through enable bit 15 and to the APP CPU through bit 13.
+#[derive(emu_snap::Snap)]
 pub struct Gpio32 { pub g: Gpio, pin_cfg: [u32; 40] }
 
 impl Default for Gpio32 { fn default() -> Self { Self::new() } }
@@ -206,6 +208,7 @@ pub const RST_EXT_CPU: u32 = 14;
 /// Modelled: the slow-clock counter behind TIME_UPDATE, the reset cause, the software resets
 /// in OPTIONS0, deep sleep as a reset with its cause, the retention registers, and the
 /// conversion-done bits of the SAR ADC and the touch sensor so their drivers do not spin.
+#[derive(emu_snap::Snap)]
 pub struct Rtc {
     pub ram: RegRam,
     pub slow_ticks: u64,
@@ -294,6 +297,7 @@ pub fn mac_crc8(mac: &[u8; 6]) -> u8 {
 /// cores, Bluetooth present, 240 MHz, no flash encryption or secure boot, default SPI pads,
 /// the factory MAC with its checksum. A read or program command reads back busy once, then done
 /// (the revision 3 ROM adds the busy bit into a checksum of its reset path).
+#[derive(emu_snap::Snap)]
 pub struct Efuse { pub ram: RegRam, /// command written and not yet seen busy: the ROM counts on reading it back once
                    cmd: u32 }
 impl Efuse {
@@ -329,6 +333,7 @@ pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1
 /// how much to read from the write and read addresses rather than from the count. What the
 /// host types is queued here and enters the 128-byte FIFO as the firmware drains it, the way
 /// a USB bridge delivers a long line over time instead of all at once.
+#[derive(emu_snap::Snap)]
 pub struct Uart32 { pub u: Uart, written: u32, read: u32, pending: std::collections::VecDeque<u8> }
 impl Default for Uart32 { fn default() -> Self { Self::new() } }
 impl Uart32 {
@@ -372,6 +377,7 @@ impl Device for Uart32 {
 }
 
 /// Registers that read back what was written, with a few fixed answers.
+#[derive(emu_snap::Snap)]
 pub struct Regs { pub ram: RegRam, fixed: &'static [(u32, u32)] }
 impl Regs { pub fn new(fixed: &'static [(u32, u32)]) -> Self { Regs { ram: RegRam::new(), fixed } } }
 impl Device for Regs {
@@ -392,6 +398,7 @@ impl Device for Regs {
 /// bit (ESP-IDF `soc/esp32/include/soc/regi2c_apll.h`, `hal/esp32/include/hal/clk_tree_ll.h`
 /// `clk_ll_apll_calibration_is_done`). The calibration's duration is not modelled. The other words
 /// of the block read back what was written, with fixed answers at 44h, 4Ch and C4h.
+#[derive(emu_snap::Snap)]
 pub struct Ana { regs: Regs, analog: std::collections::HashMap<(u8, u8), u8> }
 impl Default for Ana { fn default() -> Self { Self::new() } }
 impl Ana {
@@ -428,6 +435,7 @@ impl Device for Ana {
 /// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time). Real
 /// silicon draws on radio noise; here the seed comes from the world (`SocBus::set_world`), so a
 /// run repeats for a given seed. The host's clock is not read.
+#[derive(emu_snap::Snap)]
 pub struct Wdev { state: u64, ram: RegRam, pub now_cycles: u64 }
 impl Default for Wdev { fn default() -> Self { Self::new() } }
 impl Wdev {
@@ -456,6 +464,7 @@ impl Device for Wdev {
 ///   TX: slot n has PLCP0 at 0xd20 - 8n = (descriptor & 0xfffff) | flags; bits 31:30 start it.
 ///   Interrupts: events at 0xc48 (bit 7 TX done, bits 2 / 5 / 24 RX), cleared through 0xc4c;
 ///       per-slot completion at 0xcc8, cleared through 0xcc4; errors 0xcc0 / 0xcbc.
+#[derive(emu_snap::Snap)]
 pub struct WifiMac {
     pub ram: RegRam,
     pub log: bool,
@@ -539,6 +548,7 @@ impl Device for WifiMac {
 }
 
 // ------------------------------------------------------------------ all together
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub dport: Dport,
     pub aes: Aes,

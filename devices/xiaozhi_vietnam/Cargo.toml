@@ -6,6 +6,7 @@ license.workspace = true
 description = "Boards of the Vietnamese xiaozhi fork (TienHuyIoT/xiaozhi-esp32_vietnam): DTD, NVT, S3 LCD 2.4 ML307"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

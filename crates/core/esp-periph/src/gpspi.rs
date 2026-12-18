@@ -3,6 +3,7 @@ use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
 /// One complete transfer waiting for the board attached to a GP-SPI host.
+#[derive(emu_snap::Snap)]
 pub struct GpSpiTransfer {
     /// command and address bytes, then the MOSI data
     pub tx: Vec<u8>,
@@ -29,6 +30,7 @@ pub struct GpSpiTransfer {
 /// W0..W15 (or, with `DMA_CONF.DMA_TX_ENA`, points a GDMA out-channel at the data), sets the phase
 /// enables and lengths, writes CMD.UPDATE then CMD.USR, and waits for the transfer. The chip bus
 /// supplies any DMA data, asks its board for the MISO response, then finishes the transfer.
+#[derive(emu_snap::Snap)]
 pub struct GpSpi { pub regs: RegRam, pub w: [u32; 16], pub int_raw: u32, pub int_ena: u32, pub transfers: u64, pub log: bool,
                    /// bit length of a MOSI phase that DMA must supply, until the bus completes it
                    pub dma_tx_pending: Option<u32>, pending: Option<GpSpiTransfer> }

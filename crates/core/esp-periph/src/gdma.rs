@@ -6,7 +6,7 @@ pub const GDMA_CHANNELS: usize = 5;
 pub const GDMA_CH_STRIDE: u32 = 0xC0;
 pub const DMA_ADDR_BASE: u32 = 0x3FC0_0000;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, emu_snap::Snap)]
 pub struct GdmaOutCh {
     pub conf0: u32, pub conf1: u32, pub int_raw: u32, pub int_ena: u32, pub link: u32, pub peri_sel: u32, pub pri: u32,
     pub desc: u32,            // current descriptor address (0 = none)
@@ -19,7 +19,7 @@ impl GdmaOutCh {
 }
 
 /// GDMA receive (IN) channel: peripheral -> memory through a descriptor chain.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, emu_snap::Snap)]
 pub struct GdmaInCh {
     pub conf0: u32, pub conf1: u32, pub int_raw: u32, pub int_ena: u32, pub link: u32, pub peri_sel: u32, pub pri: u32,
     pub desc: u32, pub eof_desc: u32, pub running: bool,
@@ -28,6 +28,7 @@ pub struct GdmaInCh {
 }
 impl GdmaInCh { pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 } }
 
+#[derive(emu_snap::Snap)]
 pub struct Gdma { pub out: [GdmaOutCh; GDMA_CHANNELS], pub inp: [GdmaInCh; GDMA_CHANNELS], ram: RegRam, pub misc: u32, pub dbg: bool,
                   /// the high bits of a descriptor address: the LINK registers carry 20 (S3 DRAM at 0x3FC0_0000, C6 SRAM at 0x4080_0000)
                   pub addr_base: u32 }
@@ -96,6 +97,7 @@ impl Gdma {
 impl Default for Gdma { fn default() -> Self { Self::new() } }
 
 /// One DMA descriptor (dma_descriptor_t): dw0 = size[11:0] length[23:12] suc_eof[30] owner[31]; dw1 = buffer; dw2 = next
+#[derive(emu_snap::Snap)]
 pub struct DmaDesc { pub addr: u32, pub size: u32, pub length: u32, pub eof: bool, pub owner_dma: bool, pub buf: u32, pub next: u32 }
 pub fn read_desc(mem: &dyn Fn(u32) -> u32, addr: u32) -> DmaDesc {
     let dw0 = mem(addr);

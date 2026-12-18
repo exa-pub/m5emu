@@ -7,7 +7,7 @@
 
 /// SplitMix64 (Steele, Lea, Flood: "Fast splittable pseudorandom number generators", OOPSLA
 /// 2014; the constants are those of `java.util.SplittableRandom`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct SplitMix64 { state: u64 }
 
 impl SplitMix64 {
@@ -30,7 +30,7 @@ fn fnv1a(s: &str) -> u64 {
 }
 
 /// The seed and the epoch of a run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Clock {
     pub seed: u64,
     /// Unix time in ms at emulated µs 0.

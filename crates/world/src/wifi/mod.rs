@@ -58,7 +58,7 @@ pub const WMM_PARAMETER_IE: &[u8] = &[221, 24, 0x00, 0x50, 0xf2, 2, 1, 1, 0x00, 
 /// RSN information element advertised in beacons and echoed in handshake message 3: WPA2-PSK, CCMP.
 pub const RSN_IE: &[u8] = &[48, 20, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 4, 1, 0, 0x00, 0x0f, 0xac, 2, 0, 0];
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct ApConfig {
     pub ssid: String, pub bssid: [u8; 6], pub channel: u8, pub psk: Option<String>,
     /// the link to the station: the RSSI it receives the access point at, and the PHY rate of
@@ -138,14 +138,15 @@ pub(crate) fn config_for_tests() -> ApConfig {
     ApConfig { ssid: "esp32sim".into(), bssid: [2, 0x53, 0x49, 0x4d, 0, 1], channel: 6, psk: None, rssi_dbm: DEFAULT_RSSI_DBM, rate: DEFAULT_RATE, mcs: DEFAULT_MCS, profile: profile::Profile::default() }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum StaState { Idle, Authenticated, Associated }
 
 /// A frame the AP puts on the air, with the emulated time (µs) it should reach the station.
+#[derive(emu_snap::Snap)]
 pub struct AirFrame { pub at_us: u64, pub frame: Vec<u8> }
 
 /// WPA2 four-way handshake state (AP side).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub enum WpaState {
     #[default]
     Idle,
@@ -154,7 +155,7 @@ pub enum WpaState {
     Installed,
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Wpa {
     pub pmk: [u8; 32],
     pub anonce: [u8; 32],
@@ -167,7 +168,7 @@ pub struct Wpa {
 
 /// The FT key hierarchy of one station (IEEE 802.11-2020 12.7.1.7; hostapd `wpa_derive_pmk_r0`,
 /// `wpa_derive_pmk_r1`, `wpa_pmk_r1_to_ptk`).
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 pub struct FtKeys {
     pub r0kh_id: Vec<u8>,
     pub pmk_r0_name: [u8; 16],
@@ -237,6 +238,7 @@ pub fn fte(count: u8, anonce: Option<&[u8; 32]>, snonce: Option<&[u8; 32]>, r1kh
 }
 
 /// The RSNE, its AKM suites and PMKIDs (9.4.2.24).
+#[derive(emu_snap::Snap)]
 pub struct Rsne { pub akms: Vec<[u8; 4]>, pub pmkids: Vec<[u8; 16]> }
 pub fn parse_rsne(d: &[u8]) -> Option<Rsne> {
     let mut p = 6;                                                    // version, group cipher
@@ -251,6 +253,7 @@ pub fn parse_rsne(d: &[u8]) -> Option<Rsne> {
     Some(Rsne { akms, pmkids })
 }
 
+#[derive(emu_snap::Snap)]
 pub struct VirtualAp {
     pub cfg: ApConfig,
     pub wpa: Wpa,
@@ -310,7 +313,7 @@ pub const REASON_PREV_AUTH_NOT_VALID: u16 = 2;
 
 /// The access point's transmit block-ack agreement with the station for TID 0 (IEEE 802.11-2020
 /// 11.5): mac80211 starts it on the first QoS data (`minstrel_aggr_check`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub enum BaState {
     #[default]
     None,

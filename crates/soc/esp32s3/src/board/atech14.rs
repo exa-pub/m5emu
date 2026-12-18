@@ -63,6 +63,7 @@ pub fn tft_frame_160x80(p: &DcsPanel) -> Vec<u16> {
     out
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Atech14 {
     /// the ST7735 behind the 0.96" TFT; `tft_frame` is what the glass shows
     pub tft: DcsPanel,

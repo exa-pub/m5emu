@@ -60,6 +60,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct Amoled132Wiring { pa: Shared<Ns4150b> }
 impl Wiring for Amoled132Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

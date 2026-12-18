@@ -49,6 +49,7 @@ pub const CLIC_LINES: usize = 48;
 
 /// The interrupt matrix (`INTMTX`, 0x60010000): one map register per source holding the CLIC
 /// line it drives (6 bits, `interrupt_clic_ll_route`'s `RV_INT_MASK`), then three status words.
+#[derive(emu_snap::Snap)]
 pub struct IntMatrix { pub map: [u32; src::COUNT], ram: RegRam, pub status: [u32; 4] }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
@@ -91,6 +92,7 @@ impl Device for IntMatrix {
 /// is cleared by software (ESP-IDF's `rv_utils_intr_edge_ack` writes IP = 0). The CLIC
 /// specification also lets hardware clear an edge IP when it vectors the interrupt; whether the
 /// C5 does is not documented, so the model leaves that to software (a guess, see the README).
+#[derive(emu_snap::Snap)]
 pub struct Clic {
     pub(crate) ctrl: [u32; CLIC_LINES],
     pub config: u32,
@@ -180,6 +182,7 @@ impl Clic {
 
 /// INTPRI (0x600C5000) is reduced to the four software-interrupt latches on the C5
 /// (`INTPRI_CPU_INTR_FROM_CPU_0..3_REG` at 0x90..0x9c); they are interrupt sources 23..26.
+#[derive(emu_snap::Snap)]
 pub struct IntPri { pub sw_int: u32, ram: RegRam }
 impl Default for IntPri { fn default() -> Self { Self::new() } }
 impl IntPri { pub fn new() -> Self { IntPri { sw_int: 0, ram: RegRam::new() } } }
@@ -198,6 +201,7 @@ impl Device for IntPri {
 /// The L1 cache controller (`register/soc/cache_reg.h`): the ROM and the bootloader start a
 /// freeze, lock, sync, preload or autoload and poll for its DONE bit. Operations complete at
 /// once; configuration reads back.
+#[derive(emu_snap::Snap)]
 pub struct Cache { ram: RegRam }
 impl Default for Cache { fn default() -> Self { Self::new() } }
 impl Device for Cache {
@@ -229,6 +233,7 @@ const PCR_READY: &[(u32, u32)] = &[
 /// from read their silicon values: the C5's crystal is 48 MHz (`SOC_XTAL_SUPPORT_48M`; the
 /// register header's default of 40 is the C6's), the SPLL 480 MHz. `BUS_CLOCK_UPDATE` (0x144)
 /// completes at once.
+#[derive(emu_snap::Snap)]
 pub struct Pcr { ram: RegRam }
 impl Default for Pcr { fn default() -> Self { Self::new() } }
 impl Pcr {
@@ -255,6 +260,7 @@ impl Device for Pcr {
 /// The analog I2C master (`LP_I2C_ANA_MST`, 0x600B2400): CTRL (0x0) takes [7:0] the slave block,
 /// [15:8] the register, [23:16] the data and [24] write; a read's byte lands in DATA (0x8). The
 /// PLL, bias and RF trim registers behind it read back what was written.
+#[derive(emu_snap::Snap)]
 pub struct AnaMst { ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
 impl AnaMst { pub fn new() -> Self { AnaMst { ram: RegRam::new(), ana: Default::default() } } }
@@ -278,6 +284,7 @@ impl Device for AnaMst {
 /// at 0xd4, the input selection at 0x2d4 (7-bit pin field, invert at bit 7, matrix select at
 /// bit 8) and the output selection at 0xad4 (9-bit signal, output-enable select at bit 10). This
 /// maps it onto the shared model's layout.
+#[derive(emu_snap::Snap)]
 pub struct GpioC5(pub Gpio);
 pub const GPIO_PINS: u32 = 29;
 impl GpioC5 {
@@ -319,6 +326,7 @@ impl Device for GpioC5 {
 /// — OUT: STOP 0, START 1, RESTART 2; IN: AUTO_RET 0, STOP 1, START 2, RESTART 3 — and the
 /// descriptor address is a full 32-bit word of its own (`AHB_DMA_IN_LINK_ADDR_CHn` at 0x3ac,
 /// `OUT_LINK_ADDR_CHn` at 0x3b8, `register/soc/ahb_dma_reg.h`), so descriptors may sit in PSRAM.
+#[derive(emu_snap::Snap)]
 pub struct AhbDma { pub inner: GdmaC6, pub in_addr: [u32; 3], pub out_addr: [u32; 3] }
 impl Default for AhbDma { fn default() -> Self { Self::new() } }
 impl AhbDma { pub fn new() -> Self { AhbDma { inner: GdmaC6::new(), in_addr: [0; 3], out_addr: [0; 3] } } }
@@ -366,6 +374,7 @@ impl Device for AhbDma {
 /// PERI_SEL at +0x44. The same IP as the AHB DMA in another layout: the model is the C5's
 /// (`esp32c5::periph::AhbDma`), each register moved to where that model keeps it. The CRC
 /// registers after PERI_SEL and the arbiter's weights read back as written.
+#[derive(emu_snap::Snap)]
 pub struct AxiDma { pub dma: AhbDma, ram: RegRam }
 impl Default for AxiDma { fn default() -> Self { Self::new() } }
 impl AxiDma {
@@ -399,6 +408,7 @@ impl Device for AxiDma {
 /// IO_MUX (0x60090000): one register per pad at 4 × n (`IO_MUX_GPIOn_REG`, `register/soc/io_mux_reg.h`;
 /// the C6 starts at 4). Stored at 4 + 4 × n, where the shared pin-route decoder
 /// (`esp_soc::pins`) looks, and the pulls (FUN_PU bit 8, FUN_PD bit 7) go to the GPIO model.
+#[derive(emu_snap::Snap)]
 pub struct IoMuxC5(pub RegRam);
 impl IoMuxC5 {
     /// The register of pad `pin` as the shared decoder reads it.
@@ -413,6 +423,7 @@ impl Device for IoMuxC5 {
 /// register moved to 0x1d8 (`EFUSE_CMD_REG`) and completes at once; `EFUSE_RD_MAC_SYS2` (0x4c)
 /// holds the wafer revision ([3:0] minor, [5:4] major), the block revision ([10:8], [12:11]),
 /// FLASH_CAP [15:13], PSRAM_CAP [21:19] and PKG_VERSION [28:26].
+#[derive(emu_snap::Snap)]
 pub struct EfuseC5(pub Efuse);
 impl EfuseC5 {
     /// A production chip: wafer v1.0 (`min_chip_rev_full` 100 in the images the boards ship),
@@ -439,6 +450,7 @@ impl Device for EfuseC5 {
 /// The always-on LP blocks are the C6's (`esp32c6::periph::LpSys`: reset cause, software reset,
 /// RTC timer, store registers, watchdog), except that `LP_TIMER_MAIN_TIMER_UPDATE` moved from
 /// bit 28 to bit 27 of `LP_TIMER_UPDATE` (`register/soc/lp_timer_reg.h`).
+#[derive(emu_snap::Snap)]
 pub struct LpSysC5(pub LpSys);
 impl Device for LpSysC5 {
     fn read(&mut self, off: u32) -> u32 { match off { 0xc10 => self.0.read(off) & !(1 << 27), _ => self.0.read(off) } }
@@ -454,6 +466,7 @@ impl Device for LpSysC5 {
 /// The SPI flash/PSRAM controllers are the shared `SpiMem`; the C5 reports its AXI FIFOs empty in
 /// `SPI_SMEM_AXI_ADDR_CTRL` (0x178, bits 31:26, `register/soc/spi_mem_c_reg.h`), which the ROM's
 /// `SPI_init` polls before touching the flash (the C6 has these bits at 0x170).
+#[derive(emu_snap::Snap)]
 pub struct SpiMemC5(pub SpiMem);
 impl Device for SpiMemC5 {
     fn read(&mut self, off: u32) -> u32 {
@@ -469,6 +482,7 @@ impl Device for SpiMemC5 {
 /// LPPERI (0x600B2800): `LPPERI_RNG_DATA` (0x8) and `RNG_DATA_SYNC` (0x28, `WDEV_RND_REG`).
 pub use esp_periph::Rng;
 
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     /// APB_SARADC (0x6000E000): the C6's one-shot controller, ADC1 channel n on GPIO n + 1
     pub adc: esp_periph::sar_adc::SarAdc,

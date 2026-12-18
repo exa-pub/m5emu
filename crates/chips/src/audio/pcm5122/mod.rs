@@ -32,6 +32,7 @@ const DEFAULTS: &[(u8, u8, u8)] = &[
     (0, 61, 0x30), (0, 62, 0x30), (0, 63, 0x22), (0, 65, 0x07), (1, 9, 0x01),
 ];
 
+#[derive(emu_snap::Snap)]
 pub struct Pcm5122 { regs: Paged, xsmt: bool, auto_inc: bool }
 
 impl Default for Pcm5122 { fn default() -> Self { Self::new() } }

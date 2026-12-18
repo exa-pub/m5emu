@@ -2,6 +2,7 @@
 use esp_periph::{Gpio, GpSpi, RegRam};
 use crate::board::SpiPins;
 
+#[derive(emu_snap::Snap)]
 pub struct ChipPins {
     pub valid: u64,
     pub input_select: u32,

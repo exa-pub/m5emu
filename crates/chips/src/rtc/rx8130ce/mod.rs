@@ -32,6 +32,7 @@ use super::{host_unix, Clock};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Rx8130ce {
     /// registers that are plain memory (alarm, timer reload, extension, controls, RAM, offset)
     pub regs: [u8; 64],

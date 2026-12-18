@@ -6,6 +6,7 @@ use super::{civil_from_days, days_from_civil, host_unix, SECS_2000};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Bm8563 {
     pub regs: [u8; 16],
     p: RegPtr,

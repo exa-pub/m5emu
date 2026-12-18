@@ -19,6 +19,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x60;
 const XTAL_HZ: f64 = 25_000_000.0;
 
+#[derive(emu_snap::Snap)]
 pub struct Si5351 { regs: [u8; 256], p: RegPtr }
 impl Default for Si5351 { fn default() -> Self { Self::new() } }
 

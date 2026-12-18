@@ -40,9 +40,10 @@ pub const PIN_KEY_B: u8 = 38;
 pub const PIN_KEY_A: u8 = 39;
 pub const LED_COUNT: usize = 10;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Basic, Gray, M5go, Fire }
 
+#[derive(emu_snap::Snap)]
 struct CoreWiring;
 impl Wiring for CoreWiring {
     fn rails(&self, lines: &Lines) -> Rails {

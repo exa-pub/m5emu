@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 use xtensa_lx7::Op;
 use crate::approximate_cache::{CacheAccess, CacheConfig, CacheTiming};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct ApproximateTimingConfig {
     pub issue: u32,
     pub taken_branch: u32,
@@ -24,7 +24,7 @@ impl Default for ApproximateTimingConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct ApproximateTimingStats {
     pub events: [u64; 2],
     pub cycles: [u64; 2],
@@ -40,7 +40,7 @@ pub struct ApproximateTimingStats {
     pub data_cache: CacheAccess,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct ApproximateCostModel {
     pub config: ApproximateTimingConfig,
     stats: Rc<RefCell<ApproximateTimingStats>>,

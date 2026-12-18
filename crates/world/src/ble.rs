@@ -58,7 +58,7 @@ pub fn per(snr_db: f64, len: usize) -> f64 {
 }
 
 /// A PDU on the air as the device's receiver gets it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, emu_snap::Snap)]
 pub struct Heard {
     /// header (2 bytes) and payload
     pub pdu: Vec<u8>,
@@ -71,7 +71,7 @@ pub struct Heard {
 }
 
 /// One device in the world with a BLE radio.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct Peer {
     pub name: String,
     /// its address as on air (least significant byte first)
@@ -94,7 +94,7 @@ pub struct Peer {
     id: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Kind { Beacon, IBeacon, Sensor, Phone }
 
 impl Peer {
@@ -154,6 +154,7 @@ pub trait BleAir {
 }
 
 /// An empty world: nothing is heard, nothing answers.
+#[derive(emu_snap::Snap)]
 pub struct NoAir;
 impl BleAir for NoAir {
     fn ble_radio(&mut self, _: u64, _: u64, _: bool) {}
@@ -163,7 +164,7 @@ impl BleAir for NoAir {
 }
 
 /// The BLE side of the world: its peers, and what it heard of the device.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Ble {
     pub peers: Vec<Peer>,
     seed: u64,

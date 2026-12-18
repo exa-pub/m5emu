@@ -17,7 +17,7 @@ pub fn stub_spec(spec: &str) -> Result<(&str, u32), String> {
 }
 
 /// Stable load-kind numbers used by both browser ABIs.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 #[repr(u32)]
 pub enum LoadKind {
     Rom = 0,

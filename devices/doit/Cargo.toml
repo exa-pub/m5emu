@@ -6,6 +6,7 @@ license.workspace = true
 description = "DOIT (四博智联) devices: the S3 AIBox"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true
