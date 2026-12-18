@@ -14,7 +14,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
-notes = "The launcher, drawn in one full refresh."
+notes = "The launcher (portrait, a quarter turn on the landscape glass), drawn in one full refresh."
 
 [[firmware]]
 name = "ESP32-S3_e-Paper-3.97_xiaozhi"
@@ -54,4 +54,4 @@ script = """
 6.2 board {"t":"key","name":"boot","down":false}
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
-notes = "Wi-Fi setup screen (flipped top to bottom, see the README); BOOT starts the audio test."
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

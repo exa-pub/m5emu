@@ -50,6 +50,8 @@ pub const PIN_LCD_SCLK: u8 = 47;
 /// bottom edge, where Guition's stock firmware (Arduino_GFX rotation 2, MADCTL 00h) shows its
 /// picture upright. xiaozhi and Arduino_GFX's rotation 0 (MX | MY) hold the board the other way
 /// up, so their picture appears upside down here, as it would on the board held like the photo.
+/// Which way up is a matter of how the board is held, not a fault of either firmware: the vendor's
+/// own Arduino LVGL demo (`LvglWidgets.ino` L63) uses rotation 0 as xiaozhi does.
 pub const NV3041A_JC4827: PanelSpec = PanelSpec { upside_down: false, ..NV3041A };
 
 /// The family's descriptions, from `device.toml`.

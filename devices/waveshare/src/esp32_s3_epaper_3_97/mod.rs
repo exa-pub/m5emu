@@ -18,9 +18,14 @@
 //! 3.3 V; L138 the PWR key read active high; `custom_lcd_display.cc` L117-313: the SSD1677's
 //! set-up, BUSY high while busy) and Waveshare's wiki (the dial, the LEDs, the sensors).
 //!
-//! xiaozhi's set-up writes the RAM with Y counting down from row 0 (data entry 01h, the Y counter
-//! set to 0), which the SSD1677 model takes as rows 0, 479, 478, ...: its picture comes out
-//! flipped top to bottom, where Waveshare's factory image is upright.
+//! The glass's first gate line is at the bottom (`rows_reversed`): both firmwares set the SSD1677
+//! up the same way (01h with TB = 0, data entry 01h: X up, Y down, the window from row 479 to 0,
+//! the Y counter at 0), and LovyanGFX's driver for this glass says why ("Gates are reversed on
+//! this panel -> reverse Y and use Y-decrement", Panel_SSD1677.inl L285-312). Waveshare's
+//! `epaper_port.c` (ESP32-S3-ePaper-3.97 examples/esp-idf/08, the factory application, and
+//! the Arduino `EPD_3in97.cpp` L146-176) and xiaozhi's `custom_lcd_display.cc` L278-313 send
+//! the same sequence; with the rows taken in the controller's order the factory picture came out
+//! mirrored and xiaozhi's upside down.
 //!
 //! Guesses (README, known discrepancies): the TG28 is modelled as the AXP2101 its driver takes it
 //! for; the QMI8658's address (0x6A and 0x6B both appear in the sources); the amplifier is taken
@@ -30,6 +35,7 @@ use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Spi
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
 use chips::display::ssd1677::SSD1677;
+use chips::display::PanelSpec;
 use chips::motion::qmi8658::Qmi8658;
 use chips::power::axp2101::Axp2101;
 use chips::rtc::pcf85063a::Pcf85063a;
@@ -78,7 +84,8 @@ pub fn board() -> Board {
     let (rtc, env, imu) = (shared(Pcf85063a::new()), shared(Shtc3::new(Shtc3Variant::Shtc3)), shared(Qmi8658::new()));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(chips::audio::es8311::address(false), &codec)
         .chip(0x51, &rtc).chip(0x70, &env).chip(0x6b, &imu);
-    let epd = SpiBus::new(PIN_EPD_SCK, PIN_EPD_MOSI, None).panel_with_busy(SSD1677, PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_BUSY);
+    // the glass's gates run bottom to top (see above)
+    let epd = SpiBus::new(PIN_EPD_SCK, PIN_EPD_MOSI, None).panel_with_busy(PanelSpec { rows_reversed: true, ..SSD1677 }, PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_BUSY);
     Board::new(family().device("esp32-s3-epaper-3.97"), Epaper397Wiring { pmic: pmic.clone(), pa: pa.clone() })
         .with_pmic(&pmic).with_rtc(&rtc).with_env(&env).with_imu(&imu)
         .with_key("boot", PIN_BOOT).with_key("up", PIN_DIAL_UP).with_key("press", PIN_DIAL_PRESS).with_key("down", PIN_DIAL_DOWN)

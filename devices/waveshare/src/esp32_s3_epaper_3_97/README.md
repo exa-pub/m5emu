@@ -8,9 +8,13 @@ amplifier, the PCF85063A, the SHTC3, the QMI8658, BOOT, PWR and the dial. Proven
 factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio
 test).
 
-Known discrepancies: xiaozhi v2.6.0's picture comes out flipped top to bottom (its set-up writes
-the RAM with Y counting down from row 0, which the SSD1677 model takes literally), where the
-factory image is upright; the TG28 is modelled as an AXP2101; the QMI8658's address; the microSD
+The glass's first gate line is at the bottom: both firmwares write the RAM with Y counting down
+from row 479 (data entry 01h) with the gate scan not reversed (01h TB = 0), as LovyanGFX's driver
+for this panel explains ("Gates are reversed on this panel", `Panel_SSD1677.inl` L285-312); the
+model shows the rows the other way round for it, which makes the factory launcher (portrait, a
+quarter turn on the landscape glass) and xiaozhi's screen (landscape) both read correctly.
+
+Known discrepancies: the TG28 is modelled as an AXP2101; the QMI8658's address; the microSD
 card (SDMMC) and the LEDs are not modelled.
 
 ## Summary

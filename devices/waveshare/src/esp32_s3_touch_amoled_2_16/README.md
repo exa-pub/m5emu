@@ -10,8 +10,9 @@ BOOT starts the audio test).
 
 Known discrepancies: the glass is taken to be a quarter turn from the CO5300's scan, with 480
 gates: Waveshare's BSP initialises it with MADCTL A0h (which it names `ROTATE_270`) and the
-factory launcher is upright so; xiaozhi v2.6.0's driver ends with MADCTL 00h, so its picture is
-a quarter turn round. The board has no IO expander (xiaozhi's TCA9554 code is for the AMOLED-1.75
+factory launcher is upright so, as in Waveshare's product photo; xiaozhi v2.6.0's configuration
+(DISPLAY_SWAP_XY and MIRROR_X/Y false) makes its driver end with MADCTL 00h, so its picture is a
+quarter turn round, as it would be on the board: xiaozhi's bug, not the model's. The board has no IO expander (xiaozhi's TCA9554 code is for the AMOLED-1.75
 it shares the file with); the AXP2101's start-up programming (ALDO1 on) is a guess; the microSD
 card in SDMMC mode is not modelled.
 

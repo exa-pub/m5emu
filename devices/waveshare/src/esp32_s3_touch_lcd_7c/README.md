@@ -10,9 +10,9 @@ Proven with Waveshare's factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-F
 
 Known discrepancies: the WROOM-2's octal flash is modelled as quad flash (the S3 model has no OPI
 flash; the images switch to octal mode only when the eFuses say so); the factory image writes the
-expander's registers as two bytes, the second taken as pins 8..15 (a guess); the backlight follows
-Waveshare's BSP (the PWM duty is the brightness; xiaozhi writes its complement, so its screen is
-dim); xiaozhi never drives EXIO0 or EXIO5, so the panel's reset and supply are not taken from
+expander's registers as two bytes, the second taken as pins 8..15 (a guess); the backlight's PWM
+duty is its brightness, as Waveshare's BSP and xiaozhi v2.6.0 both write it and as the schematic's
+SY7200A boost driver with Q8 on its feedback node has it; xiaozhi never drives EXIO0 or EXIO5, so the panel's reset and supply are not taken from
 them; the isolated IO, the charger and the microSD card (SDMMC) are not modelled.
 
 ## Summary
