@@ -122,7 +122,7 @@ impl Panel {
     fn command(&mut self, b: u8) {
         self.cmd = b; self.argn = 0; self.pixn = 0;
         self.out.clear(); self.out_pos = 0;
-        if self.bank.is_some() && b != 0xff { return; }       // a Command2 register: its parameters are kept
+        if self.bank.is_some() && b != 0xff && !(self.spec.jd_pages && b == 0x30) { return; }       // a Command2 register: its parameters are kept
         match b {
             0x01 => self.reset(),
             0x10 => { self.sleeping = true; self.version += 1; }
@@ -144,7 +144,7 @@ impl Panel {
     fn parameter(&mut self, b: u8) {
         if self.argn < self.args.len() { self.args[self.argn] = b; }
         self.argn += 1;
-        if let Some(bank) = self.bank.filter(|_| self.cmd != 0xff) {
+        if let Some(bank) = self.bank.filter(|_| self.cmd != 0xff && !(self.spec.jd_pages && self.cmd == 0x30)) {
             let n = self.argn.min(self.args.len());
             self.banked.insert((bank, self.cmd), self.args[..n].to_vec());
             self.version += 1;
@@ -153,6 +153,10 @@ impl Panel {
         match self.cmd {
             0xff if self.argn == 5 && self.spec.command2_banks && self.args[..4] == [0x77, 0x01, 0x00, 0x00] => {
                 self.bank = (b & 0x10 != 0).then_some(b & 0x0f);
+                self.keep_ext();
+            }
+            0x30 if self.argn == 1 && self.spec.jd_pages => {
+                self.bank = (b != 0).then_some(b);
                 self.keep_ext();
             }
             0xff if self.argn == 3 && self.spec.spd_pages && self.args[..2] == [0x20, 0x10] => {
@@ -182,7 +186,7 @@ impl Panel {
         self.pix[self.pixn as usize] = b; self.pixn += 1;
         // the DBI field of COLMOD (bits 2..0): 101 = 16 bits per pixel; 110 = 18 bits and 111 =
         // 24 bits, both in three bytes with the colour left-aligned in each
-        let sixteen = if self.spec.colmod_nv { self.colmod == 0x01 } else { self.colmod & 7 == 5 };
+        let sixteen = if self.spec.colmod_nv { self.colmod == 0x01 } else { self.colmod & 7 == 5 || (self.spec.colmod_01_16 && self.colmod == 0x01) };
         let px = if sixteen {
             if self.pixn < 2 { return; }
             if self.little_endian { u16::from_le_bytes([self.pix[0], self.pix[1]]) } else { u16::from_be_bytes([self.pix[0], self.pix[1]]) }

@@ -65,6 +65,9 @@ pub struct Gt911 {
     /// the panel the host's coordinates are in
     pub width: u16,
     pub height: u16,
+    /// the output resolution of the module's factory configuration (the panel's unless a board
+    /// says otherwise: `with_factory_output`)
+    factory_out: (u16, u16),
     /// the address latched at the end of the last reset
     pub addr: u8,
     int_strap: Option<bool>,
@@ -83,11 +86,15 @@ impl Gt911 {
     /// A chip on a panel of `width` × `height`, which its configuration reports as its
     /// resolution.
     pub fn new(variant: Variant, width: u16, height: u16) -> Self {
-        let mut g = Gt911 { variant, mem: vec![0; 0x200], p: Reg16::default(), fingers: Fingers::default(), width, height, addr: ADDRESS,
+        let mut g = Gt911 { variant, mem: vec![0; 0x200], p: Reg16::default(), fingers: Fingers::default(), width, height, factory_out: (width, height), addr: ADDRESS,
                             int_strap: None, irq: Irq::default(), next_scan: 0, pending: false, in_reset: false, screen_off: false, keys: 0, key_pending: false };
         g.load_defaults();
         g
     }
+    /// The module's configuration as it leaves its maker reports points in `width` × `height`
+    /// (configuration 0x8048..0x804B and 0x8146..0x8149), whatever the panel's size: the points
+    /// are scaled to it.
+    pub fn with_factory_output(mut self, width: u16, height: u16) -> Self { self.factory_out = (width, height); self.load_defaults(); self }
     fn m(&mut self, r: u16) -> &mut u8 { &mut self.mem[(r - BASE) as usize & 0x1ff] }
     fn get(&self, r: u16) -> u8 {
         // a key report: the key values where esp-bsp reads them (guess, see `key`)
@@ -99,7 +106,7 @@ impl Gt911 {
         let now = self.irq.now;
         self.mem = vec![0; 0x200];
         let (cfg, _) = self.variant.config();
-        let (w, h) = (self.width, self.height);
+        let (w, h) = self.factory_out;
         *self.m(cfg) = 0x41;                              // config version (guess)
         *self.m(cfg + 1) = w as u8; *self.m(cfg + 2) = (w >> 8) as u8;
         *self.m(cfg + 3) = h as u8; *self.m(cfg + 4) = (h >> 8) as u8;
@@ -338,6 +345,18 @@ mod tests {
         assert_eq!(rd(&mut g, STATUS, 1), [0x90]);
         assert_eq!(rd(&mut g, KEY_VALUES, 4), [0, 0, 0, 0], "released");
         wr(&mut g, STATUS, &[0]);
+    }
+
+    #[test]
+    fn a_factory_configuration_of_another_size_scales_the_points() {
+        // a 1024 x 600 glass whose module is configured for 800 x 480
+        let mut g = Gt911::new(Variant::Gt911, 1024, 600).with_factory_output(800, 480);
+        let r = rd(&mut g, 0x8048, 4);
+        assert_eq!((u16::from_le_bytes([r[0], r[1]]), u16::from_le_bytes([r[2], r[3]])), (800, 480));
+        g.advance(0);
+        g.touch(0, 1023, 300, true);
+        let p = rd(&mut g, 0x814f, 8);
+        assert_eq!((u16::from_le_bytes([p[1], p[2]]), u16::from_le_bytes([p[3], p[4]])), (799, 239));
     }
 
     #[test]

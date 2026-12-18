@@ -1,0 +1,59 @@
+# Guition JC3636K718C round knob display. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Guition"
+name = "JC3636K718C (round knob display)"
+docs = ["https://github.com/M0LTE/esp32-knob/blob/main/docs/hardware.md",
+        "https://github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va"]
+
+[[device]]
+id = "jc3636k718c"
+aliases = ["guition-jc3636k718c", "jc3636k718"]
+title = "Guition JC3636K718C (knob)"
+summary = "ESP32-S3R8 knob: 1.8\" 360x360 ST77916 QSPI round panel, CST816 touch, PCM5100A + NS4150B, PDM microphone, WS2812 ring, two-line knob, DRV2605L"
+parts = ["touch", "speaker", "mic", "leds", "battery", "wifi"]
+panels = ["ST77916"]
+components = ["st77916", "cst816", "pcm5100a", "ns4150b", "msm261d4030h1cpm", "eta6003"]
+passive = ["WS2812E-1313 ring", "DRV2605L"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The knob seen from the front: the round 1.8" glass (45.7 mm across, 360 x 360) in a 60 mm knob
+# with the LED ring around it; the knob's turns are its two keys. Sizes are estimates from
+# M0LTE's photos.
+[device.look]
+width = 60.0
+height = 60.0
+corner = 30.0
+color = "#202124"
+screen = [7.15, 7.15, 45.7, 45.7]
+screen_shape = "round"
+pixels = [360, 360]
+touch = [360, 360]
+keys = [
+  { id = "knob-b", label = "⟲", kind = "push", at = [-6.0, 27.0, 5.0, 6.0] },
+  { id = "knob-a", label = "⟳", kind = "push", at = [61.0, 27.0, 5.0, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [25.5, 60.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [29.0, 2.5, 2.0, 2.0] },
+  { source = "strip:ring:1", at = [41.3, 5.5, 2.0, 2.0] },
+  { source = "strip:ring:2", at = [50.8, 13.9, 2.0, 2.0] },
+  { source = "strip:ring:3", at = [55.3, 25.8, 2.0, 2.0] },
+  { source = "strip:ring:4", at = [53.8, 38.4, 2.0, 2.0] },
+  { source = "strip:ring:5", at = [46.6, 48.8, 2.0, 2.0] },
+  { source = "strip:ring:6", at = [35.3, 54.7, 2.0, 2.0] },
+  { source = "strip:ring:7", at = [22.7, 54.7, 2.0, 2.0] },
+  { source = "strip:ring:8", at = [11.4, 48.8, 2.0, 2.0] },
+  { source = "strip:ring:9", at = [4.2, 38.4, 2.0, 2.0] },
+  { source = "strip:ring:10", at = [2.7, 25.8, 2.0, 2.0] },
+  { source = "strip:ring:11", at = [7.2, 13.9, 2.0, 2.0] },
+  { source = "strip:ring:12", at = [16.7, 5.5, 2.0, 2.0] },
+]

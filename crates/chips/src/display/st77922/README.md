@@ -6,7 +6,7 @@ Sitronix display controller, SPI, QSPI, RGB or MIPI-DSI.
 
 - Vendor pages via 0xF0/0xF1/0xF2 ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st77922/priv_include/st77922_interface.h#L21)); QSPI framing as for the ST77916.
 - Integrated touch: not seen in esp-iot-solution (unverified).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs) (the QSPI DCS side) and [touch.rs](touch.rs) (the touch side at I2C 0x55, from xiaozhi's LCDWIKI board code).
 
 ## Datasheets
 

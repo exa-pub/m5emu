@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 7.0" 800x480 IPS LCD (ST7262, RGB) display; audio: ES8389 + ES7210 + NS4150B (x2, left/right).
 
-Research records: `waveshare-esp32-s3-touch-lcd-7c` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-7c` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-7c` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the ST7262 RGB panel (no commands; it shows the SoC's RGB stream), the GT911, the CH32V006
+expander (the CH32V003 model: the touch panel's reset, the backlight's enable and PWM, the
+amplifiers), the ES8389 with the NS4150Bs, the ES7210, the BQ27220, the PCF85063A and BOOT.
+Proven with Waveshare's factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen).
+
+Known discrepancies: the WROOM-2's octal flash is modelled as quad flash (the S3 model has no OPI
+flash; the images switch to octal mode only when the eFuses say so); the factory image writes the
+expander's registers as two bytes, the second taken as pins 8..15 (a guess); the backlight follows
+Waveshare's BSP (the PWM duty is the brightness; xiaozhi writes its complement, so its screen is
+dim); xiaozhi never drives EXIO0 or EXIO5, so the panel's reset and supply are not taken from
+them; the isolated IO, the charger and the microSD card (SDMMC) are not modelled.
 
 ## Summary
 

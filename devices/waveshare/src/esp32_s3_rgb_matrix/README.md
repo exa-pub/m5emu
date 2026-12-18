@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 64x64 (xiaozhi default; external panel) LED matrix driver (FM6126A (panel shift driver, per xiaozhi config), HUB75) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-rgb-matrix` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-rgb-matrix` (fit ideal). Not emulated: its HUB75 panel is driven by the ESP32-S3's
+LCD_CAM in i80 mode from a circular GDMA descriptor chain, which the S3 model does not run (its
+LCD DMA takes linear chains), and there is no model of a HUB75 matrix with an FM6126A shift driver
+to receive it; the board's ESP32-S3-WROOM-2 carries octal flash. The panel's size also depends on
+the firmware (xiaozhi assumes 64 × 64, the IDF demo 64 × 128, the WLED images 64 × 32 and 96 × 48).
+Its pins are known (xiaozhi's config.h: R1 4, G1 5, B1 6, R2 7, G2 15, B2 16, A..E 18, 8, 3, 42,
+9, CLK 41, LAT 40, OE 2; I2S MCLK 12, BCLK 43, WS 38, DIN 39, DOUT 21, PA 11; I2C 47 / 48 with the
+ES8311, ES7210, PCF85063, SHTC3 and QMI8658).
 
 ## Summary
 

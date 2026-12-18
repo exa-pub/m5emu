@@ -2,9 +2,20 @@
 
 ESP32-S3 board with a 128x32 or 128x64 OLED (SSD1306 (SH1106 option), I2C) display; audio: unnamed.
 
-Research records: `fork-qebabe-xiaoche` (fit partial). Not emulated: no image of firmware can be downloaded for it — its firmware is a xiaozhi fork's source (`qebabe-xiaoche`) with no release image; upstream xiaozhi v2.6.0 has no build of it.
+Research records: `fork-qebabe-xiaoche` (fit partial). Emulated as `--device qebabe-xiaoche` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+breadboard wiring (I2S microphone and amplifier, the 128 × 64 SSD1306 on I2C 41/42, BOOT, touch
+and volume keys, the WS2812) with the motor driver's four inputs and the lamp shown as outputs.
+Its firmware is qebabe's xiaozhi fork's source with no release image; upstream xiaozhi v2.6.0 has
+no build of it. Proven with the fork's own build of the board (2.1.0, `qebabe-xiaoche-128x64`,
+`scripts/xiaozhi/build.sh` in ESP-IDF v5.5.2, the `build` entry in [firmware.toml](firmware.toml)):
+it boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test.
 
-Related: Audio/display wiring as the xiaozhi breadboard (bread-compact-wifi).
+Known discrepancies: the motors are not modelled; the microphone and amplifier are generic I2S
+parts (left slot); the module (N16R8) and the car's layout are guesses. Built with ESP-IDF
+v5.5.3 or later (its CI's release-v5.5) the fork panics in `app_main`, on a board as in m5emu: it
+installs the LEDC fade service before any LEDC channel exists, which those releases' driver
+dereferences (LoadProhibited at address 0); v5.5.2 is the last 5.5 release whose driver
+tolerates it.
 
 ## Summary
 

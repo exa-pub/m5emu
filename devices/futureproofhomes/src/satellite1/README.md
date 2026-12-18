@@ -8,6 +8,17 @@ controls the XU316 over SPI (and flashes it that way), which the
 Assistant Voice PE and the ReSpeaker Lite, does not have; its ESPHome image also enables BLE,
 whose controller the S3 emulates only with the application ELF.
 
+What a model needs (the image is v0.2.2-beta.2, ESPHome 2026.10.2, for XMOS firmware v1.1.0;
+`satellite1.h` L12-54, `satellite1.cpp` L256-326, L387-530 of FutureProofHomes/Satellite1-ESPHome):
+an SPI slave on CLK 12, MOSI 11, MISO 13, CS 10 (mode 3), reset on GPIO 4, that answers each
+full-duplex frame `[resource, command, length, payload…]` with 7 (busy) or a status report
+`[1, 0, status ×10]` (byte 0 = 1 ready, bytes 1..3 the GPIO ports: the Up/Down keys and the
+mute switch), reads in a second frame answered `[23, 0, payload…]`, the protocol version (resource
+0, 80h → 11h) and a 5-byte firmware version equal to the image's embedded one — otherwise the
+image erases and rewrites the XMOS's boot flash over the same bus; then the I2S port with the
+XMOS as clock source (MCLK 16, BCLK 8, LRCK 7), the PCM5122 (0x4D), TAS2780 (0x3F), AHT20,
+LTR-303, FUSB302B (no model) and the 24-LED ring on GPIO 21.
+
 ## Summary
 
 - SoC: ESP32-S3, in ESP32-S3 N16R8 (exact module part not confirmed), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM

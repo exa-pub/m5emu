@@ -5,7 +5,7 @@ Jadard display controller, MIPI-DSI.
 ## For the model
 
 - 1024x600 timing in esp-iot-solution ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_jd9165/include/esp_lcd_jd9165.h#L102)), driven as a DPI (video-mode) panel.
-- m5emu: not modelled.
+- m5emu: `dcs::Panel` in video mode with the 30h page select (`mod.rs`); the vendor registers are kept without effect.
 
 ## Datasheets
 

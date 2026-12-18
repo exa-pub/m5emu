@@ -2,13 +2,24 @@
 
 ESP32 board without a display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `espressif-esp32-korvo` (fit good). Not emulated: its only image of firmware, ESP-Skainet's default firmware of 2020
-([firmware.toml](firmware.toml), ESP-IDF v3.2 built to log nothing past the bootloader, reacting
-only to a spoken Chinese wake word), gives nothing to check — and in m5emu its core 0 stays in a
-ROM delay loop right after the bootloader, with I2S never started (not investigated further).
-The board's pins are known (ESP-Skainet's `esp32_korvo_v1_1_board.h`: I2C SDA 19, SCL 32; I2S0
-to the ES8311 on 22/25/13, I2S1 from the ES7210 on 26/27/36, MCLK 0; PA 12; microSD 23/5/21/18);
-its sub-board is the ESP32-S3-Korvo-1's, which m5emu runs.
+Research records: `espressif-esp32-korvo` (fit good). Emulated as `--device esp32-korvo` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ES8311 into the NS4150 (PA_CTRL on GPIO 12), the ES7210 on I2S1, the sub-board's ring of 12
+WS2812C and its six keys on the BT_ARRAY_ADC ladder. Its only image, ESP-Skainet's default
+firmware of 2020 ([firmware.toml](firmware.toml), ESP-IDF v3.2), used to stop in m5emu right after
+the bootloader: core 0 waited in `ets_delay_us` for the APLL's calibration to end (ESP-IDF's
+`rtc_clk_apll_enable` polls OR_CAL_END, register 3 bit 7 of the APLL's analog block 6Dh, through
+the ROM's `rom_i2c_readReg_Mask`), and m5emu's analog I2C bus read back what was written. With the
+analog bus modelled (the ESP32's ANA block) the firmware sets up the codecs, loads WakeNet5 ("Hi
+Lexin") and MultiNet and prints its banner; its I2S runs at 16 kHz once the APLL's frequency feeds
+the I2S clock. Proven by that boot (console only: the board has no display).
+
+Known discrepancies: the firmware does not react to a recording of its wake word
+(ESP-Skainet's own `tools/generate_audio_file/hilexin.wav`, fed with the script's `micwav`): the
+ESP32's I2S receiver gives one sample a frame, copied into every slot, where the ES7210's TDM output
+carries four, and the ES7210's third input (AEC_ADC_MIC3, the speaker's signal on the board) hears
+the microphones here: the echo canceller is given the voice as its reference — open. The ladder's
+rest voltage (3.3 V) and the ES8311's address are guesses; the microSD slot and the earphone jack
+are not modelled; the sub-board's size is an estimate.
 
 ## Summary
 

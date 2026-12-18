@@ -40,6 +40,7 @@ pub mod esp32_s3_touch_lcd_3_49;
 pub mod esp32_s3_touch_lcd_3_5;
 pub mod esp32_s3_touch_lcd_4_3c;
 pub mod esp32_s3_touch_lcd_4b;
+pub mod esp32_s3_touch_lcd_7c;
 pub mod esp32_touch_lcd_3_5;
 
 /// Every Waveshare device the emulator knows.
@@ -83,6 +84,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_touch_lcd_3_5::devices());
     v.extend(esp32_s3_touch_lcd_4_3c::devices());
     v.extend(esp32_s3_touch_lcd_4b::devices());
+    v.extend(esp32_s3_touch_lcd_7c::devices());
     v.extend(esp32_touch_lcd_3_5::devices());
     v
 }

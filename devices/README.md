@@ -69,7 +69,7 @@ src/<family>/
   device), `seconds` (emulated), and optionally `boot` (where the proof may leave the boot it
   shares with the firmware's other proofs on the device, in seconds; by default just before its
   first scripted input or its end), `script` (timed input as for `--script`: touch,
-  `board` keys, `knob`, `serial`, `mic`, `adc`, …), `args` (more m5emu options, e.g.
+  `board` keys, `knob`, `serial`, `mic`, `micwav`, `adc`, …), `args` (more m5emu options, e.g.
   `["--lcd", "ILI9342E"]`), `coprocessor` (the `file` of another entry, passed as
   `--coprocessor`), `console` (text the console must print), `absent` (text it must not), `screen`
   (`false` where there is no picture to check, without a display or before a panel shows
