@@ -11716,7 +11716,8 @@
      "id": "core2-v1.3",
      "status": "proven",
      "proofs": [
-      "uiflow2"
+      "uiflow2",
+      "uplink"
      ]
     },
     {
@@ -11758,6 +11759,23 @@
      "absent": [],
      "golden": "tests/golden/core2-v1.1/uiflow2.png",
      "notes": null
+    },
+    {
+     "device": "core2-v1.3",
+     "name": "uplink",
+     "role": "main",
+     "seconds": 14,
+     "checks": [
+      "serial"
+     ],
+     "console": [
+      "CONNECTED True 10.0.2.15",
+      "UPLOADED True",
+      "data frames by rate (Mbit/s): 19.5: 20, 13.0: 205"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The station sends at the rate its library writes into the slot's PLCP1 word: moved 90 m from the access point it falls to 13 Mbit/s (MCS 1) and a 292 kB upload to the world's sink completes."
     }
    ]
   },

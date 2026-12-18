@@ -93,6 +93,10 @@ pub struct Station {
     /// for the last DTIM beacon may go now
     sta_ps: bool,
     ps_polls: u32,
+    /// the rate of the station's last unicast data frame (100 kbit/s), for `--debug air`, and
+    /// its unicast data frames by the rate its MAC sent them at
+    last_sta_rate: Option<u32>,
+    sta_rates: std::collections::BTreeMap<u32, u64>,
     group_release: bool,
     /// relayed frames that were too long or found the relay queue full
     tx_dropped: u64,
@@ -909,6 +913,7 @@ impl Station {
         if self.tx_frames + self.rx_frames > 0 { lines.push(format!("[emu] wifi: {} frames sent by the station, {} received ({} dropped: no descriptor){}", self.tx_frames, self.rx_frames, self.rx_dropped, self.ap.as_ref().map_or(String::new(), |ap| format!("; AP: {} beacons, {} probe responses, {} data frames from the station, state {:?}", ap.stats.0, ap.stats.1, ap.stats.2, ap.state)))); }
         let a = &self.stats;
         if a.coex_lost > 0 { lines.push(format!("[emu] air: {} PPDUs lost while the radio listened for BLE", a.coex_lost)); }
+        if !self.sta_rates.is_empty() { lines.push(format!("[emu] air: the station's data frames by rate (Mbit/s): {}", self.sta_rates.iter().rev().map(|(r, n)| format!("{:.1}: {n}", *r as f64 / 10.0)).collect::<Vec<_>>().join(", "))); }
         if a.ampdus + a.retries + a.bars + a.queue_drops + a.aqm_drops > 0 {
             let window = self.ap.as_ref().map_or(String::new(), |ap| match ap.ba { super::BaState::Active(w) => format!("; block-ack window {w}"), _ => String::new() });
             let rate = self.data_rate_now().map_or(String::new(), |p| format!("; data at {:.1} Mbit/s", super::phy::rate_100kbps(p) as f64 / 10.0));
@@ -1011,6 +1016,12 @@ impl Air for Station {
         // for unicast data and the lowest basic rate for the rest (**guess**)
         let phy = tx.phy.unwrap_or_else(|| self.ap_phy(frame));
         let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
+        if unicast && frame.len() >= 24 && frame[0] & 0x0c == 0x08 {
+            let r = super::phy::rate_100kbps(phy);
+            if self.log_air && self.last_sta_rate != Some(r) { eprintln!("[air] {now_us} us: the station sends data at {:.1} Mbit/s", r as f64 / 10.0); }
+            self.last_sta_rate = Some(r);
+            *self.sta_rates.entry(r).or_default() += 1;
+        }
         // where the radio is: a probe request names its channel (DS parameter set); a frame to an
         // access point is on that access point's channel
         let addr1: Option<[u8; 6]> = frame.get(4..10).and_then(|a| a.try_into().ok());
@@ -1029,7 +1040,11 @@ impl Air for Station {
             let end = start + airtime_us(phy, frame.len() + 4);
             let ok = target_on && self.medium.as_mut().is_none_or(|m| m.arrives(&track, phy, channel, frame.len() + 4, end)) || !unicast;
             self.medium_free_us = end + if unicast && ok { ack_us(phy) } else if unicast { super::phy::SIFS_US + SLOT_US + 25 } else { 0 };
-            if ok || !unicast || tries >= STA_TRIES { break (end, ok); }
+            // a MAC whose transmit vector the chip decoded tries once and reports the outcome: its
+            // library retries itself (`lmacProcessAckTimeout` -> `lmacProcessShortRetryFail` /
+            // `lmacProcessLongRetryFail` -> `lmacRetryTxFrame` in libpp), choosing the rate again
+            let limit = if tx.phy.is_some() { 1 } else { STA_TRIES };
+            if ok || !unicast || tries >= limit { break (end, ok); }
             at = self.medium_free_us;
             cw = (2 * cw + 1).min(1023);
         };
