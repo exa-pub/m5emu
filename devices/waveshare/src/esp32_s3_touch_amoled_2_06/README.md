@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 2.06" 410x502 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-amoled-2.06` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-2.06` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image boots to its esp-brookesia launcher and opens its apps by touch; xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B. The factory Vibration app counts a held press and drives the motor pin. Open: the AXP2101's ALDO1 and ALDO2 are taken to start on (the factory image never switches them, yet the AMOLED lights); the TE output and the SD card in SDMMC mode are not modelled.
+Research records: `waveshare-esp32-s3-touch-amoled-2.06` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-2.06` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image boots to its esp-brookesia launcher and opens its apps by touch; xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B. The factory Vibration app counts a held press and runs the motor (GPIO18 through Q1, from ALDO3). Open: the AXP2101's ALDO1, ALDO2 and ALDO3 are taken to start on at 3.3 V (the factory image never switches them, yet the AMOLED lights and its Vibration app drives only GPIO18); the TE output and the SD card in SDMMC mode are not modelled.
 
 ## Summary
 

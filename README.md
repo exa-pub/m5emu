@@ -247,7 +247,8 @@ Known discrepancies:
   that mounts its card through SDMMC (Waveshare's BSPs) finds none.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
   guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
-  AMOLED-1.75; ALDO1 and ALDO2, the AMOLED's power enable, on the AMOLED-2.06);
+  AMOLED-1.75; ALDO1, ALDO2, the AMOLED's power enable, and ALDO3, the vibration motor's supply, on the
+  AMOLED-2.06);
   an amplifier's enable is taken to be pulled low while its GPIO floats.
 - ESP32-S3 LCD_CAM in i80 (8080) mode: the cycles of a transaction's dummy phase are taken to
   strobe nothing a panel latches; a board's i80 bus has 8 data lines (16-bit panels are not

@@ -50,9 +50,12 @@ pub const PIN_I2S_OUT: u8 = 40;
 pub const PIN_I2S_IN: u8 = 42;
 pub const PIN_PA: u8 = 46;
 
-/// ALDO1 (audio) and ALDO2 (the AMOLED's power enable) start at 3.3 V: the factory image shows
-/// its screen without writing the LDO enables. A guess from that; the OTP is not documented.
-const AXP2101_OTP: &[(u8, u8)] = &[(0x90, 0x03), (0x92, 0x1c), (0x93, 0x1c)];
+/// ALDO1 (audio), ALDO2 (the AMOLED's power enable) and ALDO3 (the motor's supply) start at
+/// 3.3 V: the factory image shows its screen and its Vibration app drives the motor on GPIO18
+/// (`VibrationTest.cpp`, Waveshare's factory sources) without ever writing the LDO enables or
+/// voltages (registers 90h..94h). A guess from that; the OTP is not documented, and ALDO3's
+/// voltage is not known.
+const AXP2101_OTP: &[(u8, u8)] = &[(0x90, 0x07), (0x92, 0x1c), (0x93, 0x1c), (0x94, 0x1c)];
 
 /// The family's descriptions, from `device.toml`.
 pub fn family() -> &'static Family {
@@ -115,7 +118,11 @@ mod tests {
 
     #[test]
     fn aldo2_enables_the_amoled_and_aldo3_feeds_the_motor() {
+        // the factory image's Vibration app: GPIO18 alone, the LDOs as they start
         let mut b = board();
+        b.gpio_output_at(0, &[(PIN_MOTOR, true)], 1 << PIN_MOTOR, 1 << PIN_MOTOR);
+        assert!(b.rails.outputs.contains(&("vibration", 1.0)));
+        b.gpio_output_at(0, &[(PIN_MOTOR, false)], 1 << PIN_MOTOR, 1 << PIN_MOTOR);
         assert!(b.rails.panel_power);
         i2c_write(&mut b, 0x34, 0x90, 0x01);                  // ALDO2 off
         assert!(!b.rails.panel_power);
