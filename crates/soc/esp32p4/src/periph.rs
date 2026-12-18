@@ -385,13 +385,7 @@ impl Peripherals {
         }
     }
 
-    pub fn read32(&mut self, addr: u32) -> u32 {
-        // SDHOST CDETECT: the card detect inputs SD_CARD_DETECT_N_1/2_PAD_IN (126/127,
-        // `gpio_sig_map.h`) as the GPIO matrix routes them (constant inputs 0x3F and 0x3E,
-        // `gpio_pins.h`); ESP-IDF ties them to zero when the board has no detect switch
-        if addr == 0x5008_3050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio.g.signal_in(126 + s, 0x3f, 0x3e); } }
-        mmio::read32(self, addr)
-    }
+    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
     pub fn write32(&mut self, addr: u32, v: u32) {
         // SDHOST CMD with START_CMD (bit 31): the cards on board pins answer in the slot whose
         // clock and command reach them. Slot 0 has only the IO MUX: CLK on GPIO 43 and CMD on
