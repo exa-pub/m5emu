@@ -539,6 +539,7 @@ impl HciController for Controller {
             let n = (scan.cursor_us - scan.start_us) / interval.max(1);
             let (ws, we) = (scan.start_us + n * interval, scan.start_us + n * interval + window.min(interval));
             let channel = 37 + (n % 3) as u8;
+            if scan.cursor_us <= ws { air.ble_radio(ws, we, true); }
             let to = we.min(now_us);
             if scan.cursor_us < to {
                 for h in air.ble_heard(channel, scan.cursor_us.max(ws), to) {
