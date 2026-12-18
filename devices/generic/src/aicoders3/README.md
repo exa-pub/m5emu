@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 240x296 TFT LCD (ST7789V, SPI) display; audio: ES8311.
 
-Research records: `generic-aicoders3` (fit good). Not emulated: no image of official firmware can be downloaded for it — the only firmware is a community ESPHome configuration under test (RealDeco), with no image and no vendor.
+Research records: `generic-aicoders3` (fit good). Emulated as `--device aicoders3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+240 × 296 ST7789V (backlight on GPIO 13), the ES8311 with the speaker's enable on GPIO 9, BOOT, the
+WS2812 and the battery's divider. Its only firmware is RealDeco's community ESPHome configuration,
+published as source; proven with ESPHome's build of it at a pinned commit (`scripts/esphome/build.sh`
+with ESPHome 2026.1.5, the last release whose voice assistant keeps the timers in the map the
+configuration's lambdas read; the `build` entry in [firmware.toml](firmware.toml)): it joins the
+M5EMU access point and shows its idle illustration.
+
+Known discrepancies: the glass's place in the ST7789V's RAM and its colours without INVON are what
+the configuration implies; the battery's divider (1:2) and the module (N16R8) are guesses; the
+board's look is an estimate (no product, photo or drawing found).
 
 ## Summary
 

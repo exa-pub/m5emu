@@ -22,29 +22,29 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-445 images for 227 devices in 165 families and for 17 boards documented but not emulated yet: 288 proven, 10 partial, 9 firmware bug, 115 not run, 23 not emulated.
+450 images for 230 devices in 168 families and for 14 boards documented but not emulated yet: 292 proven, 11 partial, 9 firmware bug, 115 not run, 23 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 28 |  |  | 16 |  |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 9 |  |  | 1 |  |
-| esp32c6 | 31 | 26 |  |  | 5 |  |
-| esp32p4 | 49 | 21 | 1 | 4 | 19 | 4 |
-| esp32s3 | 294 | 192 | 9 | 3 | 74 | 16 |
+| esp32c6 | 32 | 27 |  |  | 5 |  |
+| esp32p4 | 51 | 22 | 2 | 4 | 19 | 4 |
+| esp32s3 | 296 | 194 | 9 | 3 | 74 | 16 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 7 | 7 |  |  |  |  |
+| [coprocessor](#coprocessor) | 8 | 8 |  |  |  |  |
 | [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
-| [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
-| [factory](#factory) | 116 | 92 | 3 |  | 16 | 5 |
+| [esphome](#esphome) | 21 | 8 |  |  | 13 |  |
+| [factory](#factory) | 117 | 92 | 4 |  | 16 | 5 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 11 |  |  | 16 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 226 | 155 | 7 | 9 | 42 | 13 |
+| [xiaozhi](#xiaozhi) | 227 | 156 | 7 | 9 | 42 | 13 |
 
 ## By kind
 
@@ -56,6 +56,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | --- | --- | --- | --- | --- | --- |
 | esp32c5 | ESP32-C5 network adapter (esp-hosted slave) |  | [wireless_tag/wtp4c5mp07s](#wireless_tagwtp4c5mp07s) | `wtp4c5mp07s` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
+| esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | 1.4.7 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
@@ -119,6 +120,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box](#espressifesp32_s3_box) | `esp32-s3-box` | **not run** |
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **not run** |
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **not run** |
+| esp32s3 | RealDeco xiaozhi-esphome (AiCoderS3.yaml), built |  | [generic/aicoders3](#genericaicoders3) | `aicoders3` | **proven** |
+| esp32s3 | RealDeco xiaozhi-esphome (MiniSpeaker096.yaml), built |  | [generic/minispeaker_0_96](#genericminispeaker_0_96) | `minispeaker-0.96` | **proven** |
 | esp32s3 | ESPHome voice satellite | 2026.10.0 | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **not run** |
 | esp32s3 | ESPHome AtomS3R-M12 | 2026.3.0 | [m5stack/atoms3r_cam_m12_echo_base](#m5stackatoms3r_cam_m12_echo_base) | `atoms3r-m12-echo-base` | **not run** |
 | esp32s3 | ESPHome voice satellite (GC9107) | 2026.10.0 | [m5stack/atoms3r_echo_base](#m5stackatoms3r_echo_base) | `atoms3r-echo-base` | **not run** |
@@ -158,6 +161,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119 | 20251119 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_lcd_2_8](#waveshareesp32_c6_touch_lcd_2_8) | `esp32-c6-touch-lcd-2.8` | **proven** |
 | esp32p4 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | V1.5 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
+| esp32p4 | Guition factory demo V2.2 (P4 v1.x) | V2.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **partial** |
 | esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
 | esp32p4 | Tab5 UserDemo v0.4 | 0.4 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
@@ -354,6 +358,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **firmware bug** |
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
 | esp32p4 | Guition xiaozhi v1.1.2 for the JC1060P470 | 1.1.2 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **partial** |
+| esp32p4 | Guition xiaozhi 2.0.4 for the JC4880P443 | 2.0.4 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-corep4x) | 2.6.0 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-tab5) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
@@ -1079,13 +1084,17 @@ FutureProofHomes Satellite1 (Core board + HAT) (documented, not emulated yet): [
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Satellite1 ESPHome v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin) | factory | 0.2.2-beta.2 | esp32s3 | merged-bin | 3.2 MB | `dd3ab35c72a4…` | [GitHub FutureProofHomes/Satellite1-ESPHome release v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/tag/v0.2.2-beta.2) | **not emulated** |
 
-### Unbranded (`generic`)
+### Generic (`generic`)
 
 #### generic/aicoders3
 
-"AiCoderS3" (documented, not emulated yet): [firmware.toml](../devices/generic/src/aicoders3/firmware.toml), [README](../devices/generic/src/aicoders3/README.md).
+"AiCoderS3": [firmware.toml](../devices/generic/src/aicoders3/firmware.toml), [README](../devices/generic/src/aicoders3/README.md).
 
-No firmware can be downloaded for it.
+##### `aicoders3` AiCoderS3 (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RealDeco xiaozhi-esphome (AiCoderS3.yaml), built | esphome |  | esp32s3 | merged-bin |  |  | built by [scripts/esphome/build.sh](../scripts/esphome/build.sh) `2026.1.5 RealDeco/xiaozhi-esphome@82c8514f2ccfa36e314bcd3747532137bfe9bc34 devices/Under_Development/testing/AiCoderS3.yaml`: github.com/RealDeco/xiaozhi-esphome at 82c8514f2ccfa36e314bcd3747532137bfe9bc34, devices/Under_Development/testing/AiCoderS3.yaml (its packages from the same repository taken at that commit), compiled with the Docker image esphome/esphome:2026.1.5; Wi-Fi secrets M5EMU / m5emu-wifi | **proven**: `esphome` screen, console, 15 s |
 
 #### generic/hu_087
 
@@ -1109,9 +1118,13 @@ LC-S3-WIFI 1.54-inch TFT: [firmware.toml](../devices/generic/src/lc_s3_wifi_1_54
 
 #### generic/minispeaker_0_96
 
-"MiniSpeaker 0.96" (generic xiaozhi kit) (documented, not emulated yet): [firmware.toml](../devices/generic/src/minispeaker_0_96/firmware.toml), [README](../devices/generic/src/minispeaker_0_96/README.md).
+"MiniSpeaker 0.96" (generic xiaozhi kit): [firmware.toml](../devices/generic/src/minispeaker_0_96/firmware.toml), [README](../devices/generic/src/minispeaker_0_96/README.md).
 
-No firmware can be downloaded for it.
+##### `minispeaker-0.96` MiniSpeaker 0.96" (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RealDeco xiaozhi-esphome (MiniSpeaker096.yaml), built | esphome |  | esp32s3 | merged-bin |  |  | built by [scripts/esphome/build.sh](../scripts/esphome/build.sh) `2026.11.3 RealDeco/xiaozhi-esphome@82c8514f2ccfa36e314bcd3747532137bfe9bc34 devices/Under_Development/Modular/MiniSpeaker096.yaml`: github.com/RealDeco/xiaozhi-esphome at 82c8514f2ccfa36e314bcd3747532137bfe9bc34, devices/Under_Development/Modular/MiniSpeaker096.yaml (its packages from the same repository taken at that commit), compiled with the Docker image esphome/esphome:2026.11.3; Wi-Fi secrets M5EMU / m5emu-wifi | **proven**: `esphome` screen, console, 15 s |
 
 #### generic/surfer_c3_1_14_tft
 
@@ -1181,9 +1194,15 @@ Guition JC4827W543 4.3-inch ESP32-S3: [firmware.toml](../devices/guition/src/jc4
 
 #### guition/jc4880p443
 
-Guition JC4880P443 (4.3" ESP32-P4) (documented, not emulated yet): [firmware.toml](../devices/guition/src/jc4880p443/firmware.toml), [README](../devices/guition/src/jc4880p443/README.md).
+Guition JC4880P443 (4.3" ESP32-P4): [firmware.toml](../devices/guition/src/jc4880p443/firmware.toml), [README](../devices/guition/src/jc4880p443/README.md).
 
-No firmware can be downloaded for it.
+##### `jc4880p443` Guition JC4880P443 (4.3") (esp32p4)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Guition xiaozhi 2.0.4 for the JC4880P443 | xiaozhi | 2.0.4 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/JC4880P443C_I_W_xiaozhi2.0.4.bin`: Guition's package JC4880P443C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC4880P443C_I_W.zip, 477630572 bytes in 10 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC4880P443C_I_W_xiaozhi2.0.4.bin (9981049 bytes, sha256 b12e316fe8edebba91322f8664b50515caa84baaa0c04bd9901574ecad3db0d8) | **proven**: `xiaozhi` screen, coprocessor, console, 6 s |
+| Guition factory demo V2.2 (P4 v1.x) | factory | V2.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/P4-JC4880P443C_I_W_V2.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/P4-JC4880P443C_I_W_V2.2.bin (13762560 bytes, sha256 f7afdfd68ea0d57b391b2eba40531d419c4a5e969a3ecdcb4262b7deae9bca3d) | **partial**: boots to its launcher's setup, then opens the MIPI-CSI camera (OV02C10 at 0x36, not modelled): with no answer it faults (store to address 0x1800); whether the board ships with the camera is not known ([note](../devices/guition/src/jc4880p443/README.md)) |
+| Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | coprocessor | 2.3.2 | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/JC-C6-slave_v2.3.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/JC-C6-slave_v2.3.2.bin (1196480 bytes, sha256 f9ec1205c5fa1e497032dedcee33d2ab9560bd2768fc1ea06acb6d8e2773f80c) | **proven**: `xiaozhi` (as co-processor of Guition xiaozhi 2.0.4 for the JC4880P443) screen, console, 6 s |
 
 #### guition/taiji_pi_s3
 

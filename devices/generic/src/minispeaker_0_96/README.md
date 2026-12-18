@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 0.96" 128x64 OLED (SH1106, I2C) display; audio: unnamed.
 
-Research records: `generic-minispeaker-0.96` (fit partial). Not emulated: no image of firmware made for it can be downloaded — the only firmware is a community ESPHome configuration (RealDeco); its pin map is xiaozhi's `bread-compact-wifi`, which m5emu runs as `bread-compact-s3-128x64`.
+Research records: `generic-minispeaker-0.96` (fit partial). Emulated as `--device minispeaker-0.96` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+SH1106 OLED, an I2S microphone and amplifier, BOOT, the volume keys, the WS2812 and the battery's
+divider. Its only firmware is RealDeco's community ESPHome configuration, published as source;
+proven with ESPHome's build of it at a pinned commit (`scripts/esphome/build.sh` with ESPHome
+2026.11.3, the release of that commit's month; the `build` entry in [firmware.toml](firmware.toml)):
+it joins the M5EMU access point and draws its eyes.
+
+Known discrepancies: the microphone and amplifier parts are not named (generic I2S parts, left
+slot); the battery's divider (1:2) and the module (N16R8) are guesses; the case's size is an
+estimate.
 
 ## Summary
 
