@@ -130,6 +130,12 @@ pub struct Machine<S: Soc> {
     pub interrupts: u64,
     pub irq_hist: Vec<[u64; 32]>,
     pub script: Script,
+    /// the physical world at the device (`world ambient|pose|battery ...`), sampled while it changes
+    pub ambient: world::ambient::Ambient,
+    /// the microphones' tone so far, in samples
+    ambient_phase: u64,
+    /// the kinds of part the board said it lacks, reported once
+    ambient_missing: Vec<&'static str>,
     pub max_cycles: u64,
     pub console: Console,
     /// live web UI
@@ -203,6 +209,7 @@ impl<S: Soc> Machine<S> {
             observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None }, max_cycles: u64::MAX,
+            ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
             console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false },
             camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, audio_sent: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
@@ -1113,7 +1120,7 @@ impl<S: Soc> Machine<S> {
                 }
                 ScriptAction::WaitUart0(..) => {}
                 ScriptAction::Ble(command) => { if let Err(error) = self.bus.ble_command(&command) { eprintln!("[ble] {error}"); } }
-                ScriptAction::World(command) => match self.bus.world_command(&command) {
+                ScriptAction::World(command) => match self.world_command(&command) {
                     Ok(done) => if self.script.log { eprintln!("[world] {done}"); },
                     Err(error) => eprintln!("[world] {error}"),
                 },
@@ -1122,9 +1129,50 @@ impl<S: Soc> Machine<S> {
         stopped
     }
 
+    /// A world command: the physical quantities here, the air and the network in the SoC's world.
+    pub fn world_command(&mut self, cmd: &str) -> Result<String, String> {
+        if world::ambient::Ambient::handles(cmd) {
+            let now = self.bus.cycles() / (S::CPU_HZ / 1_000_000);
+            return self.ambient.command(cmd, now);
+        }
+        self.bus.world_command(cmd)
+    }
+
+    /// Hand the world's quantities to the board's parts, as the page's commands would.
+    #[cold]
+    #[inline(never)]
+    fn ambient_step(&mut self, now_us: u64) {
+        let s = self.ambient.sample(now_us, (0.0, 0.0));
+        let t = self.ambient.touched();
+        let mut cmds: Vec<(&'static str, String)> = Vec::new();
+        if t.env { cmds.push(("env", format!(r#"{{"t":"env","temperature":{:.3},"humidity":{:.3},"pressure":{:.3}}}"#, s.temperature, s.humidity, s.pressure))); }
+        if t.light { cmds.push(("light", format!(r#"{{"t":"light","lux":{:.3}}}"#, s.lux))); }
+        if t.imu { cmds.push(("imu", format!(r#"{{"t":"imu","accel":[{:.5},{:.5},{:.5}],"gyro":[{:.4},{:.4},{:.4}]}}"#, s.accel_g[0], s.accel_g[1], s.accel_g[2], s.gyro_dps[0], s.gyro_dps[1], s.gyro_dps[2]))); }
+        if t.battery { cmds.push(("battery", format!(r#"{{"t":"battery","level":{:.2}}}"#, s.battery))); }
+        for (kind, c) in cmds {
+            let Ok(json) = crate::json::parse_json(&c) else { continue };
+            if let Err(e) = self.bus.board_command(&json) {
+                if !self.ambient_missing.contains(&kind) { self.ambient_missing.push(kind); eprintln!("[world] ambient: {e}"); }
+            }
+        }
+        if let Some((db, hz)) = s.sound {
+            const RATE: u32 = 16_000;
+            let n = (RATE as u64 * world::ambient::SAMPLE_US / 1_000_000) as usize;
+            let samples = world::ambient::tone(db, hz, RATE, self.ambient_phase, n);
+            self.ambient_phase += n as u64;
+            self.bus.mic_input(RATE, &samples);
+        }
+        *self.bus.irq_dirty() = true;
+        self.ambient.sampled(now_us);
+    }
+
     #[inline]
     fn after_round_rest(&mut self) -> bool {
         let stopped = self.apply_script_events();
+        if let Some(t) = self.ambient.next_us {
+            let now_us = self.bus.cycles() / (S::CPU_HZ / 1_000_000);
+            if now_us >= t { self.ambient_step(now_us); }
+        }
         // EX170: the cached interval filters the common not-yet-due round without the board call and
         // division; a due round re-derives it from the board before deciding, as before.
         // EX168 s4: the per-round test is two loads and a compare; the re-derivation, the push and the

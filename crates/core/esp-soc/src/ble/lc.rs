@@ -231,7 +231,7 @@ impl<L: Layout> BleLc<L> {
         Some((cs, (offset.saturating_sub(0x400) / 90) as u16, half(sram, cs) & 0x1f))
     }
 
-    /// A legacy scan event (control structure format 9, the one ESP-IDF's scanner programs),
+    /// A legacy scan event (control structure format 8 or 9),
     /// from the registers and exchange memory as the firmware leaves them:
     /// - CS+6: the device's address; CS+12: the access address;
     /// - CS+26: the receive window, in 625 µs slots with bit 15 set, else in µs
@@ -241,8 +241,9 @@ impl<L: Layout> BleLc<L> {
     ///   controller leaves that zero and the structure is the same from event to event. So the
     ///   core is taken to hop itself: with CS+22 bit 15 set, each scan event of a structure
     ///   listens on the next of 37, 38, 39 (**guess**); without it, on CS+22 bits 5:0.
-    /// - CS+28: the TX descriptor, whose PDU type 3 (SCAN_REQ) makes it an active scan (**guess**).
-    fn scan(&mut self, cs: usize, label: u16, start: u64, sram: &[u8], air: &mut dyn world::ble::BleAir) -> Scan {
+    /// - the format: 8 for a passive scan (NimBLE's default, MicroPython's `gap_scan`), 9 for an
+    ///   active one (Bluedroid's GATTC demo asks for active scanning): seen, not read from the ROM.
+    fn scan(&mut self, cs: usize, label: u16, active: bool, start: u64, sram: &[u8], air: &mut dyn world::ble::BleAir) -> Scan {
         let hop = half(sram, cs + 22);
         let channel = match (half(sram, cs + 38) >> 10) as u8 {
             c @ 37..=39 => c,
@@ -256,9 +257,9 @@ impl<L: Layout> BleLc<L> {
         };
         let w = half(sram, cs + 26);
         let window_us = if w & 0x8000 != 0 { (w & 0x7fff) as u64 * 625 } else { w as u64 };
-        let active = self.mapped(half(sram, cs + 28) as u32, 14, sram).is_some_and(|tx| half(sram, tx + 2) & 15 == world::ble::SCAN_REQ as u16);
         let cycles_us = L::CPU_HZ / 1_000_000;
         let (from_us, to_us) = (start / cycles_us, start / cycles_us + window_us);
+        air.ble_radio(from_us, to_us, true);
         let rx = air.ble_heard(channel, from_us, to_us).into_iter()
             .map(|h| ((h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us, h)).collect();
         Scan { channel, label, active, rx, end: to_us * cycles_us }
@@ -322,8 +323,8 @@ impl<L: Layout> BleLc<L> {
         }
         if event.activity.is_none() {
             let format = self.control_structure(event.entry, sram);
-            if let Some((cs, label, 9)) = format {
-                let scan = self.scan(cs, label, event.due, sram, air);
+            if let Some((cs, label, f @ (8 | 9))) = format {
+                let scan = self.scan(cs, label, f == 9, event.due, sram, air);
                 // the event has started (state 2): r_sch_prog_rx_isr asserts it (C3 0x40030854)
                 let value = (half(sram, event.entry) & !0x38) | (2 << 3);
                 sram[event.entry..event.entry + 2].copy_from_slice(&value.to_le_bytes());
@@ -402,7 +403,9 @@ impl<L: Layout> BleLc<L> {
                         format!("[ble-air] hus={} channel={} type={} AdvA={} {} pdu={}", event.due / Self::HALF_US_CYCLES,
                             37 + channel, kind, address, ad_fields(&pdu[8..]), hex(pdu))
                     });
-                    air.ble_device_tx(37 + channel, pdu, event.due / (L::CPU_HZ / 1_000_000));
+                    let at_us = event.due / (L::CPU_HZ / 1_000_000);
+                    air.ble_device_tx(37 + channel, pdu, at_us);
+                    air.ble_radio(at_us, at_us + 8 * (pdu.len() as u64 + 8) + 300, false);
                     // Model choice: 1M PHY airtime (preamble, access address, CRC) plus a
                     // 300 us silent receive window. No RX or SCAN_RSP is emitted without RX.
                     event.due += (8 * (pdu.len() as u64 + 8) + 300) * 2 * Self::HALF_US_CYCLES;
