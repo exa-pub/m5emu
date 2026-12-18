@@ -1,0 +1,56 @@
+# Labplus mPython V3 (掌控板 3.0). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Labplus"
+name = "mPython V3 (掌控板 3.0)"
+docs = ["https://mpython-esp32s3-doc.readthedocs.io/zh-cn/latest/1_hardware/1_2_Technical_parameters.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/labplus/mpython-v3"]
+
+[[device]]
+id = "mpython-v3"
+aliases = ["labplus-mpython-v3", "mpython-pro"]
+title = "Labplus mPython V3"
+summary = "ESP32-S3, 16 MB flash, 8 MB quad PSRAM; 1.47\" 320x172 JD9853 LCD, ES8388 + NS4152, QMI8658, keys A and B, three WS2812B"
+parts = ["speaker", "mic", "imu", "leds", "wifi"]
+panels = ["JD9853-320x172"]
+components = ["jd9853", "es8388", "qmi8658", "mmc5603", "ltr_308als"]
+passive = ["WS2812B-2020", "NS4152", "BM4013SMD-2A42-C"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+psram = "quad"
+
+# The front from Labplus's dimension drawing (1_4_Structural_dimensions): a 51.8 x 47.39 mm board,
+# the 33.33 x 18.15 mm active area centred in a 41 x 26.55 mm module, USB-C on the top edge
+# between the two banana sockets (EXT, GND), three WS2812B between them, keys A and B at the top
+# corners, the microphones at the sides, the gold-finger edge with the P Y T H O N pads at the
+# bottom. Places other than the drawing's dimensions are read off the product photo.
+[device.look]
+width = 51.8
+height = 47.39
+corner = 3.0
+color = "#1d1d1f"
+screen = [9.24, 11.6, 33.33, 18.15]
+cover = [5.4, 9.3, 41.0, 26.55]
+cover_corner = 1.0
+pixels = [320, 172]
+keys = [
+  { id = "a", label = "A", kind = "push", at = [1.0, 4.0, 4.0, 4.0] },
+  { id = "b", label = "B", kind = "push", at = [46.8, 4.0, 4.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.9, -0.6, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:rgb:0", at = [18.0, 6.2, 1.6, 1.6] },
+  { source = "strip:rgb:1", at = [25.1, 6.2, 1.6, 1.6] },
+  { source = "strip:rgb:2", at = [32.2, 6.2, 1.6, 1.6] },
+]
+holes = [
+  { kind = "mic", at = [1.6, 22.0, 2.0, 2.0], label = "MIC1" },
+  { kind = "mic", at = [48.2, 22.0, 2.0, 2.0], label = "MIC2" },
+]

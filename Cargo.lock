@@ -308,6 +308,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "labplus"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "lcdwiki"
 version = "0.1.0"
 dependencies = [
@@ -383,6 +393,7 @@ dependencies = [
  "guition",
  "jiuchuan",
  "kevin",
+ "labplus",
  "lcdwiki",
  "lceda",
  "lckfb",

@@ -43,6 +43,7 @@ pub fn all() -> Vec<Device> {
     v.extend(jiuchuan::devices());
     v.extend(chd::devices());
     v.extend(zhengchen::devices());
+    v.extend(labplus::devices());
     v
 }
 

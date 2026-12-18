@@ -58,6 +58,7 @@ folotoy.workspace = true
 jiuchuan.workspace = true
 chd.workspace = true
 zhengchen.workspace = true
+labplus.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 riscv-rv32 = { workspace = true, optional = true }
 
