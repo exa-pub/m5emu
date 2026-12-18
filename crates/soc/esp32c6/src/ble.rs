@@ -135,6 +135,8 @@ impl Ble {
 }
 
 fn supported_idf(version: &str) -> bool {
+    // the release itself (v5.5.0) names no patch level
+    if matches!(version, "v5.5" | "5.5") || version.starts_with("v5.5-") { return true; }
     let Some(patch) = version.strip_prefix("v5.5.").or_else(|| version.strip_prefix("5.5.")) else { return false };
     let end = patch.find(|c: char| !c.is_ascii_digit()).unwrap_or(patch.len());
     end > 0 && (end == patch.len() || patch[end..].starts_with('-'))
@@ -328,6 +330,9 @@ pub fn intercept(cpu: &mut Cpu, bus: &mut SocBus) -> bool {
         return false;
     };
     bus.ble.session.advance_to(bus.cycles);
+    // the controller's link to the world's air: its advertising, scans and the central's RSSI
+    let now_us = bus.cycles / (crate::periph::CPU_HZ / 1_000_000);
+    bus.ble.session.air_step(&mut bus.periph.wifi_mac.air, now_us);
     let arg = cpu.x[10];
     let mut result = 0;
     match hook {

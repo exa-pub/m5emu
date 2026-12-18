@@ -307,6 +307,19 @@ and each one is listed in the README's known discrepancies when it ships.
     first register access). xiaozhi on the RLCD-4.2 runs the same instructions in the same time (7.6 s user
     for 15 s, before and after). The factory image scanning for 3.5 s with three peers takes 4.5 s
     user for 12 s, as without peers (0.9 % more instructions: the firmware's own report handling).
+  - **The C6 on the medium** (packet level). The C6's native NimBLE transport (`--ble` with the
+    application's ELF, the packet-level controller in place of the chip's own) now steps the
+    world's air as the S3's does: its advertising goes on the medium, the central's RSSI and
+    link loss follow distance. The controller learned the extended advertising commands
+    (Core v5.4 Vol 4 Part E 7.8.53-7.8.61: set parameters, data, enable; an extended set goes on
+    the air as the legacy PDU of its kind, **guess**), the resolving list, data length and PHY
+    preferences (accepted), and reports a connection to an extended advertiser with LE Enhanced
+    Connection Complete and LE Advertising Set Terminated. ESP-IDF v5.5 images (`v5.5`, no patch
+    level) are accepted. Proof (`esp32-c6-lcd-1.69/bleprph`): ESP-IDF v5.5's `bleprph` advertises
+    (extended), the world's central connects, discovers its services (1800, 1801, 1811, the
+    custom one) and reads the device name "nimble-bleprph". Not yet: the C6's and C5's own
+    controllers (their baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), the C5's
+    packet-level transport, and a C6 firmware scanning the world's beacons.
   - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
     classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
     (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its

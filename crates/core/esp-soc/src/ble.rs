@@ -84,6 +84,9 @@ pub struct Controller {
     /// the advertising PDU last put on the world's air, and the PDU type the host asked for
     aired: Option<Vec<u8>>,
     adv_pdu_type: u8,
+    /// the host advertises through the extended commands (Core v5.4 Vol 4 Part E 7.8.53-7.8.61):
+    /// the connection it gets is reported with the enhanced event and the set's termination
+    ext_adv: bool,
 }
 
 /// An LE scan, Core v5.4 Vol 6 Part B 4.4.3: every `interval` a window on the next primary
@@ -123,7 +126,7 @@ impl Controller {
             central_rssi: None,
             lost_since_us: None,
             aired: None,
-            adv_pdu_type: 0,
+            adv_pdu_type: 0, ext_adv: false,
         }
     }
     pub fn pop_packet(&mut self) -> Option<Vec<u8>> { self.packets.pop_front() }
@@ -151,10 +154,21 @@ impl Controller {
     fn connect(&mut self, guest_central: bool) {
         self.connected = true;
         self.advertising = false;
-        let mut e = vec![1, 0, HANDLE as u8, 0, if guest_central { 0 } else { 1 }, 0];
-        e.extend_from_slice(&PEER);
-        e.extend_from_slice(&[24, 0, 0, 0, 0xf4, 1, 0]);
-        self.event(0x3e, &e);
+        if self.ext_adv && !guest_central {
+            // LE Enhanced Connection Complete (7.7.65.10), then LE Advertising Set Terminated
+            // (7.7.65.18) for set 0: NimBLE's extended GAP learns the connection's set from it
+            let mut e = vec![0x0a, 0, HANDLE as u8, 0, 1, 0];
+            e.extend_from_slice(&PEER);
+            e.extend_from_slice(&[0; 12]);
+            e.extend_from_slice(&[24, 0, 0, 0, 0xf4, 1, 0]);
+            self.event(0x3e, &e);
+            self.event(0x3e, &[0x12, 0, 0, HANDLE as u8, 0, 0]);
+        } else {
+            let mut e = vec![1, 0, HANDLE as u8, 0, if guest_central { 0 } else { 1 }, 0];
+            e.extend_from_slice(&PEER);
+            e.extend_from_slice(&[24, 0, 0, 0, 0xf4, 1, 0]);
+            self.event(0x3e, &e);
+        }
         self.emit(LinkEvent::Connected(guest_central));
     }
     fn advertisement(&mut self) { self.emit(LinkEvent::Advertising(self.adv.clone(), self.scan_response.clone())); }
@@ -220,6 +234,18 @@ impl Controller {
             LE_SET_SCAN_PARAMETERS | HOST_BUFFER_SIZE | LE_ADD_FILTER_ACCEPT_LIST | LE_REMOVE_FILTER_ACCEPT_LIST => { Some(7) }
             LE_CREATE_CONNECTION => Some(25),
             LE_CONNECTION_UPDATE => Some(14),
+            LE_SET_ADDRESS_RESOLUTION_ENABLE | LE_REMOVE_ADV_SET => Some(1),
+            LE_CLEAR_RESOLVING_LIST | LE_READ_RESOLVING_LIST_SIZE => Some(0),
+            LE_ADD_RESOLVING_LIST => Some(39),
+            LE_REMOVE_RESOLVING_LIST => Some(7),
+            LE_SET_RPA_TIMEOUT => Some(2),
+            LE_SET_PRIVACY_MODE => Some(8),
+            LE_WRITE_SUGGESTED_DEFAULT_DATA_LENGTH => Some(4),
+            LE_SET_DEFAULT_PHY => Some(3),
+            LE_SET_DATA_LENGTH => Some(6),
+            LE_SET_ADV_SET_RANDOM_ADDRESS => Some(7),
+            LE_SET_EXT_ADV_PARAMETERS => Some(25),
+            LE_READ_MAX_ADV_DATA_LENGTH | LE_READ_NUM_ADV_SETS | LE_CLEAR_ADV_SETS => Some(0),
             WRITE_LOCAL_NAME => Some(248),
             ESP_SET_ADV_REPORT_FLOW_CONTROL | LE_SET_HOST_CHANNEL_CLASSIFICATION => Some(5),
             HOST_COMPLETED_PACKETS => p.first().map(|n| 1 + 4 * *n as usize),
@@ -300,6 +326,38 @@ impl Controller {
             LE_READ_ADVERTISING_TX_POWER => self.complete(op, &[0, 0]),
             LE_READ_FILTER_ACCEPT_LIST_SIZE => self.complete(op, &[0, 8]),
             LE_READ_SUPPORTED_STATES => self.complete(op, &[0, 0xff, 0x07, 0, 0, 0, 0, 0, 0]),
+            LE_SET_ADDRESS_RESOLUTION_ENABLE | LE_SET_ADV_SET_RANDOM_ADDRESS | LE_REMOVE_ADV_SET | LE_CLEAR_ADV_SETS => self.complete(op, &[0]),
+            LE_READ_MAX_ADV_DATA_LENGTH => self.complete(op, &[0, 251, 0]),
+            // the resolving list, data length and PHY preferences: accepted (no privacy, one PHY)
+            LE_CLEAR_RESOLVING_LIST | LE_ADD_RESOLVING_LIST | LE_REMOVE_RESOLVING_LIST | LE_SET_RPA_TIMEOUT
+            | LE_SET_PRIVACY_MODE | LE_WRITE_SUGGESTED_DEFAULT_DATA_LENGTH | LE_SET_DEFAULT_PHY => self.complete(op, &[0]),
+            LE_READ_RESOLVING_LIST_SIZE => self.complete(op, &[0, 8]),
+            LE_SET_DATA_LENGTH => self.complete(op, &[0, p[0], p[1]]),
+            LE_READ_NUM_ADV_SETS => self.complete(op, &[0, 1]),
+            LE_SET_EXT_ADV_PARAMETERS => {
+                // Advertising_Event_Properties: connectable (bit 0), scannable (1), directed (2);
+                // an extended (non-legacy) set goes on the air as the legacy PDU of its kind
+                // (**guess**: the world's receivers have no secondary channels)
+                self.ext_adv = true;
+                let props = word(&p[1..]);
+                self.adv_pdu_type = match props & 0x07 { 0x3 | 0x1 => 0, 0x2 => 6, 0x5 | 0x4 => 1, _ => 2 };
+                self.complete(op, &[0, 0]);
+            }
+            LE_SET_EXT_ADV_DATA | LE_SET_EXT_SCAN_RESPONSE_DATA => {
+                // Advertising_Handle, Operation (3: complete), Fragment_Preference, length, data
+                if p.len() < 4 || p.len() != 4 + p[3] as usize { self.complete(op, &[0x12]); return; }
+                let data = p[4..].to_vec();
+                if op == LE_SET_EXT_ADV_DATA { self.adv = data; } else { self.scan_response = data; }
+                self.complete(op, &[0]);
+                if self.advertising { self.advertisement(); }
+            }
+            LE_SET_EXT_ADV_ENABLE => {
+                if p.len() < 2 || p[0] > 1 { self.complete(op, &[0x12]); return; }
+                self.ext_adv = true;
+                self.advertising = p[0] == 1;
+                self.complete(op, &[0]);
+                if self.advertising { self.advertisement(); } else { self.emit(LinkEvent::AdvertisingStopped); }
+            }
             LE_SET_ADVERTISING_DATA | LE_SET_SCAN_RESPONSE_DATA => {
                 if p[0] > 31 {
                     self.complete(op, &[0x12]);
@@ -508,9 +566,10 @@ impl HciController for Controller {
     fn air_step(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) {
         if self.advertising {
             // what the world hears of the device: its ADV_IND with the address and data the host set
-            let mut pdu = vec![self.adv_pdu_type, 6 + self.adv.len() as u8];
+            let data = &self.adv[..self.adv.len().min(31)];
+            let mut pdu = vec![self.adv_pdu_type, 6 + data.len() as u8];
             pdu.extend_from_slice(&ADDRESS);
-            pdu.extend_from_slice(&self.adv);
+            pdu.extend_from_slice(data);
             if self.aired.as_ref() != Some(&pdu) { air.ble_device_tx(37, &pdu, now_us); self.aired = Some(pdu); }
         } else { self.aired = None; }
         self.central_rssi = air.ble_central_rssi(now_us).map(|r| r.round().clamp(-127.0, 20.0) as i8);
