@@ -140,7 +140,8 @@ Known discrepancies:
   answers on SDIO come up to that late. All guesses.
 - ESP32-C5 BLE: the controller's microsecond clock and the modem LP timer it sleeps by are read
   off the controller's polling loops; their units (1 µs, 100 kHz) and how the LP timer reports
-  an edge or a target are guesses. On the WTP4C5MP07S the touch panel is taken to report both
+  an edge or a target are guesses. The C6's LP timer is taken to be the same block with its arm
+  register one word further, as its controller writes it. On the WTP4C5MP07S the touch panel is taken to report both
   axes reversed against the glass, which the vendor image corrects.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
