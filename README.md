@@ -305,7 +305,8 @@ Known discrepancies:
   sensitivity; the slope of the error curve, a beacon's 0 dBm and the gap between an
   advertiser's three channels are guesses. On the S3's (and C3's) own controller, that the core
   hops 37, 38, 39 from one scan window to the next, the active-scan flag, and the channel and
-  timestamp fields of a receive descriptor are inferred, not read from the ROM. With `--ble`, the
+  timestamp fields of a receive descriptor are inferred, not read from the ROM. With `--ble` an
+  extended advertising set goes on the air as the legacy PDU of its kind. With `--ble`, the
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.
 - ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,
   which rewrites the ROM's FFT table in place on every S3; the TRM does not say).

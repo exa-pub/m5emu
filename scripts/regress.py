@@ -50,7 +50,7 @@ PIXELS = 0.08         # share of the picture's pixels allowed to differ by more 
 DIFF = 64             # what counts as a differing pixel (largest channel difference)
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
-PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "console", "absent",
+PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "absent",
                 "screen", "tolerance", "pixels", "notes"}
 
 
@@ -243,6 +243,12 @@ def image_args(p):
         if not co.exists():
             return None, f"no {co}"
         cmd += ["--coprocessor", str(co)]
+    if p.get("elf"):
+        # the application's ELF (its symbols: `--ble` hooks the controller through them)
+        elf = image_path(p["vendor"], p["family"], p["elf"], "elf")
+        if not elf.exists():
+            return None, f"no {elf}"
+        cmd += ["--elf", str(elf)]
     cmd += list(p.get("args", []))
     if p["parts"]:
         # a split image: every part at its offset
@@ -261,7 +267,7 @@ def image_args(p):
 
 def group_key(p):
     """Proofs with the same key run the same machine up to their first input: they can branch."""
-    return (p["device"], p["vendor"], p["family"], p["file"], tuple(p["parts"]), p.get("coprocessor"), tuple(p.get("args", [])))
+    return (p["device"], p["vendor"], p["family"], p["file"], tuple(p["parts"]), p.get("coprocessor"), p.get("elf"), tuple(p.get("args", [])))
 
 
 def base_cmd(args, device):

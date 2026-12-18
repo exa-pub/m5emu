@@ -22,14 +22,14 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-454 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 300 proven, 11 partial, 9 firmware bug, 115 not run, 19 not emulated.
+455 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 301 proven, 11 partial, 9 firmware bug, 115 not run, 19 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 28 |  |  | 16 |  |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 9 |  |  | 1 |  |
-| esp32c6 | 33 | 29 |  |  | 4 |  |
+| esp32c6 | 34 | 30 |  |  | 4 |  |
 | esp32p4 | 51 | 22 | 2 | 4 | 19 | 4 |
 | esp32s3 | 298 | 199 | 9 | 3 | 75 | 12 |
 | esp32s31 | 6 | 3 |  |  |  | 3 |
@@ -37,7 +37,7 @@ What an image does in the emulator, on a device:
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
-| [demo](#demo) | 40 | 15 |  |  | 22 | 3 |
+| [demo](#demo) | 41 | 16 |  |  | 22 | 3 |
 | [esphome](#esphome) | 23 | 10 |  |  | 13 |  |
 | [factory](#factory) | 117 | 94 | 4 |  | 15 | 4 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -69,6 +69,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **not run** |
+| esp32c6 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | 02_qmi8658_example |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **not run** |
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **not run** |
 | esp32p4 | Brookesia chatbot (P4) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
@@ -2371,6 +2372,7 @@ Waveshare ESP32-C6-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp32_c6_l
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ESP32-C6-LCD-1.69_FactoryOnly_20250619](https://github.com/waveshareteam/ESP32-C6-LCD-1.69/raw/main/firmware/ESP32-C6-LCD-1.69_FactoryOnly_20250619.bin) | factory | 20250619 | esp32c6 | merged-bin | 1.2 MB | `2bab9dde4d0b…` | [GitHub waveshareteam/ESP32-C6-LCD-1.69](https://github.com/waveshareteam/ESP32-C6-LCD-1.69) | **proven**: `factory` screen, keys, audio, 6 s |
 | [xiaozhi v2.6.0 c6-lcd-1.69](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-1.69.zip) | xiaozhi | 2.6.0 | esp32c6 | zip | 2.3 MB | `67a608f77b47…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
+| ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c6`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it (the build keeps the ELF beside the image) | **proven**: `bleprph` ble, 6 s |
 
 #### waveshare/esp32_c6_touch_amoled_1_32
 
