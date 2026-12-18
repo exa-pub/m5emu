@@ -12734,7 +12734,7 @@
      "console": [
       "CONNECTED True 10.0.2.15",
       "UPLOADED True",
-      "data frames by rate (Mbit/s): 19.5: 20, 13.0: 205"
+      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"
      ],
      "absent": [],
      "golden": null,
