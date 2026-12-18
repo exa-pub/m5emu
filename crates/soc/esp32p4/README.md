@@ -64,7 +64,8 @@ MIPI-CSI and the ISP (`csi.rs`, below). Storage and WiFi: SDMMC host (0x5008_300
 board, and the ESP-Hosted link to the C6/C5 co-processor (SDIO on most boards): the co-processor
 is a second machine whose SDIO slave the P4's SDMMC host talks to.
 
-**Not planned first:** H.264, JPEG, USB OTG HS, Ethernet MAC, the LP core.
+**Not planned first:** H.264, JPEG, Ethernet MAC, the LP core. USB OTG HS is the shared DWC2
+model (device mode and register read-back), so that drivers find the core.
 
 The quick reference of what the board firmware touches is `--log-periph`: the first access to
 each register nothing models.
