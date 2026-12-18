@@ -5,8 +5,14 @@
 //! register use of esp_codec_dev's driver and of M5Unified (see README.md):
 //! - RESET (0x00): 0xFF resets the register file; the digital part runs while bits 4..5 are
 //!   clear (the drivers end their start sequence with 0x41 after 0xFF or 0x71).
-//! - POWER_DOWN (0x06) zero, ADC12 / ADC34 power (0x4B / 0x4C) zero, the MICn power register
-//!   (0x47..0x4A) not 0xFF and the PGA of MICn (bit 4 of 0x43..0x46) on: ADCn converts.
+//! - ADC12 / ADC34 power (0x4B / 0x4C) with the reference, MICBIAS and PGA power-down bits (7..4)
+//!   clear, the MICn power register (0x47..0x4A) not 0xFF and the PGA of MICn (bit 4 of
+//!   0x43..0x46) on: ADCn converts. Bits 3..0 of 0x4B / 0x4C (PDN_MOD and MODTOP_RST in the
+//!   datasheet) are not looked at: Espressif's esp-bsp driver writes 0x0F there "to power on MIC1-4
+//!   bias & ADC1-4 & PGA1-4" (`es7210_config_codec`, with POWER_DOWN 0x06 = 0x04, the DLL off),
+//!   and so does the ESP32-Korvo's factory firmware of 2020, which hears on the board; esp_codec_dev
+//!   writes 0x00 and 0x06 = 0x00. Neither the DLL's power-down (0x06 bit 2) nor the pads' pull
+//!   resistors (bits 1..0) stop the conversion here.
 //! - MICn_GAIN (0x43..0x46) bits 3..0: 0 dB .. 33 dB in 3 dB steps, then 34.5, 36, 37.5 dB.
 //! - ADC12 / ADC34 mute (bits 1..0 of 0x15 / 0x14) silence their two channels.
 //! - SDP_INTERFACE2 (0x12) bit 1: TDM, ADC1..ADC4 in slots 0..3 of one line; otherwise ADC1 and
@@ -43,10 +49,10 @@ impl Es7210 {
         self.regs[0x4b] = 0xff;
         self.regs[0x4c] = 0xff;
     }
-    fn running(&self) -> bool { self.powered && self.regs[0x00] & 0x30 == 0 && self.regs[0x06] == 0 }
+    fn running(&self) -> bool { self.powered && self.regs[0x00] & 0x30 == 0 }
     /// The gain of ADC `n` (0..3), or `None` while it does not convert.
     pub fn adc_gain(&self, n: usize) -> Option<f64> {
-        let pair_on = self.regs[if n < 2 { 0x4b } else { 0x4c }] == 0;
+        let pair_on = self.regs[if n < 2 { 0x4b } else { 0x4c }] & 0xf0 == 0;
         let muted = self.regs[if n < 2 { 0x15 } else { 0x14 }] & 3 == 3;
         let gain = self.regs[0x43 + n];
         (self.running() && pair_on && self.regs[0x47 + n] != 0xff && gain & 0x10 != 0)
@@ -142,5 +148,21 @@ mod tests {
         assert_eq!(c.capture(&mut air, 16_000, 2, 1), None);
         c.set_powered(true);
         assert_eq!(c.capture(&mut air, 16_000, 2, 1), None, "a power cycle resets it");
+    }
+
+    #[test]
+    fn esp_bsp_and_the_korvo_firmware_power_it_with_0f() {
+        // esp-bsp es7210_config_codec (and the ESP32-Korvo's firmware of 2020, here with MIC1..4 at 37.5 dB),
+        // POWER_DOWN 0x04 (the DLL off), MIC12/34 power 0x0F, then 0x71 / 0x41
+        let mut c = Es7210::new();
+        write(&mut c, 0x00, 0xff);
+        for (r, v) in [(0x00, 0x30), (0x01, 0x21), (0x12, 0x02), (0x11, 0x60), (0x40, 0xc3), (0x43, 0x1e), (0x44, 0x1e), (0x45, 0x1e), (0x46, 0x1e),
+                       (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x06, 0x04), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x71), (0x00, 0x41)] { write(&mut c, r, v); }
+        let mut air = Air::default();
+        air.feed(16_000, &[1000]);
+        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [2371, 2371, 2371, 2371], "TDM, all four at 37.5 dB: 7.5 dB above the reference");
+        write(&mut c, 0x4b, 0xff);
+        air.feed(16_000, &[1000]);
+        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [0, 0, 2371, 2371], "MIC1/2 powered down");
     }
 }
