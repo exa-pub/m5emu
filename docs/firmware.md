@@ -22,27 +22,27 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-455 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 386 proven, 18 partial, 16 firmware bug, 16 not run, 19 not emulated.
+456 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 388 proven, 17 partial, 16 firmware bug, 16 not run, 19 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 42 | 2 |  |  |  |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 10 |  |  |  |  |
-| esp32c6 | 34 | 34 |  |  |  |  |
-| esp32p4 | 51 | 25 | 3 | 7 | 12 | 4 |
+| esp32c6 | 35 | 35 |  |  |  |  |
+| esp32p4 | 51 | 26 | 2 | 7 | 12 | 4 |
 | esp32s3 | 298 | 262 | 13 | 7 | 4 | 12 |
 | esp32s31 | 6 | 3 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
+| [coprocessor](#coprocessor) | 10 | 10 |  |  |  |  |
 | [demo](#demo) | 41 | 36 | 1 |  | 1 | 3 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
 | [factory](#factory) | 117 | 105 | 5 |  | 3 | 4 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
-| [uiflow2](#uiflow2) | 27 | 25 | 2 |  |  |  |
+| [uiflow2](#uiflow2) | 27 | 26 | 1 |  |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
 | [xiaozhi](#xiaozhi) | 227 | 181 | 10 | 15 | 11 | 10 |
 
@@ -58,6 +58,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
+| esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | 2.13.1 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-p4x` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | 1.4.7 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
@@ -297,7 +298,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32 | UIFlow2 v2.5.5 StickC Plus | 2.5.5 | [m5stack/stickc](#m5stackstickc) | `stickc-plus` | **proven** |
 | esp32 | UIFlow2.0 StickC Plus v2.5.5 | 2.5.5 | [m5stack/stickc](#m5stackstickc) | `stickc-plus` | **proven** |
 | esp32 | UIFlow2.0 StickC Plus2 v2.5.5 | 2.5.5 | [m5stack/stickc_plus2](#m5stackstickc_plus2) | `stickc-plus2` | **proven** |
-| esp32p4 | UIFlow2.0 v2.5.5 | 2.5.5 | [m5stack/tab5](#m5stacktab5) | `tab5` | **partial** |
+| esp32p4 | UIFlow2.0 v2.5.5 | 2.5.5 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32s3 | UIFlow2.0 Atom EchoS3R v2.5.5 | 2.5.5 | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **proven** |
 | esp32s3 | UIFlow2.0 AtomS3R v2.5.5 | 2.5.5 | [m5stack/atoms3](#m5stackatoms3) | `atoms3r` | **proven** |
 | esp32s3 | UIFlow2.0 v2.5.5 (ATOMS3) | 2.5.5 | [m5stack/atoms3](#m5stackatoms3) | `atoms3` | **proven** |
@@ -1890,13 +1891,15 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
 | [ESPHome HMI (ILI9881C panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `2c825bb9d538…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, console, 10 s |
 | [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `852e853570ee…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **not run**: for the ST7123 panel revision, which is not modelled (the device has the ILI9881C) ([note](../devices/m5stack/src/tab5/README.md)) |
-| [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | 2.5.5 | esp32p4 | merged-bin | 15.4 MB | `979fb10cf27a…` | M5Burner | **partial**: starts the ILI9881C and fills it white, then both cores idle and nothing more is drawn or printed within 30 s (the C6 co-processor is not given); where it waits is not resolved ([note](../devices/m5stack/src/tab5/README.md)) |
+| [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | 2.5.5 | esp32p4 | merged-bin | 15.4 MB | `979fb10cf27a…` | M5Burner | **proven**: `uiflow2` screen, coprocessor, 20 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `uiflow2` (as co-processor of UIFlow2.0 v2.5.5) screen, 20 s |
 
 ##### `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) (esp32p4)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (m5stack-tab5-p4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `2ac9b173cc36…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
 
 ### MagiClick (`magiclick`)
 
