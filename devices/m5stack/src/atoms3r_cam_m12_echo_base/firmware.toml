@@ -11,9 +11,9 @@ file = "m5burner_atoms3r-cam_m12_user_demo_v0.1.bin"
 sha256 = "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0"
 size = 2413726
 devices = ["atoms3r-m12-echo-base"]
-notes = "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam: in m5emu it restarts right after its scheduler starts, before it logs anything (not investigated)."
+notes = "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam)."
 status = "partial"
-status_notes = "restarts right after its scheduler starts, before it logs anything (not investigated)"
+status_notes = "runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)"

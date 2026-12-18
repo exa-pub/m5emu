@@ -22,16 +22,16 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-461 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 400 proven, 19 partial, 25 firmware bug, 5 not run, 12 not emulated.
+461 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 401 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 44 | 42 | 2 |  |  |  |
+| esp32 | 44 | 42 | 1 | 1 |  |  |
 | esp32c3 | 13 | 11 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
 | esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 298 | 262 | 13 | 7 | 4 | 12 |
+| esp32s3 | 298 | 263 | 12 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,10 +39,10 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
 | [demo](#demo) | 45 | 41 | 2 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 105 | 6 |  | 3 | 3 |
+| [factory](#factory) | 117 | 106 | 5 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
-| [uiflow2](#uiflow2) | 27 | 26 | 1 |  |  |  |
+| [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
 | [xiaozhi](#xiaozhi) | 227 | 187 | 10 | 24 |  | 6 |
 
@@ -234,7 +234,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 1.28 Box xiaozhi V5 (OTA on) |  | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | 1.54 MUMA xiaozhi V5.2 (OTA on) | 5.2 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | Factory firmware (EN) |  | [spotpear/tv](#spotpeartv) | `spotpear-tv` | **proven** |
-| esp32s3 | ESP32-S3-AUDIO-Board_FactoryOnly_20250829 | 20250829 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **partial** |
+| esp32s3 | ESP32-S3-AUDIO-Board_FactoryOnly_20250829 | 20250829 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **proven** |
 | esp32s3 | ESP32-S3-CAM-XXXX-Factory |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam` | **proven** |
 | esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_1_83 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-1.83` | **proven** |
 | esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_2 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-2` | **proven** |
@@ -291,7 +291,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | --- | --- | --- | --- | --- | --- |
 | esp32 | UIFlow2.0 v2.5.5-ATOM-ECHO | 2.5.5 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **proven** |
 | esp32 | UIFlow2 v2.5.5 Basic, 16 MB | 2.5.5 | [m5stack/basic](#m5stackbasic) | `core-basic`, `core-gray`, `m5go` | **proven** |
-| esp32 | UIFlow2 v2.5.5 Basic, 4 MB | 2.5.5 | [m5stack/basic](#m5stackbasic) | `core-basic`, `core-gray`, `m5go` | **partial** |
+| esp32 | UIFlow2 v2.5.5 Basic, 4 MB | 2.5.5 | [m5stack/basic](#m5stackbasic) | `core-basic`, `core-gray`, `m5go` | **firmware bug** |
 | esp32 | UIFlow2 v2.5.5 Fire | 2.5.5 | [m5stack/basic](#m5stackbasic) | `fire` | **proven** |
 | esp32 | UIFlow2.0 Fire v2.5.5 | 2.5.5 | [m5stack/basic](#m5stackbasic) | `fire` | **proven** |
 | esp32 | UIFlow2.0 v2.5.5-16MB | 2.5.5 | [m5stack/basic](#m5stackbasic) | `core-basic`, `core-gray` | **proven** |
@@ -1613,7 +1613,7 @@ M5Stack AtomS3R CAM/M12 + Echo Base: [firmware.toml](../devices/m5stack/src/atom
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [AtomS3R-CAM M12 User Demo v0.1](https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin) | factory | 0.1 | esp32s3 | merged-bin | 2.3 MB | `96b9acc65047…` | M5Burner | **partial**: restarts right after its scheduler starts, before it logs anything (not investigated) ([note](../devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md)) |
+| [AtomS3R-CAM M12 User Demo v0.1](https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin) | factory | 0.1 | esp32s3 | merged-bin | 2.3 MB | `96b9acc65047…` | M5Burner | **partial**: runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream ([note](../devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md)) |
 | [xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-cam-m12-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.7 MB | `5c5a44b7669b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` wifi-setup, camera, 6 s |
 | [ESPHome AtomS3R-M12](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/atoms3r-m12.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 1.3 MB | `d483553c7f2e…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **proven**: `esphome` console, 12 s |
 
@@ -1651,7 +1651,7 @@ M5Stack Basic, Gray, M5GO, Fire: [firmware.toml](../devices/m5stack/src/basic/fi
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2 v2.5.5 Basic, 16 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `d0236ca1bac3…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **not run** |
-| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **partial**: UIFlow2 starts but its file system holds nothing ("VFS: No vfs mount"): the release image carries no pictures, so its start page is drawn in part ([note](../devices/m5stack/src/basic/README.md)) |
+| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **firmware bug**: UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: "VFS: No vfs mount" and the page is drawn in part, as on a 4 MB Basic ([note](../devices/m5stack/src/basic/README.md)) |
 | [Core factory test v0.4](https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin) | factory | 0.4 | esp32 | merged-bin | 1.2 MB | `fe8fb0305384…` | M5Burner | **proven**: `factory` screen, 15 s |
 | [UIFlow2.0 v2.5.5-16MB](https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `63841aa3065a…` | M5Burner | **proven**: `uiflow2` screen, 10 s |
 | [UIFlow v1.15.5](https://m5burner-cdn.m5stack.com/firmware/0aaddd0b9dfca7d1e355ff64e675dd58.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `8558f670ce0d…` | M5Burner | **proven**: `uiflow1` screen, 12 s |
@@ -1661,7 +1661,7 @@ M5Stack Basic, Gray, M5GO, Fire: [firmware.toml](../devices/m5stack/src/basic/fi
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2 v2.5.5 Basic, 16 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `d0236ca1bac3…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **not run** |
-| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **partial**: UIFlow2 starts but its file system holds nothing ("VFS: No vfs mount"): the release image carries no pictures, so its start page is drawn in part ([note](../devices/m5stack/src/basic/README.md)) |
+| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **firmware bug**: UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: "VFS: No vfs mount" and the page is drawn in part, as on a 4 MB Basic ([note](../devices/m5stack/src/basic/README.md)) |
 | [Core factory test v0.4](https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin) | factory | 0.4 | esp32 | merged-bin | 1.2 MB | `fe8fb0305384…` | M5Burner | **proven**: `factory` screen, 15 s |
 | [UIFlow2.0 v2.5.5-16MB](https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `63841aa3065a…` | M5Burner | **not run** |
 
@@ -1670,7 +1670,7 @@ M5Stack Basic, Gray, M5GO, Fire: [firmware.toml](../devices/m5stack/src/basic/fi
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2 v2.5.5 Basic, 16 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `d0236ca1bac3…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2` screen, 10 s |
-| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **partial**: UIFlow2 starts but its file system holds nothing ("VFS: No vfs mount"): the release image carries no pictures, so its start page is drawn in part ([note](../devices/m5stack/src/basic/README.md)) |
+| [UIFlow2 v2.5.5 Basic, 4 MB](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-basic-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `8f195f07535b…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **firmware bug**: UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: "VFS: No vfs mount" and the page is drawn in part, as on a 4 MB Basic ([note](../devices/m5stack/src/basic/README.md)) |
 | [UIFlow1 v1.10.6.1 M5GO](https://m5burner-cdn.m5stack.com/firmware/62529487faef4388e025b72f9e2a69b9.bin) | uiflow1 | 1.10.6.1 | esp32 | merged-bin | 4.0 MB | `9b5e590db2f5…` | M5Burner | **proven**: `uiflow1` screen, 12 s |
 
 ##### `fire` M5Stack Fire (esp32)
@@ -2644,7 +2644,7 @@ Waveshare ESP32-S3 Audio Board: [firmware.toml](../devices/waveshare/src/esp32_s
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-AUDIO-Board_FactoryOnly_20250829](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_FactoryOnly_20250829.bin) | factory | 20250829 | esp32s3 | merged-bin | 6.2 MB | `aa7ceb7f6935…` | [GitHub waveshareteam/ESP32-S3-AUDIO-Board](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board) | **partial**: runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated ([note](../devices/waveshare/src/esp32_s3_audio_board/README.md)) |
+| [ESP32-S3-AUDIO-Board_FactoryOnly_20250829](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_FactoryOnly_20250829.bin) | factory | 20250829 | esp32s3 | merged-bin | 6.2 MB | `aa7ceb7f6935…` | [GitHub waveshareteam/ESP32-S3-AUDIO-Board](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board) | **proven**: `factory` audio, 3 s |
 | [ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-repo-template/firmware/ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0.bin) | xiaozhi | 2.5.0 | esp32s3 | merged-bin | 9.2 MB | `984bae0f26c3…` | [GitHub waveshareteam/ESP32-S3-AUDIO-Board](https://github.com/waveshareteam/ESP32-S3-AUDIO-Board) | **proven**: `xiaozhi-2.5.0` wifi-setup, 6 s |
 | [xiaozhi v2.6.0 s3-audio-board](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-audio-board.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `363582924604…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` keys, audio, wifi-setup, 8 s |
 

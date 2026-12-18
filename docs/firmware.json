@@ -7,9 +7,9 @@
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 400,
-   "partial": 19,
-   "firmware-bug": 25,
+   "proven": 401,
+   "partial": 17,
+   "firmware-bug": 26,
    "not-run": 5,
    "not-emulated": 12
   },
@@ -17,8 +17,8 @@
    "esp32": {
     "images": 44,
     "proven": 42,
-    "partial": 2,
-    "firmware-bug": 0,
+    "partial": 1,
+    "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
    },
@@ -56,8 +56,8 @@
    },
    "esp32s3": {
     "images": 298,
-    "proven": 262,
-    "partial": 13,
+    "proven": 263,
+    "partial": 12,
     "firmware-bug": 7,
     "not-run": 4,
     "not-emulated": 12
@@ -98,8 +98,8 @@
    },
    "factory": {
     "images": 117,
-    "proven": 105,
-    "partial": 6,
+    "proven": 106,
+    "partial": 5,
     "firmware-bug": 0,
     "not-run": 3,
     "not-emulated": 3
@@ -123,8 +123,8 @@
    "uiflow2": {
     "images": 27,
     "proven": 26,
-    "partial": 1,
-    "firmware-bug": 0,
+    "partial": 0,
+    "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
    },
@@ -12304,9 +12304,9 @@
    "sha256": "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0",
    "size": 2413726,
    "parts": [],
-   "notes": "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam: in m5emu it restarts right after its scheduler starts, before it logs anything (not investigated).",
+   "notes": "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam).",
    "status": "partial",
-   "status_notes": "restarts right after its scheduler starts, before it logs anything (not investigated)",
+   "status_notes": "runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream",
    "status_link": "devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md",
    "devices": [
     {
@@ -12883,23 +12883,23 @@
    "size": 4190208,
    "parts": [],
    "notes": "For the older Basic with 4 MB of flash.",
-   "status": "partial",
-   "status_notes": "UIFlow2 starts but its file system holds nothing (\"VFS: No vfs mount\"): the release image carries no pictures, so its start page is drawn in part",
+   "status": "firmware-bug",
+   "status_notes": "UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: \"VFS: No vfs mount\" and the page is drawn in part, as on a 4 MB Basic",
    "status_link": "devices/m5stack/src/basic/README.md",
    "devices": [
     {
      "id": "core-basic",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     },
     {
      "id": "core-gray",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     },
     {
      "id": "m5go",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23295,17 +23295,38 @@
    "size": 6508363,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "partial",
-   "status_notes": "runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated",
-   "status_link": "devices/waveshare/src/esp32_s3_audio_board/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-audio-board",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-audio-board",
+     "name": "factory",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "ES7210: Enable TDM mode",
+      "Adev_Codec: Open codec device OK",
+      "AFE Pipeline: [input] -> |AEC(SR_LOW_COST)|",
+      "MN_COMMAND: ---------------------SPEECH COMMANDS"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The image is the demo for the add-on LCD (README): on the board without it, it drives a JD9853 that is not there and logs I2C errors from the AXS5106 touch it polls, as on the board, while its ES7210/ES8311 audio path and the ESP-SR pipeline (AEC, VAD, WakeNet \"Hi ESP\", MultiNet) start."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_audio_board/ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0.bin",

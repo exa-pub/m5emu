@@ -27,8 +27,8 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "8f195f07535ba2e3af292a585482135b7abc207e8364fe5fd1696d20acb2c5d8"
 size = 4190208
 notes = "For the older Basic with 4 MB of flash."
-status = "partial"
-status_notes = "UIFlow2 starts but its file system holds nothing (\"VFS: No vfs mount\"): the release image carries no pictures, so its start page is drawn in part"
+status = "firmware-bug"
+status_notes = "UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: \"VFS: No vfs mount\" and the page is drawn in part, as on a 4 MB Basic"
 
 [[firmware]]
 name = "UIFlow2 v2.5.5 Fire"
