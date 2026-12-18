@@ -7,10 +7,10 @@
   "families": 164,
   "boards_documented": 18,
   "status": {
-   "proven": 287,
+   "proven": 288,
    "partial": 9,
    "firmware-bug": 9,
-   "not-run": 116,
+   "not-run": 115,
    "not-emulated": 20
   },
   "soc": {
@@ -40,10 +40,10 @@
    },
    "esp32c6": {
     "images": 30,
-    "proven": 25,
+    "proven": 26,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 5,
+    "not-run": 4,
     "not-emulated": 0
    },
    "esp32p4": {
@@ -98,10 +98,10 @@
    },
    "factory": {
     "images": 115,
-    "proven": 91,
+    "proven": 92,
     "partial": 3,
     "firmware-bug": 0,
-    "not-run": 16,
+    "not-run": 15,
     "not-emulated": 5
    },
    "sscma": {
@@ -17891,23 +17891,34 @@
    "sha256": "b3d8a7cbe2eb2ec87fe81db18e615cddc663f5667c9e8f7c8d84e655f5bf4d30",
    "size": 16732160,
    "parts": [],
-   "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "notes": "flash 16 MB (image header); built for V1 (the SH8601 and FT5x06 drivers only): on V2 its touch set-up finds no FT3168 and aborts",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
-     "id": "esp32-c6-touch-amoled-1.8-v2",
-     "status": "not-run",
-     "proofs": []
-    },
-    {
      "id": "esp32-c6-touch-amoled-1.8",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.8",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.8/factory.png",
+     "notes": "ESP-Brookesia's phone launcher (DrawPanel, SpecAnalyzer, MusicPlayer). Its start-up sets the brightness while the LVGL task draws its first frame; with I2C transfers that took no time the two met inside a polling SPI transaction and no frame was drawn."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_8/v2.6.0_waveshare-esp32-c6-touch-amoled-1.8.zip",
@@ -19156,7 +19167,7 @@
      "name": "home",
      "role": "coprocessor",
      "firmware": "ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106",
-     "seconds": 10,
+     "seconds": 12,
      "checks": [
       "screen",
       "console"
@@ -19470,7 +19481,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-4c",
      "name": "home",
      "role": "main",
-     "seconds": 10,
+     "seconds": 12,
      "checks": [
       "screen",
       "coprocessor",
@@ -21371,7 +21382,7 @@
      "console": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/factory.png",
-     "notes": "The launcher, drawn in one full refresh."
+     "notes": "The launcher (portrait, a quarter turn on the landscape glass), drawn in one full refresh."
     }
    ]
   },
@@ -21495,7 +21506,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi.png",
-     "notes": "Wi-Fi setup screen (flipped top to bottom, see the README); BOOT starts the audio test."
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
     }
    ]
   },

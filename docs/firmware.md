@@ -22,14 +22,14 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-441 images for 226 devices in 164 families and for 18 boards documented but not emulated yet: 287 proven, 9 partial, 9 firmware bug, 116 not run, 20 not emulated.
+441 images for 226 devices in 164 families and for 18 boards documented but not emulated yet: 288 proven, 9 partial, 9 firmware bug, 115 not run, 20 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 27 |  |  | 16 | 1 |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 9 |  |  | 1 |  |
-| esp32c6 | 30 | 25 |  |  | 5 |  |
+| esp32c6 | 30 | 26 |  |  | 4 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
 | esp32s3 | 293 | 194 | 9 | 3 | 75 | 12 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
@@ -39,7 +39,7 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
 | [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
-| [factory](#factory) | 115 | 91 | 3 |  | 16 | 5 |
+| [factory](#factory) | 115 | 92 | 3 |  | 15 | 5 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 11 |  |  | 16 |  |
@@ -151,7 +151,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-LCD-1.69_FactoryOnly_20250619 | 20250619 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | ESP32-C6-Touch-AMOLED-1.32_FactoryOnly_20251103 | 20251103 | [waveshare/esp32_c6_touch_amoled_1_32](#waveshareesp32_c6_touch_amoled_1_32) | `esp32-c6-touch-amoled-1.32` | **proven** |
 | esp32c6 | ESP32-C6-Touch-AMOLED-1.43-factory |  | [waveshare/esp32_c6_touch_amoled_1_43](#waveshareesp32_c6_touch_amoled_1_43) | `esp32-c6-touch-amoled-1.43` | **proven** |
-| esp32c6 | ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222 | 251222 | [waveshare/esp32_c6_touch_amoled_1_8](#waveshareesp32_c6_touch_amoled_1_8) | `esp32-c6-touch-amoled-1.8-v2`, `esp32-c6-touch-amoled-1.8` | **not run** |
+| esp32c6 | ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222 | 251222 | [waveshare/esp32_c6_touch_amoled_1_8](#waveshareesp32_c6_touch_amoled_1_8) | `esp32-c6-touch-amoled-1.8` | **proven** |
 | esp32c6 | ESP32-C6-Touch-AMOLED-2.06_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_amoled_2_06](#waveshareesp32_c6_touch_amoled_2_06) | `esp32-c6-touch-amoled-2.06` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529 | 20260529 | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119 | 20251119 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
@@ -2354,14 +2354,13 @@ Waveshare ESP32-C6-Touch-AMOLED-1.8: [firmware.toml](../devices/waveshare/src/es
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8/raw/main/Firmware/ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222.bin) | factory | 251222 | esp32c6 | merged-bin | 16.0 MB | `b3d8a7cbe2eb…` | [GitHub waveshareteam/ESP32-C6-Touch-AMOLED-1.8](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8) | **not run** |
 | [xiaozhi v2.6.0 c6-touch-amoled-1.8-v2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-1.8-v2.zip) | xiaozhi | 2.6.0 | esp32c6 | zip | 2.7 MB | `5904d7038e9c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 ##### `esp32-c6-touch-amoled-1.8` Waveshare ESP32-C6-Touch-AMOLED-1.8 (V1) (esp32c6)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8/raw/main/Firmware/ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222.bin) | factory | 251222 | esp32c6 | merged-bin | 16.0 MB | `b3d8a7cbe2eb…` | [GitHub waveshareteam/ESP32-C6-Touch-AMOLED-1.8](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8) | **not run** |
+| [ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8/raw/main/Firmware/ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222.bin) | factory | 251222 | esp32c6 | merged-bin | 16.0 MB | `b3d8a7cbe2eb…` | [GitHub waveshareteam/ESP32-C6-Touch-AMOLED-1.8](https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8) | **proven**: `factory` screen, 8 s |
 | [xiaozhi v2.6.0 c6-touch-amoled-1.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-1.8.zip) | xiaozhi | 2.6.0 | esp32c6 | zip | 2.7 MB | `b01397eede2d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_c6_touch_amoled_2_06
@@ -2483,9 +2482,9 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD (3.4C/4B/4C/4.3/5/7/7B/8/10.1): [firmware.tom
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/3baa421773102df589fb338c4ec1ab8d94eafe4b/examples/factory/spiffs/c6/esp_hosted-3.0.10.bin) | coprocessor | 3.0.10 | esp32c6 | app-bin | 1.3 MB | `79c319a4da84…` | [GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B) | **not run** |
-| ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **proven**: `home` (as co-processor of ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106) screen, console, 10 s |
+| ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **proven**: `home` (as co-processor of ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106) screen, console, 12 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
-| [ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4C/ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106.bin) | factory | 20261106 | esp32p4 | merged-bin | 16.0 MB | `de8059d216df…` | [GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC) | **proven**: `home` screen, coprocessor, console, 10 s |
+| [ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4C/ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106.bin) | factory | 20261106 | esp32p4 | merged-bin | 16.0 MB | `de8059d216df…` | [GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC) | **proven**: `home` screen, coprocessor, console, 12 s |
 | [xiaozhi v2.6.0 p4-wifi6-touch-lcd-4c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4c.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `6881c645e434…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run**: built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon ([note](../devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md)) |
 | [xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4c.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `98d8e690248b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 
