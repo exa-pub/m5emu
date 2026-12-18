@@ -10,6 +10,7 @@ offset = 0x0
 url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/1.28-%E5%8D%8A%E7%90%83-CN-V5-250430-1.6.2.bin"
 file = "1.28-_-CN-V5-250430-1.6.2.bin"
 sha256 = "a54678c179b276a7da60c1b218e1b64d25011f5cce0c054c8c199449992cb205"
+size = 4827584
 notes = "vendor build from the 1.28\" AI wiki (file name: half-sphere)"
 
 [[firmware]]
@@ -19,6 +20,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin"
 sha256 = "aef29957c63cc16a48d27696ed480cc04d5b74ca35a0fbaefc227b8973a8bc29"
+size = 16777216
 notes = "Variant v3 GC0308."
 
 [[firmware]]
@@ -28,6 +30,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin"
 sha256 = "5c6cf40bb374f7cababeb8779204454079fb124d254202cfb76ddfdbae2887ff"
+size = 16777216
 notes = "Variant v3 OV5640."
 
 [[firmware]]
@@ -37,4 +40,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip"
 sha256 = "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7"
+size = 2495620
 notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)"

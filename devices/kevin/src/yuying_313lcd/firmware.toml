@@ -9,4 +9,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-yuying-313lcd.zip"
 sha256 = "e83606a09a2d2ef4d15d49b680608a18686a0a28e691d57384e3f688dd92aace"
+size = 3096035
 notes = "zip holds merged-binary.bin (11374509 B, sha256 341dc342e32c2e7b596abccffc54862ab719b2924fd9b6a8449901bd989f6d91), flash from 0x0, bootloader at 0x0, 16 MB flash"

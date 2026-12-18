@@ -9,6 +9,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/ffd26b8ba73aefa2a964e2f56d39f1e6.bin"
 file = "m5burner_atoms3_userdemo_v0.1.bin"
 sha256 = "2d78c3d8874eee0f6d91eb9c8fe6ad482488dad05e5a42adc1dde09977800b06"
+size = 2653696
 notes = "Variant AtomS3 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware.proof]]
@@ -22,6 +23,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3-echo-base.zip"
 sha256 = "2d963b5578d92ef8359b587b254274ebc94d773eb51ad2265b147486ab5985c1"
+size = 2281252
 notes = "image: merged-binary.bin (7262993 bytes, sha256 db13ad7ad07d3222..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

@@ -9,4 +9,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_labplus-mpython-v3.zip"
 sha256 = "d50f23a9ee4ae923aef17f40d6c56b75d128bcb34d1358277d581adafce2b1ed"
+size = 2682395
 notes = "image: merged-binary.bin (10052877 bytes, sha256 a553b477be4d587b..., merged, bootloader at 0x0)"
+status = "firmware-bug"
+status_notes = "built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board"

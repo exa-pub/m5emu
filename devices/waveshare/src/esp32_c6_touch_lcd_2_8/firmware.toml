@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin"
 sha256 = "7ce3d1d39bf1f14f13b3022fed6d724f02c77893894e4530e14e10d0e897ce44"
+size = 12839935
 notes = "flash 16 MB (image header)"
 
 [[firmware.proof]]

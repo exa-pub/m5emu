@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sensairshuttle.zip"
 sha256 = "8968c6fe0afbc997b6e22bec54b849b3050f30da05c61fa979235b096099e2d7"
+size = 2632159
 notes = "image: merged-binary.bin (10953324 bytes, sha256 569e6ebe677b64ab..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]

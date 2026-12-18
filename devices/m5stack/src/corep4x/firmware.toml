@@ -9,6 +9,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip"
 sha256 = "e37751ab220cef7cd85dfa154af53b31bb4801c0ef7d6e65b7c85fb0ccd46230"
+size = 3286333
 notes = "image: merged-binary.bin (11374509 bytes, sha256 6e2e24bc9599e37f..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]

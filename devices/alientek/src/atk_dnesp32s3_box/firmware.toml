@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box.zip"
 sha256 = "546f95f5e49dfc3913f46a5a30033c5452affe0049877207356749613cadb305"
+size = 2770642
 notes = "image: merged-binary.bin (10164289 bytes, sha256 acd16b1f64a2af20..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

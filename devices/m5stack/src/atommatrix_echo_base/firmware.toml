@@ -9,6 +9,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/100dd8d63b862f38d8c9c1b96a4706ce.bin"
 file = "m5burner_atom-matrix_factory_test_v1.0.bin"
 sha256 = "24892fcf5d5f8c97ee30a5ffb4fec166dca1c254cc6f54861af28abc8732ba2f"
+size = 2166576
 notes = "Variant Atom Matrix controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware.proof]]
@@ -25,6 +26,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atommatrix-echo-base.zip"
 sha256 = "c6012f371033cb3d92197e9bec515862d5dcc9b82f5c8fabf63914619fa9ab82"
+size = 1292701
 notes = "image: merged-binary.bin (3415609 bytes, sha256 71f7b3b9fc245d2b..., merged, bootloader at 0x1000)"
 
 [[firmware.proof]]

@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-abs-2.0.zip"
 sha256 = "8feb39e9c9875d8aba1b1210af8e01272dd76dc36159203a3a0eba4561c1824a"
+size = 2869610
 notes = "zip holds merged-binary.bin (10164289 B, sha256 a5369a41527b005a3db33c65bcb686fe288eee87268108f0322a15813da2d622), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]

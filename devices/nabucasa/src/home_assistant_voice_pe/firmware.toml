@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/esphome/home-assistant-voice-pe/releases/download/26.11.0/home-assistant-voice-esp32s3.factory.bin"
 sha256 = "ce9b4ef6fbc5e6b3da7da383a99f833b25255ab5cf33cde8938db74c6755eb63"
+size = 3295088
 notes = "ESPHome; the XMOS XU316 image is embedded and flashed by the ESP32; web installer https://firmware.nabucasa.com/install/voice-pe/"
 
 [[firmware.proof]]

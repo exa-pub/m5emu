@@ -13,7 +13,8 @@ devices/espressif/src/esp32_s3_box_3   ESP32-S3-BOX-3             (ESP32-S3)
 ```
 
 `docs/catalog.md` lists every device with its chips and firmware, and the boards, chips and SoCs
-that are documented but not emulated yet (`python3 scripts/catalog.py` regenerates it).
+that are documented but not emulated yet; [docs/firmware.md](../docs/firmware.md) every firmware
+image and what it was proven to do (`python3 scripts/catalog.py` regenerates both).
 
 ## What a family directory holds
 
@@ -47,7 +48,14 @@ src/<family>/
   `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, `esphome`, …), `format`
   (`merged-bin`, `app-bin`, `elf`, or `zip` for a release archive with one such image inside),
   `offset`, `url`, `file` (the name to save it as), `sha256`, `notes`, and `parts` for a split
-  image: the other images flashed with it, `{ offset, url, file, sha256 }` each. Only images that
+  image: the other images flashed with it, `{ offset, url, file, sha256 }` each; optionally `size`
+  (bytes of the download), `version` (where the name does not tell it), `chip` (the SoC the image
+  runs on where it is not the device's, as for a `coprocessor` image, which needs it), `source`
+  (the vendor page, or for a `build` what the build is pinned to; a build needs it), and
+  `status` with `status_notes` (and `status_link`, a URL or a repository path, by default the
+  family's README) for the devices no proof covers: `partial` (it stops short in the emulator:
+  where and why), `firmware-bug` (it fails because of the firmware, as it would on the board) or
+  `not-run` (why it is not run). Only images that
   can be downloaded belong here; source trees, web flashers and pages behind a login are links in
   the README. The exceptions are a co-processor image a board needs and its vendor does not
   publish, and one of ESP-IDF's examples where no published firmware exercises a model: an entry with `build` (a script of this repository and its arguments, which gets the
@@ -75,6 +83,31 @@ src/<family>/
 A family directory with only `README.md` and `firmware.toml` documents a board m5emu does not
 emulate yet: its parts (linked to the chip directories), looks and firmware, the starting point
 for adding it. Making it a device adds `device.toml` and `mod.rs`.
+
+## The firmware catalog
+
+`python3 scripts/catalog.py` also writes [docs/firmware.md](../docs/firmware.md), every image of
+every `firmware.toml` grouped by vendor, family and device and indexed by kind, and
+[docs/firmware.json](../docs/firmware.json), the same for programs. The JSON's `schema` is 1; a
+change that removes or renames a member raises it, members may be added without. It holds:
+
+- `summary`: `images`, `devices`, `families` (emulated), `boards_documented`, `status` (images
+  by status), `soc` and `kind` (`{ images, proven, partial, firmware-bug, not-run,
+  not-emulated }` by SoC and by kind).
+- `families[]`: `vendor` (directory), `vendor_name`, `family`, `title`, `dir`, `readme`,
+  `emulated`, `devices[]` (`id`, `title`, `soc`) and `socs`.
+- `firmware[]`, one per `[[firmware]]` entry: `id` (`<vendor>/<family>/<file>`, unique), `vendor`,
+  `family`, `name`, `kind`, `version` (its `version`, else read from the name or the GitHub
+  release tag; may be empty), `chips` (SoCs it runs on), `format`, `offset`, `file`, `url` or
+  `build` and `source`, `origin` (e.g. `GitHub 78/xiaozhi-esp32 release v2.6.0`, `M5Burner`),
+  `page` (a release or vendor page, or null), `sha256`, `size` (bytes, or null), `parts[]`,
+  `notes`; `status` (`proven` when a proof runs it, else its `status`, else `not-run`, or
+  `not-emulated` for a board or variant that is not emulated), `status_notes`, `status_link`,
+  `devices[]` (`id`, `status` on that device, `proofs` by name) and `proofs[]` (`device`, `name`,
+  `role`: `main`, or `coprocessor` with the `firmware` it runs beside, `seconds`, `checks`,
+  `console`, `absent`, `golden` (picture or null), `notes`). `checks` are read from the proof:
+  `screen`, `touch`, `keys`, `serial`, `audio`, `wifi`, `wifi-setup`, `camera`, `ble`, `sensors`,
+  `coprocessor`, `console` (explained at the top of docs/firmware.md).
 
 ## Adding a device
 

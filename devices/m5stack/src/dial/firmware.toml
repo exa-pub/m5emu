@@ -11,6 +11,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin"
 file = "m5burner_uiflow2_dial_v2.5.5.bin"
 sha256 = "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e"
+size = 8388608
 notes = "M5Burner UIFlow2.0, category dial"
 
 [[firmware.proof]]

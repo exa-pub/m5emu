@@ -9,8 +9,11 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin"
 file = "m5burner_atoms3r-cam_m12_user_demo_v0.1.bin"
 sha256 = "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0"
+size = 2413726
 devices = ["atoms3r-m12-echo-base"]
 notes = "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam: in m5emu it restarts right after its scheduler starts, before it logs anything (not investigated)."
+status = "partial"
+status_notes = "restarts right after its scheduler starts, before it logs anything (not investigated)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)"
@@ -19,6 +22,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-cam-m12-echo-base.zip"
 sha256 = "5c5a44b7669bdef4ba3e3a99f2300ecce3d1aced0493bd655b5296d4e0cfcdd3"
+size = 1733676
 notes = "image: merged-binary.bin (6852557 bytes, sha256 b46e76adacd7a811..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]
@@ -43,5 +47,6 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/atoms3r-m12.factory.bin"
 sha256 = "d483553c7f2e5ff99ae77a2832d10b6d77e22a29d9463f91a064e713e9f93397"
+size = 1368432
 devices = ["atoms3r-m12-echo-base"]
 notes = "M5Stack esphome-yaml 2026.3.0 (camera only)"

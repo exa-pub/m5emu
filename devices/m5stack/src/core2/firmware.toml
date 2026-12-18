@@ -10,6 +10,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin"
 file = "uiflow2-v2.5.5-core2-m5burner.bin"
 sha256 = "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105"
+size = 16773120
 notes = "M5Burner's build of UIFlow2 for Core2, Core2 v1.1 and Tough. Boots to its menu on every revision."
 
 [[firmware.proof]]
@@ -29,6 +30,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin"
 sha256 = "69a1635b93f9831844803d9f0619916d08dc4fdbd5f62e2427f5402585121cde"
+size = 16773120
 notes = "The same version as the M5Burner image, built separately."
 
 [[firmware]]
@@ -40,7 +42,10 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin"
 file = "core2-factory-test-v2.2.bin"
 sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
+size = 1552480
 notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader. It knows only the MPU6886: it reads WHO_AM_I (0x75) at 0x68 and expects 0x19, so on a v1.3, whose IMU at 0x68 is a BMI270 (docs.m5stack.com/en/core/Core2_v1.3), it shows \"IMU Check failed\", in m5emu as on the board. It drives only an AXP192: on a v1.1, whose power chip is an AXP2101, it never enables ALDO2, so the LCD stays in reset and dark."
+status = "firmware-bug"
+status_notes = "on core2-v1.1 the LCD stays dark: the image drives only an AXP192 and never enables the AXP2101's ALDO2, as on the board"
 
 [[firmware.proof]]
 device = "core2-v1.0"
@@ -55,4 +60,5 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin"
 file = "m5burner_uiflow_core2_v1.15.5.bin"
 sha256 = "3b389eea45b2c1a45b65c29e6de969635e19c486cd5876a048724d6c551f7d1b"
+size = 12574720
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
