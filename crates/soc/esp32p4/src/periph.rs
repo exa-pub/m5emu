@@ -25,25 +25,29 @@ pub mod src {
     pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
     /// I2S0..2 (0x6C..0x74), the AHB DMA's IN channels 0..2 (0xE0..) and OUT channels 0..2 (0xEC..)
     pub const I2S0: usize = 27; pub const AHB_DMA_IN0: usize = 56; pub const AHB_DMA_OUT0: usize = 59;
-    pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24;
-    /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0)
-    pub const DMA2D_IN0: usize = 104;
+    pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24; pub const PPA: usize = 96;
+    /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0); on v3 also
+    /// `DMA2D_IN_CH2` and `DMA2D_OUT_CH3`, numbered after their map registers (0x214, 0x218)
+    pub const DMA2D_IN0: usize = 104; pub const DMA2D_IN2: usize = 133;
     pub const SPI2: usize = 25; pub const UART0: usize = 31; pub const UART1: usize = 32; pub const I2C0: usize = 44;
     pub const TG0_T0: usize = 46; pub const TG1_T0: usize = 49;
     pub const SYSTIMER_T0: usize = 53; pub const SYSTIMER_T1: usize = 54; pub const SYSTIMER_T2: usize = 55;
     pub const GPIO: usize = 74;
     /// `HP_SYSTEM_CPU_INT_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 79;
-    pub const COUNT: usize = 128;
+    /// sources 128..132 do not exist; v3's 133..135 have their map registers after the status words
+    pub const COUNT: usize = 136;
 }
 
 /// The interrupt matrix of both cores (`DR_REG_INTR_BASE` 0x500D_6000, core 1 at +0x800): one map
-/// register per source with the CLIC line (6 bits), the status words at 0x200.
-pub struct IntMatrix { pub map: [[u32; src::COUNT]; 2], pub status: [u32; 4], ram: RegRam }
+/// register per source with the CLIC line (6 bits), the status words at 0x200; v3's three later
+/// sources have their map registers at 0x214..0x21C and their status word at 0x220
+/// (`register/hw_ver3/soc/interrupt_core0_reg.h`).
+pub struct IntMatrix { pub map: [[u32; src::COUNT]; 2], pub status: [u32; 5], ram: RegRam }
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
-    pub fn new() -> Self { IntMatrix { map: [[0; src::COUNT]; 2], status: [0; 4], ram: RegRam::new() } }
-    pub fn lines(&self, core: usize, status: &[u32; 4]) -> u64 {
+    pub fn new() -> Self { IntMatrix { map: [[0; src::COUNT]; 2], status: [0; 5], ram: RegRam::new() } }
+    pub fn lines(&self, core: usize, status: &[u32; 5]) -> u64 {
         let mut lines = 0u64;
         for (w, &word) in status.iter().enumerate() {
             let mut bits = word;
@@ -60,15 +64,21 @@ impl Device for IntMatrix {
     fn read(&mut self, off: u32) -> u32 {
         let (core, o) = ((off >> 11) as usize & 1, off & 0x7ff);
         match o {
-            o if o < src::COUNT as u32 * 4 => self.map[core][(o / 4) as usize],
+            o if o < 128 * 4 => self.map[core][(o / 4) as usize],
+            0x214..=0x21c => self.map[core][(133 + (o - 0x214) / 4) as usize],
             0x200..=0x20c => self.status[((o - 0x200) / 4) as usize],
+            0x220 => self.status[4],
             0x3fc => 0x0220_1150,
             _ => self.ram.read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         let (core, o) = ((off >> 11) as usize & 1, off & 0x7ff);
-        match o { o if o < src::COUNT as u32 * 4 => self.map[core][(o / 4) as usize] = v & 0x3f, _ => self.ram.write(off, v) }
+        match o {
+            o if o < 128 * 4 => self.map[core][(o / 4) as usize] = v & 0x3f,
+            0x214..=0x21c => self.map[core][(133 + (o - 0x214) / 4) as usize] = v & 0x3f,
+            _ => self.ram.write(off, v),
+        }
         WriteEffect::INTMAP
     }
 }
@@ -210,19 +220,22 @@ pub struct Peripherals {
     /// the MIPI-DSI host and bridge, the AXI DMA that feeds it frames, the 2D-DMA (`dsi.rs`)
     pub dsi: crate::dsi::Dsi,
     pub gdma: crate::dsi::DwGdma,
-    pub dma2d: crate::dsi::Dma2d,
+    pub dma2d: crate::dma2d::Dma2d,
+    /// the PPA, an engine of the 2D-DMA
+    pub ppa: crate::ppa::Ppa,
     pub cache: Cache,
     pub tcp: RegRam,
     pub misc: Misc,
     pub spi_exec: bool,
     clock: ClockTree<4>,
-    last_status: [u32; 4],
+    last_status: [u32; 5],
 }
 
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 22), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2400), (ClockDomain::Cpu, 1)];
     0x81 "DMAC" (gdma) => [src::GDMA];
     0x83 "SDMMC" (sdmmc) => [src::SDIO_HOST];
     0x85 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
+    0x87 "PPA" (ppa) => [src::PPA];
     0x88 "DMA2D" (dma2d) => [src::DMA2D_IN0, src::DMA2D_IN0 + 1, src::DMA2D_IN0 + 2, src::DMA2D_IN0 + 3, src::DMA2D_IN0 + 4];
     0xa0 "DSI" (dsi) => [];
     0x8c "FLASH_SPI0" (flash0) => [];
@@ -272,9 +285,9 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dsi::Dma2d::new(),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
-            misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
+            misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
     }
 
@@ -335,7 +348,9 @@ impl Peripherals {
 
     /// Re-derive both CLICs' external lines from the sources.
     pub fn refresh_lines(&mut self) -> bool {
-        let st = Dispatch::source_status(self);
+        let s4 = Dispatch::source_status(self);
+        // v3's 2D-DMA channels beyond the first five are sources 133 and 134
+        let st = [s4[0], s4[1], s4[2], s4[3], ((self.dma2d.irq_bits() >> 5) as u32 & 3) << (src::DMA2D_IN2 - 128)];
         self.intmtx.status = st;
         let before = [self.clic[0].pending(), self.clic[1].pending()];
         for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
