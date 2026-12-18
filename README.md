@@ -147,7 +147,8 @@ Known discrepancies:
   axes reversed against the glass, which the vendor image corrects.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
-- ESP32-S31: counted at 320 MHz; its GPIO matrix is read for the first 49 pins only; its flash
+- ESP32-S31: counted at 320 MHz; its GPIO matrix is read for the first 49 pins only, the others
+  reading high as inputs; its flash
   MMU has 64 KB pages only; its Wi-Fi MAC is the C5's with the register offsets of the S31's
   library, where one shift (from +0xCA0) is a guess; BLE and 802.15.4 are not modelled.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)

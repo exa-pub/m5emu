@@ -2,7 +2,7 @@
 
 ESP32-S31 board with a 2.9" 128x296 e-paper (SSD16xx-compatible (shared epd_display driver; exact IC unverified), SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `maza-ai-esp32-s31` (fit partial). Not emulated yet.
+Research records: `maza-ai-esp32-s31` (fit partial). Emulated as `--device maza-ai-esp32-s31` ([mod.rs](mod.rs), [device.toml](device.toml)): the e-paper on GP-SPI3 (through the S31's AXI DMA), the ES8311 and NS4150B, the keys. xiaozhi reaches Wi-Fi configuration mode with its soft AP on the air. Not modelled: the built-in LED (RMT), the battery.
 
 ## Summary
 

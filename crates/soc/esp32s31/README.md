@@ -86,11 +86,17 @@ and +0xCB0/+0xCB8), and the transmit result of queue n at +0x153C - 124n where t
 guess. Software writes the high bits of its DMA addresses (0x2F0) into +0xC70 itself
 (`mac_rxbuf_init`). The trace and bus-monitor blocks read back as written.
 
+GP-SPI2 and GP-SPI3 reach the board's SPI bus with the pads the GPIO matrix gives their signals
+(SPI2 CLK 53, D 55, CS0 62; SPI3 CLK 47, D 49, CS0 52), their data through the AXI DMA at
+0x2034_8000 (the P4's layout, `esp32c5::periph::AxiDma`; SPI2 is peripheral 1, SPI3 2,
+`hal/gdma_channel.h`). The board's chips run in emulated time as on the C6 (an e-paper's BUSY
+follows its refresh). Pins 49..61 are beyond the GPIO model and read high in `GPIO_IN1`.
+
 The ROM decodes the strapping word unlike `boot_mode.h` says: it boots from flash when bit 4 is
 set and treats 0x08 as download mode (`ets_main`, 0x2F80_4728), so the model straps 0x10.
 
-Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM and the other boards'
-displays, the GPIO pins above 48 as inputs, the flash MMU's smaller pages (`SPI_MMU_PAGE_SIZE` in
+Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM (the Korvo's RGB panel),
+the GPIO pins above 48 (the Mosaico's QSPI panel has two of its lines there), the flash MMU's smaller pages (`SPI_MMU_PAGE_SIZE` in
 `SPI_MEM_C_MMU_POWER_CTRL_REG`: ESP-IDF picks 32 KB pages for a 2 MB flash, the model has 64 KB
 only), timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
 takes it from the channel the station's probe requests name, as on the C5 and C6.

@@ -24,12 +24,14 @@ pub const CLIC_END: u32 = 0x1080_2000;
 /// `include/soc/interrupts.h`). Only the first 128 can be raised by a model (the shared
 /// peripheral set carries 128 status bits).
 pub mod src {
-    pub const USB_DEVICE: usize = 2; pub const SDIO_HOST: usize = 3; pub const SPI2: usize = 4;
+    pub const USB_DEVICE: usize = 2; pub const SDIO_HOST: usize = 3; pub const SPI2: usize = 4; pub const SPI3: usize = 5;
     pub const I2S0: usize = 6; pub const UART0: usize = 9; pub const UART1: usize = 10;
     pub const I2C0: usize = 23; pub const I2C1: usize = 24;
     pub const TG0_T0: usize = 25; pub const TG1_T0: usize = 28;
     pub const SYSTIMER_T0: usize = 33; pub const SYSTIMER_T1: usize = 34; pub const SYSTIMER_T2: usize = 35;
     pub const AHB_DMA_IN0: usize = 36; pub const AHB_DMA_OUT0: usize = 41;
+    /// the AXI DMA's IN channels 0..2 and OUT channels 0..2 (`ETS_AXI_PDMA_IN_CH0_INTR_SOURCE`..)
+    pub const AXI_DMA_IN0: usize = 48; pub const AXI_DMA_OUT0: usize = 51;
     pub const GPIO: usize = 61;
     /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
     pub const WIFI_MAC: usize = 120;
@@ -188,6 +190,9 @@ impl Cache {
 /// The strapping word reads 0x10: the ROM boots from flash when bit 4 is set and takes 0x08
 /// (bits 4:3 = 01) as download mode (`ets_main`, 0x2F80_4728 in `esp32s31_rev0_rom.elf`), unlike
 /// `boot_mode.h`'s `IS_1XXX`.
+/// Pins 49..61 are beyond the shared model's register file; `GPIO_IN1` (0x68) reads them high, as
+/// pads with a key's pull-up at rest would read (a **guess**: what an unconnected pad reads is the
+/// board's; the Maza AI board's volume-down key is on GPIO 61).
 pub struct S31Gpio { pub g: Gpio, ram: RegRam }
 impl S31Gpio {
     pub fn new() -> Self { let mut g = Gpio::new(); g.strap = 0x10; S31Gpio { g, ram: RegRam::new() } }
@@ -207,7 +212,11 @@ impl S31Gpio {
 }
 impl Default for S31Gpio { fn default() -> Self { Self::new() } }
 impl Device for S31Gpio {
-    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => self.g.read(o), None => self.ram.read(off) } }
+    fn read(&mut self, off: u32) -> u32 {
+        // GPIO_IN1: pins 32..61 in bits 0..29, those from 49 on held high
+        if off == 0x68 { return self.g.read(0x40) | (((1u32 << 30) - 1) & !((1 << 17) - 1)); }
+        match Self::map(off) { Some(o) => self.g.read(o), None => self.ram.read(off) }
+    }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.write(off, v) } WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
 }
@@ -386,6 +395,9 @@ pub struct Peripherals {
     pub psram0: SpiMemC5,
     pub psram1: SpiMemC5,
     pub spi2: GpSpi,
+    pub spi3: GpSpi,
+    /// the AXI DMA (0x2034_8000, `esp32c5::periph::AxiDma`): GP-SPI2 and GP-SPI3 move their data through it
+    pub axi_dma: esp32c5::periph::AxiDma,
     pub aes: Aes,
     pub sha: Sha,
     pub rsa: Rsa,
@@ -419,6 +431,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x38a "UART0" (uart[0]) => [src::UART0];
     0x38b "UART1" (uart[1]) => [src::UART1];
     0x38f "SPI2" (spi2) => [src::SPI2];
+    0x390 "SPI3" (spi3) => [src::SPI3];
+    0x348 "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0x399 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x500 "FLASH_SPI0" (flash0) => [];
@@ -459,7 +473,7 @@ impl Peripherals {
             i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
