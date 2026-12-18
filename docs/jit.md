@@ -201,6 +201,34 @@ and therefore cycle prices. The x86-64 backend follows the interpreter.
    exact anywhere in a block, and `quou`/`remu`.
 5. **The same pricing and linking in the AArch64 backend.**
 
+Measured ceilings for items 1 and 3 (December 2026, `--profile-jit`, 10 s of UIFlow2 2.5.5):
+
+| | Core2 | CoreS3 |
+| --- | --- | --- |
+| generated code | 48.7 % | 43.5 % |
+| of which exits, links and out-of-line paths / the dispatch entry | 40 % / 11 % | 48 % / 11 % |
+| machine loop, `find_block` and the rest of `run_block` | 26 % | 27 % |
+| interpreted instructions (`h_exec`) | 9 % | 5.5 % |
+| device time (device set, I2S, board, tick budget; the S3's per-round tick) | 4.4 % | 5.7 % |
+
+- **One budget check per block.** One more compare and branch per instruction costs 4 % on the
+  Core2 factory test and 1 % on the CoreS3 (3 % on the P4 chatbot, 5 % on the 4B), which bounds
+  what removing the per-instruction check could save. It needs a second body per block for
+  budgets that end inside it (interpreting those tails instead costs more than it saves), so
+  compilation and code size double; not worth it yet.
+- **Registers in host registers.** The ALU ops themselves are a few percent of the samples in
+  generated code; loads and stores (`l32i.n`, `s32i.n`, `l8ui`) about a fifth. The time is in
+  exits, links and the dispatch entry, and in what surrounds each dispatch.
+- **Code size.** About 1.65 KiB of host code per block on both ISAs (UIFlow2 on the Core2: 53,000
+  blocks, 86 MiB in 10 s; the P4 chatbot: 39,000 blocks, 66 MiB in 3 s), most of it out-of-line
+  stubs. Smaller blocks and shared stubs are more likely to pay than the two items above.
+- **The multiplicative slot hash** that helped RISC-V does not help here: the Core2 compiles more
+  blocks with it (68,000), the CoreS3 fewer (45,000), and neither runs faster.
+- **Device time per device**: the ceiling is the 4–6 % above. The ESP32 and S3 buses cap a
+  deferral (`QUIET_TICK_DEFER`, `MAX_TICK_DEFER`) because not every device names its next event,
+  so the goldens depend on the caps; per-device deferral would first need each device to name
+  every event that changes a register or an interrupt source, as the RISC-V buses' devices do.
+
 On this firmware, an order of magnitude over the interpreter would mean about 1.8 ns per guest
 instruction, device models included. The items above should bring it to roughly 3×.
 
@@ -390,7 +418,8 @@ Next steps for RISC-V, by expected value:
    of 1024 instead of 64 instructions for every core save 15 % on the P4 chatbot, an upper
    bound for what one-core batching could save; not worth its deferral guard yet.
 3. **Generated code**: guest registers in host registers within a block, one budget check per
-   block, direct jumps between linked blocks with static targets.
+   block, direct jumps between linked blocks with static targets. Generated code is a quarter of
+   the P4 chatbot's run; see the Xtensa ceilings above, which hold here too.
 4. **An AArch64 backend** (the blocks are interpreted there now).
 
 ## Risks
