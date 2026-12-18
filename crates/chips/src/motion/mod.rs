@@ -6,6 +6,7 @@ pub mod icm_42607_p;
 pub mod lis2dh12;
 pub mod lsm6ds3tr_c;
 pub mod mpu6886;
+pub mod qma6100p;
 pub mod sc7a20;
 pub mod qmi8658;
 

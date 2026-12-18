@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh ai_passport` downloads it into
-# firmware/folotoy/ai_passport/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/folotoy/ai_passport/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 folotoy-ai-passport"
@@ -10,3 +9,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_folotoy-ai-passport.zip"
 sha256 = "d2421be5b42734fc6beef8a147928457c80485f4ad2da340032321ecede23e2b"
 notes = "zip holds merged-binary.bin (7616373 B, sha256 c2034f83b66078aff2b548d53c9bd041f16e0bd7a5b7428259921f5dde8dc6cc), flash from 0x0, bootloader at 0x0, 8 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"ok","down":true}
+6.2 board {"t":"key","name":"ok","down":false}
+"""
+console = ["CW2017 found", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The fuel gauge is woken from sleep; OK on the ADC ladder starts the audio test."

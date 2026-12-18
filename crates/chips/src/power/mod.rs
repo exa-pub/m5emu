@@ -4,6 +4,7 @@
 pub mod axp192;
 pub mod axp2101;
 pub mod bq27220;
+pub mod cw2017;
 pub mod eta6098;
 pub mod ina226;
 pub mod ina3221;

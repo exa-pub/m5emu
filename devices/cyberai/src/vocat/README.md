@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 360x360 TFT LCD (ST77916, QSPI) display; audio: ES8311 + ES7210. 2 variants below.
 
-Research records: `cyberai-cyber-vocat--v2-0`, `cyberai-cyber-vocat--v2-1` (fit good). Not emulated yet.
+Research records: `cyberai-cyber-vocat--v2-0`, `cyberai-cyber-vocat--v2-1` (fit good). Emulated as `--device cyber-vocat-v2.0` and `--device cyber-vocat-v2.1`
+([mod.rs](mod.rs), [device.toml](device.toml)): the ST77916, the CST816S, the ES8311 and ES7210,
+the BQ27220, the accelerometer (QMI8658 on v2.0; on v2.1 the QMA6100P, a new stub), the head
+touch, the power key and latch, the speaking LED. Proven with xiaozhi v2.6.0's two builds: Wi-Fi
+setup screen, and BOOT (v2.0) or a tap (v2.1) starts the audio test.
+
+Known discrepancies: the QMI8658's address is the second the driver tries (0x6B); the amplifier
+is unnamed and taken as switched by the PA line; the power latch is shown but does not cut the
+supply; the microSD slot and the ML307 footprint are not modelled; the shell's size and the
+places are estimates.
 
 ## Common to all variants
 

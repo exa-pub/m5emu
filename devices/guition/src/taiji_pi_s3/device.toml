@@ -1,0 +1,51 @@
+# Taiji Pi ESP32-S3 (Guition JC3636W518), with an I2S or a PDM microphone. The schema is described
+# at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Guition"
+name = "Taiji Pi ESP32-S3"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/taiji-pi-s3", "https://github.com/moononournation/JC3636W518"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["ST77916-taiji"]
+components = ["st77916", "cst816"]
+passive = ["I2S amplifier (unnamed)", "microSD slot"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# Seen from the front: the round 1.8" glass (45.7 mm across) on a round 50 mm module; BOOT and
+# USB-C on the rim. No drawing is published: sizes and places are estimates.
+[common.look]
+width = 50.0
+height = 50.0
+corner = 25.0
+color = "#1b1c1f"
+screen = [2.15, 2.15, 45.7, 45.7]
+screen_shape = "round"
+pixels = [360, 360]
+touch = [360, 360]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [49.0, 22.0, 1.4, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.5, 49.4, 9.0, 0.8] },
+]
+
+[[device]]
+id = "taiji-pi-s3"
+aliases = ["jc3636w518"]
+title = "Taiji Pi ESP32-S3 (I2S microphone)"
+summary = "ESP32-S3R8, 16 MB flash, round ST77916 360 x 360 with CST816S touch, I2S amplifier, I2S microphone"
+passive = ["I2S amplifier (unnamed)", "I2S microphone (unnamed)", "microSD slot"]
+
+[[device]]
+id = "taiji-pi-s3-pdm"
+aliases = ["jc3636w518-pdm"]
+title = "Taiji Pi ESP32-S3 (PDM microphone)"
+summary = "ESP32-S3R8, 16 MB flash, round ST77916 360 x 360 with CST816S touch, I2S amplifier, PDM microphone"
+passive = ["I2S amplifier (unnamed)", "PDM microphone (unnamed)", "microSD slot"]

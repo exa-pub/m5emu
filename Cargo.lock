@@ -43,6 +43,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cyberai"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "dfrobot"
 version = "0.1.0"
 dependencies = [
@@ -200,6 +210,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "folotoy"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "freenove"
 version = "0.1.0"
 dependencies = [
@@ -340,6 +360,7 @@ dependencies = [
  "alientek",
  "board-kit",
  "chd",
+ "cyberai",
  "dfrobot",
  "diy",
  "doit",
@@ -355,6 +376,7 @@ dependencies = [
  "esp32s3",
  "esp32s31",
  "espressif",
+ "folotoy",
  "freenove",
  "generic",
  "genjutech",

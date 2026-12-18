@@ -1,0 +1,65 @@
+# CyberAI Cyber VoCat v2.0 and v2.1. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "CyberAI"
+name = "Cyber VoCat"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai"]
+
+[common]
+parts = ["battery", "imu", "touch", "speaker", "mic", "wifi"]
+panels = ["ST77916"]
+passive = ["MEMS microphones", "speaker amplifier (unnamed)", "speaking LED"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+psram = "octal"
+
+# The cat's face seen from the front: the round glass (about 46 mm across) in a 64 mm shell; the
+# power key on the edge, the head touch on top, the speaking LED under the glass. No drawing is
+# published: the shell and the places are estimates.
+[common.look]
+width = 64.0
+height = 64.0
+corner = 22.0
+color = "#fafaf7"
+screen = [9.0, 9.0, 46.0, 46.0]
+screen_shape = "round"
+cover = [7.0, 7.0, 50.0, 50.0]
+cover_corner = 25.0
+pixels = [360, 360]
+touch = [360, 360]
+lamps = [
+  { source = "speaking", at = [31.4, 59.0, 1.2, 1.2], color = "#3b82f6" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [27.5, 64.0, 9.0, 1.0] },
+]
+
+[[device]]
+id = "cyber-vocat-v2.0"
+aliases = ["cyberai-cyber-vocat-v2.0", "cyber-vocat"]
+title = "CyberAI Cyber VoCat v2.0"
+summary = "ESP32-S3, 16 MB flash, round ST77916 360 x 360 with CST816S touch, ES8311, ES7210, BQ27220, QMI8658, head touch, BOOT and power keys"
+components = ["st77916", "cst816", "es8311", "es7210", "bq27220", "qmi8658"]
+[device.look]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [64.0, 24.0, 1.0, 4.0] },
+  { id = "power", label = "PWR", kind = "push", at = [64.0, 34.0, 1.0, 4.0] },
+  { id = "head", label = "head", kind = "push", at = [22.0, -1.0, 20.0, 1.0] },
+]
+
+[[device]]
+id = "cyber-vocat-v2.1"
+aliases = ["cyberai-cyber-vocat-v2.1"]
+title = "CyberAI Cyber VoCat v2.1"
+summary = "ESP32-S3, 16 MB flash, round ST77916 360 x 360 with CST816S touch, ES8311, ES7210, BQ27220, QMA6100P, head touch, power key"
+components = ["st77916", "cst816", "es8311", "es7210", "bq27220", "qma6100p"]
+[device.look]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [64.0, 34.0, 1.0, 4.0] },
+  { id = "head", label = "head", kind = "push", at = [22.0, -1.0, 20.0, 1.0] },
+]

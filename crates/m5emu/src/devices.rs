@@ -38,6 +38,8 @@ pub fn all() -> Vec<Device> {
     v.extend(alientek::devices());
     v.extend(mixgo::devices());
     v.extend(maza_ai::devices());
+    v.extend(cyberai::devices());
+    v.extend(folotoy::devices());
     v.extend(jiuchuan::devices());
     v.extend(chd::devices());
     v.extend(zhengchen::devices());

@@ -2,7 +2,14 @@
 
 ESP32-C3 board with a 240x320 TFT LCD (ST7789P3, SPI) display; audio: ES8311.
 
-Research records: `folotoy-ai-passport` (fit poor). Not emulated yet.
+Research records: `folotoy-ai-passport` (fit poor). Emulated as `--device ai-passport` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789P3, the ES8311, the CW2017 fuel gauge (a new model) on a 500 mAh cell, and the three keys
+on their ADC ladder. Proven with xiaozhi v2.6.0: it wakes the gauge, boots to its Wi-Fi setup
+screen, and OK starts the audio test.
+
+Known discrepancies: the codec is taken to drive the speaker directly (no amplifier is named);
+the NFC tag and the power key are not modelled; where the glass, the keys and the port sit on the
+card is an estimate.
 
 ## Summary
 

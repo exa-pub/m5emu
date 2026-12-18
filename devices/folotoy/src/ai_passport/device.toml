@@ -1,0 +1,48 @@
+# FoloToy AI Passport. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "FoloToy"
+name = "AI Passport"
+docs = ["https://ai-passport.folotoy.cn/product/", "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/folotoy/ai-passport"]
+
+# The card seen from the front: 60 x 95 mm (product page), the 240 x 320 glass in its upper part,
+# UP, OK and DOWN under it, USB-C at the bottom. The glass's size and where the keys and port
+# sit are estimates (the product page does not draw them).
+[[device]]
+id = "ai-passport"
+aliases = ["folotoy-ai-passport"]
+title = "FoloToy AI Passport"
+summary = "ESP32-C3, 8 MB flash, ST7789P3 240 x 320, ES8311, CW2017 fuel gauge, three keys on an ADC ladder"
+parts = ["battery", "speaker", "mic", "wifi"]
+panels = ["ST7789"]
+components = ["st7789", "es8311", "cw2017"]
+passive = ["microphone (unnamed)", "NFC tag"]
+
+[device.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+flash_mb = 8
+psram_mb = 0
+
+[device.look]
+width = 60.0
+height = 95.0
+corner = 6.0
+color = "#d9dde3"
+screen = [12.0, 10.0, 36.0, 48.0]
+cover = [10.0, 8.0, 40.0, 52.0]
+cover_corner = 2.0
+pixels = [240, 320]
+keys = [
+  { id = "up", label = "UP", kind = "push", at = [12.0, 66.0, 10.0, 6.0] },
+  { id = "ok", label = "OK", kind = "push", at = [25.0, 66.0, 10.0, 6.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [38.0, 66.0, 10.0, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [25.5, 95.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "speaker", at = [20.0, 78.0, 20.0, 8.0], shape = "rect", label = "speaker" },
+  { kind = "mic", at = [29.5, 90.0, 1.0, 1.0], label = "microphone" },
+]

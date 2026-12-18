@@ -51,6 +51,8 @@ members = [
     "devices/alientek",
     "devices/mixgo",
     "devices/maza_ai",
+    "devices/cyberai",
+    "devices/folotoy",
     "devices/jiuchuan",
     "devices/chd",
     "devices/zhengchen",
@@ -120,6 +122,8 @@ xmini      = { path = "devices/xmini" }
 alientek   = { path = "devices/alientek" }
 mixgo      = { path = "devices/mixgo" }
 maza_ai    = { path = "devices/maza_ai" }
+cyberai    = { path = "devices/cyberai" }
+folotoy    = { path = "devices/folotoy" }
 jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
 zhengchen  = { path = "devices/zhengchen" }

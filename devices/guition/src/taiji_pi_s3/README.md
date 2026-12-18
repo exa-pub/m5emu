@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.8" 360x360 IPS LCD (ST77916, QSPI) display; audio: unnamed.
 
-Research records: `taiji-pi-s3` (fit good). Not emulated yet.
+Research records: `taiji-pi-s3` (fit good). Emulated as `--device taiji-pi-s3` (I2S microphone) and `--device taiji-pi-s3-pdm` (PDM
+microphone) ([mod.rs](mod.rs), [device.toml](device.toml)): the ST77916 (mounted half a turn, as
+xiaozhi's mirroring of both axes says), the CST816S, a generic I2S amplifier with its mute line
+and the microphone. Proven with xiaozhi v2.6.0's two builds: Wi-Fi setup screen, and a tap
+starts the audio test.
+
+Known discrepancies: no schematic is published — the amplifier and microphone parts are unnamed
+(generic models stand in), the panel's mounting is inferred from xiaozhi's mirroring, the
+microSD slot is not modelled, and the module's size and the places are estimates.
 
 ## Summary
 
