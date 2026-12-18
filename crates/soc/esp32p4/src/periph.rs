@@ -22,7 +22,7 @@ pub const TCP_END: u32 = 0x3FF2_0000;
 
 /// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`).
 pub mod src {
-    pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
+    pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const LP_I2C: usize = 11; pub const USB_DEVICE: usize = 22;
     /// I2S0..2 (0x6C..0x74), the AHB DMA's IN channels 0..2 (0xE0..) and OUT channels 0..2 (0xEC..)
     pub const I2S0: usize = 27; pub const AHB_DMA_IN0: usize = 56; pub const AHB_DMA_OUT0: usize = 59;
     /// the AXI DMA's IN channels 0..2 and OUT channels 0..2 (`ETS_AXI_PDMA_IN_CH0_INTR_SOURCE`.., `soc/interrupts.h`)
@@ -256,6 +256,13 @@ pub struct Peripherals {
     pub io_mux: RegRam,
     pub i2c: esp_periph::i2c::I2c,
     pub i2c1: esp_periph::i2c::I2c,
+    /// the LP I2C controller (0x5012_2000): HP I2C's registers (`lp_i2c_reg.h` against
+    /// `i2c_struct.h`, hw_ver3), a 16-byte FIFO, its pads reached through the LP GPIO matrix
+    pub lp_i2c: esp_periph::i2c::I2c,
+    /// LP_GPIO (0x5012_A000) and LP_IOMUX (0x5012_B000) as plain registers: the LP GPIO matrix
+    /// routes the LP peripherals' signals to GPIO 0..15 (`lp_gpio_reg.h`, `lp_iomux_reg.h`)
+    pub lp_gpio: RegRam,
+    pub lp_iomux: RegRam,
     /// I2S0..2: the S3's model, its clock dividers mirrored in from HP_SYS_CLKRST
     pub i2s: [esp_periph::I2s; 3],
     /// the AHB DMA (the C5's: GDMA with full-width link address registers)
@@ -329,6 +336,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc3 "TIMG1" (timg[1]) => [src::TG1_T0];
     0xc4 "I2C0" (i2c) => [src::I2C0];
     0xc5 "I2C1" (i2c1) => [src::I2C0 + 1];
+    0x122 "LP_I2C" (lp_i2c) => [src::LP_I2C];
+    0x12a "LP_GPIO" (lp_gpio) => [];
+    0x12b "LP_IOMUX" (lp_iomux) => [];
     0xc6 "I2S0" (i2s[0]) => [src::I2S0];
     0xc7 "I2S1" (i2s[1]) => [src::I2S0 + 1];
     0xc8 "I2S2" (i2s[2]) => [src::I2S0 + 2];
@@ -351,6 +361,14 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x12d "EFUSE" (efuse) => [];
 }
 
+/// LP_GPIO with its reset values where the model reads them: every FUNCn_OUT_SEL_CFG (0xF4 + 4n,
+/// n = 0..15) selects 32, no LP signal (`lp_gpio_reg.h`, `LP_GPIO_REG_GPIO_FUNCn_OUT_SEL` default 32).
+fn lp_gpio_at_reset() -> RegRam {
+    let mut r = RegRam::new();
+    for n in 0..16 { r.write(0xf4 + 4 * n, 32 << 3); }
+    r
+}
+
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
@@ -362,7 +380,10 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
+            // RTC_FAST, LP I2C's default source (`LP_I2C_SCLK_DEFAULT`, `clk_tree_defs.h`), is
+            // RC_FAST, about 17.5 MHz (`SOC_CLK_RC_FAST_FREQ_APPROX`)
+            lp_i2c: esp_periph::i2c::I2c::new().with_bus_time(17_500_000), lp_gpio: lp_gpio_at_reset(), lp_iomux: RegRam::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
@@ -393,7 +414,13 @@ impl Peripherals {
         }
     }
 
-    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
+    pub fn read32(&mut self, addr: u32) -> u32 {
+        // SDHOST CDETECT: the card detect inputs SD_CARD_DETECT_N_1/2_PAD_IN (126/127,
+        // `gpio_sig_map.h`) as the GPIO matrix routes them (constant inputs 0x3F and 0x3E,
+        // `gpio_pins.h`); ESP-IDF ties them to zero when the board has no detect switch
+        if addr == 0x5008_3050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio.g.signal_in(126 + s, 0x3f, 0x3e); } }
+        mmio::read32(self, addr)
+    }
     pub fn write32(&mut self, addr: u32, v: u32) {
         // SDHOST CMD with START_CMD (bit 31): the cards on board pins answer in the slot whose
         // clock and command reach them. Slot 0 has only the IO MUX: CLK on GPIO 43 and CMD on
@@ -417,6 +444,15 @@ impl Peripherals {
             let (scl, sda) = (pad(self, base), pad(self, base + 1));
             let i2c = if addr == 0x500C_4004 { &mut self.i2c } else { &mut self.i2c1 };
             if i2c.has_pinned_devices() { i2c.set_pins(sda.zip(scl)); }
+        }
+        // LP_I2C CTR.TRANS_START: the pads among GPIO 0..15 that LP_IOMUX gives to the LP side
+        // (PADn bit 4, MUX_SEL, at 8 + 4n) and whose LP_GPIO_FUNCn_OUT_SEL_CFG (0xF4 + 4n, OUT_SEL
+        // bits 8:3) selects LP_I2C_SCL_PAD_OUT_IDX = 0 or LP_I2C_SDA_PAD_OUT_IDX = 1
+        // (`lp_gpio_sig_map.h`; IDF's `s_lp_i2c_pins_config` routes them so)
+        if addr == 0x5012_2004 && v & (1 << 5) != 0 {
+            let pad = |p: &Self, sig: u32| (0..16u8).find(|&n| p.lp_iomux.read(8 + 4 * n as u32) & (1 << 4) != 0 && (p.lp_gpio.read(0xf4 + 4 * n as u32) >> 3) & 0x3f == sig);
+            let (scl, sda) = (pad(self, 0), pad(self, 1));
+            if self.lp_i2c.has_pinned_devices() { self.lp_i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         // HP_SYS_CLKRST_PERI_CLK_CTRL14..17 (0x50..0x5C) hold I2S1's clocks (`hp_sys_clkrst_reg.h`):

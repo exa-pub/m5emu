@@ -113,7 +113,8 @@ and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTO
 coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
 reserved word with the value LR loaded, as QEMU does), the older CLIC of silicon before v3
 (mintstatus at CSR 0x346, the threshold in the memory-mapped CLIC_INT_THRESH, ESP-IDF
-`soc/esp32p4/include/soc/interrupt_reg.h`), I2C0/1 with their pads from the GPIO matrix, the
+`soc/esp32p4/include/soc/interrupt_reg.h`), I2C0/1 with their pads from the GPIO matrix, LP I2C
+(HP I2C's registers, its pads among GPIO 0..15 from the LP GPIO matrix and LP_IOMUX), the
 flash chip's JEDEC ID from the device and the 4-byte-address flash commands above 16 MB, a
 co-processor on the SD host (`esp_soc::coproc`: its machine runs in turns with this one, its
 enable follows a GPIO), I2S0..2 through the AHB DMA (the C5's GDMA model) with the clock dividers
