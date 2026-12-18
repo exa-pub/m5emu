@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_lcd_1_54` downloads it into
-# firmware/waveshare/esp32_c6_touch_lcd_1_54/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_c6_touch_lcd_1_54/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529"
@@ -10,6 +9,17 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529.bin"
 sha256 = "f48d2fc3f05d387af5ac26bfc7fff9dc35b36be4d2acd75392d731a6bcddd0c6"
 notes = "flash 16 MB (image header); same image as ESP32-C6-LCD-1.54_FactoryOnly_20260529.bin (non-touch version)"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "factory"
+seconds = 6
+script = """
+3.0 board {"t":"key","name":"boot","down":true}
+3.3 board {"t":"key","name":"boot","down":false}
+"""
+console = ["bsp_sdcard: Filesystem mounted", "factory: BOOT KEY BUTTON_SINGLE_CLICK"]
+notes = "The SD card mounts over SPI with DMA; the colour test's red screen, then BOOT leads to the Wi-Fi page."
 
 [[firmware]]
 name = "02_qmi8658_example"
@@ -37,3 +47,17 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-lcd-1.54.zip"
 sha256 = "d3d55f2c656ef8bfa1ac2d0c12a052655861ace36d3ce900552bcc0fb0acbc2e"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "xiaozhi"
+seconds = 8
+console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
+notes = "xiaozhi starts its configuration access point and shows it."
+
+[[firmware.proof]]
+device = "esp32-c6-lcd-1.54"
+name = "xiaozhi"
+seconds = 8
+console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
+notes = "The board without the touch panel: the same build runs (its touch set-up fails quietly)."

@@ -2,6 +2,7 @@
 //! implements `IoExpander`, through which a device's wiring reads what it drives and feeds
 //! what drives its inputs.
 pub mod aw9523b;
+pub mod ch32v003;
 pub mod pca9557;
 pub mod pi4ioe5v6408;
 pub mod t_keyboard;
