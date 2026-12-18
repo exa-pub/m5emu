@@ -183,6 +183,10 @@ pub trait BoardModel: emu_snap::Snap {
     /// A packet from the SoC's MIPI-DSI host: its data type and payload (the two parameter bytes
     /// of a short packet). A read request returns the panel's answer, `read_len` bytes at most.
     fn dsi_packet(&mut self, _data_type: u8, _payload: &[u8], _read_len: usize) -> Vec<u8> { Vec::new() }
+    /// Memory cards in sockets the SoC's SD host can reach: the pins each sits on, and the card
+    /// as the host sees it. Asked whenever the chip's peripherals are made anew (power-on, reset):
+    /// the sockets and their cards are the board's and outlive both.
+    fn sd_cards(&self) -> Vec<(esp_periph::sdmmc::SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> { Vec::new() }
     /// A second chip with its own firmware on the board (a Wi-Fi co-processor), and how it is wired.
     fn coprocessor(&self) -> Option<crate::coproc::CoprocessorWiring> { None }
     /// The board's display for the UI/PNG: (width, height, RGB565 pixels, change counter).

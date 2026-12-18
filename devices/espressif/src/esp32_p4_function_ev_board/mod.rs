@@ -13,13 +13,18 @@
 //! no sensor, and ESP-BSP, xiaozhi and the chatbot all try the SC2336 (and the OV5647, not modelled).
 //! The backlight (GPIO 26 through the P4's LEDC, which is not modelled) is taken as on, and so is
 //! the NS4150B's enable (GPIO 53).
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Wiring};
 use chips::audio::es8311::{self, Es8311};
 use chips::camera::sc2336::{self, Sc2336};
 use chips::display::{ek79007::EK79007, Panel};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
+
+/// the microSD socket on SD slot 0's IO MUX pins: CLK 43, CMD 44, D0..D3 39..42 (ESP-BSP `esp32_p4_function_ev_board.h`
+/// `BSP_SD_*`)
+pub const SD_PINS: SdPins = SdPins { clk: 43, cmd: 44, data: [39, 40, 41, 42] };
 
 pub const PIN_BOOT: u8 = 35;
 /// the ESP32-C6's enable (CHIP_PU)
@@ -58,6 +63,7 @@ fn build(id: &str) -> Board {
         .with_i2c(i2c).with_camera(&camera, None, None).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_chip_in(PIN_I2S_DIN, &codec)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

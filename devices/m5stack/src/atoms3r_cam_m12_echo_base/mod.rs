@@ -6,7 +6,8 @@
 //!
 //! | GPIO | wired to                         | GPIO | wired to                           |
 //! | ---- | -------------------------------- | ---- | ---------------------------------- |
-//! | 12, 9 | camera SCCB SDA, SCL, BMI270 (0x68) | 21 | camera XCLK (20 MHz)              |
+//! | 12, 9 | camera SCCB SDA, SCL (and the CAM's BMI270, 0x68) | 21 | camera XCLK (20 MHz) |
+//! | 45, 0 | the M12's BMI270 (0x68): SDA, SCL |    |                                    |
 //! | 10, 14, 40 | camera VSYNC, HREF, PCLK  | 3, 42, 46, 48, 4, 17, 11, 13 | camera D0..D7 |
 //! | 18   | camera power (low = on)          | 41   | BOOT key (xiaozhi's button)         |
 //! | 38, 39 | Echo Base I2C SDA, SCL (ES8311 0x18, PI4IOE5V6408 0x43) | 47 | IR LED   |
@@ -18,8 +19,11 @@
 //! AtomS3R-CAM main board schematic (`main_board_schematic.pdf`, as the README summarises it;
 //! camera enable GPIO 18 low also lights an LED).
 //!
-//! Guesses (README, known discrepancies): the BMI270 shares the camera's SCCB lines, as on the
-//! AtomS3R-CAM's schematic as read; the BMM150 behind the BMI270's auxiliary bus and the
+//! The M12's BMI270 is on an I2C bus of its own, SDA 45 and SCL 0 (M5Stack's ESPHome example for
+//! it, `esphome-yaml` 2026.3.0 `examples/camera/atoms3r-m12-example.yaml`: `i2c` `BMi270`).
+//!
+//! Guesses (README, known discrepancies): the AtomS3R-CAM's BMI270 shares the camera's SCCB
+//! lines, as on its schematic as read; the BMM150 behind the BMI270's auxiliary bus and the
 //! PMS150G helper MCU are not modelled.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Wiring};
 use chips::audio::es8311::{self, Es8311};
@@ -38,6 +42,9 @@ pub const PIN_SIOD: u8 = 12;
 pub const PIN_CAM_POWER: u8 = 18;
 pub const PIN_I2C_SDA: u8 = 38;
 pub const PIN_I2C_SCL: u8 = 39;
+/// the M12's IMU bus
+pub const PIN_IMU_SDA: u8 = 45;
+pub const PIN_IMU_SCL: u8 = 0;
 pub const PIN_KEY: u8 = 41;
 pub const PIN_IR: u8 = 47;
 
@@ -71,15 +78,18 @@ pub fn board(model: Model) -> Board {
     let imu = shared(Bmi270::new());
     let (codec, amp, io) = (shared(Es8311::new()), shared(Ns4150b::new()), shared(Pi4ioe5v6408::new()));
     let base = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(es8311::address(false), &codec).chip(0x43, &io);
-    let sccb = I2cBus::new(PIN_SIOD, PIN_SIOC).chip(0x68, &imu);
+    let sccb = I2cBus::new(PIN_SIOD, PIN_SIOC);
     let b = Board::new(family().device(model.id()), CamWiring { amp: amp.clone(), io })
         .with_imu(&imu).with_key("key", PIN_KEY)
         .with_audio_chip_in(PIN_I2S_IN, &codec).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
         .with_i2c(base);
     // GPIO 18 high cuts the camera's supply: the sensor is powered down
     match model {
-        Model::Cam => { let cam = shared(Gc0308::new()); b.with_camera(&cam, Some(PIN_CAM_POWER), None).with_i2c(sccb.chip(gc0308::ADDRESS, &cam)) }
-        Model::M12 => { let cam = shared(ov3660::new()); b.with_camera(&cam, Some(PIN_CAM_POWER), None).with_i2c(sccb.chip(ov3660::ADDRESS, &cam)) }
+        Model::Cam => { let cam = shared(Gc0308::new()); b.with_camera(&cam, Some(PIN_CAM_POWER), None).with_i2c(sccb.chip(gc0308::ADDRESS, &cam).chip(0x68, &imu)) }
+        Model::M12 => {
+            let cam = shared(ov3660::new());
+            b.with_camera(&cam, Some(PIN_CAM_POWER), None).with_i2c(sccb.chip(ov3660::ADDRESS, &cam)).with_i2c(I2cBus::new(PIN_IMU_SDA, PIN_IMU_SCL).chip(0x68, &imu))
+        }
     }.ready()
 }
 

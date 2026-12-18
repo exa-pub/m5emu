@@ -235,8 +235,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "81d42c99167c6c308eb4a6493f0fb9992e6763c7bdf72f1d486730a924017295"
 size = 3364807
 notes = "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "partial"
-status_notes = "draws its Wi-Fi setup screen, but beside the C6 running ESP-Hosted 2.13.1 the transport never connects (\"Not able to connect with ESP-Hosted slave device\") and it asserts, where the 4C and 7 p4x builds connect; not investigated"
+status = "firmware-bug"
+status_notes = "runs out of internal RAM: the SDIO link to the C6 comes up as on the 4C and 7 builds, but ESP-Hosted's receive double buffer then fails to allocate (\"failed to allocate buffer for slot 1 in double_buf\") and transport_drv.c line 1011 aborts. At 450 ms this build has 16 KB less free internal RAM than the 4C and 7 builds (109771 against 125767 bytes, SystemInfo) on the same model paths; that the board fails the same way is a guess from that"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"

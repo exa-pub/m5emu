@@ -134,8 +134,8 @@ Do not edit by hand.
 | `stickc-plus2` M5StickC Plus2 | [m5stack/stickc_plus2](../devices/m5stack/src/stickc_plus2) | esp32 (ESP32-PICO-V3-02) | 8 MB / 2 MB | st7789, mpu6886, bm8563 | 3 |
 | `sticks3` M5Stack StickS3 | [m5stack/sticks3](../devices/m5stack/src/sticks3) | esp32s3 (ESP32-S3) | 8 MB / 8 MB | st7789, es8311, aw8737a, bmi270, m5pm1*, LGS4056*, AW32901* | 4 |
 | `stopwatch` M5Stack StopWatch | [m5stack/stopwatch](../devices/m5stack/src/stopwatch) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | co5300, cst820, es8311, aw8737a, bmi270, rx8130ce, m5pm1*, m5ioe1, lgs4056*, CH442E* | 4 |
-| `tab5` M5Stack Tab5 (v1.x chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 5 |
-| `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 1 |
+| `tab5` M5Stack Tab5 (v1.x chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 6 |
+| `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 2 |
 | `magiclick-2p4` MagiClick 2.4 | [magiclick/magiclick_2p4](../devices/magiclick/src/magiclick_2p4) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | nv3023, es8311, ns4150b, zts6216* | 2 |
 | `magiclick-2p5` MagiClick 2.5 (PCB 2.5A) | [magiclick/magiclick_2p5](../devices/magiclick/src/magiclick_2p5) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | gc9107, es8311, ns4150b, ml307* | 2 |
 | `magiclick-2p5a1` MagiClick 2.5 (PCB 2.5A1) | [magiclick/magiclick_2p5](../devices/magiclick/src/magiclick_2p5) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7735s, es8311, ns4150b, ml307* | 2 |
@@ -885,6 +885,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/tab5 | [ESPHome HMI (ILI9881C panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin) | esphome | merged-bin | tab5 |
 | m5stack/tab5 | [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | merged-bin | tab5 |
 | m5stack/tab5 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | merged-bin | tab5 |
+| m5stack/tab5 | [ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave](../scripts/esp-hosted/build.sh) | coprocessor | merged-bin | tab5, tab5-p4x |
 | magiclick/magiclick_2p4 | [xiaozhi v2.6.0 magiclick-2p4](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p4.zip) | xiaozhi | zip | magiclick-2p4 |
 | magiclick/magiclick_2p4 | [MagiClick TinyUF2 bootloader hw 2.4](https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.4/bootloader/combined.bin) | factory | merged-bin | magiclick-2p4 |
 | magiclick/magiclick_2p5 | [xiaozhi v2.6.0 magiclick-2p5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p5.zip) | xiaozhi | zip | magiclick-2p5, magiclick-2p5a1 |

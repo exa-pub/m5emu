@@ -4,12 +4,13 @@ ESP32-S3 board with a 3.5" 320x480 TFT LCD display; audio: unnamed; camera: yes,
 
 Research records: `fork-freenove-media-kit-3.5-lcd` (fit partial). Emulated as `--device freenove-media-kit-3.5` ([mod.rs](mod.rs), [device.toml](device.toml)):
 the ST7796 on SPI, the PCM510x DAC, the microphones, the camera (an OV2640), the five WS2812s, the
-five-way switch on its ladder and BOOT. Proven with Freenove's LVGL demo (its menu; a press on the
-switch moves it).
+five-way switch on its ladder, BOOT and the microSD card on the SD host (one data line). Proven
+with Freenove's LVGL demo (its menu; a press on the switch moves it) and the OpenAI demo's set-up
+page.
 
 Known discrepancies: the camera's sensor (an OV2640 is modelled, as on the 1.14" kit); the DAC is
-a generic I2S part; the microSD card (SDMMC) and the battery are not modelled; the OpenAI demo
-needs OpenAI's service and is not proven.
+a generic I2S part; the battery is not modelled; past its set-up page the OpenAI demo needs
+OpenAI's service.
 
 ## Summary
 

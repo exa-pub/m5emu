@@ -7,7 +7,7 @@ name = "ESP32-P4-Function-EV-Board"
 docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32p4/esp32-p4-function-ev-board/index.html"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic", "camera"]
+parts = ["wifi", "sd", "touch", "speaker", "mic", "camera"]
 expansion = [[7, "I2C SDA"], [8, "I2C SCL"]]
 
 [common.chip]

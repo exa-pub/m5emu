@@ -1,8 +1,15 @@
-//! An SDHC card in SPI mode, from the SD Physical Layer Simplified Specification: the command
-//! set a FAT driver uses (identification, single- and multi-block read and write, status,
-//! SCR / CSD / CID), with correct CRC16 on data because hosts check it. The card is exchanged
-//! one byte at a time, full duplex — `peek()` is what it shifts out during the next byte,
-//! `xfer()` completes that byte with what the host sent.
+//! An SDHC card, from the SD Physical Layer Simplified Specification: the command set a FAT
+//! driver uses (identification, single- and multi-block read and write, erase, status, SCR /
+//! CSD / CID, the high-speed switch), in both of the card's bus modes.
+//!
+//! - **SPI mode**, entered by CMD0 with CS low: exchanged one byte at a time, full duplex —
+//!   `peek()` is what it shifts out during the next byte, `xfer()` completes that byte with what
+//!   the host sent; data carries a correct CRC16 because hosts check it.
+//! - **SD mode** (the mode a card powers up in), for an SD host on CMD and DAT0..3: commands
+//!   and their responses whole (`sd_command`), the data phase as blocks (`sd_read_data`,
+//!   `sd_write_data`); the card's state machine (idle, ready, ident, stby, tran, data, rcv) and
+//!   its relative address decide what it answers (Simplified Specification 4.3, 4.8). CRCs on
+//!   the lines are left to the host model. The card leaves SPI mode only by losing power.
 //!
 //! The contents live in memory or in an image file on the host. `fat16_image` builds a
 //! partitioned, FAT16-formatted card so firmware that mounts a filesystem finds one.
@@ -47,6 +54,14 @@ impl Backing {
 #[derive(emu_snap::Snap)]
 enum Rx { Command, WriteToken { block: u32, multi: bool }, WriteData { block: u32, multi: bool } }
 
+/// The state of a card in SD mode (`CURRENT_STATE` of the card status, specification 4.10.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
+pub enum SdState { Idle = 0, Ready = 1, Ident = 2, Stby = 3, Tran = 4, Data = 5, Rcv = 6, Prg = 7, Dis = 8 }
+
+/// What the data lines carry after the last SD-mode command.
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
+enum SdData { None, Read { block: u32, multi: bool }, Write { block: u32, multi: bool }, Bytes(Vec<u8>) }
+
 #[derive(emu_snap::Snap)]
 pub struct SdCard {
     pub backing: Backing,
@@ -67,6 +82,17 @@ pub struct SdCard {
     /// the contents changed since the host last looked (`take_dirty`)
     dirty: bool,
     pub log: bool,
+    /// CMD0 came with CS low: the card speaks SPI until it loses power
+    spi: bool,
+    sd_state: SdState,
+    rca: u16,
+    /// ACMD6 switched the data bus to four lines
+    wide: bool,
+    /// CMD6 selected high speed (function 1 of group 1)
+    high_speed: bool,
+    sd_data: SdData,
+    /// CMD32 / CMD33: the first and last block an erase (CMD38) clears
+    erase: (u32, u32),
 }
 
 pub fn crc7(data: &[u8]) -> u8 {
@@ -89,7 +115,8 @@ pub fn crc16(data: &[u8]) -> u16 {
 impl SdCard {
     pub fn new(backing: Backing) -> Self {
         SdCard { backing, rx: Rx::Command, cmd: [0; 6], cmd_n: 0, out: VecDeque::new(), data: Vec::with_capacity(BLOCK + 2), idle: true, app: false, init_polls: 0,
-                 read_multi: None, serial: 0x4d35_c0de, blocks_read: 0, blocks_written: 0, commands: 0, dirty: false, log: false }
+                 read_multi: None, serial: 0x4d35_c0de, blocks_read: 0, blocks_written: 0, commands: 0, dirty: false, log: false,
+                 spi: false, sd_state: SdState::Idle, rca: 0, wide: false, high_speed: false, sd_data: SdData::None, erase: (0, 0) }
     }
     /// A card of `megabytes` held in memory, partitioned and formatted FAT16.
     pub fn formatted(megabytes: u32) -> Self { Self::new(Backing::Memory(fat16_image(megabytes.clamp(8, 2000) as usize * 1024 * 1024, "M5EMU SD"))) }
@@ -106,7 +133,13 @@ impl SdCard {
     /// The card lost power or was re-inserted: back to the state before CMD0.
     pub fn power_cycle(&mut self) {
         self.rx = Rx::Command; self.cmd_n = 0; self.out.clear(); self.data.clear(); self.idle = true; self.app = false; self.init_polls = 0; self.read_multi = None;
+        self.spi = false; self.sd_reset();
     }
+    /// Whether the card speaks SPI (it got CMD0 with CS low since it was powered).
+    pub fn spi_mode(&self) -> bool { self.spi }
+    /// The data bus width ACMD6 set in SD mode: 1 or 4.
+    pub fn bus_width(&self) -> u8 { if self.wide { 4 } else { 1 } }
+    pub fn sd_state(&self) -> SdState { self.sd_state }
     /// CS went high. A command in flight is dropped; an open multi-block transfer is not.
     pub fn deselect(&mut self) { self.cmd_n = 0; }
 
@@ -185,7 +218,7 @@ impl SdCard {
         if self.log { eprintln!("[sd] {}CMD{} arg {:#010x}", if app { "A" } else { "" }, index, arg); }
         let blocks = self.backing.blocks();
         match (app, index) {
-            (_, 0) => { self.idle = true; self.init_polls = 0; self.rx = Rx::Command; self.out.push_back(0x01); }
+            (_, 0) => { self.idle = true; self.init_polls = 0; self.rx = Rx::Command; self.spi = true; self.sd_reset(); self.out.push_back(0x01); }
             (_, 8) => { self.out.extend([r1, 0x00, 0x00, (arg >> 8) as u8 & 0x0f, arg as u8]); }
             (_, 55) => { self.app = true; self.out.push_back(r1); }
             (true, 41) | (false, 1) => {
@@ -195,21 +228,16 @@ impl SdCard {
                 self.out.push_back(self.idle as u8);
             }
             (_, 58) => { let ocr: u32 = if self.idle { 0x00ff_8000 } else { 0xc0ff_8000 }; self.out.push_back(r1); self.out.extend(ocr.to_be_bytes()); }
-            (_, 59) | (_, 16) | (true, 23) | (true, 42) | (_, 32) | (_, 33) => self.out.push_back(r1),
-            (_, 38) => self.out.extend([r1, 0x00]),                    // erase: R1b
+            (_, 59) | (_, 16) | (true, 23) | (true, 42) => self.out.push_back(r1),
+            (_, 32) => { self.erase.0 = arg; self.out.push_back(r1); }
+            (_, 33) => { self.erase.1 = arg; self.out.push_back(r1); }
+            (_, 38) => { self.erase_blocks(); self.out.extend([r1, 0x00]); }   // erase: R1b
             (_, 9) => { self.out.push_back(r1); let csd = self.csd(); self.queue_data(&csd); }
             (_, 10) => { self.out.push_back(r1); let cid = self.cid(); self.queue_data(&cid); }
-            (true, 13) => { self.out.push_back(r1); let mut status = [0u8; 64]; status[8..12].copy_from_slice(&0x0400_0000u32.to_be_bytes()); self.queue_data(&status); }
+            (true, 13) => { self.out.push_back(r1); let status = self.sd_status(); self.queue_data(&status); }
             (false, 13) => self.out.extend([r1, 0x00]),                // R2
-            (true, 51) => { self.out.push_back(r1); self.queue_data(&[0x02, 0x35, 0x80, 0x00, 0, 0, 0, 0]); }
-            (_, 6) => {
-                // SWITCH_FUNC: 512-bit status; only the default function of each group exists
-                self.out.push_back(r1);
-                let mut status = [0u8; 64];
-                status[1] = 0x64;
-                for group in 0..6 { status[3 + 2 * group] = 0x01; }
-                self.queue_data(&status);
-            }
+            (true, 51) => { self.out.push_back(r1); self.queue_data(&SCR); }
+            (_, 6) => { self.out.push_back(r1); let status = self.switch(arg); self.queue_data(&status); }
             (_, 12) => self.out.push_back(r1),                         // stop: the stuff byte is the N_CR byte
             (false, 17) => {
                 if arg < blocks { self.out.push_back(r1); self.queue_block(arg); } else { self.out.push_back(r1 | 0x40); }
@@ -222,6 +250,163 @@ impl SdCard {
             }
             _ => self.out.push_back(r1 | 0x04),                        // illegal command
         }
+    }
+
+    // ------------------------------------------------------------ what both modes share
+    /// SWITCH_FUNC (CMD6): the 512-bit status. Group 1 offers default and high speed (SDR25),
+    /// which every SDHC card supports; the other groups only their default. Mode 1 (bit 31)
+    /// switches to what the argument asks for where it is supported (specification 4.3.10).
+    fn switch(&mut self, arg: u32) -> [u8; 64] {
+        let mut s = [0u8; 64];
+        s[1] = 0x64;                                                    // 100 mA at most
+        for group in 0..6 { s[13 - 2 * group] = 0x01; s[12 - 2 * group] = 0x80; }   // function 0 and 15 of each group
+        s[13] |= 0x02;                                                  // group 1: high speed
+        let mut result = 0u32;
+        for group in 0..6 {
+            let want = (arg >> (4 * group)) & 0xf;
+            let supported = want == 0 || (group == 0 && want == 1);
+            let current = if group == 0 && self.high_speed { 1 } else { 0 };
+            let got = if want == 0xf { current } else if supported { want } else { 0xf };
+            result |= got << (4 * group);
+        }
+        // the selection: bits 399:376, group 6 first
+        s[14] = (result >> 16) as u8; s[15] = (result >> 8) as u8; s[16] = result as u8;
+        if arg & (1 << 31) != 0 && result & 0xf != 0xf { self.high_speed = result & 0xf == 1; }
+        s
+    }
+    /// SD_STATUS (ACMD13): the bus width, the card's type and its allocation unit.
+    fn sd_status(&self) -> [u8; 64] {
+        let mut s = [0u8; 64];
+        s[0] = if self.wide { 0x80 } else { 0x00 };                     // DAT_BUS_WIDTH
+        s[8..12].copy_from_slice(&0x0400_0000u32.to_be_bytes());        // SPEED_CLASS 4 ... AU_SIZE
+        s
+    }
+    /// ERASE (CMD38): the blocks from CMD32's to CMD33's read zeros (DATA_STAT_AFTER_ERASE is 0
+    /// in the SCR).
+    fn erase_blocks(&mut self) {
+        let (first, last) = self.erase;
+        let end = last.min(self.backing.blocks().saturating_sub(1));
+        let zero = [0u8; BLOCK];
+        for b in first..=end { if self.backing.write(b, &zero) { self.dirty = true; } }
+    }
+
+    // ------------------------------------------------------------ SD mode
+    fn sd_reset(&mut self) { self.sd_state = SdState::Idle; self.rca = 0; self.wide = false; self.high_speed = false; self.sd_data = SdData::None; self.init_polls = 0; }
+
+    /// The card status of an R1 response: the state the card was in when the command came, the
+    /// host may send data, and whether an application command is expected.
+    fn sd_status_word(&self, state: SdState, app: bool) -> u32 {
+        (state as u32) << 9 | (matches!(state, SdState::Tran) as u32) << 8 | (app as u32) << 5
+    }
+
+    /// An SD-mode command with its argument; `None` when the card does not answer (a command
+    /// that is illegal in its state, one addressed to another card, CMD0, or any command while
+    /// it speaks SPI).
+    pub fn sd_command(&mut self, index: u8, arg: u32) -> Option<esp_periph::sdmmc::Response> {
+        use esp_periph::sdmmc::Response::{Long, Short};
+        use SdState::*;
+        if self.spi { return None; }
+        let app = std::mem::take(&mut self.app);
+        let state = self.sd_state;
+        let ours = (arg >> 16) as u16 == self.rca;
+        let blocks = self.backing.blocks();
+        if self.log { eprintln!("[sd] {}CMD{} arg {:#010x} in {:?}", if app { "A" } else { "" }, index, arg, state); }
+        self.commands += 1;
+        let r1 = |c: &Self, app: bool| Some(Short(c.sd_status_word(state, app)));
+        let long = |b: [u8; 16]| Long([3, 2, 1, 0].map(|i| u32::from_be_bytes(b[4 * i..4 * i + 4].try_into().unwrap())));
+        let out_of_range = 1u32 << 31;
+        match (app, index, state) {
+            (_, 0, _) => { if arg != 0xf0f0_f0f0 { self.sd_reset(); } None }
+            (_, 8, Idle) => Some(Short(arg & 0xfff)),
+            (_, 55, Idle | Ready | Ident) => { self.app = true; r1(self, true) }
+            (_, 55, _) if ours => { self.app = true; r1(self, true) }
+            (true, 41, Idle) => {
+                // an inquiry (no voltage window) only reports the OCR; the first real ACMD41
+                // starts the card's power-up, which takes a poll or two
+                if arg & 0x00ff_8000 != 0 { self.init_polls = self.init_polls.saturating_add(1); }
+                let ready = self.init_polls >= 2;
+                if ready { self.sd_state = Ready; }
+                Some(Short(0x00ff_8000 | if ready { 0xc000_0000 } else { 0 }))
+            }
+            (false, 2, Ready) => { self.sd_state = Ident; Some(long(self.cid())) }
+            (false, 3, Ident | Stby) => {
+                self.rca = 0xb368;
+                self.sd_state = Stby;
+                let s = self.sd_status_word(state, false);
+                Some(Short((self.rca as u32) << 16 | (s >> 8 & 0xc000) | (s >> 6 & 0x2000) | (s & 0x1fff)))
+            }
+            (false, 9, Stby) if ours => Some(long(self.csd())),
+            (false, 10, Stby) if ours => Some(long(self.cid())),
+            (false, 7, Stby) if ours => { self.sd_state = Tran; r1(self, false) }
+            (false, 7, Tran | Data | Rcv | Prg) => { if !ours { self.sd_state = Stby; return None; } r1(self, false) }
+            (false, 7, _) => None,
+            (false, 13, Stby | Tran | Data | Rcv | Prg | Dis) if ours => r1(self, false),
+            (false, 4, _) => None,                                       // SET_DSR: no response
+            (false, 15, _) => { if ours { self.sd_state = SdState::Dis; } None }   // GO_INACTIVE (kept out of the way)
+            (false, 12, Data | Rcv) => { self.sd_data = SdData::None; self.sd_state = Tran; r1(self, false) }
+            (false, 16, Tran) => r1(self, false),
+            (false, 17 | 18, Tran) => {
+                if arg >= blocks { return Some(Short(self.sd_status_word(state, false) | out_of_range)); }
+                self.sd_data = SdData::Read { block: arg, multi: index == 18 };
+                self.sd_state = Data;
+                r1(self, false)
+            }
+            (false, 24 | 25, Tran) => {
+                if arg >= blocks { return Some(Short(self.sd_status_word(state, false) | out_of_range)); }
+                self.sd_data = SdData::Write { block: arg, multi: index == 25 };
+                self.sd_state = Rcv;
+                r1(self, false)
+            }
+            (false, 6, Tran) => { let s = self.switch(arg); self.sd_data = SdData::Bytes(s.to_vec()); self.sd_state = Data; r1(self, false) }
+            (false, 32, Tran) => { self.erase.0 = arg; r1(self, false) }
+            (false, 33, Tran) => { self.erase.1 = arg; r1(self, false) }
+            (false, 38, Tran) => { self.erase_blocks(); r1(self, false) }
+            (true, 6, Tran) => { self.wide = arg & 3 == 2; r1(self, true) }
+            (true, 13, Tran) => { let s = self.sd_status(); self.sd_data = SdData::Bytes(s.to_vec()); self.sd_state = Data; r1(self, true) }
+            (true, 22, Tran) => { self.sd_data = SdData::Bytes((self.blocks_written as u32).to_be_bytes().to_vec()); self.sd_state = Data; r1(self, true) }
+            (true, 23 | 42, Tran) => r1(self, true),
+            (true, 51, Tran) => { self.sd_data = SdData::Bytes(SCR.to_vec()); self.sd_state = Data; r1(self, true) }
+            // an application command the card does not have is taken as the plain one
+            (true, _, _) => { self.commands -= 1; self.sd_command(index, arg) }
+            _ => None,
+        }
+    }
+
+    /// The data phase of the last SD-mode command, card to host: `len` bytes (whole blocks of a
+    /// read; a multi-block read goes on from where the last one stopped until CMD12).
+    pub fn sd_read_data(&mut self, len: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(len);
+        match std::mem::replace(&mut self.sd_data, SdData::None) {
+            SdData::Read { block, multi } => {
+                let mut b = block;
+                let mut buf = [0u8; BLOCK];
+                while out.len() < len {
+                    if !self.backing.read(b, &mut buf) { buf = [0; BLOCK]; } else { self.blocks_read += 1; }
+                    out.extend_from_slice(&buf);
+                    b = b.wrapping_add(1);
+                    if !multi { break; }
+                }
+                if multi { self.sd_data = SdData::Read { block: b, multi }; } else { self.sd_state = SdState::Tran; }
+            }
+            SdData::Bytes(v) => { out = v; self.sd_state = SdState::Tran; }
+            other => self.sd_data = other,
+        }
+        out.resize(len, 0);
+        out
+    }
+
+    /// The data phase of the last SD-mode command, host to card.
+    pub fn sd_write_data(&mut self, data: &[u8]) {
+        let SdData::Write { block, multi } = self.sd_data else { return };
+        let mut b = block;
+        for chunk in data.chunks(BLOCK) {
+            let mut buf = [0u8; BLOCK];
+            buf[..chunk.len()].copy_from_slice(chunk);
+            if self.backing.write(b, &buf) { self.blocks_written += 1; self.dirty = true; }
+            b = b.wrapping_add(1);
+            if !multi { break; }
+        }
+        if multi { self.sd_data = SdData::Write { block: b, multi }; } else { self.sd_data = SdData::None; self.sd_state = SdState::Tran; }
     }
 
     fn csd(&self) -> [u8; 16] {
@@ -238,6 +423,10 @@ impl SdCard {
         c
     }
 }
+
+/// The SD Configuration Register: SD 3.0 (SD_SPEC 2, SD_SPEC3), CPRM, one or four data lines,
+/// erased blocks read zeros.
+const SCR: [u8; 8] = [0x02, 0x35, 0x80, 0x00, 0, 0, 0, 0];
 
 // ---------------------------------------------------------------- a formatted card
 /// An image of `bytes` with an MBR, one FAT16 partition starting at sector 2048, and an empty
@@ -366,4 +555,72 @@ mod tests {
         assert!((4085..65_525).contains(&clusters), "{clusters} clusters is FAT16");
         assert!(fat * 256 >= clusters + 2, "the FAT covers every cluster");
     }
+
+    /// The R1 card status's CURRENT_STATE.
+    fn state_of(r: Option<esp_periph::sdmmc::Response>) -> u32 {
+        match r { Some(esp_periph::sdmmc::Response::Short(v)) => (v >> 9) & 0xf, other => panic!("no R1: {other:?}") }
+    }
+    /// SD-mode identification as ESP-IDF's `sdmmc_card_init` runs it; returns the RCA.
+    fn sd_init(c: &mut SdCard) -> u32 {
+        use esp_periph::sdmmc::Response::{Long, Short};
+        assert_eq!(c.sd_command(0, 0), None, "CMD0 has no response");
+        assert_eq!(c.sd_command(8, 0x1aa), Some(Short(0x1aa)));
+        assert_eq!(c.sd_command(5, 0), None, "a memory card is not an SDIO card");
+        let ocr = loop {
+            c.sd_command(55, 0).unwrap();
+            let Some(Short(ocr)) = c.sd_command(41, 0x40ff_8000) else { panic!() };
+            if ocr & (1 << 31) != 0 { break ocr; }
+        };
+        assert_ne!(ocr & (1 << 30), 0, "high capacity");
+        let Some(Long(cid)) = c.sd_command(2, 0) else { panic!() };
+        assert_eq!(cid[3] >> 24, 0x1b, "manufacturer in CID bits 127:120");
+        let Some(Short(r6)) = c.sd_command(3, 0) else { panic!() };
+        let rca = r6 & 0xffff_0000;
+        let Some(Long(csd)) = c.sd_command(9, rca) else { panic!() };
+        assert_eq!(csd[3] >> 30, 1, "CSD version 2.0");
+        assert_eq!(c.sd_command(9, rca ^ 0x10000), None, "another card's address");
+        assert_eq!(state_of(c.sd_command(7, rca)), SdState::Stby as u32);
+        assert_eq!(c.sd_state(), SdState::Tran);
+        rca
+    }
+
+    #[test]
+    fn sd_mode_identifies_selects_and_moves_blocks() {
+        let mut c = SdCard::new(Backing::Memory(vec![0; 64 * BLOCK]));
+        let rca = sd_init(&mut c);
+        // ACMD51: the SCR on DAT, then four data lines
+        c.sd_command(55, rca).unwrap();
+        c.sd_command(51, 0).unwrap();
+        assert_eq!(c.sd_read_data(8), SCR);
+        c.sd_command(55, rca).unwrap();
+        c.sd_command(6, 2).unwrap();
+        assert_eq!(c.bus_width(), 4);
+        // high speed: supported and switched to
+        c.sd_command(6, 0x80ff_fff1).unwrap();
+        let s = c.sd_read_data(64);
+        assert_eq!((s[13] & 0x02, s[16] & 0x0f), (0x02, 1));
+        // a multi-block write, then reading one of its blocks back
+        c.sd_command(25, 3).unwrap();
+        let data: Vec<u8> = (0..2 * BLOCK).map(|i| (i / 7) as u8).collect();
+        c.sd_write_data(&data);
+        assert_eq!(state_of(c.sd_command(12, 0)), SdState::Rcv as u32);
+        assert_eq!(c.sd_command(17, 4).map(|_| c.sd_read_data(BLOCK)).unwrap(), &data[BLOCK..]);
+        assert_eq!(state_of(c.sd_command(13, rca)), SdState::Tran as u32);
+        assert_eq!(c.blocks_written, 2);
+        // erase clears
+        c.sd_command(32, 3).unwrap(); c.sd_command(33, 4).unwrap(); c.sd_command(38, 0).unwrap();
+        c.sd_command(17, 4).unwrap();
+        assert!(c.sd_read_data(BLOCK).iter().all(|&b| b == 0));
+    }
+
+    #[test]
+    fn cmd0_over_spi_puts_the_card_in_spi_mode_until_power_is_lost() {
+        let mut c = SdCard::new(Backing::Memory(vec![0; 64 * BLOCK]));
+        init(&mut c);
+        assert!(c.spi_mode());
+        assert_eq!(c.sd_command(8, 0x1aa), None, "deaf to SD mode");
+        c.power_cycle();
+        sd_init(&mut c);
+    }
 }
+

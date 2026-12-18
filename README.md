@@ -74,7 +74,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `core2-v1.0` | Core2 v1.0 | AXP192, MPU6886 | not tried |
 | `core-basic` | Basic | IP5306, ILI9342C, microSD, three keys, speaker on the DAC | UIFlow2, factory test |
 | `core-gray` | Gray | Basic + MPU6886 | not tried |
-| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 (upside down, see below) |
+| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 |
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
@@ -198,9 +198,6 @@ Known discrepancies:
   each access point deriving the keys from the passphrase itself.
 - Firmware that needs Bluetooth on the ESP32 does not run (the M5StickC Plus factory test): its BLE
   core (0x3ff71200) is not modelled, and the controller asserts in `lld.c` line 289.
-- UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
-  shows it the right way up. On the Core2 it is upside down with either panel. The cause is not
-  known.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its
   level holds, and clearing it there has no effect meanwhile (a guess).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
@@ -272,8 +269,11 @@ Known discrepancies:
   signal of 0x0190.
 - CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
-- ESP32-S3: the SD/MMC host's slot is empty; a board's card answers only in SPI mode, so firmware
-  that mounts its card through SDMMC (Waveshare's BSPs) finds none.
+- SD cards on the SD/MMC host (ESP32-S3, ESP32-P4): commands, responses and data complete at
+  once, CRCs on the lines are not modelled (a width mismatch is reported as a data CRC error);
+  CDETECT shows a card where the board has one, whatever the detect input's routing.
+  Spotpear's AI driver board (1.28 Box, 1.54 MUMA): the microSD socket's pins (CLK 17, CMD 18,
+  DAT0 21, one data line) are taken from Spotpear's SD video demo, as no pinout is published.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
   guess made from the official firmware (ALDO1, the audio supply, on the ESP32-S3-Touch-LCD-1.83 and
   AMOLED-1.75; ALDO1, ALDO2, the AMOLED's power enable, and ALDO3, the vibration motor's supply, on the

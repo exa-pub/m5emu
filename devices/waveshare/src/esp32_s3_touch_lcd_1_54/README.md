@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 1.54" 240x240 IPS LCD (ST7789, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-lcd-1.54` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-1.54` and, without the touch panel, `--device esp32-s3-lcd-1.54` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image (`01_factory`) boots to its pages and turns them with the + key, `06_esp-brookesia` to its launcher, xiaozhi v2.6.0 to Wi-Fi configuration with its prompt on the speaker. Not modelled: the battery voltage on GPIO1 (a script's `adc 1 <volts>` sets it; xiaozhi warns of a low battery without it) and the SD card in SDMMC mode.
+Research records: `waveshare-esp32-s3-touch-lcd-1.54` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-1.54` and, without the touch panel, `--device esp32-s3-lcd-1.54` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image (`01_factory`) boots to its pages and turns them with the + key, `06_esp-brookesia` to its launcher, xiaozhi v2.6.0 to Wi-Fi configuration with its prompt on the speaker, and the SD card test (`04_sd_card_test`) mounts the microSD card through the SD host with four data lines. Not modelled: the battery voltage on GPIO1 (a script's `adc 1 <volts>` sets it; xiaozhi warns of a low battery without it).
 
 ## Summary
 

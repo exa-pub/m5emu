@@ -21,8 +21,10 @@
 //!
 //! Guesses (README, known discrepancies): the camera's sensor (the LVGL image detects an OV2640,
 //! OV3660, OV5640 or GC2145; an OV2640 is modelled, as on the 1.14" kit); the DAC as a generic I2S
-//! part; the microSD card (SDMMC) and the battery are not modelled.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring, NO_PIN};
+//! part; the battery is not modelled. The microSD socket is wired for SD mode with one data line
+//! (CLK 39, CMD 38, D0 40 in the schematic).
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, SpiBus, Wiring, NC, NO_PIN};
+use chips::storage::sdcard::SdCard;
 use chips::audio::i2s_mic::{I2sMic, Variant as MicVariant};
 use chips::camera::ov2640::Ov2640;
 use chips::display::st7796::ST7796;
@@ -30,6 +32,8 @@ use chips::display::PanelSpec;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
+/// microSD CLK, CMD, D0
+pub const SD_PINS: SdPins = SdPins { clk: 39, cmd: 38, data: [40, NC, NC, NC] };
 pub const PIN_I2S_OUT: u8 = 1;
 pub const PIN_BACKLIGHT: u8 = 2;
 pub const PIN_SCCB_SDA: u8 = 4;
@@ -73,7 +77,7 @@ pub fn board() -> Board {
         .with_audio_chip_out(PIN_I2S_OUT, &shared(chips::audio::pcm5102a::new()))
         .with_audio_chip_in(PIN_I2S_IN, &shared(I2sMic::new(MicVariant::Generic, false)))
         .with_camera(&camera, None, None)
-        .with_i2c(I2cBus::new(PIN_SCCB_SDA, PIN_SCCB_SCL).chip(0x30, &camera)).with_spi(spi).ready()
+        .with_i2c(I2cBus::new(PIN_SCCB_SDA, PIN_SCCB_SCL).chip(0x30, &camera)).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
 pub fn devices() -> Vec<Device> { vec![Device { info: family().device("freenove-media-kit-3.5"), build: board }] }
