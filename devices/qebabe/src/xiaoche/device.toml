@@ -1,0 +1,59 @@
+# qebabe Xiaoche robot car. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "qebabe"
+name = "Xiaoche (小车) robot car"
+docs = ["https://github.com/qebabe/xiaozhi-esp32/tree/main/main/boards/qebabe-xiaoche"]
+
+[[device]]
+id = "qebabe-xiaoche"
+aliases = ["xiaoche", "qebabe-xiaoche-128x64"]
+title = "qebabe Xiaoche robot car (0.96\" OLED)"
+summary = "ESP32-S3 on a two-motor car: SSD1306 128x64 OLED, I2S microphone and amplifier, TC1508 motor driver, BOOT, touch and volume keys, lamp, WS2812"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["SSD1306"]
+components = ["ssd1306", "i2s_mic", "i2s_amp"]
+passive = ["WS2812", "TC1508"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The car seen from above: the dev board and breadboard on a chassis between the two wheels, the
+# OLED at the front. No photo or drawing: sizes and places are estimates; the module is taken to
+# be the breadboard kit's N16R8 (the fork's 16 MB partition table, octal PSRAM).
+[device.look]
+width = 90.0
+height = 80.0
+corner = 8.0
+color = "#2b2b2b"
+screen = [34.0, 8.0, 21.7, 10.9]
+cover = [31.0, 5.0, 27.7, 16.9]
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 60.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [14.0, 30.0, 7.0, 7.0] },
+  { id = "vol+", label = "+", kind = "push", at = [64.0, 28.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [74.0, 28.0, 6.0, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [40.5, 80.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 61.0, 2.0, 2.0] },
+  { source = "lamp", at = [43.0, 1.0, 4.0, 2.0], color = "#fff4c0" },
+  { source = "left-fwd", at = [1.0, 30.0, 3.0, 3.0], color = "#30d158" },
+  { source = "left-back", at = [1.0, 46.0, 3.0, 3.0], color = "#ff453a" },
+  { source = "right-fwd", at = [86.0, 30.0, 3.0, 3.0], color = "#30d158" },
+  { source = "right-back", at = [86.0, 46.0, 3.0, 3.0], color = "#ff453a" },
+]
+holes = [
+  { kind = "mic", at = [6.0, 6.0, 3.0, 3.0], label = "mic" },
+  { kind = "speaker", at = [70.0, 6.0, 10.0, 10.0], label = "speaker" },
+]
