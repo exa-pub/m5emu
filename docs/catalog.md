@@ -51,7 +51,7 @@ Do not edit by hand.
 | `esp32-s3-korvo-2` ESP32-S3-Korvo-2 V3 with LCD board | [espressif/esp32_s3_korvo_2](../devices/espressif/src/esp32_s3_korvo_2) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | es8311, es7210, ns4150b, tca9554, ili9342c, tt21100, ADC081C02x*, AP5056*, CP2102N* | 3 |
 | `esp32-s3-lcd-ev-board` Espressif ESP32-S3-LCD-EV-Board (MB v1.5, sub board 2) | [espressif/esp32_s3_lcd_ev_board](../devices/espressif/src/esp32_s3_lcd_ev_board) | esp32s3 (ESP32-S3) | 16 MB / 16 MB | gc9503, ft5x06, tca9554, es8311, es7210, ns4150b | 6 |
 | `esp32-s3-lcd-ev-board-v1.4` Espressif ESP32-S3-LCD-EV-Board (MB v1.4, sub board 2) | [espressif/esp32_s3_lcd_ev_board](../devices/espressif/src/esp32_s3_lcd_ev_board) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | gc9503, ft5x06, tca9554, es8311, es7210, ns4150b | 6 |
-| `esp-hi` Espressif ESP-HI | [espressif/esp_hi](../devices/espressif/src/esp_hi) | esp32c3 (ESP32-C3) | 4 MB / 0 MB | st7735s, ns4150b, tp5000*, LMV321IDBVR* | 1 |
+| `esp-hi` Espressif ESP-HI | [espressif/esp_hi](../devices/espressif/src/esp_hi) | esp32c3 (ESP32-C3) | 4 MB / 0 MB | st7735s, ns4150b, tp5000*, LMV321IDBVR* | 2 |
 | `esp-mosaico` Espressif ESP-Mosaico (V1.2) | [espressif/esp_mosaico](../devices/espressif/src/esp_mosaico) | esp32s31 (ESP32-S31NRV16) | 16 MB / 16 MB | co5300, cst9220, es8311, ns4150b, bmi270, bq27220, tp4057*, lma2718b331_oe1* | 1 |
 | `esp-sensairshuttle` Espressif ESP-SensairShuttle | [espressif/esp_sensairshuttle](../devices/espressif/src/esp_sensairshuttle) | esp32c5 (ESP32-C5) | 16 MB / 8 MB | st7789, cst816, ns4150b, tp4057*, bmi270, bmm350*, LMV321IDBVR*, SAM8108* | 1 |
 | `esp-spot` Espressif ESP-Spot (ESP32-C5) | [espressif/esp_spot](../devices/espressif/src/esp_spot) | esp32c5 (ESP32-C5) | 8 MB / 8 MB | es8311, ns4150b, bmi270 | 1 |
@@ -123,8 +123,8 @@ Do not edit by hand.
 | `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
 | `core-ink` M5Stack Core Ink | [m5stack/core_ink](../devices/m5stack/src/core_ink) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | jd79653a, bm8563 | 3 |
 | `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c | 2 |
-| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 6 |
-| `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 6 |
+| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 7 |
+| `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 7 |
 | `dial` M5Stack Dial | [m5stack/dial](../devices/m5stack/src/dial) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | gc9a01, ft5x06, bm8563, WS1850S* | 1 |
 | `paper` M5Stack Paper | [m5stack/paper](../devices/m5stack/src/paper) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | it8951, gt911, sht30, bm8563, sdcard | 3 |
 | `stackchan` M5Stack StackChan | [m5stack/stackchan](../devices/m5stack/src/stackchan) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308, m5ioe1, si12t*, ina226, SCS0009 x2*, ST25R3916*, TPS61088* | 3 |
@@ -724,6 +724,7 @@ the documented boards (counted in their table) the same way.
 | espressif/esp32_s3_lcd_ev_board | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | zip | esp32-s3-lcd-ev-board, esp32-s3-lcd-ev-board-v1.4 |
 | espressif/esp32_s3_lcd_ev_board | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | zip | esp32-s3-lcd-ev-board, esp32-s3-lcd-ev-board-v1.4 |
 | espressif/esp_hi | [xiaozhi v2.6.0 (espressif-esp-hi)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-hi.zip) | xiaozhi | zip | esp-hi |
+| espressif/esp_hi | [ESP-IDF v5.5 bluetooth/nimble/bleprph (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp-hi |
 | espressif/esp_mosaico | [xiaozhi v2.6.0 (espressif-esp-mosaico)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-mosaico.zip) | xiaozhi | zip | esp-mosaico |
 | espressif/esp_sensairshuttle | [xiaozhi v2.6.0 (espressif-esp-sensairshuttle)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sensairshuttle.zip) | xiaozhi | zip | esp-sensairshuttle |
 | espressif/esp_spot | [xiaozhi v2.6.0 (espressif-esp-spot-c5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-spot-c5.zip) | xiaozhi | zip | esp-spot |
@@ -856,6 +857,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/cores3 | [ESPHome voice assistant](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin) | esphome | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [ESP-IDF v5.5 WiFi + BLE scan (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
+| m5stack/cores3 | [ESP-IDF v5.5 bluetooth/nimble/bleprph (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
 | m5stack/dial | [UIFlow2.0 Dial v2.5.5](https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin) | uiflow2 | merged-bin | dial |
 | m5stack/paper | [M5Paper FactoryTest v2.1](https://m5burner-cdn.m5stack.com/firmware/3cefb67da1256e6b7e41b560a84b6353.bin) | factory | merged-bin | paper |
 | m5stack/paper | [UIFlow2.0 Paper v2.5.5](https://m5burner-cdn.m5stack.com/firmware/8e1fc5f299b335fe55da9bb5d944c373.bin) | uiflow2 | merged-bin | paper |

@@ -9,6 +9,11 @@ Espressif SoC.
 - m5emu models it in this crate ([src](src)); among the peripherals, I2S through GDMA
   ([i2s.rs](src/i2s.rs), the S3's block) and SPI2 with its MOSI data through GDMA, which xiaozhi's
   C3 boards need for their codec and their panel.
+- BLE: the link controller at 0x6003_1000 (`esp_soc::ble::lc`, shared with the S3) joins the
+  device set at the firmware's first access to it. ESP-IDF's controller advertises, scans and
+  takes connections from the world's link-layer central on it (proof: `esp-hi/bleprph`). Its
+  ROM data image (`.data_btdm`, the MISC task's handler table) is placed where
+  `_data_start_btdm_rom` points, beyond what the ROM ELF holds.
 
 ## Datasheets
 

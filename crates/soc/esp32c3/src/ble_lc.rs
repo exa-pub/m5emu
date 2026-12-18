@@ -1,5 +1,6 @@
-//! The C3's link controller is the shared model in `esp_soc::ble::lc`; it is opt-in here
-//! (`enable_ble_full`), gated by the SYSCON and RTC power registers.
+//! The C3's link controller is the shared model in `esp_soc::ble::lc`; it joins the device set
+//! at the firmware's first access to it (or `enable_ble_full`), gated by the SYSCON and RTC
+//! power registers.
 pub struct C3;
 impl esp_soc::ble::lc::Layout for C3 {
     const CPU_HZ: u64 = crate::periph::CPU_HZ;
@@ -88,10 +89,13 @@ mod tests {
         let mut p = crate::periph::Peripherals::new([0; 6]);
         assert_eq!(p.ble_lc.clock(), None);
         assert!(!p.ble_lc.has_deadline());
+        assert!(p.misc.active_optional.is_empty());
+        // the firmware's first access enables the core; while BT is powered down and isolated it
+        // ignores writes and reads 0
         p.write32(0x6003101c, REQUEST);
         p.tick(1000);
-        assert_eq!(p.read32(0x6003101c), REQUEST);
-        assert!(p.misc.active_optional.is_empty());
+        assert!(p.ble_lc.enabled());
+        assert_eq!(p.read32(0x6003101c), 0);
         p.enable_ble_full(false);
         assert!(p.work_pending);
         assert_eq!(p.misc.active_optional, [0x31]);

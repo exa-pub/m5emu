@@ -129,7 +129,7 @@ downloads a device's into `firmware/`.
 | Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
-Not emulated: Bluetooth Classic, BLE on the ESP32 (its controller stops at its link-layer core), BLE connections through the S3's and C3's own controller (they scan and advertise; `--ble` with the application's ELF puts a packet-level controller in its place), RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
+Not emulated: Bluetooth Classic, BLE on the ESP32 (its controller stops at its link-layer core), the S3's and C3's own controller as a central (they advertise, scan and take connections; `--ble` with the application's ELF puts a packet-level controller in their place), RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
 the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and initialises
@@ -320,8 +320,12 @@ Known discrepancies:
 - BLE (`world ble` commands): peers are heard with a 1 MHz receiver's thermal noise and -97 dBm
   sensitivity; the slope of the error curve, a beacon's 0 dBm and the gap between an
   advertiser's three channels are guesses. On the S3's (and C3's) own controller, that the core
-  hops 37, 38, 39 from one scan window to the next, the active-scan flag, and the channel and
-  timestamp fields of a receive descriptor are inferred, not read from the ROM. With `--ble` an
+  hops 37, 38, 39 from one scan window to the next and the active-scan flag are inferred, not
+  read from the ROM; in a connection, that the core keeps SN/NESN itself, follows the TX
+  descriptors' links, marks one done when it is acknowledged, computes the CSA #2 channel and
+  listens for twice the window field, and which status bit marks a repeated PDU, are inferred
+  from what the ROM does not do. The world's central asks for a 30 ms interval and keeps its
+  clock exact (no drift, no window widening of its own). With `--ble` an
   extended advertising set goes on the air as the legacy PDU of its kind. With `--ble`, the
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.
 - ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,

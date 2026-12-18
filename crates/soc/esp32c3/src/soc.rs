@@ -19,6 +19,12 @@ impl Soc for C3 {
     const CORES: usize = 1;
     const IDLE_CHUNK: u64 = 64;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_end_btdm_rom", "_data_start"];
+    // The BT controller's ROM data: ROM's `btdm_controller_rom_data_init` (0x40002c96) copies 12
+    // bytes to 0x3fcdf09c from where the word `_data_start_btdm_rom` (0x400591fc) points,
+    // 0x4005966c, past what the ROM ELF holds, so the image (`.data_btdm`) goes there: the MISC
+    // task's handler table, without which ACL buffers freed in the link controller's interrupt
+    // are never freed (as on the S3).
+    const ROM_DATA_IMAGES: &'static [(&'static str, u32)] = &[(".data_btdm", 0x4005_91fc)];
     fn new_core(_i: usize) -> Cpu { Cpu::new() }
     fn function_hooks(bus: &SocBus) -> &[u32] { &bus.ble.hooks }
     fn function_hook(core: &mut Cpu, bus: &mut SocBus) -> bool { crate::ble::intercept(core, bus) }
@@ -38,7 +44,7 @@ impl esp_soc::SocBus for SocBus {
         if self.periph.ble_lc.enabled() { return Err("HCI BLE and full BLE are mutually exclusive".into()) }
         self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), &<Self as esp_soc::ble::vhci::VhciBus>::abi()) }
     fn enable_ble_full(&mut self, observe: bool) -> Result<(), String> { self.host_edit();
-        if self.ble_enabled() { return Err("HCI BLE and full BLE are mutually exclusive".into()) }
+        if !self.ble.hooks.is_empty() { return Err("HCI BLE and full BLE are mutually exclusive".into()) }
         self.periph.enable_ble_full(observe);
         Ok(())
     }

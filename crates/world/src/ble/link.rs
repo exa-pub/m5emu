@@ -155,6 +155,20 @@ impl Channels {
     }
 }
 
+/// The data channel of an event under Algorithm #1 from its unmapped channel and the channel
+/// map (bit n of byte n/8 for channel n): used as is, else the used channel at unmapped mod the
+/// number of used channels (Vol 6 Part B 4.5.8.2).
+pub fn csa1_remap(unmapped: u8, map: &[u8; 5]) -> u8 {
+    let used: Vec<u8> = (0..37u8).filter(|&c| map[c as usize / 8] & 1 << (c % 8) != 0).collect();
+    if used.is_empty() || used.contains(&unmapped) { unmapped } else { used[unmapped as usize % used.len()] }
+}
+/// The data channel of event `counter` under Algorithm #2 for a link's access address.
+pub fn csa2_channel(counter: u16, access_address: u32, map: &[u8; 5]) -> u8 {
+    let used: Vec<u8> = (0..37u8).filter(|&c| map[c as usize / 8] & 1 << (c % 8) != 0).collect();
+    if used.is_empty() { return 0 }
+    csa2(counter, ((access_address >> 16) ^ (access_address & 0xffff)) as u16, &used, map)
+}
+
 /// Channel Selection Algorithm #2 (Vol 6 Part B 4.5.8.3; `ble_ll_utils_dci_csa2`).
 fn csa2(counter: u16, channel_id: u16, used: &[u8], map: &[u8; 5]) -> u8 {
     let perm = |v: u32| -> u32 { ((v as u8).reverse_bits() as u32) | ((((v >> 8) as u8).reverse_bits() as u32) << 8) };

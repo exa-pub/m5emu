@@ -132,3 +132,29 @@ screen = false
 console = ["coex: wifi alone: 100083 bytes", "coex: with scan: 100083 bytes", "coex: done"]
 absent = ["with scan: -1 bytes"]
 notes = "Five 100 kB downloads while NimBLE scans (passive, 100 ms interval, 50 ms window) complete, and the scan reports advertisements: the S3's coexistence on the MAC's TBTT interrupt."
+
+# ESP-IDF's own NimBLE peripheral on the S3's own controller: no published firmware for the
+# board takes a BLE connection and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/bleprph (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-bleprph-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/bleprph esp32s3"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "bleprph"
+seconds = 6
+screen = false
+script = """
+0.0 world ble central at 4,0
+3.0 ble connect
+3.5 ble discover
+5.0 ble read 0x0003
+"""
+console = ["connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+absent = ["BLE assert"]
+notes = "The chip's own controller (ROM and library link layer on the link controller model) and the world's link-layer central: CONNECT_IND, connection events on hopping channels, acknowledgements; the central discovers the services and reads the device name."
