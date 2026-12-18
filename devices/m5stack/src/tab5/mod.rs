@@ -68,6 +68,8 @@ fn build(id: &str) -> Board {
         .chip(es8388::address(false), &codec).chip(0x40, &adc)
         .chip(0x68, &shared(Bmi270::new())).chip(0x32, &shared(Rx8130ce::new())).chip(0x41, &shared(Ina226::new()));
     Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel).with_touch(&touch, Some(PIN_TOUCH_INT), 720, 1280)
+        // the same strap when the firmware resets the touch without driving INT
+        .with_pull(PIN_TOUCH_INT, true)
         .with_i2c(i2c)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })

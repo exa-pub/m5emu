@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 452,
+  "images": 454,
   "devices": 234,
   "families": 172,
   "boards_documented": 10,
   "status": {
-   "proven": 373,
+   "proven": 375,
    "partial": 34,
    "firmware-bug": 13,
    "not-run": 13,
@@ -39,8 +39,8 @@
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 32,
-    "proven": 32,
+    "images": 33,
+    "proven": 33,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -63,8 +63,8 @@
     "not-emulated": 12
    },
    "esp32s31": {
-    "images": 5,
-    "proven": 2,
+    "images": 6,
+    "proven": 3,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -73,16 +73,16 @@
   },
   "kind": {
    "coprocessor": {
-    "images": 8,
-    "proven": 8,
+    "images": 9,
+    "proven": 9,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "demo": {
-    "images": 39,
-    "proven": 30,
+    "images": 40,
+    "proven": 31,
     "partial": 5,
     "firmware-bug": 0,
     "not-run": 1,
@@ -5872,6 +5872,59 @@
      "absent": [],
      "golden": null,
      "notes": "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s31_function_coreboard_1/idf-wifi-station-s31-2mb.bin",
+   "vendor": "espressif",
+   "family": "esp32_s31_function_coreboard_1",
+   "name": "ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)",
+   "kind": "demo",
+   "version": "6.1",
+   "chips": [
+    "esp32s31"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-wifi-station-s31-2mb.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\"",
+   "source": "ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the example with its default 2 MB flash size: the bootloader sets the flash MMU to 32 KB pages (SPI_MMU_PAGE_SIZE 3 in SPI_MEM_C_MMU_POWER_CTRL); needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s31-function-coreboard-1",
+     "status": "proven",
+     "proofs": [
+      "station-32k-pages"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s31-function-coreboard-1",
+     "name": "station-32k-pages",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi:connected with M5EMU, aid = 1, channel 6",
+      "wifi station: got ip:10.0.2.15"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The flash MMU's 32 KB pages: with 64 KB pages only, the app faults loading its data before Wi-Fi starts."
     }
    ]
   },
@@ -13669,7 +13722,8 @@
      "id": "corep4x",
      "status": "proven",
      "proofs": [
-      "xiaozhi"
+      "xiaozhi",
+      "coprocessor"
      ]
     }
    ],
@@ -13691,7 +13745,78 @@
      ],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode on the ST7102. Without the C6's image (M5Stack publishes none): with a built ESP-Hosted 2.13.1 slave the host's reset pulse restarts the C6, which then does not come back up in the model (see crates/soc/esp32p4/README.md). The CST3530 does not pass the driver's configuration read yet."
+     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "transport: Received INIT event from ESP32 peripheral",
+      "transport: Identified slave [esp32c6]"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/corep4x/esp-hosted-c6-2.13.1.bin",
+   "vendor": "m5stack",
+   "family": "corep4x",
+   "name": "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)",
+   "kind": "coprocessor",
+   "version": "2.13.1",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esp-hosted-c6-2.13.1.bin",
+   "url": null,
+   "build": "scripts/esp-hosted/build.sh 2.13.1 esp32c6",
+   "source": "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5",
+   "origin": "built by scripts/esp-hosted/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "for the on-board ESP32-C6 under xiaozhi v2.6.0, whose P4 image carries the ESP-Hosted 2.x host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "corep4x",
+     "status": "proven",
+     "proofs": [
+      "coprocessor"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "corep4x",
+     "name": "coprocessor",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 (m5stack-corep4x)",
+     "seconds": 5,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "transport: Received INIT event from ESP32 peripheral",
+      "transport: Identified slave [esp32c6]"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
     }
    ]
   },

@@ -63,6 +63,10 @@ pub struct SocBus {
     /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
     pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
     coproc_next_ns: u64,
+    /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
+    board_edges: bool,
+    /// when the board's parts last caught up
+    board_at: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// an MMU or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -99,6 +103,9 @@ impl esp_periph::sdmmc::DmaMemory for SocBus {
     }
 }
 
+/// The longest the board's parts wait for device time on the P4: 100 µs.
+const BOARD_STEP: u64 = crate::periph::CPU_HZ / 10_000;
+
 impl SocBus {
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6], rev: (u32, u32)) -> Self {
         SocBus {
@@ -107,7 +114,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, board_edges: false, board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(),
         }.with_pages()
     }
@@ -167,6 +174,7 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.set_input(pin, level); }
@@ -273,6 +281,8 @@ impl SocBus {
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.cycles_until_tx_frame()); at(i2s.cycles_until_rx_frame()); }
         at(p.gdma.next_deadline());
+        // the board's next event (a chip's timer, an edge it drives)
+        if self.board_edges { at(self.board.next_deadline().map(|t| t.saturating_sub(self.cycles))); }
         // the co-processor's next turn: the first round at which its time is due
         if self.coproc.is_some() {
             let due = (self.coproc_next_ns as u128 * crate::periph::CPU_HZ as u128).div_ceil(1_000_000_000) as u64;
@@ -283,6 +293,8 @@ impl SocBus {
 
     fn periph_read_now(&mut self, addr: u32, size: u32) -> u32 {
         let a = addr & !3;
+        // GPIO_IN/IN1 (`soc/gpio_reg.h`): what the board's chips drive now
+        if self.board_edges && matches!(a, 0x500E_003C | 0x500E_0040) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.read(a - 0x3FF1_0000),
@@ -475,6 +487,12 @@ impl SocBus {
         self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
+        // the board's parts act when one of them is due and at least every BOARD_STEP (what a
+        // chip drives after the firmware talked to it, a touch scan); reads of GPIO_IN catch up
+        if self.board_edges && (self.board.next_deadline().is_some_and(|at| at <= self.cycles) || self.cycles >= self.board_at + BOARD_STEP) {
+            self.board_at = self.cycles;
+            self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles);
+        }
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
         self.spi2_step();
     }

@@ -29,6 +29,10 @@ pub const FLASH_HIGH: u32 = 0x4400_0000;
 pub const PSRAM_LOW: u32 = 0x5000_0000;
 pub const PSRAM_HIGH: u32 = 0x5400_0000;
 pub const MMU_ENTRIES: usize = 1024;
+/// The flash MMU's power-control word after reset: 64 KB pages (code 2), what the ROM and the
+/// bootloader of a 64 KB build leave and the direct app entry maps with (**guess**: the register
+/// header's reset value 0 would be 256 KB pages; ESP-IDF's bootloader writes the field itself).
+pub const FLASH_MMU_CTRL_RESET: u32 = 2 << 3;
 pub const FLASH_VALID: u32 = 1 << 12;
 pub const PSRAM_VALID: u32 = 1 << 11;
 pub const FLASH_UNCACHED: u32 = 0x6000_0000;
@@ -44,6 +48,10 @@ const FLASH_MMU_CONTENT: u32 = 0x2050_037C;
 const FLASH_MMU_INDEX: u32 = 0x2050_0380;
 const PSRAM_MMU_CONTENT: u32 = 0x2050_237C;
 const PSRAM_MMU_INDEX: u32 = 0x2050_2380;
+/// `SPI_MEM_C_MMU_POWER_CTRL_REG` / `SPI_MEM_S_MMU_POWER_CTRL_REG`: the page size in bits 4:3
+/// (`mmu_ll_set_page_size`: flash 256, 128, 64, 32 KB for 0-3; PSRAM 64, 32, 16, 8 KB)
+const FLASH_MMU_POWER_CTRL: u32 = 0x2050_0384;
+const PSRAM_MMU_POWER_CTRL: u32 = 0x2050_2384;
 /// The memories, as `PageMap` sources.
 const SRC_ROM: u32 = 0; const SRC_SRAM: u32 = 1; const SRC_LP_RAM: u32 = 2; const SRC_FLASH: u32 = 3; const SRC_PSRAM: u32 = 4;
 
@@ -54,6 +62,8 @@ pub struct SocBus {
     pub flash: Vec<u8>,
     pub psram: Vec<u8>,
     pub flash_mmu: Vec<u32>,
+    /// the MMU power-control words, whose bits 4:3 give each MMU's page size
+    pub flash_mmu_ctrl: u32, pub psram_mmu_ctrl: u32,
     pub psram_mmu: Vec<u32>,
     pub flash_mmu_index: u32,
     pub psram_mmu_index: u32,
@@ -97,7 +107,7 @@ impl SocBus {
             rom: vec![0; (ROM_HIGH - ROM_LOW) as usize], sram: vec![0; (SRAM_HIGH - SRAM_LOW) as usize],
             lp_ram: vec![0; (LP_RAM_HIGH - LP_RAM_LOW) as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
-            flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
+            flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_ctrl: FLASH_MMU_CTRL_RESET, psram_mmu_ctrl: 0, flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
@@ -111,6 +121,12 @@ impl SocBus {
         self.pages.resize(&sizes);
     }
     /// An MMU maps its window differently.
+    /// log2 of the flash MMU's page size
+    #[inline]
+    pub fn flash_page_shift(&self) -> u32 { 18 - ((self.flash_mmu_ctrl >> 3) & 3) }
+    /// log2 of the PSRAM MMU's page size
+    #[inline]
+    pub fn psram_page_shift(&self) -> u32 { 16 - ((self.psram_mmu_ctrl >> 3) & 3) }
     pub fn mmu_changed(&mut self) { self.pages.remapped(1 << SRC_FLASH | 1 << SRC_PSRAM); }
 
     #[inline(always)]
@@ -134,16 +150,22 @@ impl SocBus {
         let page = a & !0xffff;
         // a fixed region [lo, hi) of `src` from offset 0, clipped to this 64 KiB page
         let region = |lo: u32, hi: u32, src: u32, w: bool| { let x = page.max(lo); (x, (page + 0x1_0000).min(hi), x - lo, src, w) };
-        let mmu = |e: u32, valid: u32, mask: u32, src: u32, w: bool, len: usize| {
+        let mmu = |e: Option<&u32>, shift: u32, valid: u32, mask: u32, src: u32, w: bool, len: usize| {
+            let e = *e?;
             if e & valid == 0 { return None; }
-            let off = (e & mask) << 16;
+            let (size, page) = (1u32 << shift, a & !((1u32 << shift) - 1));
+            let off = (e & mask) << shift;
             // a page the memory ends inside is left to `resolve`
-            (off as usize + 0x1_0000 <= len).then_some((page, page + 0x1_0000, off, src, w))
+            if off as usize + size as usize > len { return None; }
+            // the TLB holds at most 64 KiB per entry: the part of a larger page around `a`
+            let lo = page.max(a & !0xffff);
+            Some((lo, (lo + 0x1_0000).min(page + size), off + (lo - page), src, w))
         };
+        let (fs, ps) = (self.flash_page_shift(), self.psram_page_shift());
         let (lo, hi, off, src, w) = match a {
             SRAM_LOW..=0x2F07_FFFF => region(SRAM_LOW, SRAM_HIGH, SRC_SRAM, true),
-            FLASH_LOW..=0x43FF_FFFF => mmu(self.flash_mmu[((a - FLASH_LOW) >> 16) as usize], FLASH_VALID, 0x7ff, SRC_FLASH, false, self.flash.len())?,
-            PSRAM_LOW..=0x53FF_FFFF => mmu(self.psram_mmu[((a - PSRAM_LOW) >> 16) as usize], PSRAM_VALID, 0x3ff, SRC_PSRAM, true, self.psram.len())?,
+            FLASH_LOW..=0x43FF_FFFF => mmu(self.flash_mmu.get(((a - FLASH_LOW) >> fs) as usize), fs, FLASH_VALID, 0x7ff, SRC_FLASH, false, self.flash.len())?,
+            PSRAM_LOW..=0x53FF_FFFF => mmu(self.psram_mmu.get(((a - PSRAM_LOW) >> ps) as usize), ps, PSRAM_VALID, 0x3ff, SRC_PSRAM, true, self.psram.len())?,
             ROM_LOW..=0x2F84_FFFF => region(ROM_LOW, ROM_HIGH, SRC_ROM, false),
             LP_RAM_LOW..=0x2E00_7FFF => region(LP_RAM_LOW, LP_RAM_HIGH, SRC_LP_RAM, true),
             _ => return None,
@@ -171,15 +193,17 @@ impl SocBus {
         match addr {
             SRAM_LOW..=0x2F07_FFFF => Some((&mut self.sram, (addr - SRAM_LOW) as usize, true)),
             FLASH_LOW..=0x43FF_FFFF => {
-                let e = self.flash_mmu[((addr - FLASH_LOW) >> 16) as usize];
+                let sh = self.flash_page_shift();
+                let e = *self.flash_mmu.get(((addr - FLASH_LOW) >> sh) as usize)?;
                 if e & FLASH_VALID == 0 { return None; }
-                let off = (((e & 0x7ff) as usize) << 16) | (addr & 0xffff) as usize;
+                let off = (((e & 0x7ff) as usize) << sh) | (addr & ((1 << sh) - 1)) as usize;
                 (off < self.flash.len()).then_some((&mut self.flash, off, false))
             }
             PSRAM_LOW..=0x53FF_FFFF => {
-                let e = self.psram_mmu[((addr - PSRAM_LOW) >> 16) as usize];
+                let sh = self.psram_page_shift();
+                let e = *self.psram_mmu.get(((addr - PSRAM_LOW) >> sh) as usize)?;
                 if e & PSRAM_VALID == 0 { return None; }
-                let off = (((e & 0x3ff) as usize) << 16) | (addr & 0xffff) as usize;
+                let off = (((e & 0x3ff) as usize) << sh) | (addr & ((1 << sh) - 1)) as usize;
                 (off < self.psram.len()).then_some((&mut self.psram, off, true))
             }
             ROM_LOW..=0x2F84_FFFF => Some((&mut self.rom, (addr - ROM_LOW) as usize, false)),
@@ -246,6 +270,8 @@ impl SocBus {
             FLASH_MMU_INDEX => self.flash_mmu_index,
             PSRAM_MMU_CONTENT => self.psram_mmu[self.psram_mmu_index as usize % MMU_ENTRIES],
             PSRAM_MMU_INDEX => self.psram_mmu_index,
+            FLASH_MMU_POWER_CTRL => self.flash_mmu_ctrl,
+            PSRAM_MMU_POWER_CTRL => self.psram_mmu_ctrl,
             _ => self.periph.read32(a),
         };
         match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
@@ -267,6 +293,8 @@ impl SocBus {
             FLASH_MMU_INDEX => self.flash_mmu_index = v & 0x3ff,
             PSRAM_MMU_CONTENT => { let i = self.psram_mmu_index as usize % MMU_ENTRIES; if self.psram_mmu[i] != v & 0x3fff { self.psram_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
             PSRAM_MMU_INDEX => self.psram_mmu_index = v & 0x3ff,
+            FLASH_MMU_POWER_CTRL => { if self.flash_mmu_ctrl != v { self.flash_mmu_ctrl = v; self.mmu_changed(); } }
+            PSRAM_MMU_POWER_CTRL => { if self.psram_mmu_ctrl != v { self.psram_mmu_ctrl = v; self.mmu_changed(); } }
             _ => {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }

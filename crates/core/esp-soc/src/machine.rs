@@ -149,6 +149,9 @@ pub struct Machine<S: Soc> {
     ws: WebState,
     pub rt: Realtime,
     debug_rom: bool,
+    /// the ROM's RAM initialisers that no table copies at reset (`.data.interface.*`, `.data_*`):
+    /// the ROM boots with them, so every reset puts them back
+    rom_ram_init: Vec<(u32, Vec<u8>)>,
     cost: Option<Box<dyn CostModel>>,
     model_accesses: Vec<MemoryAccess>,
     approximate_jit_timing: Option<(u32, u32)>,
@@ -213,7 +216,7 @@ impl<S: Soc> Machine<S> {
             console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false },
             camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, audio_sent: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
-            debug_rom: false, cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
+            debug_rom: false, rom_ram_init: Vec::new(), cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
         }
     }
 
@@ -306,6 +309,7 @@ impl<S: Soc> Machine<S> {
             if dbg { eprintln!("[emu]   section {:<36} addr {:#010x} len {:#x} bss={}", s.name, s.addr, s.data.len(), s.is_bss); }
             if s.is_bss || s.data.is_empty() || s.addr == 0 { continue; }
             if let Err(err) = self.bus.load_bytes(s.addr, &s.data) { eprintln!("[emu] rom section {} @ {:#x}: {}", s.name, s.addr, err); }
+
         }
         // The reset handler copies RAM initialisers from ROM using a 16-byte-entry table
         // (dst_start, dst_end, rom_src, 0) between _data_start and _data_end. The ELF does
@@ -330,6 +334,17 @@ impl<S: Soc> Machine<S> {
             let (Some(sec), Ok(at)) = (e.sections.iter().find(|s| s.name == name), self.bus.read32_unpriced(pointer)) else { continue };
             if let Err(err) = self.bus.load_bytes(at, &sec.data) { eprintln!("[emu] rom image of {name} @ {at:#x}: {err}"); }
             if dbg { eprintln!("[emu] rom: {name} image ({:#x} bytes) at {at:#x}", sec.data.len()); }
+        }
+        // the span of the ROM's own variables (from its lowest `.data*` section to the end of the
+        // highest), as the ROM leaves it at boot: a reset puts it back. Some of them sit beyond
+        // the sizes their sections declare (`coexist_funcs`, which ESP-IDF fills only while it
+        // reads NULL, lies past the empty `.data.interface.rom_coexist`).
+        let ram = e.sections.iter().filter(|s| s.name.starts_with(".data") && s.addr != 0 && self.bus.read8_unpriced(s.addr).is_ok());
+        let (lo, hi) = ram.fold((u32::MAX, 0u32), |(lo, hi), s| (lo.min(s.addr), hi.max(s.addr + (s.data.len() as u32).max(4))));
+        if lo < hi && hi - lo <= 0x4_0000 {
+            let bytes: Vec<u8> = (lo..hi).map(|a| self.bus.read8_unpriced(a).unwrap_or(0)).collect();
+            if dbg { eprintln!("[emu] rom: its RAM variables {lo:#x}..{hi:#x} are restored at every reset"); }
+            self.rom_ram_init = vec![(lo, bytes)];
         }
         self.symbols.extend(e.symbols);
         Ok(())
@@ -362,6 +377,9 @@ impl<S: Soc> Machine<S> {
         let pc = self.cores[0].pc();
         self.bus.note_pc(pc);
         let cause = self.bus.reboot(self.mac);
+        // the ROM's own variables start from their initial values again (a pointer the last
+        // boot's app left in `heap_tlsf_table_ptr` would otherwise point into its old heap)
+        for (addr, data) in &self.rom_ram_init { let _ = self.bus.load_bytes(*addr, data); }
         for (i, c) in self.cores.iter_mut().enumerate() { S::reset_core(c, i); if i > 0 { self.core_held[i] = true; } }
         self.reboots += 1;
         self.model_ready_at.fill(self.bus.cycles());

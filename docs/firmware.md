@@ -22,22 +22,22 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-452 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 373 proven, 34 partial, 13 firmware bug, 13 not run, 19 not emulated.
+454 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 375 proven, 34 partial, 13 firmware bug, 13 not run, 19 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 41 | 3 |  |  |  |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 10 |  |  |  |  |
-| esp32c6 | 32 | 32 |  |  |  |  |
+| esp32c6 | 33 | 33 |  |  |  |  |
 | esp32p4 | 51 | 24 | 5 | 6 | 12 | 4 |
 | esp32s3 | 298 | 254 | 26 | 5 | 1 | 12 |
-| esp32s31 | 5 | 2 |  |  |  | 3 |
+| esp32s31 | 6 | 3 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 8 | 8 |  |  |  |  |
-| [demo](#demo) | 39 | 30 | 5 |  | 1 | 3 |
+| [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
+| [demo](#demo) | 40 | 31 | 5 |  | 1 | 3 |
 | [esphome](#esphome) | 23 | 18 | 3 | 1 | 1 |  |
 | [factory](#factory) | 117 | 103 | 10 |  |  | 4 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -57,6 +57,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c5 | ESP32-C5 network adapter (esp-hosted slave) |  | [wireless_tag/wtp4c5mp07s](#wireless_tagwtp4c5mp07s) | `wtp4c5mp07s` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
+| esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | 1.4.7 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
@@ -106,6 +107,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 06_esp-brookesia |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
+| esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 
 ### esphome
 
@@ -855,6 +857,7 @@ Espressif ESP32-S31-Function-CoreBoard-1: [firmware.toml](../devices/espressif/s
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.6 MB | `0b55cfae7721…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` audio, wifi-setup, 4 s |
 | ESP-IDF v6.1 wifi/getting_started/station (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station` wifi, 3 s |
+| ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui"`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station-32k-pages` wifi, 3 s |
 
 #### espressif/esp32_s31_korvo_1
 
@@ -1743,7 +1746,8 @@ M5Stack CoreP4X: [firmware.toml](../devices/m5stack/src/corep4x/firmware.toml), 
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
+| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s; `coprocessor` coprocessor, console, 5 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s |
 
 #### m5stack/cores3
 
