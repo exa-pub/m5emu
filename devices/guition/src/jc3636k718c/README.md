@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 1.8" 360x360 IPS LCD (ST77916, QSPI) display; audio: PCM5100A + NS4150B.
 
-Research records: `guition-jc3636k718c` (fit poor). Not emulated yet.
+Research records: `guition-jc3636k718c` (fit poor). Not emulated: no image of official firmware can be downloaded for it — the firmware linked is community ESPHome and Arduino source; Guition's demos are not published as images, and xiaozhi has no build of the board.
 
 ## Summary
 

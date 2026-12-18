@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 240x296 TFT LCD (ST7789V, SPI) display; audio: ES8311.
 
-Research records: `generic-aicoders3` (fit good). Not emulated yet.
+Research records: `generic-aicoders3` (fit good). Not emulated: no image of official firmware can be downloaded for it — the only firmware is a community ESPHome configuration under test (RealDeco), with no image and no vendor.
 
 ## Summary
 

@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 240x320 TFT LCD (ILI9341, SPI) display; audio: unnamed.
 
-Research records: `fork-xiaozhi-ai-iot-vietnam-dtd` (fit partial). Not emulated yet.
+Research records: `fork-xiaozhi-ai-iot-vietnam-dtd` (fit partial). Not emulated: no image of firmware can be downloaded for it — the Vietnamese xiaozhi fork publishes this board's source but no release image of it (its releases and web flasher carry other boards).
 
 ## Summary
 

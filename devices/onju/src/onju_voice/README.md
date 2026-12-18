@@ -2,7 +2,7 @@
 
 ESP32-S3 board without a display; audio: MAX98357A.
 
-Research records: `onju-voice` (fit partial). Not emulated yet.
+Research records: `onju-voice` (fit partial). Not emulated: no image of firmware can be downloaded for it — the Onju Voice's firmware (justLV's Arduino sketch, tetele's ESPHome configuration) is published as source only.
 
 ## Summary
 

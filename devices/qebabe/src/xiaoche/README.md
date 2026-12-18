@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 128x32 or 128x64 OLED (SSD1306 (SH1106 option), I2C) display; audio: unnamed.
 
-Research records: `fork-qebabe-xiaoche` (fit partial). Not emulated yet.
+Research records: `fork-qebabe-xiaoche` (fit partial). Not emulated: no image of firmware can be downloaded for it — its firmware is a xiaozhi fork's source (`qebabe-xiaoche`) with no release image; upstream xiaozhi v2.6.0 has no build of it.
 
 Related: Audio/display wiring as the xiaozhi breadboard (bread-compact-wifi).
 

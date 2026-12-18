@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 2.0" 296x240 TFT LCD (NV3030B, SPI) display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `fork-assistantcore-2.0-touch` (fit ideal). Not emulated yet.
+Research records: `fork-assistantcore-2.0-touch` (fit ideal). Not emulated: no image of official firmware can be downloaded for it — its firmware is a xiaozhi fork's source (Assistant Core, the Vietnamese fork's `ostb-xiaozhi-3st`) with no release image of this board; upstream xiaozhi v2.6.0 has no build of it.
 
 ## Summary
 

@@ -2,7 +2,7 @@
 
 ESP32-S3 board without a display; audio: TAS5805M (mono PBTL).
 
-Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated yet.
+Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated: no image of firmware can be downloaded for it — the maker's repository holds an ESPHome configuration (for an older revision) and no image.
 
 ## Summary
 

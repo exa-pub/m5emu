@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 160x80 TFT LCD (ST7789 (per xiaozhi driver; offsets 1/26 are typical of ST7735S 160x80 panels, unverified), SPI) display; audio: ES8388.
 
-Research records: `alientek-atk-dnesp32s3m` (fit good). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3m` (fit good). Not emulated: no image of official firmware can be downloaded for it — xiaozhi-esp32 has the board's source (`alientek/atk-dnesp32s3m-wifi`, `-4g`) but no release build of it (v2.6.0's assets lack it), and Alientek's materials are behind Baidu pan links.
 
 ## Summary
 

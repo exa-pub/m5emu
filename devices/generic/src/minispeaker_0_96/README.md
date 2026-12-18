@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 0.96" 128x64 OLED (SH1106, I2C) display; audio: unnamed.
 
-Research records: `generic-minispeaker-0.96` (fit partial). Not emulated yet.
+Research records: `generic-minispeaker-0.96` (fit partial). Not emulated: no image of firmware made for it can be downloaded — the only firmware is a community ESPHome configuration (RealDeco); its pin map is xiaozhi's `bread-compact-wifi`, which m5emu runs as `bread-compact-s3-128x64`.
 
 ## Summary
 
