@@ -37,7 +37,7 @@ impl Soc for C5 {
         c.pc = entry;
         c.x[2] = 0x4085_E000;                 // a stack the bootloader would have left us
     }
-    fn irqs(bus: &SocBus, out: &mut [Option<u32>]) { out[0] = bus.periph.clic.pending(); }
+    fn irqs(bus: &SocBus, out: &mut [Option<u32>]) { out[0] = bus.presented()[0]; }
 }
 
 impl esp_soc::SocBus for SocBus {
@@ -67,7 +67,7 @@ impl esp_soc::SocBus for SocBus {
         timer.into_iter().chain(board).min()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
-    fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
+    fn refresh_irq(&mut self) -> bool { SocBus::refresh_lines(self); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
     fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::load_bytes(self, addr, data) }
     fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::write_flash(self, offset, data) }

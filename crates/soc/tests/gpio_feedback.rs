@@ -119,7 +119,7 @@ fn released_inputs_resolve_pulls_outputs_and_irq() {
     b.write32(GPIO + 0x4c, bit).unwrap();
     b.irq_dirty = false;
     b.write32(GPIO + 8, bit).unwrap();
-    assert!(b.irq_dirty, "output rising edge invalidates IRQ cache");
+    assert!(irq_noticed!(b), "output rising edge invalidates IRQ cache");
     assert_ne!(b.periph.gpio.status & bit as u64, 0);
     b.gpio_set_input(4, false);
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "host overrides output");
