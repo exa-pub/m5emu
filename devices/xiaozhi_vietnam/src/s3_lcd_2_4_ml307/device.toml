@@ -1,0 +1,50 @@
+# Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Xiaozhi AI-IoT Vietnam"
+name = "S3 LCD 2.4 ML307"
+docs = ["https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307"]
+
+[[device]]
+id = "xiaozhi-vietnam-s3-lcd-2.4-ml307"
+aliases = ["xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307"]
+title = "Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307"
+summary = "ESP32-S3 board: 2.4\" ILI9341 320x240 LCD, ES8311, ES7210, BOOT and volume keys, WS2812"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ILI9341-320x240"]
+components = ["ili9341", "es8311", "es7210"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# No photo or drawing of the board was found (its README is another board's): a board around the
+# 2.4" glass (48.96 x 36.72 mm active), the keys below it; sizes and places are estimates.
+[device.look]
+width = 70.0
+height = 58.0
+corner = 3.0
+color = "#1d1d1f"
+screen = [10.5, 5.0, 48.96, 36.72]
+cover = [8.0, 3.0, 54.0, 42.0]
+cover_corner = 1.0
+pixels = [320, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [16.0, 49.0, 6.0, 4.0] },
+  { id = "vol-", label = "-", kind = "push", at = [32.0, 49.0, 6.0, 4.0] },
+  { id = "vol+", label = "+", kind = "push", at = [48.0, 49.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [30.5, 58.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [62.0, 50.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "mic", at = [3.0, 50.0, 1.5, 1.5], label = "MIC1" },
+  { kind = "mic", at = [65.5, 44.0, 1.5, 1.5], label = "MIC2" },
+]

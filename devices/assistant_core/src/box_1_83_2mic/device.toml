@@ -1,0 +1,49 @@
+# The OEM 1.83" 2-mic box (Assistant Core 1.83" 2-Mic). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Assistant Core"
+name = "1.83\" 2-mic box (Assistant Core / Vietnam 1st / Xingzhi Cube 1.83 2-mic)"
+docs = ["https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-1.83-2mic",
+        "https://docs.assistantcore.com/devices/supported-boards"]
+
+[[device]]
+id = "assistantcore-1.83-2mic"
+aliases = ["box-1.83-2mic", "xiaozhi-ai-iot-vietnam-1st", "xingzhi-cube-1.83-2mic"]
+title = "Assistant Core 1.83\" 2-Mic"
+summary = "ESP32-S3 N16R8 box: 1.83\" 284x240 NV3030B LCD, ES8311 + NS4150, ES7210 with two microphones, BOOT and volume keys, LiPo"
+parts = ["speaker", "mic", "battery", "wifi"]
+panels = ["NV3030B-284x240"]
+components = ["nv3030b", "es8311", "es7210", "ns4150b"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3 N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The box's front. No drawing or photo with dimensions was found: a cube around the 1.83" glass
+# (about 35.5 x 30 mm active at 284:240), the keys on its top edge; all estimates.
+[device.look]
+width = 48.0
+height = 48.0
+corner = 6.0
+color = "#f4f4f2"
+screen = [6.25, 7.0, 35.5, 30.0]
+cover = [4.0, 4.5, 40.0, 35.0]
+cover_corner = 4.0
+pixels = [284, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [10.0, -1.0, 6.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [21.0, -1.0, 6.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [32.0, -1.0, 6.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [19.5, 48.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "mic", at = [8.0, 41.0, 1.5, 1.5], label = "MIC1" },
+  { kind = "mic", at = [38.5, 41.0, 1.5, 1.5], label = "MIC2" },
+  { kind = "speaker", at = [18.0, 40.0, 12.0, 5.0], label = "speaker" },
+]
