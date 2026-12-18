@@ -846,10 +846,6 @@ impl Peripherals {
     }
 
     pub fn read32(&mut self, addr: u32) -> u32 {
-        // SDHOST CDETECT: the card detect inputs SDHOST_CARD_DETECT_N_1/2 (194/195,
-        // `gpio_sig_map.h`) as the GPIO matrix routes them; ESP-IDF ties them to the constant
-        // zero input when the board has no detect switch (`sdmmc_host_init_slot`)
-        if addr == 0x6002_8050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio.signal_in(194 + s, 0x38, 0x3c); } }
         let mut v = mmio::read32(self, addr);
         if !self.fake_reads.is_empty() { if let Some(&(o, m)) = self.fake_reads.get(&addr) { v = (v & m) | o; } }
         v

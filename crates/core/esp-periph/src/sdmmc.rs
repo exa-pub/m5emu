@@ -108,9 +108,6 @@ pub struct Sdmmc {
     /// cards on the board's pins, each answering in the slot `route` found for it
     pub board_cards: Vec<(SdPins, Box<dyn SdCard + Send>)>,
     routed: [Option<usize>; 2],
-    /// each slot's card detect input (low: a card is in), where something drives it; else a
-    /// card in the slot pulls it low
-    pub card_detect_n: [Option<bool>; 2],
     /// a command is waiting for its turn on the bus (`run`)
     pending: bool,
     /// a poll demand asks the IDMAC to look at its descriptors again
@@ -125,7 +122,7 @@ impl Default for Sdmmc { fn default() -> Self { Self::new() } }
 
 impl Sdmmc {
     pub fn new() -> Self {
-        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], card_detect_n: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
+        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
         s.reset_regs();
         s
     }
@@ -288,7 +285,11 @@ impl Device for Sdmmc {
             RINTSTS => self.rintsts,
             STATUS => self.status(),
             // card present: the bit is low
-            CDETECT => (0..2).fold(0, |v, s| v | (self.card_detect_n[s].unwrap_or_else(|| !self.present(s)) as u32) << s),
+            // a card in a slot pulls its detect input low (the input's routing is not modelled:
+            // ESP-IDF ties it to the constant zero without a detect switch, which would show a
+            // card in an empty slot, and a command there would wait for an answer the model
+            // gives at once)
+            CDETECT => !(self.present(0) as u32 | (self.present(1) as u32) << 1) & 3,
             WRTPRT => 0,
             VERID => 0x5432_270a,
             HCON => 0x0344_4cc3,
@@ -478,9 +479,6 @@ mod tests {
         h.run(&mut ram);
         assert_eq!(h.read(RINTSTS) & (INT_DTO | INT_DCRC), INT_DTO);
         assert_eq!(&ram.0[0x400..0x404], &[9; 4]);
-        // the detect input, where something drives it, is what CDETECT shows
-        h.card_detect_n = [Some(false), Some(true)];
-        assert_eq!(h.read(CDETECT), 2);
     }
 }
 
