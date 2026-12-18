@@ -11,3 +11,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_maza-
 sha256 = "83a8743bad465f645b8ad4edab5ce5f0ad5a8ca2edb4a21e482d97e7fc7b4a0b"
 size = 1932030
 notes = "zip holds merged-binary.bin (8949709 B, sha256 a312a3a24f8235c06308148d89c6832ce14efcb85db1a17310226cc799f543d8), flash from 0x0, bootloader at 0x2000, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["EpdDisplay: EPD init", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
+notes = "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, still shows xiaozhi's start screen at 15 s (its later redraw is not looked into yet)."

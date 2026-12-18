@@ -86,6 +86,12 @@ and +0xCB0/+0xCB8), and the transmit result of queue n at +0x153C - 124n where t
 guess. Software writes the high bits of its DMA addresses (0x2F0) into +0xC70 itself
 (`mac_rxbuf_init`). The trace and bus-monitor blocks read back as written.
 
+GP-SPI2 and GP-SPI3 reach the board's SPI bus with the pads the GPIO matrix gives their signals
+(SPI2 CLK 53, D 55, CS0 62; SPI3 CLK 47, D 49, CS0 52), their data through the AXI DMA at
+0x2034_8000 (the P4's layout, `esp32c5::periph::AxiDma`; SPI2 is peripheral 1, SPI3 2,
+`hal/gdma_channel.h`). The board's chips run in emulated time as on the C6 (an e-paper's BUSY
+follows its refresh).
+
 The ROM decodes the strapping word unlike `boot_mode.h` says: it boots from flash when bit 4 is
 set and treats 0x08 as download mode (`ets_main`, 0x2F80_4728), so the model straps 0x10.
 

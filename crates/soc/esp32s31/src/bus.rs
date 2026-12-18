@@ -69,6 +69,8 @@ pub struct SocBus {
     pub psram_mmu_index: u32,
     pub periph: Peripherals,
     pub board: esp_soc::Board,
+    /// the board's chips run in emulated time and drive GPIO edges (an e-paper's BUSY): as on the C6
+    board_edges: bool,
     /// the core whose access this is (`Bus::note_core`): the CLIC is core-local
     pub core: usize,
     pub cycles: u64,
@@ -108,7 +110,7 @@ impl SocBus {
             lp_ram: vec![0; (LP_RAM_HIGH - LP_RAM_LOW) as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_ctrl: FLASH_MMU_CTRL_RESET, psram_mmu_ctrl: 0, flash_mmu_index: 0, psram_mmu_index: 0,
-            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), core: 0,
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
@@ -179,6 +181,7 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
@@ -247,7 +250,8 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty() { return 0; }
+        if p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty()
+            || [&p.spi2, &p.spi3].iter().any(|s| s.dma_tx_pending.is_some() || s.has_pending_transfer()) { return 0; }
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
@@ -257,11 +261,14 @@ impl SocBus {
         at(p.wifi_mac.mac.air.has_ap().then(|| world::Air::next_event_us(&p.wifi_mac.mac.air).map(until_us)).flatten());
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.i2s.cycles_until_tx_frame()); at(i2s.i2s.cycles_until_rx_frame()); }
+        if self.board_edges { at(self.board.next_deadline().map(|t| t.saturating_sub(now))); }
         b
     }
 
     fn periph_read_now(&mut self, addr: u32, size: u32) -> u32 {
         let a = addr & !3;
+        // GPIO_IN / GPIO_IN1 (0x2058_3064/0x68, `soc/gpio_reg.h`): the board's levels as of now
+        if self.board_edges && matches!(a, 0x2058_3064 | 0x2058_3068) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio_s31.g, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.read(a - CACHE_BASE),
@@ -299,6 +306,7 @@ impl SocBus {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }
                 if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
+                self.gpspi_step();
             }
         }
         self.irq_dirty = true;
@@ -355,6 +363,84 @@ impl SocBus {
         self.periph.tick(cycles as u64);
         self.periph.gpio_s31.g.input_changes.clear();
         if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
+        self.gpspi_step();
+        if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio_s31.g, &mut self.gpio_events, self.cycles); }
+    }
+
+    /// GP-SPI2 and GP-SPI3: their data phases through the AXI DMA, then their transfers to the
+    /// board, after the GPIO edges that preceded them (a display's D/C line is a GPIO set right
+    /// before each transaction).
+    fn gpspi_step(&mut self) {
+        for host in [2u8, 3] {
+            if self.gpspi(host).dma_tx_pending.is_some() { self.gpspi_dma_tx(host); }
+            if !self.gpspi(host).has_pending_transfer() { continue; }
+            if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
+            let Some(transfer) = self.gpspi(host).take_transfer() else { continue };
+            let rx = if self.board.uses_spi_pins() {
+                let pins = self.gpspi_pins(host);
+                let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
+                let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
+                self.board.spi_exchange(&esp_soc::board::SpiTransfer { host, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
+                                                                    tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep })
+            } else {
+                self.board.spi_transfer(host, &transfer.tx, transfer.rx_len)
+            };
+            self.gpspi(host).finish_transfer(transfer, &rx);
+        }
+    }
+
+    fn gpspi(&mut self, host: u8) -> &mut esp_periph::GpSpi { if host == 2 { &mut self.periph.spi2 } else { &mut self.periph.spi3 } }
+
+    /// A GP-SPI's MOSI data through the AXI DMA out-channel bound to it (`SOC_GDMA_TRIG_PERIPH_SPI2`
+    /// = 1, `_SPI3` = 2, `hal/gdma_channel.h`): walk the descriptor chain, hand the bytes to the
+    /// SPI model, complete the channel (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF).
+    fn gpspi_dma_tx(&mut self, host: u8) {
+        let Some(bits) = self.gpspi(host).dma_tx_pending else { return };
+        let want = (bits as usize).div_ceil(8);
+        let peri = if host == 2 { 1 } else { 2 };
+        let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(peri) else { return };   // not started yet: the next round retries
+        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
+        let mut data = Vec::with_capacity(want);
+        let mut guard = 0;
+        while desc != 0 && data.len() < want && guard < 4096 {
+            guard += 1;
+            let mut w = [0u8; 12];
+            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { break; }
+            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
+            let n = (d.length as usize).min(want - data.len());
+            let mut b = vec![0u8; n];
+            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { break; }
+            data.extend_from_slice(&b);
+            last = desc;
+            if d.eof { break; }
+            desc = d.next;
+        }
+        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
+        c.running = false; c.desc = 0; c.eof_desc = last;
+        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
+        self.gpspi(host).complete_dma_tx(&data);
+    }
+
+    /// The pads a GP-SPI drives, from the GPIO matrix (`GPIO_FUNCn_OUT_SEL_CFG`):
+    /// its clock, its MOSI while the transfer has one, and the chip selects it drives
+    /// (CS0 unless `SPI_MISC` disables it) or that are GPIOs driven low. Signals
+    /// (`soc/gpio_sig_map.h`): SPI2 CLK 53, D 55, CS0 62; SPI3 CLK 47, D 49, CS0 52; GPIO 256.
+    fn gpspi_pins(&mut self, host: u8) -> esp_soc::board::SpiPins {
+        let (clk, d, cs0) = if host == 2 { (53, 55, 62) } else { (47, 49, 52) };
+        let (user, misc) = { let s = self.gpspi(host); (s.read(0x10), s.read(0x20)) };
+        let g = &mut self.periph.gpio_s31.g;
+        let mut pins = esp_soc::board::SpiPins::default();
+        // all 62 pads (`periph::S31Gpio::PINS`)
+        for n in 0..crate::periph::S31Gpio::PINS as u32 {
+            let sel = g.func_out_sel[n as usize] & 0x1ff;
+            let bit = 1u64 << n;
+            if sel == clk { pins.sclk |= bit; }
+            if sel == d && user & (1 << 31 | 1 << 30 | 1 << 27) != 0 { pins.mosi |= bit; }
+            if sel == cs0 && misc & (1 | 1 << 7) == 0 { pins.cs |= bit; }
+            if sel == 256 && g.enable & bit != 0 && g.out & bit == 0 { pins.cs |= bit; }
+        }
+        pins
     }
 }
 
