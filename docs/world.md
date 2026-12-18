@@ -291,8 +291,8 @@ and each one is listed in the README's known discrepancies when it ships.
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
   the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
-- **Step 11, BLE on the medium** (built: advertising and scanning on the S3's and C3's own
-  controller, connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`.
+- **Step 11, BLE on the medium** (built: advertising and scanning on the S3's, C3's and classic
+  ESP32's own controller, connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`.
   - **Peers.** `world ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ...`
     puts an advertiser on the medium: its events are `advInterval` + a 0-10 ms `advDelay` apart
     (Core v5.4 Vol 6 Part B 4.4.2.2), each on 37, 38 and 39. The RSSI comes from the same path
@@ -363,10 +363,32 @@ and each one is listed in the README's known discrepancies when it ships.
     observer (`scripts/idf-example/ble_scan`) on the C6 board hears the world's beacon 3 m away at
     -38 dBm and its iBeacon 12 m away at -71 dBm. Not yet: the C6's and C5's own controllers (their
     baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), which put nothing on the air.
-  - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
-    classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
-    (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its
-    `lld.c` line 289 assertion.
+  - **The classic ESP32's own controller** (built: advertising and scanning). Its baseband core
+    at 0x3FF7_1000 is RivieraWaves' dual-mode BT/BLE 4.2 IP (`crates/soc/esp32/src/btdm.rs`),
+    driven by the mask ROM's `r_ld_*` / `r_lld_*` / `r_ea_*` and ESP-IDF's `libbtdm_app`, which
+    patches many of them (IDF v3.3's in the M5StickC factory test, v5.5's in the examples). The
+    controller first asserted on the core's VERSION (`r_ld_reset` 0x4003c724, "ld.c line 343");
+    then it waited in `r_rw_schedule` for DEEPSLCNTL bit 15 (modem sleep). Modelled: identity,
+    resets, the native clock (CLKN in 312.5 µs half slots, a half-microsecond fine counter), the
+    two halves' interrupt controllers (sources 6 and 7), the event arbiter's fine timer (a slot
+    target at +0xb8, `ea_prog_timer` 0x40014f88) and gross timer (+0xb4), the software
+    interrupt, deep sleep timed on the low-power clock DPORT_BT_LPCK_DIV_* select, and the BLE
+    half's event table: 16 four-byte entries at EM 0 indexed by the slot (`r_lld_evt_schedule`
+    0x40047a01), each naming a 90-byte control structure. Format 4/5 advertises: the transmit
+    descriptor chain from CS+0x16 (the PDU, then the scan response), AdvA from BDADDR (+0x224),
+    ADVCHMAP (+0x290) and ADVTIM (+0x2a0, 1500 µs between channels); then END (bit 3,
+    `r_lld_evt_end_isr`). Format 8/9 scans: the window in CS+0x14, the 12-byte receive descriptors
+    from RXDESCPTR (+0x22c, EM 0x948) laid out as `r_lld_pdu_rx_handler` reads them, the RX
+    interrupt every CS+4[15:12] PDUs (`r_lld_evt_rx`), the event's count in CS+0x54. The core
+    joins the device set at its first register access. Guesses: in the README's known
+    discrepancies. Proofs: the M5StickC and StickC Plus factory tests get past their Bluetooth
+    start to the IMU page (`factory`), and the StickC's BLE page advertises "M5-135"
+    (`stickc/ble`); ESP-IDF v5.5's NimBLE blehr advertises on the world's air and the
+    `ble_scan` observer hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away
+    at -71 dBm (`bread-compact-esp32/blehr`, `/ble-scan`). Not yet: connections (any other
+    control structure format ends at once with nothing sent), the advertiser's answer to a
+    SCAN_REQ (the world sends the device none), Bluetooth Classic events.
+  - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events).
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.
