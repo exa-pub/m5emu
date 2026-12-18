@@ -2,7 +2,18 @@
 
 ESP32-S3 board without a display; audio: ES8311 + ES7210 + NS4150B; camera: OV5640 / OV3660 / GC2145 / GC0308 (per SKU).
 
-Research records: `waveshare-esp32-s3-cam` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-cam` (fit ideal). Emulated as `--device esp32-s3-cam` (no LCD), `esp32-s3-cam-lcd-1.83`, `-lcd-2`, `-lcd-2.8`
+and `-lcd-3.5` ([mod.rs](mod.rs), [device.toml](device.toml)): the OV5640 on the DVP port, the
+ES8311 with the NS4150B, the ES7210, the CH32V003 expander (resets, the amplifier, the LED, the
+backlight's PWM), BOOT and PWR, and each LCD module's panel and touch panel. Proven with Waveshare's
+five factory images (the camera web server, which starts its camera and waits for its Wi-Fi; the
+LCD builds' launcher) and xiaozhi v2.6.0's four builds (Wi-Fi setup screen; BOOT starts the audio
+test).
+
+Known discrepancies: the backlight's PWM follows Waveshare's BSP (the duty is the brightness);
+xiaozhi writes its complement, so its screens are dim; the camera kits other than the OV5640's
+(OV3660, GC2145, GC0308) are not modelled; the PWR key's latch and the microSD card (SDMMC) are
+not modelled.
 
 ## Summary
 

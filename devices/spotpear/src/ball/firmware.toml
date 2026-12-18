@@ -45,17 +45,6 @@ kind = "xiaozhi"
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip"
-devices = ["spotpear-ball-v2"]
 sha256 = "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7"
 size = 2495620
-notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)"
-
-[[firmware.proof]]
-name = "xiaozhi"
-seconds = 8
-script = """
-6.0 board {"t":"key","name":"boot","down":true}
-6.2 board {"t":"key","name":"boot","down":false}
-"""
-console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
-notes = "The v2 build: Wi-Fi setup; BOOT starts the audio test."
+notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0); the v2 board is the driver board emulated as sp-esp32-s3-1.28-box (spotpear/esp32_s3_ai_driver_board), where this image is proven"

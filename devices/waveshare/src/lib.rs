@@ -21,6 +21,7 @@ pub mod esp32_p4_nano;
 pub mod esp32_p4_wifi6_touch_lcd;
 pub mod esp32_p4_wifi6_touch_lcd_3_5;
 pub mod esp32_s3_audio_board;
+pub mod esp32_s3_cam;
 pub mod esp32_s3_epaper_1_54;
 pub mod esp32_s3_epaper_3_97;
 pub mod esp32_s3_lcd_0_85;
@@ -63,6 +64,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_p4_wifi6_touch_lcd::devices());
     v.extend(esp32_p4_wifi6_touch_lcd_3_5::devices());
     v.extend(esp32_s3_audio_board::devices());
+    v.extend(esp32_s3_cam::devices());
     v.extend(esp32_s3_epaper_1_54::devices());
     v.extend(esp32_s3_epaper_3_97::devices());
     v.extend(esp32_s3_lcd_0_85::devices());

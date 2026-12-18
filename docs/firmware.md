@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-432 images for 212 devices in 153 families and for 29 boards documented but not emulated yet: 266 proven, 9 partial, 9 firmware bug, 115 not run, 33 not emulated.
+432 images for 216 devices in 154 families and for 28 boards documented but not emulated yet: 274 proven, 9 partial, 9 firmware bug, 116 not run, 24 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 25 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 284 | 173 | 9 | 3 | 74 | 25 |
+| esp32s3 | 284 | 181 | 9 | 3 | 75 | 16 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
 | [demo](#demo) | 38 | 13 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
-| [factory](#factory) | 115 | 85 | 3 |  | 16 | 11 |
+| [factory](#factory) | 115 | 90 | 3 |  | 16 | 6 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 216 | 143 | 6 | 9 | 41 | 17 |
+| [xiaozhi](#xiaozhi) | 216 | 146 | 6 | 9 | 42 | 13 |
 
 ## By kind
 
@@ -211,17 +211,17 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Official firmware v1.2.0 | 1.2.0 | [seeed/reterminal_sticky](#seeedreterminal_sticky) | `reterminal-sticky` | **proven** |
 | esp32s3 | Factory firmware V1.1.7 | 1.1.7 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **partial** |
 | esp32s3 | Ball v1 xiaozhi V5 1.6.2 | 1.6.2 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **proven** |
-| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v2`, `spotpear-ball-v1` | **not run** |
-| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v2`, `spotpear-ball-v1` | **not run** |
+| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
+| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
 | esp32s3 | 1.28 Box xiaozhi V5 (OTA on) |  | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **not run** |
 | esp32s3 | 1.54 MUMA xiaozhi V5.2 (OTA on) | 5.2 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **not run** |
 | esp32s3 | Factory firmware (EN) |  | [spotpear/tv](#spotpeartv) | `spotpear-tv` | **proven** |
 | esp32s3 | ESP32-S3-AUDIO-Board_FactoryOnly_20250829 | 20250829 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **not run** |
-| esp32s3 | ESP32-S3-CAM-XXXX-Factory |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_1_83 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_2 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_2_8 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_3_5 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
+| esp32s3 | ESP32-S3-CAM-XXXX-Factory |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam` | **proven** |
+| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_1_83 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-1.83` | **proven** |
+| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_2 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-2` | **proven** |
+| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_2_8 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-2.8` | **proven** |
+| esp32s3 | ESP32-S3-CAM-XXXX-Factory-LCD_3_5 |  | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-3.5` | **proven** |
 | esp32s3 | ESP32-S3-ePaper-1.54_FactoryOnly_20260415 | 20260415 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v1` | **proven** |
 | esp32s3 | ESP32-S3-ePaper-1.54_FactoryOnly_20260416 | 20260416 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v2` | **proven** |
 | esp32s3 | ESP32-S3-ePaper-3.97_FactoryOnly_20260314 | 20260314 | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
@@ -473,15 +473,15 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 rymcu-bigsmart | 2.6.0 | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800) | 2.6.0 | [seeed/respeaker_xvf3800](#seeedrespeaker_xvf3800) | `respeaker-xvf3800` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (sensecap-watcher) | 2.6.0 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v2` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0 | 2.5.0 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **not run** |
 | esp32s3 | xiaozhi v2.6.0 s3-audio-board | 2.6.0 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 s3-cam-1.83 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 s3-cam-2 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 s3-cam-2.8 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 s3-cam-3.5 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 s3-cam-1.83 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-1.83` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-cam-2 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-2` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-cam-2.8 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-2.8` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-cam-3.5 | 2.6.0 | [waveshare/esp32_s3_cam](#waveshareesp32_s3_cam) | `esp32-s3-cam-lcd-3.5` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-epaper-1.54-v1 | 2.6.0 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v1` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-epaper-1.54-v2 | 2.6.0 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v2` | **proven** |
 | esp32s3 | ESP32-S3_e-Paper-3.97_xiaozhi |  | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **not run** |
@@ -2184,14 +2184,6 @@ Seeed Studio XIAO ESP32-S3 / XIAO ESP32-S3 Sense: [firmware.toml](../devices/see
 
 Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src/ball/firmware.toml), [README](../devices/spotpear/src/ball/README.md).
 
-##### `spotpear-ball-v2` Spotpear Ball v2 (1.28" round, touch) (esp32s3)
-
-| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **not run** |
-| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **not run** |
-| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
-
 ##### `spotpear-ball-v1` Spotpear Ball v1 (1.28" round) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
@@ -2199,6 +2191,7 @@ Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src
 | [Ball v1 xiaozhi V5 1.6.2](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/1.28-%E5%8D%8A%E7%90%83-CN-V5-250430-1.6.2.bin) | factory | 1.6.2 | esp32s3 | merged-bin | 4.6 MB | `a54678c179b2…` | cdn.static.spotpear.cn | **proven**: `factory` screen, wifi-setup, 8 s |
 | [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **not run** |
 | [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **not run** |
+| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 
 #### spotpear/esp32_s3_ai_driver_board
 
@@ -2555,19 +2548,41 @@ Waveshare ESP32-S3 Audio Board: [firmware.toml](../devices/waveshare/src/esp32_s
 
 #### waveshare/esp32_s3_cam
 
-Waveshare ESP32-S3-CAM (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_cam/firmware.toml), [README](../devices/waveshare/src/esp32_s3_cam/README.md).
+Waveshare ESP32-S3-CAM: [firmware.toml](../devices/waveshare/src/esp32_s3_cam/firmware.toml), [README](../devices/waveshare/src/esp32_s3_cam/README.md).
+
+##### `esp32-s3-cam` Waveshare ESP32-S3-CAM-OV5640 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-CAM-XXXX-Factory](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory.bin) | factory |  | esp32s3 | merged-bin | 16.0 MB | `da9feba1e5e1…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **not emulated** |
-| [ESP32-S3-CAM-XXXX-Factory-LCD_1_83](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_1_83.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `369745b441ab…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **not emulated** |
-| [ESP32-S3-CAM-XXXX-Factory-LCD_2](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `516666fe13ac…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **not emulated** |
-| [ESP32-S3-CAM-XXXX-Factory-LCD_2_8](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2_8.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `a093991b8960…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **not emulated** |
-| [ESP32-S3-CAM-XXXX-Factory-LCD_3_5](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_3_5.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `3c16748d88eb…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **not emulated** |
-| [xiaozhi v2.6.0 s3-cam-1.83](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-1.83.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `943447db7fdb…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 s3-cam-2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `aa3f55a76f2e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 s3-cam-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.8.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `5ac2c2c08a6a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 s3-cam-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-3.5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `f640faa8eb80…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-S3-CAM-XXXX-Factory](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory.bin) | factory |  | esp32s3 | merged-bin | 16.0 MB | `da9feba1e5e1…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **proven**: `factory` console, 8 s |
+
+##### `esp32-s3-cam-lcd-1.83` Waveshare ESP32-S3-CAM-OV5640 with the 1.83" LCD (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ESP32-S3-CAM-XXXX-Factory-LCD_1_83](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_1_83.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `369745b441ab…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **proven**: `factory` screen, 8 s |
+| [xiaozhi v2.6.0 s3-cam-1.83](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-1.83.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `943447db7fdb…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+
+##### `esp32-s3-cam-lcd-2` Waveshare ESP32-S3-CAM-OV5640 with the 2" LCD (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ESP32-S3-CAM-XXXX-Factory-LCD_2](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `516666fe13ac…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **proven**: `factory` screen, 8 s |
+| [xiaozhi v2.6.0 s3-cam-2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `aa3f55a76f2e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+
+##### `esp32-s3-cam-lcd-2.8` Waveshare ESP32-S3-CAM-OV5640 with the 2.8" LCD (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ESP32-S3-CAM-XXXX-Factory-LCD_2_8](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2_8.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `a093991b8960…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **proven**: `factory` screen, 8 s |
+| [xiaozhi v2.6.0 s3-cam-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.8.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `5ac2c2c08a6a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+
+##### `esp32-s3-cam-lcd-3.5` Waveshare ESP32-S3-CAM-OV5640 with the 3.5" LCD (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ESP32-S3-CAM-XXXX-Factory-LCD_3_5](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_3_5.bin) | factory |  | esp32s3 | merged-bin | 9.7 MB | `3c16748d88eb…` | [GitHub waveshareteam/ESP32-S3-CAM-OVxxxx](https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx) | **proven**: `factory` screen, 8 s |
+| [xiaozhi v2.6.0 s3-cam-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-3.5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `f640faa8eb80…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_s3_epaper_1_54
 

@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 432,
-  "devices": 212,
-  "families": 153,
-  "boards_documented": 29,
+  "devices": 216,
+  "families": 154,
+  "boards_documented": 28,
   "status": {
-   "proven": 266,
+   "proven": 274,
    "partial": 9,
    "firmware-bug": 9,
-   "not-run": 115,
-   "not-emulated": 33
+   "not-run": 116,
+   "not-emulated": 24
   },
   "soc": {
    "esp32": {
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 284,
-    "proven": 173,
+    "proven": 181,
     "partial": 9,
     "firmware-bug": 3,
-    "not-run": 74,
-    "not-emulated": 25
+    "not-run": 75,
+    "not-emulated": 16
    },
    "esp32s31": {
     "images": 5,
@@ -98,11 +98,11 @@
    },
    "factory": {
     "images": 115,
-    "proven": 85,
+    "proven": 90,
     "partial": 3,
     "firmware-bug": 0,
     "not-run": 16,
-    "not-emulated": 11
+    "not-emulated": 6
    },
    "sscma": {
     "images": 1,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 216,
-    "proven": 143,
+    "proven": 146,
     "partial": 6,
     "firmware-bug": 9,
-    "not-run": 41,
-    "not-emulated": 17
+    "not-run": 42,
+    "not-emulated": 13
    }
   }
  },
@@ -2612,11 +2612,6 @@
    "emulated": true,
    "devices": [
     {
-     "id": "spotpear-ball-v2",
-     "title": "Spotpear Ball v2 (1.28\" round, touch)",
-     "soc": "esp32s3"
-    },
-    {
      "id": "spotpear-ball-v1",
      "title": "Spotpear Ball v1 (1.28\" round)",
      "soc": "esp32s3"
@@ -3087,8 +3082,34 @@
    "title": "Waveshare ESP32-S3-CAM",
    "dir": "devices/waveshare/src/esp32_s3_cam",
    "readme": "devices/waveshare/src/esp32_s3_cam/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-cam",
+     "title": "Waveshare ESP32-S3-CAM-OV5640",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 1.83\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 2\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 2.8\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 3.5\" LCD",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -16056,11 +16077,6 @@
    "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v2",
-     "status": "not-run",
-     "proofs": []
-    },
-    {
      "id": "spotpear-ball-v1",
      "status": "not-run",
      "proofs": []
@@ -16095,11 +16111,6 @@
    "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v2",
-     "status": "not-run",
-     "proofs": []
-    },
-    {
      "id": "spotpear-ball-v1",
      "status": "not-run",
      "proofs": []
@@ -16128,40 +16139,18 @@
    "sha256": "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7",
    "size": 2495620,
    "parts": [],
-   "notes": "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)",
-   "status": "proven",
+   "notes": "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0); the v2 board is the driver board emulated as sp-esp32-s3-1.28-box (spotpear/esp32_s3_ai_driver_board), where this image is proven",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v2",
-     "status": "proven",
-     "proofs": [
-      "xiaozhi"
-     ]
+     "id": "spotpear-ball-v1",
+     "status": "not-run",
+     "proofs": []
     }
    ],
-   "proofs": [
-    {
-     "device": "spotpear-ball-v2",
-     "name": "xiaozhi",
-     "role": "main",
-     "seconds": 8,
-     "checks": [
-      "screen",
-      "keys",
-      "audio",
-      "wifi-setup"
-     ],
-     "console": [
-      "Wi-Fi Configuration Mode",
-      "wifi_configuring -> audio_testing"
-     ],
-     "absent": [],
-     "golden": "tests/golden/spotpear-ball-v2/xiaozhi.png",
-     "notes": "The v2 build: Wi-Fi setup; BOOT starts the audio test."
-    }
-   ]
+   "proofs": []
   },
   {
    "id": "spotpear/esp32_s3_ai_driver_board/1.28-BOX-CN-ON-OTA-V5.bin",
@@ -20177,11 +20166,37 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant no LCD. flash 16 MB (image header); camera-only build (no LCD attached)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "WiFi connecting"
+     ],
+     "absent": [
+      "Camera init failed"
+     ],
+     "golden": null,
+     "notes": "Arduino's camera web server: the OV5640 starts, then it waits for its Wi-Fi network."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_1_83.bin",
@@ -20205,11 +20220,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 1.83. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-1.83",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-1.83/factory.png",
+     "notes": "The launcher on the 1.83 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_2.bin",
@@ -20233,11 +20270,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 2.0. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2/factory.png",
+     "notes": "The launcher on the 2 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_2_8.bin",
@@ -20261,11 +20320,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 2.8. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2.8",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2.8/factory.png",
+     "notes": "The launcher on the 2.8 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_3_5.bin",
@@ -20289,11 +20370,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 3.5. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-3.5",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-3.5/factory.png",
+     "notes": "The launcher on the 3.5 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-1.83.zip",
@@ -20317,11 +20420,39 @@
    "size": 2516907,
    "parts": [],
    "notes": "Variant LCD 1.83. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-1.83",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-1.83/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 1.83 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-2.zip",
@@ -20345,11 +20476,39 @@
    "size": 2516852,
    "parts": [],
    "notes": "Variant LCD 2.0. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 2 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-2.8.zip",
@@ -20373,11 +20532,39 @@
    "size": 2516859,
    "parts": [],
    "notes": "Variant LCD 2.8. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2.8",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2.8/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 2.8 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-3.5.zip",
@@ -20401,11 +20588,39 @@
    "size": 2517347,
    "parts": [],
    "notes": "Variant LCD 3.5. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-3.5",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-3.5/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 3.5 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_epaper_1_54/ESP32-S3-ePaper-1.54_FactoryOnly_20260416.bin",
