@@ -12,18 +12,23 @@
 //! | 5, 7 | camera XCLK, PCLK             | 44, 46 | camera VSYNC, HREF                 |
 //! | 16, 18, 8, 17, 15, 6, 4, 9 | camera D0..D7 | 0, 10 | BOOT, user key              |
 //! | 3    | charger status                | 11   | battery (ADC)                         |
+//! | 47, 48 | microSD CLK, CMD            | 21   | microSD DAT0 (one data line)          |
 //!
 //! The PCA9557: P0 the LCD's select, P1 the NS4150B's CTRL, P2 the camera's PWDN. Pins and parts
 //! from xiaozhi-esp32 `main/boards/rymcu/bigsmart/config.h`, its README (the parts) and
 //! `rymcu_bigsmart_board.cc` (as the SZPI board: the expander's outputs, the ST7789 in SPI mode 2,
 //! RGB order, inverted, drawn landscape with X and Y swapped and X mirrored; the GT911 read with X
-//! and Y swapped and X mirrored), and the research README (RYMCU's open hardware documents).
+//! and Y swapped and X mirrored), and the research README (RYMCU's open hardware documents). The
+//! microSD socket from the schematic (`hardware/mainboard/rymcu-bigsmart-mainboard-v4.0.pdf`,
+//! page 2, "SD CARD"): CLK, CMD and DAT0 reach the SoC, DAT1 is open and DAT2 and CD/DAT3 are
+//! only pulled up, so the card is used in SD mode with one data line.
 //!
 //! Not modelled: the WS2812B on GPIO 43 (it shares U0TXD, and the board code leaves it alone),
 //! the charger status and battery ADC (the board code does not read them), the power key's
-//! STC8G1K08A, the microSD slot. Guesses (in the README's discrepancies): the QMI8658's address
+//! STC8G1K08A. Guesses (in the README's discrepancies): the QMI8658's address
 //! (0x6A, as on the SZPI board); the glass's mounting is what xiaozhi's swap and mirror imply.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, TouchMount, Wiring, EXT_PIN};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Shared, SpiBus, TouchMount, Wiring, EXT_PIN, NC};
+use chips::storage::sdcard::SdCard;
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
@@ -39,6 +44,8 @@ use std::sync::OnceLock;
 pub const PIN_BOOT: u8 = 0;
 pub const PIN_I2C_SDA: u8 = 1;
 pub const PIN_I2C_SCL: u8 = 2;
+/// microSD CLK, CMD, DAT0; DAT1..3 do not reach the SoC
+pub const SD_PINS: SdPins = SdPins { clk: 47, cmd: 48, data: [21, NC, NC, NC] };
 pub const PIN_USER: u8 = 10;
 pub const PIN_I2S_IN: u8 = 12;
 pub const PIN_LCD_DC: u8 = 39;
@@ -89,7 +96,7 @@ pub fn board() -> Board {
         // echo reference: the ES8311's OUTP through R34 (0 Ω) into ADC_MIC3P (rymcu-bigsmart-
         // mainboard v4.0 schematic, sheets 4 and 5)
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
-        .with_i2c(i2c).with_spi(spi).ready()
+        .with_i2c(i2c).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
 pub fn devices() -> Vec<Device> { vec![Device { info: family().device("rymcu-bigsmart"), build: board }] }

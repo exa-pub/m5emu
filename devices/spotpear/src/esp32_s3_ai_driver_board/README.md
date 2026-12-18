@@ -7,10 +7,12 @@ sp-esp32-s3-1.28-box` (GC9A01, round) and `--device sp-esp32-s3-1.54-muma` (ST77
 ([mod.rs](mod.rs), [device.toml](device.toml)): panel, CST816D, ES8311 with the amplifier enable,
 WS2812 and BOOT. Proven with xiaozhi v2.6.0 (`spotpear-sp-esp32-s3-1.28-box`, `-1.54-muma`): both
 boot to the WiFi configuration screen and play its prompt, a tap on the Box's touch panel starts
-the audio test; and with the vendor's touch clock (Box) and weather clock (MUMA) images.
+the audio test; and with the vendor's touch clock (Box) and weather clock (MUMA) images; the Box's SD video demo
+mounts the card on the SD host and looks for its video there.
 
 Known discrepancies: the Box's GC9A01 glass is taken to have its source lines reversed (xiaozhi
-mirrors X for it only); the microSD slot (pins not published), the battery ADC and the charge
+mirrors X for it only); the microSD socket's pins are not published and are taken from
+Spotpear's SD video demo (CLK 17, CMD 18, DAT0 21, one data line); the battery ADC and the charge
 status are not modelled; the amplifier is not named; the looks are estimated from photos.
 
 ## Summary

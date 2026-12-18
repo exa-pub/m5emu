@@ -25,8 +25,8 @@ url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/x
 sha256 = "040da96980a19453e27463a0acbe5bf4c0bad1ece835b243ba108e6f62776811"
 size = 9920235
 notes = "flash 16 MB (image header)"
-status = "partial"
-status_notes = "runs to Wi-Fi setup but sends the e-paper nothing (0 SPI transfers); not investigated"
+status = "firmware-bug"
+status_notes = "built without an e-paper driver: its board code makes a display that only logs (\"Display: SetStatus\" lines), and the image holds none of the CustomEpdDisplay/SSD1677 code xiaozhi v2.6.0's build for this board has; it runs to Wi-Fi setup and never touches the panel"
 
 [[firmware]]
 name = "ESP32-S3_e-Paper-3.97_xiaozhi-xs"

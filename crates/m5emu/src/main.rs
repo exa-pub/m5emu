@@ -28,6 +28,7 @@ mod profile;
 #[cfg(test)]
 mod lockstep;
 mod coproc;
+mod crash;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -555,6 +556,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
 }
 
 fn main() {
+    crash::install();
     if let Err(e) = run() { eprintln!("m5emu: {e}"); std::process::exit(1); }
 }
 

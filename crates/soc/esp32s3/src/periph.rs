@@ -854,6 +854,15 @@ impl Peripherals {
     }
 
     pub fn write32(&mut self, addr: u32, v: u32) {
+        // SDHOST CMD with START_CMD (bit 31): the cards on board pins answer in the slot whose
+        // CCLK and CCMD the GPIO matrix routes to them — SDHOST_CCLK_OUT_1/2 = 172/173,
+        // SDHOST_CCMD_OUT_1/2 = 178/179 (`soc/esp32s3/include/soc/gpio_sig_map.h`); the S3 has
+        // no IO MUX function for the SD host (SOC_SDMMC_USE_GPIO_MATRIX)
+        if addr == 0x6002_802c && v & (1 << 31) != 0 {
+            let out = self.gpio.func_out_sel;
+            let sig = |pin: u8| out.get(pin as usize).map(|s| s & 0x1ff);
+            self.sdmmc.route(|p| (0..2).find(|&s| sig(p.clk) == Some(172 + s as u32) && sig(p.cmd) == Some(178 + s as u32)));
+        }
         // IDF v5.5.4 components/soc/esp32s3/register/soc/io_mux_reg.h:42-50 (FUN_PD/PU).
         if (0x60009004..=0x600090c4).contains(&addr) {
             self.gpio.set_pad(((addr - 0x60009004) / 4) as u8, v);

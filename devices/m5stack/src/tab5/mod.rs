@@ -8,7 +8,7 @@
 //! Modelled: the panel revision with the ILI9881C and GT911 (units before 2025-10). Not modelled:
 //! the C6's power switch (expander 0x44 P0, `WLAN_PWR_EN`): the C6 runs from power-on; the
 //! backlight (LEDC on GPIO 22, not modelled on the P4) is taken as on.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Shared, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8388::{self, Es8388};
 use chips::display::{ili9881c::ILI9881C_720X1280, Panel};
@@ -19,7 +19,12 @@ use chips::power::ina226::Ina226;
 use chips::rtc::rx8130ce::Rx8130ce;
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
+
+/// the microSD socket on SD slot 0's IO MUX pins: CLK 43, CMD 44, D0..D3 39..42 (ESP-BSP `m5stack_tab5.h`
+/// `BSP_SD_*`)
+pub const SD_PINS: SdPins = SdPins { clk: 43, cmd: 44, data: [39, 40, 41, 42] };
 
 pub const PIN_I2C_SDA: u8 = 31;
 pub const PIN_I2C_SCL: u8 = 32;
@@ -75,6 +80,7 @@ fn build(id: &str) -> Board {
         // (Tab5_Schematics_PDF sheet 4); the model takes the codec's first output for it
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc).with_audio_reference(PIN_I2S_DIN, PIN_I2S_DOUT, chips::audio::es7210::MIC3)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

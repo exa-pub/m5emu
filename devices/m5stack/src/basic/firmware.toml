@@ -79,14 +79,13 @@ url = "https://m5burner-cdn.m5stack.com/firmware/62529487faef4388e025b72f9e2a69b
 file = "uiflow1-v1.10.6.1-m5go.bin"
 sha256 = "9b5e590db2f5a823a6713c8916b942d8fec04a2e6f7399f5616c310c025e2d7c"
 size = 4186112
-notes = "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies)."
+notes = "M5Burner \"UIFlow_M5GO\"."
 
 [[firmware.proof]]
 device = "m5go"
 name = "uiflow1"
 seconds = 12
-args = ["--lcd", "ILI9342C-TN"]
-notes = "UIFlow1's Wi-Fi set-up page, on the TN glass, where it is upright (see the README)."
+notes = "UIFlow1's Wi-Fi set-up page. On the IPS glass it reverses the scan in B6h and sends MADCTL C8h."
 
 [[firmware]]
 name = "UIFlow1 v1.15.5 Fire"
@@ -104,8 +103,7 @@ notes = "M5Burner \"UIFlow_Fire\"."
 device = "fire"
 name = "uiflow1"
 seconds = 12
-args = ["--lcd", "ILI9342C-TN"]
-notes = "UIFlow1's Wi-Fi set-up page, on the TN glass."
+notes = "UIFlow1's Wi-Fi set-up page."
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5-16MB"
@@ -158,5 +156,4 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "core-basic"
 name = "uiflow1"
 seconds = 12
-args = ["--lcd", "ILI9342C-TN"]
-notes = "UIFlow1's Wi-Fi set-up page, on the TN glass."
+notes = "UIFlow1's Wi-Fi set-up page."

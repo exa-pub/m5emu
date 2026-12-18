@@ -45,8 +45,12 @@ url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-AI/ESP32
 sha256 = "0e05c4bc1d493ee80b7ed33c5adb912e96190c4c6db39b3fcaab3806d036c820"
 size = 492640
 notes = "plays MJPEG from the SD card"
-status = "partial"
-status_notes = "plays video from its microSD card: the card on the SD host has no model, so it shows noise"
+
+[[firmware.proof]]
+name = "sd-video"
+seconds = 6
+console = ["Failed to open /video1.mjpeg file for reading"]
+notes = "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
 
 [[firmware]]
 name = "1.28 Box touch clock"

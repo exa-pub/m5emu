@@ -7,10 +7,10 @@ Research records: `m5stack-atoms3r-cam-m12-echo-base` (fit ideal). Emulated as `
 camera on the DVP port with its power switch on GPIO 18, the BMI270, the Echo Base's ES8311,
 NS4150B and PI4IOE5V6408. Proven with xiaozhi v2.6.0: it finds and configures the camera, finds
 the Echo Base and starts its Wi-Fi setup access point (xiaozhi's board has no key; the
-controller has no screen).
+controller has no screen); M5Stack's ESPHome camera image sets up the M12's BMI270 and camera.
 
-Known discrepancies: the BMI270 is put on the camera's SCCB lines (GPIO 12/9), as the
-schematic is read; the BMM150 behind it and the PMS150G helper MCU are not modelled; the User
+Known discrepancies: the AtomS3R-CAM's BMI270 is put on the camera's SCCB lines (GPIO 12/9), as
+the schematic is read; the M12's is on GPIO 45/0, where M5Stack's ESPHome example for it looks; the BMM150 behind it and the PMS150G helper MCU are not modelled; the User
 Demo (a USB webcam) restarts right after it starts; places of the lens and LED are estimates.
 
 ## Summary

@@ -67,8 +67,13 @@ url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/exam
 sha256 = "2f92a7fadeb1291f5c0c2e48b95a13a6d84134980139d7398ecca276063db312"
 size = 356816
 notes = "flash 2 MB (image header)"
-status = "partial"
-status_notes = "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\""
+
+[[firmware.proof]]
+name = "sd-card"
+seconds = 4
+screen = false
+console = ["Filesystem mounted", "Read from file: 'Hello EMUSD!'", "Read from file: 'Nihao EMUSD!'", "Card unmounted"]
+notes = "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
 
 [[firmware]]
 name = "05_lvgl_example"

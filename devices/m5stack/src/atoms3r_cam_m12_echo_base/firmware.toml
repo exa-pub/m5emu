@@ -50,5 +50,12 @@ sha256 = "d483553c7f2e5ff99ae77a2832d10b6d77e22a29d9463f91a064e713e9f93397"
 size = 1368432
 devices = ["atoms3r-m12-echo-base"]
 notes = "M5Stack esphome-yaml 2026.3.0 (camera only)"
-status = "partial"
-status_notes = "ESPHome panics at start (LoadProhibited on core 1) and restarts into safe mode; not investigated"
+
+[[firmware.proof]]
+device = "atoms3r-m12-echo-base"
+name = "esphome"
+seconds = 12
+screen = false
+console = ["Soft reset sucessful", "Config loaded successfully", "setup() finished successfully!"]
+absent = ["Guru Meditation"]
+notes = "ESPHome sets up the BMI270 on its own bus (SDA 45, SCL 0) and the OV3660 on the SCCB lines. With the BMI270 missing there, the component's setup dereferences a null pointer after the I2C error (LoadProhibited)."

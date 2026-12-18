@@ -34,5 +34,8 @@ url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S
 sha256 = "69e30cfef431f03a5d0f702089d7e6752a64ef3dd417366370f24e705742788c"
 size = 1483136
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"
-status = "partial"
-status_notes = "draws its set-up page into a narrow strip, turned, at the side of the 3.5\" panel; how this build sets up the ST7796 is not resolved"
+
+[[firmware.proof]]
+name = "openai"
+seconds = 10
+notes = "Its set-up page: the green band asking to join its access point and open 192.168.4.1. It drives the ST7796 through esp_lcd's ST7789 driver with MADCTL 20h, the LVGL demo's orientation (28h) but RGB order, so the page shows it the way up the demo is; the band runs along the long side of the glass."

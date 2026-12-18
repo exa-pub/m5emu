@@ -30,8 +30,13 @@ url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/rymcu-V2.3.28-me
 sha256 = "b05dbb6dd15d390f4b882bd3636690dc3bd671c726b4b307c5d005ff6aa78b42"
 size = 15655202
 notes = "vendor-recommended image (xiaozhi plus weather, calendar, NES launcher); V2.3.19 kept as fallback in the same folder; bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "draws its screen, then fails to mount the microSD card (the SoC's SD host has no card model) and panics"
+
+[[firmware.proof]]
+name = "v2-3-28"
+seconds = 12
+console = ["SD card mounted at /sdcard", "Created SD card directory: /sdcard/music", "Launch SettingsNetwork total="]
+absent = ["Failed to mount SD card"]
+notes = "RYMCU's own build mounts the microSD card in SD mode with one data line, makes its folders there and opens its network settings."
 
 [[firmware]]
 name = "RYMCU BigSmart ESP-Brookesia demo"
