@@ -1515,3 +1515,18 @@ fn a_chip_select_pad_reads_high_while_its_controller_idles() {
     let (_, output) = *seen.lock().unwrap().last().unwrap();
     assert_eq!(output & 1 << PIN, 0, "a plain GPIO output at 0 again");
 }
+
+#[test]
+fn stores_to_the_mask_rom_change_nothing_and_do_not_fault() {
+    let mut bus = bus_at_240(1024, 1024, [0; 6]);
+    // esp-dsp's FFT table in the ROM, as dsps_fft2r_init_fc32 rewrites it
+    let table = 0x3ff1_c050;
+    bus.drom[(table - DROM_MASK_LOW) as usize..][..4].copy_from_slice(&1.0f32.to_le_bytes());
+    assert_eq!(bus.write32(table, 0x1234_5678), Ok(()));
+    assert_eq!(bus.write16(table + 4, 0x1234), Ok(()));
+    assert_eq!(bus.write8(0x4000_0400, 0x12), Ok(()));
+    assert_eq!(bus.read32(table), Ok(1.0f32.to_bits()));
+    assert_eq!(bus.last_fault, None);
+    // what is not memory still faults
+    assert_eq!(bus.write32(0x3ff2_0000, 0), Err(Fault::Prohibited));
+}

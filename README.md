@@ -281,8 +281,8 @@ Known discrepancies:
   hops 37, 38, 39 from one scan window to the next, the active-scan flag, and the channel and
   timestamp fields of a receive descriptor are inferred, not read from the ROM. With `--ble`, the
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.
-- Waveshare ESP32-S3-Touch-AMOLED-1.75: the factory image's spectrum analyser faults with a store to
-  0x3FF1C050 as it starts; the cause is not known.
+- ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,
+  which rewrites the ROM's FFT table in place on every S3; the TRM does not say).
 
 ## Scripting
 

@@ -811,6 +811,14 @@ impl SocBus {
             None => { self.last_fault = Some((addr, false)); Err(Fault::Unmapped) }
         }
     }
+    /// A store to the mask ROM (instruction bus 0x4000_0000.., data bus 0x3FF0_0000..) changes
+    /// nothing and raises no exception. Not stated in the TRM; inferred from ESP-IDF code that
+    /// runs on every ESP32-S3: esp-dsp 1.8.0 (`dsps_fft2r_init_fc32`, still so on its master)
+    /// points its FFT table at the ROM's precomputed `dsps_fft2r_w_table_fc32_1024_data`
+    /// (0x3FF1_C050 in esp32s3_rev0_rom.elf, through the pointer the ROM linker script places at
+    /// 0x3FCE_FFF8) and then rewrites the table in place with `dsps_gen_w_r2_fc32` and
+    /// `dsps_bit_rev_fc32_ansi`, values the ROM already holds.
+    fn is_mask_rom(e: &TlbEntry) -> bool { e.src == SRC_IROM as u32 || e.src == SRC_DROM as u32 }
     fn write8_access<const CPU: bool>(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
         // S3 register writes are modelled only as aligned words (TRM §15.6.6).
         // Reject unsupported widths before reading a device or advancing its time.
@@ -818,6 +826,7 @@ impl SocBus {
         if Self::is_periph(addr) { self.last_fault = Some((addr, true)); return Err(Fault::Prohibited); }
         match self.lookup(addr) {
             Some(e) if e.writable != 0 => { if CPU { self.price_cached_data(e, addr, 1, true); } let rel = (addr - e.lo) as usize; self.buf_mut(e.src as u8)[e.off as usize + rel] = v; if e.code != 0 { self.bump(e.vbase, rel, 1); } Ok(()) }
+            Some(e) if Self::is_mask_rom(&e) => Ok(()),
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
@@ -826,6 +835,7 @@ impl SocBus {
         match self.lookup(addr) {
             Some(e) if e.writable != 0 && e.hi - addr >= 2 => { if CPU { self.price_cached_data(e, addr, 2, true); } let rel = (addr - e.lo) as usize; let o = e.off as usize + rel; self.buf_mut(e.src as u8)[o..o + 2].copy_from_slice(&v.to_le_bytes()); if e.code != 0 { self.bump(e.vbase, rel, 2); } Ok(()) }
             Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); self.write8_access::<CPU>(addr, b[0])?; self.write8_access::<CPU>(addr + 1, b[1]) }
+            Some(e) if Self::is_mask_rom(&e) => Ok(()),
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }
     }
@@ -837,6 +847,7 @@ impl SocBus {
         match self.lookup(addr) {
             Some(e) if e.writable != 0 && e.hi - addr >= 4 => { if CPU { self.price_cached_data(e, addr, 4, true); } let rel = (addr - e.lo) as usize; let o = e.off as usize + rel; self.buf_mut(e.src as u8)[o..o + 4].copy_from_slice(&v.to_le_bytes()); if e.code != 0 { self.bump(e.vbase, rel, 4); } Ok(()) }
             Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); for i in 0..4 { self.write8_access::<CPU>(addr + i, b[i as usize])?; } Ok(()) }
+            Some(e) if Self::is_mask_rom(&e) => Ok(()),
             None if Self::is_reserved_periph(addr) && addr & 3 == 0 => Ok(()),
             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
         }

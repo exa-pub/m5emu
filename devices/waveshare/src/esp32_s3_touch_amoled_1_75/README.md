@@ -2,7 +2,7 @@
 
 ESP32-S3 board with a 1.75" 466x466 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-amoled-1.75` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-1.75` and `--device esp32-s3-touch-amoled-1.75c` ([mod.rs](mod.rs), [device.toml](device.toml)). Both factory images boot to their esp-brookesia launchers and open apps by touch (the panel is mounted mirrored in both axes); the 1.75C's Button Test sees BOOT on GPIO0 and the PWR key on GPIO3. xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B. Open: the 1.75 factory image's SpecAnalyzer faults with a store to 0x3FF1C050 when it starts (with and without the JIT and the timing model; cause not found); the AMOLED's TE output and the SD card in SDMMC mode are not modelled.
+Research records: `waveshare-esp32-s3-touch-amoled-1.75` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-1.75` and `--device esp32-s3-touch-amoled-1.75c` ([mod.rs](mod.rs), [device.toml](device.toml)). Both factory images boot to their esp-brookesia launchers and open apps by touch (the panel is mounted mirrored in both axes); the 1.75C's Button Test sees BOOT on GPIO0 and the PWR key on GPIO3. xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B. The 1.75 factory image's SpecAnalyzer opens (esp-dsp rewrites the ROM's FFT table in place at 0x3FF1C050; a store to the mask ROM is dropped). Open: the AMOLED's TE output and the SD card in SDMMC mode are not modelled.
 
 ## Summary
 

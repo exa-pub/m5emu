@@ -16,6 +16,17 @@ notes = "flash 16 MB (image header)"
 name = "factory"
 seconds = 10
 
+[[firmware.proof]]
+name = "specanalyzer"
+seconds = 11
+script = """
+8.0 touch 315 300 1
+8.15 touch 315 300 0
+"""
+console = ["1024-point FFT and Hann window initialized"]
+absent = ["Guru Meditation"]
+notes = "SpecAnalyzer opens: esp-dsp's dsps_fft2r_init_fc32 rewrites the ROM's FFT table (0x3FF1C050) in place, and a store to the mask ROM is dropped (it used to fault)."
+
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.75C_FactoryOnly_20261031"
 devices = ["esp32-s3-touch-amoled-1.75c"]
