@@ -214,6 +214,8 @@ impl esp_soc::SocBus for SocBus {
     fn report(&self) -> String {
         let mut r = Vec::new();
         if self.periph.spi2.transfers > 0 { r.push(format!("[emu] spi2: {} transfers", self.periph.spi2.transfers)); }
+        let i2s = &self.periph.i2s;
+        if i2s.frames_out + i2s.frames_in > 0 { r.push(format!("[emu] i2s: {} frames out at {} Hz, {} frames in", i2s.frames_out, i2s.sample_rate, i2s.frames_in)); }
         if self.periph.rmt.rmt.tx_count > 0 { r.push(format!("[emu] rmt: {} transmissions", self.periph.rmt.rmt.tx_count)); }
         if self.periph.radio.scans > 0 { r.push(format!("[emu] 802.15.4: {} energy scans, last channel {} = {} dBm", self.periph.radio.scans, self.periph.radio.channel(), self.periph.radio.ed_rss)); }
         let b = self.board.report(); if !b.is_empty() { r.push(b); }
