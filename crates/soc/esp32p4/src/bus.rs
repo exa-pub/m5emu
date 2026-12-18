@@ -80,6 +80,10 @@ pub struct SocBus {
 const SPI2_CLK: u32 = 53; const SPI2_Q: u32 = 54; const SPI2_D: u32 = 55; const SPI2_CS0: u32 = 62; const SIG_GPIO_OUT: u32 = 256;
 /// The AXI DMA's peripheral number of GP-SPI2 (`AXI_DMA_OUT_PERI_SEL_CHn` = 1, as ESP-IDF selects it).
 const AXI_DMA_SPI2: u32 = 1;
+/// The AXI DMA's peripheral numbers of the AES and SHA accelerators (`SOC_GDMA_TRIG_PERIPH_AES0`
+/// = 4, `_SHA0` = 5, both on the AXI bus: `soc/esp32p4/include/soc/gdma_channel.h`).
+const AXI_DMA_AES: u32 = 4;
+const AXI_DMA_SHA: u32 = 5;
 /// The P4's pads (GPIO 0..56).
 const PADS: u8 = 57;
 
@@ -329,6 +333,8 @@ impl SocBus {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }
                 if self.periph.sdmmc.pending() { self.run_sdmmc(); }
+                if self.periph.sha.dma_pending { self.sha_dma_step(); }
+                if self.periph.aes.dma_pending { self.aes_dma_step(); }
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
                 if self.periph.dma2d.pending() || self.periph.ppa.pending() { self.run_dma2d(); }
                 if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
@@ -519,6 +525,90 @@ impl SocBus {
 
     /// GP-SPI2's MOSI data through the AXI DMA out-channel bound to it: walk the descriptor chain,
     /// hand the bytes to the SPI model, complete the channel (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF).
+    /// Up to `want` bytes of an AXI DMA out channel's descriptor chain; the channel completes
+    /// (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF) and stops. `None` when a descriptor or buffer is out of
+    /// memory.
+    fn axi_gather_out(&mut self, ch: usize, want: usize) -> Option<Vec<u8>> {
+        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
+        let mut data = Vec::new();
+        let mut ok = true;
+        for _ in 0..4096 {
+            if desc == 0 || data.len() >= want { break; }
+            let mut w = [0u8; 12];
+            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { ok = false; break; }
+            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
+            let mut b = vec![0u8; (d.length as usize).min(want - data.len())];
+            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { ok = false; break; }
+            data.extend_from_slice(&b);
+            last = desc;
+            if d.eof { break; }
+            desc = d.next;
+        }
+        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
+        c.running = false; c.desc = 0; c.eof_desc = last;
+        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
+        ok.then_some(data)
+    }
+
+    /// `data` into an AXI DMA in channel's descriptors, the last one marked as the end of the
+    /// frame (IN_DONE, IN_SUC_EOF); false when the chain is too short or out of memory.
+    fn axi_scatter_in(&mut self, ch: usize, data: &[u8]) -> bool {
+        let mut desc = self.periph.axi_dma.dma.inner.gdma.inp[ch].desc;
+        let mut pos = 0;
+        let mut last = desc;
+        for _ in 0..4096 {
+            if desc == 0 { break; }
+            let mut w = [0u8; 12];
+            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { return false; }
+            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
+            let n = (d.size as usize).min(data.len() - pos);
+            if !esp_periph::sdmmc::DmaMemory::write(self, d.buf, &data[pos..pos + n]) { return false; }
+            pos += n;
+            // the descriptor back to the CPU with its length, and the end of the frame
+            let dw0 = (words[0] & !(0xfff << 12 | 1 << 31 | 1 << 30)) | (n as u32) << 12 | if pos == data.len() { 1 << 30 } else { 0 };
+            esp_periph::sdmmc::DmaMemory::write(self, desc, &dw0.to_le_bytes());
+            last = desc;
+            if pos == data.len() { break; }
+            desc = d.next;
+        }
+        let c = &mut self.periph.axi_dma.dma.inner.gdma.inp[ch];
+        c.running = false; c.desc = 0; c.eof_desc = last;
+        c.int_raw |= (1 << 0) | (1 << 1);
+        pos == data.len()
+    }
+
+    /// SHA in DMA mode (DMA_START / DMA_CONTINUE): `DMA_BLOCK_NUM` blocks from the AXI DMA out
+    /// channel bound to it, then the accelerator is idle again (`SHA_BUSY` reads 0). A channel
+    /// that is not started yet leaves it busy until one is (the next register write).
+    fn sha_dma_step(&mut self) {
+        let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(AXI_DMA_SHA) else { return };
+        self.periph.sha.dma_pending = false;
+        let bs = self.periph.sha.block_bytes();
+        let want = (self.periph.sha.block_num as usize).saturating_mul(bs);
+        if let Some(input) = self.axi_gather_out(ch, want).filter(|d| d.len() == want) {
+            let mut first = self.periph.sha.dma_first;
+            for block in input.chunks(bs) { self.periph.sha.hash_block(block, first); first = false; }
+        }
+        self.periph.sha.busy = false;
+        self.irq_dirty = true;
+    }
+
+    /// AES in DMA mode: the blocks of the out channel bound to it, transformed into its in
+    /// channel; then the accelerator reports DONE (state 2) and its interrupt.
+    fn aes_dma_step(&mut self) {
+        let g = &self.periph.axi_dma.dma.inner.gdma;
+        let (Some(out_ch), Some(in_ch)) = (g.out_channel_for(AXI_DMA_AES), g.in_channel_for(AXI_DMA_AES)) else { return };
+        self.periph.aes.dma_pending = false;
+        let Some(input) = self.axi_gather_out(out_ch, usize::MAX) else { self.periph.aes.state = 0; return };
+        let output = self.periph.aes.transform_blocks(&input);
+        if !self.axi_scatter_in(in_ch, &output) { self.periph.aes.state = 0; return; }
+        self.periph.aes.state = 2;
+        self.periph.aes.int_raw |= 1;
+        self.irq_dirty = true;
+    }
+
     fn spi2_dma_tx(&mut self) {
         let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
         let want = (bits as usize).div_ceil(8);

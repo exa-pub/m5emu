@@ -64,8 +64,13 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-
 sha256 = "2c825bb9d53871a76ad090194f0007e89c8eeedf9f30a0d0d6f911901f34cbc9"
 size = 5706544
 notes = "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it"
-status = "partial"
-status_notes = "ESPHome sends the ILI9881C its frames but no pixel reaches the panel (frames counted, none drawn); not investigated"
+
+[[firmware.proof]]
+device = "tab5"
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel: LVGL's home page on the ILI9881C. Its setup hashes through the SHA accelerator in DMA mode (the AXI DMA feeding it), which must finish for the main loop to run."
 
 [[firmware]]
 name = "ESPHome HMI (ST7123 panel)"
@@ -92,4 +97,4 @@ sha256 = "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
 size = 16121856
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 status = "partial"
-status_notes = "runs without drawing: the ILI9881C stays asleep; not investigated"
+status_notes = "starts the ILI9881C and fills it white, then both cores idle and nothing more is drawn or printed within 30 s (the C6 co-processor is not given); where it waits is not resolved"
