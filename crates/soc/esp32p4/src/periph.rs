@@ -393,7 +393,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: P4AxiDma::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: P4AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),

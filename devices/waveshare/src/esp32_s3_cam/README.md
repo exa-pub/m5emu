@@ -10,8 +10,11 @@ five factory images (the camera web server, which starts its camera and waits fo
 LCD builds' launcher) and xiaozhi v2.6.0's four builds (Wi-Fi setup screen; BOOT starts the audio
 test).
 
-Known discrepancies: the backlight's PWM follows Waveshare's BSP (the duty is the brightness);
-xiaozhi writes its complement, so its screens are dim; the camera kits other than the OV5640's
+Known discrepancies: xiaozhi v2.6.0 writes the backlight's PWM as the complement of its
+brightness (`esp32-s3-cam-xxxx.cc` L58-63), so its screens are dim; the PWM is the brightness on
+the board (Waveshare's BSP; the board feeds EXIO_PWM1 to LCD_BL, and the [2" module's
+schematic](https://files.waveshare.com/wiki/2inch-Capacitive-Touch-LCD/2inch_Capacitive_Touch_LCD-Schematic.pdf)
+switches the LED's cathode with an NPN, lit when high), so this is xiaozhi's bug; the camera kits other than the OV5640's
 (OV3660, GC2145, GC0308) are not modelled; the PWR key's latch and the microSD card (SDMMC) are
 not modelled.
 

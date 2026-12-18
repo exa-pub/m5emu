@@ -180,7 +180,9 @@ impl Display for Epaper {
         let mut out = Vec::with_capacity(sp.width * sp.height);
         for y in 0..sp.height {
             for x in 0..sp.width {
-                let row = if self.gate_tb { sp.mem_height - 1 - (y + sp.y_offset) } else { y + sp.y_offset };
+                // TB (01h bit 0 of the third byte) scans the gates from the other end; a glass whose
+                // first gate line is at the bottom (`rows_reversed`) shows the rows the other way too
+                let row = if self.gate_tb != sp.rows_reversed { sp.mem_height - 1 - (y + sp.y_offset) } else { y + sp.y_offset };
                 let col = x + sp.x_offset;
                 let white = src.get(row * bpr + col / 8).is_some_and(|b| b & (0x80 >> (col % 8)) != 0);
                 out.push(match fill { Some(1) => if white { 0 } else { 0xffff }, Some(f) => f, None => if white { 0xffff } else { 0 } });

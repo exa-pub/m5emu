@@ -189,6 +189,12 @@ Known discrepancies:
   core (0x3ff71200) is not modelled, and the controller asserts in `lld.c` line 289.
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
   shows it the right way up. The cause is not known.
+- I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
+  wire, 9 SCL periods a byte and one for each start and stop, the period read from the SCL
+  low, high and wait-high registers at the 40 MHz XTAL and CLK_CONF's divider. Clock
+  stretching, the setup and hold times and the glitch filter are not counted, and on the C6, C5
+  and P4, whose divider sits in the clock controller, it is taken to be 1 (what IDF sets for
+  buses from 40 kHz up). The classic ESP32's controller still completes at once.
 - Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
 - A CPU core leaves reset with its FPU enabled (CPENABLE = 1), on the ESP32 and the ESP32-S3. This
   is inferred from firmware built on esp-hal, which uses the FPU registers in every interrupt

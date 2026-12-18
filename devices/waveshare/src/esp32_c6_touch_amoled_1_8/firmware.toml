@@ -7,9 +7,15 @@ kind = "factory"
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.8/raw/main/Firmware/ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222.bin"
+devices = ["esp32-c6-touch-amoled-1.8"]
 sha256 = "b3d8a7cbe2eb2ec87fe81db18e615cddc663f5667c9e8f7c8d84e655f5bf4d30"
 size = 16732160
-notes = "flash 16 MB (image header)"
+notes = "flash 16 MB (image header); built for V1 (the SH8601 and FT5x06 drivers only): on V2 its touch set-up finds no FT3168 and aborts"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "ESP-Brookesia's phone launcher (DrawPanel, SpecAnalyzer, MusicPlayer). Its start-up sets the brightness while the LVGL task draws its first frame; with I2C transfers that took no time the two met inside a polling SPI transaction and no frame was drawn."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-amoled-1.8"

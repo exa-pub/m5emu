@@ -191,7 +191,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x04 "GPIO" (gpio) => [src::GPIO];
     0x09 "IO_MUX" (io_mux) => [];
     // Pin clocks and sources participate only when active.
-    0x13 "I2C0" alias (i2c) => [src::I2C_EXT0];
+    0x13 "I2C0" optional (i2c) => [src::I2C_EXT0];
     0x16 "RMT" alias (rmt) => [src::RMT];
     0x24 "SPI2" alias (spi2) => [src::SPI2];
     0x2d "I2S" (i2s) => [src::I2S];
@@ -248,7 +248,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
             ble_lc: Default::default(),
-            i2c: Box::new(I2c::new()), spi2: Box::new(GpSpi::new()), rmt: Box::new(RmtCompact::new(CPU_HZ)), io_mux: RegRam::new(),
+            i2c: Box::new(I2c::new().with_bus_time(40_000_000)), spi2: Box::new(GpSpi::new()), rmt: Box::new(RmtCompact::new(CPU_HZ)), io_mux: RegRam::new(),
             adc: esp_periph::sar_adc::SarAdc::new(false, CPU_HZ),
             wifi: Default::default(), fe_iq: Default::default(), i2c_mst: Default::default(),
             uart: [Uart::new(UartLayout::C3), Uart::new(UartLayout::C3)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),

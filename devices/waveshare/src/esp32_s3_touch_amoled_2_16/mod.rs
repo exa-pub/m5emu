@@ -23,8 +23,16 @@
 //! initialisation (xiaozhi's `.cc` L77, Waveshare's BSP `esp32_s3_touch_amoled_2_16.c` L69, which
 //! names it `ROTATE_270`): the glass is mounted a quarter turn from the CO5300's scan.
 //!
+//! xiaozhi v2.6.0 then calls `esp_lcd_panel_mirror(false, false)` (`.cc` L278, which leaves 20h in
+//! esp_lcd_co5300 2.2.0) and esp_lvgl_port `swap_xy(false)` (from DISPLAY_SWAP_XY = false,
+//! config.h L42-44), which leaves 00h: its picture is a quarter turn round, here and on the
+//! board. Waveshare keeps A0h throughout (the BSP; its Arduino HelloWorld sends 36h A0h again
+//! after `begin()`; the wiki says to use A0h), its touch defaults (swap XY, mirror Y) fit an A0h
+//! picture, and the product photo shows the launcher upright with the keys on top. So xiaozhi's
+//! configuration is wrong; SWAP_XY true and MIRROR_Y true would give A0h.
+//!
 //! Guesses (README, known discrepancies): which way the quarter turn goes (the one that shows the
-//! factory launcher upright; xiaozhi v2.6.0's driver ends with MADCTL 00h and is turned); the
+//! factory launcher upright, as in Waveshare's photo); the
 //! CO5300's 480 gates; the AXP2101's start-up programming (ALDO1 on); the microSD card in SDMMC
 //! mode is not modelled.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, NO_PIN};

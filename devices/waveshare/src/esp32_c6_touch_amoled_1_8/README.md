@@ -6,13 +6,16 @@ Research records: `waveshare-esp32-c6-touch-amoled-1.8--v2-co5300`, `waveshare-e
 `--device esp32-c6-touch-amoled-1.8-v2` (V2: CO5300, CST820) ([mod.rs](mod.rs),
 [device.toml](device.toml)): the AMOLED and touch panel, the AXP2101, the TCA9554 with the
 resets and the amplifier's enable, the ES8311 with the NS4150B, the PCF85063A, the QMI8658, the
-microSD card on its own SPI pins, BOOT and PWR. Proven with xiaozhi v2.6.0's two builds (Wi-Fi
-setup screen; BOOT starts the audio test).
+microSD card on its own SPI pins, BOOT and PWR. Proven with Waveshare's factory image on V1 (ESP-Brookesia's phone
+launcher) and xiaozhi v2.6.0's two builds (Wi-Fi setup screen; BOOT starts the audio test).
 
-Known discrepancies: Waveshare's factory image (V1) draws no frame: its LVGL task finds the SPI
-device in the middle of the start-up's polling transaction ("Cannot acquire bus when a polling
-transaction is in progress") and stops; why the emulated timing lets the two tasks meet is not
-known. That EXIO3 reads the PWR key, the AXP2101's start-up programming (ALDO1 on) and the
+Known discrepancies: the factory image is built for V1 only (SH8601 and FT5x06 drivers): on V2
+its touch set-up gets no answer at 0x38 and aborts, as it would on that board. Its start-up
+sets the brightness (a polling SPI transaction) while the LVGL task may start a flush; the two
+tasks share the SPI device without a lock, which IDF refuses ("Cannot acquire bus when a polling
+transaction is in progress"). Before the I2C controllers took their time on the wire, the
+emulated start-up reached the brightness command exactly at the tick that woke the LVGL task,
+and no frame was drawn; on the board, as now, they miss each other. That EXIO3 reads the PWR key, the AXP2101's start-up programming (ALDO1 on) and the
 QMI8658's address are guesses; the V3 board (PCB V1.2, other pins) is not modelled.
 
 ## Common to all variants

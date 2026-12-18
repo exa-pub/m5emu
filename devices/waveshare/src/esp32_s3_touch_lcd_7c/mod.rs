@@ -19,8 +19,10 @@
 //!
 //! Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-touch-lcd-7c` (config.h L12-64;
 //! the `.cc` L154-162: EXIO1..3 and EXIO6 set high, the touch panel's reset pulsed with INT held
-//! low, which latches 0x5D; its backlight written as `100 - brightness`) and Waveshare's BSP (the
-//! PWM as the brightness, EXIO0 and EXIO5).
+//! low, which latches 0x5D; L43-48 its backlight written as `brightness * 255 / 100`) and
+//! Waveshare's BSP (the PWM as the brightness, EXIO0 and EXIO5). Both write the PWM as the
+//! brightness, and the schematic agrees: DISP enables an SY7200A LED boost driver whose feedback
+//! node EXIO_PWM pulls through Q8 (MMBT3904), so a longer high time is a brighter backlight.
 //!
 //! Guesses (README, known discrepancies): the WROOM-2's octal flash is modelled as quad flash (the
 //! S3 model has no OPI flash; the images switch to octal mode only when the eFuses say so); xiaozhi

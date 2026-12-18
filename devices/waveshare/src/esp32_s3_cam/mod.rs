@@ -26,8 +26,14 @@
 //! (`ESP32-S3-CAM-OVxxxx` `.h` L81-157, `.c` L365-535: the touch panels, the backlight's PWM not
 //! inverted).
 //!
-//! Guesses (README, known discrepancies): the backlight's PWM: Waveshare's BSP drives it as the
-//! brightness, xiaozhi as its complement (`100 - brightness`); the model follows the BSP; the
+//! The backlight's PWM is its brightness, as Waveshare's BSP writes it: the board takes LCD_BL
+//! straight from the CH32V003's EXIO_PWM1 (schematic Rev1.1), and the LCD module switches its LED
+//! cathode with an NPN (the 2" module's schematic: LCD_BL through R16 1 kΩ to an SS8050 on LEDK),
+//! so a high level lights it. xiaozhi v2.6.0 writes the complement (`esp32-s3-cam-xxxx.cc`
+//! L58-63, `100 - brightness`, the pattern of the S3-Touch-LCD-4.3C's BSP, whose backlight is
+//! inverted), so its screens are dim here as they would be on the board: xiaozhi's bug.
+//!
+//! Guesses (README, known discrepancies): the
 //! PWR key, the latch and the microSD card (SDMMC) are not modelled beyond the key's pin.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es7210::Es7210;
