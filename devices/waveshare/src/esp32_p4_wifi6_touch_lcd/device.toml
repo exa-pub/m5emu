@@ -91,3 +91,34 @@ title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1"
 summary = "The 4B's board with a 10.1\" 800 × 1280 JD9365 panel on MIPI-DSI, GT911"
 components = ["jd9365", "gt911", "es8311", "es7210"]
 look = { width = 235.0, height = 145.0, pixels = [800, 1280], touch = [800, 1280], screen = [8.0, 8.0, 216.0, 129.0], screen_rotation = 90, label_at = [117.0, 142.0] }
+
+# The 4.3", 5" and 7B boards of the 4B's generation (Waveshare's wikis; xiaozhi's
+# `esp32-p4-wifi6-touch-lcd` board, `config.h`: the same I2C, I2S and C6 pins, GT911 touch; the 7B
+# with its panel's reset and backlight on GPIO 33 and 32). Their firmware is xiaozhi's, built for
+# both silicon revisions; m5emu runs the v3 builds. Sizes approximate.
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-4.3"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-4.3", "p4-lcd-4.3"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3"
+summary = "The 4B's board with a 4.3\" 480 × 800 ST7701S panel on MIPI-DSI, GT911"
+components = ["st7701s", "gt911", "es8311", "es7210"]
+look = { width = 72.0, height = 120.0, pixels = [480, 800], touch = [480, 800], screen = [6.0, 10.0, 60.0, 100.0], label_at = [36.0, 116.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-5"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-5", "p4-lcd-5"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-5"
+summary = "The 4B's board with a 5\" 720 × 1280 HX8394 panel on MIPI-DSI, GT911"
+components = ["hx8394", "gt911", "es8311", "es7210"]
+look = { width = 78.0, height = 132.0, pixels = [720, 1280], touch = [720, 1280], screen = [7.0, 8.0, 63.0, 112.0], label_at = [39.0, 128.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-7b"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-7b", "p4-lcd-7b"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-7B"
+summary = "The 4B's board with a 7\" 1024 × 600 EK79007 panel on MIPI-DSI, GT911"
+components = ["ek79007", "gt911", "es8311", "es7210"]
+look = { width = 170.0, height = 108.0, pixels = [1024, 600], touch = [1024, 600], screen = [7.0, 9.0, 155.0, 90.0], label_at = [85.0, 105.0] }

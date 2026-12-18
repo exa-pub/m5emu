@@ -19,3 +19,9 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-nano-10.1-a.zip"
 sha256 = "2b03b0110dfc2cf470db872f60a4323d2d2a6800d3b8eb40d030a43deaf4172b"
 notes = "Variant P4 rev3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["jd9365: LCD ID: 93 65 04", "Backlight brightness set to", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi configuration mode on the 10.1-inch display, its backlight set through the display's microcontroller. Without the C6's image (Waveshare publishes none); with an ESP-Hosted 2.13.1 slave the link comes up, and then the host cannot allocate its SDIO receive buffers in internal DMA-capable RAM, as xiaozhi's v3 builds run short of it on the P4X Function EV board too."

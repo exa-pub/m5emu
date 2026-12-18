@@ -2,7 +2,7 @@
 
 ESP32-P4 board without a display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-p4-nano` (fit good). Not emulated yet.
+Research records: `waveshare-esp32-p4-nano` (fit good). Emulated with Waveshare's 10.1-DSI-TOUCH-A display, as xiaozhi builds for it, as `--device esp32-p4-nano-10.1-a` ([mod.rs](mod.rs), [device.toml](device.toml)): the display's JD9365 and GT911 and its backlight microcontroller ([waveshare_dsi_mcu](../../../../crates/chips/src/display/waveshare_dsi_mcu)), the ES8311, the C6 on SDIO. xiaozhi's v3 build reaches Wi-Fi configuration mode; Waveshare publishes no C6 image, and with a built ESP-Hosted 2.13.1 slave the host then runs short of internal DMA-capable RAM for its receive buffers. The Ethernet PHY is not modelled.
 
 ## Summary
 
