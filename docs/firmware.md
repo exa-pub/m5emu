@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-440 images for 224 devices in 162 families and for 20 boards documented but not emulated yet: 282 proven, 9 partial, 9 firmware bug, 116 not run, 24 not emulated.
+441 images for 224 devices in 162 families and for 20 boards documented but not emulated yet: 284 proven, 9 partial, 9 firmware bug, 115 not run, 24 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,18 +31,18 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 25 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 292 | 189 | 9 | 3 | 75 | 16 |
+| esp32s3 | 293 | 191 | 9 | 3 | 74 | 16 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
-| [demo](#demo) | 38 | 13 |  |  | 22 | 3 |
+| [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
 | [factory](#factory) | 115 | 90 | 3 |  | 16 | 6 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
-| [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
+| [uiflow2](#uiflow2) | 27 | 11 |  |  | 16 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
 | [xiaozhi](#xiaozhi) | 224 | 154 | 6 | 9 | 42 | 13 |
 
@@ -87,6 +87,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | LVGL demo (20250109) | 20250109 | [lilygo/t_display_s3](#lilygot_display_s3) | `t-display-s3`, `t-display-s3-touch` | **proven** |
 | esp32s3 | Atom EchoS3R USB UAC Demo latest-windows |  | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **not run** |
 | esp32s3 | Echo Pyramid BT Audio v1.0.0 | 1.0.0 | [m5stack/atoms3r_echo_pyramid](#m5stackatoms3r_echo_pyramid) | `atoms3r-echo-pyramid` | **not run** |
+| esp32s3 | ESP-IDF v5.5 WiFi + BLE scan (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
 | esp32s3 | Walkie-Talkie Demo v1.0 | 1.0 | [m5stack/sticks3](#m5stacksticks3) | `sticks3` | **not run** |
 | esp32s3 | RYMCU BigSmart ESP-Brookesia demo |  | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **not run** |
 | esp32s3 | OpenAI realtime example app |  | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
@@ -293,7 +294,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | UIFlow2.0 Cardputer-Adv v2.5.5 | 2.5.5 | [m5stack/cardputer](#m5stackcardputer) | `cardputer-adv` | **not run** |
 | esp32s3 | UIFlow2.0 v2.5.5 | 2.5.5 | [m5stack/cardputer](#m5stackcardputer) | `cardputer` | **proven** |
 | esp32s3 | UIFlow2 v2.5.5 CoreS3 | 2.5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **not run** |
-| esp32s3 | UIFlow2.0 v2.5.5 | 2.5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **not run** |
+| esp32s3 | UIFlow2.0 v2.5.5 | 2.5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
 | esp32s3 | UIFlow2.0 Dial v2.5.5 | 2.5.5 | [m5stack/dial](#m5stackdial) | `dial` | **proven** |
 | esp32s3 | UIFlow2.0 StampS3 v2.5.5 | 2.5.5 | [m5stack/stamps3](#m5stackstamps3) | `stamps3` | **proven** |
 | esp32s3 | UIFlow2.0 StickS3 v2.5.5 | 2.5.5 | [m5stack/sticks3](#m5stacksticks3) | `sticks3` | **proven** |
@@ -1717,7 +1718,8 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [CoreS3 UserDemo v0.12](https://m5burner-cdn.m5stack.com/firmware/814dba58deaf2918cc19b8088e3f602f.bin) | factory | 0.12 | esp32s3 | merged-bin | 6.8 MB | `b85af8bd1168…` | M5Burner | **proven**: `userdemo` screen, 10 s |
 | [xiaozhi v2.6.0 (m5stack-core-s3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-core-s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `b12e049086f0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 | [ESPHome voice assistant](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 4.5 MB | `006e05c5a64c…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **not run** |
-| [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **not run** |
+| [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **proven**: `coex` serial, ble, 21 s |
+| ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 
@@ -1728,6 +1730,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [xiaozhi v2.6.0 (m5stack-core-s3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-core-s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `b12e049086f0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 | [ESPHome voice assistant](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 4.5 MB | `006e05c5a64c…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **not run** |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **not run** |
+| ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **not run** |
 
 #### m5stack/dial
 

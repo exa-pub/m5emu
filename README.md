@@ -271,10 +271,13 @@ Known discrepancies:
   start of every 60 Hz frame; the frame rate and pulse width are guesses.
 - Interference (`world bss`, `world microwave`): another BSS is busy time with exponential
   bursts and gaps; a microwave oven leaks 0 dBm evenly over 2440-2475 MHz for half of each
-  mains cycle; both are guesses for their shape. While the device's BLE scans, its WiFi
-  receiver is taken to be on BLE for half of each scan window (`world coex ble=P`), which
-  stands in for ESP-IDF's coexistence arbiter. With BLE scanning on the S3, ESP-IDF's WiFi
-  stops sending: its coexistence hardware is not modelled.
+  mains cycle; both are guesses for their shape.
+- BLE/WiFi coexistence: the device's own arbiter decides who has the radio. The radio is taken to
+  be WiFi's while the station is associated and awake (ESP-IDF's WiFi slice) and BLE's otherwise,
+  except for the access point's beacons, which WiFi always receives; grants by priority within
+  a slice are not modelled (guesses). `world coex ble=P` gives BLE a fixed share of each scan
+  window instead. On the ESP32-S3 the MAC's TBTT interrupt comes its early time before the TBTT
+  (a guess), and its TSF timers compare with the low 32 bits of the one TSF the model keeps.
 - Power save: the access point buffers for a dozing station (64 frames) and sets the TIM; the
   station's receiver is taken to be on all the time, whatever the firmware does to the radio.
 - Sensors from the world (`world ambient`, `pose`, `battery`): values are sampled every 50 ms
