@@ -5,4 +5,9 @@ macro_rules! machine {
         esp32s3::machine_at_240([0; 6])
     };
 }
+macro_rules! irq_noticed {
+    ($b:expr) => {
+        $b.irq_dirty
+    };
+}
 include!("../../tests/gpio_feedback.rs");

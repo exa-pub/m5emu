@@ -63,12 +63,8 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         c.x[2] = 0x4FF3_C000;                 // a stack the bootloader would have left us
     }
     fn irqs(bus: &SocBus, out: &mut [Option<u32>]) {
-        for (core, o) in out.iter_mut().enumerate().take(2) {
-            let clic = &bus.periph.clic[core];
-            *o = clic.pending();
-            // v1: an interrupt must be above the memory-mapped threshold too
-            if !V3 { if let Some(irq) = *o { if (irq >> 16) & 0xff <= clic.thresh >> 24 { *o = None; } } }
-        }
+        debug_assert_eq!(bus.rev.0 >= 3, V3);
+        for (o, p) in out.iter_mut().zip(bus.presented()) { *o = p; }
     }
     /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
     fn core_state(_bus: &SocBus, _core: usize) -> CoreState { CoreState::Running }
@@ -85,7 +81,7 @@ impl esp_soc::SocBus for SocBus {
         timer.into_iter().chain(board).min()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
-    fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
+    fn refresh_irq(&mut self) -> bool { SocBus::refresh_lines(self); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
     fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::load_bytes(self, addr, data) }
     fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> { self.host_edit(); SocBus::write_flash(self, offset, data) }

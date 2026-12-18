@@ -92,25 +92,33 @@ impl Device for IntMatrix {
 /// specification also lets hardware clear an edge IP when it vectors the interrupt; whether the
 /// C5 does is not documented, so the model leaves that to software (a guess, see the README).
 pub struct Clic {
-    pub ctrl: [u32; CLIC_LINES],
+    pub(crate) ctrl: [u32; CLIC_LINES],
     pub config: u32,
     pub thresh: u32,
     /// implemented bits of CTL, from the top (`NLBITS` in `soc/clic_reg.h`: 3 on the C5)
     pub ctl_bits: u32,
     /// external line levels, bit = CLIC id
     pub lines: u64,
+    /// the interrupts both pending and enabled (IP and IE), bit = CLIC id: what `pending` chooses
+    /// from, kept with `ctrl`
+    ready: u64,
     ram: RegRam,
 }
 impl Clic {
-    pub fn new(ctl_bits: u32) -> Self { Clic { ctrl: [0; CLIC_LINES], config: 0, thresh: 0, ctl_bits, lines: 0, ram: RegRam::new() } }
+    pub fn new(ctl_bits: u32) -> Self { Clic { ctrl: [0; CLIC_LINES], config: 0, thresh: 0, ctl_bits, lines: 0, ready: 0, ram: RegRam::new() } }
     fn ctl_mask(&self) -> u32 { (0xff00u32 >> self.ctl_bits) & 0xff }
     fn edge(&self, i: usize) -> bool { (self.ctrl[i] >> 17) & 1 != 0 }
-    /// New line levels from the matrix: a level line's IP follows, an edge line latches.
+    /// New line levels from the matrix: a level line's IP follows, an edge line latches. Only
+    /// the lines that moved can change an IP: a level line's IP equals its line already (`write`
+    /// keeps that too).
     pub fn set_lines(&mut self, lines: u64) {
         let rising = lines & !self.lines;
         let falling = !lines & self.lines;
         self.lines = lines;
-        for i in 0..CLIC_LINES {
+        let mut moved = (rising | falling) & ((1u64 << CLIC_LINES) - 1);
+        while moved != 0 {
+            let i = moved.trailing_zeros() as usize;
+            moved &= moved - 1;
             let bit = 1u64 << i;
             if self.edge(i) {
                 let falling_trig = (self.ctrl[i] >> 18) & 1 != 0;
@@ -118,15 +126,23 @@ impl Clic {
             } else {
                 self.ctrl[i] = (self.ctrl[i] & !1) | (lines & bit != 0) as u32;
             }
+            self.note(i);
         }
+    }
+    fn note(&mut self, i: usize) {
+        let c = self.ctrl[i];
+        if c & 1 != 0 && c & (1 << 8) != 0 { self.ready |= 1 << i } else { self.ready &= !(1 << i) }
     }
     /// The interrupt the hart sees: the enabled, pending one of the highest level, the highest id
     /// among equals, as `riscv_rv32::state::clic_irq`.
     pub fn pending(&self) -> Option<u32> {
         let low = 0xffu32 >> self.ctl_bits;
         let mut best: Option<(u32, usize)> = None;
-        for (i, &c) in self.ctrl.iter().enumerate() {
-            if c & 1 == 0 || c & (1 << 8) == 0 { continue; }
+        let mut ready = self.ready;
+        while ready != 0 {
+            let i = ready.trailing_zeros() as usize;
+            ready &= ready - 1;
+            let c = self.ctrl[i];
             let level = ((c >> 24) & self.ctl_mask()) | low;
             if best.is_none_or(|(l, _)| level >= l) { best = Some((level, i)); }
         }
@@ -154,6 +170,7 @@ impl Clic {
                 // a level line's IP is the line; an edge line's IP is what software leaves
                 if !self.edge_of(c) { c = (c & !1) | ((self.lines >> i) & 1) as u32; }
                 self.ctrl[i] = c;
+                self.note(i);
             }
             _ => self.ram.write(off, v),
         }
