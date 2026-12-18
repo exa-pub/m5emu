@@ -188,7 +188,10 @@ Known discrepancies:
 - Firmware that needs Bluetooth on the ESP32 does not run (the M5StickC Plus factory test): its BLE
   core (0x3ff71200) is not modelled, and the controller asserts in `lld.c` line 289.
 - UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
-  shows it the right way up. The cause is not known.
+  shows it the right way up. On the Core2 it is upside down with either panel. The cause is not
+  known.
+- GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its
+  level holds, and clearing it there has no effect meanwhile (a guess).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
   wire, 9 SCL periods a byte and one for each start and stop, the period read from the SCL
   low, high and wait-high registers at the 40 MHz XTAL and CLK_CONF's divider. Clock

@@ -119,6 +119,13 @@ impl Gpio {
         if pin as usize >= self.pin.len() { return false; }
         self.input & (1u64 << pin) != 0
     }
+    /// GPIO_STATUS as software reads it: the latched edges, and the pins whose level-type
+    /// interrupt condition holds now. IDF's `gpio_intr_service` reads PCPU_INT to find the
+    /// handlers to call, and drivers that wake on a level (esp-iot-solution's `button` in power
+    /// save, which then disables the pin's interrupt and polls) rely on finding their pin there;
+    /// without it the interrupt was taken and dispatched to no one, over and over. That the bit
+    /// follows the level and a write to W1TC does not clear it while the level lasts is a guess.
+    pub fn status_now(&self) -> u64 { self.status | (self.irq_low & !self.input) | (self.irq_high & self.input) }
     pub fn irq(&self) -> bool {
         // level-type interrupts on current input, plus latched edge status, gated by INT_ENA (bits 13..17, bit 13 = core0)
         debug_assert_eq!(self.irq_ena, (0..49).fold(0, |m, p| m | (((self.pin[p] >> 13) & 1) as u64) << p), "pin configuration changed without write()");
@@ -131,8 +138,9 @@ impl Gpio {
             0x20 => self.enable as u32, 0x2c => (self.enable >> 32) as u32,
             0x38 => self.strap,
             0x3c => self.input as u32, 0x40 => (self.input >> 32) as u32,
-            0x44 => self.status as u32, 0x50 => (self.status >> 32) as u32,
-            0x5c => self.status as u32, 0x68 => (self.status >> 32) as u32,     // PCPU_INT: interrupt status seen by core 0
+            0x44 => self.status_now() as u32, 0x50 => (self.status_now() >> 32) as u32,
+            // PCPU_INT: the interrupt status seen by core 0, gated by its enable
+            0x5c => (self.status_now() & self.irq_ena) as u32, 0x68 => ((self.status_now() & self.irq_ena) >> 32) as u32,
             0x74..=0x134 => self.pin[((off - 0x74) / 4) as usize],
             0x154..=0x550 => self.func_in_sel[((off - 0x154) / 4) as usize],
             0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize],
