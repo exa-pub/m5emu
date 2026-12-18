@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh t_display_p4` downloads it into
-# firmware/lilygo/t_display_p4/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/lilygo/t_display_p4/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "LilygoBox factory v1.2.4 (merged)"
@@ -11,6 +10,8 @@ url = "https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2
 sha256 = "588ead1bea2e954af281da2220454c5da466cfe7fbd3afb3a8fc20a0e642216d"
 size = 4490512
 notes = "Variant v1.0."
+status = "partial"
+status_notes = "brings up its expander on the LP I2C controller, the HI8561, the ES8311, the RTC and the gauge, then waits for the HI8561's touch half (I2C 0x68), which is not modelled (\"WaitForTouchReady failed\"), and restarts"
 
 [[firmware]]
 name = "edge_agent"
@@ -22,6 +23,8 @@ file = "T-Display-P4_v1.0_edge_agent__firmware_202606021556.bin"
 sha256 = "f7bcfeaade1487b7d0ab717f43922ff79cafb6de658c510d1dab97e49b5e786b"
 size = 16777216
 notes = "Variant v1.0."
+status = "partial"
+status_notes = "shows its screen, then aborts in esp_wifi_init: ESP-Hosted finds no SDIO card, as the board's ESP32-C6 (its enable an XL9535 line) is not modelled"
 
 [[firmware]]
 name = "screen_lvgl_touch_test"
@@ -32,6 +35,12 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmwa
 file = "T-Display-P4_screen_lvgl_touch_test__firmware_202612091354.bin"
 sha256 = "521b22530cd865e58bdec579820117fd7e10e46ea99446d3793b23c15e0c1422"
 size = 896544
+
+[[firmware.proof]]
+name = "lvgl-touch-test"
+seconds = 6
+console = ["Get hi8561 chip id success (id: 0X8561)", "InitXl9535 success"]
+notes = "LILYGO's touch test page over MIPI-DSI, with no touch: the HI8561's touch half is not modelled, so its report section stays unknown (\"invalid report section\")."
 
 [[firmware]]
 name = "LilyGO xiaozhi v2.0.3 (HI8561 panel)"

@@ -222,8 +222,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "b75d29111d192c8c61f013607894d03aa888de50a231bd7c0d39053b21128f70"
 size = 3367357
 notes = "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.4c"
@@ -262,8 +263,14 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "dde025393dbe29698b826d3516bafb125020cb5ac307dd504627a2ee5e1504d9"
 size = 3366306
 notes = "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as its factory image requires"
+
+[[firmware.proof]]
+name = "xiaozhi-p4x"
+seconds = 8
+args = ["--chip-rev", "3"]
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "WifiBoard: WiFi config mode entered"]
+notes = "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4c"
@@ -275,8 +282,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "6881c645e434a6b238c967f849f87cad723ff23ff5d69472ced072745c0e9a2b"
 size = 3367329
 notes = "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c"
@@ -307,8 +315,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "1006c81ed83549569ac7ccffe727fedf6eb358bf817c799ea5c352c74986e128"
 size = 3376071
 notes = "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4.3"
@@ -338,8 +347,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "e58b519892939f22220beb6d839e568ad79489377306caae055658f3aef3bf0b"
 size = 3369154
 notes = "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-5"
@@ -369,8 +379,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "c8e116879b0767d3f2c63fa5330a60ce47b18118c0415765d7528bd554d61f04"
 size = 3367568
 notes = "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7"
@@ -401,8 +412,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "b316a97a39fd85826c45921594b7ed869d57b6193b1154a327a91ed20493101e"
 size = 3368282
 notes = "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b"
@@ -432,8 +444,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "c254c477efe1c2546b737b1ad3d398fdb674c73c2644cdf490d5e6c6b1f9e71f"
 size = 3367066
 notes = "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-8"
@@ -458,8 +471,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "a52475544b67afefde6c5999274bfaf9271e0c21041baad6fa262f72c831a49d"
 size = 3367419
 notes = "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-10.1"
