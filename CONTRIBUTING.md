@@ -64,7 +64,7 @@ each change of the S3's cache configuration; `--timing ideal` turns the model of
 first thing to try when firmware behaves differently than expected.
 
 The Xtensa cores compile blocks to native code on x86-64 and AArch64 hosts, the RISC-V cores (C5,
-C6, P4, and a board's co-processor) on x86-64; `--no-jit` runs the interpreter, the oracle the JIT
+C6, P4, S31, and a board's co-processor) on x86-64; `--no-jit` runs the interpreter, the oracle the JIT
 is tested against and the first thing to try when bisecting. A host that refuses executable
 memory gets the interpreter, with a line saying so. After a change to a CPU core, its JIT or a
 bus's memory map (the RISC-V buses keep a software TLB and code-page versions, `emu_core::pagemap`,

@@ -5,6 +5,8 @@
 //! `include/soc/soc.h` and `ext_mem_defs.h`, interrupt sources from `include/soc/interrupts.h`
 //! (esp-idf 2ef4b3a9). See this crate's README.
 pub mod bus;
+mod i2s;
+mod wifi;
 pub mod periph;
 pub mod soc;
 

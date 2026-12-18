@@ -1,0 +1,86 @@
+//! M5Stack Tab5: an ESP32-P4 (v1.x silicon; the `tab5-p4x` builds are for v3) with 16 MB of flash and
+//! 32 MB of PSRAM, a 5" 720 × 1280 panel on MIPI-DSI, and an ESP32-C6 for Wi-Fi on SDIO slot 1
+//! (CLK 12, CMD 13, D0..D3 11..8: xiaozhi's `config.json`). The internal I2C bus (SDA 31, SCL 32,
+//! M5Tab5-UserDemo `bsp/m5stack_tab5.h`) carries two PI4IOE5V6408 expanders (0x43, 0x44: LCD and
+//! touch resets, speaker enable, Wi-Fi power), the GT911 touch of the ILI9881C panel (at 0x14 from
+//! power-on; INT on GPIO 23), the ES8388 (0x10) that plays I2S DOUT 26, the ES7210 (0x40)
+//! that records onto DIN 28, the BMI270 (0x68), the RX8130CE (0x32) and the INA226 (0x41).
+//! Modelled: the panel revision with the ILI9881C and GT911 (units before 2025-10). Not modelled:
+//! the C6's power switch (expander 0x44 P0, `WLAN_PWR_EN`): the C6 runs from power-on; the
+//! backlight (LEDC on GPIO 22, not modelled on the P4) is taken as on.
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Wiring};
+use chips::audio::es7210::Es7210;
+use chips::audio::es8388::{self, Es8388};
+use chips::display::{ili9881c::ILI9881C_720X1280, Panel};
+use chips::io_expander::pi4ioe5v6408::Pi4ioe5v6408;
+use chips::io_expander::IoExpander;
+use chips::motion::bmi270::Bmi270;
+use chips::power::ina226::Ina226;
+use chips::rtc::rx8130ce::Rx8130ce;
+use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
+use esp_soc::coproc::CoprocessorWiring;
+use std::sync::OnceLock;
+
+pub const PIN_I2C_SDA: u8 = 31;
+pub const PIN_I2C_SCL: u8 = 32;
+pub const PIN_I2S_DOUT: u8 = 26;
+pub const PIN_I2S_DIN: u8 = 28;
+pub const PIN_TOUCH_INT: u8 = 23;
+/// no GPIO switches the C6 on the Tab5 (an expander pin does): a pin the board leaves alone
+pub const PIN_C6_ENABLE: u8 = 49;
+
+pub fn family() -> &'static Family {
+    static FAMILY: OnceLock<Family> = OnceLock::new();
+    FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
+}
+
+/// expander 0x43's pins on the panel's and the touch's resets (active low; xiaozhi's
+/// `ResetLcdAndTouch`: P4 LCD_RST, P5 TP_RST)
+const IO_LCD_RST: u8 = 4;
+const IO_TP_RST: u8 = 5;
+
+struct Tab5Wiring { io1: Shared<Pi4ioe5v6408> }
+impl Wiring for Tab5Wiring {
+    fn rails(&self, _: &Lines) -> Rails {
+        let io = self.io1.lock().unwrap();
+        Rails { powered: true, panel_power: true, backlight: 1.0, panel_reset: io.output(IO_LCD_RST) == Some(false),
+                touch_reset: io.output(IO_TP_RST) == Some(false), ..Rails::default() }
+    }
+    fn watched_pins(&self) -> u64 { 0 }
+    fn load_ma(&self, _: &Rails) -> f64 { 400.0 }
+}
+
+pub fn board() -> Board { build("tab5") }
+pub fn board_p4x() -> Board { build("tab5-p4x") }
+fn build(id: &str) -> Board {
+    let panel = shared(Panel::new(ILI9881C_720X1280));
+    let io1 = shared(Pi4ioe5v6408::new());
+    let touch = shared(Gt911::new(Variant::Gt911, 720, 1280));
+    // the touch answers at 0x14 from power-on: the firmware probes that address before it resets
+    // the GT911 (M5Tab5-UserDemo `bsp_detect_display_type`), so the board straps INT high (a guess
+    // from the firmware's behaviour; the schematic's pull is not read)
+    touch.lock().unwrap().addr = gt911::ADDRESS_BACKUP;
+    let (codec, adc) = (shared(Es8388::new(es8388::Output::Out1)), shared(Es7210::new()));
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL)
+        .chip(0x43, &io1).chip(0x44, &shared(Pi4ioe5v6408::new()))
+        .chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
+        .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)))
+        .chip(es8388::address(false), &codec).chip(0x40, &adc)
+        .chip(0x68, &shared(Bmi270::new())).chip(0x32, &shared(Rx8130ce::new())).chip(0x41, &shared(Ina226::new()));
+    Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel).with_touch(&touch, Some(PIN_TOUCH_INT), 720, 1280)
+        .with_i2c(i2c)
+        .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
+        .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
+        .ready()
+}
+
+pub fn devices() -> Vec<Device> {
+    vec![Device { info: family().device("tab5"), build: board }, Device { info: family().device("tab5-p4x"), build: board_p4x }]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn describes_itself() { board_kit::check_family(family(), &devices()); }
+}

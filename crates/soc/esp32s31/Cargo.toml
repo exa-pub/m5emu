@@ -7,6 +7,7 @@ description = "ESP32-S31 SoC model: the ESP32-P4's design (two RV32IMAFC cores w
 
 [dependencies]
 emu-core.workspace = true
+world.workspace = true
 esp-periph.workspace = true
 riscv-rv32.workspace = true
 esp-soc.workspace = true

@@ -25,7 +25,7 @@ pub mod src {
     pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
     /// I2S0..2 (0x6C..0x74), the AHB DMA's IN channels 0..2 (0xE0..) and OUT channels 0..2 (0xEC..)
     pub const I2S0: usize = 27; pub const AHB_DMA_IN0: usize = 56; pub const AHB_DMA_OUT0: usize = 59;
-    pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24; pub const PPA: usize = 96;
+    pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24; pub const PPA: usize = 96; pub const USB_OTG: usize = 93;
     /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0); on v3 also
     /// `DMA2D_IN_CH2` and `DMA2D_OUT_CH3`, numbered after their map registers (0x214, 0x218)
     pub const DMA2D_IN0: usize = 104; pub const DMA2D_IN2: usize = 133;
@@ -184,6 +184,21 @@ pub fn efuse(mac: [u8; 6], major: u32, minor: u32) -> Efuse {
     e
 }
 
+/// The SAR ADC controller (0x500D_E000, `register/hw_ver1/soc/adc_reg.h`), as far as the
+/// bootloader's entropy source needs it: with the ADC timer running (`CTRL2.TIMER_EN`, 0x004 bit
+/// 24) both SAR units report a finished conversion (`INT_RAW` 0x054 bits 31 and 30), which
+/// ESP-IDF v5.5's `bootloader_random_enable` waits for. Conversions are not modelled (the data
+/// registers read back as written); everything else reads back as written.
+pub struct Adc { ram: RegRam }
+impl Default for Adc { fn default() -> Self { Adc { ram: RegRam::new() } } }
+impl Device for Adc {
+    fn read(&mut self, off: u32) -> u32 {
+        let v = self.ram.read(off);
+        if off == 0x054 && self.ram.read(0x004) & 1 << 24 != 0 { v | 3 << 30 } else { v }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+}
+
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
@@ -223,6 +238,13 @@ pub struct Peripherals {
     pub dma2d: crate::dma2d::Dma2d,
     /// the PPA, an engine of the 2D-DMA
     pub ppa: crate::ppa::Ppa,
+    /// the MIPI-CSI host and bridge, and the ISP (`csi.rs`)
+    pub csi: crate::csi::Csi,
+    pub isp: crate::csi::Isp,
+    pub adc: Adc,
+    /// USB OTG HS (0x5000_0000): the shared DWC2 model (device mode and register read-back; host
+    /// mode is not modelled), so that drivers find the core and its soft reset completes
+    pub usb2: esp_periph::Dwc2,
     pub cache: Cache,
     pub tcp: RegRam,
     pub misc: Misc,
@@ -232,12 +254,19 @@ pub struct Peripherals {
 }
 
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 22), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2400), (ClockDomain::Cpu, 1)];
+    0x00 "USB2" (usb2) => [src::USB_OTG];
+    0x01 "USB2" alias (usb2) delta 0x1000 => [];
+    0x02 "USB2" alias (usb2) delta 0x2000 => [];
+    0x03 "USB2" alias (usb2) delta 0x3000 => [];
+    0x04 "USB2" alias (usb2) delta 0x4000 => [];
     0x81 "DMAC" (gdma) => [src::GDMA];
     0x83 "SDMMC" (sdmmc) => [src::SDIO_HOST];
     0x85 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x87 "PPA" (ppa) => [src::PPA];
     0x88 "DMA2D" (dma2d) => [src::DMA2D_IN0, src::DMA2D_IN0 + 1, src::DMA2D_IN0 + 2, src::DMA2D_IN0 + 3, src::DMA2D_IN0 + 4];
+    0x9f "CSI" (csi) => [];
     0xa0 "DSI" (dsi) => [];
+    0xa1 "ISP" (isp) => [];
     0x8c "FLASH_SPI0" (flash0) => [];
     0x8d "FLASH_SPI1" (flash1) => [];
     0x8e "PSRAM_MSPI0" (psram0) => [];
@@ -257,6 +286,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xd0 "SPI2" (spi2) => [src::SPI2];
     0xd2 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0xd6 "INTMTX" (intmtx) => [];
+    0xde "ADC" (adc) => [];
     0xe0 "GPIO" (gpio) => [src::GPIO];
     0xe1 "IO_MUX" (io_mux) => [];
     0xe2 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
@@ -285,7 +315,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }

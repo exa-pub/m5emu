@@ -1,4 +1,4 @@
-//! Camera sensors on a DVP (parallel) port. Each chip is an SCCB register file — SCCB is I2C as
+//! Camera sensors on a DVP (parallel) port or MIPI-CSI. Each chip is an SCCB register file — SCCB is I2C as
 //! far as the bus goes — in which a driver configures the picture: its size, pixel format,
 //! mirror and flip, a test pattern, the JPEG quality. Each implements `CameraSensor`, which tells
 //! the board what the sensor streams now; the generic board offers web controls for any of them.
@@ -6,7 +6,9 @@
 //! What is in front of the lens is a `CameraSource` the host chooses: a test card, a still
 //! picture, or frames pushed from the page (a webcam). `frame` turns the scene into the bytes
 //! the sensor puts on the bus for one frame in the format it is configured for: RGB565, YUV 4:2:2
-//! in any of its byte orders, luma only, or JPEG for the sensors with a compressor.
+//! in any of its byte orders, luma only, JPEG for the sensors with a compressor, or RAW Bayer
+//! for the MIPI sensors (a byte a pixel for RAW8, two little-endian bytes for RAW10/12: what the
+//! SoC's CSI receiver hands its ISP, not the packed bytes on the lanes).
 //!
 //! Not modelled, for every sensor here: exposure, gain, white balance and the colour pipeline
 //! (brightness, contrast, saturation, special effects, lens correction) — those registers are
@@ -18,6 +20,7 @@ pub mod ov2640;
 pub mod ov3660;
 pub mod ov5640;
 pub mod sc101iot;
+pub mod sc2336;
 
 /// An RGB picture, 8 bits a channel, row by row from the top left.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +55,20 @@ pub enum PixelFormat {
     Y8,
     /// a baseline JPEG stream, SOI to EOI
     Jpeg,
+    /// RAW Bayer pixels of `bits` bits in the colour order of the first 2 × 2 cell
+    Raw { bits: u8, order: Bayer },
+}
+
+/// The colours of a Bayer cell, row by row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bayer { Bggr, Gbrg, Grbg, Rggb }
+impl Bayer {
+    /// The channel (0 red, 1 green, 2 blue) of the pixel at (x, y).
+    pub fn channel(self, x: u32, y: u32) -> usize {
+        let (r, b) = match self { Bayer::Bggr => ((1, 1), (0, 0)), Bayer::Gbrg => ((0, 1), (1, 0)), Bayer::Grbg => ((1, 0), (0, 1)), Bayer::Rggb => ((0, 0), (1, 1)) };
+        let c = (x & 1, y & 1);
+        if c == r { 0 } else if c == b { 2 } else { 1 }
+    }
 }
 impl PixelFormat {
     pub fn name(&self) -> &'static str {
@@ -64,6 +81,9 @@ impl PixelFormat {
             PixelFormat::Yuv422(YuvOrder::Vyuy) => "vyuy",
             PixelFormat::Y8 => "y8",
             PixelFormat::Jpeg => "jpeg",
+            PixelFormat::Raw { bits: 8, .. } => "raw8",
+            PixelFormat::Raw { bits: 10, .. } => "raw10",
+            PixelFormat::Raw { .. } => "raw12",
         }
     }
 }
@@ -240,6 +260,15 @@ pub fn encode(out: &Output, img: &Image) -> Vec<u8> {
                     });
                     x += 2;
                 }
+            }
+            v
+        }
+        PixelFormat::Raw { bits, order } => {
+            let mut v = Vec::with_capacity(px * if bits > 8 { 2 } else { 1 });
+            for (i, c) in img.rgb.as_chunks::<3>().0.iter().enumerate() {
+                let (x, y) = (i as u32 % img.width, i as u32 / img.width);
+                let s = c[order.channel(x, y)] as u16;
+                if bits > 8 { v.extend_from_slice(&(s << (bits - 8)).to_le_bytes()); } else { v.push(s as u8); }
             }
             v
         }

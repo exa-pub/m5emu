@@ -7,7 +7,7 @@ name = "ESP32-S31-Function-CoreBoard-1"
 docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-function-coreboard-1/user_guide.html"]
 
 [common]
-parts = []
+parts = ["speaker", "mic"]
 expansion = []
 
 # ESP32-S31-WROOM-3-N16R16V (the board's user guide): 16 MB flash, 16 MB octal PSRAM.

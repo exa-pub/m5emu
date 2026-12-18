@@ -6,7 +6,7 @@ Ilitek display controller, MIPI-DSI.
 
 - Vendor registers are paged: `FF 98 81 0N` selects page N ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_ili9881c/esp_lcd_ili9881c.c#L22), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/panel/panel-ilitek-ili9881c.c#L71)); lane count via 0xB7 (0x03 two lanes). No frame memory.
 - Tab5: the default panel, 720x1280 on 2 lanes at 900 Mbps; firmware picks it when nothing answers at I2C 0x55 and then uses a GT911 ([xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/tab5/m5stack_tab5.cc#L515)).
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream; the page-1 ID registers the driver logs are not answered.
 
 ## Datasheets
 

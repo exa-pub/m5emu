@@ -5,7 +5,7 @@
 //! clock/reset blocks, the interrupt matrix's 169 sources) the model here says so.
 
 use emu_core::{ClockDomain, ClockTree};
-use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
@@ -31,6 +31,8 @@ pub mod src {
     pub const SYSTIMER_T0: usize = 33; pub const SYSTIMER_T1: usize = 34; pub const SYSTIMER_T2: usize = 35;
     pub const AHB_DMA_IN0: usize = 36; pub const AHB_DMA_OUT0: usize = 41;
     pub const GPIO: usize = 61;
+    /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
+    pub const WIFI_MAC: usize = 120;
     /// `CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 65;
     pub const COUNT: usize = 169;
@@ -240,6 +242,113 @@ pub fn efuse(mac: [u8; 6]) -> Efuse {
     e
 }
 
+/// The AHB DMA (0x2034_3000, `register/soc/ahb_dma_reg.h`): the C5's model (`esp32c5::periph::AhbDma`:
+/// the C6's GDMA with control-only link registers and full-width descriptor addresses) behind the
+/// S31's layout, which differs in where things are: interrupt registers of RX channel n at
+/// 0x10 × n and of TX channel n at 0x50 + 0x10 × n; RX channel n's registers from 0x100 + 0x100 × n
+/// and TX channel n's from 0x180 + 0x100 × n, each with its descriptor address at +0x14 (on the C5
+/// at 0x3AC/0x3B8 + 4n), and a DONE_DES_ADDR word at +0x24 before the descriptor registers.
+/// Peripheral ids differ too: the S31 numbers I2S0's four DMA lanes 1..4 and I2S1's 5..8
+/// (`AHB_DMA_PERI_IN_SEL_CH0`), which the model connects to I2S port 0 and 1 as the C5's id 3 and
+/// a free id 4. Five channels exist; the model has the C5's three, so channels 3 and 4 only read
+/// back (ESP-IDF allocates from channel 0).
+pub struct S31AhbDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
+impl Default for S31AhbDma { fn default() -> Self { Self::new() } }
+impl S31AhbDma {
+    pub fn new() -> Self { S31AhbDma { dma: esp32c5::periph::AhbDma::new(), ram: RegRam::new() } }
+    /// The model's peripheral id for I2S port `n`.
+    pub const fn i2s_peri(n: usize) -> u32 { 3 + n as u32 }
+    /// The C5 offset of an S31 register, or None when it only reads back.
+    fn map(off: u32) -> Option<u32> {
+        match off {
+            0x00..=0x2f => Some(off),                       // RX ch0..2 interrupts
+            0x50..=0x7f => Some(off - 0x20),                // TX ch0..2 interrupts
+            0x100..=0x3ff => {
+                let (n, k) = ((off - 0x100) / 0x100, (off - 0x100) % 0x100);
+                let (tx, k) = if k >= 0x80 { (true, k - 0x80) } else { (false, k) };
+                let base = 0x70 + 0xc0 * n + if tx { 0x60 } else { 0 };
+                match k {
+                    0x00..=0x10 => Some(base + k),
+                    0x14 => Some(if tx { 0x3b8 } else { 0x3ac } + 4 * n),
+                    0x18..=0x20 => Some(base + k - 4),
+                    0x28..=0x38 => Some(base + k - 8),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+    /// An S31 peripheral id as the model connects it.
+    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), 0x3f => 0x3f, _ => 0x3e } }
+}
+impl Device for S31AhbDma {
+    fn read(&mut self, off: u32) -> u32 {
+        match Self::map(off) {
+            // PERI_SEL reads back what the S31 driver wrote
+            Some(_) if off >= 0x100 && (off - 0x100) % 0x80 == 0x38 => self.ram.read(off),
+            Some(o) => Device::read(&mut self.dma, o),
+            None => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match Self::map(off) {
+            Some(o) if off >= 0x100 && (off - 0x100) % 0x80 == 0x38 => { self.ram.write(off, v); Device::write(&mut self.dma, o, Self::peri_in(v)) }
+            Some(o) => Device::write(&mut self.dma, o, v),
+            None => { self.ram.write(off, v); WriteEffect::NONE }
+        }
+    }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
+}
+
+/// The modem's power block (`MODEM_PWR_BASE` 0x2010_D000, `include/modem/reg_base.h`). The PHY's
+/// `phy_wait_i2c_sdm_stable` (mask ROM, 0x2F82_3E76) reads a free-running counter at +0x800
+/// and gives up waiting for the sigma-delta modulator after 0x270F of its counts; the counter is
+/// taken to count microseconds (a guess: no register documentation for this block). Everything
+/// else reads back as written.
+pub struct ModemPwr { ram: RegRam, ticks: u64 }
+impl Default for ModemPwr { fn default() -> Self { ModemPwr { ram: RegRam::new(), ticks: 0 } } }
+impl Device for ModemPwr {
+    fn read(&mut self, off: u32) -> u32 { if off == 0x800 { (self.ticks / 16) as u32 } else { self.ram.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    /// the 16 MHz systimer clock, divided by 16 when read
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }
+    fn tick(&mut self, ticks: u64) { self.ticks += ticks; }
+}
+
+/// The modem's analog I2C master (0x2010_F800): the C6's model, plus the RF PLL's (I2C block 0x62)
+/// calibration-done flags that the PHY's `phy_wait_rfpll_cal_end` (register 1 bit 7) and
+/// `phy_rfpll_chgp_cal` (register 14 bit 7) poll for up to 100 rounds before reporting
+/// "chgp_cal no done" (mask ROM, 0x2F82_5874 and 0x2F82_5CD4): calibrations finish at once (a
+/// guess, as on the C5/C6, whose PHY handshakes the model answers the same way).
+pub struct S31AnaMst(pub esp32c6::periph::AnaMst);
+impl Default for S31AnaMst { fn default() -> Self { S31AnaMst(esp32c6::periph::AnaMst::new()) } }
+impl Device for S31AnaMst {
+    fn read(&mut self, off: u32) -> u32 {
+        let v = Device::read(&mut self.0, off);
+        // a read (WR bit 24 clear) of block 0x62, register 1 or 14: bit 7 of the data in [23:16]
+        if (off == 0x00 || off == 0x04) && v & 1 << 24 == 0 && matches!(v & 0xffff, 0x0162 | 0x0e62) { v | 0x80 << 16 } else { v }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.0, off, v) }
+}
+
+/// The 802.11 MAC (`DR_REG_WIFI_MAC_BASE` 0x2010_4000): the C6's model (`esp32c6::wifi::WifiMac`)
+/// with the S31's registers from 0xCC0 on one word further than the C6's: the S31's library
+/// (`HAL_MAC_ESP32AX_764`) drives the `hal_init` handshake at +0xDE0 (the C6's +0xDDC) and starts
+/// transmit queue 0 at +0xD70 (the C6's +0xD6C), read off its polling loop and its writes. Where
+/// the shift begins between the receive registers (the C6's, which the S31 fills as they are) and
+/// the queues is a guess, as is the rest of the map.
+pub struct S31WifiMac { pub mac: esp32c6::wifi::WifiMac }
+impl Default for S31WifiMac {
+    fn default() -> Self { let mut mac = esp32c6::wifi::WifiMac::new(); mac.sram_high = 0x2F00_0000; S31WifiMac { mac } }
+}
+impl S31WifiMac { fn map(off: u32) -> u32 { if off >= 0xcc4 { off - 4 } else { off } } }
+impl Device for S31WifiMac {
+    fn read(&mut self, off: u32) -> u32 { Device::read(&mut self.mac, Self::map(off)) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.mac, Self::map(off), v) }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.mac) }
+    fn debug(&mut self, on: bool) { Device::debug(&mut self.mac, on) }
+}
+
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
@@ -250,6 +359,16 @@ pub struct Peripherals {
     pub i2c: esp_periph::i2c::I2c,
     pub i2c1: esp_periph::i2c::I2c,
     pub i2s: [S31I2s; 2],
+    /// the AHB DMA (`S31AhbDma`): I2S frames move through it
+    pub ahb_dma: S31AhbDma,
+    /// the modem's front end (MODEM_BASE 0x2010_0000): the C5's calibration handshakes
+    /// (`esp32c5::modem`), the same block of the same IP generation
+    pub modem: esp32c5::modem::Modem,
+    pub modem_pwr: ModemPwr,
+    pub wifi_mac: S31WifiMac,
+    /// the HP analog I2C master in the modem block (0x2010_F800, `DR_REG_I2C_ANA_MST_BASE`), the
+    /// C6's, through which the PHY reaches its RF registers (`phy_chip_i2c_readReg`, 0x2F82_9FFA)
+    pub i2c_ana_mst: S31AnaMst,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -278,6 +397,11 @@ pub struct Peripherals {
 
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 20), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2133), (ClockDomain::Cpu, 1)];
     0x385 "I2C0" (i2c) => [src::I2C0];
+    0x343 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
+    0x100 "MODEM0" (modem) => [];
+    0x10d "MODEM_PWR" (modem_pwr) => [];
+    0x104 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
+    0x10f "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     0x387 "I2S0" (i2s[0]) => [src::I2S0];
     0x388 "I2S1" (i2s[1]) => [src::I2S0 + 1];
     0x386 "I2C1" (i2c1) => [src::I2C1];
@@ -321,7 +445,7 @@ impl Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
             i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(),
-            i2s: [S31I2s::new(), S31I2s::new()], efuse: efuse(mac),
+            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
             spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
@@ -366,6 +490,22 @@ impl Peripherals {
             if i2c.has_pinned_devices() { i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+        // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
+        // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
+        // external, `esp32s31/include/hal/i2s_ll.h`), divider N [10:3]; X [8:0], Y [17:9], Z [26:18],
+        // YN1 [27]. The S3's model reads CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL)
+        // at 0x30/0x34 and DIV_CONF (z, y, x, yn1) at 0x38/0x3C of its own block, which the S31
+        // uses for other registers, so they are written to the model directly.
+        if (0x2058_70e8..=0x2058_7108).contains(&addr) {
+            let r = |p: &mut Self, o: u32| Device::read(&mut p.clkrst, o);
+            for (port, base) in [(0usize, 0xe8u32), (1, 0xfc)] {
+                let (rx, rxd, tx, txd) = (r(self, base), r(self, base + 4), r(self, base + 8), r(self, base + 12));
+                let sel = |c: u32| match (c >> 1) & 3 { 0 => 0, _ => 3 };
+                let clkm = |c: u32| ((c >> 3) & 0xff) | (c & 1) << 26 | sel(c) << 27;
+                let div = |d: u32| ((d >> 18) & 0x1ff) | ((d >> 9) & 0x1ff) << 9 | (d & 0x1ff) << 18 | ((d >> 27) & 1) << 27;
+                for (o, w) in [(0x30, clkm(rx)), (0x34, clkm(tx)), (0x38, div(rxd)), (0x3c, div(txd))] { Device::write(&mut self.i2s[port].i2s, o, w); }
+            }
+        }
     }
 
     pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }

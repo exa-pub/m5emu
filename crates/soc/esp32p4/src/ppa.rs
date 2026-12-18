@@ -102,7 +102,7 @@ impl Ppa {
     pub fn pending(&self) -> bool { self.sr_started || self.blend_started }
     pub fn irq(&self) -> bool { self.r(INT_RAW) & self.r(INT_ENA) != 0 }
 
-    fn srm(&mut self, input: &Picture) -> Vec<u8> {
+    fn srm(&mut self, input: &Picture) -> Picture {
         let (cm, sr) = (self.r(SR_COLOR_MODE), self.r(SR_SCAL_ROTATE));
         let (rx_cm, tx_cm) = (cm & 0xf, (cm >> 4) & 0xf);
         let bo = self.r(SR_BYTE_ORDER);
@@ -130,10 +130,10 @@ impl Ppa {
             }
         }
         if self.debug { eprintln!("[ppa] srm {w}x{h} cm {rx_cm} -> {rw}x{rh} cm {tx_cm}, rotate {rot}, mirror {mx} {my}"); }
-        encode(&out, tx_cm)
+        Picture { data: encode(&out, tx_cm), w: rw, h: rh, bytes2: bytes2(tx_cm) }
     }
 
-    fn blend(&mut self, inputs: &[Picture]) -> Vec<u8> {
+    fn blend(&mut self, inputs: &[Picture]) -> Picture {
         let (mode, cm) = (self.r(BLEND_TRANS_MODE), self.r(BLEND_COLOR_MODE));
         let (bg_cm, fg_cm, tx_cm) = (cm & 0xf, (cm >> 4) & 0xf, (cm >> 8) & 0xf);
         if mode & BLEND_FILL != 0 {
@@ -142,11 +142,11 @@ impl Ppa {
             let fix = self.r(BLEND_FIX_PIXEL).to_le_bytes();
             let b = (bytes2(tx_cm) / 2).max(1);
             if self.debug { eprintln!("[ppa] fill {} pixels of {:02x?}", n, &fix[..b]); }
-            return fix[..b].iter().copied().cycle().take(n * b).collect();
+            return Picture { data: fix[..b].iter().copied().cycle().take(n * b).collect(), w: (size & 0x3fff) as usize, h: ((size >> 14) & 0x3fff) as usize, bytes2: bytes2(tx_cm) };
         }
         let bo = self.r(BLEND_BYTE_ORDER);
         let fa = self.r(BLEND_FIX_ALPHA);
-        let Some(bgp) = inputs.first() else { return Vec::new() };
+        let Some(bgp) = inputs.first() else { return Picture::default() };
         let mut bg = decode(&bgp.data, bg_cm, bo & 1 != 0, bo & 4 != 0, [0; 4]);
         alpha(&mut bg, fa & 0xff, (fa >> 16) & 3, fa & 1 << 20 != 0);
         if mode & BLEND_BYPASS == 0 {
@@ -162,13 +162,13 @@ impl Ppa {
             }
         }
         if self.debug { eprintln!("[ppa] blend {} pixels, bg cm {bg_cm} fg cm {fg_cm} -> cm {tx_cm}", bg.len()); }
-        encode(&bg, tx_cm)
+        Picture { data: encode(&bg, tx_cm), w: bgp.w, h: bgp.h, bytes2: bytes2(tx_cm) }
     }
 }
 
 impl Engines for Ppa {
     fn started(&self, sel: u32) -> bool { match sel { 1 => self.sr_started, 2 => self.blend_started, _ => false } }
-    fn process(&mut self, sel: u32, inputs: &[Picture]) -> Vec<u8> {
+    fn process(&mut self, sel: u32, inputs: &[Picture]) -> Picture {
         match sel {
             1 => {
                 self.sr_started = false;
@@ -180,7 +180,7 @@ impl Engines for Ppa {
                 self.regs[(INT_RAW / 4) as usize] |= INT_BLEND_EOF;
                 self.blend(inputs)
             }
-            _ => Vec::new(),
+            _ => Picture::default(),
         }
     }
 }
@@ -227,7 +227,7 @@ mod tests {
         p.write(SR_SCAL_ROTATE, 1 | 1 << 12 | 1 << 24 | SR_START);
         assert!(p.started(1));
         let out = p.process(1, &[pic(vec![0x1f, 0, 0, 0xf8], 2, 1, 4)]);
-        assert_eq!(out, vec![0, 0xf8, 0x1f, 0]);
+        assert_eq!((out.data, out.w, out.h), (vec![0, 0xf8, 0x1f, 0], 1, 2));
         assert!(!p.pending());
         assert_eq!(p.r(INT_RAW) & INT_SR_EOF, INT_SR_EOF);
     }
@@ -238,7 +238,7 @@ mod tests {
         p.write(SR_COLOR_MODE, 1 | 1 << 4);
         p.write(SR_SCAL_ROTATE, 2 | 1 << 12 | SR_START); // x 2.0, y 1.0
         let out = p.process(1, &[pic(vec![1, 2, 3, 4, 5, 6], 2, 1, 6)]);
-        assert_eq!(out, vec![1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6]);
+        assert_eq!(out.data, vec![1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6]);
     }
 
     #[test]
@@ -248,11 +248,11 @@ mod tests {
         p.write(BLEND_TRANS_MODE, BLEND_EN | BLEND_UPDATE);
         assert!(p.started(2));
         let out = p.process(2, &[pic(vec![0, 0, 200, 0, 0, 200], 2, 1, 6), pic(vec![0, 100, 0, 255, 0, 100, 0, 0], 2, 1, 8)]);
-        assert_eq!(out, vec![0, 100, 0, 0, 0, 200]);
+        assert_eq!(out.data, vec![0, 100, 0, 0, 0, 200]);
         p.write(BLEND_TX_SIZE, 3 | 1 << 14);
         p.write(BLEND_FIX_PIXEL, 0x1234);
         p.write(BLEND_COLOR_MODE, 2 << 8);
         p.write(BLEND_TRANS_MODE, BLEND_EN | BLEND_FILL | BLEND_UPDATE);
-        assert_eq!(p.process(2, &[]), vec![0x34, 0x12, 0x34, 0x12, 0x34, 0x12]);
+        assert_eq!(p.process(2, &[]).data, vec![0x34, 0x12, 0x34, 0x12, 0x34, 0x12]);
     }
 }

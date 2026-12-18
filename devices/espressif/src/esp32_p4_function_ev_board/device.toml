@@ -7,7 +7,7 @@ name = "ESP32-P4-Function-EV-Board"
 docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32p4/esp32-p4-function-ev-board/index.html"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic"]
+parts = ["wifi", "touch", "speaker", "mic", "camera"]
 expansion = [[7, "I2C SDA"], [8, "I2C SCL"]]
 
 [common.chip]
@@ -38,8 +38,8 @@ ports = [
 id = "esp32-p4-function-ev-board"
 aliases = ["p4-function-ev", "esp32-p4-ev"]
 title = "Espressif ESP32-P4-Function-EV-Board (v1.x chip)"
-summary = "ESP32-P4 (silicon before v3) with 16 MB flash and 32 MB PSRAM; the board's EK79007 panel on MIPI-DSI, the ESP32-C6 co-processor on SDIO (--coprocessor); GT911 touch, ES8311 codec"
-components = ["ek79007", "gt911", "es8311"]
+summary = "ESP32-P4 (silicon before v3) with 16 MB flash and 32 MB PSRAM; the board's EK79007 panel on MIPI-DSI, the ESP32-C6 co-processor on SDIO (--coprocessor); GT911 touch, ES8311 codec, SC2336 camera on MIPI-CSI"
+components = ["ek79007", "gt911", "es8311", "sc2336"]
 
 # The board with v3 silicon (Espressif's ESP32-P4X-Function-EV-Board, the `p4x` firmware builds).
 # m5emu names v3 silicon by a package that contains "P4X".
@@ -47,6 +47,6 @@ components = ["ek79007", "gt911", "es8311"]
 id = "esp32-p4x-function-ev-board"
 aliases = ["p4x-function-ev"]
 title = "Espressif ESP32-P4X-Function-EV-Board (v3 chip)"
-summary = "ESP32-P4 v3 with 16 MB flash and 32 MB PSRAM; the board's EK79007 panel on MIPI-DSI, the ESP32-C6 co-processor on SDIO (--coprocessor); GT911 touch, ES8311 codec"
+summary = "ESP32-P4 v3 with 16 MB flash and 32 MB PSRAM; the board's EK79007 panel on MIPI-DSI, the ESP32-C6 co-processor on SDIO (--coprocessor); GT911 touch, ES8311 codec, SC2336 camera on MIPI-CSI"
 chip.package = "ESP32-P4X"
-components = ["ek79007", "gt911", "es8311"]
+components = ["ek79007", "gt911", "es8311", "sc2336"]

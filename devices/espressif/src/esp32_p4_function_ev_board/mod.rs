@@ -7,10 +7,15 @@
 //! polls it), the ES8311 (I2C 0x18; I2S DOUT 9, DIN 11) and the ESP32-C6 on SD slot 1 with its
 //! enable on GPIO 54 (ESP-Hosted's defaults for this board: `CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE`
 //! 54, slot 1 on CLK 18, CMD 19, D0..D3 14..17), running the firmware given with `--coprocessor`.
+//! The camera is the kit's SC2336 module on the MIPI-CSI connector, its SCCB on the same I2C bus
+//! (0x30; ESP-IDF's `mipi_isp_dsi` example: `EXAMPLE_MIPI_CSI_CAM_SCCB_SDA_IO` 7, `_SCL_IO` 8),
+//! with no reset or power-down lines (`BSP_CAMERA_RST` not connected); the module datasheet names
+//! no sensor, and ESP-BSP, xiaozhi and the chatbot all try the SC2336 (and the OV5647, not modelled).
 //! The backlight (GPIO 26 through the P4's LEDC, which is not modelled) is taken as on, and so is
 //! the NS4150B's enable (GPIO 53).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
 use chips::audio::es8311::{self, Es8311};
+use chips::camera::sc2336::{self, Sc2336};
 use chips::display::{ek79007::EK79007, Panel};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
@@ -46,8 +51,10 @@ fn build(id: &str) -> Board {
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)))
         .chip(es8311::address(false), &codec);
+    let camera = shared(Sc2336::new());
+    let i2c = i2c.chip(sc2336::ADDRESS, &camera);
     Board::new(family().device(id), EvWiring).with_display(&panel).with_touch(&touch, None, 1024, 600)
-        .with_i2c(i2c).with_key("boot", PIN_BOOT)
+        .with_i2c(i2c).with_camera(&camera, None, None).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_chip_in(PIN_I2S_DIN, &codec)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()
