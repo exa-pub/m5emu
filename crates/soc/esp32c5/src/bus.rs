@@ -73,6 +73,9 @@ pub struct SocBus {
     board_edges: bool,
     /// The pads GP-SPI2 drives as chip selects that the board was last told are high
     reported_cs: u64,
+    /// the packet-level BLE controller in place of the chip's own, at its native transport
+    /// (`--ble` with the application's ELF: `esp32c6::ble`, the same entry points as the C6's)
+    pub ble: esp32c6::ble::Ble,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -109,7 +112,7 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(),
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -475,6 +478,16 @@ impl SocBus {
         Ok(())
     }
 
+    /// The flash offset the cache window maps `addr` to (None for PSRAM or an invalid entry).
+    pub(crate) fn flash_off(&self, addr: u32) -> Option<usize> {
+        if !(CACHE_LOW..CACHE_HIGH).contains(&addr) { return None; }
+        let shift = self.page_shift();
+        let entry = *self.mmu.get(((addr - CACHE_LOW) >> shift) as usize)?;
+        if entry & MMU_VALID == 0 || entry & MMU_PSRAM != 0 { return None; }
+        let off = (((entry & 0x1ff) as usize) << shift) + (addr & ((1 << shift) - 1)) as usize;
+        (off < self.flash.len()).then_some(off)
+    }
+
     pub fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> {
         // the mask ROM ELF links its .eh_frame at address 0 (the C6's into the cache window);
         // nothing reads it
@@ -682,4 +695,18 @@ impl Bus for SocBus {
     }
     #[inline(always)]
     fn block_break(&self) -> bool { self.irq_dirty }
+}
+
+impl esp32c6::ble::NativeBus for SocBus {
+    const CPU_HZ: u64 = crate::periph::CPU_HZ;
+    const SRAM: std::ops::Range<u32> = SRAM_LOW..SRAM_HIGH;
+    const FLASH: std::ops::Range<u32> = CACHE_LOW..CACHE_HIGH;
+    fn native(&mut self) -> &mut esp32c6::ble::Ble { &mut self.ble }
+    fn now_cycles(&self) -> u64 { self.cycles }
+    fn flash_offset(&mut self, addr: u32) -> Option<usize> { self.flash_off(addr) }
+    fn flash_image(&mut self) -> &mut [u8] { &mut self.flash }
+    fn flash_changed(&mut self, off: usize, len: usize) { self.pages.written(SRC_FLASH, off, len) }
+    fn load(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.load_bytes(addr, data) }
+    fn ble_debug(&self) -> bool { self.debug.has("ble") }
+    fn native_and_air(&mut self) -> (&mut esp32c6::ble::Ble, &mut dyn world::ble::BleAir) { (&mut self.ble, &mut self.periph.wifi_mac.air) }
 }

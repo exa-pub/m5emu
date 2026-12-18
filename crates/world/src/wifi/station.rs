@@ -1048,7 +1048,12 @@ impl Air for Station {
             at = self.medium_free_us;
             cw = (2 * cw + 1).min(1023);
         };
-        let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us };
+        // the ACK comes back from the access point a SIFS after the frame, over the same path
+        let ack_snr_db = (arrived && unicast).then(|| match &self.medium {
+            Some(m) => m.snr_db(&track, channel, end).round().clamp(0.0, 126.0) as u8,
+            None => (target.and_then(|i| self.ap_ref(i)).map_or(-40, |ap| ap.cfg.rssi_dbm) as i32 - NOISE_FLOOR_DBM as i32).clamp(0, 126) as u8,
+        });
+        let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us, ack_snr_db };
         if !unicast {
             // a group frame (a probe request): every access point on the channel that receives it
             for i in 0..self.ap_count() {
@@ -1217,7 +1222,7 @@ fn a_station_frame_completes_after_contention_airtime_and_ack() {
     let out = l.station_tx(&frame, TxVector { phy: Some(Phy::Ofdm { mbps: 54 }) }, 10_000);
     let air = airtime_us(Phy::Ofdm { mbps: 54 }, 1528);
     // the medium was idle for longer than AIFS: the frame goes at once (IEEE 802.11-2020 10.3.4.2)
-    assert_eq!(out, TxOutcome { acked: true, done_at_us: 10_000 + air + ack_us(Phy::Ofdm { mbps: 54 }) });
+    assert_eq!(out, TxOutcome { acked: true, done_at_us: 10_000 + air + ack_us(Phy::Ofdm { mbps: 54 }), ack_snr_db: Some((config().rssi_dbm as i32 - NOISE_FLOOR_DBM as i32) as u8) });
     // the medium is the station's until then: the next frame contends after it
     assert_eq!(l.medium_free_us, out.done_at_us);
     let next = l.station_tx(&frame, TxVector { phy: Some(Phy::Ofdm { mbps: 54 }) }, 10_001);

@@ -531,6 +531,25 @@ mod tests {
         cmd(&mut c, 0x7777, &[]);
         assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 0x77, 0x77, 1]);
     }
+    /// A scan started with LE Set Extended Scan Parameters and Enable (Core v5.4 Vol 4 Part E
+    /// 7.8.64, 7.8.65) reports with LE Extended Advertising Reports: the world's central as a
+    /// legacy ADV_IND (event type 0x13), its data after the 26-byte header.
+    #[test]
+    fn an_extended_scan_reports_extended_advertising_reports() {
+        let mut c = Session::default();
+        cmd(&mut c, 0x2041, &[0, 0, 1, 0, 0xa0, 0, 0x50, 0]);
+        assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 0x41, 0x20, 0]);
+        cmd(&mut c, 0x2042, &[1, 0, 0, 0, 0, 0]);
+        assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 0x42, 0x20, 0]);
+        let report = c.pop_packet().unwrap();
+        assert_eq!(&report[..7], &[4, 0x3e, (ADV.len() + 26) as u8, 0x0d, 1, 0x13, 0]);
+        assert_eq!(report[28] as usize, ADV.len());
+        assert_eq!(&report[29..], ADV);
+        // the coded PHY alone is refused
+        cmd(&mut c, 0x2041, &[0, 0, 4, 0, 0xa0, 0, 0x50, 0]);
+        assert_eq!(c.pop_packet().unwrap(), [4, 14, 4, 1, 0x41, 0x20, 0x12]);
+    }
+
     #[test]
     fn central_discovers_reads_writes_subscribes_and_receives_notifications() {
         let mut c = Session::default();

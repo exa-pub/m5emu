@@ -21,3 +21,27 @@ script = """
 screen = false
 console = ["BURN BLOCK0 - OK", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing", "audio_testing -> wifi_configuring"]
 notes = "No display: it burns VDD_SPI_AS_GPIO, enters Wi-Fi configuration; holding BOOT runs the audio test."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second; no published firmware
+# for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32c3.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c3"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "kevin-c3"
+name = "uplink"
+seconds = 8
+screen = false
+script = """
+0.0 world device at 60,0
+"""
+console = ["upload: connected to the sink", "the station's data frames by rate (Mbit/s): 26.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+

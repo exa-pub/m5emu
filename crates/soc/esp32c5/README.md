@@ -53,7 +53,9 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   baseband block at 0x600A_1000 and the modem's LP timer at 0x600A_D000 that it sleeps by, both
   read off the controller's own polling loops; the HCI commands that need no radio are answered
   by the controller itself; its AES engine and resolving-list search (0x600A_9800) are the C6's model (`esp32c6::ble_sec`). ESP-IDF v5.5's `bleprph` example gets through host sync to its first advertising set. Advertising, scanning and connections need the baseband's event
-  scheduler, which is not modelled, so nothing goes on the air. No 802.15.4, no timing model: one cycle per
+  scheduler, which is not modelled, so nothing goes on the air from the chip's own controller;
+  `--ble` with the application's ELF puts the packet-level controller at its native transport
+  (the C6's, `esp32c6::ble`), which advertises, scans and connects on the world's air. No 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
 
 ## Datasheets
