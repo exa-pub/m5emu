@@ -13,6 +13,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "assistant_core"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "board-kit"
 version = "0.1.0"
 dependencies = [
@@ -308,6 +318,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "labplus"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "lcdwiki"
 version = "0.1.0"
 dependencies = [
@@ -358,6 +378,7 @@ name = "m5emu"
 version = "0.1.0"
 dependencies = [
  "alientek",
+ "assistant_core",
  "board-kit",
  "chd",
  "cyberai",
@@ -383,6 +404,7 @@ dependencies = [
  "guition",
  "jiuchuan",
  "kevin",
+ "labplus",
  "lcdwiki",
  "lceda",
  "lckfb",
@@ -406,6 +428,7 @@ dependencies = [
  "wdmomo",
  "wireless_tag",
  "world",
+ "xiaozhi_vietnam",
  "xmini",
  "xorigin",
  "xtensa-lx7",
@@ -728,6 +751,16 @@ name = "world"
 version = "0.1.0"
 dependencies = [
  "esp-periph",
+]
+
+[[package]]
+name = "xiaozhi_vietnam"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]

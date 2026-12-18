@@ -2,7 +2,19 @@
 
 ESP32-S3 board with a 240x280 TFT LCD (ST7789, SPI) display; audio: unnamed.
 
-Research records: `fork-xiaozhi-ai-iot-vietnam-nvt` (fit partial). Not emulated: no image of firmware can be downloaded for it — the Vietnamese xiaozhi fork publishes this board's source but no release image of it (its releases and web flasher carry other boards).
+Research records: `fork-xiaozhi-ai-iot-vietnam-nvt` (fit partial). Emulated as `--device xiaozhi-vietnam-nvt` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+DTD's wiring with a 240 × 280 ST7789 (gap 20 rows, inverted, backlight on GPIO 3). The Vietnamese
+fork publishes this board's source but no image; proven with the fork's own build of the board
+(2.0.5.06, build name `xiaozhi-ai-iot-vietnam-vnt`, `scripts/xiaozhi/build.sh`, the `build` entry
+in [firmware.toml](firmware.toml)): it boots to the Wi-Fi configuration screen in Vietnamese and
+plays its prompt.
+
+Known discrepancies: those of the DTD (generic I2S parts, no microSD, lamp or touch, an
+estimated layout); the glass is taken to be rows 20..300 of the ST7789's RAM. BOOT's audio test (in the Wi-Fi configuration mode) aborts in m5emu on all three of the fork's
+boards with a heap assert (`insert_free_block`, "free list cannot have a null entry") found by
+the next `malloc` of the audio input task, under the JIT and the interpreter alike; upstream
+xiaozhi's audio test runs on m5emu's other boards. Whether the fork's build does the same on the
+board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: open.
 
 ## Summary
 

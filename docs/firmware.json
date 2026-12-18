@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 432,
-  "devices": 198,
-  "families": 141,
-  "boards_documented": 41,
+  "images": 440,
+  "devices": 206,
+  "families": 149,
+  "boards_documented": 33,
   "status": {
-   "proven": 250,
+   "proven": 258,
    "partial": 9,
    "firmware-bug": 9,
    "not-run": 109,
@@ -55,8 +55,8 @@
     "not-emulated": 4
    },
    "esp32s3": {
-    "images": 284,
-    "proven": 158,
+    "images": 292,
+    "proven": 166,
     "partial": 9,
     "firmware-bug": 3,
     "not-run": 68,
@@ -137,8 +137,8 @@
     "not-emulated": 2
    },
    "xiaozhi": {
-    "images": 216,
-    "proven": 133,
+    "images": 224,
+    "proven": 141,
     "partial": 6,
     "firmware-bug": 9,
     "not-run": 38,
@@ -237,34 +237,52 @@
    "title": "Alientek ATK-DNESP32S3M",
    "dir": "devices/alientek/src/atk_dnesp32s3m",
    "readme": "devices/alientek/src/atk_dnesp32s3m/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "atk-dnesp32s3m",
+     "title": "Alientek ESP32 AI Chat Robot (DNESP32S3M)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
   },
   {
    "vendor": "assistant_core",
-   "vendor_name": "assistant_core",
+   "vendor_name": "Assistant Core",
    "family": "box_1_83_2mic",
    "title": "OEM 1.83\" 2-mic box (Assistant Core / Vietnam 1st / RealDeco Xingzhi Cube 1.83 2-mic)",
    "dir": "devices/assistant_core/src/box_1_83_2mic",
    "readme": "devices/assistant_core/src/box_1_83_2mic/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "assistantcore-1.83-2mic",
+     "title": "Assistant Core 1.83\" 2-Mic",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
   },
   {
    "vendor": "assistant_core",
-   "vendor_name": "assistant_core",
+   "vendor_name": "Assistant Core",
    "family": "box_2_0_touch",
    "title": "D-Solution 2.0\" 2-mic touch box (Assistant Core 2.0\" / OSTB Xiaozhi 3ST)",
    "dir": "devices/assistant_core/src/box_2_0_touch",
    "readme": "devices/assistant_core/src/box_2_0_touch/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "assistantcore-2.0-touch",
+     "title": "Assistant Core 2.0\" Touch",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -1190,26 +1208,38 @@
   },
   {
    "vendor": "labplus",
-   "vendor_name": "labplus",
+   "vendor_name": "Labplus",
    "family": "ledong_v2",
    "title": "Labplus Ledong V2",
    "dir": "devices/labplus/src/ledong_v2",
    "readme": "devices/labplus/src/ledong_v2/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "ledong-v2",
+     "title": "Labplus Ledong V2",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
   },
   {
    "vendor": "labplus",
-   "vendor_name": "labplus",
+   "vendor_name": "Labplus",
    "family": "mpython_v3",
    "title": "Labplus mPython V3",
    "dir": "devices/labplus/src/mpython_v3",
    "readme": "devices/labplus/src/mpython_v3/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "mpython-v3",
+     "title": "Labplus mPython V3",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3497,39 +3527,57 @@
   },
   {
    "vendor": "xiaozhi_vietnam",
-   "vendor_name": "xiaozhi_vietnam",
+   "vendor_name": "Xiaozhi AI-IoT Vietnam",
    "family": "dtd",
    "title": "Xiaozhi AI-IoT Vietnam DTD",
    "dir": "devices/xiaozhi_vietnam/src/dtd",
    "readme": "devices/xiaozhi_vietnam/src/dtd/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-dtd",
+     "title": "Xiaozhi AI-IoT Vietnam DTD",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
   },
   {
    "vendor": "xiaozhi_vietnam",
-   "vendor_name": "xiaozhi_vietnam",
+   "vendor_name": "Xiaozhi AI-IoT Vietnam",
    "family": "nvt",
    "title": "Xiaozhi AI-IoT Vietnam NVT",
    "dir": "devices/xiaozhi_vietnam/src/nvt",
    "readme": "devices/xiaozhi_vietnam/src/nvt/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-nvt",
+     "title": "Xiaozhi AI-IoT Vietnam NVT",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
   },
   {
    "vendor": "xiaozhi_vietnam",
-   "vendor_name": "xiaozhi_vietnam",
+   "vendor_name": "Xiaozhi AI-IoT Vietnam",
    "family": "s3_lcd_2_4_ml307",
    "title": "Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307",
    "dir": "devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307",
    "readme": "devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-s3-lcd-2.4-ml307",
+     "title": "Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3901,6 +3949,178 @@
    "status_link": null,
    "devices": [],
    "proofs": []
+  },
+  {
+   "id": "alientek/atk_dnesp32s3m/xiaozhi-v2.6.0-atk-dnesp32s3m-wifi.bin",
+   "vendor": "alientek",
+   "family": "atk_dnesp32s3m",
+   "name": "xiaozhi v2.6.0 (atk-dnesp32s3m-wifi), built",
+   "kind": "xiaozhi",
+   "version": "v2.6.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-v2.6.0-atk-dnesp32s3m-wifi.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 alientek/atk-dnesp32s3m-wifi atk-dnesp32s3m-wifi",
+   "source": "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "xiaozhi v2.6.0 has the board's source but its config.json lists no build, so the release carries none: the tag's own build (scripts/build.py, ESP-IDF 6.1) of a build named after the board's type, with nothing appended (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "atk-dnesp32s3m",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "atk-dnesp32s3m",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "SKU=atk-dnesp32s3m-wifi",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atk-dnesp32s3m/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "assistant_core/box_1_83_2mic/xiaozhi-ac-2.6.1-assistantcore-1.83-2mic.bin",
+   "vendor": "assistant_core",
+   "family": "box_1_83_2mic",
+   "name": "xiaozhi 2.6.1 (Assistant Core fork, assistantcore-1.83-2mic), built",
+   "kind": "xiaozhi",
+   "version": "2.6.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-ac-2.6.1-assistantcore-1.83-2mic.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 assistant-core/xiaozhi-esp32@6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e+assistant-core/esp-wifi-connect@1a888ff170ac6d9e87687e026947a52c5664d5a6 assistantcore-1.83-2mic assistantcore-1.83-2mic",
+   "source": "github.com/assistant-core/xiaozhi-esp32 at 6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e (branch assistantcore) with github.com/assistant-core/esp-wifi-connect at 1a888ff170ac6d9e87687e026947a52c5664d5a6 beside it, built with the fork's scripts/build.py in the Docker image espressif/idf:v6.1",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the vendor publishes the board's source (the assistantcore branch of its xiaozhi fork, 2.6.1, with its esp-wifi-connect fork beside it as the fork's components expect) and a web flasher, no image: the fork's own build (scripts/build.py, ESP-IDF 6.1, en-US) of the board's config.json (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "assistantcore-1.83-2mic",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "assistantcore-1.83-2mic",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "SKU=assistantcore-1.83-2mic",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/assistantcore-1.83-2mic/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen (the fork's dark theme) and plays its prompt; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "assistant_core/box_2_0_touch/xiaozhi-ac-2.6.1-assistantcore-2.0-touch.bin",
+   "vendor": "assistant_core",
+   "family": "box_2_0_touch",
+   "name": "xiaozhi 2.6.1 (Assistant Core fork, assistantcore-2.0-touch), built",
+   "kind": "xiaozhi",
+   "version": "2.6.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-ac-2.6.1-assistantcore-2.0-touch.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 assistant-core/xiaozhi-esp32@6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e+assistant-core/esp-wifi-connect@1a888ff170ac6d9e87687e026947a52c5664d5a6 assistantcore-2.0-touch assistantcore-2.0-touch",
+   "source": "github.com/assistant-core/xiaozhi-esp32 at 6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e (branch assistantcore) with github.com/assistant-core/esp-wifi-connect at 1a888ff170ac6d9e87687e026947a52c5664d5a6 beside it, built with the fork's scripts/build.py in the Docker image espressif/idf:v6.1",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the vendor publishes the board's source (the assistantcore branch of its xiaozhi fork, 2.6.1, with its esp-wifi-connect fork beside it as the fork's components expect) and a web flasher, no image: the fork's own build (scripts/build.py, ESP-IDF 6.1, en-US) of the board's config.json (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "assistantcore-2.0-touch",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "assistantcore-2.0-touch",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Get touch chip ID: 0xB4",
+      "SKU=assistantcore-2.0-touch",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/assistantcore-2.0-touch/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen (the fork's dark theme) and plays its prompt; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "chd/esp32_s3_box/v2.6.0_chd-esp32s3-box.zip",
@@ -7992,8 +8212,72 @@
    "status": "firmware-bug",
    "status_notes": "built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board",
    "status_link": "devices/labplus/src/ledong_v2/README.md",
-   "devices": [],
+   "devices": [
+    {
+     "id": "ledong-v2",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
+  },
+  {
+   "id": "labplus/ledong_v2/xiaozhi-v2.6.0-labplus-ledong-v2-quad.bin",
+   "vendor": "labplus",
+   "family": "ledong_v2",
+   "name": "xiaozhi v2.6.0 (labplus-ledong-v2), built for quad PSRAM",
+   "kind": "xiaozhi",
+   "version": "v2.6.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-v2.6.0-labplus-ledong-v2-quad.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 labplus/ledong-v2 labplus-ledong-v2 CONFIG_SPIRAM_MODE_QUAD=y",
+   "source": "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the release's own source and build (scripts/build.py, ESP-IDF 6.1) with the one change the board's xiaozhi README asks for: the PSRAM in quad mode (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "ledong-v2",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "ledong-v2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Found 8MB PSRAM device",
+      "SKU=labplus-ledong-v2",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/ledong-v2/xiaozhi.png",
+     "notes": "Boots on quad PSRAM to the Wi-Fi configuration screen and plays its prompt; key A starts the audio test."
+    }
+   ]
   },
   {
    "id": "labplus/mpython_v3/v2.6.0_labplus-mpython-v3.zip",
@@ -8020,8 +8304,72 @@
    "status": "firmware-bug",
    "status_notes": "built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board",
    "status_link": "devices/labplus/src/mpython_v3/README.md",
-   "devices": [],
+   "devices": [
+    {
+     "id": "mpython-v3",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
+  },
+  {
+   "id": "labplus/mpython_v3/xiaozhi-v2.6.0-labplus-mpython-v3-quad.bin",
+   "vendor": "labplus",
+   "family": "mpython_v3",
+   "name": "xiaozhi v2.6.0 (labplus-mpython-v3), built for quad PSRAM",
+   "kind": "xiaozhi",
+   "version": "v2.6.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-v2.6.0-labplus-mpython-v3-quad.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 labplus/mpython-v3 labplus-mpython-v3 CONFIG_SPIRAM_MODE_QUAD=y",
+   "source": "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the release's own source and build (scripts/build.py, ESP-IDF 6.1) with the one change the board's xiaozhi README asks for: the PSRAM in quad mode (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "mpython-v3",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "mpython-v3",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Found 8MB PSRAM device",
+      "SKU=labplus-mpython-v3",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/mpython-v3/xiaozhi.png",
+     "notes": "Boots on quad PSRAM to the Wi-Fi configuration screen and plays its prompt; key A starts the audio test."
+    }
+   ]
   },
   {
    "id": "lcdwiki/es3c28p/v2.6.0_freenove-esp32s3-display-2.8-lcd.zip",
@@ -23460,6 +23808,180 @@
    "status_link": null,
    "devices": [],
    "proofs": []
+  },
+  {
+   "id": "xiaozhi_vietnam/dtd/xiaozhi-vn-2.0.5.06-dtd.bin",
+   "vendor": "xiaozhi_vietnam",
+   "family": "dtd",
+   "name": "xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built",
+   "kind": "xiaozhi",
+   "version": "2.0.5.06",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-vn-2.0.5.06-dtd.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-dtd",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "xiaozhi-vietnam-dtd",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "wifi-setup"
+     ],
+     "console": [
+      "SKU=xiaozhi-ai-iot-vietnam-dtd",
+      "Access Point started with SSID TienHuyIoT-",
+      "STATE: configuring"
+     ],
+     "absent": [
+      "assert failed"
+     ],
+     "golden": "tests/golden/xiaozhi-vietnam-dtd/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"
+    }
+   ]
+  },
+  {
+   "id": "xiaozhi_vietnam/nvt/xiaozhi-vn-2.0.5.06-nvt.bin",
+   "vendor": "xiaozhi_vietnam",
+   "family": "nvt",
+   "name": "xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built",
+   "kind": "xiaozhi",
+   "version": "2.0.5.06",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-vn-2.0.5.06-nvt.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-nvt",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "xiaozhi-vietnam-nvt",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "wifi-setup"
+     ],
+     "console": [
+      "SKU=xiaozhi-ai-iot-vietnam-vnt",
+      "Access Point started with SSID TienHuyIoT-",
+      "STATE: configuring"
+     ],
+     "absent": [
+      "assert failed"
+     ],
+     "golden": "tests/golden/xiaozhi-vietnam-nvt/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"
+    }
+   ]
+  },
+  {
+   "id": "xiaozhi_vietnam/s3_lcd_2_4_ml307/xiaozhi-vn-2.0.5.06-s3-lcd-2.4-ml307.bin",
+   "vendor": "xiaozhi_vietnam",
+   "family": "s3_lcd_2_4_ml307",
+   "name": "xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built",
+   "kind": "xiaozhi",
+   "version": "2.0.5.06",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-vn-2.0.5.06-s3-lcd-2.4-ml307.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "xiaozhi-vietnam-s3-lcd-2.4-ml307",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "xiaozhi-vietnam-s3-lcd-2.4-ml307",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "wifi-setup"
+     ],
+     "console": [
+      "SKU=xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307",
+      "Access Point started with SSID TienHuyIoT-",
+      "STATE: configuring"
+     ],
+     "absent": [
+      "assert failed"
+     ],
+     "golden": "tests/golden/xiaozhi-vietnam-s3-lcd-2.4-ml307/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"
+    }
+   ]
   },
   {
    "id": "xmini/xmini_c3/v2.6.0_xmini-c3.zip",

@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 2.0" 296x240 TFT LCD (NV3030B, SPI) display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `fork-assistantcore-2.0-touch` (fit ideal). Not emulated: no image of official firmware can be downloaded for it — its firmware is a xiaozhi fork's source (Assistant Core, the Vietnamese fork's `ostb-xiaozhi-3st`) with no release image of this board; upstream xiaozhi v2.6.0 has no build of it.
+Research records: `fork-assistantcore-2.0-touch` (fit ideal). Emulated as `--device assistantcore-2.0-touch` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+1.83" box's parts with the 2.0" NV3030B glass (landscape, half a turn) and the CST816S on the
+codecs' bus. Its firmware is the Assistant Core fork's source (and the Vietnam fork's
+`ostb-xiaozhi-3st`) with no image; upstream xiaozhi v2.6.0 has no build of it. Proven with the
+Assistant Core fork's own build of the board (2.6.1, `scripts/xiaozhi/build.sh`, the `build`
+entry in [firmware.toml](firmware.toml)): it reads the touch chip's ID, boots to the Wi-Fi
+configuration screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the glass's mounting is what the fork's swap and mirrors imply; the touch
+panel's mounting is a guess (the firmware only counts touches); the charger is not modelled; the
+box's size and the places on it are estimates (no drawing or photo with dimensions).
 
 ## Summary
 

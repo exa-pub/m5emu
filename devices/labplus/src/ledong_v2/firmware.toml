@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh ledong_v2` downloads it into
-# firmware/labplus/ledong_v2/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/labplus/ledong_v2/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (labplus-ledong-v2)"
@@ -13,3 +12,24 @@ size = 2682479
 notes = "image: merged-binary.bin (10052877 bytes, sha256 711dedfd65a6fc28..., merged, bootloader at 0x0)"
 status = "firmware-bug"
 status_notes = "built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (labplus-ledong-v2), built for quad PSRAM"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-v2.6.0-labplus-ledong-v2-quad.bin"
+build = "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 labplus/ledong-v2 labplus-ledong-v2 CONFIG_SPIRAM_MODE_QUAD=y"
+version = "v2.6.0"
+source = "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)"
+notes = "the release's own source and build (scripts/build.py, ESP-IDF 6.1) with the one change the board's xiaozhi README asks for: the PSRAM in quad mode (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"a","down":true}
+5.2 board {"t":"key","name":"a","down":false}
+"""
+console = ["Found 8MB PSRAM device", "SKU=labplus-ledong-v2", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Boots on quad PSRAM to the Wi-Fi configuration screen and plays its prompt; key A starts the audio test."

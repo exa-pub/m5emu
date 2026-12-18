@@ -2,7 +2,19 @@
 
 ESP32-S3 board with a 160x80 TFT LCD (ST7789 (per xiaozhi driver; offsets 1/26 are typical of ST7735S 160x80 panels, unverified), SPI) display; audio: ES8388.
 
-Research records: `alientek-atk-dnesp32s3m` (fit good). Not emulated: no image of official firmware can be downloaded for it — xiaozhi-esp32 has the board's source (`alientek/atk-dnesp32s3m-wifi`, `-4g`) but no release build of it (v2.6.0's assets lack it), and Alientek's materials are behind Baidu pan links.
+Research records: `alientek-atk-dnesp32s3m` (fit good). Emulated as `--device atk-dnesp32s3m` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+DNESP32S3M on Alientek's ESP32 AI Chat Robot carrier, with the 0.96" glass, the ES8388 with the
+amplifier enabled by GPIO 42 while the headphone detect reads high, BOOT and the volume keys.
+xiaozhi v2.6.0 has the board's source (`alientek/atk-dnesp32s3m-wifi`, `-4g`) but no release
+build of it (its `config.json` lists none) and Alientek's materials are behind Baidu pan links, so
+it is proven with that tag's own build of the board (`scripts/xiaozhi/build.sh`, the `build` entry
+in [firmware.toml](firmware.toml)): it boots to the Wi-Fi configuration screen and plays its
+prompt; BOOT starts the audio test.
+
+Known discrepancies: the glass is taken to be the usual ST7735S 80 × 160 module (xiaozhi drives
+it with the ST7789 driver at the ST7735S's gap); the headphone jack's switch, the amplifier's
+part and the LED's kind are guesses; the carrier's size and the places on it are estimates from
+Alientek's photos; the 4G build's ML307 is not modelled.
 
 ## Summary
 

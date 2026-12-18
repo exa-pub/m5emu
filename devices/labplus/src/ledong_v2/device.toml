@@ -1,0 +1,45 @@
+# Labplus Ledong V2 (乐动掌控 V2). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Labplus"
+name = "Ledong V2 (乐动掌控 V2)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/labplus/ledong-v2"]
+
+[[device]]
+id = "ledong-v2"
+aliases = ["labplus-ledong-v2"]
+title = "Labplus Ledong V2"
+summary = "ESP32-S3, 16 MB flash, 8 MB quad PSRAM; 320x172 JD9853 LCD, ES8388, STM8 co-processor, keys A and B, RGB LED"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["JD9853-320x172"]
+components = ["jd9853", "es8388", "stm8"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+psram = "quad"
+
+# No drawing or photo of the Ledong V2 was found: it is drawn with the mPython V3's outline and
+# places (the same core, pins and glass per xiaozhi), an estimate.
+[device.look]
+width = 51.8
+height = 47.39
+corner = 3.0
+color = "#1f3a5f"
+screen = [9.24, 11.6, 33.33, 18.15]
+cover = [5.4, 9.3, 41.0, 26.55]
+cover_corner = 1.0
+pixels = [320, 172]
+keys = [
+  { id = "a", label = "A", kind = "push", at = [1.0, 4.0, 4.0, 4.0] },
+  { id = "b", label = "B", kind = "push", at = [46.8, 4.0, 4.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.9, -0.6, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:rgb:0", at = [25.1, 6.2, 1.6, 1.6] },
+]

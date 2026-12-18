@@ -1,0 +1,53 @@
+# Alientek ESP32 AI Chat Robot (ATK-DNESP32S3M on its audio carrier). The schema is described at
+# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Alientek"
+name = "ATK-DNESP32S3M AI Chat Robot (正点原子)"
+docs = ["https://www.openedv.com/docs/boards/esp32/ATK-CHAT_ROBOT.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3m-wifi"]
+
+[[device]]
+id = "atk-dnesp32s3m"
+aliases = ["alientek-atk-dnesp32s3m", "atk-dnesp32s3m-wifi", "atk-chat-robot"]
+title = "Alientek ESP32 AI Chat Robot (DNESP32S3M)"
+summary = "ATK-MWS3S N16R8 on the DNESP32S3M with a 0.96\" 160x80 TFT, on a carrier with ES8388, speaker, microphone, headphone jack, BOOT and volume keys"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7735S"]
+components = ["st7735s", "es8388"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ATK-MWS3S"
+flash_mb = 16
+psram_mb = 8
+
+# The carrier seen from above (Alientek's ATK-CHAT_ROBOT photos): the speaker on the left, the
+# headphone jack and RESET, BOOT, VOL_UP and VOL_DN along the top edge, the DNESP32S3M in the
+# middle with its 0.96" glass, its two USB-C on the right edge, the microphone at the bottom
+# left. Sizes are estimates from the photo, scaled by the module's 2.54 mm header (22 pins).
+[device.look]
+width = 95.0
+height = 39.0
+corner = 2.0
+color = "#1a1a1a"
+screen = [56.4, 12.6, 21.7, 10.85]
+cover = [54.5, 11.0, 25.5, 14.0]
+cover_corner = 1.0
+pixels = [160, 80]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [53.5, 0.5, 4.0, 3.0] },
+  { id = "vol+", label = "VOL_UP", kind = "push", at = [64.0, 0.5, 4.0, 3.0] },
+  { id = "vol-", label = "VOL_DN", kind = "push", at = [74.5, 0.5, 4.0, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [94.4, 24.0, 0.6, 9.0] },
+  { id = "uart", label = "UART USB", kind = "usb-c", at = [94.4, 10.0, 0.6, 9.0] },
+  { id = "jack", label = "headphones", kind = "audio", at = [28.0, -0.6, 6.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [2.0, 9.0, 20.0, 20.0], label = "speaker" },
+  { kind = "mic", at = [33.0, 35.0, 2.0, 2.0], label = "MIC" },
+]
+lamps = [{ source = "led", at = [88.0, 3.0, 1.5, 1.5], color = "#ff3b30" }]

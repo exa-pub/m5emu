@@ -2,7 +2,21 @@
 
 ESP32-S3 board with a 2.4" 320x240 TFT LCD (ILI9341, SPI) display; audio: ES8311 + ES7210.
 
-Research records: `fork-xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307` (fit good). Not emulated: no image of firmware can be downloaded for it — the Vietnamese xiaozhi fork publishes this board's source but no release image of it (its releases and web flasher carry other boards).
+Research records: `fork-xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307` (fit good). Emulated as `--device xiaozhi-vietnam-s3-lcd-2.4-ml307` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ILI9341 landscape (half a turn, backlight on GPIO 42), the ES8311 and the ES7210 (at 0x41), BOOT,
+the volume keys and the WS2812. The Vietnamese fork publishes this board's source but no image;
+proven with the fork's own build of the board (2.0.5.06, `scripts/xiaozhi/build.sh`, the `build`
+entry in [firmware.toml](firmware.toml)): it boots to the Wi-Fi configuration screen in
+Vietnamese and plays its prompt.
+
+Known discrepancies: despite the name no modem is driven by the board's code and none is
+modelled; the board's PCA9557 option (`AUDIO_CODEC_USE_PCA9557`) is unused by its code and not
+fitted; the amplifier, if any, is taken to be always on; the board's look is an estimate (no
+photo). BOOT's audio test (in the Wi-Fi configuration mode) aborts in m5emu on all three of the fork's
+boards with a heap assert (`insert_free_block`, "free list cannot have a null entry") found by
+the next `malloc` of the audio input task, under the JIT and the interpreter alike; upstream
+xiaozhi's audio test runs on m5emu's other boards. Whether the fork's build does the same on the
+board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: open.
 
 ## Summary
 

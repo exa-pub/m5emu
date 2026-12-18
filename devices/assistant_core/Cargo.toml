@@ -1,0 +1,12 @@
+[package]
+name = "assistant_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Assistant Core devices: the OEM 1.83\" 2-mic box and the 2.0\" touch box"
+
+[dependencies]
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

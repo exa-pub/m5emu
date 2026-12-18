@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-432 images for 198 devices in 141 families and for 41 boards documented but not emulated yet: 250 proven, 9 partial, 9 firmware bug, 109 not run, 55 not emulated.
+440 images for 206 devices in 149 families and for 33 boards documented but not emulated yet: 258 proven, 9 partial, 9 firmware bug, 109 not run, 55 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 25 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 284 | 158 | 9 | 3 | 68 | 46 |
+| esp32s3 | 292 | 166 | 9 | 3 | 68 | 46 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 216 | 133 | 6 | 9 | 38 | 30 |
+| [xiaozhi](#xiaozhi) | 224 | 141 | 6 | 9 | 38 | 30 |
 
 ## By kind
 
@@ -383,6 +383,9 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g) | 2.6.0 | [alientek/atk_dnesp32s3_box2](#alientekatk_dnesp32s3_box2) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-wifi) | 2.6.0 | [alientek/atk_dnesp32s3_box2](#alientekatk_dnesp32s3_box2) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box3) | 2.6.0 | [alientek/atk_dnesp32s3_box3](#alientekatk_dnesp32s3_box3) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 (atk-dnesp32s3m-wifi), built | v2.6.0 | [alientek/atk_dnesp32s3m](#alientekatk_dnesp32s3m) | `atk-dnesp32s3m` | **proven** |
+| esp32s3 | xiaozhi 2.6.1 (Assistant Core fork, assistantcore-1.83-2mic), built | 2.6.1 | [assistant_core/box_1_83_2mic](#assistant_corebox_1_83_2mic) | `assistantcore-1.83-2mic` | **proven** |
+| esp32s3 | xiaozhi 2.6.1 (Assistant Core fork, assistantcore-2.0-touch), built | 2.6.1 | [assistant_core/box_2_0_touch](#assistant_corebox_2_0_touch) | `assistantcore-2.0-touch` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 chd-esp32s3-box | 2.6.0 | [chd/esp32_s3_box](#chdesp32_s3_box) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 chd-esp32s3-box-lcd35 | 2.6.0 | [chd/esp32_s3_box](#chdesp32_s3_box) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 chd-esp32s3-eye | 2.6.0 | [chd/esp32_s3_eye](#chdesp32_s3_eye) | `chd-esp32s3-eye` | **proven** |
@@ -423,8 +426,10 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 kevin-box-2 | 2.6.0 | [kevin/box_2](#kevinbox_2) | `kevin-box-2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 kevin-sp-v4-dev | 2.6.0 | [kevin/sp_dev](#kevinsp_dev) | `kevin-sp-v4-dev` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 kevin-yuying-313lcd | 2.6.0 | [kevin/yuying_313lcd](#kevinyuying_313lcd) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 (labplus-ledong-v2) | 2.6.0 | [labplus/ledong_v2](#labplusledong_v2) | — | **firmware bug** |
-| esp32s3 | xiaozhi v2.6.0 (labplus-mpython-v3) | 2.6.0 | [labplus/mpython_v3](#labplusmpython_v3) | — | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 (labplus-ledong-v2) | 2.6.0 | [labplus/ledong_v2](#labplusledong_v2) | `ledong-v2` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 (labplus-ledong-v2), built for quad PSRAM | v2.6.0 | [labplus/ledong_v2](#labplusledong_v2) | `ledong-v2` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 (labplus-mpython-v3) | 2.6.0 | [labplus/mpython_v3](#labplusmpython_v3) | `mpython-v3` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 (labplus-mpython-v3), built for quad PSRAM | v2.6.0 | [labplus/mpython_v3](#labplusmpython_v3) | `mpython-v3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 freenove-esp32s3-display-2.8-lcd | 2.6.0 | [lcdwiki/es3c28p](#lcdwikies3c28p) | `es3c28p` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lcdwiki-es3c35p | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5 | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | — | **not emulated** |
@@ -516,6 +521,9 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-4b | 2.6.0 | [waveshare/esp32_s3_touch_lcd_4b](#waveshareesp32_s3_touch_lcd_4b) | `esp32-s3-touch-lcd-4b` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-7c | 2.6.0 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 wk-esp32s3-dev | 2.6.0 | [wk/esp32_s3_dev](#wkesp32_s3_dev) | — | **not emulated** |
+| esp32s3 | xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | 2.0.5.06 | [xiaozhi_vietnam/dtd](#xiaozhi_vietnamdtd) | `xiaozhi-vietnam-dtd` | **proven** |
+| esp32s3 | xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | 2.0.5.06 | [xiaozhi_vietnam/nvt](#xiaozhi_vietnamnvt) | `xiaozhi-vietnam-nvt` | **proven** |
+| esp32s3 | xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | 2.0.5.06 | [xiaozhi_vietnam/s3_lcd_2_4_ml307](#xiaozhi_vietnams3_lcd_2_4_ml307) | `xiaozhi-vietnam-s3-lcd-2.4-ml307` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 xorigin-aipi-lite | 2.6.0 | [xorigin/aipi_lite](#xoriginaipi_lite) | `aipi-lite` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 yunliao-s3 | 2.6.0 | [yunliao/yunliao_s3](#yunliaoyunliao_s3) | `yunliao-s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
@@ -584,23 +592,35 @@ Alientek ATK-DNESP32S3-BOX3 (正点原子) (documented, not emulated yet): [firm
 
 #### alientek/atk_dnesp32s3m
 
-Alientek ATK-DNESP32S3M (documented, not emulated yet): [firmware.toml](../devices/alientek/src/atk_dnesp32s3m/firmware.toml), [README](../devices/alientek/src/atk_dnesp32s3m/README.md).
+Alientek ATK-DNESP32S3M: [firmware.toml](../devices/alientek/src/atk_dnesp32s3m/firmware.toml), [README](../devices/alientek/src/atk_dnesp32s3m/README.md).
 
-No firmware can be downloaded for it.
+##### `atk-dnesp32s3m` Alientek ESP32 AI Chat Robot (DNESP32S3M) (esp32s3)
 
-### assistant_core (`assistant_core`)
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi v2.6.0 (atk-dnesp32s3m-wifi), built | xiaozhi | v2.6.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 78/xiaozhi-esp32@v2.6.0 alientek/atk-dnesp32s3m-wifi atk-dnesp32s3m-wifi`: github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+
+### Assistant Core (`assistant_core`)
 
 #### assistant_core/box_1_83_2mic
 
-OEM 1.83" 2-mic box (Assistant Core / Vietnam 1st / RealDeco Xingzhi Cube 1.83 2-mic) (documented, not emulated yet): [firmware.toml](../devices/assistant_core/src/box_1_83_2mic/firmware.toml), [README](../devices/assistant_core/src/box_1_83_2mic/README.md).
+OEM 1.83" 2-mic box (Assistant Core / Vietnam 1st / RealDeco Xingzhi Cube 1.83 2-mic): [firmware.toml](../devices/assistant_core/src/box_1_83_2mic/firmware.toml), [README](../devices/assistant_core/src/box_1_83_2mic/README.md).
 
-No firmware can be downloaded for it.
+##### `assistantcore-1.83-2mic` Assistant Core 1.83" 2-Mic (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.6.1 (Assistant Core fork, assistantcore-1.83-2mic), built | xiaozhi | 2.6.1 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 assistant-core/xiaozhi-esp32@6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e+assistant-core/esp-wifi-connect@1a888ff170ac6d9e87687e026947a52c5664d5a6 assistantcore-1.83-2mic assistantcore-1.83-2mic`: github.com/assistant-core/xiaozhi-esp32 at 6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e (branch assistantcore) with github.com/assistant-core/esp-wifi-connect at 1a888ff170ac6d9e87687e026947a52c5664d5a6 beside it, built with the fork's scripts/build.py in the Docker image espressif/idf:v6.1 | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### assistant_core/box_2_0_touch
 
-D-Solution 2.0" 2-mic touch box (Assistant Core 2.0" / OSTB Xiaozhi 3ST) (documented, not emulated yet): [firmware.toml](../devices/assistant_core/src/box_2_0_touch/firmware.toml), [README](../devices/assistant_core/src/box_2_0_touch/README.md).
+D-Solution 2.0" 2-mic touch box (Assistant Core 2.0" / OSTB Xiaozhi 3ST): [firmware.toml](../devices/assistant_core/src/box_2_0_touch/firmware.toml), [README](../devices/assistant_core/src/box_2_0_touch/README.md).
 
-No firmware can be downloaded for it.
+##### `assistantcore-2.0-touch` Assistant Core 2.0" Touch (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.6.1 (Assistant Core fork, assistantcore-2.0-touch), built | xiaozhi | 2.6.1 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 assistant-core/xiaozhi-esp32@6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e+assistant-core/esp-wifi-connect@1a888ff170ac6d9e87687e026947a52c5664d5a6 assistantcore-2.0-touch assistantcore-2.0-touch`: github.com/assistant-core/xiaozhi-esp32 at 6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e (branch assistantcore) with github.com/assistant-core/esp-wifi-connect at 1a888ff170ac6d9e87687e026947a52c5664d5a6 beside it, built with the fork's scripts/build.py in the Docker image espressif/idf:v6.1 | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 ### CHD (`chd`)
 
@@ -1215,23 +1235,29 @@ Kevin Yuying 3.13-inch LCD (鱼鹰科技) (documented, not emulated yet): [firmw
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 kevin-yuying-313lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-yuying-313lcd.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `e83606a09a2d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
 
-### labplus (`labplus`)
+### Labplus (`labplus`)
 
 #### labplus/ledong_v2
 
-Labplus Ledong V2 (documented, not emulated yet): [firmware.toml](../devices/labplus/src/ledong_v2/firmware.toml), [README](../devices/labplus/src/ledong_v2/README.md).
+Labplus Ledong V2: [firmware.toml](../devices/labplus/src/ledong_v2/firmware.toml), [README](../devices/labplus/src/ledong_v2/README.md).
+
+##### `ledong-v2` Labplus Ledong V2 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (labplus-ledong-v2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_labplus-ledong-v2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `53f6517d2410…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board ([note](../devices/labplus/src/ledong_v2/README.md)) |
+| xiaozhi v2.6.0 (labplus-ledong-v2), built for quad PSRAM | xiaozhi | v2.6.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 78/xiaozhi-esp32@v2.6.0 labplus/ledong-v2 labplus-ledong-v2 CONFIG_SPIRAM_MODE_QUAD=y`: github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### labplus/mpython_v3
 
-Labplus mPython V3 (documented, not emulated yet): [firmware.toml](../devices/labplus/src/mpython_v3/firmware.toml), [README](../devices/labplus/src/mpython_v3/README.md).
+Labplus mPython V3: [firmware.toml](../devices/labplus/src/mpython_v3/firmware.toml), [README](../devices/labplus/src/mpython_v3/README.md).
+
+##### `mpython-v3` Labplus mPython V3 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (labplus-mpython-v3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_labplus-mpython-v3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `d50f23a9ee4a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for octal PSRAM against the board's quad PSRAM: aborts in octal_psram and restarts, as on the board ([note](../devices/labplus/src/mpython_v3/README.md)) |
+| xiaozhi v2.6.0 (labplus-mpython-v3), built for quad PSRAM | xiaozhi | v2.6.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 78/xiaozhi-esp32@v2.6.0 labplus/mpython-v3 labplus-mpython-v3 CONFIG_SPIRAM_MODE_QUAD=y`: github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 ### LCDWIKI (`lcdwiki`)
 
@@ -2876,25 +2902,37 @@ WK ESP32-S3 Dev Board (维控智能开发板) (documented, not emulated yet): [f
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 wk-esp32s3-dev](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_wk-esp32s3-dev.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `e997fdaa4005…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
 
-### xiaozhi_vietnam (`xiaozhi_vietnam`)
+### Xiaozhi AI-IoT Vietnam (`xiaozhi_vietnam`)
 
 #### xiaozhi_vietnam/dtd
 
-Xiaozhi AI-IoT Vietnam DTD (documented, not emulated yet): [firmware.toml](../devices/xiaozhi_vietnam/src/dtd/firmware.toml), [README](../devices/xiaozhi_vietnam/src/dtd/README.md).
+Xiaozhi AI-IoT Vietnam DTD: [firmware.toml](../devices/xiaozhi_vietnam/src/dtd/firmware.toml), [README](../devices/xiaozhi_vietnam/src/dtd/README.md).
 
-No firmware can be downloaded for it.
+##### `xiaozhi-vietnam-dtd` Xiaozhi AI-IoT Vietnam DTD (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/nvt
 
-Xiaozhi AI-IoT Vietnam NVT (documented, not emulated yet): [firmware.toml](../devices/xiaozhi_vietnam/src/nvt/firmware.toml), [README](../devices/xiaozhi_vietnam/src/nvt/README.md).
+Xiaozhi AI-IoT Vietnam NVT: [firmware.toml](../devices/xiaozhi_vietnam/src/nvt/firmware.toml), [README](../devices/xiaozhi_vietnam/src/nvt/README.md).
 
-No firmware can be downloaded for it.
+##### `xiaozhi-vietnam-nvt` Xiaozhi AI-IoT Vietnam NVT (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/s3_lcd_2_4_ml307
 
-Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307 (documented, not emulated yet): [firmware.toml](../devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307/firmware.toml), [README](../devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307/README.md).
+Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307: [firmware.toml](../devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307/firmware.toml), [README](../devices/xiaozhi_vietnam/src/s3_lcd_2_4_ml307/README.md).
 
-No firmware can be downloaded for it.
+##### `xiaozhi-vietnam-s3-lcd-2.4-ml307` Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307 (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 ### Xmini (`xmini`)
 

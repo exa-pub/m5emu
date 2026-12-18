@@ -1,2 +1,23 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3m` builds it into
+# firmware/alientek/atk_dnesp32s3m/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (atk-dnesp32s3m-wifi), built"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-v2.6.0-atk-dnesp32s3m-wifi.bin"
+build = "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 alientek/atk-dnesp32s3m-wifi atk-dnesp32s3m-wifi"
+version = "v2.6.0"
+source = "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)"
+notes = "xiaozhi v2.6.0 has the board's source but its config.json lists no build, so the release carries none: the tag's own build (scripts/build.py, ESP-IDF 6.1) of a build named after the board's type, with nothing appended (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["SKU=atk-dnesp32s3m-wifi", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test."
