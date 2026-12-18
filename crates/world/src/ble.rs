@@ -23,6 +23,10 @@
 
 use crate::clock::{Clock, SplitMix64};
 use crate::radio::{Medium, Pos, Track};
+use std::collections::VecDeque;
+
+pub mod link;
+use link::{HostEvent, Link, Role};
 
 /// The access address of every advertising channel PDU.
 pub const ADV_ACCESS_ADDRESS: u32 = 0x8E89_BED6;
@@ -151,6 +155,21 @@ pub trait BleAir {
     /// Whether the device's radio was on BLE from `from_us` to `to_us`, so that a PDU on the air
     /// then reached the receiver: the coexistence arbiter may have given it to WiFi.
     fn ble_granted(&mut self, _from_us: u64, _to_us: u64) -> bool { true }
+    /// The device sent the connectable advertising PDU `pdu` on `channel`, its last bit at
+    /// `end_us`, and listens T_IFS later: what it hears then (a CONNECT_IND of the world's
+    /// central).
+    fn ble_adv_response(&mut self, _channel: u8, _pdu: &[u8], _end_us: u64) -> Option<Heard> { None }
+    /// In a connection the device listens on data channel `channel` from `from_us` until
+    /// `to_us`: the PDU of the other end (the world's central, or a world peripheral the device
+    /// connected to) that begins in the window and reaches it.
+    fn ble_conn_rx(&mut self, _channel: u8, _from_us: u64, _to_us: u64) -> Option<Heard> { None }
+    /// The device sends a data channel PDU (header and payload) on `channel`, beginning at `start_us`.
+    fn ble_conn_tx(&mut self, _channel: u8, _pdu: &[u8], _start_us: u64) {}
+    /// The host of the world's central (the phone's GATT client): connect to the device at its
+    /// next connectable advertising, send an L2CAP frame, take what the link reports.
+    fn ble_host_connect(&mut self) {}
+    fn ble_host_send(&mut self, _cid: u16, _payload: &[u8]) {}
+    fn ble_host_poll(&mut self, _now_us: u64) -> Option<HostEvent> { None }
 }
 
 /// An empty world: nothing is heard, nothing answers.
@@ -184,6 +203,22 @@ pub struct Ble {
     /// the stretches the radio was WiFi's (the station associated and awake), the open one's start
     wifi: std::collections::VecDeque<(u64, u64)>,
     wifi_since: Option<u64>,
+    /// the central's link to the device (the link layer of `link`), and whether its host asked
+    /// to connect
+    pub central_link: Option<Link>,
+    central_connect: bool,
+    /// the central's connection interval, in 1.25 ms (`ble central ... interval=MS`)
+    pub central_interval: Option<u16>,
+    /// what the central's host is told outside a link (the device's connectable advertising)
+    host_events: VecDeque<HostEvent>,
+    /// links of world peripherals the device connected to: the peer, its link, its GATT server
+    pub peer_links: Vec<(usize, Link, link::GattServer)>,
+    /// draws for access addresses, CRC initialisation values and hop increments
+    conn_rng: Option<SplitMix64>,
+    /// the advertising PDU the central's host was last told of
+    told_host: Option<Vec<u8>>,
+    /// connections made and data channel PDUs exchanged, for the host's view and tests
+    pub connections: u64,
 }
 
 /// The share of a BLE scan window the device's radio spends on BLE rather than WiFi when `coex
@@ -199,6 +234,7 @@ impl Ble {
     pub fn set_clock(&mut self, clock: &Clock) {
         self.seed = clock.seed ^ 0xb1e0_b1e0;
         self.shadowing = Some(clock.stream(5, "ble-shadowing"));
+        self.conn_rng = Some(clock.stream(5, "ble-connections"));
     }
     fn shadowing_draw(&mut self) -> f64 {
         let rng = self.shadowing.get_or_insert_with(|| Clock::default().stream(5, "ble-shadowing"));
@@ -217,7 +253,7 @@ impl Ble {
     pub fn heard(&self, medium: &Medium, channel: u8, from_us: u64, to_us: u64) -> Vec<Heard> {
         let mut out = Vec::new();
         if !(37..=39).contains(&channel) || to_us <= from_us { return out; }
-        for (i, p) in self.peers.iter().enumerate().filter(|(_, p)| p.enabled && p.interval_us > 0) {
+        for (i, p) in self.peers.iter().enumerate().filter(|(i, p)| p.enabled && p.interval_us > 0 && !self.peer_links.iter().any(|(j, _, _)| j == i)) {
             let offset = (channel - 37) as u64 * p.hop_us();
             let first = from_us.saturating_sub(p.start_us + 5_001 + offset) / (p.interval_us + 5_000);
             let mut k = first;
@@ -294,12 +330,150 @@ impl Ble {
     }
 
     /// The device sent an advertising PDU on `channel` at `now_us`.
-    pub fn device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) {
+    pub fn device_tx(&mut self, medium: Option<&mut Medium>, channel: u8, pdu: &[u8], now_us: u64) {
+        if pdu.first().is_some_and(|h| h & 15 == CONNECT_IND) {
+            if let Some(m) = medium { self.device_connects(m, channel, pdu, now_us); }
+            return;
+        }
         self.device_pdus += 1;
-        if self.log && self.device_adv.as_ref().is_none_or(|(p, _)| p != pdu) {
+        let new = self.device_adv.as_ref().is_none_or(|(p, _)| p != pdu);
+        if self.log && new {
             eprintln!("[ble-world] {} us: the device advertises on {channel}: {}", now_us, describe(pdu));
         }
+        // the central's host learns of the device's connectable advertising (again after a link)
+        if self.central.is_some() && self.central_link.is_none() && pdu.len() >= 8 && pdu[0] & 15 == ADV_IND
+            && self.told_host.as_deref() != Some(pdu) && self.host_events.len() < 16 {
+            self.told_host = Some(pdu.to_vec());
+            self.host_events.push_back(HostEvent::Advertising(pdu[8..].to_vec()));
+        }
         self.device_adv = Some((pdu.to_vec(), now_us));
+    }
+
+    /// Whether a PDU of `len` bytes between the device and something with `rssi` dBm gets
+    /// through on `channel` at `at_us` (the SNR in a 1 MHz channel, a draw from the medium).
+    fn link_ok(medium: &mut Medium, rssi: f64, channel: u8, len: usize, at_us: u64) -> bool {
+        let snr = rssi - medium.noise_narrow_dbm(channel_mhz(channel), 1.0, at_us);
+        medium.uniform() >= per(snr, len)
+    }
+    fn draw(&mut self) -> u64 { self.conn_rng.get_or_insert_with(|| Clock::default().stream(5, "ble-connections")).next_u64() }
+
+    /// The device's advertising PDU on `channel` ended at `end_us`: the world's central, asked
+    /// to connect and in reach, answers a connectable one with a CONNECT_IND T_IFS later.
+    pub fn adv_response(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], end_us: u64) -> Option<Heard> {
+        if !self.central_connect || self.central_link.is_some() || pdu.len() < 8 || pdu[0] & 15 != ADV_IND { return None }
+        let rssi = self.central_rssi(medium, end_us)?;
+        let start = end_us + T_IFS_US;
+        if !self.granted(start, start + airtime_us(36)) || !Self::link_ok(medium, rssi, channel, pdu.len(), end_us) || !Self::link_ok(medium, rssi, channel, 36, start) { return None }
+        // the link's parameters (Vol 6 Part B 2.3.3.1): a valid random access address, a random
+        // CRC initialisation value and hop increment (5-16), all 37 data channels, WinSize 2 and
+        // WinOffset 0, a 30 ms interval (**guess**: what phones pick varies, 7.5-50 ms), no
+        // latency, a 5 s supervision timeout, 31-50 ppm; ChSel when the advertiser set it
+        let access_address = loop { let a = self.draw() as u32; if link::valid_access_address(a) { break a } };
+        let (crc_init, hop) = ((self.draw() & 0xff_ffff) as u32, 5 + (self.draw() % 12) as u8);
+        let params = link::ConnParams { access_address, crc_init, win_size: 2, win_offset: 0, interval: self.central_interval.unwrap_or(24), latency: 0,
+                                        timeout: 500, channel_map: [0xff, 0xff, 0xff, 0xff, 0x1f], hop, sca: 5, csa2: pdu[0] & 0x20 != 0 };
+        let adv_a: [u8; 6] = pdu[2..8].try_into().unwrap();
+        let connect = params.connect_ind(&CENTRAL_ADDRESS, true, &adv_a, pdu[0] & 0x40 != 0);
+        if self.log {
+            eprintln!("[ble-world] {} us: the central sends CONNECT_IND on {channel} to {}: access address {:08x}, interval {} x 1.25 ms, hop {hop}, CSA #{}",
+                      start, addr_str(&adv_a), access_address, params.interval, if params.csa2 { 2 } else { 1 });
+        }
+        self.central_link = Some(Link::new(Role::Central, params, start + airtime_us(36)));
+        self.central_connect = false;
+        self.connections += 1;
+        Some(Heard { pdu: connect, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: usize::MAX })
+    }
+
+    /// The device, initiating, sent a CONNECT_IND: a world peer it addresses that was
+    /// advertising connectably and hears it becomes the peripheral of a link.
+    fn device_connects(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], start_us: u64) {
+        let Some((_, adv_a, params)) = link::ConnParams::parse(pdu) else { return };
+        let Some(i) = self.peers.iter().position(|p| p.addr == adv_a && p.enabled && p.pdu_type & 15 == ADV_IND) else { return };
+        if self.peer_links.iter().any(|(j, _, _)| *j == i) { return }
+        let p = &self.peers[i];
+        let rssi = Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start_us);
+        if !Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { return }
+        let service = match p.kind {
+            // the heart-rate sensor: Heart Rate service, Body Sensor Location (1: chest)
+            Kind::Sensor => Some((0x180d, 0x2a38, vec![1])),
+            _ => None,
+        };
+        if self.log { eprintln!("[ble-world] {} us: the device connects to {} on {channel}", start_us, p.name); }
+        let server = link::GattServer::new(&p.name, service);
+        self.peer_links.push((i, Link::new(Role::Peripheral, params, start_us + airtime_us(pdu.len())), server));
+        self.connections += 1;
+    }
+
+    /// The device listens on data channel `channel` from `from_us` until `to_us`.
+    pub fn conn_rx(&mut self, medium: &mut Medium, channel: u8, from_us: u64, to_us: u64) -> Option<Heard> {
+        let central = self.central.clone();
+        if let (Some(l), Some(track)) = (&mut self.central_link, central) {
+            if let Some((start, ch, pdu)) = l.central_tx(from_us, to_us) {
+                let rssi = Self::rssi_dbm(medium, &track, 0.0, 0.0, start);
+                let heard = ch == channel && self.granted(start, start + airtime_us(pdu.len())) && Self::link_ok(medium, rssi, ch, pdu.len(), start);
+                if heard { return Some(Heard { pdu, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: usize::MAX }) }
+            }
+        }
+        for k in 0..self.peer_links.len() {
+            let (i, l, _) = &mut self.peer_links[k];
+            l.peripheral_advance(from_us);
+            if let Some((start, pdu)) = l.peripheral_tx(channel, from_us, to_us) {
+                let p = &self.peers[*i];
+                let (peer, rssi) = (*i, Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start));
+                if self.granted(start, start + airtime_us(pdu.len())) && Self::link_ok(medium, rssi, channel, pdu.len(), start) {
+                    return Some(Heard { pdu, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer });
+                }
+            }
+        }
+        self.serve_peers();
+        None
+    }
+
+    /// The device sent a data channel PDU on `channel` at `start_us`.
+    pub fn conn_tx(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], start_us: u64) {
+        let central = self.central.clone();
+        if let (Some(l), Some(track)) = (&mut self.central_link, central) {
+            let rssi = Self::rssi_dbm(medium, &track, 0.0, 0.0, start_us);
+            if Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { l.central_rx(channel, pdu, start_us); }
+        }
+        for k in 0..self.peer_links.len() {
+            let i = self.peer_links[k].0;
+            let p = &self.peers[i];
+            let rssi = Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start_us);
+            if Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { self.peer_links[k].1.peripheral_rx(channel, pdu, start_us); }
+        }
+        self.serve_peers();
+    }
+
+    /// The world peripherals' hosts: their GATT servers answer, closed links end.
+    fn serve_peers(&mut self) {
+        for (_, l, server) in &mut self.peer_links {
+            while let Some(e) = l.events.pop_front() {
+                if let HostEvent::L2cap(4, req) = e { if let Some(a) = server.request(&req) { l.send_l2cap(4, &a); } }
+            }
+        }
+        let log = self.log;
+        self.peer_links.retain(|(i, l, _)| {
+            if let (Some(reason), true) = (l.closed, log) { eprintln!("[ble-world] the device's link to peer {i} ended: reason 0x{reason:02x}"); }
+            l.closed.is_none()
+        });
+    }
+
+    /// The central's host asks to connect to the device.
+    pub fn host_connect(&mut self) { if self.central_link.is_none() { self.central_connect = true; } }
+    pub fn host_send(&mut self, cid: u16, payload: &[u8]) { if let Some(l) = &mut self.central_link { l.send_l2cap(cid, payload); } }
+    /// What the central's link reports to its host, up to `now_us` (a silent device times out).
+    pub fn host_poll(&mut self, now_us: u64) -> Option<HostEvent> {
+        if let Some(e) = self.host_events.pop_front() { return Some(e) }
+        let l = self.central_link.as_mut()?;
+        l.central_advance(now_us);
+        let e = l.events.pop_front();
+        if l.closed.is_some() && l.events.is_empty() {
+            if self.log { eprintln!("[ble-world] {} us: the central's link ended: reason 0x{:02x} after {} PDUs sent, {} received", now_us, l.closed.unwrap(), l.sent, l.received); }
+            self.central_link = None;
+            self.told_host = None;
+        }
+        e
     }
 
     /// A `ble ...` scenario command (the words after `ble`):
@@ -308,7 +482,8 @@ impl Ble {
     ///   [major=N] [minor=N] [data=HEX] [rsp=HEX] [addr=HEX] [shadowing=DB]`: a new peer,
     ///   advertising from now (the link's shadowing is drawn from the seed unless given);
     /// - `NAME at X,Y`, `NAME off`, `NAME on`;
-    /// - `central at X,Y`: where the phone that connects to the device stands.
+    /// - `central at X,Y [interval=MS]`: where the phone that connects to the device stands, and the
+    ///   connection interval it asks for (default 30 ms).
     pub fn command(&mut self, w: &[&str], medium: &Medium, now_us: u64) -> Result<String, String> {
         let point = |s: &str| -> Result<Pos, String> {
             let (x, y) = s.split_once(',').ok_or_else(|| format!("{s}: expected X,Y in metres"))?;
@@ -316,7 +491,22 @@ impl Ble {
         };
         let device = medium.device.pos(now_us);
         match w {
-            ["central", "at", p] => { let pos = point(p)?; self.central = Some(Track::at(pos)); Ok(format!("the central at {},{}", pos.x, pos.y)) }
+            ["central", "at", p, rest @ ..] => {
+                let pos = point(p)?;
+                for a in rest {
+                    match a.split_once('=') {
+                        // the connection interval it asks for, 7.5 ms to 4 s in 1.25 ms steps (Vol 6 Part B 4.5.1)
+                        Some(("interval", v)) => {
+                            let ms: f64 = v.trim_end_matches("ms").parse().map_err(|_| format!("{v}: ms"))?;
+                            if !(7.5..=4000.0).contains(&ms) { return Err("interval= is 7.5 ms to 4 s".into()) }
+                            self.central_interval = Some((ms / 1.25).round() as u16);
+                        }
+                        _ => return Err(format!("{a}?")),
+                    }
+                }
+                self.central = Some(Track::at(pos));
+                Ok(format!("the central at {},{}", pos.x, pos.y))
+            }
             [name, "off"] => { self.peer_named(name).ok_or_else(|| format!("no BLE peer {name}"))?.enabled = false; Ok(format!("{name} stops advertising")) }
             [name, "on"] => {
                 let p = self.peer_named(name).ok_or_else(|| format!("no BLE peer {name}"))?;
@@ -385,7 +575,7 @@ impl Ble {
                 Ok(format!("{name}: {:?} {} at {},{}, {} dBm every {} ms, {:.0} dBm at the device", kind, addr_str(&p.addr), pos.x, pos.y, tx, interval_ms,
                            Self::rssi_dbm(medium, &p.at, tx, shadowing_db, now_us)))
             }
-            _ => Err("ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ..., ble NAME at X,Y|off|on, ble central at X,Y".into()),
+            _ => Err("ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ..., ble NAME at X,Y|off|on, ble central at X,Y [interval=MS]".into()),
         }
     }
 
@@ -400,6 +590,9 @@ impl Ble {
         format!("[{}]", peers.join(","))
     }
 }
+
+/// The central's address on air: a static random address (the two top bits set).
+pub const CENTRAL_ADDRESS: [u8; 6] = [0x01, 0x00, 0xce, 0x4e, 0x7a, 0xc0];
 
 /// An address as written (most significant byte first).
 pub fn addr_str(a: &[u8; 6]) -> String { a.iter().rev().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":") }
@@ -498,5 +691,68 @@ mod late_tests {
         let mut n = 0;
         for w in 0..30u64 { let from = 13_049_062 + w * 100_000; n += b.heard(&m, 37 + (w % 3) as u8, from, from + 50_000).len(); }
         assert!(n > 8, "{n}");
+    }
+}
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+    use link::{ConnParams, GattServer, HostEvent, Link, Role};
+
+    /// The world's central connects to a device that advertises and reads its name through the
+    /// medium; walked out of reach, it loses the link after the supervision timeout.
+    #[test]
+    fn the_central_connects_reads_and_times_out_out_of_reach() {
+        let mut m = Medium::new(0.0, SplitMix64::new(3));
+        m.shadowing_db = 0.0;
+        let mut b = Ble::default();
+        b.set_clock(&Clock::new(5, 0));
+        b.command(&["central", "at", "3,0"], &m, 0).unwrap();
+        let adv = pdu(ADV_IND | 0x20, false, &[1, 2, 3, 4, 5, 6], &[2, 1, 6]);
+        b.device_tx(Some(&mut m), 37, &adv, 1_000);
+        assert_eq!(b.host_poll(1_000), Some(HostEvent::Advertising(vec![2, 1, 6])));
+        assert!(b.adv_response(&mut m, 37, &adv, 1_100).is_none(), "nobody asked to connect");
+        b.host_connect();
+        let connect = b.adv_response(&mut m, 37, &adv, 2_000).expect("a CONNECT_IND");
+        assert_eq!(connect.start_us, 2_150);
+        let (init, adv_a, params) = ConnParams::parse(&connect.pdu).unwrap();
+        assert_eq!((init, adv_a, params.csa2, params.interval), (CENTRAL_ADDRESS, [1, 2, 3, 4, 5, 6], true, 24));
+        assert!(link::valid_access_address(params.access_address));
+        assert_eq!(b.host_poll(2_200), Some(HostEvent::Connected));
+        // the device's side: a peripheral link with a GATT server
+        let mut dev = Link::new(Role::Peripheral, params, connect.start_us + airtime_us(36));
+        dev.events.clear();
+        let server = GattServer::new("dev", None);
+        b.host_send(4, &[0x0a, 3, 0]);
+        let mut t = 2_500;
+        let mut name = None;
+        for _ in 0..400 {
+            let ch = dev.channel;
+            if let Some(h) = b.conn_rx(&mut m, ch, t, t + 40_000) {
+                dev.peripheral_rx(ch, &h.pdu, h.start_us);
+                let end = h.start_us + airtime_us(h.pdu.len());
+                let (s, answer) = dev.peripheral_tx(ch, end, end + 1_000).unwrap();
+                b.conn_tx(&mut m, ch, &answer, s);
+                t = s + airtime_us(answer.len());
+            } else { t += 40_000; dev.peripheral_advance(t); }
+            while let Some(e) = dev.events.pop_front() {
+                if let HostEvent::L2cap(4, r) = e { dev.send_l2cap(4, &server.request(&r).unwrap()); }
+            }
+            while let Some(e) = b.host_poll(t) { if let HostEvent::L2cap(4, a) = e { name = Some(a); } }
+            if name.is_some() { break }
+        }
+        assert_eq!(name.as_deref(), Some(&b"\x0bdev"[..]));
+        // 400 m away nothing gets through: the link ends 5 s after the last PDU (reason 0x08)
+        b.command(&["central", "at", "400,0"], &m, t).unwrap();
+        let mut ended = None;
+        for k in 1..300u64 {
+            let now = t + k * 30_000;
+            let _ = b.conn_rx(&mut m, dev.channel, now, now + 1_000);
+            while let Some(e) = b.host_poll(now) { if let HostEvent::Disconnected(r) = e { ended = Some((r, now - t)); } }
+            if ended.is_some() { break }
+        }
+        let (reason, after) = ended.expect("the link ends");
+        assert_eq!(reason, 0x08);
+        assert!((5_000_000..5_100_000).contains(&after), "{after}");
+        assert!(b.central_link.is_none());
     }
 }

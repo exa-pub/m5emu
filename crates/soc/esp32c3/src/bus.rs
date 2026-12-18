@@ -572,6 +572,8 @@ impl SocBus {
             let regions: Vec<_> = self.periph.ble_lc.em_regions(self.sram.len()).collect();
             for (at, len) in regions { self.pages.written(SRC_SRAM, at, len); }
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
+            let cycles = esp_soc::SocBus::cycles(self);
+            self.ble.air_host_step(&mut self.periph.wifi.air, cycles, crate::periph::CPU_HZ);
         }
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }

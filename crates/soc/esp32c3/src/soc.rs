@@ -42,8 +42,10 @@ impl esp_soc::SocBus for SocBus {
         self.periph.enable_ble_full(observe);
         Ok(())
     }
-    fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
-    fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
+    // without `--ble` the commands go to the world's central, which connects to the chip's own
+    // controller on the air
+    fn ble_enabled(&self) -> bool { true }
+    fn ble_pending_commands(&self) -> usize { self.ble.pending_commands() }
     fn ble_command(&mut self, command: &str) -> Result<(), String> { self.host_edit(); self.ble.command(command, self.cycles, periph::CPU_HZ) }
     fn world_command(&mut self, cmd: &str) -> Result<String, String> { self.host_edit();
         self.flush_ticks();

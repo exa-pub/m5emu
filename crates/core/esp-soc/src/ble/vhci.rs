@@ -46,6 +46,8 @@ enum Hook {
 #[derive(Default)]
 pub struct Ble {
     pub session: crate::ble::peer::Session,
+    /// the phone's GATT client on the world's air, for a device whose own controller connects
+    pub air: crate::ble::peer::AirHost,
     pub hooks: Vec<u32>,
     kinds: HashMap<u32, Hook>,
     entry: u32,
@@ -118,12 +120,26 @@ impl Ble {
     }
 
     pub fn command(&mut self, command: &str, cycles: u64, hz: u64) -> Result<(), String> {
-        if self.hooks.is_empty() { return Err("BLE requires --ble and the application ELF".into()); }
+        if self.hooks.is_empty() {
+            // the device's own controller: the world's central connects to it on the air
+            let result = self.air.command(command);
+            for line in self.air.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / hz as f64); }
+            return result;
+        }
         self.session.advance_to(cycles);
         let result = self.session.command(command);
         self.log(cycles, hz);
         result
     }
+
+    /// The world's central and its GATT client, for the device's own controller: exchange what
+    /// they have for each other up to `cycles`.
+    pub fn air_host_step(&mut self, air: &mut dyn world::ble::BleAir, cycles: u64, hz: u64) {
+        if !self.hooks.is_empty() { return }
+        self.air.pump(air, cycles / (hz / 1_000_000));
+        for line in self.air.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / hz as f64); }
+    }
+    pub fn pending_commands(&self) -> usize { self.session.pending_commands() + self.air.pending_commands() }
 
     fn log(&mut self, cycles: u64, hz: u64) {
         for line in self.session.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / hz as f64); }
