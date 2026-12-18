@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 455,
-  "devices": 234,
-  "families": 172,
-  "boards_documented": 10,
+  "devices": 236,
+  "families": 174,
+  "boards_documented": 8,
   "status": {
-   "proven": 301,
+   "proven": 303,
    "partial": 11,
    "firmware-bug": 9,
-   "not-run": 115,
-   "not-emulated": 19
+   "not-run": 118,
+   "not-emulated": 14
   },
   "soc": {
    "esp32": {
@@ -48,11 +48,11 @@
    },
    "esp32p4": {
     "images": 51,
-    "proven": 22,
+    "proven": 23,
     "partial": 2,
     "firmware-bug": 4,
-    "not-run": 19,
-    "not-emulated": 4
+    "not-run": 22,
+    "not-emulated": 0
    },
    "esp32s3": {
     "images": 298,
@@ -64,11 +64,11 @@
    },
    "esp32s31": {
     "images": 6,
-    "proven": 3,
+    "proven": 4,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
-    "not-emulated": 3
+    "not-emulated": 2
    }
   },
   "kind": {
@@ -85,8 +85,8 @@
     "proven": 16,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 22,
-    "not-emulated": 3
+    "not-run": 24,
+    "not-emulated": 1
    },
    "esphome": {
     "images": 23,
@@ -101,8 +101,8 @@
     "proven": 94,
     "partial": 4,
     "firmware-bug": 0,
-    "not-run": 15,
-    "not-emulated": 4
+    "not-run": 16,
+    "not-emulated": 3
    },
    "sscma": {
     "images": 1,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 158,
+    "proven": 160,
     "partial": 7,
     "firmware-bug": 9,
     "not-run": 43,
-    "not-emulated": 10
+    "not-emulated": 8
    }
   }
  },
@@ -1540,8 +1540,14 @@
    "title": "LILYGO T-Display-P4",
    "dir": "devices/lilygo/src/t_display_p4",
    "readme": "devices/lilygo/src/t_display_p4/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "title": "LILYGO T-Display-P4 (TFT)",
+     "soc": "esp32p4"
+    }
+   ],
    "socs": [
     "esp32p4"
    ]
@@ -2222,8 +2228,14 @@
    "title": "Maza AI ESP32-S31",
    "dir": "devices/maza_ai/src/esp32_s31",
    "readme": "devices/maza_ai/src/esp32_s31/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "maza-ai-esp32-s31",
+     "title": "Maza AI ESP32-S31",
+     "soc": "esp32s31"
+    }
+   ],
    "socs": [
     "esp32s31"
    ]
@@ -10358,10 +10370,16 @@
    "size": 4490512,
    "parts": [],
    "notes": "Variant v1.0.",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -10386,10 +10404,16 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v1.0.",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -10414,10 +10438,16 @@
    "size": 896544,
    "parts": [],
    "notes": null,
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -10442,11 +10472,37 @@
    "size": 11240375,
    "parts": [],
    "notes": "an rm69a10 (AMOLED) build sits next to it",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "t-display-p4",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "hi8561: panel_hi8561 display on",
+      "Application: STATE: configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/t-display-p4/xiaozhi.png",
+     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration; without the C6 (its enable is an XL9535 line, not modelled) ESP-Hosted's card init fails, and the HI8561's touch half does not answer."
+    }
+   ]
   },
   {
    "id": "lilygo/t_display_s3/t-display-s3-no-touch-20231013_0x0.bin",
@@ -15418,11 +15474,38 @@
    "size": 1932030,
    "parts": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 a312a3a24f8235c06308148d89c6832ce14efcb85db1a17310226cc799f543d8), flash from 0x0, bootloader at 0x2000, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "maza-ai-esp32-s31",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "maza-ai-esp32-s31",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "EpdDisplay: EPD init",
+      "Access Point started with SSID Xiaozhi-",
+      "WifiBoard: WiFi config mode entered"
+     ],
+     "absent": [],
+     "golden": "tests/golden/maza-ai-esp32-s31/xiaozhi.png",
+     "notes": "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, still shows xiaozhi's start screen at 15 s (its later redraw is not looked into yet)."
+    }
+   ]
   },
   {
    "id": "minsi/k08_dual/v2.6.0_minsi-k08-dual.zip",

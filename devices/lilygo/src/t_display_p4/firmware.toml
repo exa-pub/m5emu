@@ -43,3 +43,9 @@ file = "T-Display-P4_xiaozhi_v2.0.3_hi8561_wechat_message_style__firmware_202510
 sha256 = "ceb010e0bd45ce5b9c0a25034c8bc69f38340fff411f085d351eadd750b1f264"
 size = 11240375
 notes = "an rm69a10 (AMOLED) build sits next to it"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 6
+console = ["hi8561: panel_hi8561 display on", "Application: STATE: configuring"]
+notes = "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration; without the C6 (its enable is an XL9535 line, not modelled) ESP-Hosted's card init fails, and the HI8561's touch half does not answer."

@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-455 images for 234 devices in 172 families and for 10 boards documented but not emulated yet: 301 proven, 11 partial, 9 firmware bug, 115 not run, 19 not emulated.
+455 images for 236 devices in 174 families and for 8 boards documented but not emulated yet: 303 proven, 11 partial, 9 firmware bug, 118 not run, 14 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,21 +30,21 @@ What an image does in the emulator, on a device:
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 34 | 30 |  |  | 4 |  |
-| esp32p4 | 51 | 22 | 2 | 4 | 19 | 4 |
+| esp32p4 | 51 | 23 | 2 | 4 | 22 |  |
 | esp32s3 | 298 | 199 | 9 | 3 | 75 | 12 |
-| esp32s31 | 6 | 3 |  |  |  | 3 |
+| esp32s31 | 6 | 4 |  |  |  | 2 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
-| [demo](#demo) | 41 | 16 |  |  | 22 | 3 |
+| [demo](#demo) | 41 | 16 |  |  | 24 | 1 |
 | [esphome](#esphome) | 23 | 10 |  |  | 13 |  |
-| [factory](#factory) | 117 | 94 | 4 |  | 15 | 4 |
+| [factory](#factory) | 117 | 94 | 4 |  | 16 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 11 |  |  | 16 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 158 | 7 | 9 | 43 | 10 |
+| [xiaozhi](#xiaozhi) | 227 | 160 | 7 | 9 | 43 | 8 |
 
 ## By kind
 
@@ -74,8 +74,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **not run** |
 | esp32p4 | Brookesia chatbot (P4) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
 | esp32p4 | Brookesia chatbot (P4X) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
-| esp32p4 | edge_agent |  | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
-| esp32p4 | screen_lvgl_touch_test |  | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
+| esp32p4 | edge_agent |  | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **not run** |
+| esp32p4 | screen_lvgl_touch_test |  | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **not run** |
 | esp32s3 | Brookesia chatbot |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **not run** |
 | esp32s3 | LVGL demos |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **not run** |
 | esp32s3 | Brookesia chatbot (Korvo-2 v3) |  | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
@@ -167,7 +167,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_lcd_2_8](#waveshareesp32_c6_touch_lcd_2_8) | `esp32-c6-touch-lcd-2.8` | **proven** |
 | esp32p4 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | V1.5 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32p4 | Guition factory demo V2.2 (P4 v1.x) | V2.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **partial** |
-| esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
+| esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **not run** |
 | esp32p4 | Tab5 UserDemo v0.4 | 0.4 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105 | 20261105 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-10.1` | **proven** |
@@ -364,7 +364,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
 | esp32p4 | Guition xiaozhi v1.1.2 for the JC1060P470 | 1.1.2 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **partial** |
 | esp32p4 | Guition xiaozhi 2.0.4 for the JC4880P443 | 2.0.4 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
-| esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
+| esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-corep4x) | 2.6.0 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-tab5) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-tab5-p4x) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5-p4x` | **proven** |
@@ -548,7 +548,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1) | 2.6.0 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1) | 2.6.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | — | **not emulated** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp-mosaico) | 2.6.0 | [espressif/esp_mosaico](#espressifesp_mosaico) | — | **not emulated** |
-| esp32s31 | xiaozhi v2.6.0 maza-ai-esp32-s31 | 2.6.0 | [maza_ai/esp32_s31](#maza_aiesp32_s31) | — | **not emulated** |
+| esp32s31 | xiaozhi v2.6.0 maza-ai-esp32-s31 | 2.6.0 | [maza_ai/esp32_s31](#maza_aiesp32_s31) | `maza-ai-esp32-s31` | **proven** |
 
 ## By vendor
 
@@ -1456,14 +1456,16 @@ LILYGO T-Deck: [firmware.toml](../devices/lilygo/src/t_deck/firmware.toml), [REA
 
 #### lilygo/t_display_p4
 
-LILYGO T-Display-P4 (documented, not emulated yet): [firmware.toml](../devices/lilygo/src/t_display_p4/firmware.toml), [README](../devices/lilygo/src/t_display_p4/README.md).
+LILYGO T-Display-P4: [firmware.toml](../devices/lilygo/src/t_display_p4/firmware.toml), [README](../devices/lilygo/src/t_display_p4/README.md).
+
+##### `t-display-p4` LILYGO T-Display-P4 (TFT) (esp32p4)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [LilygoBox factory v1.2.4 (merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin) | factory | 1.2.4 | esp32p4 | merged-bin | 4.3 MB | `588ead1bea2e…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.4](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/tag/v1.2.4) | **not emulated** |
-| [edge_agent](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin) | demo |  | esp32p4 | merged-bin | 16.0 MB | `f7bcfeaade14…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **not emulated** |
-| [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo |  | esp32p4 | merged-bin | 876 KB | `521b22530cd8…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **not emulated** |
-| [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | 2.0.3 | esp32p4 | merged-bin | 10.7 MB | `ceb010e0bd45…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **not emulated** |
+| [LilygoBox factory v1.2.4 (merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin) | factory | 1.2.4 | esp32p4 | merged-bin | 4.3 MB | `588ead1bea2e…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.4](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/tag/v1.2.4) | **not run** |
+| [edge_agent](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin) | demo |  | esp32p4 | merged-bin | 16.0 MB | `f7bcfeaade14…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **not run** |
+| [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo |  | esp32p4 | merged-bin | 876 KB | `521b22530cd8…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **not run** |
+| [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | 2.0.3 | esp32p4 | merged-bin | 10.7 MB | `ceb010e0bd45…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `xiaozhi` screen, console, 6 s |
 
 #### lilygo/t_display_s3
 
@@ -1961,11 +1963,13 @@ Maza AI ESP32-S3: [firmware.toml](../devices/maza_ai/src/esp32_s3/firmware.toml)
 
 #### maza_ai/esp32_s31
 
-Maza AI ESP32-S31 (documented, not emulated yet): [firmware.toml](../devices/maza_ai/src/esp32_s31/firmware.toml), [README](../devices/maza_ai/src/esp32_s31/README.md).
+Maza AI ESP32-S31: [firmware.toml](../devices/maza_ai/src/esp32_s31/firmware.toml), [README](../devices/maza_ai/src/esp32_s31/README.md).
+
+##### `maza-ai-esp32-s31` Maza AI ESP32-S31 (esp32s31)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 maza-ai-esp32-s31](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_maza-ai-esp32-s31.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.8 MB | `83a8743bad46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.6.0 maza-ai-esp32-s31](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_maza-ai-esp32-s31.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.8 MB | `83a8743bad46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 15 s |
 
 ### micimike (`micimike`)
 

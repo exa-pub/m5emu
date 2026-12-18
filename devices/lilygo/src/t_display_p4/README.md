@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 4.05 (TFT) or 4.1 (AMOLED)" 540x1168 (TFT) / 568x1232 (AMOLED) AMOLED (HI8561 (TFT) / RM69A10 (AMOLED), MIPI-DSI) display; audio: ES8311 + NS4150B; camera: OV2710.
 
-Research records: `lilygo-t-display-p4` (fit partial). Not emulated yet.
+Research records: `lilygo-t-display-p4` (fit partial). The TFT version is emulated as `--device t-display-p4` ([mod.rs](mod.rs), [device.toml](device.toml)): the HI8561 on MIPI-DSI, the XL9535, ES8311, PCF8563 and BQ27220 on their two I2C buses. LILYGO's xiaozhi 2.0.3 shows its UI and starts Wi-Fi configuration. Not modelled: the AMOLED version (RM69A10, GT9895), the HI8561's touch half, the ESP32-C6 (its enable is an expander line), the radios, the camera, the IMU and the haptics.
 
 ## Summary
 
