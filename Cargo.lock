@@ -176,6 +176,7 @@ dependencies = [
  "esp32c5",
  "esp32c6",
  "riscv-rv32",
+ "world",
 ]
 
 [[package]]

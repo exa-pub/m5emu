@@ -1,4 +1,5 @@
-//! Xesppie, the ESP32-P4's SIMD unit (`xespv2p1` before v3, `xespv2p2` on v3): eight 128-bit
+//! Xesppie, the ESP32-P4's SIMD unit (`xespv2p1` before v3, `xespv2p2` on v3; the ESP32-S31's is
+//! `xespv3p0`, binutils' `latest` table, with the same operands per name): eight 128-bit
 //! QR registers, the 256-bit QACC_H/QACC_L and the 40-bit XACC accumulators, SAR, SAR_BYTE,
 //! FFT_BIT_WIDTH, UA_STATE and CFG (ESP32-P4 TRM v1.0, chapter 4).
 //!
@@ -13,7 +14,7 @@ use crate::bus::Bus;
 
 /// Which PIE a core has.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum PieVersion { V2p1, V2p2 }
+pub enum PieVersion { V2p1, V2p2, V3p0 }
 
 #[derive(Clone, Copy)]
 pub enum Arg {
@@ -39,7 +40,7 @@ mod table;
 
 /// The opcode-table entry of `raw`, the first match in the assembler's order.
 pub fn lookup(version: PieVersion, raw: u32) -> Option<&'static PieOp> {
-    let t = match version { PieVersion::V2p1 => table::TABLE_2P1, PieVersion::V2p2 => table::TABLE_2P2 };
+    let t = match version { PieVersion::V2p1 => table::TABLE_2P1, PieVersion::V2p2 => table::TABLE_2P2, PieVersion::V3p0 => table::TABLE_3P0 };
     t.iter().find(|op| raw & op.mask == op.match_)
 }
 
