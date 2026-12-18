@@ -28,6 +28,7 @@ mod profile;
 #[cfg(test)]
 mod lockstep;
 mod coproc;
+mod snapshot;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -74,6 +75,10 @@ options:
                         each repeats the uninterrupted run with its script (docs/snapshots.md)
   --branch-jobs N       processes running at once with --branches, the trunk counted while it runs
                         (default 1: the branches one after the other)
+  --save-snapshot [SECONDS:]FILE  save the whole machine to FILE at SECONDS of emulated time (default: at
+                        --seconds), then go on; the run before it must not use the host's network (--no-internet)
+  --load-snapshot FILE  start from a snapshot instead of booting: the same build, device, ROM, firmware and
+                        options as the run that saved it; a --script's actions must come after its time
   --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
   --log-periph          report the first access to every register nothing models
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
@@ -113,6 +118,8 @@ struct Options {
     screenshot: Option<String>,
     branches: Option<String>,
     branch_jobs: usize,
+    save_snapshot: Option<(Option<f64>, String)>,
+    load_snapshot: Option<String>,
     debug: Option<String>,
     log_periph: bool,
     web_dir: String,
@@ -210,6 +217,8 @@ fn parse_args() -> Result<Options, String> {
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
             "--branches" => o.branches = Some(value("--branches")?),
             "--branch-jobs" => o.branch_jobs = value("--branch-jobs")?.parse().ok().filter(|&n| n > 0).ok_or("--branch-jobs needs a positive number")?,
+            "--save-snapshot" => o.save_snapshot = Some(snapshot::parse_save(&value("--save-snapshot")?)?),
+            "--load-snapshot" => o.load_snapshot = Some(value("--load-snapshot")?),
             "--debug" => o.debug = Some(value("--debug")?),
             "--log-periph" => o.log_periph = true,
             "--dump-regs" => o.dump_regs = true,
@@ -327,6 +336,18 @@ fn run() -> Result<(), String> {
     }
 }
 
+/// What a run that saves or loads a snapshot cannot have: state outside the machine that the file
+/// cannot hold.
+fn check_snapshot_options(o: &Options) -> Result<(), String> {
+    let refuse = [(o.record.is_some(), "--record"), (o.replay.is_some(), "--replay"), (o.flash_file.is_some(), "--flash (a file written in place)"),
+                  (o.sd.is_some(), "--sd FILE (a file written in place)"), (o.save_snapshot.is_some() && o.branches.is_some(), "--branches"),
+                  (o.save_snapshot.is_some() && o.load_snapshot.as_ref().is_some_and(|l| o.save_snapshot.as_ref().is_some_and(|s| &s.1 == l)), "saving to the file it loads")];
+    match refuse.iter().find(|(given, _)| *given) {
+        Some((_, what)) => Err(format!("a snapshot cannot be saved or loaded with {what}")),
+        None => Ok(()),
+    }
+}
+
 /// Run the machine until `limit` (bus cycles), until it pauses at `m.pause_at`, or until it stops
 /// with nobody to resume it; meanwhile serve what the page asks for and reboot the chip when it
 /// resets.
@@ -399,6 +420,24 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     #[cfg(not(unix))]
     if o.branches.is_some() { return Err("--branches needs fork(), which this system does not have".into()); }
     let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
+    // a snapshot to start from: its seed and epoch are the run's unless the options name them
+    let mut loaded = match &o.load_snapshot {
+        Some(path) => {
+            let (id, state) = snapshot::read(path)?;
+            let number = |k: &str| id.get(k).and_then(|v| v.parse::<u64>().ok()).ok_or_else(|| format!("{path}: the header has no {k}"));
+            o.seed = Some(o.seed.map_or_else(|| number("seed"), Ok)?);
+            o.epoch_ms = Some(o.epoch_ms.map_or_else(|| number("epoch_ms"), Ok)?);
+            Some((path.clone(), id, state))
+        }
+        None => None,
+    };
+    if o.save_snapshot.is_some() || loaded.is_some() { check_snapshot_options(&o)?; }
+    // what the machine is built from, for a snapshot's header
+    let mut id = snapshot::Identity::new();
+    id.add("build", snapshot::build_id(VERSION));
+    id.add("device", device.id());
+    id.add("soc", C::NAME);
+    id.add("rom", snapshot::digest(&rom));
     let board = (device.build)();
     let has_card = board.info.has_part("sd");
     let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
@@ -429,8 +468,9 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
             Err(e) => return Err(format!("{path}: {e}")),
         }
     }
-    for (offset, path) in &o.images {
+    for (n, (offset, path)) in o.images.iter().enumerate() {
         let data = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+        id.add(&format!("image{n}"), format!("{} {}", offset.map_or("auto".to_string(), |o| format!("{o:#x}")), snapshot::digest(&data)));
         let at = write_image(&mut m, *offset, &data).map_err(|e| format!("{path}: {e}"))?;
         m.host_log(format!("{path}: {} bytes at {at:#x}", data.len()));
     }
@@ -469,6 +509,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     match (m.bus.board_ref().coprocessor(), &o.coprocessor) {
         (Some(w), Some(path)) => {
             let fw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+            id.add("coprocessor", snapshot::digest(&fw));
             // its own MAC: a guess, the main chip's with the top bit of the last byte flipped
             let mut mac = o.mac;
             mac[5] ^= 0x80;
@@ -491,7 +532,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         print!("{}", m.disasm(addr, n));
         return Ok(());
     }
-    if let Some(path) = &o.script { m.load_script(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?)?; }
+    // with a snapshot the script is loaded after it, over the script it holds
+    if let (Some(path), None) = (&o.script, &loaded) { m.load_script(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?)?; }
     if o.web {
         let server = esp_soc::web::WebServer::start_on(&o.listen, o.port, o.web_dir.clone(), ASSETS).map_err(|e| format!("cannot listen on {}:{}: {e}", o.listen, o.port))?;
         eprintln!("[emu] web UI: http://{}:{}/", if o.listen == "0.0.0.0" { "localhost" } else { &o.listen }, server.port);
@@ -503,6 +545,26 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     let mut boot = boot_mode(&m);
     m.boot_rom();
     enter(&mut m, boot);
+    // the options that shape the machine, and the world's seed and epoch
+    for (k, v) in [("mac", o.mac.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")), ("wifi", o.wifi.clone().unwrap_or("none".into())),
+                   ("internet", o.internet.to_string()), ("timing", if o.ideal_timing { "ideal" } else { "realistic" }.into()), ("ble", o.ble.to_string()),
+                   ("lcd", o.lcd.clone().unwrap_or("-".into())), ("sd", if o.no_sd { "none" } else { "default" }.into()),
+                   ("seed", clock.seed.to_string()), ("epoch_ms", clock.epoch_ms.to_string())] { id.add(k, v); }
+    if o.ble { id.add("elf", snapshot::digest(&std::fs::read(o.elf.as_deref().unwrap_or_default()).map_err(|e| format!("--elf: {e}"))?)); }
+    if let Some((path, saved, state)) = loaded.take() {
+        if let Some(why) = id.mismatch(&saved) { return Err(format!("{path} cannot be loaded into this machine: {why}")); }
+        let mut loader = emu_snap::Snapper::loader(state);
+        emu_snap::Snap::snap(&mut m, &mut loader);
+        loader.finish().map_err(|e| format!("{path}: {e}"))?;
+        boot = boot_mode(&m);
+        m.host_log(format!("{path}: the machine as it was at {:.6} s", m.seconds()));
+        if let Some(script) = &o.script {
+            m.load_script(&std::fs::read_to_string(script).map_err(|e| format!("{script}: {e}"))?)?;
+            if let Some((at, _)) = m.script.events.first() {
+                if *at < m.bus.cycles() { return Err(format!("{script}: an action at {:.6} s is before the snapshot's time {:.6} s", *at as f64 / C::CPU_HZ as f64, m.seconds())); }
+            }
+        }
+    }
     let mut saved_at = std::time::Instant::now();
     #[cfg(feature = "profile")]
     let profiler = o.profile_jit.then(profile::Profiler::start);
@@ -525,6 +587,24 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         }
     }
     let limit = o.seconds.map_or(u64::MAX, |s| (s * C::CPU_HZ as f64) as u64);
+    if let Some((at, path)) = o.save_snapshot.clone() {
+        // the run pauses at the first round boundary from that time on (a round is not cut
+        // short, as `--seconds` would): the run that loads it goes on as this one would
+        let at = at.or(o.seconds).ok_or("--save-snapshot FILE saves at the run's end: give --seconds, or SECONDS:FILE")?;
+        if o.seconds.is_some_and(|s| at > s) { return Err(format!("--save-snapshot {at}: after the run's end (--seconds)")); }
+        let at = (at * C::CPU_HZ as f64) as u64;
+        if at < m.bus.cycles() { return Err(format!("--save-snapshot: {:.6} s is before the loaded snapshot's time", at as f64 / C::CPU_HZ as f64)); }
+        m.pause_at = at;
+        drive(&mut m, &o, &mut boot, u64::MAX, &mut saved_at)?;
+        m.pause_at = u64::MAX;
+        if m.bus.cycles() < at { return Err(format!("the run stopped at {:.6} s, before the snapshot's time", m.seconds())); }
+        let mut saver = emu_snap::Snapper::saver();
+        emu_snap::Snap::snap(&mut m, &mut saver);
+        let state = saver.finish().map_err(|e| format!("snapshot: {e}"))?;
+        id.add("time", format!("{:.6}", m.seconds()));
+        snapshot::write(&path, &id, &state)?;
+        eprintln!("[emu] snapshot at {:.6} s: {path} ({:.1} MB)", m.seconds(), state.len() as f64 / 1e6);
+    }
     drive(&mut m, &o, &mut boot, limit, &mut saved_at)?;
 
     #[cfg(feature = "profile")]
