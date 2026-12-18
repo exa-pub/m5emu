@@ -11764,7 +11764,7 @@
      "device": "core2-v1.3",
      "name": "uplink",
      "role": "main",
-     "seconds": 14,
+     "seconds": 25,
      "checks": [
       "serial"
      ],
@@ -11775,7 +11775,7 @@
      ],
      "absent": [],
      "golden": null,
-     "notes": "The station sends at the rate its library writes into the slot's PLCP1 word: moved 90 m from the access point it falls to 13 Mbit/s (MCS 1) and a 292 kB upload to the world's sink completes."
+     "notes": "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
     }
    ]
   },
