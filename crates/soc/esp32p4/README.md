@@ -108,7 +108,7 @@ HP_SYS_CLKRST strobes and PLL calibration, LP_SYS/LP_CLKRST/LP_TIMER/LP_WDT (res
 software reset, core 1's boot address, RTC time), eFuse chip revision and PSRAM capacity, the
 flash and PSRAM MSPI (commands, the HEX PSRAM's mode registers, both MMUs, the uncached aliases),
 the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer, timer groups,
-GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
+GP-SPI2 (its transfers reach the board's SPI bus with the pads the GPIO matrix gives its signals, its data through the AXI DMA: `P4AxiDma`, the C5's GDMA model behind the AXI layout of `axi_dma_reg.h`), I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
 and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTOS which
 coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
 reserved word with the value LR loaded, as QEMU does), the older CLIC of silicon before v3
