@@ -16,6 +16,11 @@
 //!   (`_initDevice`, `M5IOE1.cpp` L4685); `pinMode` reads mode, pull-up, pull-down and drive,
 //!   writes them back and reads them again to check (L875-L1030).
 //!
+//! - NeoPixel output: LED_CFG 24h holds the LED count in bits 5..0; writing it with bit 6 set
+//!   latches the colours in the LED RAM (RGB565, little-endian, an LED every 2 bytes from 30h)
+//!   onto the string (xiaozhi's StackChan board, `stackchan.cc`, `Py32IoExpander`). A board with a
+//!   string on it shows the latched colours (`LedArray`).
+//!
 //! An output pin drives its output bit (an open-drain one only low; released it reads its pull-up
 //! or what the board drives); an input reads what the board drives on it, else its pull.
 //!
@@ -24,6 +29,7 @@
 //! enabled input moves the way its polarity bit says; the ADC, the temperature sensor, the PWM
 //! outputs, the NeoPixel output and the I2C sleep are not modelled.
 use super::IoExpander;
+use crate::led::LedArray;
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
@@ -43,17 +49,29 @@ pub struct M5ioe1 {
     seen: u16,
     p: RegPtr,
     pub writes: u64,
+    /// the colours latched onto the LED string the board hangs on the NeoPixel pin
+    shown: Vec<[u8; 3]>,
 }
 impl Default for M5ioe1 { fn default() -> Self { Self::new() } }
 
 impl M5ioe1 {
     pub fn new() -> Self {
-        let mut c = M5ioe1 { regs: [0; 256], external: [None; PINS], seen: 0, p: RegPtr::default(), writes: 0 };
+        let mut c = M5ioe1 { regs: [0; 256], external: [None; PINS], seen: 0, p: RegPtr::default(), writes: 0, shown: Vec::new() };
         c.regs[0x00] = UID as u8;
         c.regs[0x01] = (UID >> 8) as u8;
         c.regs[0x02] = REVISION;
         c.seen = c.levels();
         c
+    }
+    /// An M5IOE1 with a string of `n` LEDs on its NeoPixel output.
+    pub fn with_leds(n: usize) -> Self { let mut c = Self::new(); c.shown = vec![[0; 3]; n]; c }
+    fn latch_leds(&mut self) {
+        let count = (self.regs[0x24] & 0x3f) as usize;
+        for (i, led) in self.shown.iter_mut().enumerate().take(count.min(32)) {
+            let v = u16::from_le_bytes([self.regs[0x30 + 2 * i], self.regs[0x31 + 2 * i]]);
+            let (r, g, b) = ((v >> 11) & 0x1f, (v >> 5) & 0x3f, v & 0x1f);
+            *led = [(r << 3 | r >> 2) as u8, (g << 2 | g >> 4) as u8, (b << 3 | b >> 2) as u8];
+        }
     }
     fn reg16(&self, r: u8) -> u16 { u16::from_le_bytes([self.regs[r as usize], self.regs[r as usize + 1]]) & MASK }
     fn mode(&self) -> u16 { self.reg16(0x03) }
@@ -104,7 +122,8 @@ impl M5ioe1 {
         match r {
             0x00..=0x02 | 0x07 | 0x08 | 0x27 | 0x28 => {}
             0x11 | 0x12 => self.regs[r as usize] &= v,
-            0x29 => if v == 0x3a { let external = self.external; *self = Self::new(); self.external = external; },
+            0x24 => { self.regs[0x24] = v & 0x3f; if v & 0x40 != 0 { self.latch_leds(); } }
+            0x29 => if v == 0x3a { let (external, n) = (self.external, self.shown.len()); *self = Self::with_leds(n); self.external = external; },
             _ => self.regs[r as usize] = v,
         }
         self.update_int();
@@ -121,6 +140,10 @@ impl IoExpander for M5ioe1 {
         if (n as usize) < PINS { self.update_int(); self.external[n as usize] = Some(level); self.update_int(); }
     }
     fn int_low(&self) -> bool { self.reg16(0x11) != 0 }
+}
+
+impl LedArray for M5ioe1 {
+    fn colors(&self) -> Vec<[u8; 3]> { self.shown.clone() }
 }
 
 impl I2cDevice for M5ioe1 {
@@ -175,6 +198,18 @@ mod tests {
         assert_eq!(rd16(&mut c, 0x07) & 0x0294, 0x0294, "outputs read back on the input register");
         digital_write(&mut c, 4, false);
         assert_eq!(c.output(4), Some(false));
+    }
+
+    /// xiaozhi's StackChan: RGB565 into the LED RAM, then the count with the latch bit.
+    #[test]
+    fn the_neopixel_string_latches() {
+        let mut c = M5ioe1::with_leds(12);
+        c.start(false); c.write(0x30); for v in [0xf800u16, 0x07e0] { for b in v.to_le_bytes() { c.write(b); } } c.stop();
+        assert_eq!(c.colors()[0], [0, 0, 0], "not latched yet");
+        c.start(false); c.write(0x24); c.write(0x40 | 12); c.stop();
+        assert_eq!(c.colors()[0], [255, 0, 0]);
+        assert_eq!(c.colors()[1], [0, 255, 0]);
+        assert_eq!(c.colors().len(), 12);
     }
 
     #[test]

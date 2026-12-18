@@ -18,6 +18,7 @@ pub mod dial;
 pub mod paper;
 pub mod tab5;
 pub mod cores3;
+pub mod stackchan;
 pub mod stamps3;
 pub mod stickc;
 pub mod stickc_plus2;
@@ -48,5 +49,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(atommatrix_echo_base::devices());
     v.extend(stopwatch::devices());
     v.extend(atoms3r_echo_pyramid::devices());
+    v.extend(stackchan::devices());
     v
 }

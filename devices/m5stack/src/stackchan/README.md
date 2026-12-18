@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI) display; audio: ES7210 + AW88298; camera: GC0308.
 
-Research records: `m5stack-stackchan` (fit ideal). Not emulated yet.
+Research records: `m5stack-stackchan` (fit ideal). Emulated as `--device stackchan` ([mod.rs](mod.rs), [device.toml](device.toml)): the head
+is the CoreS3 as `cores3` models it, the base's PY32 is the M5IOE1 model at 0x6F (servo power
+on IO1, the 12 LEDs from its LED RAM, shown on the page). Proven with the StackChan User Demo
+V1.6.2 (welcome screen; Start opens the servo test) and with xiaozhi v2.6.0 (it powers the
+servos and shows its face on the Wi-Fi setup screen).
+
+Known discrepancies: the SCS0009 servos and their serial bus are not modelled (the firmware
+finds no neck), nor the Si12T touch zones, the IR parts, the NFC reader and the base's battery
+and power path; the "StackChan Core" is taken to be a CoreS3 in every respect; the base's
+looks are approximate.
 
 Related: Same main unit as m5stack-core-s3 plus a servo base.
 

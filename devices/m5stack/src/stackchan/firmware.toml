@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh stackchan` downloads it into
-# firmware/m5stack/stackchan/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/m5stack/stackchan/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "StackChan-UserDemo V1.6.2"
@@ -12,6 +11,16 @@ file = "m5burner_stackchan-userdemo_V1.6.2.bin"
 sha256 = "4b4224e9e6256fe343ec61de5f8269d3245d5ce01f2e178365eb0d3d7c6de4d1"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 10
+script = """
+8.0 touch 232 187 1
+8.2 touch 232 187 0
+"""
+console = ["[SETUP] on create", "[Setup-Startup] start servo test"]
+notes = "The welcome screen; Start leads to the servo test's instructions."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-stackchan)"
 kind = "xiaozhi"
@@ -20,6 +29,12 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stackchan.zip"
 sha256 = "3c64a1335aee0b32200d8998aa9228677246534f5ff3867b6c99a4c5ca9103de"
 notes = "image: merged-binary.bin (11124461 bytes, sha256 4030606d3fb5d437..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["PY32 ready (version 0x01)", "servo power on", "Wi-Fi Configuration Mode"]
+notes = "The base's PY32 answers and powers the servos (which are not modelled: the neck carries on without their position); the face on the Wi-Fi setup screen."
 
 [[firmware]]
 name = "ESPHome voice satellite"
