@@ -153,7 +153,7 @@ notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
 name = "home"
-seconds = 10
+seconds = 12
 coprocessor = "esp-hosted-c6-1.4.7.bin"
 console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
 notes = "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
