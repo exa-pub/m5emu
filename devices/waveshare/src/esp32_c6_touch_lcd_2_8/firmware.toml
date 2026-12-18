@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_lcd_2_8` downloads it into
-# firmware/waveshare/esp32_c6_touch_lcd_2_8/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_c6_touch_lcd_2_8/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029"
@@ -10,3 +9,8 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin"
 sha256 = "7ce3d1d39bf1f14f13b3022fed6d724f02c77893894e4530e14e10d0e897ce44"
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+notes = "The launcher's first page (Display Test, Settings, AIChats, Touch Test) after the CH32V003 has released the panel's reset and set the backlight."

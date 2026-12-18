@@ -2,7 +2,12 @@
 
 ESP32-C6 board with a 2.8" 240x320 IPS LCD (ST7789, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-lcd-2.8` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-lcd-2.8` (fit poor).
+
+`esp32-c6-touch-lcd-2.8`: parts on pins and wiring in [mod.rs](mod.rs), the description and
+looks in [device.toml](device.toml). Emulated: the factory firmware (its launcher, the CH32V003
+expander releasing the panel's reset and driving the backlight's PWM). xiaozhi v2.6.0 has no
+build for this board.
 
 ## Summary
 
@@ -47,3 +52,10 @@ Other parts: ECJ23001-4FCBD6 (power-key latch (soft power switch, KEY/OUT pins))
 ## Confidence
 
 high - Schematic read: U3 ES8311, U4 NS4150B, U11 CH32V003F4U6, U2 ETA6098, U9 module. Flash conflict: the schematic symbol says ESP32-C6-WROOM-1-N8 (8 MB), while product page, docs, Waveshare README and xiaozhi say 16 MB; 16 MB recorded, unverified on hardware. Same PCB family as the C5-Touch-LCD-2.8. Mic and speaker parts not given.
+
+## Known discrepancies
+
+- The board runs as on USB: the PWR key (the latch of the cell) changes nothing the SoC sees.
+- The CH32V003's expander firmware is modelled from its ESP-IDF driver; what its pins read while
+  they are outputs, the pull-up on inputs and the ADC's value are guesses (see its README).
+- The QMI8658 is taken at 0x6B (Waveshare's Arduino example), not read off the schematic.
