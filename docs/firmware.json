@@ -7,17 +7,17 @@
   "families": 172,
   "boards_documented": 10,
   "status": {
-   "proven": 385,
-   "partial": 23,
-   "firmware-bug": 14,
-   "not-run": 14,
+   "proven": 386,
+   "partial": 18,
+   "firmware-bug": 16,
+   "not-run": 16,
    "not-emulated": 19
   },
   "soc": {
    "esp32": {
     "images": 44,
-    "proven": 41,
-    "partial": 3,
+    "proven": 42,
+    "partial": 2,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
@@ -49,17 +49,17 @@
    "esp32p4": {
     "images": 51,
     "proven": 25,
-    "partial": 4,
-    "firmware-bug": 6,
+    "partial": 3,
+    "firmware-bug": 7,
     "not-run": 12,
     "not-emulated": 4
    },
    "esp32s3": {
     "images": 298,
     "proven": 262,
-    "partial": 16,
-    "firmware-bug": 6,
-    "not-run": 2,
+    "partial": 13,
+    "firmware-bug": 7,
+    "not-run": 4,
     "not-emulated": 12
    },
    "esp32s31": {
@@ -99,9 +99,9 @@
    "factory": {
     "images": 117,
     "proven": 105,
-    "partial": 7,
+    "partial": 5,
     "firmware-bug": 0,
-    "not-run": 1,
+    "not-run": 3,
     "not-emulated": 4
    },
    "sscma": {
@@ -114,8 +114,8 @@
    },
    "uiflow1": {
     "images": 8,
-    "proven": 7,
-    "partial": 1,
+    "proven": 8,
+    "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
@@ -139,8 +139,8 @@
    "xiaozhi": {
     "images": 227,
     "proven": 181,
-    "partial": 12,
-    "firmware-bug": 13,
+    "partial": 10,
+    "firmware-bug": 15,
     "not-run": 11,
     "not-emulated": 10
    }
@@ -12761,7 +12761,7 @@
    "sha256": "9b5e590db2f5a823a6713c8916b942d8fec04a2e6f7399f5616c310c025e2d7c",
    "size": 4186112,
    "parts": [],
-   "notes": "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies).",
+   "notes": "M5Burner \"UIFlow_M5GO\".",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -12786,7 +12786,7 @@
      "console": [],
      "absent": [],
      "golden": "tests/golden/m5go/uiflow1.png",
-     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass, where it is upright (see the README)."
+     "notes": "UIFlow1's Wi-Fi set-up page. On the IPS glass it reverses the scan in B6h and sends MADCTL C8h."
     }
    ]
   },
@@ -12836,7 +12836,7 @@
      "console": [],
      "absent": [],
      "golden": "tests/golden/fire/uiflow1.png",
-     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass."
+     "notes": "UIFlow1's Wi-Fi set-up page."
     }
    ]
   },
@@ -12991,7 +12991,7 @@
      "console": [],
      "absent": [],
      "golden": "tests/golden/core-basic/uiflow1.png",
-     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass."
+     "notes": "UIFlow1's Wi-Fi set-up page."
     }
    ]
   },
@@ -13588,27 +13588,43 @@
    "size": 12574720,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "partial",
-   "status_notes": "UIFlow1 draws upside down (MADCTL C8h) on both of the Core2's panels, as on the Basic's IPS glass; the cause is not known (README)",
-   "status_link": "devices/m5stack/src/core2/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "core2-v1.3",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     },
     {
      "id": "core2-v1.1",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     },
     {
      "id": "core2-v1.0",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "core2-v1.3",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.3/uiflow1.png",
+     "notes": "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."
+    }
+   ]
   },
   {
    "id": "m5stack/core_ink/m5burner_coreink_factory_test_v1.0.1.bin",
@@ -18391,13 +18407,13 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 GC0308.",
-   "status": "partial",
-   "status_notes": "the camera build's ES8311 does not answer where it looks for it and the panel is never started; not investigated",
+   "status": "not-run",
+   "status_notes": "built for the Ball v3 (SKU sp-esp32-s3-1.28-cam-low: a camera, an ES8311 and an SD card), which is not modelled; on the v1 it finds none of them",
    "status_link": "devices/spotpear/src/ball/README.md",
    "devices": [
     {
      "id": "spotpear-ball-v1",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
@@ -18425,13 +18441,13 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 OV5640.",
-   "status": "partial",
-   "status_notes": "as the GC0308 build: the ES8311 is not found and the panel is never started; not investigated",
+   "status": "not-run",
+   "status_notes": "built for the Ball v3 with an OV5640 (a camera, an ES8311 and an SD card), which is not modelled",
    "status_link": "devices/spotpear/src/ball/README.md",
    "devices": [
     {
      "id": "spotpear-ball-v1",
-     "status": "partial",
+     "status": "not-run",
      "proofs": []
     }
    ],
@@ -21779,13 +21795,13 @@
    "size": 3364807,
    "parts": [],
    "notes": "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "partial",
-   "status_notes": "draws its Wi-Fi setup screen, but beside the C6 running ESP-Hosted 2.13.1 the transport never connects (\"Not able to connect with ESP-Hosted slave device\") and it asserts, where the 4C and 7 p4x builds connect; not investigated",
+   "status": "firmware-bug",
+   "status_notes": "runs out of internal RAM: the SDIO link to the C6 comes up as on the 4C and 7 builds, but ESP-Hosted's receive double buffer then fails to allocate (\"failed to allocate buffer for slot 1 in double_buf\") and transport_drv.c line 1011 aborts. At 450 ms this build has 16 KB less free internal RAM than the 4C and 7 builds (109771 against 125767 bytes, SystemInfo) on the same model paths; that the board fails the same way is a guess from that",
    "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.4c",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23522,13 +23538,13 @@
    "size": 9920235,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "partial",
-   "status_notes": "runs to Wi-Fi setup but sends the e-paper nothing (0 SPI transfers); not investigated",
+   "status": "firmware-bug",
+   "status_notes": "built without an e-paper driver: its board code makes a display that only logs (\"Display: SetStatus\" lines), and the image holds none of the CustomEpdDisplay/SSD1677 code xiaozhi v2.6.0's build for this board has; it runs to Wi-Fi setup and never touches the panel",
    "status_link": "devices/waveshare/src/esp32_s3_epaper_3_97/README.md",
    "devices": [
     {
      "id": "esp32-s3-epaper-3.97",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
