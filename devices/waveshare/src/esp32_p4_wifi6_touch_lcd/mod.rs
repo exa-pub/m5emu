@@ -18,7 +18,8 @@
 //! 7" (720 × 1280) on an ILI9881C; the 4.3" (480 × 800) on an ST7701S, the 5" (720 × 1280) on an
 //! HX8394 and the 7B (1024 × 600) on an EK79007 (xiaozhi's `esp32-p4-wifi6-touch-lcd/config.h`). Their factory images carry the ESP-Hosted 1.x host; their C6 runs
 //! an ESP-Hosted 1.4.7 slave built from source (`scripts/esp-hosted/build.sh`).
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Wiring};
+use chips::storage::sdcard::SdCard;
 use chips::display::{ek79007::EK79007, hx8394::HX8394_720X1280, ili9881c::ILI9881C_720X1280, jd9365, st7701s::ST7701S_DSI_480X800, st7703::ST7703_720X720, waveshare_dsi_mcu, Panel, PanelSpec};
 use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
@@ -44,6 +45,14 @@ impl Wiring for Lcd4bWiring {
     fn watched_pins(&self) -> u64 { 0 }
     fn load_ma(&self, _: &Rails) -> f64 { 250.0 }
 }
+
+/// The microSD socket on SD slot 0's IO MUX pins, four data lines: CLK 43, CMD 44, D0..D3 39..42,
+/// no card detect, in every BSP of these boards (Waveshare-ESP32-components f4968653,
+/// `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58, `_xc.h`,
+/// `_x.h`, `_4_3.h`, `_5.h` L52-57 / L50-55, `_7b.h` L64-69; `esp32_p4_nano.h` L52-57). Its supply
+/// is on unless firmware switches it off (an AO3401 whose gate GPIO 45 a 10K resistor holds low,
+/// the 4B's and the Nano's schematics), which no BSP does: the card is taken as powered.
+pub const SD_PINS: SdPins = SdPins { clk: 43, cmd: 44, data: [39, 40, 41, 42] };
 
 pub fn board() -> Board { build("esp32-p4-wifi6-touch-lcd-4b", ST7703_720X720, 720, 720) }
 pub fn board_3_4c() -> Board { build("esp32-p4-wifi6-touch-lcd-3.4c", jd9365::JD9365_800X800, 800, 800) }
@@ -73,7 +82,8 @@ pub(crate) fn assemble(info: &'static board_kit::DeviceInfo, spec: PanelSpec, w:
     let b = Board::new(info, Lcd4bWiring).with_display(&panel).with_touch(&touch, None, w, h)
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec)
-        .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 });
+        .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)));
     // echo reference where the ES7210 is fitted: the ES8311's OUTP through the AEC divider into ADC_MIC3_P
     // (ESP32-P4-WIFI6-Touch-LCD-4B schematic, block "AEC"); without it the ES8311 records alone
     match adc {

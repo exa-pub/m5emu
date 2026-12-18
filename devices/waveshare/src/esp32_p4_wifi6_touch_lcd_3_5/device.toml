@@ -7,7 +7,7 @@ name = "ESP32-P4-WIFI6-Touch-LCD-3.5"
 docs = ["https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic"]
+parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
 
 [common.chip]
@@ -41,5 +41,5 @@ id = "esp32-p4-wifi6-touch-lcd-3.5"
 aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-3.5", "p4-lcd-3.5"]
 title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5"
 summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), ST7796 320 × 480 on SPI, FT6336, ES8311, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor)"
-components = ["st7796", "ft6336u", "es8311"]
+components = ["st7796", "ft6336u", "es8311", "sdcard"]
 passive = ["NS4150B", "AXP2101"]

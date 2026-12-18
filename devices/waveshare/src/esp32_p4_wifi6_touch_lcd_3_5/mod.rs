@@ -14,6 +14,7 @@ use chips::display::st7796::ST7796;
 use chips::display::PanelSpec;
 use chips::touch::ft6336u::{self, Ft6336u};
 use esp_soc::coproc::CoprocessorWiring;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 35;
@@ -55,6 +56,10 @@ pub fn board() -> Board {
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_chip_in(PIN_I2S_DIN, &codec)
         .with_i2c(i2c).with_spi(spi)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 8 })
+        // the microSD socket on slot 0's IO MUX pins (Waveshare-ESP32-components f4968653,
+        // `bsp/esp32_p4_wifi6_touch_lcd_3_5/include/bsp/esp32_p4_wifi6_touch_lcd_3_5.h` L60-65),
+        // its supply switch on by default as on the 4B (the board's schematic: Q1, R27 to GND)
+        .with_sd_card(crate::esp32_p4_wifi6_touch_lcd::SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

@@ -7,7 +7,7 @@ name = "ESP32-P4-Nano"
 docs = ["https://docs.waveshare.com/ESP32-P4-NANO"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic"]
+parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
 
 [common.chip]
@@ -41,5 +41,5 @@ id = "esp32-p4-nano-10.1-a"
 aliases = ["waveshare-esp32-p4-nano", "esp32-p4-nano", "p4-nano"]
 title = "Waveshare ESP32-P4-Nano + 10.1-DSI-TOUCH-A"
 summary = "ESP32-P4 (v3 chip, 16 MB flash, 32 MB PSRAM) with the 10.1\" 800 × 1280 JD9365 display on MIPI-DSI, GT911, ES8311, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor); Ethernet not modelled"
-components = ["jd9365", "gt911", "es8311", "waveshare_dsi_mcu"]
+components = ["jd9365", "gt911", "es8311", "waveshare_dsi_mcu", "sdcard"]
 passive = ["NS4150B", "IP101GRI"]

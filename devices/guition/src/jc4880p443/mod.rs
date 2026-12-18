@@ -24,6 +24,7 @@ use chips::audio::ns4150b::Ns4150b;
 use chips::display::{st7701s::ST7701S_DSI_480X800, Panel};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
 
 pub const PIN_LCD_RST: u8 = 5;
@@ -56,6 +57,12 @@ impl Wiring for Jc4880Wiring {
     fn load_ma(&self, r: &Rails) -> f64 { 200.0 + 200.0 * r.backlight }
 }
 
+/// The TF socket on SD slot 0's IO MUX pins, four data lines: CLK 43, CMD 44, D0..D3 39..42
+/// (guitionofficial/P4-series c2dfeca9, `JC4880P443C_I_W/.../5-Schematic/3_ESP32-P4.png`; the
+/// Arduino `mp3_player.ino` L11-16). TF_VCC comes from ESP_LDO_VO4 through an AO3401 whose gate a
+/// 10K resistor holds low, GPIO 45's link to it not fitted (`6_CODEC&TFCARD.png`): always on.
+pub const SD_PINS: board_kit::SdPins = board_kit::SdPins { clk: 43, cmd: 44, data: [39, 40, 41, 42] };
+
 pub fn board() -> Board {
     let panel = shared(Panel::new(ST7701S_DSI_480X800));
     let touch = shared(Gt911::new(Variant::Gt911, 480, 800));
@@ -66,6 +73,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
         .with_audio_chip_out_then(PIN_I2S_DOUT, &codec, &amp).with_audio_chip_in(PIN_I2S_DIN, &codec)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_RESET, sdio_slot: 1, flash_mb: 4 })
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

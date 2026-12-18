@@ -7,7 +7,7 @@ name = "T-Display-P4"
 docs = ["https://github.com/Xinyuan-LilyGO/T-Display-P4"]
 
 [common]
-parts = ["speaker", "mic", "rtc"]
+parts = ["speaker", "mic", "rtc", "sd"]
 expansion = []
 
 [common.chip]
@@ -38,5 +38,5 @@ id = "t-display-p4"
 aliases = ["lilygo-t-display-p4", "t-display-p4-tft"]
 title = "LILYGO T-Display-P4 (TFT)"
 summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), HI8561 540 × 1168 on MIPI-DSI, XL9535, ES8311, PCF8563, BQ27220; the ESP32-C6, the touch half of the HI8561 and the radios not modelled"
-components = ["hi8561", "xl9535", "es8311", "pcf8563", "bq27220"]
+components = ["hi8561", "xl9535", "es8311", "pcf8563", "bq27220", "sdcard"]
 passive = ["NS4150B", "ICM20948", "AW86224AFCR", "SX1262"]
