@@ -176,8 +176,14 @@ impl I2c {
                             match self.cur { Some(k) => self.devices[k].1.write(b), None => false }
                         };
                         if !ack && ack_check {
-                            self.nack = true; self.int_raw |= INT_NACK; self.cmd[i] |= 1 << 31;
-                            self.cur = None;
+                            // the master raises NACK_INT and ends the transfer with a STOP, whose
+                            // detection raises TRANS_COMPLETE_INT (ESP32-S3 TRM v1.8, 27.4.9
+                            // `ack_check_en`, p. 994; 27.7 interrupts, p. 1015). IDF's i2c_master
+                            // relies on that second interrupt to finish a read transaction a NACK
+                            // cut short (`i2c_isr_receive_handler`, which clears `contains_read`).
+                            self.nack = true; self.int_raw |= INT_NACK | INT_TRANS_COMPLETE; self.cmd[i] |= 1 << 31;
+                            self.periods += 1;
+                            if let Some(k) = self.cur.take() { self.devices[k].1.stop(); }
                             return;
                         }
                     }
