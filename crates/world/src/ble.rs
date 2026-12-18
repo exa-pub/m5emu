@@ -148,6 +148,9 @@ pub trait BleAir {
     /// The device's radio is on BLE from `from_us` to `to_us`: a scan window (`scan`) or an
     /// advertising event. WiFi frames for the device are not received meanwhile (coexistence).
     fn ble_radio(&mut self, _from_us: u64, _to_us: u64, _scan: bool) {}
+    /// Whether the device's radio was on BLE from `from_us` to `to_us`, so that a PDU on the air
+    /// then reached the receiver: the coexistence arbiter may have given it to WiFi.
+    fn ble_granted(&mut self, _from_us: u64, _to_us: u64) -> bool { true }
 }
 
 /// An empty world: nothing is heard, nothing answers.
@@ -178,10 +181,18 @@ pub struct Ble {
     /// default), and the stretches it is on BLE
     pub coex_share: Option<f64>,
     radio: std::collections::VecDeque<(u64, u64)>,
+    /// the stretches the radio was WiFi's (the station associated and awake), the open one's start
+    wifi: std::collections::VecDeque<(u64, u64)>,
+    wifi_since: Option<u64>,
 }
 
-/// The share of a BLE scan window the device's radio spends on BLE rather than WiFi (**guess**:
-/// ESP-IDF's coexistence arbiter is in the binary libraries; half of each window).
+/// The share of a BLE scan window the device's radio spends on BLE rather than WiFi when `coex
+/// ble=P` asks for a fixed one. By default the share follows the device's own arbiter instead:
+/// ESP-IDF's coexistence divides time into WiFi and BLE slices and puts the station into power
+/// save for the BLE ones (`pm_coex_*` in libpp, driven by the MAC's TBTT interrupt), so the radio
+/// is WiFi's while the station is associated and awake and BLE's otherwise (**guess**: the
+/// arbiter's grants by priority within a slice, `coex_core_request` and the hardware behind it,
+/// are not modelled: a BLE scan gets nothing in a WiFi slice and everything in its own).
 pub const COEX_SCAN_SHARE: f64 = 0.5;
 
 impl Ble {
@@ -247,13 +258,35 @@ impl Ble {
     /// The device's radio goes to BLE from `from_us` to `to_us`: all of an advertising event,
     /// the coexistence share of a scan window.
     pub fn radio(&mut self, from_us: u64, to_us: u64, scan: bool) {
-        let to = if scan { from_us + ((to_us - from_us) as f64 * self.coex_share.unwrap_or(COEX_SCAN_SHARE)) as u64 } else { to_us };
+        let to = match (scan, self.coex_share) { (true, Some(share)) => from_us + ((to_us - from_us) as f64 * share) as u64, _ => to_us };
         if to <= from_us { return; }
         while self.radio.front().is_some_and(|&(_, e)| e + 1_000_000 < from_us) { self.radio.pop_front(); }
         if self.radio.len() < 4096 { self.radio.push_back((from_us, to)); }
     }
-    /// Whether the radio was on BLE at some time in [from_us, to_us).
-    pub fn radio_busy(&self, from_us: u64, to_us: u64) -> bool { self.radio.iter().any(|&(s, e)| s < to_us && from_us < e) }
+    /// Whether the radio was on BLE at some time in [from_us, to_us): in a BLE window that the
+    /// arbiter did not give to WiFi.
+    pub fn radio_busy(&self, from_us: u64, to_us: u64) -> bool {
+        self.radio.iter().any(|&(s, e)| s < to_us && from_us < e) && (self.coex_share.is_some() || !self.wifi_held(from_us, to_us))
+    }
+    /// The station became associated and awake (`on`) or dozes or left at `now_us`.
+    pub fn wifi_radio(&mut self, now_us: u64, on: bool) {
+        match (on, self.wifi_since) {
+            (true, None) => self.wifi_since = Some(now_us),
+            (false, Some(since)) => {
+                self.wifi_since = None;
+                while self.wifi.front().is_some_and(|&(_, e)| e + 1_000_000 < now_us) { self.wifi.pop_front(); }
+                if self.wifi.len() < 4096 && now_us > since { self.wifi.push_back((since, now_us)); }
+            }
+            _ => {}
+        }
+    }
+    /// Whether the radio was WiFi's at some time in [from_us, to_us).
+    fn wifi_held(&self, from_us: u64, to_us: u64) -> bool {
+        self.wifi_since.is_some_and(|s| s < to_us) || self.wifi.iter().any(|&(s, e)| s < to_us && from_us < e)
+    }
+    /// Whether a PDU from `from_us` to `to_us` reached the device's BLE receiver: with a fixed
+    /// share (`coex ble=P`) always, else when the arbiter had not given the radio to WiFi.
+    pub fn granted(&self, from_us: u64, to_us: u64) -> bool { self.coex_share.is_some() || !self.wifi_held(from_us, to_us) }
 
     /// The RSSI between the central (`ble central at X,Y`, a phone at 0 dBm) and the device.
     pub fn central_rssi(&self, medium: &Medium, now_us: u64) -> Option<f64> {
@@ -433,6 +466,23 @@ mod tests {
         m.interferers.push(crate::radio::Interferer { channel: 1, power_dbm: -60.0, from_us: 0, until_us: 2_000_000 });
         assert!(b.heard(&m, 37, 0, 2_000_000).len() < quiet / 2, "WiFi channel 1 covers BLE channel 37");
         assert_eq!(b.heard(&m, 39, 0, 2_000_000).len(), quiet, "channel 39 (2480 MHz) is clear of channel 1");
+    }
+}
+#[cfg(test)]
+mod coex_tests {
+    use super::*;
+    #[test]
+    fn the_radio_follows_the_stations_slices_unless_a_share_is_fixed() {
+        let mut b = Ble::default();
+        // a scan window from 0 to 50 ms; the station is associated and awake from 20 to 30 ms
+        b.radio(0, 50_000, true);
+        b.wifi_radio(20_000, true);
+        b.wifi_radio(30_000, false);
+        assert!(b.granted(5_000, 5_400) && b.granted(40_000, 40_400), "BLE's while the station dozes");
+        assert!(!b.granted(25_000, 25_400), "WiFi's in its slice");
+        assert!(b.radio_busy(10_000, 11_000) && !b.radio_busy(21_000, 22_000), "a PPDU is lost only outside WiFi's slice");
+        b.coex_share = Some(0.5);
+        assert!(b.granted(25_000, 25_400), "a fixed share ignores the station");
     }
 }
 #[cfg(test)]
