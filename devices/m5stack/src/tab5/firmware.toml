@@ -96,5 +96,20 @@ file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
 size = 16121856
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
-status = "partial"
-status_notes = "starts the ILI9881C and fills it white, then both cores idle and nothing more is drawn or printed within 30 s (the C6 co-processor is not given); where it waits is not resolved"
+
+[[firmware.proof]]
+device = "tab5"
+name = "uiflow2"
+seconds = 20
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+notes = "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+file = "esp-hosted-c6-2.13.1.bin"
+build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
+source = "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5"
+notes = "for the on-board ESP32-C6 under UIFlow2, whose P4 image carries the ESP-Hosted host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"
