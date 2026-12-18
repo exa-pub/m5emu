@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 3.5" 320x480 IPS LCD (ST7796, SPI) display; audio: ES8311 + NS4150B; camera: OV5647.
 
-Research records: `waveshare-esp32-p4-wifi6-touch-lcd-3.5` (fit good). Not emulated yet.
+Research records: `waveshare-esp32-p4-wifi6-touch-lcd-3.5` (fit good). Emulated as `--device esp32-p4-wifi6-touch-lcd-3.5` ([mod.rs](mod.rs), [device.toml](device.toml)): the P4 (v1.x, as the factory image requires), the ST7796 on GP-SPI2 fed by the AXI DMA, the FT6336, the ES8311 and the C6 on SDIO. The factory image (ESP-Hosted 1.x host) reaches its Brookesia home screen with the C6 running a built ESP-Hosted 1.4.7 slave; xiaozhi's v1.x build stops in ESP-Hosted's mempool as on the other v1.x boards. Not modelled: the AXP2101 (no firmware here uses it), the backlight's PWM, the OV5647.
 
 ## Summary
 

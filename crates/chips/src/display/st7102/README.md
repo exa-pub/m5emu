@@ -5,7 +5,7 @@ Sitronix display controller, MIPI-DSI.
 ## For the model
 
 - Init sequence and DSI setup for the CoreP4X in xiaozhi board code ([m5stack_corep4x.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/corep4x/m5stack_corep4x.cc#L26)); the `esp_lcd_st7102` component it includes was not checked.
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs) as a DCS panel on MIPI-DSI; its RDDID answer is a guess.
 
 ## Datasheets
 

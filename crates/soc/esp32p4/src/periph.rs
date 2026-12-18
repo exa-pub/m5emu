@@ -25,6 +25,8 @@ pub mod src {
     pub const LP_RTC: usize = 0; pub const LP_WDT: usize = 1; pub const USB_DEVICE: usize = 22;
     /// I2S0..2 (0x6C..0x74), the AHB DMA's IN channels 0..2 (0xE0..) and OUT channels 0..2 (0xEC..)
     pub const I2S0: usize = 27; pub const AHB_DMA_IN0: usize = 56; pub const AHB_DMA_OUT0: usize = 59;
+    /// the AXI DMA's IN channels 0..2 and OUT channels 0..2 (`ETS_AXI_PDMA_IN_CH0_INTR_SOURCE`.., `soc/interrupts.h`)
+    pub const AXI_DMA_IN0: usize = 62; pub const AXI_DMA_OUT0: usize = 65;
     pub const SDIO_HOST: usize = 23; pub const GDMA: usize = 24; pub const PPA: usize = 96; pub const USB_OTG: usize = 93;
     /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0); on v3 also
     /// `DMA2D_IN_CH2` and `DMA2D_OUT_CH3`, numbered after their map registers (0x214, 0x218)
@@ -199,6 +201,45 @@ impl Device for Adc {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
+/// The AXI DMA (`DR_REG_AXI_DMA_BASE` 0x5008_A000, `register/soc/axi_dma_reg.h`), which GP-SPI2
+/// and GP-SPI3 use on the P4 (ESP-IDF writes `AXI_DMA_OUT_PERI_SEL_CH0` = 1 for SPI2): three IN
+/// channels of 0x68 bytes from 0x000 and three OUT channels from 0x138, each with its interrupt
+/// registers in front (RAW, ST, ENA, CLR), CONF0, CONF1, FIFO status, POP/PUSH, LINK1 (the control
+/// bits: IN AUTO_RET 0, STOP 1, START 2, RESTART 3; OUT STOP 0, START 1, RESTART 2) and LINK2
+/// (the descriptor's full address), then STATE, the EOF descriptors, DSCR, BF0, BF1, PRI and
+/// PERI_SEL at +0x44. The same IP as the AHB DMA in another layout: the model is the C5's
+/// (`esp32c5::periph::AhbDma`), each register moved to where that model keeps it. The CRC
+/// registers after PERI_SEL and the arbiter's weights read back as written.
+pub struct P4AxiDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
+impl Default for P4AxiDma { fn default() -> Self { Self::new() } }
+impl P4AxiDma {
+    pub fn new() -> Self { P4AxiDma { dma: esp32c5::periph::AhbDma::new(), ram: RegRam::new() } }
+    /// The AHB DMA model's offset of an AXI DMA register, or None when it only reads back.
+    fn map(off: u32) -> Option<u32> {
+        let (tx, rel) = if off >= 0x138 { (true, off - 0x138) } else { (false, off) };
+        let (n, k) = (rel / 0x68, rel % 0x68);
+        if n >= 3 || off >= 0x138 + 3 * 0x68 { return None; }
+        let base = 0x70 + 0xc0 * n + if tx { 0x60 } else { 0 };
+        match k {
+            0x00..=0x0c => Some(if tx { 0x30 } else { 0 } + 0x10 * n + k),   // INT_RAW, ST, ENA, CLR
+            0x10..=0x1c => Some(base + k - 0x10),                              // CONF0, CONF1, FIFO, POP/PUSH
+            0x20 => Some(base + 0x10),                                         // LINK1: the control bits
+            0x24 => Some(if tx { 0x3b8 } else { 0x3ac } + 4 * n),              // LINK2: the address
+            0x28..=0x44 => Some(base + k - 0x14),                              // STATE .. PERI_SEL
+            _ => None,
+        }
+    }
+}
+impl Device for P4AxiDma {
+    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => Device::read(&mut self.dma, o), None => self.ram.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match Self::map(off) { Some(o) => { Device::write(&mut self.dma, o, v); } None => self.ram.write(off, v) }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
+    fn debug(&mut self, on: bool) { Device::debug(&mut self.dma, on) }
+}
+
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
@@ -212,6 +253,8 @@ pub struct Peripherals {
     pub i2s: [esp_periph::I2s; 3],
     /// the AHB DMA (the C5's: GDMA with full-width link address registers)
     pub ahb_dma: esp32c5::periph::AhbDma,
+    /// the AXI DMA (`P4AxiDma`): GP-SPI2 moves its data through it
+    pub axi_dma: P4AxiDma,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -261,6 +304,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x04 "USB2" alias (usb2) delta 0x4000 => [];
     0x81 "DMAC" (gdma) => [src::GDMA];
     0x83 "SDMMC" (sdmmc) => [src::SDIO_HOST];
+    0x8a "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x85 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x87 "PPA" (ppa) => [src::PPA];
     0x88 "DMA2D" (dma2d) => [src::DMA2D_IN0, src::DMA2D_IN0 + 1, src::DMA2D_IN0 + 2, src::DMA2D_IN0 + 3, src::DMA2D_IN0 + 4];
@@ -311,7 +355,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: P4AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
@@ -393,6 +437,22 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_axi_dma_layout_reaches_the_ahb_model() {
+        // OUT ch0 as ESP-IDF's SPI driver programs it: PERI_SEL, LINK2 (the address), LINK1 START
+        assert_eq!(P4AxiDma::map(0x17c), Some(0x70 + 0x60 + 0x30));
+        assert_eq!(P4AxiDma::map(0x15c), Some(0x3b8));
+        assert_eq!(P4AxiDma::map(0x158), Some(0x70 + 0x60 + 0x10));
+        assert_eq!(P4AxiDma::map(0x144), Some(0x30 + 0x0c), "OUT_INT_CLR_CH0");
+        assert_eq!(P4AxiDma::map(0x68 + 0x24), Some(0x3ac + 4), "IN_LINK2_CH1");
+        assert_eq!(P4AxiDma::map(0x48), None, "the CRC registers read back");
+        let mut d = P4AxiDma::new();
+        d.write(0x17c, 1);
+        d.write(0x15c, 0x4ff3_c500);
+        d.write(0x158, 1 << 1);
+        let ch = &d.dma.inner.gdma.out[0];
+        assert!(ch.running && ch.peri_sel == 1 && ch.desc == 0x4ff3_c500);
+    }
 
     #[test]
     fn each_core_has_its_own_routes() {
