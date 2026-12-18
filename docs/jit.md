@@ -427,6 +427,18 @@ Next steps for RISC-V, by expected value:
 - **RWX memory.** Code memory is mapped read-write-execute (`MAP_NORESERVE`, 256 MiB of address
   space per core, committed as written, unmapped on drop). Hardened kernels may refuse this; the
   core then runs without code. W^X with `mprotect` is the fix.
+- **Code written over code.** A flush resets the code cache, and new blocks are written where
+  others ran before; the thread may also have moved to another CPU since it last ran there.
+  x86 runs such cross-modifying code reliably only after a serializing instruction on the CPU
+  that runs it, so `CodeCache::write` ends with `sync_core`: SERIALIZE where the CPU has it,
+  else IRET to the next instruction, as Linux's `sync_core` does
+  ([sync_core.h](https://github.com/torvalds/linux/blob/v6.8/arch/x86/include/asm/sync_core.h);
+  CPUID would exit to the hypervisor). Without it, a firmware that restarts all the time
+  sometimes ran the old bytes on a loaded KVM guest (SIGSEGV or SIGILL in generated code, about
+  one run in fifteen of 16 at a time); MFENCE did not help. `M5EMU_JIT_FLUSH_EVERY=N` flushes
+  the block caches every N builds, on both ISAs: at 200 every such run without the fix died
+  within seconds, and the parity test `jit_agrees_while_its_code_cache_is_written_over_again_and_again`
+  flushes after every few builds.
 - **Writes to the running block.** A store that rewrites a later instruction of its own block
   takes effect at the next block entry. The interpreter behaves the same way, and silicon needs
   `isync`.

@@ -65,6 +65,13 @@ pub mod layout {
     const _: () = assert!(std::mem::size_of::<Entry>().is_power_of_two());
 }
 
+/// `M5EMU_JIT_FLUSH_EVERY`: flush a block cache every this many builds (0, the default: only
+/// when it is full). Writing the code cache over and over makes stale-code bugs show at once.
+pub fn flush_every_from_env() -> u64 {
+    static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("M5EMU_JIT_FLUSH_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
+}
+
 /// Exit codes of compiled code (bits 16.. of its result).
 pub const EXIT_END: u32 = 0;
 pub const EXIT_LEFT: u32 = 1;

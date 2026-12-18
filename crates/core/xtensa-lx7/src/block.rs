@@ -125,6 +125,10 @@ pub struct BlockCache {
     pub(crate) memo: (u32, u32, u32, u64, u32),
     pub builds: u64,
     pub flushes: u64,
+    /// Flush every this many builds (0: only when full). A debugging aid: with a small number
+    /// the code cache is written over again and again, which shows quickly anything that runs
+    /// stale code (`M5EMU_JIT_FLUSH_EVERY`).
+    pub flush_every: u64,
     /// native code for blocks, when the host supports it and `jit_enabled`
     #[cfg(not(target_arch = "wasm32"))]
     code: Option<crate::jit::CodeCache>,
@@ -165,7 +169,7 @@ impl BlockCache {
                      bridged: 0,
                      #[cfg(target_arch = "wasm32")]
                      memo: (1, 0, 0, 0, 1),
-                     entries: vec![Entry::EMPTY; ENTRIES], arena: Vec::with_capacity(ARENA_MAX + MAX_LEN), extras: Vec::new(), resume: (0, 0, 1), alias_pc: 1, alias_head: (1, 1), aliases: vec![(1, 0, 0, 0); if ALIAS { ALIASES } else { 0 }], builds: 0, flushes: 0,
+                     entries: vec![Entry::EMPTY; ENTRIES], arena: Vec::with_capacity(ARENA_MAX + MAX_LEN), extras: Vec::new(), resume: (0, 0, 1), alias_pc: 1, alias_head: (1, 1), aliases: vec![(1, 0, 0, 0); if ALIAS { ALIASES } else { 0 }], builds: 0, flushes: 0, flush_every: emu_core::blocks::flush_every_from_env(),
                      #[cfg(feature = "wasm-jit-tests")]
                      alias_hits: 0,
                      #[cfg(all(target_arch = "wasm32", feature = "wasm-jit-profile"))]
@@ -242,7 +246,7 @@ impl BlockCache {
 
 impl Default for BlockCache { fn default() -> Self { Self::new() } }
 /// A clone of a CPU starts with an empty cache; compiled code is tied to the original's arena.
-impl Clone for BlockCache { fn clone(&self) -> Self { let mut b = Self::new(); b.jit_enabled = self.jit_enabled; b.observed = self.observed; b } }
+impl Clone for BlockCache { fn clone(&self) -> Self { let mut b = Self::new(); b.jit_enabled = self.jit_enabled; b.observed = self.observed; b.flush_every = self.flush_every; b } }
 
 /// The instruction ends a block: control transfer, or a change to interrupt/timer/window state
 /// that the per-block checks depend on.
@@ -351,7 +355,8 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
         all(target_arch = "x86_64", target_os = "linux")
     )))]
     let code_short = false;
-    if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short { cpu.blocks.flush(); }
+    let every = cpu.blocks.flush_every;
+    if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short || (every != 0 && cpu.blocks.builds % every == every - 1) { cpu.blocks.flush(); }
     let start = cpu.blocks.arena.len() as u32;
     let (mut pc, mut n, mut last) = (pc0, 0u16, pc0);
     loop {
