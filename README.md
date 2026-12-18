@@ -271,7 +271,10 @@ Known discrepancies:
   voltage as on the Core2, are guesses; the display is taken to be powered whenever the board is.
 - SD cards on the SD/MMC host (ESP32-S3, ESP32-P4): commands, responses and data complete at
   once, CRCs on the lines are not modelled (a width mismatch is reported as a data CRC error);
-  CDETECT shows a card where the board has one, whatever the detect input's routing.
+  a command no card answers reports its timeout at once and CMD_DONE after the response timeout
+  at an assumed 400 kHz card clock.
+  ESP32-P4 boards: the microSD's supply switches (GPIO 45 on Waveshare's, an expander line on
+  LILYGO's and M5Stack's) are taken as on.
   Spotpear's AI driver board (1.28 Box, 1.54 MUMA): the microSD socket's pins (CLK 17, CMD 18,
   DAT0 21, one data line) are taken from Spotpear's SD video demo, as no pinout is published.
 - Waveshare ESP32-S3 boards with an AXP2101: which outputs its factory programming starts is a
