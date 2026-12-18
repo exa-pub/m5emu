@@ -1,2 +1,22 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh s3_lcd_2_4_ml307` builds it into
+# firmware/xiaozhi_vietnam/s3_lcd_2_4_ml307/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-vn-2.0.5.06-s3-lcd-2.4-ml307.bin"
+build = "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307"
+notes = "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"vol+","down":true}
+5.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["SKU=xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307", "Access Point started with SSID TienHuyIoT-", "STATE: configuring"]
+absent = ["assert failed"]
+notes = "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"
