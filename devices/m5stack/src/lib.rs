@@ -9,6 +9,7 @@ pub mod atoms3;
 pub mod atoms3_echo_base;
 pub mod atoms3r_cam_m12_echo_base;
 pub mod atoms3r_echo_base;
+pub mod atoms3r_echo_pyramid;
 pub mod basic;
 pub mod cardputer;
 pub mod core2;
@@ -46,5 +47,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(atoms3r_cam_m12_echo_base::devices());
     v.extend(atommatrix_echo_base::devices());
     v.extend(stopwatch::devices());
+    v.extend(atoms3r_echo_pyramid::devices());
     v
 }

@@ -6,6 +6,7 @@ pub mod ch32v003;
 pub mod pca9557;
 pub mod m5ioe1;
 pub mod pi4ioe5v6408;
+pub mod stm32g030;
 pub mod t_keyboard;
 pub mod tca8418;
 pub mod tca9554;

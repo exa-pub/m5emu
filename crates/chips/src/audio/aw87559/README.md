@@ -5,7 +5,7 @@ Awinic class-K amplifier, I2C control + analog input. I2C address 0x5B on the Ec
 ## For the model
 
 - Reg 0x00 reads ID 0x5A; 0x01 system control; 0x06 PA gain (low 5 bits) ([xiaozhi atoms3r_echo_pyramid.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/atoms3r-echo-pyramid/atoms3r_echo_pyramid.cc#L42)).
-- m5emu: not modelled.
+- m5emu: modelled ([mod.rs](mod.rs)).
 
 ## Datasheets
 

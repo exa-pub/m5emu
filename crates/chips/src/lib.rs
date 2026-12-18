@@ -9,6 +9,7 @@
 //! offers web controls for any chip of that kind.
 pub mod audio;
 pub mod camera;
+pub mod clock;
 pub mod display;
 pub mod dsp;
 pub mod io_expander;

@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh atoms3r_echo_pyramid` downloads it into
-# firmware/m5stack/atoms3r_echo_pyramid/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/m5stack/atoms3r_echo_pyramid/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "AtomS3R User Demo v0.3"
@@ -30,6 +29,16 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-pyramid.zip"
 sha256 = "882abb321ffc6bcb3b760771422fecc1afea776f5cf1648e67a22b59fdb38f76"
 notes = "image: merged-binary.bin (7554213 bytes, sha256 001e95a1110ecd35..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"screen","down":true}
+6.2 board {"t":"key","name":"screen","down":false}
+"""
+console = ["Si5351 CLK1 set to 6144000 Hz", "Detected ST7735 LCD panel", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "All five Pyramid parts answer; the screen key starts the audio test."
 
 [[firmware]]
 name = "ESPHome voice satellite (GC9107)"

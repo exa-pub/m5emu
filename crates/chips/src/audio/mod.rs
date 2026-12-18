@@ -16,6 +16,7 @@
 //! and plays. Samples are 16-bit PCM whatever the word length on the wire: a 24- or 32-bit slot
 //! carries the same value in its upper bits, which is what the SoC's receiver keeps.
 pub mod aw8737a;
+pub mod aw87559;
 pub mod aw88298;
 pub mod es7210;
 pub mod es7243e;

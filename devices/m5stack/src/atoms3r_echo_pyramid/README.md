@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI) display; audio: ES8311 + ES7210 + AW87559.
 
-Research records: `m5stack-atoms3r-echo-pyramid` (fit ideal). Not emulated yet.
+Research records: `m5stack-atoms3r-echo-pyramid` (fit ideal). Emulated as `--device atoms3r-echo-pyramid` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the AtomS3R (ST7735S panel, LP5562, BMI270, screen key) and the Pyramid's ES8311 into the
+AW87559, the ES7210, the Si5351 and the STM32 co-processor (its register protocol: four touch
+pads as keys, the 28 RGB LEDs shown on the page) — the AW87559, the Si5351 and the STM32's
+protocol are new models. Proven with xiaozhi v2.6.0: it finds all five Pyramid parts, sets the
+MCLK, boots to the Wi-Fi setup screen, and the screen key starts the audio test.
+
+Known discrepancies: where the LED strings and touch pads sit on the pyramid is an estimate (no
+drawing is published) and the LEDs are shown in register order; the Si5351's clock does not
+drive the codecs; the PT2042AD4 touch chips are behind the STM32 and not modelled themselves;
+the BT Audio demo is for an ESP32 ATOM and is not run here.
 
 ## Summary
 

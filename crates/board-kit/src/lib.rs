@@ -192,6 +192,8 @@ pub struct Board {
     /// keys of the touch controller (marked areas it reports as keys, not points): id, number
     pub touch_keys: Vec<(&'static str, usize)>,
     pub strips: Vec<StripPort>,
+    /// chips that drive LED strings of their own: the index of the strip that shows them
+    led_chips: Vec<(usize, Shared<dyn chips::led::LedArray + Send>)>,
     pub encoders: Vec<EncoderPort>,
     /// resistors on the board that pull a pin up (`true`) or down, besides the I2C buses'
     pub pulls: Vec<(u8, bool)>,
@@ -259,7 +261,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -317,6 +319,23 @@ impl Board {
         self
     }
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
+    /// An LED string a chip drives (`LedArray`), shown as the strip `id`: the page reads its
+    /// colours as it reads a strip's on a pin.
+    pub fn with_led_chip<T: chips::led::LedArray + Send + 'static>(mut self, id: &'static str, chip: &Shared<T>) -> Self {
+        let leds = chip.lock().unwrap().colors().len();
+        self.strips.push(StripPort { id, pin: NO_PIN, strip: Strip::new(leds) });
+        let c: Shared<dyn chips::led::LedArray + Send> = chip.clone();
+        self.led_chips.push((self.strips.len() - 1, c));
+        self
+    }
+    /// Copy the colours of chip-driven LED strings into their strips.
+    fn follow_led_chips(&mut self) {
+        for (i, chip) in &self.led_chips {
+            let colors = chip.lock().unwrap().colors();
+            let strip = &mut self.strips[*i].strip;
+            if strip.leds != colors { strip.leds = colors; strip.updates += 1; strip.frames += 1; self.state_version += 1; }
+        }
+    }
     /// A resistor on the board that pulls `pin` up (`high`) or down: its level while nothing
     /// drives it, whatever pull the pad has.
     pub fn with_pull(mut self, pin: u8, high: bool) -> Self { self.pulls.push((pin, high)); self }
@@ -447,6 +466,7 @@ impl Board {
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
         }
         self.follow_expander_lines();
+        self.follow_led_chips();
         if let Some(c) = &mut self.camera { c.follow(&self.lines, self.rails.powered, self.wiring.camera_lines(&self.rails)); }
         let spec = self.with_shown(|p| *p.spec());
         let inputs = self.wiring.inputs(&self.rails, spec.as_ref());
