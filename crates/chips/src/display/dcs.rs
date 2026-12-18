@@ -67,7 +67,7 @@ impl Panel {
     pub fn new(spec: PanelSpec) -> Self {
         let (w, h) = (spec.mem_width, spec.mem_height);
         // DCS power-on defaults: sleep in, display off, 18-bit pixels, window = whole RAM
-        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: true, on: spec.on_at_reset, te_on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
+        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: !spec.awake_at_reset, on: spec.on_at_reset || spec.awake_at_reset, te_on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
                   x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, hdr: [0; 4], hdrn: 0, qspi: Qspi::Header,
                   out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
     }

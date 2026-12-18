@@ -5,7 +5,7 @@ Sitronix RGB panel driver.
 ## For the model
 
 - No command interface used by the boards' firmware: the ESP32-S3 streams pixels from PSRAM through the generic RGB panel driver ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/rgb/esp_lcd_panel_rgb.c)). (Absence of a register interface unverified.)
-- m5emu: not modelled.
+- m5emu: modelled in [mod.rs](mod.rs): no commands, the RGB stream shown from power-on.
 
 ## Datasheets
 

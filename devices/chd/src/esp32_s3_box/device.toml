@@ -1,0 +1,58 @@
+# CHD ESP32-S3-BOX (虫洞), the 2.8" and 3.5" editions. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "CHD"
+name = "ESP32-S3-BOX"
+docs = ["https://github.com/78/xiaozhi-esp32/blob/main/main/boards/chd/chd-esp32s3-box/README.md"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi"]
+expansion = []
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1"
+flash_mb = 16
+psram_mb = 8
+
+# A box around the landscape panel, BOOT on the top edge, USB-C at the bottom; CHD gives no drawing,
+# so sizes and places are estimates.
+[[device]]
+id = "chd-esp32-s3-box"
+aliases = ["chd-esp32s3-box"]
+title = "CHD ESP32-S3-BOX (2.8\")"
+summary = "ESP32-S3-WROOM-1 (16 MB flash, 8 MB PSRAM), ST7789 320 × 240 on SPI, FT5x06 touch, ES8311 + amplifier, ES7210, camera port, BOOT"
+panels = ["ST7789-320x240-CHD"]
+components = ["st7789", "ft5x06", "es8311", "es7210", "ns4150b"]
+
+[device.look]
+width = 76.0
+height = 62.0
+corner = 5.0
+color = "#26282b"
+screen = [9.0, 8.0, 57.6, 43.2]
+pixels = [320, 240]
+touch = [320, 240]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [60.0, -1.2, 6.0, 1.2] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [33.5, 62.0, 9.0, 0.6] }]
+
+[[device]]
+id = "chd-esp32-s3-box-lcd35"
+aliases = ["chd-esp32s3-box-lcd35"]
+title = "CHD ESP32-S3-BOX (3.5\")"
+summary = "ESP32-S3-WROOM-1 (16 MB flash, 8 MB PSRAM), ST7796 480 × 320 on SPI, FT5x06 touch, ES8311 + amplifier, ES7210, camera port, BOOT"
+panels = ["ST7796-480x320-CHD"]
+components = ["st7796", "ft5x06", "es8311", "es7210", "ns4150b"]
+
+[device.look]
+width = 90.0
+height = 66.0
+corner = 5.0
+color = "#26282b"
+screen = [8.28, 8.0, 73.44, 48.96]
+pixels = [480, 320]
+touch = [480, 320]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [74.0, -1.2, 6.0, 1.2] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [40.5, 66.0, 9.0, 0.6] }]

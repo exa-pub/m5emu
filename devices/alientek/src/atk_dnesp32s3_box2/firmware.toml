@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3_box2` downloads it into
-# firmware/alientek/atk_dnesp32s3_box2/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/alientek/atk_dnesp32s3_box2/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g)"
@@ -21,3 +20,13 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alien
 sha256 = "49e1a57ad307122d025ec96e8a1bce0140831a8d2c2c461cc0f04f008d51fce6"
 size = 2781135
 notes = "image: merged-binary.bin (10164289 bytes, sha256 33c61f08797b04f5..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"m","down":true}
+6.2 board {"t":"key","name":"m","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; M starts the audio test."

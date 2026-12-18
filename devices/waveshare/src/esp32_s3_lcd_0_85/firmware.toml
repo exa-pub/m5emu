@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_lcd_0_85` downloads it into
-# firmware/waveshare/esp32_s3_lcd_0_85/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_lcd_0_85/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-S3-LCD-0.85_FactoryOnly_20260320"
@@ -11,6 +10,11 @@ url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/ESP3
 sha256 = "5221f67c0609a5600860f9f2cd45f5c970a954860d83c087fa6057d57b177531"
 size = 1272432
 notes = "flash 8 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The factory screen (the network page; the microSD card is not found)."
 
 [[firmware]]
 name = "02_button_example"
@@ -61,3 +65,13 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "d05d2c814c94f1d8ce7a909a686e9f35adbe71e14f9abeecf5c625d7e0b831d4"
 size = 2445165
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"pwr","down":true}
+6.2 board {"t":"key","name":"pwr","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; PWR starts the audio test (BOOT is volume down here)."

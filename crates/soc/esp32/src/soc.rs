@@ -16,7 +16,7 @@ pub const PSRAM_SIZE: usize = 8 << 20;
 /// What varies between ESP32 modules: the package (which the efuses report and firmware
 /// reads to tell boards apart) and the memories bonded or soldered to it.
 #[derive(Clone, Copy, Debug)]
-pub struct ChipConfig { pub flash_bytes: usize, pub psram_bytes: usize, /// EFUSE_RD_CHIP_VER_PKG: 0 = D0WDQ6, 5 = PICO-D4, 6 = PICO-V3-02
+pub struct ChipConfig { pub flash_bytes: usize, pub psram_bytes: usize, /// EFUSE_RD_CHIP_VER_PKG: 0 = D0WDQ6, 5 = PICO-D4, 6 = PICO-V3-02, 7 = D0WDR2-V3
     pub package: u32 }
 impl Default for ChipConfig { fn default() -> Self { ChipConfig { flash_bytes: FLASH_SIZE, psram_bytes: PSRAM_SIZE, package: 0 } } }
 
@@ -28,7 +28,8 @@ pub fn package_code(name: &str) -> Option<u32> {
         "ESP32-D0WDQ6" => 0,
         "ESP32-D0WD" | "ESP32-D0WDQ5" => 1,
         "ESP32-D2WD" | "ESP32-D2WDQ5" => 2,
-        "ESP32-D0WDR2" => 3,
+        // EFUSE_RD_CHIP_VER_PKG_ESP32D0WDR2V3 (IDF v5.5 soc/esp32/include/soc/efuse_defs.h L42)
+        "ESP32-D0WDR2" => 7,
         "ESP32-U4WDH" => 4,
         "ESP32-PICO-D4" => 5,
         "ESP32-PICO-V3-02" | "ESP32-PICO-V3" => 6,
@@ -308,6 +309,15 @@ impl esp_soc::SocBus for SocBus {
 mod tests {
     use super::*;
     use esp_soc::SocBus as _;
+
+    #[test]
+    fn packages_read_as_idf_numbers_them() {
+        // IDF v5.5 soc/esp32/include/soc/efuse_defs.h L35-42
+        assert_eq!(package_code("ESP32-D0WDQ6-V3"), Some(0));
+        assert_eq!(package_code("ESP32-PICO-D4"), Some(5));
+        assert_eq!(package_code("ESP32-PICO-V3-02"), Some(6));
+        assert_eq!(package_code("ESP32-D0WDR2-V3"), Some(7));
+    }
 
     #[test]
     fn the_app_cpu_starts_held_in_reset_and_runs_when_released() {

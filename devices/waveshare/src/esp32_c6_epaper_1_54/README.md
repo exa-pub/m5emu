@@ -2,7 +2,15 @@
 
 ESP32-C6 board with a 1.54" 200x200 e-paper (SSD1681, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-c6-epaper-1.54` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-epaper-1.54` (fit poor). Emulated as `--device esp32-c6-epaper-1.54` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the SSD1681 e-paper and the microSD card on one SPI bus, the TCA9554
+(the supplies, the amplifier, the LED, the latch), the ES8311 with the NS4150B, the PCF85063A, the
+SHTC3, BOOT and PWR. Proven with Waveshare's factory firmware (clock, temperature and humidity,
+the card's test) and xiaozhi v2.6.0 (Wi-Fi setup screen after three full refreshes; BOOT starts
+the audio test).
+
+Known discrepancies: the LED is taken to light while EXIO4 is high; the latch does not cut the
+supply; places along the case's edge are estimates.
 
 ## Summary
 

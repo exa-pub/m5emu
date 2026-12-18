@@ -1,0 +1,42 @@
+# Waveshare ESP32-S3-Touch-LCD-1.46. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-1.46"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.46"]
+
+# The round bare module (the wiki's dimensions): glass 39.36 x 41.53 mm, the visible circle 36.96
+# mm across; PWR and BOOT on the left edge, USB-C at the bottom. Places are estimates.
+[[device]]
+id = "esp32-s3-touch-lcd-1.46"
+aliases = ["waveshare-esp32-s3-touch-lcd-1.46", "s3-touch-lcd-1.46"]
+title = "Waveshare ESP32-S3-Touch-LCD-1.46"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), round SPD2010 412 × 412 on QSPI with its touch, TCA9554, PCM5101A + NS8002 speaker, MSM261S4030H0R microphone, QMI8658, PCF85063A, power latch"
+parts = ["battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["SPD2010"]
+components = ["spd2010", "tca9554", "pcm5101a", "ns8002", "msm261s4030h0r", "qmi8658", "pcf85063a"]
+expansion = [[11, "I2C SDA"], [10, "I2C SCL"], [43, "TXD"], [44, "RXD"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 41.53
+height = 42.58
+corner = 18.0
+color = "#141518"
+screen = [2.28, 2.81, 36.96, 36.96]
+screen_shape = "round"
+pixels = [412, 412]
+touch = [412, 412]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [-1.0, 14.0, 1.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [-1.0, 24.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [16.3, 42.58, 9.0, 1.0] },
+]

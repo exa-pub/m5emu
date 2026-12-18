@@ -405,6 +405,7 @@ dependencies = [
  "waveshare",
  "wdmomo",
  "wireless_tag",
+ "wk",
  "world",
  "xmini",
  "xorigin",
@@ -715,6 +716,16 @@ dependencies = [
 
 [[package]]
 name = "wireless_tag"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "wk"
 version = "0.1.0"
 dependencies = [
  "board-kit",

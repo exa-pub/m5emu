@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_amoled_2_16` downloads it into
-# firmware/waveshare/esp32_c6_touch_amoled_2_16/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_c6_touch_amoled_2_16/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-amoled-2.16"
@@ -11,3 +10,13 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "cf670f3dcf73802e2c1f6fe585471ef0a060f9456fcf82f0b3d7398d9e416e25"
 size = 2869413
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

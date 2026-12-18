@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 0.85" 128x128 TFT LCD (GC9107, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-lcd-0.85` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-lcd-0.85` (fit ideal). Emulated as `--device esp32-s3-lcd-0.85` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the 128 × 128 panel on SPI, the ES8311 with the NS4150B, the ES7210,
+the ring of eight WS2812s, the three keys and the latch. Proven with Waveshare's factory firmware
+and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: which controller drives the glass is not known (the images drive it as an
+ST7735, a GC9107 and an ST7789; it is modelled as an ST7735 whose window, half a turn round, is
+the ESP32-C6-LCD-0.85's); the microSD card (SDMMC) is not modelled; the latch does not cut the
+supply.
 
 ## Summary
 

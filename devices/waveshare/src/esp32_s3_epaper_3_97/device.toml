@@ -1,0 +1,47 @@
+# Waveshare ESP32-S3-ePaper-3.97. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-ePaper-3.97"
+docs = ["https://docs.waveshare.com/ESP32-S3-ePaper-3.97"]
+
+# The bare board (the wiki's dimensions): 99.5 x 60.0 mm, R2 corners, the active area 86.40 x
+# 51.84 mm; the dial on the top edge, BOOT and PWR on the bottom edge. Places along the edges are
+# estimates.
+[[device]]
+id = "esp32-s3-epaper-3.97"
+aliases = ["waveshare-esp32-s3-epaper-3.97", "s3-epaper-3.97"]
+title = "Waveshare ESP32-S3-ePaper-3.97"
+summary = "ESP32-S3-WROOM-1-N16R8, SSD1677 800 × 480 e-paper on SPI, TG28 power chip, ES8311 + amplifier, PCF85063A, SHTC3, QMI8658, dial, BOOT and PWR"
+parts = ["power", "battery", "rtc", "env", "imu", "speaker", "mic", "wifi"]
+panels = ["SSD1677"]
+components = ["ssd1677", "tg28", "es8311", "pcf85063a", "shtc3", "qmi8658"]
+expansion = [[41, "I2C SDA"], [42, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 99.5
+height = 60.0
+corner = 2.0
+color = "#1f2124"
+screen = [6.55, 4.08, 86.4, 51.84]
+pixels = [800, 480]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+keys = [
+  { id = "up", label = "UP", kind = "push", at = [40.0, -1.0, 4.0, 1.0] },
+  { id = "press", label = "OK", kind = "push", at = [47.0, -1.0, 5.0, 1.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [55.0, -1.0, 4.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 60.0, 5.0, 1.0] },
+  { id = "power", label = "PWR", kind = "push", at = [65.0, 60.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 25.5, 1.0, 9.0] },
+]

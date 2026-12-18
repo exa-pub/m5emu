@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.46" 412x412 IPS LCD (SPD2010, QSPI) display; audio: PCM5101APWR + NS8002.
 
-Research records: `waveshare-esp32-s3-touch-lcd-1.46` (fit good). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-1.46` (fit good). Emulated as `--device esp32-s3-touch-lcd-1.46` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the SPD2010 on quad SPI with its touch, the TCA9554 with the resets,
+the PCM5101A and the microphone on their own I2S ports, the QMI8658, the PCF85063A, BOOT and PWR,
+the latch. Proven with Waveshare's factory firmware (its parameter page) and xiaozhi v2.6.0 (Wi-Fi
+setup screen; BOOT starts the audio test).
+
+Known discrepancies: the NS8002 is taken to be always on; the volume potentiometer and the microSD
+card (SDMMC) are not modelled; the latch does not cut the supply; places are estimates.
 
 ## Summary
 

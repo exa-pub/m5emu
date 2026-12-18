@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.43" 466x466 AMOLED (CO5300, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-amoled-1.43c` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-amoled-1.43c` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-1.43c` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the CO5300 AMOLED on quad SPI, the CST820, the ES8311 with the
+NS4150B, the ES7210, the LED and BOOT. Proven with Waveshare's factory firmware (its launcher; a
+tap opens Touch Test) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: both images turn their picture half a turn (MADCTL C0h, a column gap of 8)
+and the CO5300 is taken to scan 466 gates on this glass; the touch panel is taken to be turned as
+well (the factory image turns its coordinates); the PWR key's IC and the battery are not
+modelled.
 
 ## Summary
 

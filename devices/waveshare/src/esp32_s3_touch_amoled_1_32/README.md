@@ -9,7 +9,7 @@ information screen) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audi
 
 Known discrepancies: the glass is taken to be mounted half a turn (both images draw with MADCTL
 C0h) and the CO5300 to scan 478 × 466 so that its mirrors turn the picture within the glass;
-the touch panel's interrupt line is not known and left unconnected; the battery voltage reads 0
+the battery voltage reads 0
 (its ADC divider is not modelled) and the latch does not cut the supply.
 
 ## Summary

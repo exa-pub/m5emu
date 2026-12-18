@@ -2,7 +2,15 @@
 
 ESP32 board with a 3.5" 320x480 IPS LCD (ST7796, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-touch-lcd-3.5` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-touch-lcd-3.5` (fit poor). Emulated as `--device esp32-touch-lcd-3.5` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the classic ESP32-D0WDR2-V3, the ST7796 and the microSD card on one SPI
+bus, the FT6336, the AXP2101, the TCA9554 (the resets, the amplifier's enable), the ES8311 with the
+NS4150B, the PCF85063A, BOOT and PWR. Proven with Waveshare's factory firmware (its launcher) and
+xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the glass is taken to be mirrored in X (the factory image draws with MADCTL
+48h), as on Waveshare's other 3.5" boards; the AXP2101's start-up programming (ALDO1 on) and that
+the PWR key also reaches GPIO36 are guesses; places along the case's edges are estimates.
 
 ## Summary
 

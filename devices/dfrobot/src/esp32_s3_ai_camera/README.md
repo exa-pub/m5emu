@@ -2,7 +2,14 @@
 
 ESP32-S3 board without a display; audio: MAX98357; camera: OV3660 (xiaozhi, wiki pin table, Mouser) / GC2145 (wiki spec table, DFRobot product page).
 
-Research records: `dfrobot-df-s3-ai-cam` (fit partial). Not emulated yet.
+Research records: `dfrobot-df-s3-ai-cam` (fit partial). Emulated as `--device dfrobot-esp32-s3-ai-camera` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the OV3660 on the DVP port with its SCCB, the MAX98357, the PDM
+microphone, the LED and BOOT. Proven with xiaozhi v2.6.0 (no display: the console shows the Wi-Fi
+setup, and BOOT starting the audio test).
+
+Known discrepancies: the sensor is taken to be the OV3660 the image is built for (DFRobot also
+names a GC2145, which the image would not detect); the LTR-308 light sensor and the IR LEDs are
+not modelled.
 
 ## Summary
 

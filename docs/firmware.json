@@ -3,24 +3,24 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 433,
-  "devices": 184,
-  "families": 129,
-  "boards_documented": 53,
+  "devices": 216,
+  "families": 154,
+  "boards_documented": 28,
   "status": {
-   "proven": 228,
+   "proven": 276,
    "partial": 9,
    "firmware-bug": 9,
-   "not-run": 98,
-   "not-emulated": 89
+   "not-run": 115,
+   "not-emulated": 24
   },
   "soc": {
    "esp32": {
     "images": 44,
-    "proven": 24,
+    "proven": 27,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 16,
-    "not-emulated": 4
+    "not-emulated": 1
    },
    "esp32c3": {
     "images": 12,
@@ -40,11 +40,11 @@
    },
    "esp32c6": {
     "images": 30,
-    "proven": 14,
+    "proven": 25,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 2,
-    "not-emulated": 14
+    "not-run": 5,
+    "not-emulated": 0
    },
    "esp32p4": {
     "images": 47,
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 285,
-    "proven": 149,
+    "proven": 183,
     "partial": 9,
     "firmware-bug": 3,
-    "not-run": 60,
-    "not-emulated": 64
+    "not-run": 74,
+    "not-emulated": 16
    },
    "esp32s31": {
     "images": 5,
@@ -82,27 +82,27 @@
    },
    "demo": {
     "images": 39,
-    "proven": 13,
+    "proven": 14,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 17,
-    "not-emulated": 9
+    "not-run": 22,
+    "not-emulated": 3
    },
    "esphome": {
     "images": 19,
-    "proven": 4,
+    "proven": 6,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 13,
-    "not-emulated": 2
+    "not-emulated": 0
    },
    "factory": {
     "images": 115,
-    "proven": 72,
+    "proven": 90,
     "partial": 3,
     "firmware-bug": 0,
-    "not-run": 12,
-    "not-emulated": 28
+    "not-run": 16,
+    "not-emulated": 6
    },
    "sscma": {
     "images": 1,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 216,
-    "proven": 119,
+    "proven": 146,
     "partial": 6,
     "firmware-bug": 9,
-    "not-run": 34,
-    "not-emulated": 48
+    "not-run": 42,
+    "not-emulated": 13
    }
   }
  },
@@ -211,8 +211,14 @@
    "title": "Alientek ATK-DNESP32S3-BOX2",
    "dir": "devices/alientek/src/atk_dnesp32s3_box2",
    "readme": "devices/alientek/src/atk_dnesp32s3_box2/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "atk-dnesp32s3-box2",
+     "title": "Alientek ATK-DNESP32S3-BOX2",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -224,8 +230,14 @@
    "title": "Alientek ATK-DNESP32S3-BOX3 (正点原子)",
    "dir": "devices/alientek/src/atk_dnesp32s3_box3",
    "readme": "devices/alientek/src/atk_dnesp32s3_box3/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "atk-dnesp32s3-box3",
+     "title": "Alientek ATK-DNESP32S3-BOX3",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -276,8 +288,19 @@
    "title": "CHD ESP32-S3-BOX (虫洞)",
    "dir": "devices/chd/src/esp32_s3_box",
    "readme": "devices/chd/src/esp32_s3_box/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "chd-esp32-s3-box",
+     "title": "CHD ESP32-S3-BOX (2.8\")",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "chd-esp32-s3-box-lcd35",
+     "title": "CHD ESP32-S3-BOX (3.5\")",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -332,8 +355,14 @@
    "title": "DFRobot ESP32-S3 AI Camera Module",
    "dir": "devices/dfrobot/src/esp32_s3_ai_camera",
    "readme": "devices/dfrobot/src/esp32_s3_ai_camera/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "dfrobot-esp32-s3-ai-camera",
+     "title": "DFRobot ESP32-S3 AI Camera Module",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -871,8 +900,14 @@
    "title": "Freenove Media Kit 3.5\"",
    "dir": "devices/freenove/src/media_kit_3_5",
    "readme": "devices/freenove/src/media_kit_3_5/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "freenove-media-kit-3.5",
+     "title": "Freenove Media Kit 3.5\"",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -1182,8 +1217,14 @@
    "title": "Kevin Yuying 3.13-inch LCD (鱼鹰科技)",
    "dir": "devices/kevin/src/yuying_313lcd",
    "readme": "devices/kevin/src/yuying_313lcd/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "kevin-yuying-313lcd",
+     "title": "Kevin Yuying 3.13\" LCD",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2363,8 +2404,14 @@
    "title": "RaspiAudio MangaCast",
    "dir": "devices/raspiaudio/src/mangacast",
    "readme": "devices/raspiaudio/src/mangacast/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "mangacast",
+     "title": "RaspiAudio MangaCast",
+     "soc": "esp32"
+    }
+   ],
    "socs": [
     "esp32"
    ]
@@ -2414,8 +2461,14 @@
    "title": "RaspiAudio Muse Radio",
    "dir": "devices/raspiaudio/src/muse_radio",
    "readme": "devices/raspiaudio/src/muse_radio/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "muse-radio",
+     "title": "RaspiAudio Muse Radio",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2556,8 +2609,14 @@
    "title": "Spotpear \"Ball\" (1.28\" round, v1/v2/v3)",
    "dir": "devices/spotpear/src/ball",
    "readme": "devices/spotpear/src/ball/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "spotpear-ball-v1",
+     "title": "Spotpear Ball v1 (1.28\" round)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2669,8 +2728,14 @@
    "title": "Waveshare ESP32-C6-e-Paper-1.54",
    "dir": "devices/waveshare/src/esp32_c6_epaper_1_54",
    "readme": "devices/waveshare/src/esp32_c6_epaper_1_54/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-epaper-1.54",
+     "title": "Waveshare ESP32-C6-ePaper-1.54",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2720,8 +2785,14 @@
    "title": "Waveshare ESP32-C6-Touch-AMOLED-1.32",
    "dir": "devices/waveshare/src/esp32_c6_touch_amoled_1_32",
    "readme": "devices/waveshare/src/esp32_c6_touch_amoled_1_32/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.32",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-1.32",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2733,8 +2804,14 @@
    "title": "Waveshare ESP32-C6-Touch-AMOLED-1.43",
    "dir": "devices/waveshare/src/esp32_c6_touch_amoled_1_43",
    "readme": "devices/waveshare/src/esp32_c6_touch_amoled_1_43/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.43",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-1.43",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2746,8 +2823,19 @@
    "title": "Waveshare ESP32-C6-Touch-AMOLED-1.8",
    "dir": "devices/waveshare/src/esp32_c6_touch_amoled_1_8",
    "readme": "devices/waveshare/src/esp32_c6_touch_amoled_1_8/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.8-v2",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-1.8 (V2)",
+     "soc": "esp32c6"
+    },
+    {
+     "id": "esp32-c6-touch-amoled-1.8",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-1.8 (V1)",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2759,8 +2847,14 @@
    "title": "Waveshare ESP32-C6-Touch-AMOLED-2.06",
    "dir": "devices/waveshare/src/esp32_c6_touch_amoled_2_06",
    "readme": "devices/waveshare/src/esp32_c6_touch_amoled_2_06/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.06",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-2.06",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2772,8 +2866,14 @@
    "title": "Waveshare ESP32-C6-Touch-AMOLED-2.16",
    "dir": "devices/waveshare/src/esp32_c6_touch_amoled_2_16",
    "readme": "devices/waveshare/src/esp32_c6_touch_amoled_2_16/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.16",
+     "title": "Waveshare ESP32-C6-Touch-AMOLED-2.16",
+     "soc": "esp32c6"
+    }
+   ],
    "socs": [
     "esp32c6"
    ]
@@ -2963,8 +3063,14 @@
    "title": "Waveshare ESP32-S3 Audio Board",
    "dir": "devices/waveshare/src/esp32_s3_audio_board",
    "readme": "devices/waveshare/src/esp32_s3_audio_board/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-audio-board",
+     "title": "Waveshare ESP32-S3-AUDIO-Board",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2976,8 +3082,34 @@
    "title": "Waveshare ESP32-S3-CAM",
    "dir": "devices/waveshare/src/esp32_s3_cam",
    "readme": "devices/waveshare/src/esp32_s3_cam/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-cam",
+     "title": "Waveshare ESP32-S3-CAM-OV5640",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 1.83\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 2\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 2.8\" LCD",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "title": "Waveshare ESP32-S3-CAM-OV5640 with the 3.5\" LCD",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3013,8 +3145,14 @@
    "title": "Waveshare ESP32-S3-e-Paper-3.97",
    "dir": "devices/waveshare/src/esp32_s3_epaper_3_97",
    "readme": "devices/waveshare/src/esp32_s3_epaper_3_97/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-epaper-3.97",
+     "title": "Waveshare ESP32-S3-ePaper-3.97",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3026,8 +3164,14 @@
    "title": "Waveshare ESP32-S3-LCD-0.85",
    "dir": "devices/waveshare/src/esp32_s3_lcd_0_85",
    "readme": "devices/waveshare/src/esp32_s3_lcd_0_85/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "title": "Waveshare ESP32-S3-LCD-0.85",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3090,8 +3234,14 @@
    "title": "Waveshare ESP32-S3-Touch-AMOLED-1.43C",
    "dir": "devices/waveshare/src/esp32_s3_touch_amoled_1_43c",
    "readme": "devices/waveshare/src/esp32_s3_touch_amoled_1_43c/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.43c",
+     "title": "Waveshare ESP32-S3-Touch-AMOLED-1.43C",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3189,8 +3339,14 @@
    "title": "Waveshare ESP32-S3-Touch-LCD-1.46",
    "dir": "devices/waveshare/src/esp32_s3_touch_lcd_1_46",
    "readme": "devices/waveshare/src/esp32_s3_touch_lcd_1_46/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-1.46",
+     "title": "Waveshare ESP32-S3-Touch-LCD-1.46",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3293,8 +3449,19 @@
    "title": "Waveshare ESP32-S3-Touch-LCD-3.5 / 3.5B",
    "dir": "devices/waveshare/src/esp32_s3_touch_lcd_3_5",
    "readme": "devices/waveshare/src/esp32_s3_touch_lcd_3_5/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-3.5",
+     "title": "Waveshare ESP32-S3-Touch-LCD-3.5",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "esp32-s3-touch-lcd-3.5b",
+     "title": "Waveshare ESP32-S3-Touch-LCD-3.5B",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3306,8 +3473,14 @@
    "title": "Waveshare ESP32-S3-Touch-LCD-4.3C",
    "dir": "devices/waveshare/src/esp32_s3_touch_lcd_4_3c",
    "readme": "devices/waveshare/src/esp32_s3_touch_lcd_4_3c/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-4.3c",
+     "title": "Waveshare ESP32-S3-Touch-LCD-4.3C",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3351,8 +3524,14 @@
    "title": "Waveshare ESP32-Touch-LCD-3.5",
    "dir": "devices/waveshare/src/esp32_touch_lcd_3_5",
    "readme": "devices/waveshare/src/esp32_touch_lcd_3_5/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-touch-lcd-3.5",
+     "title": "Waveshare ESP32-Touch-LCD-3.5",
+     "soc": "esp32"
+    }
+   ],
    "socs": [
     "esp32"
    ]
@@ -3402,13 +3581,19 @@
   },
   {
    "vendor": "wk",
-   "vendor_name": "wk",
+   "vendor_name": "WK",
    "family": "esp32_s3_dev",
    "title": "WK ESP32-S3 Dev Board (维控智能开发板)",
    "dir": "devices/wk/src/esp32_s3_dev",
    "readme": "devices/wk/src/esp32_s3_dev/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "wk-esp32-s3-dev",
+     "title": "WK ESP32-S3 Dev Board (0.91\" OLED)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3758,10 +3943,16 @@
    "size": 2819249,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "atk-dnesp32s3-box2",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -3786,11 +3977,39 @@
    "size": 2781135,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 33c61f08797b04f5..., merged, bootloader at 0x0)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "atk-dnesp32s3-box2",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "atk-dnesp32s3-box2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atk-dnesp32s3-box2/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; M starts the audio test."
+    }
+   ]
   },
   {
    "id": "alientek/atk_dnesp32s3_box3/v2.6.0_alientek-atk-dnesp32s3-box3.zip",
@@ -3814,11 +4033,39 @@
    "size": 2704629,
    "parts": [],
    "notes": "image: merged-binary.bin (10052877 bytes, sha256 b75949a444481c41..., merged, bootloader at 0x0)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "atk-dnesp32s3-box3",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "atk-dnesp32s3-box3",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atk-dnesp32s3-box3/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; K0 (BOOT) starts the audio test."
+    }
+   ]
   },
   {
    "id": "chd/esp32_s3_box/v2.6.0_chd-esp32s3-box.zip",
@@ -3842,11 +4089,39 @@
    "size": 2887178,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 337a5c0f5fd1a0dfee220ccb7e2241a2d1455e42c37518c06fa9c63e0eeb6e08), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "chd-esp32-s3-box",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "chd-esp32-s3-box",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/chd-esp32-s3-box/xiaozhi.png",
+     "notes": "The 2.8\" build: Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "chd/esp32_s3_box/v2.6.0_chd-esp32s3-box-lcd35.zip",
@@ -3870,11 +4145,39 @@
    "size": 2887205,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 942407c083cdb6ede3514973080261bc6828bd62f08af224b8a9d59d34419fa5), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "chd-esp32-s3-box-lcd35",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "chd-esp32-s3-box-lcd35",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/chd-esp32-s3-box-lcd35/xiaozhi.png",
+     "notes": "The 3.5\" build: Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "chd/esp32_s3_eye/v2.6.0_chd-esp32s3-eye.zip",
@@ -4066,11 +4369,38 @@
    "size": 1717552,
    "parts": [],
    "notes": "image: merged-binary.bin (8949709 bytes, sha256 d5cf365caa9905c0..., merged, bootloader at 0x0)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "dfrobot-esp32-s3-ai-camera",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "dfrobot-esp32-s3-ai-camera",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."
+    }
+   ]
   },
   {
    "id": "dfrobot/unihiker_k10/v2.6.0_dfrobot-df-k10.zip",
@@ -6978,13 +7308,55 @@
    "page": "https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3",
    "sha256": "655e5e29578ad33d704ca32d0db48d4d634b68701c8c64b1b0a77e3b92cea838",
    "size": 1950816,
-   "parts": [],
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/bootloader.bin",
+     "file": "lvgl-bootloader.bin",
+     "sha256": "041d05958230c6dc526da17663235c7084858e3efae018306214c98340719f70"
+    },
+    {
+     "offset": 32768,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/partitions.bin",
+     "file": "lvgl-partitions.bin",
+     "sha256": "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9"
+    },
+    {
+     "offset": 57344,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/boot_app0.bin",
+     "file": "lvgl-boot_app0.bin",
+     "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    }
+   ],
    "notes": "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0xe000, lvgl.bin 0x10000 (folder Upload_Bin/Upload_LVGL_Bin/3.5inch/bin)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "freenove-media-kit-3.5",
+     "status": "proven",
+     "proofs": [
+      "lvgl"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "freenove-media-kit-3.5",
+     "name": "lvgl",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/freenove-media-kit-3.5/lvgl.png",
+     "notes": "The demo's menu (camera, music, ...); the five-way switch's right moves the selection."
+    }
+   ]
   },
   {
    "id": "freenove/media_kit_3_5/openai.bin",
@@ -7008,10 +7380,16 @@
    "size": 1483136,
    "parts": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "freenove-media-kit-3.5",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -7879,11 +8257,39 @@
    "size": 3096035,
    "parts": [],
    "notes": "zip holds merged-binary.bin (11374509 B, sha256 341dc342e32c2e7b596abccffc54862ab719b2924fd9b6a8449901bd989f6d91), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "kevin-yuying-313lcd",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "kevin-yuying-313lcd",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/kevin-yuying-313lcd/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the bar panel; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "labplus/ledong_v2/v2.6.0_labplus-ledong-v2.zip",
@@ -14772,11 +15178,33 @@
    "size": 4194304,
    "parts": [],
    "notes": "full 4 MB image",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "mangacast",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "mangacast",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/mangacast/factory.png",
+     "notes": "The OLED's Playing screen with the volume bar."
+    }
+   ]
   },
   {
    "id": "raspiaudio/muse_luxe/luxe.bin",
@@ -14928,11 +15356,33 @@
    "size": 8388608,
    "parts": [],
    "notes": "full 8 MB image; update_firmware.bin in the repo is the OTA app",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "muse-radio",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "muse-radio",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/muse-radio/factory.png",
+     "notes": "The setup screen (Improv over serial and BLE, Wi-Fi AP), the landscape picture on the turned glass."
+    }
+   ]
   },
   {
    "id": "rymcu/bigsmart/v2.6.0_rymcu-bigsmart.zip",
@@ -15652,11 +16102,36 @@
    "size": 4827584,
    "parts": [],
    "notes": "vendor build from the 1.28\" AI wiki (file name: half-sphere)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "spotpear-ball-v1",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "spotpear-ball-v1",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "Access Point started with SSID"
+     ],
+     "absent": [],
+     "golden": "tests/golden/spotpear-ball-v1/factory.png",
+     "notes": "Spotpear's v1 build (xiaozhi 1.6.2 on the bread-compact board code): its Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/ball/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin",
@@ -15680,10 +16155,16 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 GC0308.",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "spotpear-ball-v1",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -15708,10 +16189,16 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 OV5640.",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "spotpear-ball-v1",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -15735,11 +16222,17 @@
    "sha256": "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7",
    "size": 2495620,
    "parts": [],
-   "notes": "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)",
-   "status": "not-emulated",
+   "notes": "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0); the v2 board is the driver board emulated as sp-esp32-s3-1.28-box (spotpear/esp32_s3_ai_driver_board), where this image is proven",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "spotpear-ball-v1",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -16416,11 +16909,33 @@
    "size": 1160992,
    "parts": [],
    "notes": "flash 4 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-epaper-1.54",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-epaper-1.54",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-epaper-1.54/factory.png",
+     "notes": "Clock, temperature, humidity and the microSD card's test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_epaper_1_54/v2.6.0_waveshare-esp32-c6-epaper-1.54.zip",
@@ -16444,11 +16959,39 @@
    "size": 2350256,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-epaper-1.54",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-epaper-1.54",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 16,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-epaper-1.54/xiaozhi.png",
+     "notes": "Wi-Fi setup screen after the panel's three full refreshes; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_lcd_0_85/ESP32-C6-LCD-0.85_FactoryOnly_20260507.bin",
@@ -16688,11 +17231,33 @@
    "size": 6205904,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.32",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.32",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.32/factory.png",
+     "notes": "The backlight test screen."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_32/ESP32-C6-Touch-AMOLED-1.32_XiaoZhi_v2.0.4.bin",
@@ -16716,10 +17281,16 @@
    "size": 9786491,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.32",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -16744,11 +17315,39 @@
    "size": 2384869,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.32",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.32",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_43/ESP32-C6-Touch-AMOLED-1.43-factory.bin",
@@ -16772,11 +17371,35 @@
    "size": 6944416,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.43",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.43",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "touch",
+      "keys"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.43/factory.png",
+     "notes": "BOOT opens the touch test, which shows where the finger is."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_43/v2.6.0_waveshare-esp32-c6-touch-amoled-1.43.zip",
@@ -16800,11 +17423,39 @@
    "size": 2867130,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.43",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.43",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.43/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_8/ESP32-C6-Touch-AMOLED-1.8-FactoryOnly-251222.bin",
@@ -16828,10 +17479,21 @@
    "size": 16732160,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.8-v2",
+     "status": "not-run",
+     "proofs": []
+    },
+    {
+     "id": "esp32-c6-touch-amoled-1.8",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -16856,11 +17518,39 @@
    "size": 2868848,
    "parts": [],
    "notes": "Variant V1 (SH8601). image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.8",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.8",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.8/xiaozhi.png",
+     "notes": "The SH8601 build; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_8/v2.6.0_waveshare-esp32-c6-touch-amoled-1.8-v2.zip",
@@ -16884,11 +17574,39 @@
    "size": 2869576,
    "parts": [],
    "notes": "Variant V2 (CO5300). image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-1.8-v2",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.8-v2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.8-v2/xiaozhi.png",
+     "notes": "The CO5300 build; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_2_06/ESP32-C6-Touch-AMOLED-2.06_FactoryOnly_20261029.bin",
@@ -16912,11 +17630,33 @@
    "size": 16777216,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.06",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-2.06",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-2.06/factory.png",
+     "notes": "The launcher's first page (DrawPanel, AIChats)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_2_06/ESP32-C6-Touch-AMOLED-2.06-xiaozhi-251028.bin",
@@ -16940,10 +17680,16 @@
    "size": 16732160,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.06",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -16968,11 +17714,39 @@
    "size": 2867474,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.06",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-2.06",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_2_16/v2.6.0_waveshare-esp32-c6-touch-amoled-2.16.zip",
@@ -16996,11 +17770,39 @@
    "size": 2869413,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c6-touch-amoled-2.16",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-2.16",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-2.16/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_lcd_1_54/ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529.bin",
@@ -19324,10 +20126,16 @@
    "size": 6508363,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-audio-board",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -19352,10 +20160,16 @@
    "size": 9603133,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-audio-board",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -19380,11 +20194,38 @@
    "size": 2472480,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-audio-board",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-audio-board",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory.bin",
@@ -19408,11 +20249,37 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant no LCD. flash 16 MB (image header); camera-only build (no LCD attached)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "WiFi connecting"
+     ],
+     "absent": [
+      "Camera init failed"
+     ],
+     "golden": null,
+     "notes": "Arduino's camera web server: the OV5640 starts, then it waits for its Wi-Fi network."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_1_83.bin",
@@ -19436,11 +20303,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 1.83. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-1.83",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-1.83/factory.png",
+     "notes": "The launcher on the 1.83 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_2.bin",
@@ -19464,11 +20353,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 2.0. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2/factory.png",
+     "notes": "The launcher on the 2 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_2_8.bin",
@@ -19492,11 +20403,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 2.8. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2.8",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2.8/factory.png",
+     "notes": "The launcher on the 2.8 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/ESP32-S3-CAM-XXXX-Factory-LCD_3_5.bin",
@@ -19520,11 +20453,33 @@
    "size": 10194501,
    "parts": [],
    "notes": "Variant LCD 3.5. flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-3.5",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-3.5/factory.png",
+     "notes": "The launcher on the 3.5 inch module."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-1.83.zip",
@@ -19548,11 +20503,39 @@
    "size": 2516907,
    "parts": [],
    "notes": "Variant LCD 1.83. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-1.83",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-1.83",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-1.83/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 1.83 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-2.zip",
@@ -19576,11 +20559,39 @@
    "size": 2516852,
    "parts": [],
    "notes": "Variant LCD 2.0. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 2 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-2.8.zip",
@@ -19604,11 +20615,39 @@
    "size": 2516859,
    "parts": [],
    "notes": "Variant LCD 2.8. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-2.8",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-2.8/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 2.8 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_cam/v2.6.0_waveshare-esp32-s3-cam-3.5.zip",
@@ -19632,11 +20671,39 @@
    "size": 2517347,
    "parts": [],
    "notes": "Variant LCD 3.5. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-cam-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-cam-lcd-3.5",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-cam-lcd-3.5/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the 3.5 inch module; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_epaper_1_54/ESP32-S3-ePaper-1.54_FactoryOnly_20260416.bin",
@@ -19867,11 +20934,33 @@
    "size": 16777216,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-epaper-3.97",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-epaper-3.97",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-epaper-3.97/factory.png",
+     "notes": "The launcher, drawn in one full refresh."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_epaper_3_97/ESP32-S3_e-Paper-3.97_xiaozhi.bin",
@@ -19895,10 +20984,16 @@
    "size": 9920235,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-epaper-3.97",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -19923,10 +21018,16 @@
    "size": 11179471,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-epaper-3.97",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -19951,11 +21052,39 @@
    "size": 3010358,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-epaper-3.97",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-epaper-3.97",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi.png",
+     "notes": "Wi-Fi setup screen (flipped top to bottom, see the README); BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/ESP32-S3-LCD-0.85_FactoryOnly_20260320.bin",
@@ -19979,11 +21108,33 @@
    "size": 1272432,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-0.85/factory.png",
+     "notes": "The factory screen (the network page; the microSD card is not found)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/02_button_example.bin",
@@ -20007,10 +21158,16 @@
    "size": 288448,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -20035,10 +21192,16 @@
    "size": 278464,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -20063,10 +21226,16 @@
    "size": 356816,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -20091,10 +21260,16 @@
    "size": 548672,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -20119,11 +21294,39 @@
    "size": 2445165,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 8 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-0.85",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-0.85/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; PWR starts the audio test (BOOT is volume down here)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rgb_matrix/ESP32-S3-RGB-Matrix-Test.bin",
@@ -20514,11 +21717,34 @@
    "size": 7631074,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.43c",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.43c",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/factory.png",
+     "notes": "The launcher; a tap opens Touch Test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_43c/ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6.bin",
@@ -20542,10 +21768,16 @@
    "size": 7854430,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.43c",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -20570,11 +21802,39 @@
    "size": 2620918,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 8 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.43c",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.43c",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_75/ESP32-S3-Touch-AMOLED-1.75_FactoryOnly_20260824.bin",
@@ -21103,7 +22363,7 @@
      "console": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
-     "notes": "The launcher's first page (Squareline, DrawPanel, Button Test, Calculator), turned by the image's MADCTL."
+     "notes": "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
     }
    ]
   },
@@ -21159,7 +22419,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/xiaozhi.png",
-     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+     "notes": "Wi-Fi setup screen, a quarter turn round (the driver leaves MADCTL 00h); BOOT starts the audio test."
     }
    ]
   },
@@ -21185,11 +22445,33 @@
    "size": 6220298,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-1.46",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.46",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.46/factory.png",
+     "notes": "The Onboard parameter page."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_46/v2.6.0_waveshare-esp32-s3-touch-lcd-1.46.zip",
@@ -21213,11 +22495,39 @@
    "size": 2454946,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-1.46",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.46",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.46/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_54/01_factory.bin",
@@ -22127,11 +23437,33 @@
    "size": 8745186,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-3.5",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-3.5/factory.png",
+     "notes": "The launcher's first page."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_3_5/ESP32-S3-Touch-LCD-3.5B_FactoryOnly_20261021.bin",
@@ -22155,11 +23487,33 @@
    "size": 8745186,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-3.5b",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-3.5b",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/factory.png",
+     "notes": "The launcher's first page on the AXS15231B."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_3_5/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5.zip",
@@ -22183,11 +23537,39 @@
    "size": 2714646,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-3.5",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-3.5/xiaozhi.png",
+     "notes": "Wi-Fi setup screen, the rows and columns exchanged; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_3_5/v2.6.0_waveshare-esp32-s3-touch-lcd-3.5b.zip",
@@ -22211,11 +23593,39 @@
    "size": 2459551,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-3.5b",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-3.5b",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/xiaozhi.png",
+     "notes": "Wi-Fi setup screen, turned in software; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_4_3c/ESP32-S3-Touch-LCD-4.3C_FactoryOnly_20260414.bin",
@@ -22239,11 +23649,33 @@
    "size": 13468509,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-4.3c",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-4.3c",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/factory.png",
+     "notes": "The launcher's first page on the RGB panel."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_4_3c/v2.6.0_waveshare-esp32-s3-touch-lcd-4.3c.zip",
@@ -22267,11 +23699,37 @@
    "size": 3095142,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-4.3c",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-4.3c",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the RGB panel."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_4b/ESP32-S3-Touch-LCD-4B_FactoryOnly_20250807.bin",
@@ -22451,11 +23909,33 @@
    "size": 8745186,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-touch-lcd-3.5",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-touch-lcd-3.5/factory.png",
+     "notes": "The launcher's first page."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_touch_lcd_3_5/v2.6.0_waveshare-esp32-touch-lcd-3.5.zip",
@@ -22479,11 +23959,39 @@
    "size": 2016961,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 4 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-touch-lcd-3.5",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-touch-lcd-3.5/xiaozhi.png",
+     "notes": "Wi-Fi setup screen, the rows and columns exchanged; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "wdmomo/esp32_cgc/v2.6.0_wdmomo-esp32-cgc.zip",
@@ -22777,11 +24285,39 @@
    "size": 2634389,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10052877 B, sha256 94bcb3d24b8b53d5e97edf43aa2f01af48916b1217f6ba320f53094f50737cde), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "wk-esp32-s3-dev",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "wk-esp32-s3-dev",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/wk-esp32-s3-dev/xiaozhi.png",
+     "notes": "Wi-Fi setup on the OLED; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "xmini/xmini_c3/v2.6.0_xmini-c3.zip",

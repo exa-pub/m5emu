@@ -55,6 +55,7 @@ members = [
     "devices/folotoy",
     "devices/jiuchuan",
     "devices/chd",
+    "devices/wk",
     "devices/zhengchen",
 ]
 
@@ -126,6 +127,7 @@ cyberai    = { path = "devices/cyberai" }
 folotoy    = { path = "devices/folotoy" }
 jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
+wk         = { path = "devices/wk" }
 zhengchen  = { path = "devices/zhengchen" }
 
 [profile.release]

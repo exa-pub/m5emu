@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_1_43c` downloads it into
-# firmware/waveshare/esp32_s3_touch_amoled_1_43c/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_touch_amoled_1_43c/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027"
@@ -11,6 +10,15 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/fir
 sha256 = "522d14b3a2079733ac4c6481f3e36716428e96ef4cc5502505dde608c61366cc"
 size = 7631074
 notes = "flash 8 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+script = """
+8.0 touch 305 305 1
+8.2 touch 305 305 0
+"""
+notes = "The launcher; a tap opens Touch Test."
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6"
@@ -31,3 +39,13 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "80e01a5dc19103d11ad80851ee1433d876ee4f25bfa2d7e7364b7c43462e1ec7"
 size = 2620918
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

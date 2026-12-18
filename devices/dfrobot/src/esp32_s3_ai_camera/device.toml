@@ -1,0 +1,40 @@
+# DFRobot ESP32-S3 AI Camera Module. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "DFRobot"
+name = "ESP32-S3 AI Camera Module"
+docs = ["https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM"]
+
+# The square module from the front: the camera in the middle, the LED beside it, BOOT and RST on
+# the edge, USB-C at the bottom. DFRobot gives no drawing here; sizes and places are estimates.
+[[device]]
+id = "dfrobot-esp32-s3-ai-camera"
+aliases = ["dfrobot-df-s3-ai-cam", "dfr1154"]
+title = "DFRobot ESP32-S3 AI Camera Module"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), OV3660 camera on DVP, MAX98357 amplifier, PDM microphone, LED, BOOT"
+parts = ["camera", "speaker", "mic", "wifi"]
+components = ["ov3660", "max98357a", "pdm_mic"]
+expansion = []
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 42.0
+height = 42.0
+corner = 3.0
+color = "#232427"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+holes = [{ kind = "camera", at = [17.0, 13.0, 8.0, 8.0], label = "camera" }]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [42.0, 10.0, 1.0, 4.0] },
+]
+lamps = [{ source = "led", at = [30.0, 15.0, 2.0, 2.0], color = "#f8fafc" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [16.5, 42.0, 9.0, 1.0] },
+]

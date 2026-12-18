@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_audio_board` downloads it into
-# firmware/waveshare/esp32_s3_audio_board/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_s3_audio_board/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-S3-AUDIO-Board_FactoryOnly_20250829"
@@ -31,3 +30,14 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "363582924604d10aa41daaaf108be904adf0abb6857d4fe9c7d0a337d8e18f40"
 size = 2472480
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+screen = false
+notes = "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."

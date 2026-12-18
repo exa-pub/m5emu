@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 3.5" 320x480 IPS LCD (ST7796, SPI) display; audio: ES8311 + NS4150B; camera: OV5640 (in the -C kit with case); OV2640 also supported. 2 variants below.
 
-Research records: `waveshare-esp32-s3-touch-lcd-3.5--3-5-st7789`, `waveshare-esp32-s3-touch-lcd-3.5--3-5b-axs15231b` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-3.5--3-5-st7789`, `waveshare-esp32-s3-touch-lcd-3.5--3-5b-axs15231b` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-3.5` (ST7796, FT6336) and
+`--device esp32-s3-touch-lcd-3.5b` (AXS15231B) ([mod.rs](mod.rs), [device.toml](device.toml)):
+the panel, its touch, the AXP2101, the TCA9554 (the panel's reset, the amplifier's enable), the
+ES8311 with the NS4150B, the PCF85063A, the QMI8658, BOOT and PWR. Proven with Waveshare's two
+factory images (their launcher, after the restart they make at a power-on) and xiaozhi v2.6.0's
+two builds (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the camera of the -C kits and the microSD card (SDMMC) are not modelled
+(the images report both missing); the AXP2101's start-up programming (ALDO1 on) is a guess; the
+3.5's glass is taken to be mirrored in X (the factory image draws with MADCTL 48h), as on
+Waveshare's C5 and P4 3.5" boards; places of the keys and ports are estimates.
 
 ## Common to all variants
 
