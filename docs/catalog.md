@@ -40,7 +40,7 @@ Do not edit by hand.
 | `esp32-korvo` ESP32-Korvo v1.1 | [espressif/esp32_korvo](../devices/espressif/src/esp32_korvo) | esp32 (ESP32-D0WD-V3) | 16 MB / 8 MB | es8311, es7210, ns4150b, ap5056*, CP2102N* | 1 |
 | `esp32-p4-function-ev-board` Espressif ESP32-P4-Function-EV-Board (v1.x chip) | [espressif/esp32_p4_function_ev_board](../devices/espressif/src/esp32_p4_function_ev_board) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | ek79007, gt911, es8311, sc2336 | 4 |
 | `esp32-p4x-function-ev-board` Espressif ESP32-P4X-Function-EV-Board (v3 chip) | [espressif/esp32_p4_function_ev_board](../devices/espressif/src/esp32_p4_function_ev_board) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ek79007, gt911, es8311, sc2336 | 4 |
-| `esp32-s31-function-coreboard-1` Espressif ESP32-S31-Function-CoreBoard-1 | [espressif/esp32_s31_function_coreboard_1](../devices/espressif/src/esp32_s31_function_coreboard_1) | esp32s31 (ESP32-S31) | 16 MB / 16 MB | es8311 | 3 |
+| `esp32-s31-function-coreboard-1` Espressif ESP32-S31-Function-CoreBoard-1 | [espressif/esp32_s31_function_coreboard_1](../devices/espressif/src/esp32_s31_function_coreboard_1) | esp32s31 (ESP32-S31) | 16 MB / 16 MB | es8311 | 4 |
 | `esp32-s31-korvo-1` Espressif ESP32-S31-Korvo-1 | [espressif/esp32_s31_korvo_1](../devices/espressif/src/esp32_s31_korvo_1) | esp32s31 (ESP32-S31) | 16 MB / 16 MB | st7262, gt1151, es8389, ns4150b, lma3729t381_oy3s* | 1 |
 | `esp32-s3-box` Espressif ESP32-S3-BOX | [espressif/esp32_s3_box](../devices/espressif/src/esp32_s3_box) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ili9342c, tt21100, es8311, es7210, ns4150b, icm_42607_p | 4 |
 | `esp32-s3-box-3` Espressif ESP32-S3-BOX-3 | [espressif/esp32_s3_box_3](../devices/espressif/src/esp32_s3_box_3) | esp32s3 (ESP32-S3) | 16 MB / 16 MB | ili9342c, gt911, es8311, es7210, ns4150b, icm_42607_p, ATECC608A* | 6 |
@@ -77,7 +77,7 @@ Do not edit by hand.
 | `jiuchuan-s3` Jiuchuan ESP32-S3 | [jiuchuan/esp32_s3](../devices/jiuchuan/src/esp32_s3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | gc9309na, es8311 | 1 |
 | `kevin-box-1` Kevin Box 1 | [kevin/box_1](../devices/kevin/src/box_1) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ssd1306, es8311, es7210, ml307* | 1 |
 | `kevin-box-2` Kevin Box 2 | [kevin/box_2](../devices/kevin/src/box_2) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ssd1306, axp2101, es8311, es7210, ml307* | 1 |
-| `kevin-c3` Kevin C3 | [kevin/kevin_c3](../devices/kevin/src/kevin_c3) | esp32c3 (ESP32-C3) | 16 MB / 0 MB | es8311 | 1 |
+| `kevin-c3` Kevin C3 | [kevin/kevin_c3](../devices/kevin/src/kevin_c3) | esp32c3 (ESP32-C3) | 16 MB / 0 MB | es8311 | 2 |
 | `kevin-sp-v4-dev` Kevin SP V4 dev board | [kevin/sp_dev](../devices/kevin/src/sp_dev) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st7789, es8311, ns4150b, ov2640, cst816 | 1 |
 | `kevin-yuying-313lcd` Kevin Yuying 3.13" LCD | [kevin/yuying_313lcd](../devices/kevin/src/yuying_313lcd) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | gc9503, es8311 | 1 |
 | `ledong-v2` Labplus Ledong V2 | [labplus/ledong_v2](../devices/labplus/src/ledong_v2) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | jd9853, es8388, stm8* | 2 |
@@ -696,6 +696,7 @@ the documented boards (counted in their table) the same way.
 | espressif/esp32_s31_function_coreboard_1 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | zip | esp32-s31-function-coreboard-1 |
 | espressif/esp32_s31_function_coreboard_1 | [ESP-IDF v6.1 wifi/getting_started/station (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-s31-function-coreboard-1 |
 | espressif/esp32_s31_function_coreboard_1 | [ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-s31-function-coreboard-1 |
+| espressif/esp32_s31_function_coreboard_1 | [ESP-IDF v6.1 TCP upload (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-s31-function-coreboard-1 |
 | espressif/esp32_s31_korvo_1 | [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | zip | esp32-s31-korvo-1 |
 | espressif/esp32_s3_box | [Factory demo 1.2.4](https://espressif.github.io/esp-box/factory_demo-ESP-BOX-1_2_4.bin) | factory | merged-bin | esp32-s3-box |
 | espressif/esp32_s3_box | [Demo V0.5.0 (EN)](https://github.com/espressif/esp-box/releases/download/v0.5.0/ESP-BOX_Demo_EN_V0.5.0.bin) | factory | merged-bin | esp32-s3-box |
@@ -759,6 +760,7 @@ the documented boards (counted in their table) the same way.
 | kevin/box_1 | [xiaozhi v1.9.4 kevin-box-1](https://github.com/78/xiaozhi-esp32/releases/download/v1.9.4/v1.9.4_kevin-box-1.zip) | xiaozhi | zip | kevin-box-1 |
 | kevin/box_2 | [xiaozhi v2.6.0 kevin-box-2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-box-2.zip) | xiaozhi | zip | kevin-box-2 |
 | kevin/kevin_c3 | [xiaozhi v2.6.0 kevin-c3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-c3.zip) | xiaozhi | zip | kevin-c3 |
+| kevin/kevin_c3 | [ESP-IDF v5.5 TCP upload (built)](../scripts/idf-example/build.sh) | demo | merged-bin | kevin-c3 |
 | kevin/sp_dev | [xiaozhi v2.6.0 kevin-sp-v4-dev](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-sp-v4-dev.zip) | xiaozhi | zip | kevin-sp-v4-dev |
 | kevin/yuying_313lcd | [xiaozhi v2.6.0 kevin-yuying-313lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-yuying-313lcd.zip) | xiaozhi | zip | kevin-yuying-313lcd |
 | labplus/ledong_v2 | [xiaozhi v2.6.0 (labplus-ledong-v2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_labplus-ledong-v2.zip) | xiaozhi | zip | ledong-v2 |

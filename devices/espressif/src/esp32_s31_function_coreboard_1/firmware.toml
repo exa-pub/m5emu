@@ -57,3 +57,27 @@ screen = false
 args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
 console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
 notes = "The flash MMU's 32 KB pages: with 64 KB pages only, the app faults loading its data before Wi-Fi starts."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second; no published firmware
+# for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v6.1 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32s31.bin"
+build = "scripts/idf-example/build.sh v6.1 scripts/idf-example/tcp_upload esp32s31 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v6.1"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "esp32-s31-function-coreboard-1"
+name = "uplink"
+seconds = 8
+screen = false
+script = """
+0.0 world device at 60,0
+"""
+console = ["upload: connected to the sink", "the station's data frames by rate (Mbit/s): 52.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+

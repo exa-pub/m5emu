@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 455,
+  "images": 457,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 380,
+   "proven": 382,
    "partial": 34,
    "firmware-bug": 13,
    "not-run": 16,
@@ -23,8 +23,8 @@
     "not-emulated": 0
    },
    "esp32c3": {
-    "images": 12,
-    "proven": 10,
+    "images": 13,
+    "proven": 11,
     "partial": 0,
     "firmware-bug": 2,
     "not-run": 0,
@@ -63,8 +63,8 @@
     "not-emulated": 12
    },
    "esp32s31": {
-    "images": 6,
-    "proven": 6,
+    "images": 7,
+    "proven": 7,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 41,
-    "proven": 32,
+    "images": 43,
+    "proven": 34,
     "partial": 5,
     "firmware-bug": 0,
     "not-run": 3,
@@ -5954,6 +5954,59 @@
    ]
   },
   {
+   "id": "espressif/esp32_s31_function_coreboard_1/idf-tcp-upload-esp32s31.bin",
+   "vendor": "espressif",
+   "family": "esp32_s31_function_coreboard_1",
+   "name": "ESP-IDF v6.1 TCP upload (built)",
+   "kind": "demo",
+   "version": "6.1",
+   "chips": [
+    "esp32s31"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-tcp-upload-esp32s31.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v6.1 scripts/idf-example/tcp_upload esp32s31 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y",
+   "source": "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v6.1",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s31-function-coreboard-1",
+     "status": "proven",
+     "proofs": [
+      "uplink"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s31-function-coreboard-1",
+     "name": "uplink",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "upload: connected to the sink",
+      "the station's data frames by rate (Mbit/s): 52.0: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s31_korvo_1/v2.6.0_espressif-esp32-s31-korvo-1.zip",
    "vendor": "espressif",
    "family": "esp32_s31_korvo_1",
@@ -9316,6 +9369,59 @@
      "absent": [],
      "golden": null,
      "notes": "No display: it burns VDD_SPI_AS_GPIO, enters Wi-Fi configuration; holding BOOT runs the audio test."
+    }
+   ]
+  },
+  {
+   "id": "kevin/kevin_c3/idf-tcp-upload-esp32c3.bin",
+   "vendor": "kevin",
+   "family": "kevin_c3",
+   "name": "ESP-IDF v5.5 TCP upload (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-tcp-upload-esp32c3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c3",
+   "source": "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "kevin-c3",
+     "status": "proven",
+     "proofs": [
+      "uplink"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "kevin-c3",
+     "name": "uplink",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "upload: connected to the sink",
+      "the station's data frames by rate (Mbit/s): 26.0: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
     }
    ]
   },
@@ -13434,7 +13540,8 @@
      "status": "proven",
      "proofs": [
       "uiflow2",
-      "uplink"
+      "uplink",
+      "uplink-walk"
      ]
     },
     {
@@ -13488,11 +13595,27 @@
      "console": [
       "CONNECTED True 10.0.2.15",
       "UPLOADED True",
-      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"
+      "data frames by rate (Mbit/s): 19.5: 10, 13.0: 205, 6.0: 31"
      ],
      "absent": [],
      "golden": null,
      "notes": "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
+    },
+    {
+     "device": "core2-v1.3",
+     "name": "uplink-walk",
+     "role": "main",
+     "seconds": 26,
+     "checks": [
+      "serial"
+     ],
+     "console": [
+      "CONNECTED True 10.0.2.15",
+      "LAST 2 S AT 100 M True"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "An upload to the world's sink while the device walks from 2 to 100 m at 10 m/s keeps going: the library steps its rate down from 72.2 Mbit/s (MCS 7) as the ACKs' SNR (the transmit result word's bits 23:16) and its retries tell it, and moves over 200 kB in its last 2 s at 100 m."
     }
    ]
   },

@@ -22,22 +22,22 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-455 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 380 proven, 34 partial, 13 firmware bug, 16 not run, 12 not emulated.
+457 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 382 proven, 34 partial, 13 firmware bug, 16 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 41 | 3 |  |  |  |
-| esp32c3 | 12 | 10 |  | 2 |  |  |
+| esp32c3 | 13 | 11 |  | 2 |  |  |
 | esp32c5 | 10 | 10 |  |  |  |  |
 | esp32c6 | 34 | 34 |  |  |  |  |
 | esp32p4 | 51 | 25 | 5 | 6 | 15 |  |
 | esp32s3 | 298 | 254 | 26 | 5 | 1 | 12 |
-| esp32s31 | 6 | 6 |  |  |  |  |
+| esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
-| [demo](#demo) | 41 | 32 | 5 |  | 3 | 1 |
+| [demo](#demo) | 43 | 34 | 5 |  | 3 | 1 |
 | [esphome](#esphome) | 23 | 18 | 3 | 1 | 1 |  |
 | [factory](#factory) | 117 | 103 | 10 |  | 1 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -69,6 +69,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **partial** |
+| esp32c3 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
 | esp32c6 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | 02_qmi8658_example |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
@@ -107,6 +108,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 04_sd_card_test |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **partial** |
 | esp32s3 | 06_esp-brookesia |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
+| esp32s31 | ESP-IDF v6.1 TCP upload (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 
@@ -859,6 +861,7 @@ Espressif ESP32-S31-Function-CoreBoard-1: [firmware.toml](../devices/espressif/s
 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.6 MB | `0b55cfae7721…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` audio, wifi-setup, 4 s |
 | ESP-IDF v6.1 wifi/getting_started/station (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station` wifi, 3 s |
 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui"`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station-32k-pages` wifi, 3 s |
+| ESP-IDF v6.1 TCP upload (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 scripts/idf-example/tcp_upload esp32s31 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v6.1 | **proven**: `uplink` console, 8 s |
 
 #### espressif/esp32_s31_korvo_1
 
@@ -1277,6 +1280,7 @@ Kevin C3: [firmware.toml](../devices/kevin/src/kevin_c3/firmware.toml), [README]
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 kevin-c3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-c3.zip) | xiaozhi | 2.6.0 | esp32c3 | zip | 1.3 MB | `744a1b305546…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` keys, audio, wifi-setup, 8 s |
+| ESP-IDF v5.5 TCP upload (built) | demo | 5.5 | esp32c3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/tcp_upload esp32c3`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `uplink` console, 8 s |
 
 #### kevin/sp_dev
 
@@ -1711,7 +1715,7 @@ M5Stack Core2: [firmware.toml](../devices/m5stack/src/core2/firmware.toml), [REA
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [UIFlow2 v2.5.5 (M5Burner)](https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `262ec17a3eb8…` | M5Burner | **proven**: `uiflow2` screen, 10 s; `uplink` serial, 25 s |
+| [UIFlow2 v2.5.5 (M5Burner)](https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `262ec17a3eb8…` | M5Burner | **proven**: `uiflow2` screen, 10 s; `uplink` serial, 25 s; `uplink-walk` serial, 26 s |
 | [UIFlow2 v2.5.5 (GitHub release)](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `69a1635b93f9…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
 | [UIFlow_Core2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `3b389eea45b2…` | M5Burner | **partial**: UIFlow1 draws upside down (MADCTL C8h) on both of the Core2's panels, as on the Basic's IPS glass; the cause is not known (README) ([note](../devices/m5stack/src/core2/README.md)) |
 

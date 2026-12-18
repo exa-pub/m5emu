@@ -107,7 +107,7 @@ pub struct WifiMac {
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub txq_complete: u32, pub tx_pending: Vec<(u8, u32)>,
     /// transmissions on the air: (µs the exchange ends, queue)
-    pub tx_completing: Vec<(u64, u8, bool)>,
+    pub tx_completing: Vec<(u64, u8, world::TxOutcome)>,
     /// the descriptor the hardware filled last, 0 before the first
     pub rx_filled_desc: u32,
     /// the air: the access point, the network and the counts, shared with the other chips

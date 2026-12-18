@@ -64,10 +64,29 @@ pub struct RxView {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TxVector { pub phy: Option<Phy> }
 
-/// What became of a frame the station sent: whether it was acknowledged, and when the
-/// exchange (backoff, the frame, SIFS, the acknowledgement) is over.
+/// What became of a frame the station sent: whether it was acknowledged, when the exchange
+/// (backoff, the frame, SIFS, the acknowledgement) is over, and the signal-to-noise ratio (dB)
+/// at which the station heard the acknowledgement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TxOutcome { pub acked: bool, pub done_at_us: u64 }
+pub struct TxOutcome { pub acked: bool, pub done_at_us: u64, pub ack_snr_db: Option<u8> }
+
+impl TxOutcome {
+    /// The MAC's transmit result word as the WiFi libraries read it (`hal_mac_get_txq_pmd`,
+    /// `hal_mac_get_txq_complete`, libpp of ESP-IDF v5.5 and v6.1): bits 15:12 the status
+    /// `lmacProcessTxComplete` dispatches on (0 success, 5 ACK timeout); for an acknowledged frame
+    /// bits 23:16 the ACK's SNR in dB and bit 24 marking it valid (the ESP32's library takes 127,
+    /// "unknown", without it). `lmacProcessTxSuccess` passes the SNR to the rate control
+    /// (`rcUpdateTxDone` -> `rcUpdateAckSnr`), whose `rcUpdateRate` lowers the rate when
+    /// `rssi_margin` finds it under the rate's threshold (8 dB for 1 Mbit/s up to 33 for the
+    /// fastest), so a station walked away steps down before its frames fail.
+    pub fn result_word(&self) -> u32 {
+        match (self.acked, self.ack_snr_db) {
+            (true, Some(snr)) => 1 << 24 | (snr.min(126) as u32) << 16,
+            (true, None) => 0,
+            (false, _) => 5 << 12,
+        }
+    }
+}
 
 /// The air as a station's MAC sees it.
 pub trait Air {

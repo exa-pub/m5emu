@@ -98,7 +98,7 @@ pub struct WifiMac { pub ram: RegRam, pub ram2: RegRam,
                      pub txq_complete: u32, pub txq_error: u32,
                      pub tx_pending: Vec<(u8, u32)>,
                      /// transmissions on the air: (µs the exchange ends, queue)
-                     pub tx_completing: Vec<(u64, u8, bool)>,
+                     pub tx_completing: Vec<(u64, u8, world::TxOutcome)>,
                      /// RX descriptor ring: base written by the driver (0x088), the descriptor the hardware fills next, the last one filled
                      pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
                      /// the descriptor the hardware filled last, 0 before the first
@@ -182,14 +182,16 @@ impl WifiMac {
         self.pwr_events |= raised & self.ram3.read(0x110);
     }
     /// Hardware finished sending the frame in `queue`; the receiver acknowledged it or not.
-    pub fn tx_done(&mut self, queue: u8, acked: bool) {
+    /// The transmission on `queue` is over; `result` is its result word (`world::TxOutcome::result_word`).
+    pub fn tx_done(&mut self, queue: u8, result: u32) {
         self.txq_complete |= 1 << queue; self.events |= 1 << 7;
         let o = 0xd08 - 8 * queue as u32; let v = self.ram.read(o); self.ram.write(o, v & !(3 << 30));
         // result word (hal_mac_get_txq_pmd): bits 15:12 = status code. `lmacProcessTxComplete`
         // (libpp lmac.o) dispatches 0 success, 1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK timeout
-        // (its jump table); 3 and above 5 assert
-        let r = 0x320 - 76 * queue as u32; let w = self.ram2.read(r) & !(0xf << 12);
-        self.ram2.write(r, w | if acked { 0 } else { TX_ACK_TIMEOUT << 12 });
+        // (its jump table); 3 and above 5 assert. Bits 23:16 the ACK's SNR, which the S3's reader
+        // takes whatever bit 24 says (it clears that bit, libpp v5.5 `hal_mac_get_txq_pmd`)
+        let r = 0x320 - 76 * queue as u32; let w = self.ram2.read(r) & !(0x1ff << 16 | 0xf << 12);
+        self.ram2.write(r, w | result);
     }
 }
 

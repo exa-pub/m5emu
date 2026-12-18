@@ -702,7 +702,7 @@ impl SocBus {
             let phy = esp_soc::rx_ctrl::tx_phy(self.periph.phya.ram.read(0x258 - 0x3c * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
             let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when the exchange is over: backoff, the frame, SIFS, the ACK
-            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out));
         }
     }
     /// Complete the transmissions whose exchange is over.
@@ -711,14 +711,15 @@ impl SocBus {
         let mut i = 0;
         while i < self.periph.wifi.tx_completing.len() {
             if self.periph.wifi.tx_completing[i].0 <= now_us {
-                let (_, slot, acked) = self.periph.wifi.tx_completing.remove(i);
+                let (_, slot, out) = self.periph.wifi.tx_completing.remove(i);
                 // The outcome the library reads for the slot (`hal_mac_get_txq_pmd`: the word at
                 // 0x3FF7_4270 - 0x3C × slot; bits 15:12 are the status `lmacProcessTxComplete`
                 // dispatches on: 0 success, 1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK timeout;
-                // bit 24 marks bits 23:16 as valid, else the library takes 127). Read off the
-                // WiFi library's `lmac.o` (esp-wifi-sys 0.3.0); the ACK's RSSI byte is left invalid.
+                // bit 24 marks bits 23:16, the ACK's SNR, as valid, else the library takes 127). Read
+                // off the WiFi library's `lmac.o` (esp-wifi-sys 0.3.0) and libpp of ESP-IDF v5.5:
+                // `hal_mac_get_txq_pmd`, `lmacProcessTxSuccess` -> `rcUpdateTxDone` -> `rcUpdateAckSnr`.
                 let pmd = 0x270 - 0x3c * slot as u32;
-                self.periph.phya.ram.write(pmd, if acked { 0 } else { 5 << 12 });
+                self.periph.phya.ram.write(pmd, out.result_word());
                 self.periph.wifi.tx_done(slot);
                 self.irq_dirty = true;
             } else { i += 1; }
