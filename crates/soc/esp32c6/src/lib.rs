@@ -9,6 +9,7 @@
 //! cache has its own register block.
 pub mod ble_sec;
 pub mod board;
+pub mod modem_lp_timer;
 pub mod bus;
 pub mod net;
 pub mod periph;

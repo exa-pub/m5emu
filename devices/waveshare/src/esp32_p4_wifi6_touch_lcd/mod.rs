@@ -15,7 +15,8 @@
 //! The other sizes are the same board around another panel (Waveshare's BSPs
 //! `esp32_p4_wifi6_touch_lcd_x` and `_xc`: the same I2C, I2S and C6 pins, GT911 touch): the 3.4C
 //! (800 × 800) and 4C (720 × 720) round panels and the 8" and 10.1" (800 × 1280) on a JD9365, the
-//! 7" (720 × 1280) on an ILI9881C.
+//! 7" (720 × 1280) on an ILI9881C. Their factory images carry the ESP-Hosted 1.x host; their C6 runs
+//! an ESP-Hosted 1.4.7 slave built from source (`scripts/esp-hosted/build.sh`).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
 use chips::display::{ili9881c::ILI9881C_720X1280, jd9365, st7703::ST7703_720X720, Panel, PanelSpec};
 use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};

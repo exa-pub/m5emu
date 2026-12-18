@@ -5,7 +5,9 @@
 # is kept, and the one .bin image in it is written next to it as <archive name>.bin.
 #   scripts/fetch-firmware.sh [-n] [WHAT ...]
 # WHAT selects by vendor, family, device id or firmware kind (m5stack, core2, fire, uiflow2);
-# without it everything is fetched. -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
+# without it everything is fetched. An entry with `build` instead of `url` (an image no vendor
+# publishes) is built by that script of this repository, which gets the output path as its last
+# argument (scripts/esp-hosted/build.sh needs docker). -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
 # the files somewhere else than firmware/ (an existing download cache, for instance). Needs
 # python3 (3.11 or later, for its TOML reader) and curl.
 set -e
@@ -35,7 +37,7 @@ for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
         keys = {vendor, family, fw.get("kind", "")} | set(fw.get("devices", ids))
         if want and not any(w in keys for w in want):
             continue
-        url = fw["url"]
+        url = fw.get("url") or "build:" + fw["build"]
         name = fw.get("file") or url.rsplit("/", 1)[-1]
         print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}")
         # the other images of a split image, flashed with it at their offsets
@@ -71,6 +73,14 @@ while IFS="$tab" read -r dir name sha format url; do
     continue
   fi
   mkdir -p "$dir"
+  case "$url" in build:*)
+    echo "building $out"
+    # the build command's words are split on purpose: a script and its arguments
+    # shellcheck disable=SC2086
+    if ! sh ${url#build:} "$out.part"; then echo "${url#build:}: build failed" >&2; rm -f "$out.part"; status=1; continue; fi
+    mv "$out.part" "$out"
+    continue;;
+  esac
   echo "fetching $out"
   if ! curl -fsSL --retry 3 "$url" -o "$out.part"; then echo "$url: download failed" >&2; rm -f "$out.part"; status=1; continue; fi
   if [ "$sha" != "-" ] && [ "$(sha256_of "$out.part")" != "$sha" ]; then

@@ -24,7 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHIPS = ROOT / "crates/chips/src"
 SOCS = ROOT / "crates/soc"
 OUT = ROOT / "docs/catalog.md"
-FIELDS = {"name", "devices", "kind", "format", "offset", "url", "file", "sha256", "notes", "proof", "parts"}
+FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "notes", "proof", "parts"}
 FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
 errors = []
 
@@ -65,9 +65,14 @@ def soc_dirs():
 
 def check_firmware(fw_path, firmware, ids):
     for fw in firmware:
-        for key in ("name", "kind", "format", "url"):
+        for key in ("name", "kind", "format"):
             if key not in fw:
                 errors.append(f"{fw_path}: {fw.get('name', '?')} has no {key}")
+        # an image is downloaded from its url, or built by a script of this repository
+        if ("url" in fw) == ("build" in fw):
+            errors.append(f"{fw_path}: {fw.get('name', '?')} needs either a url or a build")
+        if "build" in fw and ("file" not in fw or not (ROOT / fw["build"].split()[0]).is_file()):
+            errors.append(f"{fw_path}: {fw.get('name', '?')}: a build needs a file and a script of this repository")
         for key in sorted(set(fw) - FIELDS):
             errors.append(f"{fw_path}: {fw.get('name', '?')} has {key}, which is not a firmware field")
         if fw.get("format") not in FORMATS:
@@ -261,7 +266,7 @@ def main():
     for vendor, family, info, devices, firmware, dir in fams:
         for fw in firmware:
             devs = fw.get("devices", [d["id"] for d in devices])
-            lines.append(f"| {vendor}/{family} | [{fw.get('name')}]({fw.get('url')}) | {fw.get('kind')} | {fw.get('format')} | {', '.join(devs)} |")
+            lines.append(f"| {vendor}/{family} | [{fw.get('name')}]({fw.get('url') or '../' + fw['build'].split()[0]}) | {fw.get('kind')} | {fw.get('format')} | {', '.join(devs)} |")
     text = "\n".join(lines) + "\n"
     if errors:
         print("\n".join(errors), file=sys.stderr)
