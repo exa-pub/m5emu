@@ -2,7 +2,14 @@
 
 ESP32 board without a display; audio: ES8311 + NS4150B.
 
-Research records: `m5stack-atommatrix-echo-base` (fit poor). Not emulated yet.
+Research records: `m5stack-atommatrix-echo-base` (fit poor). Emulated as `--device atommatrix-echo-base` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the 25 WS2812C, the face key, the MPU6886, the Echo Base's ES8311, NS4150B and PI4IOE5V6408.
+Proven with xiaozhi v2.6.0 (it boots to Wi-Fi setup and the face key starts its audio test)
+and with the ATOM Matrix factory test (it starts and scans for Wi-Fi).
+
+Known discrepancies: the MPU6886 (BMI270 on later ATOM Matrix units) shares the Echo Base's
+I2C lines (GPIO 25/21), as M5Stack's pin table says; the LED pitch and port places are
+estimates.
 
 ## Summary
 
