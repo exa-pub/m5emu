@@ -71,7 +71,8 @@ src/<family>/
   first scripted input or its end), `script` (timed input as for `--script`: touch,
   `board` keys, `knob`, `serial`, `mic`, `micwav`, `adc`, …), `args` (more m5emu options, e.g.
   `["--lcd", "ILI9342E"]`), `coprocessor` (the `file` of another entry, passed as
-  `--coprocessor`), `console` (text the console must print), `absent` (text it must not), `screen`
+  `--coprocessor`), `elf` (the application's ELF in the same directory, passed as `--elf`: its
+  symbols, which `--ble` hooks the controller through), `console` (text the console must print), `absent` (text it must not), `screen`
   (`false` where there is no picture to check, without a display or before a panel shows
   anything: then `console` is what is checked), `tolerance` and `pixels` (how far the screen may
   stray from the golden: mean difference per channel, default 8, and share of pixels differing by
