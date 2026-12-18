@@ -1,0 +1,52 @@
+# Onju Voice (Nest Mini drop-in PCB). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Onju"
+name = "Onju Voice (Nest Mini drop-in PCB)"
+docs = ["https://github.com/justLV/onju-voice", "https://github.com/tetele/onju-voice-satellite"]
+
+[[device]]
+id = "onju-voice"
+aliases = ["onju"]
+title = "Onju Voice"
+summary = "ESP32-S3R8 in a Google Nest Mini: MAX98357A, two SPH0645LM4H-B microphones, six SK6812, mute switch, touch pads"
+parts = ["speaker", "mic", "leds", "wifi"]
+components = ["max98357a", "sph0645lm4h_b"]
+passive = ["SK6812MINI-E x4", "SK6812D-EC3210R x2"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The Nest Mini seen from above: a 98 mm disc (Google's dimensions), the LEDs shining through the
+# fabric in a row, the mute switch at the back edge. No display. Places are estimates.
+[device.look]
+width = 98.0
+height = 98.0
+corner = 49.0
+color = "#d9d5cf"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "mute", label = "mute", kind = "push", at = [45.0, -1.5, 8.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [46.5, 90.0, 5.0, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB", kind = "usb-c", at = [44.5, 98.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:leds:0", at = [36.0, 48.0, 2.0, 2.0] },
+  { source = "strip:leds:1", at = [44.0, 48.0, 2.0, 2.0] },
+  { source = "strip:leds:2", at = [52.0, 48.0, 2.0, 2.0] },
+  { source = "strip:leds:3", at = [60.0, 48.0, 2.0, 2.0] },
+  { source = "strip:leds:4", at = [30.0, 48.0, 2.0, 2.0] },
+  { source = "strip:leds:5", at = [66.0, 48.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "mic", at = [20.0, 30.0, 1.5, 1.5], label = "MIC1" },
+  { kind = "mic", at = [76.5, 30.0, 1.5, 1.5], label = "MIC2" },
+  { kind = "speaker", at = [29.0, 29.0, 40.0, 40.0], label = "speaker" },
+]

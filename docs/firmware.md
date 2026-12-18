@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-450 images for 230 devices in 168 families and for 14 boards documented but not emulated yet: 292 proven, 11 partial, 9 firmware bug, 115 not run, 23 not emulated.
+452 images for 232 devices in 170 families and for 12 boards documented but not emulated yet: 294 proven, 11 partial, 9 firmware bug, 115 not run, 23 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,14 +31,14 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 32 | 27 |  |  | 5 |  |
 | esp32p4 | 51 | 22 | 2 | 4 | 19 | 4 |
-| esp32s3 | 296 | 194 | 9 | 3 | 74 | 16 |
+| esp32s3 | 298 | 196 | 9 | 3 | 74 | 16 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 8 | 8 |  |  |  |  |
 | [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
-| [esphome](#esphome) | 21 | 8 |  |  | 13 |  |
+| [esphome](#esphome) | 23 | 10 |  |  | 13 |  |
 | [factory](#factory) | 117 | 92 | 4 |  | 16 | 5 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
@@ -122,12 +122,14 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **not run** |
 | esp32s3 | RealDeco xiaozhi-esphome (AiCoderS3.yaml), built |  | [generic/aicoders3](#genericaicoders3) | `aicoders3` | **proven** |
 | esp32s3 | RealDeco xiaozhi-esphome (MiniSpeaker096.yaml), built |  | [generic/minispeaker_0_96](#genericminispeaker_0_96) | `minispeaker-0.96` | **proven** |
+| esp32s3 | MichalZaniewicz esphome-guition-jc3636k718c-va (voice assistant knob), built |  | [guition/jc3636k718c](#guitionjc3636k718c) | `jc3636k718c` | **proven** |
 | esp32s3 | ESPHome voice satellite | 2026.10.0 | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **not run** |
 | esp32s3 | ESPHome AtomS3R-M12 | 2026.3.0 | [m5stack/atoms3r_cam_m12_echo_base](#m5stackatoms3r_cam_m12_echo_base) | `atoms3r-m12-echo-base` | **not run** |
 | esp32s3 | ESPHome voice satellite (GC9107) | 2026.10.0 | [m5stack/atoms3r_echo_base](#m5stackatoms3r_echo_base) | `atoms3r-echo-base` | **not run** |
 | esp32s3 | ESPHome voice satellite (GC9107) | 2026.10.0 | [m5stack/atoms3r_echo_pyramid](#m5stackatoms3r_echo_pyramid) | `atoms3r-echo-pyramid` | **not run** |
 | esp32s3 | ESPHome voice assistant | 2026.3.0 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **not run** |
 | esp32s3 | ESPHome voice satellite | 2026.11.0 | [m5stack/stackchan](#m5stackstackchan) | `stackchan` | **not run** |
+| esp32s3 | tetele onju-voice-satellite (ESPHome, onju-voice.yaml 1.1.0), built | 1.1.0 | [onju/onju_voice](#onjuonju_voice) | `onju-voice` | **proven** |
 | esp32s3 | esphomeRadio (merged) |  | [raspiaudio/muse_radio](#raspiaudiomuse_radio) | `muse-radio` | **proven** |
 | esp32s3 | formatBCE ESPHome (Koala satellite) | 2026.12.5 | [seeed/respeaker_lite](#seeedrespeaker_lite) | `respeaker-lite` | **not run** |
 | esp32s3 | formatBCE ESPHome (ReSpeaker Lite) | 2026.12.5 | [seeed/respeaker_lite](#seeedrespeaker_lite) | `respeaker-lite` | **proven** |
@@ -1164,9 +1166,13 @@ Guition JC1060P470 (7" ESP32-P4): [firmware.toml](../devices/guition/src/jc1060p
 
 #### guition/jc3636k718c
 
-Guition JC3636K718C (round knob display) (documented, not emulated yet): [firmware.toml](../devices/guition/src/jc3636k718c/firmware.toml), [README](../devices/guition/src/jc3636k718c/README.md).
+Guition JC3636K718C (round knob display): [firmware.toml](../devices/guition/src/jc3636k718c/firmware.toml), [README](../devices/guition/src/jc3636k718c/README.md).
 
-No firmware can be downloaded for it.
+##### `jc3636k718c` Guition JC3636K718C (knob) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MichalZaniewicz esphome-guition-jc3636k718c-va (voice assistant knob), built | esphome |  | esp32s3 | merged-bin |  |  | built by [scripts/esphome/build.sh](../scripts/esphome/build.sh) `2026.11.3 MichalZaniewicz/esphome-guition-jc3636k718c-va@b08ac9b9062145122a63b6b4fb672cebc09ddb3c guition-va.yaml`: github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va at b08ac9b9062145122a63b6b4fb672cebc09ddb3c, guition-va.yaml with its base/ packages from the same repository taken at that commit, compiled with the Docker image esphome/esphome:2026.11.3; Wi-Fi secrets M5EMU / m5emu-wifi | **proven**: `esphome` screen, console, 15 s |
 
 #### guition/jc4827w543
 
@@ -2091,13 +2097,17 @@ NullLab AI Vox V3: [firmware.toml](../devices/nulllab/src/ai_vox_v3/firmware.tom
 | [xiaozhi v2.6.0 nulllab-ai-vox-v3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nulllab-ai-vox-v3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `94d757fa79c3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 7 s |
 | [NullLab xiaozhi fork v2.0.0](https://github.com/nulllaborg/xiaozhi_ai_vox3_ai_smart/releases/download/v2.0.0/xiaozhi-ai-assistant.bin) | factory | 2.0.0 | esp32s3 | merged-bin | 9.6 MB | `3e236000078b…` | [GitHub nulllaborg/xiaozhi_ai_vox3_ai_smart release v2.0.0](https://github.com/nulllaborg/xiaozhi_ai_vox3_ai_smart/releases/tag/v2.0.0) | **proven**: `vendor` screen, keys, audio, wifi-setup, 7 s |
 
-### onju (`onju`)
+### Onju (`onju`)
 
 #### onju/onju_voice
 
-Onju Voice (Nest Mini drop-in PCB) (documented, not emulated yet): [firmware.toml](../devices/onju/src/onju_voice/firmware.toml), [README](../devices/onju/src/onju_voice/README.md).
+Onju Voice (Nest Mini drop-in PCB): [firmware.toml](../devices/onju/src/onju_voice/firmware.toml), [README](../devices/onju/src/onju_voice/README.md).
 
-No firmware can be downloaded for it.
+##### `onju-voice` Onju Voice (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| tetele onju-voice-satellite (ESPHome, onju-voice.yaml 1.1.0), built | esphome | 1.1.0 | esp32s3 | merged-bin |  |  | built by [scripts/esphome/build.sh](../scripts/esphome/build.sh) `2024.12.4 tetele/onju-voice-satellite@e890b2676c6fad6ba806e5bf2d5649b176e9e3dd esphome/onju-voice.yaml`: github.com/tetele/onju-voice-satellite at e890b2676c6fad6ba806e5bf2d5649b176e9e3dd (2025-01-15), esphome/onju-voice.yaml (the configuration without external components), compiled with the Docker image esphome/esphome:2024.12.4, the release current at that commit | **proven**: `esphome` keys, audio, 12 s |
 
 ### qebabe (`qebabe`)
 

@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 450,
-  "devices": 230,
-  "families": 168,
-  "boards_documented": 14,
+  "images": 452,
+  "devices": 232,
+  "families": 170,
+  "boards_documented": 12,
   "status": {
-   "proven": 292,
+   "proven": 294,
    "partial": 11,
    "firmware-bug": 9,
    "not-run": 115,
@@ -55,8 +55,8 @@
     "not-emulated": 4
    },
    "esp32s3": {
-    "images": 296,
-    "proven": 194,
+    "images": 298,
+    "proven": 196,
     "partial": 9,
     "firmware-bug": 3,
     "not-run": 74,
@@ -89,8 +89,8 @@
     "not-emulated": 3
    },
    "esphome": {
-    "images": 21,
-    "proven": 8,
+    "images": 23,
+    "proven": 10,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 13,
@@ -1089,8 +1089,14 @@
    "title": "Guition JC3636K718C (round knob display)",
    "dir": "devices/guition/src/jc3636k718c",
    "readme": "devices/guition/src/jc3636k718c/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "jc3636k718c",
+     "title": "Guition JC3636K718C (knob)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2432,13 +2438,19 @@
   },
   {
    "vendor": "onju",
-   "vendor_name": "onju",
+   "vendor_name": "Onju",
    "family": "onju_voice",
    "title": "Onju Voice (Nest Mini drop-in PCB)",
    "dir": "devices/onju/src/onju_voice",
    "readme": "devices/onju/src/onju_voice/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "onju-voice",
+     "title": "Onju Voice",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -8198,6 +8210,61 @@
     }
    ],
    "proofs": []
+  },
+  {
+   "id": "guition/jc3636k718c/esphome-jc3636k718c.bin",
+   "vendor": "guition",
+   "family": "jc3636k718c",
+   "name": "MichalZaniewicz esphome-guition-jc3636k718c-va (voice assistant knob), built",
+   "kind": "esphome",
+   "version": "",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esphome-jc3636k718c.bin",
+   "url": null,
+   "build": "scripts/esphome/build.sh 2026.11.3 MichalZaniewicz/esphome-guition-jc3636k718c-va@b08ac9b9062145122a63b6b4fb672cebc09ddb3c guition-va.yaml",
+   "source": "github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va at b08ac9b9062145122a63b6b4fb672cebc09ddb3c, guition-va.yaml with its base/ packages from the same repository taken at that commit, compiled with the Docker image esphome/esphome:2026.11.3; Wi-Fi secrets M5EMU / m5emu-wifi",
+   "origin": "built by scripts/esphome/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "Guition publishes no image for the board; this community ESPHome configuration (a Home Assistant voice assistant with screens) is the firmware the README links, published as source: ESPHome's factory image of it (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "jc3636k718c",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "jc3636k718c",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "setup() finished successfully!",
+      "[I][wifi:1822]: Connected",
+      "api set Warning flag: waiting for client connection"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc3636k718c/esphome.png",
+     "notes": "Boots, joins the M5EMU access point and shows its clock screen on the round ST77916 (no time yet: Home Assistant is not there), the LED ring running."
+    }
+   ]
   },
   {
    "id": "guition/jc4827w543/JC4827W543C_I.bin",
@@ -16002,6 +16069,62 @@
      "absent": [],
      "golden": "tests/golden/nulllab-ai-vox-v3/vendor.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "onju/onju_voice/esphome-onju-voice.bin",
+   "vendor": "onju",
+   "family": "onju_voice",
+   "name": "tetele onju-voice-satellite (ESPHome, onju-voice.yaml 1.1.0), built",
+   "kind": "esphome",
+   "version": "1.1.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esphome-onju-voice.bin",
+   "url": null,
+   "build": "scripts/esphome/build.sh 2024.12.4 tetele/onju-voice-satellite@e890b2676c6fad6ba806e5bf2d5649b176e9e3dd esphome/onju-voice.yaml",
+   "source": "github.com/tetele/onju-voice-satellite at e890b2676c6fad6ba806e5bf2d5649b176e9e3dd (2025-01-15), esphome/onju-voice.yaml (the configuration without external components), compiled with the Docker image esphome/esphome:2024.12.4, the release current at that commit",
+   "origin": "built by scripts/esphome/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the board's firmware is published as source only (justLV's Arduino sketch, tetele's ESPHome configurations): ESPHome's factory image of the satellite (needs docker); it has no Wi-Fi credentials and opens its own access point for Improv",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "onju-voice",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "onju-voice",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "keys",
+      "audio"
+     ],
+     "console": [
+      "Project tetele.onju_voice_satellite version 1.1.0",
+      "setup() finished successfully!",
+      "'Disable wake word': Sending initial state OFF",
+      "'Disable wake word': Sending state ON"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "Boots the satellite (LEDs, media player, voice assistant waiting for Home Assistant); sliding the mute switch disables the wake word."
     }
    ]
   },

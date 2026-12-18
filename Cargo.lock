@@ -419,6 +419,7 @@ dependencies = [
  "nabucasa",
  "nologo",
  "nulllab",
+ "onju",
  "qebabe",
  "raspiaudio",
  "riscv-rv32",
@@ -526,6 +527,16 @@ dependencies = [
 
 [[package]]
 name = "nulllab"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "onju"
 version = "0.1.0"
 dependencies = [
  "board-kit",
