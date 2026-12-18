@@ -910,6 +910,13 @@ impl SocBus {
             if self.periph.wifi.air.net().is_some() { self.periph.wifi.air.advance_to(now_us); }
         }
         if !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
+        if self.periph.btcore.wants_service() {
+            // the Bluetooth core reads its event table and control structures from exchange memory
+            let em = (crate::btdm::EM_BASE - DRAM_LOW) as usize;
+            self.periph.btcore.service(&mut self.dram[em..em + 0x8000], &mut self.periph.wifi.air);
+            esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x71);
+            self.irq_dirty = true;
+        }
     }
 
     // ---------------------------------------------------------------- accessors

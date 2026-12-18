@@ -430,7 +430,8 @@ impl<L: Layout> BleLc<L> {
     }
 }
 
-fn ad_fields(data: &[u8]) -> String {
+/// The AD structures of advertising data as the observers print them.
+pub fn ad_fields(data: &[u8]) -> String {
     let mut fields = crate::ble::peer::advertising_fields(data);
     for (kind, value) in crate::ble::peer::ad_structures(data) {
         match (kind, value) {

@@ -212,6 +212,7 @@ impl esp_soc::SocBus for SocBus {
         self.refresh_tick_budget();
         self.irq_dirty = true;
         for area in self.debug.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
+        self.periph.btcore.set_air_log(self.debug.has("ble"));
         self.periph.misc.log_all = self.debug.has("mmio");
         cause
     }
@@ -264,12 +265,14 @@ impl esp_soc::SocBus for SocBus {
         }
         if let Some(pin) = self.speaker_pin { s += &format!("[emu] speaker on GPIO{pin}: {} samples of pin audio ({:.2} s)\n", self.pin_audio.samples, self.pin_audio.samples as f64 / crate::pinaudio::RATE as f64); }
         { let w = p.wifi.air.report(); if !w.is_empty() { s += &w; s += "\n"; } }
+        if p.btcore.adv_sent() + p.btcore.received() > 0 { s += &format!("[emu] bluetooth: {} advertising PDUs sent, {} received\n", p.btcore.adv_sent(), p.btcore.received()); }
         if p.aes.blocks + p.sha.blocks + p.rsa.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", p.aes.blocks, p.sha.blocks, p.rsa.ops); }
         s.trim_end().to_string()
     }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();
         for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
+        self.periph.btcore.set_air_log(f.has("ble"));
         self.periph.misc.log_all = f.has("mmio");
     }
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
