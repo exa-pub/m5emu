@@ -25,6 +25,8 @@ url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/x
 sha256 = "040da96980a19453e27463a0acbe5bf4c0bad1ece835b243ba108e6f62776811"
 size = 9920235
 notes = "flash 16 MB (image header)"
+status = "partial"
+status_notes = "runs to Wi-Fi setup but sends the e-paper nothing (0 SPI transfers); not investigated"
 
 [[firmware]]
 name = "ESP32-S3_e-Paper-3.97_xiaozhi-xs"
@@ -35,6 +37,12 @@ url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/x
 sha256 = "0448a6cf0540a87067afa27a021d328f75f66a2edfaef9aacdfd4b065b7a283f"
 size = 11179471
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-epaper-3.97"
+name = "xiaozhi-xs"
+seconds = 10
+notes = "Wi-Fi setup screen of Waveshare's xs build."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-epaper-3.97"

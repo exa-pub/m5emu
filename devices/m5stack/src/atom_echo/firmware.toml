@@ -11,6 +11,8 @@ file = "m5burner_atom_voice_bt_audio_v1.0.0.bin"
 sha256 = "fa9a4c4491a83fa5b60310ee35b14e3cef71bfeac5e1cd0883b84448f6923951"
 size = 2097152
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+status = "partial"
+status_notes = "a Bluetooth speaker: the ESP32's Bluetooth controller is not modelled, and it asserts in ld.c line 343"
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -38,3 +40,11 @@ file = "m5burner_uiflow2.0_v2.5.5-ATOM-ECHO.bin"
 sha256 = "840aa9e64e479c8c8b4bec158775a3c651bc65e39bb7eacadb6eb785802de29e"
 size = 4186112
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "atom-echo"
+name = "uiflow2"
+seconds = 6
+screen = false
+console = ["M5STACK Atom Echo with ESP32", ">>>"]
+notes = "MicroPython's prompt on the console."

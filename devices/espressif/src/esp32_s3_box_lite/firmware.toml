@@ -24,6 +24,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "5ea305349157b278f9ebc5e218460d13ab9dd0173459dd16f71f4704bb6f7d2a"
 size = 2789397
 notes = "image: merged-binary.bin (10164289 bytes, sha256 dd108037e1bb058e..., merged, bootloader at 0x0)"
+status = "partial"
+status_notes = "Wi-Fi setup screen comes out turned and mirrored (MADCTL 88h on the ST7789); the ESPHome image is upright: the glass's orientation for this build is not modelled"
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -34,3 +36,10 @@ url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/2
 sha256 = "064fb02c2d167137a03eb23baca03dd8daf4ea0fcc38c2ade1ea065122d145d5"
 size = 4853648
 notes = "ESPHome wake-word-voice-assistants 26.6.1"
+
+[[firmware.proof]]
+device = "esp32-s3-box-lite"
+name = "esphome"
+seconds = 15
+console = ["[I][app:"]
+notes = "ESPHome's voice assistant, idle."

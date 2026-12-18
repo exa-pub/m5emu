@@ -26,6 +26,12 @@ sha256 = "a87636c7a94b8fe4957033a0e4e1d876149b5bb58098113f37146e086def73fd"
 size = 16732160
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-c6-touch-amoled-2.06"
+name = "xiaozhi-251028"
+seconds = 10
+notes = "The launcher of Waveshare's build."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-amoled-2.06"
 kind = "xiaozhi"

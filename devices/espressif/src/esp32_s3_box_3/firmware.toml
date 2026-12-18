@@ -31,6 +31,12 @@ sha256 = "8164ac1635b1523f8eee1da090f460d65a4fab97824236a2244fe2a77da34199"
 size = 1095184
 notes = "production test image from the esp-box launchpad config"
 
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "factory-test"
+seconds = 10
+notes = "The factory test's menu (main board, dock, bracket, sensor tests)."
+
 [[firmware]]
 name = "LVGL demos"
 kind = "demo"
@@ -41,6 +47,12 @@ sha256 = "eec401ca6c9792cae228e471cd143342f9e28d607ae5afad74df02f451eb9093"
 size = 660496
 notes = "esp-box launchpad; more demos (mp3, usb_headset, matter_switch) in the same config"
 
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "lv-demos"
+seconds = 12
+notes = "LVGL's widgets demo."
+
 [[firmware]]
 name = "Brookesia chatbot"
 kind = "demo"
@@ -50,6 +62,13 @@ url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_e
 sha256 = "f275336cce4f4103c0bebed4c1599a02e2057939183663de4f3e7ec331127a0d"
 size = 16018850
 notes = "esp-brookesia GitHub Pages image"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "chatbot"
+seconds = 12
+console = ["DHCP server started on interface WIFI_AP_DEF"]
+notes = "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-box-3)"
@@ -75,3 +94,5 @@ url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/2
 sha256 = "bfa4073f2aa7e6c51384b5f2c242c696a99bfc2e8b70b7a112d782db5206e7d0"
 size = 4840944
 notes = "ESPHome wake-word-voice-assistants 26.6.1"
+status = "partial"
+status_notes = "ESPHome starts (microWakeWord, BLE improv) but the display stays blank: the ILI9342C is set up and never written; why is not known"

@@ -64,6 +64,8 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-
 sha256 = "2c825bb9d53871a76ad090194f0007e89c8eeedf9f30a0d0d6f911901f34cbc9"
 size = 5706544
 notes = "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it"
+status = "partial"
+status_notes = "ESPHome sends the ILI9881C its frames but no pixel reaches the panel (frames counted, none drawn); not investigated"
 
 [[firmware]]
 name = "ESPHome HMI (ST7123 panel)"
@@ -89,3 +91,5 @@ file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
 size = 16121856
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+status = "partial"
+status_notes = "runs without drawing: the ILI9881C stays asleep; not investigated"

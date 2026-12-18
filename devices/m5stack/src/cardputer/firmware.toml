@@ -75,6 +75,13 @@ sha256 = "99cc9116b1aa4ca7054dc8549a996b8219034f8b4c439b79f939af0b80db1d6b"
 size = 2445728
 notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+device = "cardputer-adv"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."
+
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
 devices = ["cardputer"]
@@ -102,3 +109,9 @@ file = "m5burner_uiflow2_cardputer_adv_v2.5.5.bin"
 sha256 = "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7"
 size = 8384512
 notes = "M5Burner UIFlow2.0 Cardputer-Adv"
+
+[[firmware.proof]]
+device = "cardputer-adv"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."

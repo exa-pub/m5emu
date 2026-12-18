@@ -30,6 +30,12 @@ sha256 = "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942"
 size = 8384512
 notes = "M5Burner UIFlow2.0, version v2.5.5-ATOMS3"
 
+[[firmware.proof]]
+device = "atoms3"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "UIFlow2.0 v2.5.5 (ATOMS3-LITE)"
 devices = ["atoms3-lite"]
@@ -79,3 +85,9 @@ file = "m5burner_uiflow2_atoms3r_v2.5.5.bin"
 sha256 = "7f21a506a5bc37989d2e2d74b9f6e64947bc229e9271aac714307dfde0fb6aa7"
 size = 8384512
 notes = "M5Burner UIFlow2.0 AtomS3R"
+
+[[firmware.proof]]
+device = "atoms3r"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."

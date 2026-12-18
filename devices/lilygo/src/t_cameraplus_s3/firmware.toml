@@ -57,6 +57,13 @@ sha256 = "eabf0ecca1fd3ecd1a0c87288940157689e6e67b4b51c20fa62d1083626568ea"
 size = 2689792
 notes = "image: merged-binary.bin (10052877 bytes, sha256 3f789cb2bee1078a..., merged, bootloader at 0x0)"
 
+[[firmware.proof]]
+device = "t-cameraplus-s3-v1.2"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."
+
 [[firmware]]
 name = "LilyGO xiaozhi V2.1.0 (V1.2)"
 devices = ["t-cameraplus-s3-v1.2"]

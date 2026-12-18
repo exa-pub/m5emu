@@ -67,3 +67,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guiti
 sha256 = "e70894aa72ff6e36359373e8d1f28827a625685d3a447f5978c6ffa7e3481b4b"
 size = 2272460
 notes = "image: merged-binary.bin (4117265 bytes, sha256 32bef940edd37229..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "jc4827w543"
+name = "xiaozhi-ext-amp"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen, upside down as the other xiaozhi build (see the README)."

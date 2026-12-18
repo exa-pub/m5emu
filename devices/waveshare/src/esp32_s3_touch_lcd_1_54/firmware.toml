@@ -45,6 +45,20 @@ sha256 = "7ef2943368e703a86ee7a16d905fcce5070ea065060c76f848430f67b8791065"
 size = 288448
 notes = "flash 2 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "buttons"
+seconds = 3
+script = """
+1.0 board {"t":"key","name":"plus","down":true}
+1.4 board {"t":"key","name":"plus","down":false}
+2.0 board {"t":"key","name":"pwr","down":true}
+2.4 board {"t":"key","name":"pwr","down":false}
+"""
+screen = false
+console = ["Right Button event: BUTTON_SINGLE_CLICK", "Middle Button event: BUTTON_SINGLE_CLICK"]
+notes = "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
+
 [[firmware]]
 name = "03_qmi8658_example"
 kind = "demo"
@@ -55,6 +69,14 @@ sha256 = "e849482ef7213d753da9e5bc57acdacf474d9de74b6f9791d5e9799d75c7a91a"
 size = 300960
 notes = "flash 2 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "qmi8658"
+seconds = 4
+screen = false
+console = ["ACCEL--x: 0.00 y: 0.00 z: 1.00"]
+notes = "The QMI8658 example prints the board lying flat."
+
 [[firmware]]
 name = "04_sd_card_test"
 kind = "demo"
@@ -64,6 +86,8 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmwar
 sha256 = "d5e2196730cfce3fa40f566c29b545d578a3389c4057cd733e930809f5dcbd9a"
 size = 356816
 notes = "flash 2 MB (image header)"
+status = "partial"
+status_notes = "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\""
 
 [[firmware]]
 name = "06_esp-brookesia"
@@ -74,6 +98,14 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmwar
 sha256 = "dbc177ca6aa69889a7d7b5c6874c193d327e3f34ad9a5f1d6a2c912aa92b14bb"
 size = 12537043
 notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
+status = "firmware-bug"
+status_notes = "on the ESP32-S3-LCD-1.54 (no touch panel) the backlight's set-up fails (\"LEDC is not initialized\") and the screen stays dark: it is built for the touch board"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "brookesia"
+seconds = 10
+notes = "ESP-Brookesia's launcher."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.54"

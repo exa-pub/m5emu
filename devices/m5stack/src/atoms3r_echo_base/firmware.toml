@@ -39,3 +39,10 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms
 sha256 = "0f6a20fc08d0ab1911040c97580bb367dcdc24c9369eee1e80e259dadf1297a9"
 size = 3569296
 notes = "Variant gc9107 screen. M5Stack esphome-yaml 2026.10.0; an st7735 build exists for older AtomS3R"
+
+[[firmware.proof]]
+device = "atoms3r-echo-base"
+name = "esphome"
+seconds = 12
+console = ["[I][app:"]
+notes = "ESPHome's voice satellite, idle."

@@ -10,6 +10,8 @@ url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-rep
 sha256 = "aa7ceb7f69353bd823be41abc64ce27c50d4c499075562e04017a68d7ebed1e9"
 size = 6508363
 notes = "flash 16 MB (image header)"
+status = "partial"
+status_notes = "runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated"
 
 [[firmware]]
 name = "ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0"
@@ -20,6 +22,14 @@ url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-rep
 sha256 = "984bae0f26c31b6da447ddb0e887ea181f79d0ca495fb4ae5aae30de4d270a1c"
 size = 9603133
 notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-audio-board"
+name = "xiaozhi-2.5.0"
+seconds = 6
+screen = false
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Waveshare's build reaches Wi-Fi setup; the OV5640 it looks for is not fitted."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-audio-board"

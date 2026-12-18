@@ -49,6 +49,12 @@ sha256 = "69a1635b93f9831844803d9f0619916d08dc4fdbd5f62e2427f5402585121cde"
 size = 16773120
 notes = "The same version as the M5Burner image, built separately."
 
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "Core2 factory test v2.2"
 devices = ["core2-v1.0", "core2-v1.1"]
@@ -78,3 +84,5 @@ file = "m5burner_uiflow_core2_v1.15.5.bin"
 sha256 = "3b389eea45b2c1a45b65c29e6de969635e19c486cd5876a048724d6c551f7d1b"
 size = 12574720
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+status = "partial"
+status_notes = "UIFlow1 draws upside down (MADCTL C8h) on both of the Core2's panels, as on the Basic's IPS glass; the cause is not known (README)"

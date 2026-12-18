@@ -11,6 +11,8 @@ url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmwar
 sha256 = "e9b87dc42f0fb581d5e4236eccdd780495c937ef6298eaed4c43b161c1156595"
 size = 6220298
 notes = "flash 16 MB (image header)"
+status = "partial"
+status_notes = "reads its CST816 on a second I2C bus on GPIO 1 and 3, the first ESP32-S3-Touch-LCD-1.85's wiring; on the 1.85B and 1.85C as modelled nothing answers there, the touch set-up fails and it restarts"
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109"
@@ -56,6 +58,12 @@ sha256 = "8b98476face3de39310be32c4ce7dcc6f1782d4566a17d31b4ecccaa812e29e1"
 size = 9604677
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85c"
+name = "xiaozhi-2.2.6"
+seconds = 10
+notes = "Wi-Fi setup screen of Waveshare's build."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85"
 kind = "xiaozhi"
@@ -65,6 +73,15 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "1a149442bed952be8868c832b96da5bf3f24de36ad060e45bb26aed330255faf"
 size = 2455509
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "on the 1.85B it finds no IO expander (\"Invalid handle\") and restarts: the build drives the resets through the 1.85C's TCA9554"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85c"
+name = "xiaozhi-1.85"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85b"
@@ -76,6 +93,13 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "ff7d878601e09bae37c064fc6e633c7adebb60ef93ce142853cc2757c874e507"
 size = 2478794
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85b"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85c"

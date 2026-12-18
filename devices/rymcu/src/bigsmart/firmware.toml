@@ -43,6 +43,12 @@ sha256 = "0197d9562f6d540004f7aa93493bdf117adb34385ac1e6c33c33cb540b95be0d"
 size = 11824862
 notes = "phone-style UI demo; bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+device = "rymcu-bigsmart"
+name = "brookesia"
+seconds = 10
+notes = "The set-up page with the QR code for its soft AP."
+
 [[firmware]]
 name = "RYMCU BigSmart xiaozhi merged"
 kind = "xiaozhi"
@@ -52,3 +58,10 @@ url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/xiaozhi-esp32-me
 sha256 = "61a509abf138965c5298fd2fb985bb3ffa0944b496fcfe8df6c4d0957b29dd4a"
 size = 16384840
 notes = "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "rymcu-bigsmart"
+name = "xiaozhi-merged"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."

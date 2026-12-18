@@ -96,3 +96,9 @@ file = "tienhuyiot-xingzhi_cube_1.54tft_v2.0.5.06.bin"
 sha256 = "80fc8d7661187aefd91060c9cf2d188e4a1f8481b94e3b1eb172d84a0da0f4ff"
 size = 9981266
 notes = "Variant 1.54tft-wifi. community xiaozhi fork with music/radio; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "xingzhi-cube-1.54tft"
+name = "xiaozhi-vietnam"
+seconds = 10
+notes = "Wi-Fi setup screen of the Vietnamese build."

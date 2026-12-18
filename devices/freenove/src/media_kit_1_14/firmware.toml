@@ -34,3 +34,9 @@ url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S
 sha256 = "5689a93473bb8b6704bedd14bd2a947107956042555378e83a8652b15787e6ce"
 size = 1482752
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"
+
+[[firmware.proof]]
+device = "freenove-media-kit-1.14"
+name = "openai"
+seconds = 10
+notes = "The OpenAI demo's set-up page (connect to its \"OpenAI\" soft AP)."

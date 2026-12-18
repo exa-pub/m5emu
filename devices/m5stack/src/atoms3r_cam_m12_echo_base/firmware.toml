@@ -50,3 +50,5 @@ sha256 = "d483553c7f2e5ff99ae77a2832d10b6d77e22a29d9463f91a064e713e9f93397"
 size = 1368432
 devices = ["atoms3r-m12-echo-base"]
 notes = "M5Stack esphome-yaml 2026.3.0 (camera only)"
+status = "partial"
+status_notes = "ESPHome panics at start (LoadProhibited on core 1) and restarts into safe mode; not investigated"

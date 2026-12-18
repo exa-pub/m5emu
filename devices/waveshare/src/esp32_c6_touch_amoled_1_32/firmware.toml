@@ -26,6 +26,12 @@ sha256 = "c5bb34dc99323bb1c3b5433fc616caf864e7cd7d79303707aa74d3444b6a06b3"
 size = 9786491
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-c6-touch-amoled-1.32"
+name = "xiaozhi-2.0.4"
+seconds = 10
+notes = "Wi-Fi setup screen of Waveshare's build."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-amoled-1.32"
 kind = "xiaozhi"

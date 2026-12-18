@@ -10,6 +10,8 @@ url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
 sha256 = "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352"
 size = 3493888
 notes = "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml"
+status = "partial"
+status_notes = "fails to mount its microSD card (the SD host has no card model) and never starts the RGB panel"
 
 [[firmware]]
 name = "LVGL demos"
@@ -36,6 +38,12 @@ sha256 = "f42cc378b62ddc76a37cdbf10289d9f503357e4772084d79477a57f1d1b050d6"
 size = 11320308
 notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad"
 
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "86box"
+seconds = 12
+notes = "The 86-box smart panel's home page."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)"
 kind = "xiaozhi"
@@ -60,6 +68,15 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "687984e6db8211975625608b3baaea723737b70621720f427ee3601815756a4c"
 size = 3107138
 notes = "image: merged-binary.bin (11374509 bytes, sha256 018951610845f10b..., merged, bootloader at 0x0)"
+status = "firmware-bug"
+status_notes = "on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "xiaozhi"
+seconds = 12
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen on the v1.5 sub-board."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)"
@@ -70,3 +87,5 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "f216f3b3e4f3b69a4a3cd7d7d74117a81edd2266d3eae70cbcac17182134b106"
 size = 3113257
 notes = "image: merged-binary.bin (11374509 bytes, sha256 4466225c005ed246..., merged, bootloader at 0x0)"
+status = "partial"
+status_notes = "built for the LCD EV Board 2: its TCA9554 and GT1151 do not answer where this build looks for them on the v1.4 and v1.5 sub-boards, and it restarts"

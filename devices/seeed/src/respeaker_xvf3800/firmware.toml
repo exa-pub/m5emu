@@ -32,3 +32,11 @@ url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/downl
 sha256 = "63710472abf4e38540ff36af7db77d2f18a64537669d5f75d3635243c4cf9a83"
 size = 3620720
 notes = "ESP32 side only; XVF3800 firmware in respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY xmos_firmwares"
+
+[[firmware.proof]]
+device = "respeaker-xvf3800"
+name = "esphome"
+seconds = 18
+screen = false
+console = ["[I][app:130]: setup() finished successfully!", "Respeaker XVF3800 Satellite"]
+notes = "ESPHome's satellite sets up."

@@ -235,6 +235,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "81d42c99167c6c308eb4a6493f0fb9992e6763c7bdf72f1d486730a924017295"
 size = 3364807
 notes = "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "partial"
+status_notes = "draws its Wi-Fi setup screen, but beside the C6 running ESP-Hosted 2.13.1 the transport never connects (\"Not able to connect with ESP-Hosted slave device\") and it asserts, where the 4C and 7 p4x builds connect; not investigated"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"
@@ -260,6 +262,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "dde025393dbe29698b826d3516bafb125020cb5ac307dd504627a2ee5e1504d9"
 size = 3366306
 notes = "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "not-run"
+status_notes = "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as its factory image requires"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4c"
@@ -284,6 +288,14 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "98d8e690248bbf9f9c51d70dc74e3b3b55ffd34b1ef79bbe196550d32769877e"
 size = 3364732
 notes = "Variant 4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-p4-wifi6-touch-lcd-4c"
+name = "xiaozhi-p4x"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4.3"
@@ -371,6 +383,14 @@ sha256 = "2e8409ab13b41cb2379f4a214cb77a34df80ca662a1437de95e75a2b08ceaf7a"
 size = 3365023
 notes = "Variant 7, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
 
+[[firmware.proof]]
+device = "esp32-p4-wifi6-touch-lcd-7"
+name = "xiaozhi-p4x"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b"
 kind = "xiaozhi"
@@ -425,6 +445,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "baa10e51e0296267acaadcda544211d45c20c7cfee1883a3fff199db90d94ec2"
 size = 3364520
 notes = "Variant 8, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-10.1"
@@ -449,3 +471,5 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "900d2662fd6059abc3b6329b80a8eb9c7d2805c63ec62510f7f20f1452b42c6e"
 size = 3364883
 notes = "Variant 10.1, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)"
