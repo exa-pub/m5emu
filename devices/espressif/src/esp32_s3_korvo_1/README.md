@@ -2,7 +2,15 @@
 
 ESP32-S3 board without a display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `espressif-esp32-s3-korvo-1` (fit ideal). Not emulated yet.
+Research records: `espressif-esp32-s3-korvo-1` (fit ideal). Emulated as `--device esp32-s3-korvo-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ES8311 with the NS4150, the ES7210 on the second I2S port, the 12 WS2812C. Proven with
+ESP-Skainet's default firmware: it loads its wake-word and command models and starts detecting,
+refreshing the LED string (its only input is speech).
+
+Known discrepancies: the function keys' two ADC ladders (pins and voltages not in the sources at
+hand), the microSD card in SDMMC mode, the headphone jack's detection and the battery are not
+modelled; the LED string's pin (GPIO 19) is where the firmware routes the RMT; the sub-board's
+size and the places of its parts are estimates.
 
 ## Summary
 

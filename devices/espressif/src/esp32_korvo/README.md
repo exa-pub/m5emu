@@ -2,7 +2,13 @@
 
 ESP32 board without a display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `espressif-esp32-korvo` (fit good). Not emulated yet.
+Research records: `espressif-esp32-korvo` (fit good). Not emulated: its only image of firmware, ESP-Skainet's default firmware of 2020
+([firmware.toml](firmware.toml), ESP-IDF v3.2 built to log nothing past the bootloader, reacting
+only to a spoken Chinese wake word), gives nothing to check — and in m5emu its core 0 stays in a
+ROM delay loop right after the bootloader, with I2S never started (not investigated further).
+The board's pins are known (ESP-Skainet's `esp32_korvo_v1_1_board.h`: I2C SDA 19, SCL 32; I2S0
+to the ES8311 on 22/25/13, I2S1 from the ES7210 on 26/27/36, MCLK 0; PA 12; microSD 23/5/21/18);
+its sub-board is the ESP32-S3-Korvo-1's, which m5emu runs.
 
 ## Summary
 
