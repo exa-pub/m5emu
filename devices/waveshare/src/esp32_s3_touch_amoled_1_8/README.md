@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 1.8" 368x448 AMOLED (CO5300, QSPI) display; audio: ES8311 + NS4150B. 2 variants below.
 
-Research records: `waveshare-esp32-s3-touch-amoled-1.8--v2-co5300`, `waveshare-esp32-s3-touch-amoled-1.8--v1-sh8601` (fit good, ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-amoled-1.8--v2-co5300`, `waveshare-esp32-s3-touch-amoled-1.8--v1-sh8601` (fit good, ideal). Emulated as `--device esp32-s3-touch-amoled-1.8-v2` (CO5300, CST820) and
+`--device esp32-s3-touch-amoled-1.8` (SH8601, FT3168) ([mod.rs](mod.rs),
+[device.toml](device.toml)): the AMOLED and touch panel, the AXP2101, the TCA9554 holding the
+panels' resets, the ES8311 with the NS4150B, the PCF85063A, the QMI8658, the BOOT and PWR keys.
+Proven with Waveshare's V2 factory firmware (its launcher; a tap opens Calculator) and with
+xiaozhi v2.6.0's two builds (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: which of the TCA9554's EXIO0..2 resets what is not documented (xiaozhi
+pulses all three; EXIO1 is taken for the AMOLED, EXIO2 for the touch panel) and EXIO4 is taken to
+be the PWR key as on the AMOLED-1.75; the AXP2101's start-up programming is a guess; the microSD
+card in SDMMC mode is not modelled; places of the keys and ports are estimates.
 
 ## Common to all variants
 
