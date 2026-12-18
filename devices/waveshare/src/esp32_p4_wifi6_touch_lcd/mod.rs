@@ -73,7 +73,12 @@ pub(crate) fn assemble(info: &'static board_kit::DeviceInfo, spec: PanelSpec, w:
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 });
-    match adc { Some(adc) => b.with_audio_in(PIN_I2S_DIN, &adc), None => b.with_audio_chip_in(PIN_I2S_DIN, &codec) }.ready()
+    // echo reference where the ES7210 is fitted: the ES8311's OUTP through the AEC divider into ADC_MIC3_P
+    // (ESP32-P4-WIFI6-Touch-LCD-4B schematic, block "AEC"); without it the ES8311 records alone
+    match adc {
+        Some(adc) => b.with_audio_in(PIN_I2S_DIN, &adc).with_audio_reference(PIN_I2S_DIN, PIN_I2S_DOUT, chips::audio::es7210::MIC3),
+        None => b.with_audio_chip_in(PIN_I2S_DIN, &codec),
+    }.ready()
 }
 
 pub fn devices() -> Vec<Device> {

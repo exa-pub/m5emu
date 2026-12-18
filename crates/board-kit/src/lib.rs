@@ -201,9 +201,12 @@ pub struct Board {
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
     pub audio_out: Vec<AudioPort<dyn AudioOut>>,
-    /// Echo references: (data input pin, data output pin, what the speaker on the output played
+    /// Echo references: (data input pin, data output pin, what the codec on the output played
     /// and the input has not taken yet)
     pub references: Vec<(u8, u8, std::collections::VecDeque<i16>)>,
+    /// The audio chips on data lines: (the chip, a capture side, the pin), to find a chip that
+    /// both plays and records (its internal loopback)
+    chip_sides: Vec<(usize, bool, u8)>,
     /// the sound the host's microphone hears
     pub air: Air,
     pub camera: Option<CameraPort>,
@@ -264,7 +267,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -380,24 +383,49 @@ impl Board {
     /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
     /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
     pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
-        self.with_audio_in(pin, &shared(chips::audio::ChipIn::new(chip.clone())))
+        self.with_audio_in(pin, &shared(chips::audio::ChipIn::new(chip.clone()))).chip_side(chip, true, pin)
     }
     /// An audio chip's playback side on I2S data output `pin` (`chips::audio::ChipOut`).
     pub fn with_audio_chip_out<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
-        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone())))
+        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone()))).chip_side(chip, false, pin)
     }
     /// An audio chip's playback side on I2S data output `pin` followed by a part on its analog
     /// output (a codec and its speaker amplifier). The wiring drives the amplifier's enable
     /// through the part; `Rails::audio_out_power` supplies the chip.
     pub fn with_audio_chip_out_then<T: chips::audio::AudioChip + Send + 'static, A: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>, amp: &Shared<A>) -> Self {
-        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone()).then(amp.clone())))
+        self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone()).then(amp.clone()))).chip_side(chip, false, pin)
+    }
+    /// A chip on both an input and an output line hears its own playback through its internal
+    /// loopback (the ES8311's DAC into its ADC data, register 0x44).
+    fn chip_side<T>(mut self, chip: &Shared<T>, capture: bool, pin: u8) -> Self {
+        let at = std::sync::Arc::as_ptr(chip) as *const () as usize;
+        if let Some(&(_, _, other)) = self.chip_sides.iter().find(|c| c.0 == at && c.1 != capture) {
+            let (i, o) = if capture { (pin, other) } else { (other, pin) };
+            self.add_reference(i, o);
+        }
+        self.chip_sides.push((at, capture, pin));
+        self
+    }
+    fn add_reference(&mut self, in_pin: u8, out_pin: u8) {
+        if !self.references.iter().any(|r| r.0 == in_pin && r.1 == out_pin) { self.references.push((in_pin, out_pin, Default::default())); }
+    }
+    /// The board wires analog `inputs` of the part on I2S data input `in_pin` (bit n = its input
+    /// n + 1: `chips::audio::es7210::MIC3`, or 1 left and 2 right of a stereo codec) to the
+    /// output of the codec on I2S data output `out_pin` (an echo reference). They hear what that
+    /// codec drives, frame for frame, before any amplifier after it: its first output. Add the
+    /// parts on both lines first.
+    pub fn with_audio_reference(mut self, in_pin: u8, out_pin: u8, inputs: u8) -> Self {
+        let port = self.audio_in.iter().find(|p| p.pin == in_pin).expect("with_audio_reference: no part on that input yet");
+        port.chip.lock().unwrap().set_reference_inputs(inputs);
+        self.add_reference(in_pin, out_pin);
+        self
+    }
+    /// The echo references: (data input, data output, the inputs wired to it) for each wired
+    /// reference and each chip's internal loopback (inputs 0).
+    pub fn audio_references(&self) -> Vec<(u8, u8, u8)> {
+        self.references.iter().map(|r| (r.0, r.1, self.audio_in.iter().find(|p| p.pin == r.0).map_or(0, |p| p.chip.lock().unwrap().reference_inputs()))).collect()
     }
     /// A microphone without a control interface on I2S data input `pin`.
-    /// The part on I2S data input `in_pin` has inputs wired to the speaker's signal of the part on
-    /// I2S data output `out_pin` (an echo reference: which inputs is the part's own setting, e.g.
-    /// `Es7210::with_reference_inputs`). They hear what reaches the speaker, frame for frame,
-    /// after the output parts' volume and power; the first channel of a stereo stream.
-    pub fn with_audio_reference(mut self, in_pin: u8, out_pin: u8) -> Self { self.references.push((in_pin, out_pin, Default::default())); self }
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with
     /// the SoC pins its PWDN (active high) and RESETB (active low) hang on, where they do.
@@ -602,9 +630,16 @@ impl BoardModel for Board {
         out
     }
     fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
-        for p in self.audio_out.iter_mut().filter(|p| p.pin == pin) { p.chip.lock().unwrap().play(rate, channels, samples); p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples)); }
+        let referenced = self.references.iter().any(|r| r.1 == pin);
+        let mut tap = Vec::new();
+        for (n, p) in self.audio_out.iter_mut().filter(|p| p.pin == pin).enumerate() {
+            let mut chip = p.chip.lock().unwrap();
+            if referenced && n == 0 { chip.play_tapped(rate, channels, samples, &mut tap); } else { chip.play(rate, channels, samples); }
+            drop(chip);
+            p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples));
+        }
         for (_, _, played) in self.references.iter_mut().filter(|r| r.1 == pin) {
-            played.extend(samples.chunks(channels.max(1) as usize).map(|f| f[0]));
+            played.extend(tap.iter().copied());
             // a quarter of a second at most: an input that is not running does not take it
             let cap = (rate / 4).max(1024) as usize;
             while played.len() > cap { played.pop_front(); }
@@ -1033,6 +1068,74 @@ parts = ["env", "light", "mag"]
 chip = { soc = "esp32", package = "ESP32", flash_mb = 4, psram_mb = 0 }
 look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 1.0, 1.0], pixels = [1, 1] }
 "##;
+
+    /// A chip whose paths are what the test sets.
+    struct Fixed(chips::audio::Path, chips::audio::Path);
+    impl chips::audio::AudioChip for Fixed {
+        fn playback(&self) -> chips::audio::Path { self.0 }
+        fn capture(&self) -> chips::audio::Path { self.1 }
+    }
+    fn live(route: [chips::audio::Src; 2]) -> chips::audio::Path {
+        chips::audio::Path { on: true, muted: false, gain_db: [0.0; 2], route, port: chips::audio::Port::I2S16 }
+    }
+    use chips::audio::Src;
+
+    // The echo references the devices wire, one test per pattern: what the board plays on the
+    // output line reaches the reference input of the part on the input line, frame for frame.
+    #[test]
+    fn mic3_of_an_es7210_hears_the_codec_s_output_before_the_amplifier() {
+        use chips::audio::es7210::{Es7210, MIC3};
+        use esp_periph::i2c::I2cDevice;
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let adc = shared(Es7210::new());
+        {   // 16-bit TDM, the four ADCs powered at one gain (esp_codec_dev's es7210 open and enable)
+            let mut c = adc.lock().unwrap();
+            for (r, v) in [(0x00, 0xff), (0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x1a), (0x46, 0x1a),
+                           (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] {
+                c.start(false); c.write(r); c.write(v); c.stop();
+            }
+        }
+        // the codec's DAC (always on here) and an amplifier whose CTRL stays low
+        let dac = shared(Fixed(live([Src::Left, Src::Zero]), chips::audio::Path::OFF));
+        let pa = shared(chips::audio::ns4150b::Ns4150b::new());
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_in(10, &adc).with_audio_chip_out_then(11, &dac, &pa)
+            .with_audio_reference(10, 11, MIC3).ready();
+        assert_eq!(b.audio_references(), [(10, 11, MIC3)]);
+        let mut played = [1000i16, 0, -2000, 0];
+        b.i2s_output(11, 16_000, 2, &mut played);
+        assert_eq!(played, [0; 4], "the speaker is silent");
+        let heard = b.i2s_input(10, 16_000, 4, 3).unwrap();
+        assert_eq!(heard.chunks(4).map(|f| f[1]).collect::<Vec<_>>(), [1000, -2000, 0], "slot 1 (MIC3) carries the DAC, then silence");
+        assert!(heard.chunks(4).all(|f| f[0] == 0 && f[2] == 0 && f[3] == 0), "the microphones hear nothing");
+    }
+
+    #[test]
+    fn an_i2s_amplifier_alone_is_its_own_tap() {
+        // the CoreS3's pattern: the AW88298's speaker output into the ES7210's MIC3
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let amp = shared(Fixed(live([Src::Right, Src::Zero]), chips::audio::Path::OFF));
+        let codec = shared(Fixed(chips::audio::Path::OFF, live([Src::Left, Src::Right])));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).with_audio_chip_out(11, &amp)
+            .with_audio_reference(10, 11, 2).ready();
+        let mut played = [5, 700, 5, -700];
+        b.i2s_output(11, 16_000, 2, &mut played);
+        assert_eq!(b.i2s_input(10, 16_000, 2, 2).unwrap(), [0, 700, 0, -700], "the right input of a stereo codec");
+    }
+
+    #[test]
+    fn a_codec_on_both_lines_loops_its_own_playback_back() {
+        // the ES8311 with register 0x44 = 0x58: ADC left, DAC on the right slot
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let codec = shared(Fixed(live([Src::Left, Src::Zero]), live([Src::Left, Src::Echo(0)])));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).with_audio_chip_out(11, &codec).ready();
+        assert_eq!(b.audio_references(), [(10, 11, 0)], "no inputs wired: the chip's own loopback");
+        let mut played = [1234, 0];
+        b.i2s_output(11, 16_000, 2, &mut played);
+        assert_eq!(b.i2s_input(10, 16_000, 2, 1).unwrap(), [0, 1234]);
+        let mut silent = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).ready();
+        assert!(silent.audio_references().is_empty());
+        assert_eq!(silent.i2s_input(10, 16_000, 2, 1).unwrap(), [0, 0]);
+    }
 
     #[test]
     fn a_turn_from_the_page_plays_a_quadrature_cycle_in_time() {

@@ -23,7 +23,7 @@ not modelled.
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. Flash XM25QH128DHIQT (16 MB).
 - Display: none
 - Display options: 1.83" 240x284 (ST7789, SPI); 2.0" 240x320 (ST7789, SPI); 2.8" 240x320 (ST7789, SPI); 3.5" 320x480 (ST7796, SPI)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 - Camera: OV5640 / OV3660 / GC2145 / GC0308 (per SKU)
 
 ## Parts

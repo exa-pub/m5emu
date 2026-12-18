@@ -16,7 +16,7 @@ follows the duty of GPIO45, a held TT21100 button reads a signal of 0x0190.
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.4" 320x240 TFT LCD (ILI9342C, SPI); touch TT21100
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

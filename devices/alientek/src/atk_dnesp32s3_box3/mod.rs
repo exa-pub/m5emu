@@ -82,7 +82,10 @@ pub fn board() -> Board {
     Board::new(family().device("atk-dnesp32s3-box3"), Box3Wiring { io: io.clone(), pa: pa.clone() })
         .with_key("k0", PIN_BOOT).with_expander_key("k1", &io, IO_K1).with_expander_key("k2", &io, IO_K2)
         .with_camera(&camera, None, None)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: xiaozhi's alientek/atk-dnesp32s3-box3/config.h sets AUDIO_INPUT_REFERENCE
+        // (BoxAudioCodec takes the reference from TDM slot 1, the ES7210's MIC3); no schematic is
+        // published: unverified
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(lcd).ready()
 }
 

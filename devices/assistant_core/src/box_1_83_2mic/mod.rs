@@ -79,7 +79,10 @@ pub(crate) fn assemble(info: &'static DeviceInfo, panel: PanelSpec, up: u8, down
     Board::new(info, BoxWiring { amp: amp.clone() })
         .with_key("boot", PIN_BOOT).with_key("vol+", up).with_key("vol-", down)
         .with_battery_divider(PIN_BATTERY, 0.5)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: xiaozhi's assistantcore-1.83-2mic/config.h (assistant-core fork; the 2.0"
+        // box shares it) sets AUDIO_INPUT_REFERENCE (BoxAudioCodec takes the reference from TDM
+        // slot 1, the ES7210's MIC3); no schematic is published: unverified
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(bus).with_spi(spi)
 }
 

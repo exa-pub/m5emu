@@ -15,7 +15,7 @@ which the image does not use, are not modelled.
 
 - SoC: ESP32-S3R8, in none: chip-on-board ESP32-S3R8 with Winbond 16 MB flash (product ATK-DNESP32S3B3 V1), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.4" 320x240 TFT LCD (ST7789V2, SPI); touch CHSC5432 (I2C 0x2E; maker unverified)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 1 x analog (vendor: 模拟麦克风); duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 1 x analog (vendor: 模拟麦克风); duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Camera: GC0308
 
 ## Parts

@@ -89,7 +89,10 @@ pub fn board() -> Board {
     let spi = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_ZHENGCHEN_CAM, LCD_CS, PIN_LCD_DC);
     Board::new(family().device("zhengchen-cam"), CamWiring { io, amp: amp.clone() })
         .with_camera(&camera, None, None).with_key("boot", PIN_BOOT).with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN).with_strip("led", PIN_LED, 1)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: xiaozhi's zhengchen/cam-ml307/config.h sets AUDIO_INPUT_REFERENCE
+        // (BoxAudioCodec takes the reference from TDM slot 1, the ES7210's MIC3); no schematic is
+        // published: unverified
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

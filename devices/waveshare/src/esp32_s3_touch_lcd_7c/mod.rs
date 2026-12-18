@@ -83,7 +83,10 @@ pub fn board() -> Board {
     Board::new(family().device("esp32-s3-touch-lcd-7c"), Lcd7cWiring { io: io.clone(), pa: pa.clone() })
         .with_pmic(&gauge).with_display(&panel).with_touch(&touch, Some(PIN_TOUCH_INT), 800, 480).with_rtc(&rtc)
         .with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8389's OUTP_L and OUTP_R summed through R110/R112 (10k each) into
+        // OUTP, then the AEC divider into ADC_MIC3_P (ESP32-S3-Touch-LCD-7C schematic, blocks "ADC"
+        // and "AEC"); the model takes the left channel for the sum
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).ready()
 }
 

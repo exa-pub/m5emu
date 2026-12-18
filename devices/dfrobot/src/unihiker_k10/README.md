@@ -18,7 +18,7 @@ not modelled; the looks are estimated from product photos (where keys A and B si
 
 - SoC: ESP32-S3, in ESP32-S3 N16R8 (wiki), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.8" 240x320 TFT LCD (ILI9341, SPI)
-- Audio: ES7243E + NS4168; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (unverified)
+- Audio: ES7243E + NS4168; mics: 2 x analog MEMS; duplex full, echo reference none (the schematic, sheet 6, puts a microphone on each ES7243E input: U10 on AINL, U9 on AINR; xiaozhi's AUDIO_INPUT_REFERENCE reads the second microphone as its reference)
 - Camera: GC2145
 
 ## Parts

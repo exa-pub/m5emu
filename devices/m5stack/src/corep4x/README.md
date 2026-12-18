@@ -8,7 +8,7 @@ Research records: `m5stack-corep4x` (fit good). Emulated as `--device corep4x` (
 
 - SoC: ESP32-P4X (ESP32-P4NRW32X, chip rev v3), in M5Stamp-P4X, 2 cores at 400 MHz; 16 MB flash, 32 MB hex PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor)
 - Display: 2.64" 480x480 TFT LCD (ST7102, MIPI-DSI); touch CST3530 (Hynitron)
-- Audio: ES8311 + ES7210 + AW8737A; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + AW8737A; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

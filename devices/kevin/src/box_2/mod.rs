@@ -62,7 +62,10 @@ pub fn board() -> Board {
     Board::new(family().device("kevin-box-2"), BoxWiring { pmic: pmic.clone() })
         .with_pmic(&pmic).with_display(&oled).with_display_turns(2)
         .with_key("boot", PIN_BOOT).with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN).with_strip("led", PIN_LED, 1)
-        .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_in(PIN_I2S_IN, &adc)
+        // echo reference: xiaozhi's kevin/box-2/config.h sets AUDIO_INPUT_REFERENCE (BoxAudioCodec
+        // takes the reference from TDM slot 1, the ES7210's MIC3); no schematic is published:
+        // unverified
+        .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_in(PIN_I2S_IN, &adc).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_i2c(oled_bus).ready()
 }
 

@@ -104,7 +104,9 @@ fn build(model: Model) -> Board {
         .chip(0x40, &adc).chip(0x3c, &camera);
     let b = Board::new(family().device(model.id()), CamWiring { io: io.clone(), pa: pa.clone() })
         .with_key("boot", PIN_BOOT).with_key("power", PIN_PWR_KEY).with_camera(&camera, None, None)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa);
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-S3-CAM-OVxxxx Rev1.1 schematic, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3);
     let lcd = |spec: PanelSpec| SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(spec, PIN_LCD_CS, PIN_LCD_DC);
     match model {
         Model::Bare => b.with_i2c(i2c),

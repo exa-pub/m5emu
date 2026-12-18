@@ -71,7 +71,9 @@ fn build(id: &str) -> Board {
         // the same strap when the firmware resets the touch without driving INT
         .with_pull(PIN_TOUCH_INT, true)
         .with_i2c(i2c)
-        .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
+        // echo reference: the ES8388's HPOUT_L through R41 (0 Ω) into AEC_P, C83, the ES7210's MIC3P
+        // (Tab5_Schematics_PDF sheet 4); the model takes the codec's first output for it
+        .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc).with_audio_reference(PIN_I2S_DIN, PIN_I2S_DOUT, chips::audio::es7210::MIC3)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()
 }

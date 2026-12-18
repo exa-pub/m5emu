@@ -22,7 +22,8 @@
 //!   In TDM the slots are as wide as the word length of SDP_INTERFACE1 (0x11 bits 7..5: 000 24,
 //!   001 20, 010 18, 011 16, 100 32 bits; esp-bsp `es7210.c` L163-L177).
 //! - The analog inputs a board wires to its speaker's signal (an echo reference, e.g. the
-//!   ESP32-Korvo's AEC_ADC_MIC3) hear that signal instead of the air (`with_reference_inputs`).
+//!   ESP32-Korvo's AEC_ADC_MIC3) hear that signal instead of the air (`set_reference_inputs`,
+//!   bit n = MICn+1; [`MIC3`] on every board wired so far).
 //!
 //! Guesses, not from the datasheet: the level of a reference input (the speaker's signal as the
 //! SoC sends it, through that ADC's gain like a microphone's: the boards' dividers are not
@@ -40,6 +41,9 @@ use esp_periph::i2c::I2cDevice;
 pub const REFERENCE_GAIN_DB: f64 = 30.0;
 const GAIN_DB: [f64; 16] = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 34.5, 36.0, 37.5, 37.5];
 
+/// The reference-input mask of MIC3, where the boards with an echo reference wire it.
+pub const MIC3: u8 = 1 << 2;
+
 pub struct Es7210 {
     pub regs: [u8; 0x50],
     powered: bool,
@@ -52,9 +56,7 @@ pub struct Es7210 {
 impl Default for Es7210 { fn default() -> Self { Self::new() } }
 impl Es7210 {
     pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0, reference_inputs: 0 }; c.reset(); c }
-    /// The board wires the inputs of the ADCs in `mask` (bit n = MICn+1) to its speaker's signal.
-    pub fn with_reference_inputs(mut self, mask: u8) -> Self { self.set_reference_inputs(mask); self }
-    pub fn set_reference_inputs(&mut self, mask: u8) { self.reference_inputs = mask & 0x0f; }
+
     fn reset(&mut self) {
         self.regs = [0; 0x50];
         self.regs[0x00] = 0x32;                         // in reset until a driver starts it
@@ -102,6 +104,8 @@ impl AudioIn for Es7210 {
         self.convert(air, rate, slots, frames, reference)
     }
     fn tdm_slot_bits(&self) -> Option<u8> { (self.running() && self.tdm()).then(|| self.word_bits()) }
+    fn set_reference_inputs(&mut self, mask: u8) { self.reference_inputs = mask & 0x0f; }
+    fn reference_inputs(&self) -> u8 { self.reference_inputs }
     fn set_powered(&mut self, on: bool) {
         if on && !self.powered { self.reset(); }
         self.powered = on;
@@ -194,7 +198,8 @@ mod tests {
 
     #[test]
     fn tdm_slot_order_and_a_wired_reference() {
-        let mut c = Es7210::new().with_reference_inputs(1 << 2);   // MIC3 hears the speaker
+        let mut c = Es7210::new();
+        c.set_reference_inputs(MIC3);   // MIC3 hears the speaker
         write(&mut c, 0x00, 0xff);
         for (r, v) in [(0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x1a), (0x46, 0x1a),
                        (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] { write(&mut c, r, v); }

@@ -16,7 +16,7 @@ amplifier are generic parts.
 
 - SoC: ESP32-S3, in v1/v2: N16R8 per Spotpear title; v3: ESP32-S3R8 chip + W25Q256 flash per schematic, 2 cores at 240 MHz; flash size unknown, 8 MB octal PSRAM
 - Display: 1.28" 240x240 TFT LCD (GC9A01 / GC9A01A, SPI); touch v2: CST816 (Hynitron) per ESPHome YAML; v3: on the 15-pin touch FPC, IC not named
-- Audio: ES8311 + ES7210 + v3: NS4150B; v1 I2S amp and v2 amp not named; mics: ? x v3: 2x AOS3729A-T42; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210 + v3: NS4150B; v1 I2S amp and v2 amp not named; mics: ? x v3: 2x AOS3729A-T42; duplex full, echo reference board-loopback (unverified; v3 only: the emulated v1 has an I2S microphone and amplifier, no codec)
 - Camera: v3 only: GC0308 (0.3 MP SKU) or OV5640 (5 MP SKU)
 
 ## Parts

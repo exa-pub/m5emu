@@ -154,7 +154,10 @@ The directory name is the lower-case part number, and it is what `components` in
   `with_audio_out`; an `AudioChip` goes on its pin with `with_audio_chip_in` /
   `with_audio_chip_out`, which pass the page's sound through its `Path`; a microphone without
   registers with `with_microphone`. The wiring supplies them through `Rails::audio_in_power` /
-  `audio_out_power`, which is also where an amplifier's enable pin goes;
+  `audio_out_power`, which is also where an amplifier's enable pin goes. A board that wires a
+  codec input to the speaker path (an echo reference, usually the ES7210's MIC3 from the DAC
+  output) says so with `with_audio_reference(in_pin, out_pin, inputs)`, cited from its schematic,
+  and its README's audio line says "wired in the model" (a test checks the two agree);
 - variants that share a register map are one model with a variant parameter; the other variants'
   directories hold a `mod.rs` that re-exports it and picks the variant;
 - unit tests against its datasheet; a doc comment that names the datasheet behaviour modelled and
