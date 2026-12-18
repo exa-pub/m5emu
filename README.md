@@ -152,6 +152,11 @@ Known discrepancies:
 - ESP32 I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
   descriptor's OUT_EOF leads its last frame on the line by that much; when the DMA fetches is not
   documented.
+- ESP32 I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a
+  time, the earlier in the upper half, right channel first in memory — derived from the
+  ESP32-Korvo's firmware, not from the TRM. Echo references (`Board::with_audio_reference`): the
+  wired codec input hears the speaker's samples as the SoC sends them, frame for frame, through
+  the input's gain; the boards' dividers and any delay are not modelled.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
 - ESP32-S31: counted at 320 MHz; its GPIO matrix is read for the first 49 pins only; its flash

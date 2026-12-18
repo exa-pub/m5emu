@@ -821,7 +821,7 @@ ESP32-Korvo v1.1: [firmware.toml](../devices/espressif/src/esp32_korvo/firmware.
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP-Skainet default firmware (Korvo v1.1)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin) | factory |  | esp32 | merged-bin | 2.4 MB | `e60f6c08c359…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **proven**: `boot` console, 6 s |
+| [ESP-Skainet default firmware (Korvo v1.1)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin) | factory |  | esp32 | merged-bin | 2.4 MB | `e60f6c08c359…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **proven**: `boot` console, 6 s; `wake` console, 9 s; `other-word` console, 9 s |
 
 #### espressif/esp32_p4_function_ev_board
 

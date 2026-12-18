@@ -10,6 +10,10 @@
 //! | 25, 22, 13 | I2S0 BCLK, LRCK, data to the ES8311 | 27, 26, 36 | I2S1 BCLK, LRCK, data from the ES7210 |
 //! | 12   | PA_CTRL (high = amplifier on) | 33   | WS2812C × 12                        |
 //! | 39   | key ladder (BT_ARRAY_ADC)     | 34   | ES7210 INT                          |
+//!
+//! The ES7210's MIC3 input is the echo reference: AEC_ADC_MIC3P/N, taken from the speaker's
+//! signal (ESP32-KORVO_V1.1 sheet 3 "ADC", MIC3P/MIC3N to the AEC net; the MIC sub-board's three
+//! microphones arrive on MIC1, MIC2 and MIC4 through the J9 connector).
 //! | 5, 18, 21, 23 | microSD CLK, CMD, D0, D3 | 35 | microSD detect                   |
 //!
 //! Pins from Espressif's schematics (ESP32-KORVO_V1.1, sheet 2 "ESP0 Pin Configuration": the
@@ -56,10 +60,11 @@ impl Wiring for KorvoWiring {
 
 pub fn board() -> Board {
     let (i2c, codec, adc, amp) = audio(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL));
+    adc.lock().unwrap().set_reference_inputs(1 << 2);
     let mut b = Board::new(family().device("esp32-korvo"), KorvoWiring { amp: amp.clone() })
         .with_strip("ring", PIN_LEDS, 12).with_ladder(PIN_KEYS, 3.3);
     for (id, volts) in KEYS { b = b.with_ladder_key(id, PIN_KEYS, volts); }
-    b.with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+    b.with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT)
         .with_i2c(i2c).ready()
 }
 

@@ -11,15 +11,19 @@ the bootloader: core 0 waited in `ets_delay_us` for the APLL's calibration to en
 the ROM's `rom_i2c_readReg_Mask`), and m5emu's analog I2C bus read back what was written. With the
 analog bus modelled (the ESP32's ANA block) the firmware sets up the codecs, loads WakeNet5 ("Hi
 Lexin") and MultiNet and prints its banner; its I2S runs at 16 kHz once the APLL's frequency feeds
-the I2S clock. Proven by that boot (console only: the board has no display).
+the I2S clock. The ES7210 sends its four ADCs as 16-bit TDM slots, which the ESP32 takes as 32-bit
+stereo words, and its MIC3 hears the speaker (the board's AEC_ADC_MIC3), so the echo canceller gets
+a true reference. Proven by that boot (console only: the board has no display) and by its reaction
+to ESP-Skainet's own recording of "Hi Lexin" (`tests/audio/hilexin.wav`, fed with the script's
+`micwav`): "Wake-up word detected." and the LED ring lights; another wake word ("Xiao Ai Tong
+Xue") and silence do not wake it.
 
-Known discrepancies: the firmware does not react to a recording of its wake word
-(ESP-Skainet's own `tools/generate_audio_file/hilexin.wav`, fed with the script's `micwav`): the
-ESP32's I2S receiver gives one sample a frame, copied into every slot, where the ES7210's TDM output
-carries four, and the ES7210's third input (AEC_ADC_MIC3, the speaker's signal on the board) hears
-the microphones here: the echo canceller is given the voice as its reference — open. The ladder's
-rest voltage (3.3 V) and the ES8311's address are guesses; the microSD slot and the earphone jack
-are not modelled; the sub-board's size is an estimate.
+Known discrepancies: WakeNet5 here also wakes on ESP-Skainet's "Hi Jeson" and "Alexa" recordings
+(it runs in its most sensitive mode, DET_MODE_90; whether the board does too is not known); the
+order in which the ESP32 stores the TDM slots is derived from the firmware's reading of them; the
+reference's level is the speaker's signal through MIC3's gain (the board's divider is not
+modelled); the ladder's rest voltage (3.3 V) and the ES8311's address are guesses; the microSD
+slot and the earphone jack are not modelled; the sub-board's size is an estimate.
 
 ## Summary
 

@@ -201,6 +201,9 @@ pub struct Board {
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
     pub audio_out: Vec<AudioPort<dyn AudioOut>>,
+    /// Echo references: (data input pin, data output pin, what the speaker on the output played
+    /// and the input has not taken yet)
+    pub references: Vec<(u8, u8, std::collections::VecDeque<i16>)>,
     /// the sound the host's microphone hears
     pub air: Air,
     pub camera: Option<CameraPort>,
@@ -261,7 +264,7 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 
 impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None }
     }
@@ -390,6 +393,11 @@ impl Board {
         self.with_audio_out(pin, &shared(chips::audio::ChipOut::new(chip.clone()).then(amp.clone())))
     }
     /// A microphone without a control interface on I2S data input `pin`.
+    /// The part on I2S data input `in_pin` has inputs wired to the speaker's signal of the part on
+    /// I2S data output `out_pin` (an echo reference: which inputs is the part's own setting, e.g.
+    /// `Es7210::with_reference_inputs`). They hear what reaches the speaker, frame for frame,
+    /// after the output parts' volume and power; the first channel of a stereo stream.
+    pub fn with_audio_reference(mut self, in_pin: u8, out_pin: u8) -> Self { self.references.push((in_pin, out_pin, Default::default())); self }
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with
     /// the SoC pins its PWDN (active high) and RESETB (active low) hang on, where they do.
@@ -579,13 +587,26 @@ impl BoardModel for Board {
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
     fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
         let port = self.audio_in.iter_mut().find(|p| p.pin == pin)?;
-        let out = port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames);
+        let out = match self.references.iter_mut().find(|r| r.0 == pin) {
+            Some((_, _, played)) => {
+                let reference: Vec<i16> = (0..frames).map(|_| played.pop_front().unwrap_or(0)).collect();
+                port.chip.lock().unwrap().capture_with_reference(&mut self.air, rate, slots, frames, &reference)
+            }
+            None => port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames),
+        };
         if let Some(samples) = &out { port.frames += frames as u64; port.peak = port.peak.max(peak(samples)); }
         out
     }
     fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
         for p in self.audio_out.iter_mut().filter(|p| p.pin == pin) { p.chip.lock().unwrap().play(rate, channels, samples); p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples)); }
+        for (_, _, played) in self.references.iter_mut().filter(|r| r.1 == pin) {
+            played.extend(samples.chunks(channels.max(1) as usize).map(|f| f[0]));
+            // a quarter of a second at most: an input that is not running does not take it
+            let cap = (rate / 4).max(1024) as usize;
+            while played.len() > cap { played.pop_front(); }
+        }
     }
+    fn i2s_input_tdm_bits(&self, pin: u8) -> Option<u8> { self.audio_in.iter().find(|p| p.pin == pin)?.chip.lock().unwrap().tdm_slot_bits() }
     fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> {
         if !self.rails.powered { return None; }
         self.camera.as_mut()?.frame()

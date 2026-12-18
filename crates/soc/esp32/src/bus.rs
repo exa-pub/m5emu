@@ -660,6 +660,23 @@ impl SocBus {
         let rate = dev.rx_rate();
         pin.and_then(|pin| self.board.i2s_input(pin, rate, 1, frames)).unwrap_or_default()
     }
+    /// A TDM source on the receiver's data input: the slots of `bytes` of receive data as the
+    /// source sends them (`tdm_slots` a frame), when the source sends a TDM frame the receiver's
+    /// layout takes as whole 32-bit words (see `I2s::receive_tdm`). None otherwise.
+    fn i2s_tdm_sound(&mut self, i: usize, bytes: u32) -> Option<(Vec<i16>, usize)> {
+        let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
+        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 40)?;
+        let dev = &self.periph.i2s[i];
+        let (word, channels) = dev.rx_layout();
+        let slot_bits = self.board.i2s_input_tdm_bits(pin)?;
+        if word != 4 || !matches!(slot_bits, 16 | 32) { return None; }
+        let per_word = (32 / slot_bits) as usize;
+        let slots = channels as usize * per_word;
+        let frames = (bytes / (word * channels)) as usize;
+        let rate = dev.rx_rate();
+        let wire = self.board.i2s_input(pin, rate, slots as u8, frames)?;
+        Some((wire, per_word))
+    }
     fn i2s_receive(&mut self, i: usize, mut bytes: u32) {
         for _ in 0..64 {
             let desc = self.periph.i2s[i].rx_desc;
@@ -668,8 +685,10 @@ impl SocBus {
             let (size, pos) = (dw0 & 0xfff, self.periph.i2s[i].rx_pos);
             let n = bytes.min(size.saturating_sub(pos));
             if n > 0 {
-                let sound = self.i2s_sound(i, n);
-                let data = self.periph.i2s[i].receive(n, &sound);
+                let data = match self.i2s_tdm_sound(i, n) {
+                    Some((wire, per_word)) => self.periph.i2s[i].receive_tdm(n, &wire, per_word),
+                    None => { let sound = self.i2s_sound(i, n); self.periph.i2s[i].receive(n, &sound) }
+                };
                 self.guest_write(buf + pos, &data);
             }
             bytes -= n;
