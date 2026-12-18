@@ -15,18 +15,14 @@ OUT_ABS=$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 python3 - "$ZIP" "$WORK/pkg.zip" <<'EOF'
-import hashlib, json, sys, urllib.parse, urllib.request
+import hashlib, json, subprocess, sys, urllib.parse
 zip_path, out = sys.argv[1:]
-url = "https://pan.jczn1688.com/api/manifest/" + urllib.parse.quote(zip_path)
-manifest = json.load(urllib.request.urlopen(url, timeout=60))
+# curl, not urllib: the server refuses Python's default client
+get = lambda url: subprocess.run(["curl", "-fsSL", "--retry", "5", url], capture_output=True, check=True).stdout
+manifest = json.loads(get("https://pan.jczn1688.com/api/manifest/" + urllib.parse.quote(zip_path)))
 with open(out, "wb") as f:
     for shard in sorted(manifest["shards"], key=lambda s: s["seq"]):
-        for attempt in range(5):
-            try:
-                data = urllib.request.urlopen(shard["url"], timeout=300).read()
-                break
-            except OSError:
-                if attempt == 4: raise
+        data = get(shard["url"])
         if hashlib.sha256(data).hexdigest() != shard["sha256"]:
             sys.exit(f"shard {shard['seq']}: SHA-256 mismatch")
         f.write(data)

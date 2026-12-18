@@ -1,0 +1,44 @@
+# Guition JC4880P443 (4.3" ESP32-P4). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Guition"
+name = "JC4880P443 (4.3\" ESP32-P4)"
+docs = ["https://github.com/ultramcu/guition-jc4880p443c-i-w",
+        "https://pan.jczn1688.com/directlink/1/HMI%20display/JC4880P443C_I_W.zip"]
+
+[[device]]
+id = "jc4880p443"
+aliases = ["jc4880p443c", "jc4880p443c-i-w", "guition-jc4880p443"]
+title = "Guition JC4880P443 (4.3\")"
+summary = "JC-ESP32P4-M3 (ESP32-P4, 32 MB PSRAM, ESP32-C6): 4.3\" 480x800 ST7701S MIPI-DSI panel, GT911 touch, ES8311 + NS4150, microphone, microSD, RS-485"
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["ST7701S-DSI"]
+components = ["st7701s", "gt911", "es8311", "ns4150b", "ip5306"]
+passive = ["MSM381A3729H9CP microphone", "MAX485"]
+
+[device.chip]
+soc = "esp32p4"
+package = "ESP32-P4NRW32"
+module = "JC-ESP32P4-M3"
+flash_mb = 16
+psram_mb = 32
+
+# The front: the 4.3" glass (56.16 x 93.6 mm active at 480 x 800, portrait) in a frame of about
+# 66 x 110 mm. Sizes are estimates.
+[device.look]
+width = 66.0
+height = 110.0
+corner = 3.0
+color = "#111214"
+screen = [4.92, 6.0, 56.16, 93.6]
+cover = [2.0, 3.0, 62.0, 100.0]
+cover_corner = 2.0
+pixels = [480, 800]
+touch = [480, 800]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [55.0, 109.0, 6.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [28.5, 110.0, 9.0, 0.6] },
+]
