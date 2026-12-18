@@ -181,7 +181,7 @@ impl Cache {
 }
 
 /// The GPIO matrix (0x2058_3000, `register/soc/gpio_reg.h`): the shared model behind the S31's
-/// register layout, for the first 49 pins. The strapping word is at 0x00 (0x08: boot from SPI
+/// register layout, all 62 pins (the shared model's S3 offsets cover the first 49; the others are reached directly). The strapping word is at 0x00 (0x08: boot from SPI
 /// flash, see below); the output, enable, input and status words of bank 0 and 1
 /// are moved to where the shared model has them; the pin, input-select and output-select
 /// registers start at 0xF4, 0x2F4 and 0xAF4. Anything else reads back as written.
@@ -190,7 +190,9 @@ impl Cache {
 /// `boot_mode.h`'s `IS_1XXX`.
 pub struct S31Gpio { pub g: Gpio, ram: RegRam }
 impl S31Gpio {
-    pub fn new() -> Self { let mut g = Gpio::new(); g.strap = 0x10; S31Gpio { g, ram: RegRam::new() } }
+    /// GPIO 0-61 (`SOC_GPIO_PIN_COUNT`)
+    pub const PINS: u8 = 62;
+    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.strap = 0x10; S31Gpio { g, ram: RegRam::new() } }
     /// The shared model's offset of an S31 register.
     fn map(off: u32) -> Option<u32> {
         Some(match off {
@@ -207,8 +209,22 @@ impl S31Gpio {
 }
 impl Default for S31Gpio { fn default() -> Self { Self::new() } }
 impl Device for S31Gpio {
-    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => self.g.read(o), None => self.ram.read(off) } }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.write(off, v) } WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            // the pin and output-select registers of all 62 pins (`pin[63]`, `func_out_sel_cfg[63]`)
+            0x1b8..=0x1ec => self.g.pin_config(((off - 0xf4) / 4) as u8),
+            0xbb8..=0xbec => self.g.func_out_sel.get(((off - 0xaf4) / 4) as usize).copied().unwrap_or(0x100),
+            _ => match Self::map(off) { Some(o) => self.g.read(o), None => self.ram.read(off) },
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
+            0xbb8..=0xbec => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0xaf4) / 4) as usize) { *s = v; } }
+            _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.write(off, v) },
+        }
+        WriteEffect::NONE
+    }
     fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
 }
 

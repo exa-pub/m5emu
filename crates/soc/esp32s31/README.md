@@ -89,10 +89,16 @@ guess. Software writes the high bits of its DMA addresses (0x2F0) into +0xC70 it
 The ROM decodes the strapping word unlike `boot_mode.h` says: it boots from flash when bit 4 is
 set and treats 0x08 as download mode (`ets_main`, 0x2F80_4728), so the model straps 0x10.
 
-Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM and the other boards'
-displays, the GPIO pins above 48 as inputs, the flash MMU's smaller pages (`SPI_MMU_PAGE_SIZE` in
-`SPI_MEM_C_MMU_POWER_CTRL_REG`: ESP-IDF picks 32 KB pages for a 2 MB flash, the model has 64 KB
-only), timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
+All 62 GPIO pads (pin, input- and output-selection registers of pins 49-61 included; the shared
+model's S3 offsets cover the first 49). The flash and PSRAM MMUs' page sizes follow
+`SPI_MMU_PAGE_SIZE` in their `MMU_POWER_CTRL` registers (`mmu_ll_set_page_size`: flash 256, 128,
+64 or 32 KB for codes 0-3, PSRAM 64, 32, 16 or 8 KB): ESP-IDF's station example built for its
+default 2 MB flash runs on 32 KB pages (proof `station-32k-pages`). The flash MMU leaves reset at
+64 KB pages (code 2), what the ROM and the direct app entry map with; the register header's reset
+value 0 (256 KB) is not what boots (a guess).
+
+Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM (RGB mode for the
+Korvo's ST7262 panel) and the other boards' displays, timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
 takes it from the channel the station's probe requests name, as on the C5 and C6.
 
 ## Datasheets

@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-442 images for 224 devices in 162 families and for 20 boards documented but not emulated yet: 285 proven, 9 partial, 9 firmware bug, 115 not run, 24 not emulated.
+443 images for 224 devices in 162 families and for 20 boards documented but not emulated yet: 286 proven, 9 partial, 9 firmware bug, 115 not run, 24 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -32,12 +32,12 @@ What an image does in the emulator, on a device:
 | esp32c6 | 31 | 26 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
 | esp32s3 | 293 | 191 | 9 | 3 | 74 | 16 |
-| esp32s31 | 5 | 2 |  |  |  | 3 |
+| esp32s31 | 6 | 3 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 7 | 7 |  |  |  |  |
-| [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
+| [demo](#demo) | 40 | 15 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
 | [factory](#factory) | 115 | 90 | 3 |  | 16 | 6 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -105,6 +105,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 06_esp-brookesia |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **not run** |
 | esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
+| esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 
 ### esphome
 
@@ -843,6 +844,7 @@ Espressif ESP32-S31-Function-CoreBoard-1: [firmware.toml](../devices/espressif/s
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.6 MB | `0b55cfae7721…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` audio, wifi-setup, 4 s |
 | ESP-IDF v6.1 wifi/getting_started/station (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station` wifi, 3 s |
+| ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui"`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station-32k-pages` wifi, 3 s |
 
 #### espressif/esp32_s31_korvo_1
 

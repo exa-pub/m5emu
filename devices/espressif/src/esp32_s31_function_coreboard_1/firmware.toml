@@ -39,3 +39,21 @@ screen = false
 args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
 console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
 notes = "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
+
+# The same example with ESP-IDF's default 2 MB flash, for which its bootloader picks 32 KB MMU pages.
+[[firmware]]
+name = "ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-s31-2mb.bin"
+build = "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\""
+source = "ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it"
+notes = "the example with its default 2 MB flash size: the bootloader sets the flash MMU to 32 KB pages (SPI_MMU_PAGE_SIZE 3 in SPI_MEM_C_MMU_POWER_CTRL); needs docker"
+
+[[firmware.proof]]
+name = "station-32k-pages"
+seconds = 3
+screen = false
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
+notes = "The flash MMU's 32 KB pages: with 64 KB pages only, the app faults loading its data before Wi-Fi starts."

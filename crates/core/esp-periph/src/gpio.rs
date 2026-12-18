@@ -215,3 +215,20 @@ impl Device for Gpio {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Gpio::write(self, off, v); WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
 }
+
+#[cfg(test)]
+mod wide_tests {
+    use super::*;
+    #[test]
+    fn a_matrix_of_62_pads_drives_and_reads_the_pins_above_48() {
+        let mut g = Gpio::with_pins(62);
+        g.write(0x2c, 1 << (61 - 32));                            // ENABLE1: pin 61 an output
+        g.write(0x14, 1 << (61 - 32));                            // OUT1_W1TS
+        assert_eq!(g.changes, vec![(61, true)]);
+        assert!(g.read(0x40) & 1 << (61 - 32) != 0, "IN1 reads the driven level");
+        g.set_pin_config(54, 1 << 13 | 2 << 7);                   // falling-edge interrupt on pin 54
+        g.write(0x2c, 0);
+        assert!(g.set_input(54, false) && g.irq(), "an edge on pin 54 interrupts");
+        assert!(!Gpio::new().set_input(54, false), "the S3's 49 pads end at 48");
+    }
+}
