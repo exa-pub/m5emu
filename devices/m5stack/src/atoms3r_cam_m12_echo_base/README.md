@@ -2,7 +2,16 @@
 
 ESP32-S3 board without a display; audio: ES8311 + NS4150B; camera: GC0308 (AtomS3R-CAM) or OV3660 (AtomS3R-M12).
 
-Research records: `m5stack-atoms3r-cam-m12-echo-base` (fit ideal). Not emulated yet.
+Research records: `m5stack-atoms3r-cam-m12-echo-base` (fit ideal). Emulated as `--device atoms3r-cam-echo-base` (GC0308) and
+`--device atoms3r-m12-echo-base` (OV3660) ([mod.rs](mod.rs), [device.toml](device.toml)): the
+camera on the DVP port with its power switch on GPIO 18, the BMI270, the Echo Base's ES8311,
+NS4150B and PI4IOE5V6408. Proven with xiaozhi v2.6.0: it finds and configures the camera, finds
+the Echo Base and starts its Wi-Fi setup access point (xiaozhi's board has no key; the
+controller has no screen).
+
+Known discrepancies: the BMI270 is put on the camera's SCCB lines (GPIO 12/9), as the
+schematic is read; the BMM150 behind it and the PMS150G helper MCU are not modelled; the User
+Demo (a USB webcam) restarts right after it starts; places of the lens and LED are estimates.
 
 ## Summary
 
