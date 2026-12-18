@@ -1,0 +1,44 @@
+# CHD ESP32-S3-EYE. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "CHD"
+name = "ESP32-S3-EYE (虫洞)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/chd/chd-esp32s3-eye"]
+
+[[device]]
+id = "chd-esp32s3-eye"
+aliases = ["chd-eye"]
+title = "CHD ESP32-S3-EYE"
+summary = "ESP32-S3-WROOM-1, ST7789 240x240, ES8311 speaker and microphone, camera (OV2640 assumed), BOOT key"
+parts = ["speaker", "mic", "camera", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "es8311", "ov2640"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the hardware is published but the board code and a one-line README (a WROOM-1
+# module, a 1.54" screen): drawn as a dark board with the screen over the module and the camera
+# above it, as on the ESP32-S3-EYE whose wiring it repeats. Sizes and places are estimates; memory
+# sizes are xiaozhi's defaults.
+[device.look]
+width = 40.0
+height = 58.0
+corner = 3.0
+color = "#1d2430"
+screen = [6.0, 14.0, 28.0, 28.0]
+cover = [3.0, 11.0, 34.0, 34.0]
+cover_corner = 1.0
+pixels = [240, 240]
+holes = [{ kind = "camera", at = [18.0, 3.0, 4.0, 4.0], label = "camera" }]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [17.0, 50.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 58.0, 9.0, 0.6] },
+]

@@ -50,6 +50,8 @@ pub struct SocBus {
     pub last_fault: Option<(u32, bool)>,
     /// a peripheral write may have moved an interrupt line: re-derive before the next instruction
     pub irq_dirty: bool,
+    /// A source may have changed since the lines were last derived (by a read or device time).
+    pub lines_stale: bool,
     /// GPIO edges for observers, while one wants them: (cycle, pin, level)
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
@@ -90,7 +92,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false,
-            cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
             pages: PageMap::new(&[0; 4]), dtime: Default::default(),
         }.with_pages()
     }
@@ -180,14 +182,41 @@ impl SocBus {
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
         self.flush_devices();
         let v = self.periph_read_now(addr, size);
+        self.lines_stale |= !Self::controller_only(addr);
         let b = self.device_budget();
         self.dtime.set_budget(b);
         v
     }
     fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
+        // Every write marks the lines for the machine to derive again (`irq_dirty`), which also
+        // ends the dispatch. Most cannot move a line; when the lines were current before, derive
+        // them here and keep the mark only if what the cores are offered changed (or the write
+        // asks for a reset, which must stop the dispatch at its instruction). Deriving them again
+        // later finds the same state, so this is exact. A write to the controller alone changes
+        // no source, so it need not derive the lines while they are not stale. With per-round
+        // device time (`M5EMU_EAGER_DEVICES`) every write keeps the mark, the reference.
+        let before = (self.dtime.lazy() && !self.irq_dirty).then(|| self.presented());
         self.flush_devices();
         self.periph_write_now(addr, v, size);
+        if let Some(b) = before {
+            if self.irq_dirty {
+                if self.lines_stale || !Self::controller_only(addr) { self.refresh_lines(); }
+                if self.presented() == b && !esp_soc::SocBus::sw_reset(self) && !self.periph.radio.tx_started { self.irq_dirty = false; }
+            }
+        }
         self.dtime.touch();
+    }
+    /// A register of the PLIC's and INTPRI's enable, clear, priority and threshold registers (not the line types, not INTPRI's software interrupts, which are sources): its write changes no interrupt source and no routing.
+    fn controller_only(addr: u32) -> bool {
+        ((CPU_SUB_BASE..CPU_SUB_BASE + 0x400).contains(&addr) && matches!(addr & 0x3ff, 0x00 | 0x08 | 0x10..=0x90))
+            || ((addr & !0xfff) == 0x600C_5000 && matches!(addr & 0xfff, 0x00 | 0x0c..=0x8c | 0xa8))
+    }
+    /// Derive the lines from the sources; they are current until a read or device time may have
+    /// changed a source.
+    pub(crate) fn refresh_lines(&mut self) { self.periph.refresh_lines(); self.lines_stale = false; }
+    /// The interrupt each core is offered, as `Soc::irqs` reports it.
+    pub(crate) fn presented(&self) -> [Option<u32>; 1] {
+        [self.periph.intc.lines.pending()]
     }
 
     /// Deliver the device time collected since the last delivery (in the round-sized pieces'
@@ -195,6 +224,7 @@ impl SocBus {
     pub fn flush_devices(&mut self) {
         let mut c = self.dtime.take();
         if c == 0 { return; }
+        self.lines_stale = true;
         while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
         let b = self.device_budget();
         self.dtime.set_budget(b);

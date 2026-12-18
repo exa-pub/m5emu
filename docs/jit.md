@@ -356,22 +356,42 @@ the Kevin, Surfer, LCKFB and three Xmini C3 boards.
 The P4X image spends most of its time polling a 2D-DMA register (next steps). The C3 proofs now
 run in 0.6–2.2 s of wall time for 6–8 emulated seconds.
 
+### Interrupt lines after register writes
+
+Every register write on these buses used to mark the interrupt lines for the machine to derive
+again (`irq_dirty`), which also ends the dispatch: on the P4 chatbot a fifth of the run, most of
+it in the CLIC (scanning its 48 interrupts on every derivation) and nearly all for writes that
+move nothing, such as FreeRTOS raising and lowering the CLIC threshold for critical sections and
+the SHA accelerator's message words. Now, with lazy device time and the lines current before the
+write, the bus derives them itself after the write and keeps the mark only if the interrupt a
+core is offered (`Soc::irqs`, now `presented` in each bus) changed or a reset was asked for. A
+later derivation finds the same state, so this is exact. Writes to the interrupt controller's own
+enable, clear, priority and threshold registers change no source; while no read or device time
+has come since the last derivation (`lines_stale`) they skip it. The CLIC keeps the set of
+pending and enabled interrupts and updates only the lines that moved. The lockstep test with
+`M5EMU_LOCKSTEP_EAGER=1` is identical on the same images as above.
+
+| run (JIT on, user CPU seconds, load 3–6) | before | after | gain |
+| --- | --- | --- | --- |
+| P4 Function EV board, Brookesia chatbot, 3 s | 4.79 s | 3.47 s | 1.38× |
+| 4B (P4 + C6 co-processor), factory image, 10 s | 11.66 s | 9.01 s | 1.29× |
+| WTP4C5MP07S (P4 + C5 co-processor), factory image, 3 s | 3.79 s | 3.00 s | 1.26× |
+| C5 Touch LCD 1.69, factory image, 10 s | 1.64 s | 1.42 s | 1.15× |
+| Surfer C3 1.14" TFT, xiaozhi 2.6.0, 8 s | 1.79 s | 1.84 s | none |
+| P4X Function EV board, xiaozhi 2.6.0, 3 s | 16.6 s | 17.3 s | none (it polls) |
+
 Next steps for RISC-V, by expected value:
 
 1. **The P4X's 2D-DMA channels.** ESP-IDF resets each channel and waits for its RESET_AVAIL bit.
    The model sets it for OUT channels 0–2 and IN channels 0–2 (`dsi.rs`), but the v3 silicon has
    a fourth OUT channel (`DMA2D_OUT_STATE_CH3_REG`, 0x5008_8324, `hw_ver3/soc/dma2d_reg.h`), on
    which the xiaozhi image spins at 0x4ff3f576: 97 million device reads in 3 emulated seconds.
-2. **Interrupt refresh after register writes.** Every register write on these buses marks the
-   interrupt lines dirty, which ends the dispatch and has the machine re-derive them: a fifth
-   of the P4 chatbot's run. Writes that cannot move a line (the ESP32 bus skips GPIO output and
-   SPI data) need not.
-3. **Rounds when one P4 core is idle** (the virtual-quantum path): with lazy device time, rounds
+2. **Rounds when one P4 core is idle** (the virtual-quantum path): with lazy device time, rounds
    of 1024 instead of 64 instructions for every core save 15 % on the P4 chatbot, an upper
    bound for what one-core batching could save; not worth its deferral guard yet.
-4. **Generated code**: guest registers in host registers within a block, one budget check per
+3. **Generated code**: guest registers in host registers within a block, one budget check per
    block, direct jumps between linked blocks with static targets.
-5. **An AArch64 backend** (the blocks are interpreted there now).
+4. **An AArch64 backend** (the blocks are interpreted there now).
 
 ## Risks
 

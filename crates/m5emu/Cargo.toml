@@ -52,6 +52,10 @@ lcdwiki.workspace = true
 xmini.workspace = true
 alientek.workspace = true
 mixgo.workspace = true
+maza_ai.workspace = true
+jiuchuan.workspace = true
+chd.workspace = true
+zhengchen.workspace = true
 xtensa-lx7 = { workspace = true, optional = true }
 riscv-rv32 = { workspace = true, optional = true }
 

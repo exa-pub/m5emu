@@ -1,0 +1,51 @@
+# Kevin Box 1. The schema is described at the top of crates/board-kit/src/info.rs; the page draws
+# the device from `look`.
+
+[family]
+vendor = "Kevin"
+name = "Box 1"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/v1.9.4/main/boards/kevin-box-1"]
+
+[[device]]
+id = "kevin-box-1"
+title = "Kevin Box 1"
+summary = "ESP32-S3, SSD1306 128x64 OLED, ES8311 + ES7210, WS2812, BOOT and volume keys, ML307 4G (not modelled)"
+parts = ["speaker", "mic", "leds"]
+panels = ["SSD1306"]
+components = ["ssd1306", "es8311", "es7210", "ml307"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the hardware is published but the board code: drawn like its successor, the Box 2,
+# a small box with the 0.96" OLED on its face and the keys on the top. Sizes and places are
+# estimates; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 46.0
+height = 40.0
+corner = 6.0
+color = "#30343a"
+screen = [11.0, 8.0, 24.0, 12.0]
+cover = [8.0, 5.0, 30.0, 18.0]
+cover_corner = 2.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [10.0, -1.2, 5.0, 1.2] },
+  { id = "boot", label = "BOOT", kind = "push", at = [20.5, -1.2, 5.0, 1.2] },
+  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.2, 5.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.5, 40.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [22.0, 30.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "speaker", at = [12.0, 26.0, 8.0, 8.0], label = "speaker" },
+]

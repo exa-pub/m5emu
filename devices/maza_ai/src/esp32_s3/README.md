@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 2.9" 128x296 e-paper (SSD16xx-compatible (command set 0x01/0x0C/0x2C/0x3A/0x3B/0x44/0x45/0x4E/0x4F; exact IC unverified), SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `maza-ai-esp32-s3` (fit good). Not emulated yet.
+Research records: `maza-ai-esp32-s3` (fit good). Emulated as `--device maza-ai-esp32-s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+e-paper with its BUSY line, the ES8311 with the NS4150B, the WS2812, the control, touch and
+volume keys. Proven with xiaozhi v2.6.0 (`maza-ai-esp32-s3`): it boots to the Wi-Fi
+configuration screen on the e-paper, drawn landscape.
+
+Known discrepancies: which SSD16xx the panel carries is not published (the model is the SSD16xx
+command set at 128x296); the glass is taken to be mounted landscape, a quarter turn clockwise,
+as xiaozhi's e-paper driver draws on it; what GPIO 12 switches is not published; the looks are
+a guess and memory sizes are xiaozhi's defaults.
 
 ## Summary
 
