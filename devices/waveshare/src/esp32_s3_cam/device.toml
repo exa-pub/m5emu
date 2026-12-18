@@ -1,0 +1,105 @@
+# Waveshare ESP32-S3-CAM-OVxxxx, bare and with each of its LCD modules. The schema is described at
+# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-CAM-OVxxxx"
+docs = ["https://docs.waveshare.com/ESP32-S3-CAM-OVxxxx"]
+
+[common]
+parts = ["camera", "speaker", "mic", "wifi"]
+expansion = [[8, "I2C SDA"], [7, "I2C SCL"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The bare board (the wiki's dimensions): 37 x 37 mm, the camera's FPC and the microSD slot at the
+# top, BOOT, PWR and USB-C at the bottom. With an LCD module the module is drawn over it, its size
+# an estimate (the modules' own glass sizes); places are estimates.
+[common.look]
+width = 37.0
+height = 37.0
+corner = 1.5
+color = "#1d1f23"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+holes = [{ kind = "camera", at = [16.0, 1.0, 5.0, 5.0], label = "camera" }]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [6.0, 37.0, 4.0, 1.0] },
+  { id = "power", label = "PWR", kind = "push", at = [27.0, 37.0, 4.0, 1.0] },
+]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [14.0, 37.0, 9.0, 1.0] }]
+
+[[device]]
+id = "esp32-s3-cam"
+aliases = ["waveshare-esp32-s3-cam", "esp32-s3-cam-ov5640"]
+title = "Waveshare ESP32-S3-CAM-OV5640"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), OV5640 camera, ES8311 + NS4150B, ES7210, CH32V003 expander, BOOT and PWR"
+components = ["ov5640", "es8311", "es7210", "ns4150b", "ch32v003"]
+
+[[device]]
+id = "esp32-s3-cam-lcd-1.83"
+aliases = ["waveshare-esp32-s3-cam-1.83"]
+title = "Waveshare ESP32-S3-CAM-OV5640 with the 1.83\" LCD"
+summary = "ESP32-S3-CAM-OV5640 with the 1.83\" ST7789 240 × 284 module and its CST816S touch panel"
+parts = ["camera", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x284"]
+components = ["ov5640", "es8311", "es7210", "ns4150b", "ch32v003", "st7789", "cst816"]
+
+[device.look]
+width = 37.0
+height = 44.0
+screen = [3.8, 4.0, 29.4, 34.8]
+pixels = [240, 284]
+touch = [240, 284]
+
+[[device]]
+id = "esp32-s3-cam-lcd-2"
+aliases = ["waveshare-esp32-s3-cam-2"]
+title = "Waveshare ESP32-S3-CAM-OV5640 with the 2\" LCD"
+summary = "ESP32-S3-CAM-OV5640 with the 2\" ST7789 240 × 320 module and its CST816S touch panel"
+parts = ["camera", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7789"]
+components = ["ov5640", "es8311", "es7210", "ns4150b", "ch32v003", "st7789", "cst816"]
+
+[device.look]
+width = 37.0
+height = 50.0
+screen = [3.1, 4.0, 30.6, 40.8]
+pixels = [240, 320]
+touch = [240, 320]
+
+[[device]]
+id = "esp32-s3-cam-lcd-2.8"
+aliases = ["waveshare-esp32-s3-cam-2.8"]
+title = "Waveshare ESP32-S3-CAM-OV5640 with the 2.8\" LCD"
+summary = "ESP32-S3-CAM-OV5640 with the 2.8\" ST7789 240 × 320 module and its CST328 touch panel"
+parts = ["camera", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7789"]
+components = ["ov5640", "es8311", "es7210", "ns4150b", "ch32v003", "st7789", "cst9220"]
+
+[device.look]
+width = 50.0
+height = 66.0
+screen = [3.4, 4.0, 43.2, 57.6]
+pixels = [240, 320]
+touch = [240, 320]
+
+[[device]]
+id = "esp32-s3-cam-lcd-3.5"
+aliases = ["waveshare-esp32-s3-cam-3.5"]
+title = "Waveshare ESP32-S3-CAM-OV5640 with the 3.5\" LCD"
+summary = "ESP32-S3-CAM-OV5640 with the 3.5\" ST7796 320 × 480 module and its FT6336 touch panel"
+parts = ["camera", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7796-CAM-3.5"]
+components = ["ov5640", "es8311", "es7210", "ns4150b", "ch32v003", "st7796", "ft6336u"]
+
+[device.look]
+width = 60.0
+height = 88.0
+screen = [3.28, 4.0, 53.44, 80.16]
+pixels = [320, 480]
+touch = [320, 480]

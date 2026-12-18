@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh ball` downloads it into
-# firmware/spotpear/ball/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/spotpear/ball/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Ball v1 xiaozhi V5 1.6.2"
@@ -8,10 +7,17 @@ kind = "factory"
 format = "merged-bin"
 offset = 0x0
 url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/1.28-%E5%8D%8A%E7%90%83-CN-V5-250430-1.6.2.bin"
+devices = ["spotpear-ball-v1"]
 file = "1.28-_-CN-V5-250430-1.6.2.bin"
 sha256 = "a54678c179b276a7da60c1b218e1b64d25011f5cce0c054c8c199449992cb205"
 size = 4827584
 notes = "vendor build from the 1.28\" AI wiki (file name: half-sphere)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+console = ["Access Point started with SSID"]
+notes = "Spotpear's v1 build (xiaozhi 1.6.2 on the bread-compact board code): its Wi-Fi setup screen."
 
 [[firmware]]
 name = "Ball v3 camera GC0308 V1.1"
@@ -41,4 +47,4 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip"
 sha256 = "90eee4a5ca8debf128c8892e42ed7d1f5cdfe4ec966d515de76c3f886ec9bab7"
 size = 2495620
-notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0)"
+notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0); the v2 board is the driver board emulated as sp-esp32-s3-1.28-box (spotpear/esp32_s3_ai_driver_board), where this image is proven"

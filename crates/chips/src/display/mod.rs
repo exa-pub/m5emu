@@ -45,6 +45,7 @@ pub mod st7305;
 pub mod uc81xx;
 pub mod jd79653a;
 pub mod jd9853;
+pub mod st7262;
 pub mod st7701s;
 pub mod st7735s;
 pub mod st7789;
@@ -150,6 +151,9 @@ pub struct PanelSpec {
     /// sleep, with no DISPON (29h). The EK79007: its esp-iot-solution driver never sends 29h and
     /// reports `disp_on_off` as not supported (`esp_lcd_ek79007.c`, init sequence ending in 11h).
     pub on_at_reset: bool,
+    /// The display takes no commands: it shows its RGB stream from power-on, out of sleep and on
+    /// (a source/gate driver such as the ST7262, which the boards' firmware never addresses).
+    pub awake_at_reset: bool,
     /// Solomon SPD2010 pages: `FF 20 10 xx` selects page xx; registers of a page other than 00h
     /// shadow the DCS commands until page 00h is selected again (esp-iot-solution
     /// esp_lcd_spd2010.c, `vendor_specific_init_default`, which leaves with `FF 20 10 00`).
@@ -161,7 +165,7 @@ impl PanelSpec {
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
                     id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false, on_at_reset: false, spd_pages: false }
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }
@@ -267,7 +271,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
     for list in [ek79007::SPECS, hx8394::SPECS, st7102::SPECS, ili9881c::SPECS, jd9365::SPECS, jd9853::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
-                 axs15231b::SPECS, nv3023::SPECS, nv3030b::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
+                 axs15231b::SPECS, nv3023::SPECS, nv3030b::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, st7262::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
         v.extend_from_slice(list);
     }
     v

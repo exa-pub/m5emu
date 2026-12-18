@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01 / GC9A01A, SPI) display; audio: ES8311 + ES7210 + v3: NS4150B; v1 I2S amp and v2 amp not named; camera: v3 only: GC0308 (0.3 MP SKU) or OV5640 (5 MP SKU).
 
-Research records: `spotpear-ball` (fit good). Not emulated yet.
+Research records: `spotpear-ball` (fit good). Emulated as `--device spotpear-ball-v1` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the GC9A01 round panel (its glass mirrored in X, as the image draws it), the I2S microphone and
+amplifier and BOOT. Proven with Spotpear's v1 image (xiaozhi 1.6.2 on the bread-compact board
+code: its Wi-Fi setup screen in Chinese). v2 is Spotpear's ESP32-S3 AI driver board, emulated as
+`--device sp-esp32-s3-1.28-box` ([esp32_s3_ai_driver_board](../esp32_s3_ai_driver_board)), where
+xiaozhi's `spotpear-sp-esp32-s3-1.28-box` image is proven.
+
+Known discrepancies: v3 (with a GC0308 or OV5640 camera) is not modelled; v1's microphone and
+amplifier are generic parts.
 
 ## Summary
 

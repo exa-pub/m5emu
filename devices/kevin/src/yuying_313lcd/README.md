@@ -2,7 +2,12 @@
 
 ESP32-S3 board with a 3.13" 376x960 TFT LCD (GC9503V (OSPTEK panel docs say GC9503CV), RGB) display; audio: ES8311.
 
-Research records: `kevin-yuying-313lcd` (fit ideal). Not emulated yet.
+Research records: `kevin-yuying-313lcd` (fit ideal). Emulated as `--device kevin-yuying-313lcd` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the GC9503 bar panel set up over 3-wire SPI and fed by the SoC's RGB interface, the ES8311 with its
+amplifier, BOOT. Proven with xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the GC9503 model shows a 376 × 960 picture (the GC9503CV the OSPTEK docs name
+is specified to 480 × 864); the amplifier is not named; the battery is not modelled.
 
 ## Summary
 

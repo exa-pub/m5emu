@@ -1,0 +1,42 @@
+# Waveshare ESP32-S3-Touch-LCD-4.3C. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-4.3C"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3C"]
+
+# The black case from the front (the wiki's dimensions): 116.3 x 79.0 mm, the visible 95.54 x
+# 54.36 mm 10.38 mm from the left and top; microSD, USB-C, BOOT and RESET on the right edge, the
+# terminal block at the bottom. Places along the edges are estimates.
+[[device]]
+id = "esp32-s3-touch-lcd-4.3c"
+aliases = ["waveshare-esp32-s3-touch-lcd-4.3c", "s3-touch-lcd-4.3c"]
+title = "Waveshare ESP32-S3-Touch-LCD-4.3C"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7262 800 × 480 RGB IPS, GT911 touch, CH32V003 expander (touch reset, backlight, amplifier), ES8311 + NS4150B, ES7210, PCF85063A"
+parts = ["rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7262"]
+components = ["st7262", "gt911", "ch32v003", "es8311", "es7210", "ns4150b", "pcf85063a"]
+expansion = [[8, "I2C SDA"], [9, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 116.3
+height = 79.0
+corner = 4.0
+color = "#18191b"
+screen = [10.38, 10.38, 95.54, 54.36]
+pixels = [800, 480]
+touch = [800, 480]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [116.3, 52.0, 1.0, 5.0] }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [116.3, 36.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [116.3, 18.0, 1.0, 11.0] },
+  { id = "terminal", label = "DI/DO, I2C, power", kind = "terminal", at = [25.0, 79.0, 66.0, 1.0] },
+]

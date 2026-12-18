@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 4.3" 800x480 IPS LCD (ST7262, RGB) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-s3-touch-lcd-4.3c` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-touch-lcd-4.3c` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-4.3c` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the ST7262 RGB panel (no commands; it shows the SoC's RGB stream), the GT911, the CH32V003 expander
+(the touch panel's reset, the backlight's enable and inverted PWM, the amplifier), the ES8311 with
+the NS4150B, the ES7210, the PCF85063A and BOOT. Proven with Waveshare's factory firmware (its
+launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen).
+
+Known discrepancies: the ST7262's strapping is taken to need no mirroring; the isolated inputs and
+outputs, the battery and the microSD card (SDMMC) are not modelled.
 
 ## Summary
 

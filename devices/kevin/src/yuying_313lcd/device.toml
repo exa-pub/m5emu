@@ -1,0 +1,37 @@
+# Kevin Yuying 3.13" LCD (鱼鹰科技). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Kevin"
+name = "Yuying 3.13\" LCD"
+docs = ["https://github.com/osptek/devkit-313_voice_lcd"]
+
+# The bare board behind the 3.13" bar glass, upright as the 376 x 960 panel is (the bar's active
+# area about 29.4 x 75.1 mm); BOOT and the power switch on the side, USB-C at the bottom. Sizes and
+# places are estimates from the seller's drawing.
+[[device]]
+id = "kevin-yuying-313lcd"
+aliases = ["yuying-313lcd", "osptek-313lcd"]
+title = "Kevin Yuying 3.13\" LCD"
+summary = "ESP32-S3-WROOM-1-N16R8, GC9503 376 × 960 bar panel on RGB, ES8311 + amplifier, BOOT"
+parts = ["speaker", "mic", "wifi"]
+panels = ["GC9503-376x960"]
+components = ["gc9503", "es8311"]
+expansion = [[1, "I2C SDA"], [2, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 36.0
+height = 88.0
+corner = 3.0
+color = "#1d1f23"
+screen = [3.3, 4.0, 29.4, 75.1]
+pixels = [376, 960]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [36.0, 30.0, 1.0, 5.0] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [13.5, 88.0, 9.0, 0.6] }]

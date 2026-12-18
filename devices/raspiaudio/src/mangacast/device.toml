@@ -1,0 +1,42 @@
+# RaspiAudio MangaCast. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "RaspiAudio"
+name = "MangaCast"
+docs = ["https://raspiaudio.com/product/mncast/"]
+
+# The speaker's front panel: the 1.3" OLED, the encoder beside it, the LED above; RaspiAudio gives
+# no drawing, so sizes and places are estimates.
+[[device]]
+id = "mangacast"
+aliases = ["raspiaudio-mangacast", "mncast"]
+title = "RaspiAudio MangaCast"
+summary = "ESP32-WROVER-B (4 MB flash, 8 MB PSRAM), SH1106 128 × 64 OLED on I2C, I2S DAC and microphone, rotary encoder, WS2812"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["SH1106"]
+components = ["sh1106", "pcm5102a", "i2s_mic"]
+expansion = []
+
+[device.chip]
+soc = "esp32"
+package = "ESP32-D0WD"
+module = "ESP32-WROVER-B"
+flash_mb = 4
+psram_mb = 8
+psram = "quad"
+
+[device.look]
+width = 90.0
+height = 50.0
+corner = 4.0
+color = "#202022"
+screen = [8.0, 12.0, 29.4, 14.7]
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "volume", label = "Volume", kind = "encoder", at = [56.0, 10.0, 22.0, 22.0] },
+  { id = "press", label = "press", kind = "push", at = [63.0, 36.0, 8.0, 4.0] },
+]
+lamps = [{ source = "strip:led:0", at = [21.5, 5.0, 2.0, 2.0] }]

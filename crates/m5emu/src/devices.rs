@@ -42,6 +42,7 @@ pub fn all() -> Vec<Device> {
     v.extend(folotoy::devices());
     v.extend(jiuchuan::devices());
     v.extend(chd::devices());
+    v.extend(wk::devices());
     v.extend(zhengchen::devices());
     v.extend(xiaozhi_vietnam::devices());
     v.extend(assistant_core::devices());

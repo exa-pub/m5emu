@@ -1,0 +1,48 @@
+# Alientek ATK-DNESP32S3-BOX3. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Alientek"
+name = "ATK-DNESP32S3-BOX3"
+docs = ["https://www.openedv.com/docs/boards/esp32/ATK-DNESP32S3B3.html", "https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/start-guide/dnesp32s3-box3-introduction"]
+
+# The box from the front, the 2.4" panel landscape, the camera above it, K2, K1 and K0 along the
+# top, the two LEDs; Alientek gives no drawing here, so sizes and places are estimates.
+[[device]]
+id = "atk-dnesp32s3-box3"
+aliases = ["alientek-atk-dnesp32s3-box3"]
+title = "Alientek ATK-DNESP32S3-BOX3"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7789 320 × 240 on SPI, GC0308 camera, ES8311 + NS4150B, ES7210, AW9523B (keys, amplifier, backlight, LEDs), three keys"
+parts = ["camera", "speaker", "mic", "wifi"]
+panels = ["ST7789-320x240-ATK-BOX3"]
+components = ["st7789", "gc0308", "es8311", "es7210", "ns4150b", "aw9523b"]
+expansion = []
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 72.0
+height = 60.0
+corner = 5.0
+color = "#2b2d31"
+screen = [11.0, 10.0, 49.0, 36.75]
+cover = [8.0, 7.0, 55.0, 42.75]
+cover_corner = 2.0
+pixels = [320, 240]
+holes = [{ kind = "camera", at = [34.5, 2.0, 3.0, 3.0], label = "camera" }]
+keys = [
+  { id = "k2", label = "K2", kind = "push", at = [14.0, -1.2, 6.0, 1.2] },
+  { id = "k1", label = "K1", kind = "push", at = [33.0, -1.2, 6.0, 1.2] },
+  { id = "k0", label = "K0", kind = "push", at = [52.0, -1.2, 6.0, 1.2] },
+]
+lamps = [
+  { source = "red", at = [62.0, 52.0, 1.5, 1.5], color = "#ef4444" },
+  { source = "blue", at = [65.0, 52.0, 1.5, 1.5], color = "#3b82f6" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [31.5, 60.0, 9.0, 0.6] },
+]

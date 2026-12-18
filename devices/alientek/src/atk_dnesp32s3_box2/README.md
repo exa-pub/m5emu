@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 2.0" 240x320 TFT LCD (ST7789, 8080) display; audio: ES8389.
 
-Research records: `alientek-atk-dnesp32s3-box2` (fit good). Not emulated yet.
+Research records: `alientek-atk-dnesp32s3-box2` (fit good). Emulated as `--device atk-dnesp32s3-box2` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the ST7789 on the 8-bit i80 bus, the ES8389, the XL9555 with the keys, the speaker's enable and
+the latch, and the R (BOOT) key. Proven with xiaozhi v2.6.0's Wi-Fi build (Wi-Fi setup screen; M
+starts the audio test).
+
+Known discrepancies: the 4G edition (an ML307, which has no model) is not modelled; the
+amplifier behind the expander's P1.1 is not named; the SC7A20 and the battery are not modelled.
 
 ## Summary
 

@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 3.97" 800x480 e-paper (SSD1677, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-s3-epaper-3.97` (fit ideal). Not emulated yet.
+Research records: `waveshare-esp32-s3-epaper-3.97` (fit ideal). Emulated as `--device esp32-s3-epaper-3.97` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the SSD1677 e-paper, the TG28 (as the AXP2101 its driver takes it for), the ES8311 with its
+amplifier, the PCF85063A, the SHTC3, the QMI8658, BOOT, PWR and the dial. Proven with Waveshare's
+factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio
+test).
+
+Known discrepancies: xiaozhi v2.6.0's picture comes out flipped top to bottom (its set-up writes
+the RAM with Y counting down from row 0, which the SSD1677 model takes literally), where the
+factory image is upright; the TG28 is modelled as an AXP2101; the QMI8658's address; the microSD
+card (SDMMC) and the LEDs are not modelled.
 
 ## Summary
 
