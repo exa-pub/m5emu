@@ -12,6 +12,12 @@ sha256 = "d3242a0ba536024c735fe9ca4b1670e629f0f97435a06da8f2979c06ebbfe805"
 size = 5535503
 notes = "Variant AtomS3R controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+device = "atoms3r-echo-pyramid"
+name = "user-demo"
+seconds = 10
+notes = "The user demo's Wi-Fi scan page."
+
 [[firmware]]
 name = "Echo Pyramid BT Audio v1.0.0"
 kind = "demo"
@@ -54,3 +60,10 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms
 sha256 = "9c600049e67596a44ffb4a699ec15f6677a6b63703b2c16cd740e4a62727eb45"
 size = 3528656
 notes = "Variant gc9107 screen. M5Stack esphome-yaml 2026.10.0; an st7735 build exists"
+
+[[firmware.proof]]
+device = "atoms3r-echo-pyramid"
+name = "esphome"
+seconds = 12
+console = ["[I][app:"]
+notes = "ESPHome's voice satellite, idle."

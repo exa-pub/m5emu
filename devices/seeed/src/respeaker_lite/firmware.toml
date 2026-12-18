@@ -29,3 +29,5 @@ offset = 0x0
 url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/koala-firmware-esp32s3-2026.12.5.bin"
 sha256 = "9426277f6fa0e9b1951d27291152cf6c7a0b0a821d9e6332a95acc8f82fb321b"
 size = 3080560
+status = "firmware-bug"
+status_notes = "its image header declares 16 MB of flash, the XIAO ESP32S3 has 8 MB: IDF's flash probe fails (\"Detected size(8192k) smaller than the size in the binary image header\") and it restarts, as on the board"

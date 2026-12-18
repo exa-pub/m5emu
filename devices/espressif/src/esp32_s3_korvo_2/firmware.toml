@@ -38,3 +38,5 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "bcf154b2264ac28ff872db4697b0896d8800dc25c3e0ffdcb1e4e5b386ae468a"
 size = 2450396
 notes = "image: merged-binary.bin (10052877 bytes, sha256 0c2680c6da00b17f..., merged, bootloader at 0x0)"
+status = "partial"
+status_notes = "shows \"Initializing...\" and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model"

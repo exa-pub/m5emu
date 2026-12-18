@@ -7,19 +7,19 @@
   "families": 172,
   "boards_documented": 10,
   "status": {
-   "proven": 301,
-   "partial": 11,
-   "firmware-bug": 9,
-   "not-run": 115,
+   "proven": 376,
+   "partial": 34,
+   "firmware-bug": 13,
+   "not-run": 13,
    "not-emulated": 19
   },
   "soc": {
    "esp32": {
     "images": 44,
-    "proven": 28,
-    "partial": 0,
+    "proven": 41,
+    "partial": 3,
     "firmware-bug": 0,
-    "not-run": 16,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esp32c3": {
@@ -32,34 +32,34 @@
    },
    "esp32c5": {
     "images": 10,
-    "proven": 9,
+    "proven": 10,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 1,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esp32c6": {
     "images": 34,
-    "proven": 30,
+    "proven": 34,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 4,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esp32p4": {
     "images": 51,
-    "proven": 22,
-    "partial": 2,
-    "firmware-bug": 4,
-    "not-run": 19,
+    "proven": 24,
+    "partial": 5,
+    "firmware-bug": 6,
+    "not-run": 12,
     "not-emulated": 4
    },
    "esp32s3": {
     "images": 298,
-    "proven": 199,
-    "partial": 9,
-    "firmware-bug": 3,
-    "not-run": 75,
+    "proven": 254,
+    "partial": 26,
+    "firmware-bug": 5,
+    "not-run": 1,
     "not-emulated": 12
    },
    "esp32s31": {
@@ -82,26 +82,26 @@
    },
    "demo": {
     "images": 41,
-    "proven": 16,
-    "partial": 0,
+    "proven": 32,
+    "partial": 5,
     "firmware-bug": 0,
-    "not-run": 22,
+    "not-run": 1,
     "not-emulated": 3
    },
    "esphome": {
     "images": 23,
-    "proven": 10,
-    "partial": 0,
-    "firmware-bug": 0,
-    "not-run": 13,
+    "proven": 18,
+    "partial": 3,
+    "firmware-bug": 1,
+    "not-run": 1,
     "not-emulated": 0
    },
    "factory": {
     "images": 117,
-    "proven": 94,
-    "partial": 4,
+    "proven": 103,
+    "partial": 10,
     "firmware-bug": 0,
-    "not-run": 15,
+    "not-run": 0,
     "not-emulated": 4
    },
    "sscma": {
@@ -114,18 +114,18 @@
    },
    "uiflow1": {
     "images": 8,
-    "proven": 2,
-    "partial": 0,
+    "proven": 7,
+    "partial": 1,
     "firmware-bug": 0,
-    "not-run": 6,
+    "not-run": 0,
     "not-emulated": 0
    },
    "uiflow2": {
     "images": 27,
-    "proven": 11,
-    "partial": 0,
+    "proven": 25,
+    "partial": 2,
     "firmware-bug": 0,
-    "not-run": 16,
+    "not-run": 0,
     "not-emulated": 0
    },
    "wled": {
@@ -138,10 +138,10 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 158,
-    "partial": 7,
-    "firmware-bug": 9,
-    "not-run": 43,
+    "proven": 181,
+    "partial": 13,
+    "firmware-bug": 12,
+    "not-run": 11,
     "not-emulated": 10
    }
   }
@@ -4050,13 +4050,13 @@
    "size": 2819249,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "boots and waits for its 4G module (\"Detecting module...\"; the ML307 has no model)",
+   "status_link": "devices/alientek/src/atk_dnesp32s3_box2/README.md",
    "devices": [
     {
      "id": "atk-dnesp32s3-box2",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -6063,17 +6063,33 @@
    "size": 12057588,
    "parts": [],
    "notes": "older esp-box GitHub release",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "demo"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box",
+     "name": "demo",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box/demo.png",
+     "notes": "ESP-BOX's demo screen (\"Touch to return\")."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box/v2.6.0_espressif-esp-box.zip",
@@ -6097,17 +6113,36 @@
    "size": 2787554,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 e19bad08784c6c3d..., merged, bootloader at 0x0)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box/esp32-s3-box-esp32s3.factory.bin",
@@ -6131,17 +6166,36 @@
    "size": 4842224,
    "parts": [],
    "notes": "ESPHome wake-word-voice-assistants 26.6.1",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box/esphome.png",
+     "notes": "ESPHome's voice assistant, idle (its waiting picture)."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box_3/factory_demo-ESP-BOX-3-1_2_4.bin",
@@ -6235,14 +6289,16 @@
    "size": 1095184,
    "parts": [],
    "notes": "production test image from the esp-box launchpad config",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box-3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory-test"
+     ]
     },
     {
      "id": "esp32-s3-box-3-tt21100",
@@ -6250,7 +6306,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "factory-test",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/factory-test.png",
+     "notes": "The factory test's menu (main board, dock, bracket, sensor tests)."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box_3/lv_demos-ESP-BOX-3-0_0_1.bin",
@@ -6274,14 +6344,16 @@
    "size": 660496,
    "parts": [],
    "notes": "esp-box launchpad; more demos (mp3, usb_headset, matter_switch) in the same config",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box-3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "lv-demos"
+     ]
     },
     {
      "id": "esp32-s3-box-3-tt21100",
@@ -6289,7 +6361,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "lv-demos",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/lv-demos.png",
+     "notes": "LVGL's widgets demo."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box_3/chatbot_esp32s3_espressif_esp_box_3.bin",
@@ -6313,14 +6399,16 @@
    "size": 16018850,
    "parts": [],
    "notes": "esp-brookesia GitHub Pages image",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box-3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "chatbot"
+     ]
     },
     {
      "id": "esp32-s3-box-3-tt21100",
@@ -6328,7 +6416,24 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "chatbot",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "DHCP server started on interface WIFI_AP_DEF"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/chatbot.png",
+     "notes": "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box_3/v2.6.0_espressif-esp-box-3.zip",
@@ -6407,18 +6512,18 @@
    "size": 4840944,
    "parts": [],
    "notes": "ESPHome wake-word-voice-assistants 26.6.1",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "ESPHome starts (microWakeWord, BLE improv) but the display stays blank: the ILI9342C is set up and never written; why is not known",
+   "status_link": "devices/espressif/src/esp32_s3_box_3/README.md",
    "devices": [
     {
      "id": "esp32-s3-box-3",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "esp32-s3-box-3-tt21100",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -6496,13 +6601,13 @@
    "size": 2789397,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 dd108037e1bb058e..., merged, bootloader at 0x0)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "Wi-Fi setup screen comes out turned and mirrored (MADCTL 88h on the ST7789); the ESPHome image is upright: the glass's orientation for this build is not modelled",
+   "status_link": "devices/espressif/src/esp32_s3_box_lite/README.md",
    "devices": [
     {
      "id": "esp32-s3-box-lite",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -6530,17 +6635,36 @@
    "size": 4853648,
    "parts": [],
    "notes": "ESPHome wake-word-voice-assistants 26.6.1",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-box-lite",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-box-lite",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-lite/esphome.png",
+     "notes": "ESPHome's voice assistant, idle."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_eye/esp32-s3-eye-v2.2-firmware-v0.2.0-en.bin",
@@ -6614,17 +6738,33 @@
    "size": 7745536,
    "parts": [],
    "notes": null,
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-eye",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-eye",
+     "name": "factory",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-eye/factory.png",
+     "notes": "The camera's picture (the model's test pattern) on the LCD."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_korvo_1/default_firmware_ESP32-S3-Korvo-1.bin",
@@ -6802,13 +6942,13 @@
    "size": 2450396,
    "parts": [],
    "notes": "image: merged-binary.bin (10052877 bytes, sha256 0c2680c6da00b17f..., merged, bootloader at 0x0)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "shows \"Initializing...\" and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model",
+   "status_link": "devices/espressif/src/esp32_s3_korvo_2/README.md",
    "devices": [
     {
      "id": "esp32-s3-korvo-2",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -6836,18 +6976,18 @@
    "size": 3493888,
    "parts": [],
    "notes": "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "fails to mount its microSD card (the SD host has no card model) and never starts the RGB panel",
+   "status_link": "devices/espressif/src/esp32_s3_lcd_ev_board/README.md",
    "devices": [
     {
      "id": "esp32-s3-lcd-ev-board",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "esp32-s3-lcd-ev-board-v1.4",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -6930,14 +7070,16 @@
    "size": 11320308,
    "parts": [],
    "notes": "Variant sub-board 3 (480x480). esp-dev-kits launchpad",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-lcd-ev-board",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "86box"
+     ]
     },
     {
      "id": "esp32-s3-lcd-ev-board-v1.4",
@@ -6945,7 +7087,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board",
+     "name": "86box",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board/86box.png",
+     "notes": "The 86-box smart panel's home page."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_lcd_ev_board/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip",
@@ -7024,22 +7180,41 @@
    "size": 3107138,
    "parts": [],
    "notes": "image: merged-binary.bin (11374509 bytes, sha256 018951610845f10b..., merged, bootloader at 0x0)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "proven",
+   "status_notes": "on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board",
+   "status_link": "devices/espressif/src/esp32_s3_lcd_ev_board/README.md",
    "devices": [
     {
      "id": "esp32-s3-lcd-ev-board",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     },
     {
      "id": "esp32-s3-lcd-ev-board-v1.4",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the v1.5 sub-board."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_lcd_ev_board/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip",
@@ -7063,18 +7238,18 @@
    "size": 3113257,
    "parts": [],
    "notes": "image: merged-binary.bin (11374509 bytes, sha256 4466225c005ed246..., merged, bootloader at 0x0)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "built for the LCD EV Board 2: its TCA9554 and GT1151 do not answer where this build looks for them on the v1.4 and v1.5 sub-boards, and it restarts",
+   "status_link": "devices/espressif/src/esp32_s3_lcd_ev_board/README.md",
    "devices": [
     {
      "id": "esp32-s3-lcd-ev-board",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "esp32-s3-lcd-ev-board-v1.4",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -7672,17 +7847,33 @@
    "size": 1482752,
    "parts": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "freenove-media-kit-1.14",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "openai"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "freenove-media-kit-1.14",
+     "name": "openai",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/freenove-media-kit-1.14/openai.png",
+     "notes": "The OpenAI demo's set-up page (connect to its \"OpenAI\" soft AP)."
+    }
+   ]
   },
   {
    "id": "freenove/media_kit_3_5/lvgl.bin",
@@ -7776,13 +7967,13 @@
    "size": 1483136,
    "parts": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "draws its set-up page into a narrow strip, turned, at the side of the 3.5\" panel; how this build sets up the ST7796 is not resolved",
+   "status_link": "devices/freenove/src/media_kit_3_5/README.md",
    "devices": [
     {
      "id": "freenove-media-kit-3.5",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -8566,17 +8757,36 @@
    "size": 2272460,
    "parts": [],
    "notes": "image: merged-binary.bin (4117265 bytes, sha256 32bef940edd37229..., merged, bootloader at 0x0)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "jc4827w543",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-ext-amp"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "jc4827w543",
+     "name": "xiaozhi-ext-amp",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc4827w543/xiaozhi-ext-amp.png",
+     "notes": "Wi-Fi setup screen, upside down as the other xiaozhi build (see the README)."
+    }
+   ]
   },
   {
    "id": "guition/jc4880p443/JC4880P443C_I_W_xiaozhi2.0.4.bin",
@@ -9498,17 +9708,36 @@
    "size": 2797267,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "es3c35p",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-quandong"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "es3c35p",
+     "name": "xiaozhi-quandong",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/es3c35p/xiaozhi-quandong.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "lcdwiki/es3c40p/v2.6.0_quandong-esp32-s3-spi-4.0.zip",
@@ -9990,17 +10219,36 @@
    "size": 2689792,
    "parts": [],
    "notes": "image: merged-binary.bin (10052877 bytes, sha256 3f789cb2bee1078a..., merged, bootloader at 0x0)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "t-cameraplus-s3-v1.2",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-cameraplus-s3-v1.2",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/t-cameraplus-s3-v1.2/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "lilygo/t_cameraplus_s3/T-CameraPlus-S3_V1.2_xiaozhi_V2.1.0__firmware_202606261623.bin",
@@ -10132,17 +10380,33 @@
    "size": 1681424,
    "parts": [],
    "notes": "file name prefix (Chinese) says V1.1 changed the microphone",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "t-circle-s3-v1.1",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-circle-s3-v1.1",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/t-circle-s3-v1.1/factory.png",
+     "notes": "The original test's touch page."
+    }
+   ]
   },
   {
    "id": "lilygo/t_circle_s3/T-Circle-S3_V1.0_Music_Loop__firmware_202412171144.bin",
@@ -10166,17 +10430,36 @@
    "size": 6287088,
    "parts": [],
    "notes": null,
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "t-circle-s3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "music-loop"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-circle-s3",
+     "name": "music-loop",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "audio out on GPIO6",
+      "dBFS"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "It only plays music: the amplifier's I2S data is heard (the display stays off)."
+    }
+   ]
   },
   {
    "id": "lilygo/t_circle_s3/v2.6.0_lilygo-t-circle-s3.zip",
@@ -10200,17 +10483,36 @@
    "size": 2406652,
    "parts": [],
    "notes": "image: merged-binary.bin (9603233 bytes, sha256 a6958aaee8a6048e..., merged, bootloader at 0x0)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "t-circle-s3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-circle-s3",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/t-circle-s3/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "lilygo/t_circle_s3/v2.6.0_lilygo-t-circle-s3-v11.zip",
@@ -10697,13 +10999,13 @@
    "size": 1077904,
    "parts": [],
    "notes": "The repository's first factory example (examples/factory): colour bars, then WiFi and the LVGL UI",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "fills the panel red, the first step of its colour test, and draws nothing more in 20 s while the CPU stays busy; not investigated",
+   "status_link": "devices/lilygo/src/t_display_s3_amoled/README.md",
    "devices": [
     {
      "id": "t-display-s3-amoled",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -10886,13 +11188,13 @@
    "size": 2097152,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "a Bluetooth speaker: the ESP32's Bluetooth controller is not modelled, and it asserts in ld.c line 343",
+   "status_link": "devices/m5stack/src/atom_echo/README.md",
    "devices": [
     {
      "id": "atom-echo",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -10973,17 +11275,36 @@
    "size": 4186112,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atom-echo",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atom-echo",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "M5STACK Atom Echo with ESP32",
+      ">>>"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "MicroPython's prompt on the console."
+    }
+   ]
   },
   {
    "id": "m5stack/atom_echos3r/m5burner_atom_echos3r_usb_uac_demo_latest-windows.bin",
@@ -11007,17 +11328,35 @@
    "size": 379632,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atom-echos3r",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uac"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atom-echos3r",
+     "name": "uac",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "usbd_uac: USB mounted"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The USB audio class device, enumerated by the host."
+    }
+   ]
   },
   {
    "id": "m5stack/atom_echos3r/v2.6.0_m5stack-atom-echos3r.zip",
@@ -11093,17 +11432,35 @@
    "size": 2533072,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.10.0",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atom-echos3r",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atom-echos3r",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "[I][app:130]: setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESPHome's voice satellite sets up."
+    }
+   ]
   },
   {
    "id": "m5stack/atom_echos3r/m5burner_uiflow2.0_atom_echos3r_v2.5.5.bin",
@@ -11127,17 +11484,36 @@
    "size": 8384512,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atom-echos3r",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atom-echos3r",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "M5STACK Atom EchoS3R with ESP32-S3-PICO-1",
+      ">>>"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "MicroPython's prompt on the console."
+    }
+   ]
   },
   {
    "id": "m5stack/atommatrix_echo_base/m5burner_atom-matrix_factory_test_v1.0.bin",
@@ -11319,17 +11695,33 @@
    "size": 8384512,
    "parts": [],
    "notes": "M5Burner UIFlow2.0, version v2.5.5-ATOMS3",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atoms3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/atoms3/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3/m5burner_uiflow2_atoms3_lite_v2.5.5.bin",
@@ -11456,17 +11848,33 @@
    "size": 8384512,
    "parts": [],
    "notes": "M5Burner UIFlow2.0 AtomS3R",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atoms3r",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/atoms3r/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3_echo_base/m5burner_atoms3_userdemo_v0.1.bin",
@@ -11704,13 +12112,13 @@
    "size": 1368432,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.3.0 (camera only)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "ESPHome panics at start (LoadProhibited on core 1) and restarts into safe mode; not investigated",
+   "status_link": "devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md",
    "devices": [
     {
      "id": "atoms3r-m12-echo-base",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -11838,17 +12246,36 @@
    "size": 3569296,
    "parts": [],
    "notes": "Variant gc9107 screen. M5Stack esphome-yaml 2026.10.0; an st7735 build exists for older AtomS3R",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atoms3r-echo-base",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r-echo-base",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atoms3r-echo-base/esphome.png",
+     "notes": "ESPHome's voice satellite, idle."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3r_echo_pyramid/m5burner_atoms3r_user_demo_v0.3.bin",
@@ -11872,17 +12299,33 @@
    "size": 5535503,
    "parts": [],
    "notes": "Variant AtomS3R controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atoms3r-echo-pyramid",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "user-demo"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r-echo-pyramid",
+     "name": "user-demo",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/atoms3r-echo-pyramid/user-demo.png",
+     "notes": "The user demo's Wi-Fi scan page."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3r_echo_pyramid/m5burner_echo_pyramid_bt_audio_v1.0.0.bin",
@@ -11998,17 +12441,36 @@
    "size": 3528656,
    "parts": [],
    "notes": "Variant gc9107 screen. M5Stack esphome-yaml 2026.10.0; an st7735 build exists",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "atoms3r-echo-pyramid",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r-echo-pyramid",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atoms3r-echo-pyramid/esphome.png",
+     "notes": "ESPHome's voice satellite, idle."
+    }
+   ]
   },
   {
    "id": "m5stack/basic/uiflow-a61a294-esp32-16mb-basic-v2.5.5-20261118.bin",
@@ -12092,23 +12554,23 @@
    "size": 4190208,
    "parts": [],
    "notes": "For the older Basic with 4 MB of flash.",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "UIFlow2 starts but its file system holds nothing (\"VFS: No vfs mount\"): the release image carries no pictures, so its start page is drawn in part",
+   "status_link": "devices/m5stack/src/basic/README.md",
    "devices": [
     {
      "id": "core-basic",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "core-gray",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "m5go",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -12136,17 +12598,33 @@
    "size": 16773120,
    "parts": [],
    "notes": "Boots to its menu.",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "fire",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2-release"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "fire",
+     "name": "uiflow2-release",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/fire/uiflow2-release.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/basic/core-factory-test-v0.4.bin",
@@ -12240,17 +12718,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies).",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "m5go",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "m5go",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/m5go/uiflow1.png",
+     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass, where it is upright (see the README)."
+    }
+   ]
   },
   {
    "id": "m5stack/basic/uiflow1-v1.15.5-fire.bin",
@@ -12274,17 +12768,33 @@
    "size": 12574720,
    "parts": [],
    "notes": "M5Burner \"UIFlow_Fire\".",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "fire",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "fire",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/fire/uiflow1.png",
+     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass."
+    }
+   ]
   },
   {
    "id": "m5stack/basic/m5burner_uiflow2.0_v2.5.5-16MB.bin",
@@ -12308,14 +12818,16 @@
    "size": 16773120,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "core-basic",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     },
     {
      "id": "core-gray",
@@ -12323,7 +12835,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "core-basic",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/core-basic/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/basic/m5burner_uiflow2.0_fire_v2.5.5.bin",
@@ -12397,17 +12923,33 @@
    "size": 12574720,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "core-basic",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "core-basic",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/core-basic/uiflow1.png",
+     "notes": "UIFlow1's Wi-Fi set-up page, on the TN glass."
+    }
+   ]
   },
   {
    "id": "m5stack/cardputer/m5burner_cardputer_user_demo_v1.1.bin",
@@ -12587,17 +13129,36 @@
    "size": 2445728,
    "parts": [],
    "notes": "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., merged, bootloader at 0x0)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "cardputer-adv",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "cardputer-adv",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/cardputer-adv/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "m5stack/cardputer/m5burner_uiflow2.0_v2.5.5.bin",
@@ -12671,17 +13232,33 @@
    "size": 8384512,
    "parts": [],
    "notes": "M5Burner UIFlow2.0 Cardputer-Adv",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "cardputer-adv",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "cardputer-adv",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/cardputer-adv/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/chain_captain/C160-M5Chain-Captain-UserDemo-V0.2_0x0.bin",
@@ -12852,14 +13429,16 @@
    "size": 16773120,
    "parts": [],
    "notes": "The same version as the M5Burner image, built separately.",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "core2-v1.3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2-release"
+     ]
     },
     {
      "id": "core2-v1.1",
@@ -12872,7 +13451,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "core2-v1.3",
+     "name": "uiflow2-release",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.3/uiflow2-release.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/core2/core2-factory-test-v2.2.bin",
@@ -12951,23 +13544,23 @@
    "size": 12574720,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "UIFlow1 draws upside down (MADCTL C8h) on both of the Core2's panels, as on the Basic's IPS glass; the cause is not known (README)",
+   "status_link": "devices/m5stack/src/core2/README.md",
    "devices": [
     {
      "id": "core2-v1.3",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "core2-v1.1",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "core2-v1.0",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -13284,14 +13877,16 @@
    "size": 16121856,
    "parts": [],
    "notes": null,
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "cores3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2-release"
+     ]
     },
     {
      "id": "cores3-se",
@@ -13299,7 +13894,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "uiflow2-release",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/cores3/uiflow2-release.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/cores3/m5burner_cores3_userdemo_v0.12.bin",
@@ -13478,14 +14087,16 @@
    "size": 4668736,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.3.0",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "cores3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     },
     {
      "id": "cores3-se",
@@ -13493,7 +14104,24 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/cores3/esphome.png",
+     "notes": "ESPHome's voice assistant, idle."
+    }
+   ]
   },
   {
    "id": "m5stack/cores3/m5burner_uiflow2.0_v2.5.5.bin",
@@ -13959,17 +14587,36 @@
    "size": 3293584,
    "parts": [],
    "notes": "M5Stack esphome-yaml release 2026.11.0",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stackchan",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stackchan",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[I][app:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/stackchan/esphome.png",
+     "notes": "ESPHome's satellite: StackChan's face, starting."
+    }
+   ]
   },
   {
    "id": "m5stack/stamps3/m5burner_uiflow2_stamps3_v2.5.5.bin",
@@ -14046,17 +14693,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "Boots to its menu.",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc-plus",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2-release"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc-plus",
+     "name": "uiflow2-release",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus/uiflow2-release.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/stickc/uiflow-a61a294-esp32-4mb-stickc-v2.5.5-20261118.bin",
@@ -14080,17 +14743,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "Boots to its menu.",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2-release"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc",
+     "name": "uiflow2-release",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc/uiflow2-release.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/stickc/stickc-plus-factory-test-v1.0.bin",
@@ -14214,17 +14893,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc-plus",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc-plus",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/stickc/m5burner_uiflow_stickc_v1.15.5.bin",
@@ -14248,17 +14943,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc/uiflow1.png",
+     "notes": "UIFlow1's Wi-Fi set-up page."
+    }
+   ]
   },
   {
    "id": "m5stack/stickc_plus2/m5burner_stickc_plus2_userdemo_v0.1.bin",
@@ -14332,17 +15043,33 @@
    "size": 8384512,
    "parts": [],
    "notes": "M5Burner UIFlow2.0 StickC Plus2",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc-plus2",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc-plus2",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus2/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/stickc_plus2/m5burner_uiflow1_stickc_plus2_v1.15.5.bin",
@@ -14366,17 +15093,33 @@
    "size": 4186112,
    "parts": [],
    "notes": "M5Burner UIFlow 1",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stickc-plus2",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow1"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stickc-plus2",
+     "name": "uiflow1",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus2/uiflow1.png",
+     "notes": "UIFlow1's Wi-Fi set-up page."
+    }
+   ]
   },
   {
    "id": "m5stack/sticks3/m5burner_walkie-talkie_demo_v1.0.bin",
@@ -14400,17 +15143,33 @@
    "size": 8388608,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "sticks3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "walkie-talkie"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "sticks3",
+     "name": "walkie-talkie",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/sticks3/walkie-talkie.png",
+     "notes": "The walkie-talkie demo, scanning for its peer."
+    }
+   ]
   },
   {
    "id": "m5stack/sticks3/v2.6.0_m5stack-stick-s3.zip",
@@ -14534,17 +15293,33 @@
    "size": 7477968,
    "parts": [],
    "notes": "M5Burner 'StickS3 xiaozhi voice assistant' v2.2.6; the upstream v2.6.0 build is listed above",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "sticks3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-m5burner"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "sticks3",
+     "name": "xiaozhi-m5burner",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/sticks3/xiaozhi-m5burner.png",
+     "notes": "xiaozhi's Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "m5stack/stopwatch/m5burner_stopwatch_user_demo_v0.5.bin",
@@ -14568,17 +15343,33 @@
    "size": 3854192,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stopwatch",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "user-demo"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stopwatch",
+     "name": "user-demo",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stopwatch/user-demo.png",
+     "notes": "The watch face."
+    }
+   ]
   },
   {
    "id": "m5stack/stopwatch/StopWatch-UserDemo-V1.0-20261201_0x0.bin",
@@ -14713,17 +15504,33 @@
    "size": 16773120,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "stopwatch",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uiflow2"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "stopwatch",
+     "name": "uiflow2",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/stopwatch/uiflow2.png",
+     "notes": "UIFlow2's start page."
+    }
+   ]
   },
   {
    "id": "m5stack/tab5/m5burner_tab5_userdemo_v0.4.bin",
@@ -14911,13 +15718,13 @@
    "size": 5706544,
    "parts": [],
    "notes": "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "ESPHome sends the ILI9881C its frames but no pixel reaches the panel (frames counted, none drawn); not investigated",
+   "status_link": "devices/m5stack/src/tab5/README.md",
    "devices": [
     {
      "id": "tab5",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -14979,13 +15786,13 @@
    "size": 16121856,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "runs without drawing: the ILI9881C stays asleep; not investigated",
+   "status_link": "devices/m5stack/src/tab5/README.md",
    "devices": [
     {
      "id": "tab5",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -15183,14 +15990,16 @@
    "size": 4475264,
    "parts": [],
    "notes": "vendor TinyUF2 combined image; ota_0 empty, boots into the UF2 loader; bootloader at 0x0, 16 MB flash",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "magiclick-2p5",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
     },
     {
      "id": "magiclick-2p5a1",
@@ -15198,7 +16007,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "magiclick-2p5",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/magiclick-2p5/circuitpython.png",
+     "notes": "CircuitPython's start screen."
+    }
+   ]
   },
   {
    "id": "magiclick/magiclick_c3/v2.6.0_magiclick-c3.zip",
@@ -16123,17 +16946,33 @@
    "size": 9981266,
    "parts": [],
    "notes": "Variant 1.54tft-wifi. community xiaozhi fork with music/radio; bootloader at 0x0, 16 MB flash",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "xingzhi-cube-1.54tft",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-vietnam"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "xingzhi-cube-1.54tft",
+     "name": "xiaozhi-vietnam",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi-vietnam.png",
+     "notes": "Wi-Fi setup screen of the Vietnamese build."
+    }
+   ]
   },
   {
    "id": "nologo/xingzhi_metal_1_54/v2.6.0_nologo-xingzhi-metal-1.54-wifi.zip",
@@ -16755,17 +17594,33 @@
    "size": 11824862,
    "parts": [],
    "notes": "phone-style UI demo; bootloader at 0x0, 16 MB flash",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "rymcu-bigsmart",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "brookesia"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "rymcu-bigsmart",
+     "name": "brookesia",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/rymcu-bigsmart/brookesia.png",
+     "notes": "The set-up page with the QR code for its soft AP."
+    }
+   ]
   },
   {
    "id": "rymcu/bigsmart/xiaozhi-esp32-merged.bin",
@@ -16789,17 +17644,36 @@
    "size": 16384840,
    "parts": [],
    "notes": "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB flash",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "rymcu-bigsmart",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-merged"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "rymcu-bigsmart",
+     "name": "xiaozhi-merged",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/rymcu-bigsmart/xiaozhi-merged.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "seeed/respeaker_lite/lite-firmware-esp32s3-2026.12.5.bin",
@@ -16881,13 +17755,13 @@
    "size": 3080560,
    "parts": [],
    "notes": null,
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "firmware-bug",
+   "status_notes": "its image header declares 16 MB of flash, the XIAO ESP32S3 has 8 MB: IDF's flash probe fails (\"Detected size(8192k) smaller than the size in the binary image header\") and it restarts, as on the board",
+   "status_link": "devices/seeed/src/respeaker_lite/README.md",
    "devices": [
     {
      "id": "respeaker-lite",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -16971,17 +17845,36 @@
    "size": 3620720,
    "parts": [],
    "notes": "ESP32 side only; XVF3800 firmware in respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY xmos_firmwares",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "respeaker-xvf3800",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "respeaker-xvf3800",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 18,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "[I][app:130]: setup() finished successfully!",
+      "Respeaker XVF3800 Satellite"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESPHome's satellite sets up."
+    }
+   ]
   },
   {
    "id": "seeed/reterminal_sticky/reterminal_sticky_1_2_0.bin",
@@ -17412,13 +18305,13 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 GC0308.",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "the camera build's ES8311 does not answer where it looks for it and the panel is never started; not investigated",
+   "status_link": "devices/spotpear/src/ball/README.md",
    "devices": [
     {
      "id": "spotpear-ball-v1",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -17446,13 +18339,13 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v3 OV5640.",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "as the GC0308 build: the ES8311 is not found and the panel is never started; not investigated",
+   "status_link": "devices/spotpear/src/ball/README.md",
    "devices": [
     {
      "id": "spotpear-ball-v1",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -17480,13 +18373,13 @@
    "size": 2495620,
    "parts": [],
    "notes": "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., merged, bootloader at 0x0); the v2 board is the driver board emulated as sp-esp32-s3-1.28-box (spotpear/esp32_s3_ai_driver_board), where this image is proven",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "firmware-bug",
+   "status_notes": "built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts",
+   "status_link": "devices/spotpear/src/ball/README.md",
    "devices": [
     {
      "id": "spotpear-ball-v1",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -17514,17 +18407,33 @@
    "size": 9942499,
    "parts": [],
    "notes": "vendor xiaozhi build from the 1.28 Box wiki",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "sp-esp32-s3-1.28-box",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "sp-esp32-s3-1.28-box",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/sp-esp32-s3-1.28-box/factory.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/esp32_s3_ai_driver_board/1.54-CN-ON-OTA-V5.2.bin",
@@ -17548,17 +18457,33 @@
    "size": 9894367,
    "parts": [],
    "notes": "vendor xiaozhi build from the MUMA wiki",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "sp-esp32-s3-1.54-muma",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "sp-esp32-s3-1.54-muma",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/sp-esp32-s3-1.54-muma/factory.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/esp32_s3_ai_driver_board/ESP32-S3-1.28-BOX-Touch-SDvideo-250813.bin",
@@ -17582,13 +18507,13 @@
    "size": 492640,
    "parts": [],
    "notes": "plays MJPEG from the SD card",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "plays video from its microSD card: the card on the SD host has no model, so it shows noise",
+   "status_link": "devices/spotpear/src/esp32_s3_ai_driver_board/README.md",
    "devices": [
     {
      "id": "sp-esp32-s3-1.28-box",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -17916,17 +18841,36 @@
    "size": 2429109,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-c5-touch-lcd-1.69",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c5-touch-lcd-1.69/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c5_touch_lcd_2_8/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin",
@@ -18593,17 +19537,33 @@
    "size": 9786491,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-c6-touch-amoled-1.32",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-2.0.4"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-1.32",
+     "name": "xiaozhi-2.0.4",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi-2.0.4.png",
+     "notes": "Wi-Fi setup screen of Waveshare's build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_1_32/v2.6.0_waveshare-esp32-c6-touch-amoled-1.32.zip",
@@ -19003,17 +19963,33 @@
    "size": 16732160,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-c6-touch-amoled-2.06",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-251028"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-amoled-2.06",
+     "name": "xiaozhi-251028",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi-251028.png",
+     "notes": "The launcher of Waveshare's build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_amoled_2_06/v2.6.0_waveshare-esp32-c6-touch-amoled-2.06.zip",
@@ -19208,14 +20184,16 @@
    "size": 254512,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-c6-touch-lcd-1.54",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "qmi8658"
+     ]
     },
     {
      "id": "esp32-c6-lcd-1.54",
@@ -19223,7 +20201,23 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-lcd-1.54",
+     "name": "qmi8658",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "qmi8658_example: Gyro:"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The QMI8658 example prints its readings."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_lcd_1_54/05_esp-brookesia.bin",
@@ -19247,22 +20241,38 @@
    "size": 16515072,
    "parts": [],
    "notes": "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "proven",
+   "status_notes": "on the ESP32-C6-LCD-1.54 (no touch panel) the touch set-up fails and it restarts: it is built for the touch board",
+   "status_link": "devices/waveshare/src/esp32_c6_touch_lcd_1_54/README.md",
    "devices": [
     {
      "id": "esp32-c6-touch-lcd-1.54",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "brookesia"
+     ]
     },
     {
      "id": "esp32-c6-lcd-1.54",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-c6-touch-lcd-1.54",
+     "name": "brookesia",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-lcd-1.54/brookesia.png",
+     "notes": "ESP-Brookesia's launcher."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_touch_lcd_1_54/v2.6.0_waveshare-esp32-c6-touch-lcd-1.54.zip",
@@ -20180,13 +21190,17 @@
     },
     {
      "id": "esp32-p4-wifi6-touch-lcd-4c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     },
     {
      "id": "esp32-p4-wifi6-touch-lcd-7",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     },
     {
      "id": "esp32-p4-wifi6-touch-lcd-8",
@@ -20219,6 +21233,24 @@
     }
    ],
    "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-4c",
+     "name": "xiaozhi-p4x",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/xiaozhi-p4x.png",
+     "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+    },
     {
      "device": "esp32-p4-wifi6-touch-lcd-4.3",
      "name": "xiaozhi",
@@ -20259,6 +21291,24 @@
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
+    },
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7",
+     "name": "xiaozhi-p4x",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/xiaozhi-p4x.png",
+     "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
     }
    ]
   },
@@ -20624,13 +21674,13 @@
    "size": 3364807,
    "parts": [],
    "notes": "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "draws its Wi-Fi setup screen, but beside the C6 running ESP-Hosted 2.13.1 the transport never connects (\"Not able to connect with ESP-Hosted slave device\") and it asserts, where the 4C and 7 p4x builds connect; not investigated",
+   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.4c",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -20693,8 +21743,8 @@
    "parts": [],
    "notes": "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status_notes": "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as its factory image requires",
+   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4b",
@@ -20760,17 +21810,38 @@
    "size": 3364732,
    "parts": [],
    "notes": "Variant 4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-4c",
+     "name": "xiaozhi-p4x",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "coprocessor"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/xiaozhi-p4x.png",
+     "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_p4_wifi6_touch_lcd/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4.3.zip",
@@ -21011,17 +22082,38 @@
    "size": 3365023,
    "parts": [],
    "notes": "Variant 7, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-7",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7",
+     "name": "xiaozhi-p4x",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "coprocessor"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/xiaozhi-p4x.png",
+     "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_p4_wifi6_touch_lcd/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip",
@@ -21167,13 +22259,13 @@
    "size": 3364520,
    "parts": [],
    "notes": "Variant 8, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "firmware-bug",
+   "status_notes": "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)",
+   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-8",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -21235,13 +22327,13 @@
    "size": 3364883,
    "parts": [],
    "notes": "Variant 10.1, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "firmware-bug",
+   "status_notes": "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)",
+   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-10.1",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -21449,13 +22541,13 @@
    "size": 6508363,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated",
+   "status_link": "devices/waveshare/src/esp32_s3_audio_board/README.md",
    "devices": [
     {
      "id": "esp32-s3-audio-board",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -21483,17 +22575,35 @@
    "size": 9603133,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-audio-board",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-2.5.0"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-audio-board",
+     "name": "xiaozhi-2.5.0",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "Waveshare's build reaches Wi-Fi setup; the OV5640 it looks for is not fitted."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_audio_board/v2.6.0_waveshare-esp32-s3-audio-board.zip",
@@ -22307,13 +23417,13 @@
    "size": 9920235,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "runs to Wi-Fi setup but sends the e-paper nothing (0 SPI transfers); not investigated",
+   "status_link": "devices/waveshare/src/esp32_s3_epaper_3_97/README.md",
    "devices": [
     {
      "id": "esp32-s3-epaper-3.97",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -22341,17 +23451,33 @@
    "size": 11179471,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-epaper-3.97",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-xs"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-epaper-3.97",
+     "name": "xiaozhi-xs",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi-xs.png",
+     "notes": "Wi-Fi setup screen of Waveshare's xs build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_epaper_3_97/v2.6.0_waveshare-esp32-s3-epaper-3.97.zip",
@@ -22481,17 +23607,36 @@
    "size": 288448,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-lcd-0.85",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "buttons"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "buttons",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "keys"
+     ],
+     "console": [
+      "Right Button event: BUTTON_SINGLE_CLICK",
+      "Middle Button event: BUTTON_SINGLE_CLICK"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/03_ws2812b_example.bin",
@@ -22515,17 +23660,36 @@
    "size": 278464,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-lcd-0.85",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "ws2812b"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "ws2812b",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "example: LED ON!",
+      "example: LED OFF!"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The LED ring blinks."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/04_sd_card_test.bin",
@@ -22549,13 +23713,13 @@
    "size": 356816,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\"",
+   "status_link": "devices/waveshare/src/esp32_s3_lcd_0_85/README.md",
    "devices": [
     {
      "id": "esp32-s3-lcd-0.85",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -22583,17 +23747,33 @@
    "size": 548672,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-lcd-0.85",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "lvgl"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-0.85",
+     "name": "lvgl",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-0.85/lvgl.png",
+     "notes": "\"Hello LVGL\"."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_lcd_0_85/v2.6.0_waveshare-esp32-s3-lcd-0.85.zip",
@@ -23091,17 +24271,33 @@
    "size": 7854430,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-amoled-1.43c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-2.2.6"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.43c",
+     "name": "xiaozhi-2.2.6",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi-2.2.6.png",
+     "notes": "Wi-Fi setup screen of Waveshare's build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_43c/v2.6.0_waveshare-esp32-s3-touch-amoled-1.43c.zip",
@@ -23350,17 +24546,36 @@
    "size": 3108741,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-amoled-1.75c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.75c",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.75c/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_8/ESP32-S3-Touch-AMOLED-1.8-V2-FactoryOnly-260915.bin",
@@ -23950,14 +25165,16 @@
    "size": 288448,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.54",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "buttons"
+     ]
     },
     {
      "id": "esp32-s3-lcd-1.54",
@@ -23965,7 +25182,24 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.54",
+     "name": "buttons",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "keys"
+     ],
+     "console": [
+      "Right Button event: BUTTON_SINGLE_CLICK",
+      "Middle Button event: BUTTON_SINGLE_CLICK"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_54/03_qmi8658_example.bin",
@@ -23989,14 +25223,16 @@
    "size": 300960,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.54",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "qmi8658"
+     ]
     },
     {
      "id": "esp32-s3-lcd-1.54",
@@ -24004,7 +25240,23 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.54",
+     "name": "qmi8658",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "ACCEL--x: 0.00 y: 0.00 z: 1.00"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The QMI8658 example prints the board lying flat."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_54/04_sd_card_test.bin",
@@ -24028,18 +25280,18 @@
    "size": 356816,
    "parts": [],
    "notes": "flash 2 MB (image header)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "the microSD card is on the SD host, which has no card model: \"Failed to initialize the card (ESP_ERR_NOT_FOUND)\"",
+   "status_link": "devices/waveshare/src/esp32_s3_touch_lcd_1_54/README.md",
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.54",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "esp32-s3-lcd-1.54",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -24067,22 +25319,38 @@
    "size": 12537043,
    "parts": [],
    "notes": "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "proven",
+   "status_notes": "on the ESP32-S3-LCD-1.54 (no touch panel) the backlight's set-up fails (\"LEDC is not initialized\") and the screen stays dark: it is built for the touch board",
+   "status_link": "devices/waveshare/src/esp32_s3_touch_lcd_1_54/README.md",
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.54",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "brookesia"
+     ]
     },
     {
      "id": "esp32-s3-lcd-1.54",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.54",
+     "name": "brookesia",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.54/brookesia.png",
+     "notes": "ESP-Brookesia's launcher."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_54/v2.6.0_waveshare-esp32-s3-touch-lcd-1.54.zip",
@@ -24261,18 +25529,18 @@
    "size": 6220298,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "reads its CST816 on a second I2C bus on GPIO 1 and 3, the first ESP32-S3-Touch-LCD-1.85's wiring; on the 1.85B and 1.85C as modelled nothing answers there, the touch set-up fails and it restarts",
+   "status_link": "devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md",
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.85b",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     },
     {
      "id": "esp32-s3-touch-lcd-1.85c",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -24406,17 +25674,33 @@
    "size": 9604677,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.85c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-2.2.6"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.85c",
+     "name": "xiaozhi-2.2.6",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-2.2.6.png",
+     "notes": "Wi-Fi setup screen of Waveshare's build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_85/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85.zip",
@@ -24440,22 +25724,41 @@
    "size": 2455509,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "proven",
+   "status_notes": "on the 1.85B it finds no IO expander (\"Invalid handle\") and restarts: the build drives the resets through the 1.85C's TCA9554",
+   "status_link": "devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md",
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.85b",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     },
     {
      "id": "esp32-s3-touch-lcd-1.85c",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-1.85"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.85c",
+     "name": "xiaozhi-1.85",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-1.85.png",
+     "notes": "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_85/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85b.zip",
@@ -24479,17 +25782,36 @@
    "size": 2478794,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-1.85b",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-1.85b",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-1.85b/xiaozhi.png",
+     "notes": "Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_85/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85c.zip",
@@ -24621,14 +25943,16 @@
    "size": 11240285,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-touch-lcd-3.49",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-1.9.1"
+     ]
     },
     {
      "id": "esp32-s3-touch-lcd-3.49-v2",
@@ -24636,7 +25960,21 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-3.49",
+     "name": "xiaozhi-1.9.1",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi-1.9.1.png",
+     "notes": "Wi-Fi setup screen of Waveshare's build."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_3_49/v2.6.0_waveshare-esp32-s3-touch-lcd-3.49.zip",

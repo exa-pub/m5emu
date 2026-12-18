@@ -47,3 +47,10 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/stack
 sha256 = "a4488b77b9e75d740efcae6c7a50a59af90fe513089f9a53f110c4fd711c2924"
 size = 3293584
 notes = "M5Stack esphome-yaml release 2026.11.0"
+
+[[firmware.proof]]
+device = "stackchan"
+name = "esphome"
+seconds = 12
+console = ["[I][app:"]
+notes = "ESPHome's satellite: StackChan's face, starting."

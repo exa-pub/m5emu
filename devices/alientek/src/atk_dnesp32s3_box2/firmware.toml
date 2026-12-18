@@ -10,6 +10,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alien
 sha256 = "ca420978c38b29faf3157cd46d7b56c05cb031539d3ab4e15d0f2affe8759630"
 size = 2819249
 notes = "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)"
+status = "partial"
+status_notes = "boots and waits for its 4G module (\"Detecting module...\"; the ML307 has no model)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-wifi)"

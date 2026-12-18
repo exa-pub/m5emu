@@ -12,6 +12,12 @@ sha256 = "36f866b3ee9c76d8a11e84968436ac9e962a1de0145936b11953a6944f9fb22d"
 size = 4186112
 notes = "Boots to its menu."
 
+[[firmware.proof]]
+device = "stickc-plus"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "UIFlow2 v2.5.5 StickC"
 devices = ["stickc"]
@@ -22,6 +28,12 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "e0f18b88ab5e5d5a528ecba5850af70276ed65e083e432a1b0f2e01dbc176681"
 size = 4186112
 notes = "Boots to its menu."
+
+[[firmware.proof]]
+device = "stickc"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
 
 [[firmware]]
 name = "M5StickC Plus factory test v1.0"
@@ -67,6 +79,12 @@ sha256 = "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
 size = 4186112
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+device = "stickc-plus"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "UIFlow_StickC v1.15.5"
 devices = ["stickc"]
@@ -78,3 +96,9 @@ file = "m5burner_uiflow_stickc_v1.15.5.bin"
 sha256 = "e8a30919737f30edeb74dff631745d34a83e5786afdc7d0247e53054a97a79fe"
 size = 4186112
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "stickc"
+name = "uiflow1"
+seconds = 10
+notes = "UIFlow1's Wi-Fi set-up page."

@@ -38,3 +38,5 @@ file = "t-display-s3-amoled_factory_firmware.bin"
 sha256 = "27af4dd06233f2e71b68cf8ed52b1da69b8e4bb9be46b8a67d973ad9a991c075"
 size = 1077904
 notes = "The repository's first factory example (examples/factory): colour bars, then WiFi and the LVGL UI"
+status = "partial"
+status_notes = "fills the panel red, the first step of its colour test, and draws nothing more in 20 s while the CPU stays busy; not investigated"

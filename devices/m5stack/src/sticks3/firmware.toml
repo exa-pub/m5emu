@@ -12,6 +12,12 @@ sha256 = "fa0432248182fcc7a89cc058585812d4a4463a55a93ce358ad316bc3aa916dd4"
 size = 8388608
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+device = "sticks3"
+name = "walkie-talkie"
+seconds = 8
+notes = "The walkie-talkie demo, scanning for its peer."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-stick-s3)"
 kind = "xiaozhi"
@@ -51,3 +57,9 @@ url = "https://m5burner-cdn.m5stack.com/firmware/c92cfbbb653418a3377b23b1961ec30
 sha256 = "118b2afbea04832ee323e4e6edf9ea6b64bbdf9ba3ab7535660f09447ab32dba"
 size = 7477968
 notes = "M5Burner 'StickS3 xiaozhi voice assistant' v2.2.6; the upstream v2.6.0 build is listed above"
+
+[[firmware.proof]]
+device = "sticks3"
+name = "xiaozhi-m5burner"
+seconds = 10
+notes = "xiaozhi's Wi-Fi setup screen."

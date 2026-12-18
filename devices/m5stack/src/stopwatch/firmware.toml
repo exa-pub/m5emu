@@ -12,6 +12,12 @@ sha256 = "6395799089341e0ae96072c2a3418d469d6797b2ab8ee0cab1c9ed24a42acbbe"
 size = 3854192
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+device = "stopwatch"
+name = "user-demo"
+seconds = 8
+notes = "The watch face."
+
 [[firmware]]
 name = "StopWatch UserDemo V1.0"
 kind = "factory"
@@ -64,3 +70,9 @@ file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513"
 size = 16773120
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "stopwatch"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."

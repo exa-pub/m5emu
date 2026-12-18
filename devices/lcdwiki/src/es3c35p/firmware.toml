@@ -30,3 +30,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quand
 sha256 = "a7d00276922e5aeabfe8e1b4a27c0e350ed5a7765cb60513e2caabec2a2bd81e"
 size = 2797267
 notes = "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "es3c35p"
+name = "xiaozhi-quandong"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."

@@ -12,6 +12,12 @@ sha256 = "1bfaeb32373fa5dcac5b49fbac1ec9a1828b0ad92e9b0da2dc280ecc9c1beb8a"
 size = 9942499
 notes = "vendor xiaozhi build from the 1.28 Box wiki"
 
+[[firmware.proof]]
+device = "sp-esp32-s3-1.28-box"
+name = "factory"
+seconds = 10
+notes = "Wi-Fi setup screen."
+
 [[firmware]]
 name = "1.54 MUMA xiaozhi V5.2 (OTA on)"
 devices = ["sp-esp32-s3-1.54-muma"]
@@ -23,6 +29,12 @@ sha256 = "b679058c1098cf072b8cb5090f6c09ca09d8b277b507731b3369c03d1b8f0c97"
 size = 9894367
 notes = "vendor xiaozhi build from the MUMA wiki"
 
+[[firmware.proof]]
+device = "sp-esp32-s3-1.54-muma"
+name = "factory"
+seconds = 10
+notes = "Wi-Fi setup screen."
+
 [[firmware]]
 name = "1.28 Box SD video player"
 devices = ["sp-esp32-s3-1.28-box"]
@@ -33,6 +45,8 @@ url = "https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-AI/ESP32
 sha256 = "0e05c4bc1d493ee80b7ed33c5adb912e96190c4c6db39b3fcaab3806d036c820"
 size = 492640
 notes = "plays MJPEG from the SD card"
+status = "partial"
+status_notes = "plays video from its microSD card: the card on the SD host has no model, so it shows noise"
 
 [[firmware]]
 name = "1.28 Box touch clock"

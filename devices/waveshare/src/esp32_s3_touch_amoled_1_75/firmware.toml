@@ -68,3 +68,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "f59de2bf4d61e19aa3b8c1ed333526e81818ad352057fcbde61405aeeb1d9dd3"
 size = 3108741
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-amoled-1.75c"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."

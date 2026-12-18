@@ -10,6 +10,12 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "8fd4e6e0f210a774a6f64a5decf1b25945948f23da772cc3524ebd5baee643d0"
 size = 16121856
 
+[[firmware.proof]]
+device = "cores3"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "CoreS3 UserDemo v0.12"
 devices = ["cores3"]
@@ -66,6 +72,13 @@ url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3
 sha256 = "006e05c5a64ce79aa33c3ad4390ab7cc5df534c6bb42aff822c0d9e5830656de"
 size = 4668736
 notes = "M5Stack esphome-yaml 2026.3.0"
+
+[[firmware.proof]]
+device = "cores3"
+name = "esphome"
+seconds = 12
+console = ["[I][app:"]
+notes = "ESPHome's voice assistant, idle."
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"

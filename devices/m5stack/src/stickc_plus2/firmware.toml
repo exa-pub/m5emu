@@ -28,6 +28,12 @@ sha256 = "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f"
 size = 8384512
 notes = "M5Burner UIFlow2.0 StickC Plus2"
 
+[[firmware.proof]]
+device = "stickc-plus2"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."
+
 [[firmware]]
 name = "UIFlow_StickC_Plus2 v1.15.5"
 kind = "uiflow1"
@@ -38,3 +44,9 @@ file = "m5burner_uiflow1_stickc_plus2_v1.15.5.bin"
 sha256 = "6b15b72ca60bfbe61a15f732e95fc523673d62bb159d5ea4f47dcbd9c7c1aa02"
 size = 4186112
 notes = "M5Burner UIFlow 1"
+
+[[firmware.proof]]
+device = "stickc-plus2"
+name = "uiflow1"
+seconds = 10
+notes = "UIFlow1's Wi-Fi set-up page."

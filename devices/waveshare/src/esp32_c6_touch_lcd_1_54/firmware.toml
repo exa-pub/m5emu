@@ -32,6 +32,14 @@ sha256 = "cdd05f2ee1714bfee56c3105e742d3fddc5fc498ec77fdbf8c7f9880b14fa815"
 size = 254512
 notes = "flash 2 MB (image header)"
 
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "qmi8658"
+seconds = 4
+screen = false
+console = ["qmi8658_example: Gyro:"]
+notes = "The QMI8658 example prints its readings."
+
 [[firmware]]
 name = "05_esp-brookesia"
 kind = "demo"
@@ -41,6 +49,14 @@ url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmwar
 sha256 = "9194b62c2237085dc254ff3944ac392be9493027f50dfcd9b83be5345f0d482a"
 size = 16515072
 notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
+status = "firmware-bug"
+status_notes = "on the ESP32-C6-LCD-1.54 (no touch panel) the touch set-up fails and it restarts: it is built for the touch board"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "brookesia"
+seconds = 10
+notes = "ESP-Brookesia's launcher."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-touch-lcd-1.54"

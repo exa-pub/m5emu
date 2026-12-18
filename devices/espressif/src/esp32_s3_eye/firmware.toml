@@ -23,3 +23,9 @@ offset = 0x0
 url = "https://raw.githubusercontent.com/espressif/esp-who/master/default_bin/esp32-s3-eye/v2.1/esp32-s3-eye-v2.1-firmware-v0.2.0-en.bin"
 sha256 = "56eb9148d4b1ad4b5288881178d9bf1df174723e1772a4f3898c4279619b9164"
 size = 7745536
+
+[[firmware.proof]]
+device = "esp32-s3-eye"
+name = "factory"
+seconds = 12
+notes = "The camera's picture (the model's test pattern) on the LCD."

@@ -12,6 +12,14 @@ sha256 = "ca6ef39a8ceb0c32e754f31773864373cb3c5f9df61f3b59edfb6f7779ce9685"
 size = 379632
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "uac"
+seconds = 4
+screen = false
+console = ["usbd_uac: USB mounted"]
+notes = "The USB audio class device, enumerated by the host."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atom-echos3r)"
 kind = "xiaozhi"
@@ -38,6 +46,14 @@ sha256 = "a165f4510f2993baf8311ee941f17e26332c2b7cf994817b522274a706d8cb98"
 size = 2533072
 notes = "M5Stack esphome-yaml 2026.10.0"
 
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "esphome"
+seconds = 8
+screen = false
+console = ["[I][app:130]: setup() finished successfully!"]
+notes = "ESPHome's voice satellite sets up."
+
 [[firmware]]
 name = "UIFlow2.0 Atom EchoS3R v2.5.5"
 kind = "uiflow2"
@@ -48,3 +64,11 @@ file = "m5burner_uiflow2.0_atom_echos3r_v2.5.5.bin"
 sha256 = "fb861824be8d4da5de92ae6b8917037ae38e2df84cda8282573f69eaf9029b6b"
 size = 8384512
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "uiflow2"
+seconds = 10
+screen = false
+console = ["M5STACK Atom EchoS3R with ESP32-S3-PICO-1", ">>>"]
+notes = "MicroPython's prompt on the console."

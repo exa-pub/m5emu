@@ -27,6 +27,8 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "8f195f07535ba2e3af292a585482135b7abc207e8364fe5fd1696d20acb2c5d8"
 size = 4190208
 notes = "For the older Basic with 4 MB of flash."
+status = "partial"
+status_notes = "UIFlow2 starts but its file system holds nothing (\"VFS: No vfs mount\"): the release image carries no pictures, so its start page is drawn in part"
 
 [[firmware]]
 name = "UIFlow2 v2.5.5 Fire"
@@ -38,6 +40,12 @@ url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uif
 sha256 = "a7479f07c0d39bc001918c2fb7b62dd3934abbccc39e4cbfc24b9ae676499d93"
 size = 16773120
 notes = "Boots to its menu."
+
+[[firmware.proof]]
+device = "fire"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
 
 [[firmware]]
 name = "Core factory test v0.4"
@@ -73,6 +81,13 @@ sha256 = "9b5e590db2f5a823a6713c8916b942d8fec04a2e6f7399f5616c310c025e2d7c"
 size = 4186112
 notes = "M5Burner \"UIFlow_M5GO\". Draws upside down with the default IPS glass (see the README's known discrepancies)."
 
+[[firmware.proof]]
+device = "m5go"
+name = "uiflow1"
+seconds = 12
+args = ["--lcd", "ILI9342C-TN"]
+notes = "UIFlow1's Wi-Fi set-up page, on the TN glass, where it is upright (see the README)."
+
 [[firmware]]
 name = "UIFlow1 v1.15.5 Fire"
 devices = ["fire"]
@@ -85,6 +100,13 @@ sha256 = "a8a01323f7a0f2d032e784a99ad82e64882278e28b40ae95843f612ea5f93328"
 size = 12574720
 notes = "M5Burner \"UIFlow_Fire\"."
 
+[[firmware.proof]]
+device = "fire"
+name = "uiflow1"
+seconds = 12
+args = ["--lcd", "ILI9342C-TN"]
+notes = "UIFlow1's Wi-Fi set-up page, on the TN glass."
+
 [[firmware]]
 name = "UIFlow2.0 v2.5.5-16MB"
 devices = ["core-basic", "core-gray"]
@@ -96,6 +118,12 @@ file = "m5burner_uiflow2.0_v2.5.5-16MB.bin"
 sha256 = "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2"
 size = 16773120
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "core-basic"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."
 
 [[firmware]]
 name = "UIFlow2.0 Fire v2.5.5"
@@ -125,3 +153,10 @@ file = "m5burner_uiflow_v1.15.5.bin"
 sha256 = "8558f670ce0db612b5dbe8f8dfc89be4c52b6efd2fa0d307b2ac4dd3ae96dc9c"
 size = 12574720
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "core-basic"
+name = "uiflow1"
+seconds = 12
+args = ["--lcd", "ILI9342C-TN"]
+notes = "UIFlow1's Wi-Fi set-up page, on the TN glass."

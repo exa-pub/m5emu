@@ -39,3 +39,9 @@ file = "circuitpython-hw2.5-combined.bin"
 sha256 = "1c854a0c831867887a3aafc94423ef0a3990d459deef755b024596d4677bd955"
 size = 4475264
 notes = "vendor TinyUF2 combined image; ota_0 empty, boots into the UF2 loader; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "magiclick-2p5"
+name = "circuitpython"
+seconds = 10
+notes = "CircuitPython's start screen."
