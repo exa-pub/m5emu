@@ -2,15 +2,15 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 432,
+  "images": 433,
   "devices": 184,
   "families": 129,
   "boards_documented": 53,
   "status": {
-   "proven": 226,
+   "proven": 228,
    "partial": 9,
    "firmware-bug": 9,
-   "not-run": 99,
+   "not-run": 98,
    "not-emulated": 89
   },
   "soc": {
@@ -55,11 +55,11 @@
     "not-emulated": 4
    },
    "esp32s3": {
-    "images": 284,
-    "proven": 147,
+    "images": 285,
+    "proven": 149,
     "partial": 9,
     "firmware-bug": 3,
-    "not-run": 61,
+    "not-run": 60,
     "not-emulated": 64
    },
    "esp32s31": {
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 38,
-    "proven": 12,
+    "images": 39,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 17,
@@ -122,10 +122,10 @@
    },
    "uiflow2": {
     "images": 27,
-    "proven": 10,
+    "proven": 11,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 17,
+    "not-run": 16,
     "not-emulated": 0
    },
    "wled": {
@@ -11970,14 +11970,16 @@
    "size": 16121856,
    "parts": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "cores3",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "coex"
+     ]
     },
     {
      "id": "cores3-se",
@@ -11985,7 +11987,88 @@
      "proofs": []
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "coex",
+     "role": "main",
+     "seconds": 21,
+     "checks": [
+      "serial",
+      "ble"
+     ],
+     "console": [
+      "CONNECTED True 10.0.2.15",
+      "SCANNING",
+      "GOT 200083",
+      "ADV True"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "WiFi and BLE together: with MicroPython's gap_scan running, a 200 kB download from the world's HTTP server completes and the scan reports the world's beacon. ESP-IDF's coexistence puts the station into power save for the BLE slices and wakes it at the MAC's TBTT interrupt."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/cores3/idf-coex-scan-s3.bin",
+   "vendor": "m5stack",
+   "family": "cores3",
+   "name": "ESP-IDF v5.5 WiFi + BLE scan (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-coex-scan-s3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/coex_scan esp32s3",
+   "source": "scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "cores3",
+     "status": "proven",
+     "proofs": [
+      "coex-idf"
+     ]
+    },
+    {
+     "id": "cores3-se",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "coex-idf",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "coex: wifi alone: 100083 bytes",
+      "coex: with scan: 100083 bytes",
+      "coex: done"
+     ],
+     "absent": [
+      "with scan: -1 bytes"
+     ],
+     "golden": null,
+     "notes": "Five 100 kB downloads while NimBLE scans (passive, 100 ms interval, 50 ms window) complete, and the scan reports advertisements: the S3's coexistence on the MAC's TBTT interrupt."
+    }
+   ]
   },
   {
    "id": "m5stack/dial/m5burner_uiflow2_dial_v2.5.5.bin",

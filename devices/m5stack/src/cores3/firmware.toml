@@ -107,6 +107,7 @@ kind = "demo"
 format = "merged-bin"
 file = "idf-coex-scan-s3.bin"
 build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/coex_scan esp32s3"
+source = "scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5"
 notes = "needs docker"
 
 [[firmware.proof]]
