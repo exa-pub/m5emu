@@ -75,7 +75,9 @@ pub fn board() -> Board {
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(ST7735_128X128, PIN_LCD_CS, PIN_LCD_DC);
     Board::new(family().device("esp32-s3-lcd-0.85"), S3Lcd085Wiring { pa: pa.clone() })
         .with_key("boot", PIN_BOOT).with_key("plus", PIN_KEY_PLUS).with_key("pwr", PIN_PWR_KEY).with_strip("ring", PIN_RING, 8)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-S3-LCD-0.85 schematic, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_battery_divider(PIN_BATTERY, 1.0 / 3.0)
         .with_i2c(i2c).with_spi(spi).ready()
 }

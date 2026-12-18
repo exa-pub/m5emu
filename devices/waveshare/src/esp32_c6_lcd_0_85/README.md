@@ -12,7 +12,7 @@ the ring of WS2812B through the RMT) and xiaozhi v2.6.0 (its configuration acces
 
 - SoC: ESP32-C6FH8, 1 cores at 160 MHz; 8 MB flash, no PSRAM
 - Display: 0.85" 128x128 IPS LCD (ST7735, SPI)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

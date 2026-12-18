@@ -15,7 +15,7 @@ the QMI8658's address are guesses; places of the keys and ports are estimates.
 
 - SoC: ESP32-C6, 1 cores at 160 MHz; 16 MB flash, no PSRAM
 - Display: 2.06" 410x502 AMOLED (CO5300, QSPI); touch FT3168 (FocalTech)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

@@ -19,7 +19,7 @@ box's size and the places on it are estimates (no drawing or photo with dimensio
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8 (per OEM sibling ostb-xiaozhi-3st README), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.0" 296x240 TFT LCD (NV3030B, SPI); touch CST816S (I2C 0x15, on the codec bus)
 - Display options: 2.0" 296x240 TFT (NV3030B / NV3023, SPI)
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Note: config.h names OEM SKU ostb-xiaozhi-3st (group 5).
 
 ## Parts

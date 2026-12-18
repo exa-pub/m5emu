@@ -89,7 +89,7 @@ pub fn board() -> Board {
     let (pmic, imu, rtc) = (shared(Axp2101::with_otp(AXP2101_OTP)), shared(Qmi8658::new()), shared(Pcf85063a::new()));
     // the echo reference: the ES8311's OUTP into the ES7210's MIC3 through R37 2.2k, C75 0.47 µF, the
     // R38 10k / R39 20k divider and C76 0.22 µF (ESP32-S3-Touch-AMOLED-2.06 schematic, block "AEC")
-    let (codec, adc, pa) = (shared(Es8311::new()), shared(Es7210::new().with_reference_inputs(1 << 2)), shared(Ns4150b::new()));
+    let (codec, adc, pa) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()));
     let touch = shared(chips::touch::ft3168::new());
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x6b, &imu).chip(0x51, &rtc)
         .chip(chips::audio::es8311::address(false), &codec).chip(0x40, &adc).chip(chips::touch::ft3168::ADDRESS, &touch);
@@ -99,7 +99,7 @@ pub fn board() -> Board {
         .with_pmic(&pmic).with_imu(&imu).with_rtc(&rtc)
         .with_touch(&touch, Some(PIN_TOUCH_INT), 410, 502)
         .with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(lcd).with_spi(sd).ready()
 }
 

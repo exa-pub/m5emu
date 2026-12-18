@@ -104,7 +104,10 @@ fn build(rev: Rev) -> Board {
     let lcd = SpiBus::new(p.lcd_sclk, p.lcd_d0, None).panel(ST77916, PIN_LCD_CS, NO_PIN).te(p.lcd_te);
     let b = Board::new(family().device(rev.id()), VocatWiring { rev, head_down: false, power_down: false })
         .with_pmic(&gauge).with_touch(&touch, Some(PIN_TOUCH_INT), 360, 360)
-        .with_audio_in(p.i2s_in, &adc).with_audio_chip_out(p.i2s_out, &codec).with_spi(lcd);
+        // echo reference: xiaozhi's cyberai/cyber-vocat-v2.0/config.h sets AUDIO_INPUT_REFERENCE
+        // (BoxAudioCodec takes the reference from TDM slot 1, the ES7210's MIC3); no schematic is
+        // published: unverified
+        .with_audio_in(p.i2s_in, &adc).with_audio_chip_out(p.i2s_out, &codec).with_audio_reference(p.i2s_in, p.i2s_out, chips::audio::es7210::MIC3).with_spi(lcd);
     match rev {
         Rev::V2_0 => { let imu = shared(Qmi8658::new()); b.with_key("boot", PIN_BOOT).with_imu(&imu).with_i2c(i2c.chip(0x6b, &imu)) }
         Rev::V2_1 => { let imu = shared(Qma6100p::new()); b.with_imu(&imu).with_i2c(i2c.chip(qma6100p::ADDRESS, &imu)) }

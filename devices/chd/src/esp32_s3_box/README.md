@@ -15,7 +15,7 @@ the 4G edition (an ML307) and the battery are not modelled.
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1 (16 MB flash, 8 MB PSRAM per README), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. README states ESP32-S3-WROOM-1, 16 MB flash, 8 MB PSRAM (N16R8-class); config.json leaves xiaozhi defaults (octal PSRAM).
 - Display: 2.8" 320x240 TFT LCD (ST7789, SPI); touch FT6336 (FocalTech, FT5x06 driver) or GT911 (Goodix), auto-detected on the codec I2C bus
-- Audio: ES8311 + ES7210; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Camera: yes, sensor unnamed
 
 ## Parts

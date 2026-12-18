@@ -8,7 +8,7 @@ Research records: `waveshare-esp32-p4-86-panel-eth` (fit good). Emulated as `--d
 
 - SoC: ESP32-P4NRW32, in ESP32-P4-Core (Waveshare core: ESP32-P4NRW32 + GD25Q256EYIGR), 2 cores at 360 MHz; 32 MB flash, 32 MB in-package (stacked) PSRAM PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor). Waveshare names the chip ESP32-P4NRW32 (4B/86 Panel docs) or ESP32-P4NRW32X (newer docs); xiaozhi ships separate esp32-p4 (CONFIG_ESP32P4_REV_MIN_100, rev < v3) and esp32-p4x builds, so both silicon revisions are in circulation. 32 MB PSRAM is stacked in the package. Cores: 2 HP RISC-V at 360 MHz plus 1 LP RISC-V core at 40 MHz. A GD25Q128ESIG (16 MB, SOP-8) footprint also appears on the main-board schematic under a duplicate designator U8; the 32 MB GD25Q256EYIGR (U10) matches the documented 32 MB flash.
 - Display: 4.0" 720x720 IPS LCD (ST7703, MIPI-DSI); touch GT911
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

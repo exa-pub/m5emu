@@ -15,7 +15,7 @@ modelled.
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: none
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 - Camera: none included: 24-pin 0.5 mm DVP FPC connector (J3); xiaozhi build autodetects OV2640 / OV5640
 
 ## Parts

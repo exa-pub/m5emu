@@ -60,11 +60,10 @@ impl Wiring for KorvoWiring {
 
 pub fn board() -> Board {
     let (i2c, codec, adc, amp) = audio(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL));
-    adc.lock().unwrap().set_reference_inputs(1 << 2);
     let mut b = Board::new(family().device("esp32-korvo"), KorvoWiring { amp: amp.clone() })
         .with_strip("ring", PIN_LEDS, 12).with_ladder(PIN_KEYS, 3.3);
     for (id, volts) in KEYS { b = b.with_ladder_key(id, PIN_KEYS, volts); }
-    b.with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT)
+    b.with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).ready()
 }
 

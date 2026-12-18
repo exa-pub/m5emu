@@ -114,7 +114,9 @@ fn build(rev: Revision) -> Board {
     Board::new(family().device(rev.id()), Lcd349Wiring { rev, io: io.clone(), pa: pa.clone(), rtc: rtc.clone(), touch: touch.clone() })
         .with_rtc(&rtc).with_imu(&imu).with_touch(&touch, None, 172, 640)
         .with_key("boot", PIN_BOOT).with_key("pwr", PIN_PWR_KEY)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-S3-Touch-LCD-3.49 schematic, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_i2c(touch_bus).with_spi(lcd).with_spi(sd).ready()
 }
 

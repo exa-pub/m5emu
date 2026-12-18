@@ -78,4 +78,24 @@ mod tests {
         }
         assert_eq!(find("CORE2").map(|d| d.id()), Some("core2-v1.3"));
     }
+
+    /// A family whose README says its echo reference is "wired in the model" builds at least one
+    /// device with inputs wired to the speaker path, and a family that wires one says so.
+    #[test]
+    fn wired_echo_references_match_the_readmes() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../devices");
+        let mut families = 0;
+        for vendor in std::fs::read_dir(&root).unwrap().flatten() {
+            let Ok(dirs) = std::fs::read_dir(vendor.path().join("src")) else { continue };
+            for dir in dirs.flatten() {
+                let (Ok(toml), Ok(readme)) = (std::fs::read_to_string(dir.path().join("device.toml")), std::fs::read_to_string(dir.path().join("README.md"))) else { continue };
+                let ids = toml.lines().filter_map(|l| l.strip_prefix("id = \"").and_then(|r| r.split('"').next()));
+                let wired = ids.filter_map(find).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
+                let says = readme.contains("wired in the model");
+                assert_eq!(wired, says, "{}: the README {} a wired echo reference", dir.path().display(), if says { "claims" } else { "does not mention" });
+                families += wired as usize;
+            }
+        }
+        assert!(families >= 40, "{families} families with a wired echo reference");
+    }
 }

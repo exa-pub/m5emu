@@ -13,7 +13,7 @@ audio: ES7210 + AW88298; camera: GC0308.
 
 - SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
 - Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI); touch FT6336U (FocalTech)
-- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the AW88298's speaker output, per the schematic; wired in the model)
 - Camera: GC0308
 
 ## Parts

@@ -155,8 +155,13 @@ Known discrepancies:
 - ESP32 I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a
   time, the earlier in the upper half, right channel first in memory — derived from the
   ESP32-Korvo's firmware, not from the TRM. Echo references (`Board::with_audio_reference`): the
-  wired codec input hears the speaker's samples as the SoC sends them, frame for frame, through
-  the input's gain; the boards' dividers and any delay are not modelled.
+  wired codec input hears the first output of the codec on the speaker line (before any amplifier
+  after it), frame for frame, through the input's gain; the boards' dividers, filters and any delay
+  are not modelled, and where a board sums both channels into the reference (the
+  ESP32-S3-Touch-LCD-7C) the left one stands for the sum. A chip that both plays and records (an
+  ES8311) hears its own playback through its internal loopback the same way. Boards without a
+  published schematic are wired as their xiaozhi configuration reads the reference (unverified,
+  said in their READMEs).
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
 - ESP32-S31: counted at 320 MHz; its Wi-Fi MAC is the C5's with the register offsets of the S31's

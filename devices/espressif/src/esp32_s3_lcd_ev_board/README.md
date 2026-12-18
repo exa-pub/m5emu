@@ -14,7 +14,7 @@ drawing read). Not yet: sub board 3 (LCD-EV-Board-2: 800 x 480 ST7262 with GT115
 
 ## Common to all variants
 
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Variants
 
