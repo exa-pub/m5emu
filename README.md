@@ -74,7 +74,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 | `core2-v1.0` | Core2 v1.0 | AXP192, MPU6886 | not tried |
 | `core-basic` | Basic | IP5306, ILI9342C, microSD, three keys, speaker on the DAC | UIFlow2, factory test |
 | `core-gray` | Gray | Basic + MPU6886 | not tried |
-| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 (upside down, see below) |
+| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 |
 | `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
 | `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
 | `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
@@ -187,9 +187,6 @@ Known discrepancies:
   each access point deriving the keys from the passphrase itself.
 - Firmware that needs Bluetooth on the ESP32 does not run (the M5StickC Plus factory test): its BLE
   core (0x3ff71200) is not modelled, and the controller asserts in `lld.c` line 289.
-- UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
-  shows it the right way up. On the Core2 it is upside down with either panel. The cause is not
-  known.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its
   level holds, and clearing it there has no effect meanwhile (a guess).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
