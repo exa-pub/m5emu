@@ -16,7 +16,7 @@ const CONF1_REF_ALWAYS_ON: u32 = 1 << 17;
 /// APB ticks per tick of the 1 MHz reference clock.
 const REF_TICK: u64 = 80;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 struct Channel {
     running: bool,
     /// item being sent, counted from the start of the channel's memory
@@ -29,6 +29,7 @@ struct Channel {
     pulses: Vec<(bool, u16)>,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Rmt {
     regs: RegRam,
     pub mem: [u32; 512],

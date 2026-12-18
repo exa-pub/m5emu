@@ -45,6 +45,7 @@ pub fn lcd_visible(p: &DcsPanel) -> Vec<u16> {
 }
 
 /// The Waveshare ESP32-C6-LCD-1.47.
+#[derive(emu_snap::Snap)]
 pub struct WaveshareC6Lcd147 {
     /// the ST7789; `lcd_visible` is what the glass shows
     pub panel: DcsPanel,

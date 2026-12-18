@@ -6,6 +6,7 @@ license.workspace = true
 description = "Xtensa LX7 (ESP32-S3 configuration) instruction-level emulator core"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 
 [features]

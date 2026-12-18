@@ -51,9 +51,10 @@ pub const SPECS: &[PanelSpec] = &[SSD1681, SSD1680, SSD1680_128X296, SSD1683, SS
 const NS_PER_MS: u64 = 1_000_000;
 
 /// A refresh in progress.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 struct Refresh { start: u64, end: u64, full: bool, to: Vec<u8> }
 
+#[derive(emu_snap::Snap)]
 pub struct Epaper {
     pub spec: PanelSpec,
     /// the two RAMs, row-major, `mem_width / 8` bytes a row

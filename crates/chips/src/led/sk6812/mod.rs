@@ -1,5 +1,6 @@
 //! A chain of SK6812 / WS2812 addressable LEDs: 24 bits per LED, green first, most significant
 //! bit first; the first LED keeps the first 24 bits and passes the rest on.
+#[derive(emu_snap::Snap)]
 pub struct Strip {
     pub leds: Vec<[u8; 3]>,
     /// bumped on every refresh that changed a colour

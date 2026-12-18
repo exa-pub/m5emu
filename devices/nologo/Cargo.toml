@@ -6,6 +6,7 @@ license.workspace = true
 description = "Nologo (无名科技) devices: the Xingzhi Cube, ABS 2.0 and Metal xiaozhi boxes"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

@@ -14,6 +14,7 @@ pub mod nat;
 pub(crate) mod packet;
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
+#[derive(emu_snap::Snap)]
 pub struct VirtualNet {
     pub gw_mac: [u8; 6],
     pub gw_ip: [u8; 4],
@@ -46,7 +47,7 @@ pub struct VirtualNet {
 }
 
 /// The gateway's pings to the station: when each went, and the round trips of the answers.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, emu_snap::Snap)]
 pub struct Pinger {
     pub interval_us: u64,
     next_us: u64,

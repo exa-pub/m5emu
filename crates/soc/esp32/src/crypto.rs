@@ -8,6 +8,7 @@ use esp_periph::{Device, WriteEffect};
 // ------------------------------------------------------------------ AES (0x3FF0_1000)
 /// START 0x00, IDLE 0x04, MODE 0x08 (0..2 encrypt with 128 / 192 / 256-bit keys, 4..6 decrypt),
 /// KEY 0x10..0x2c, TEXT 0x30..0x3c (in place), ENDIAN 0x40.
+#[derive(emu_snap::Snap)]
 pub struct Aes { pub key: [u32; 8], pub text: [u32; 4], pub mode: u32, pub endian: u32, pub idle: bool, pub blocks: u64 }
 impl Default for Aes { fn default() -> Self { Self::new() } }
 impl Aes {
@@ -45,6 +46,7 @@ impl Device for Aes {
 /// LOAD and BUSY registers (SHA-1 at 0x80, SHA-256 at 0x90, SHA-384 at 0xa0, SHA-512 at 0xb0).
 /// START hashes the block from the initial state, CONTINUE from where the engine stands, LOAD
 /// copies the engine's state into TEXT. The three engines (384 and 512 share one) are independent.
+#[derive(emu_snap::Snap)]
 pub struct Sha { pub text: [u32; 32], engines: [esp_periph::Sha; 3], pub blocks: u64 }
 impl Default for Sha { fn default() -> Self { Self::new() } }
 impl Sha {
@@ -84,6 +86,7 @@ impl Device for Sha {
 ///   modular exponentiation:  Z = X ^ Y mod M over (mode + 1) × 512 bits
 ///   MULT_MODE < 8:           Z = Z · X · R⁻¹ mod M, R = 2^((mode + 1) × 512) — one Montgomery step
 ///   MULT_MODE ≥ 8:           Z = X · Z, the operands in the low half of X and the high half of Z
+#[derive(emu_snap::Snap)]
 pub struct Rsa { pub mem: Vec<u32>, pub m_prime: u32, pub modexp_mode: u32, pub mult_mode: u32, pub interrupt: bool, pub ops: u64, pub log: bool }
 impl Default for Rsa { fn default() -> Self { Self::new() } }
 

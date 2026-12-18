@@ -20,6 +20,7 @@ use std::collections::HashMap;
 /// The version string at 0320h, as RadioLib expects it (`RADIOLIB_SX1261_CHIP_TYPE`).
 pub const VERSION: &[u8] = b"SX1261 V2D 2D02\0";
 
+#[derive(emu_snap::Snap)]
 pub struct Sx1262 {
     regs: HashMap<u16, u8>,
     buffer: [u8; 256],

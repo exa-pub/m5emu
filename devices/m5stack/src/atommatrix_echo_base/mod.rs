@@ -36,6 +36,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct MatrixWiring { amp: Shared<Ns4150b>, io: Shared<Pi4ioe5v6408> }
 impl Wiring for MatrixWiring {
     /// The expander's P0 drives the NS4150B's CTRL (pulled up while it is an input).

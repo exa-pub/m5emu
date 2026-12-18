@@ -26,7 +26,7 @@ pub const PIN_SIOC: u8 = 39;
 pub const PIN_SIOD: u8 = 40;
 pub const PIN_MIC_DATA: u8 = 41;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Plain, SenseOv2640, SenseOv3660, SenseOv5640 }
 
 /// The family's descriptions, from `device.toml`.
@@ -44,6 +44,7 @@ fn id(model: Model) -> &'static str {
     }
 }
 
+#[derive(emu_snap::Snap)]
 struct XiaoWiring;
 impl Wiring for XiaoWiring {
     fn rails(&self, lines: &Lines) -> Rails {

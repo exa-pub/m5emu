@@ -82,6 +82,7 @@ pub fn family() -> &'static Family {
 }
 
 /// The keys held, bit `line * 7 + input`.
+#[derive(emu_snap::Snap)]
 struct CardputerWiring { held: Arc<AtomicU64>, line: std::sync::atomic::AtomicU8 }
 impl Wiring for CardputerWiring {
     fn rails(&self, lines: &Lines) -> Rails {
@@ -113,6 +114,7 @@ impl Wiring for CardputerWiring {
 }
 
 /// The Cardputer-Adv: the keys go to the TCA8418, whose INT reaches G11.
+#[derive(emu_snap::Snap)]
 struct AdvWiring { keypad: Shared<Tca8418> }
 impl Wiring for AdvWiring {
     fn rails(&self, lines: &Lines) -> Rails {

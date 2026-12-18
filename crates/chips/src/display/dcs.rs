@@ -22,9 +22,10 @@
 use super::{Display, DisplayStatus, Interface, PanelSpec};
 
 /// Where the bytes of a QSPI selection go.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 enum Qspi { Header, Data, Ignore }
 
+#[derive(emu_snap::Snap)]
 pub struct Panel {
     pub spec: PanelSpec,
     /// the controller's RAM: row-major RGB565 (before inversion)

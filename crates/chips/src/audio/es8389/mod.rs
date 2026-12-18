@@ -45,6 +45,7 @@ fn pga_db(code: u8) -> f32 {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Es8389 { regs: Regs }
 
 impl Default for Es8389 { fn default() -> Self { Self::new() } }

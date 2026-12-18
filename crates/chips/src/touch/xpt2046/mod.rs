@@ -22,10 +22,11 @@
 use super::Fingers;
 
 /// How panel coordinates map to ADC counts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Calibration { pub x_min: u16, pub x_max: u16, pub y_min: u16, pub y_max: u16, pub swap_xy: bool }
 impl Default for Calibration { fn default() -> Self { Calibration { x_min: 200, x_max: 3900, y_min: 200, y_max: 3900, swap_xy: false } } }
 
+#[derive(emu_snap::Snap)]
 pub struct Xpt2046 {
     pub width: u16,
     pub height: u16,

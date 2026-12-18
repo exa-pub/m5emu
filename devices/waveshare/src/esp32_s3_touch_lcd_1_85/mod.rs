@@ -50,7 +50,7 @@ pub const PIN_LCD_SCLK: u8 = 40;
 pub const PIN_LCD_D0: u8 = 46;
 pub const PIN_I2S_OUT: u8 = 47;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { B, C }
 impl Model {
     fn id(self) -> &'static str { match self { Model::B => "esp32-s3-touch-lcd-1.85b", Model::C => "esp32-s3-touch-lcd-1.85c" } }
@@ -63,6 +63,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct Lcd185Wiring { model: Model, io: Option<Shared<Pca953x>>, pa: Shared<Ns4150b>, rtc: Shared<Pcf85063a> }
 impl Wiring for Lcd185Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

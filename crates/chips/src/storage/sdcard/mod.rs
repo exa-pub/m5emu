@@ -22,6 +22,16 @@ pub enum Backing {
     Memory(Vec<u8>),
     File { file: std::fs::File, blocks: u32, read_only: bool },
 }
+/// A card in memory is saved with the machine; an image file on the host is written in place
+/// and is not (docs/snapshots.md).
+impl emu_snap::Snap for Backing {
+    fn snap(&mut self, s: &mut emu_snap::Snapper) {
+        match self {
+            Backing::Memory(v) => { let mut memory = true; emu_snap::Snap::snap(&mut memory, s); if !memory { s.fail("the snapshot's card was an image file"); } v.snap(s) }
+            Backing::File { .. } => s.fail("an SD card image file (--sd FILE) is written in place and cannot be saved in a snapshot"),
+        }
+    }
+}
 impl Backing {
     pub fn blocks(&self) -> u32 { match self { Backing::Memory(v) => (v.len() / BLOCK) as u32, Backing::File { blocks, .. } => *blocks } }
     fn read(&mut self, block: u32, out: &mut [u8; BLOCK]) -> bool {
@@ -41,16 +51,18 @@ impl Backing {
     }
 }
 
+#[derive(emu_snap::Snap)]
 enum Rx { Command, WriteToken { block: u32, multi: bool }, WriteData { block: u32, multi: bool } }
 
 /// The state of a card in SD mode (`CURRENT_STATE` of the card status, specification 4.10.1).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum SdState { Idle = 0, Ready = 1, Ident = 2, Stby = 3, Tran = 4, Data = 5, Rcv = 6, Prg = 7, Dis = 8 }
 
 /// What the data lines carry after the last SD-mode command.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum SdData { None, Read { block: u32, multi: bool }, Write { block: u32, multi: bool }, Bytes(Vec<u8>) }
 
+#[derive(emu_snap::Snap)]
 pub struct SdCard {
     pub backing: Backing,
     rx: Rx,

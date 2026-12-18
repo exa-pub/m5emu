@@ -71,6 +71,8 @@ pub const MISA_RV32IMAFC: u32 = 0x4000_1125;
 /// NLBITS read as ones), in bits 23:16.
 pub fn clic_irq(id: u32, level: u8, shv: bool) -> u32 { (id & 0xfff) | (shv as u32) << 12 | (level as u32) << 16 }
 
+#[derive(emu_snap::Snap)]
+#[snap(after_load = "Cpu::forget_code")]
 pub struct Cpu {
     pub pc: u32,
     pub x: [u32; 32],
@@ -142,7 +144,9 @@ pub struct Cpu {
     pub ext_ill_csr: bool,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,
-    /// decoded and compiled blocks (`block.rs`); not architectural, kept across a reset
+    /// decoded and compiled blocks (`block.rs`); not architectural, kept across a reset; a
+    /// cache, which a snapshot does not hold (the machine flushes it after a load)
+    #[snap(skip)]
     pub blocks: crate::block::BlockCache,
     /// the trap a helper of compiled code took, for `block::run` to return
     pub jit_trap: Option<emu_core::Trap>,
@@ -153,6 +157,12 @@ pub struct Cpu {
 
 impl Default for Cpu {
     fn default() -> Self { Self::new() }
+}
+
+impl Cpu {
+    /// After a snapshot is loaded: decoded and compiled code is a cache of memory the snapshot
+    /// replaced, so it goes (the JIT rebuilds it as the code runs again).
+    fn forget_code(&mut self) { self.blocks.flush(); }
 }
 
 impl Cpu {

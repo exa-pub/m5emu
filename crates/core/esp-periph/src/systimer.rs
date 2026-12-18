@@ -3,6 +3,7 @@ use crate::device::{Device, WriteEffect};
 use emu_core::ClockDomain;
 
 // ------------------------------------------------------------------ System timer (16 MHz, 2 units, 3 comparators)
+#[derive(emu_snap::Snap)]
 pub struct Systimer {
     /// one-shot alarm armed by COMPx_LOAD; fires as soon as the unit counter >= target (the S3
     /// compensates missed alarms: esp_timer arms targets already in the past to fire "now")

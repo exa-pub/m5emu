@@ -15,17 +15,22 @@ use esp_soc::board::{I80Transfer, SpiTransfer};
 /// No D/C pin: 3-wire, QSPI and RGB panels take the command / data distinction from the words.
 pub const NO_PIN: u8 = u8::MAX;
 
+#[derive(emu_snap::Snap)]
 pub struct PanelPort { pub panel: Box<dyn Display>, pub cs: u8, pub dc: u8, pub busy: Option<u8>, pub te: Option<u8>, cs_level: bool, busy_level: bool, te_level: bool }
+#[derive(emu_snap::Snap)]
 pub struct CardPort { pub card: crate::CardSlot, pub cs: u8, cs_level: bool, shift: u8, nbits: u8, out: u8 }
 /// Another slave: a radio, a co-processor (`chips::SpiDevice`), with its select and the pin its
 /// BUSY output drives, where it has one.
+#[derive(emu_snap::Snap)]
 pub struct DevicePort { pub dev: crate::Shared<dyn chips::SpiDevice>, pub cs: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
+#[derive(emu_snap::Snap)]
 pub enum SpiSlave { Panel(PanelPort), Card(CardPort), Device(DevicePort) }
 
 /// Which slaves have power and are out of reset right now.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub struct Alive { pub panel: bool, pub card: bool }
 
+#[derive(emu_snap::Snap)]
 pub struct SpiBus {
     pub sclk: u8,
     pub mosi: u8,

@@ -32,7 +32,7 @@ use super::{host_unix, Clock, Fields};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
     /// alarm and countdown timer, registers 00h..11h
     Pcf85063a,
@@ -40,6 +40,7 @@ pub enum Variant {
     Pcf85063tp,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Pcf85063a {
     pub variant: Variant,
     pub ctrl1: u8,

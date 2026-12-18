@@ -59,6 +59,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct SzpiWiring { io: Shared<Pca953x>, amp: Shared<Ns4150b> }
 impl Wiring for SzpiWiring {
     /// GPIO 42 low lights the panel; the expander's P1 is the amplifier's CTRL.

@@ -2,7 +2,7 @@
 //! accessors and `fetch` are what an interpreter needs; the rest are hooks a block cache or a
 //! JIT uses and a simple bus leaves at their defaults.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Fault {
     /// no memory / device at this address
     Unmapped,
@@ -64,6 +64,9 @@ impl TlbEntry {
         self
     }
 }
+/// For `#[snap(with = "emu_core::bus::snap_tlb")]`: a bus's software TLB is a cache of its map,
+/// which a snapshot does not hold; a load empties it.
+pub fn snap_tlb(tlb: &mut Vec<TlbEntry>, s: &mut emu_snap::Snapper) { if s.loading() { tlb.fill(TlbEntry::EMPTY); } }
 // SAFETY: Sending this Copy value transfers only address bits. TlbEntry has no safe operation that
 // dereferences `base`; generated access must separately uphold the documented owner invariants.
 unsafe impl Send for TlbEntry {}
@@ -92,7 +95,7 @@ pub struct FastMem { pub tlb: *const TlbEntry, pub page_ver: *mut u32 }
 pub struct FastCache { pub lines: *mut FastCacheLine, pub hits: *mut u64 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct FastCacheLine { pub tag: u32, pub dirty: u32, pub valid: u32 }
 impl Default for FastCacheLine {
     fn default() -> Self { Self { tag: u32::MAX, dirty: 0, valid: 0 } }
@@ -222,6 +225,7 @@ pub trait Bus {
 }
 
 /// Simple flat RAM for unit tests.
+#[derive(emu_snap::Snap)]
 pub struct FlatRam {
     pub base: u32,
     pub mem: Vec<u8>,

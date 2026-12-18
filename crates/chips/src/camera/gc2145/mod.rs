@@ -38,6 +38,7 @@ pub const OUT_WIN_HEIGHT_H: u8 = 0x95;
 pub const SUBSAMPLE: u8 = 0x99;
 pub const ARRAY: (u32, u32) = (1600, 1200);
 
+#[derive(emu_snap::Snap)]
 pub struct Gc2145 {
     pub pages: [[u8; 256]; 4],
     pub common: [u8; 16],

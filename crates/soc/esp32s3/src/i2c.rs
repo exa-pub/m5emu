@@ -2,6 +2,7 @@
 pub use esp_periph::i2c::*;
 use std::collections::HashMap;
 
+#[derive(emu_snap::Snap)]
 pub struct Ch32v003 { pub regs: [u8; 8], ptr: u8, first: bool, pub writes: u64 }
 impl Default for Ch32v003 { fn default() -> Self { Self::new() } }
 
@@ -15,10 +16,11 @@ impl I2cDevice for Ch32v003 {
 }
 
 /// What the board needs to know about the sensor's configuration (written over SCCB).
-#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, emu_snap::Snap)]
 pub struct SensorState { pub width: u32, pub height: u32, pub format: u8, pub streaming: bool, pub window: Option<[u32; 4]>, pub jpeg: bool }
 
 /// OV5640 image sensor over SCCB: 16-bit register addresses, auto-increment.
+#[derive(emu_snap::Snap)]
 pub struct Ov5640 { pub regs: HashMap<u16, u8>, addr: u16, phase: u8, pub writes: u64, state: std::sync::Arc<std::sync::Mutex<SensorState>> }
 impl Ov5640 {
     pub fn new(state: std::sync::Arc<std::sync::Mutex<SensorState>>) -> Self {
@@ -65,12 +67,13 @@ impl I2cDevice for Ov5640 {
 }
 
 /// State of an ST7701S panel controller as seen through its 9-bit init SPI (D/C bit + 8 data bits).
-#[derive(Default, Debug)]
+#[derive(Default, Debug, emu_snap::Snap)]
 pub struct St7701State { pub words: u64, pub last_cmd: u8, pub sleep_out: bool, pub display_on: bool, pub cmds: Vec<u8> }
 
 /// TCA9554 / PCA9554 8-bit IO expander (regs: 0 input, 1 output, 2 polarity, 3 config). On the
 /// Waveshare Touch-LCD-4B the panel's init SPI hangs off EXIO0 (CS), EXIO1 (MOSI), EXIO2 (CLK); the
 /// device decodes that bit-banged stream into `St7701State`.
+#[derive(emu_snap::Snap)]
 pub struct Tca9554 { pub regs: [u8; 4], ptr: u8, first: bool, panel: Option<std::sync::Arc<std::sync::Mutex<St7701State>>>, shift: u16, nbits: u8 }
 impl Tca9554 {
     pub fn new(panel: std::sync::Arc<std::sync::Mutex<St7701State>>) -> Self { Tca9554 { regs: [0xff, 0xff, 0x00, 0xff], ptr: 0, first: true, panel: Some(panel), shift: 0, nbits: 0 } }
@@ -102,7 +105,7 @@ impl I2cDevice for Tca9554 {
 }
 
 /// Touch state shared between a board (UI) and its touch controller.
-#[derive(Default, Debug, Clone, Copy)]
+#[derive(Default, Debug, Clone, Copy, emu_snap::Snap)]
 pub struct TouchState { pub down: bool, pub x: u16, pub y: u16, pub seen: bool, pub release_pending: bool }
 impl TouchState {
     pub fn update(&mut self, x: u16, y: u16, down: bool) {
@@ -120,6 +123,7 @@ impl TouchState {
 
 /// Goodix GT911 capacitive touch controller: 16-bit register addresses; product ID at 0x8140,
 /// config at 0x8047.., status + up to 5 points at 0x814E...
+#[derive(emu_snap::Snap)]
 pub struct Gt911 { addr: u16, phase: u8, touch: std::sync::Arc<std::sync::Mutex<TouchState>>, pub reads: u64, w: u16, h: u16 }
 impl Gt911 {
     pub fn new(touch: std::sync::Arc<std::sync::Mutex<TouchState>>, w: u16, h: u16) -> Self { Gt911 { addr: 0, phase: 0, touch, reads: 0, w, h } }
@@ -146,6 +150,7 @@ impl I2cDevice for Gt911 {
 
 /// Hynitron CST820 touch controller used on the Waveshare Touch AMOLED 1.8 V2.
 /// The register report matches the CST816S-compatible driver used by its board support package.
+#[derive(emu_snap::Snap)]
 pub struct Cst820 { ptr: u8, first: bool, touch: std::sync::Arc<std::sync::Mutex<TouchState>>, pub reads: u64 }
 impl Cst820 {
     pub fn new(touch: std::sync::Arc<std::sync::Mutex<TouchState>>) -> Self { Cst820 { ptr: 0, first: true, touch, reads: 0 } }
@@ -236,6 +241,9 @@ mod tests {
 /// Board clock and motion selection shared between a board and its QMI8658.
 #[derive(Default, Debug)]
 pub struct ImuMotion { pub cycle: std::sync::atomic::AtomicU64, pub mode: std::sync::atomic::AtomicU32 }
+impl emu_snap::SnapShared for ImuMotion {
+    fn snap_shared(&self, s: &mut emu_snap::Snapper) { self.cycle.snap_shared(s); self.mode.snap_shared(s); }
+}
 
 /// QMI8658 IMU. Mode 0 is the register stub every existing workload was pinned against
 /// (WHO_AM_I only, data never ready). Mode 1 plays a fixed 30 s handling script as a
@@ -243,6 +251,7 @@ pub struct ImuMotion { pub cycle: std::sync::atomic::AtomicU64, pub mode: std::s
 /// The script produces one sample every 4 ms (250 Hz, the rate fluidbox configures; other ODR
 /// settings are not modeled): timestamp and data come from the same sample, and STATUS0 reports
 /// new data until a read of the sensor outputs consumes that sample.
+#[derive(emu_snap::Snap)]
 pub struct Qmi8658 { regs: [u8; 256], ptr: u8, first: bool, consumed: Option<u32>, motion: std::sync::Arc<ImuMotion> }
 impl Qmi8658 {
     pub fn new(motion: std::sync::Arc<ImuMotion>) -> Self {

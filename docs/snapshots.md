@@ -16,22 +16,12 @@ Two designs were weighed:
 - **B, serialized snapshots**: save the whole machine to a versioned file and load it later,
   in another process or on another day, or from the page.
 
-m5emu has A (`--branches`). B is not built; its plan is below. The reasons, from the code:
-
-- The state of a running machine is spread over hundreds of structures in every crate: the
-  cores and their code caches (`crates/core`), the SoC buses and peripherals (`crates/soc`), the chips (`crates/chips`), the board's parts behind `Box<dyn …>`
-  (`crates/board-kit`), the device wiring (`devices/`), the world (`crates/world`: access point,
-  station, NAT, seeded random streams) and a co-processor's whole second machine. A snapshot
-  must name every field of all of them, and a field it misses does not fail: the restored run
-  only drifts, later, somewhere else. Every model added afterwards would need its serializer
-  too.
-- A forked child holds exactly the state of its parent, so it is exact by construction. The
-  only thing to get right is the point where the parent stops (next section), and that is one
-  small change in `Machine::run`.
-- The gain that matters now — not repeating the boot within one test run — is A's. What B
-  adds is reuse across processes, and for most users of the regression suite the emulator
-  binary changes between two runs anyway (a snapshot of one build cannot be trusted by the
-  next), so a cache keyed by the build would rarely hit.
+m5emu has both. A (`--branches`) came first: a forked child holds exactly its parent's state,
+so it is exact by construction, and it is what saves the boot within one run of the suite. B
+([below](#serialized-snapshots)) adds reuse across processes; its risk was a field a
+serializer misses, which does not fail but makes the loaded run drift later. A derive that
+visits every field (`emu-snap`) turns that into a compile error, and the same test as A's
+(byte-identical runs) holds it to account on every SoC.
 
 ## Exactness: where the trunk pauses
 
@@ -133,22 +123,64 @@ turns from 8 s on), on an 8-core host shared with other work:
 
 The suite is limited by its `-j` slots, so the CPU time is what it saves.
 
-## Serialized snapshots: the plan
+## Serialized snapshots
 
-What B would add is reuse across processes: a booted state on disk that later runs, other
-machines or the page start from (`--save-snapshot-at T FILE`, `--from-snapshot FILE`). It is
-worth building when that reuse is wanted; the order that keeps it reviewable and safe:
+```sh
+m5emu --device core2-v1.0 --no-web --fast --no-internet --seed 1 --epoch 1767225600 \
+      --seconds 8 --save-snapshot 3:boot.snap fw.bin       # saves at 3 s and goes on to 8 s
+m5emu --device core2-v1.0 --no-web --fast --no-internet --seconds 8 \
+      --load-snapshot boot.snap --script input.txt fw.bin  # starts at 3 s
+```
 
-1. A `Snapshot` trait in `emu-core` (write to and read from a byte stream with a version per
-   structure) and a derive for plain structures; `Machine` writes a header (format version,
-   emulator build, SoC, device id, the firmware's SHA-256 and the options) and refuses a file
-   whose header does not match.
-2. The cores and memories, then each SoC's bus and peripherals, one SoC at a time; compiled code
-   is not saved (the code cache starts empty, which the JIT's lockstep test shows to be exact).
-3. The board kit's part traits get the trait as a supertrait, so every chip must implement it;
-   the world (access point, station, NAT state without host sockets, random streams).
-4. The test is this note's branch test with a snapshot in place of the fork: run to T, save,
-   load into a fresh process, continue, compare byte for byte. It runs for every SoC.
-5. Then a boot cache in `regress.py` keyed by the header, and the page's download and upload.
+- **Where.** `--save-snapshot [SECONDS:]FILE` pauses at the first round boundary from that time
+  on, as a branch point does (`Machine::pause_at`), saves, and the run goes on unchanged;
+  without SECONDS it saves at `--seconds`. Like a branch, a loaded run repeats the uninterrupted
+  run with its script when the script acts only after the snapshot (an earlier action is
+  refused); without `--script` the saved script goes on.
+- **What.** Every field of every model, by `#[derive(Snap)]` ([crates/core/emu-snap](../crates/core/emu-snap/src/lib.rs)):
+  the machine is built as always (device, firmware, ROM, options), then each part is loaded
+  over in place, so the shared parts behind `Arc<Mutex<…>>` and the trait objects of the board
+  keep the graph the build made. The board's part traits, `BoardModel`, `Coprocessor`,
+  `CostModel` and `Wiring` have `Snap` as a supertrait: a model without it does not compile.
+  Not saved: decoded and compiled code and the software TLBs (caches, emptied on load and
+  rebuilt), the run's options (`DebugFlags`, stubs, observers) and the host side (web server,
+  real-time pacing).
+- **Who may load it.** The header names the build (version and a digest of the executable), the
+  device, ROM, firmware and co-processor images, seed, epoch, MAC, access point, timing model and
+  card; a load that differs in any is refused with what differs. A load takes the saved seed and
+  epoch when the options name none. Each structure starts with a tag of its name and fields, so
+  a file that does not fit fails at the first one.
+- **Refused.** The host's network: a NAT flow to it holds a socket (`--no-internet`, or save
+  before the firmware connects); `--record`, `--replay`; files written in place (`--flash`,
+  `--sd FILE`); saving with `--branches` (loading with it works: the trunk starts at the
+  snapshot). The world's own access point, network, endpoints, air and BLE peers are saved.
+- **Every SoC.** `crates/m5emu/tests/snapshot.rs` saves each image at half the time before its
+  first input and 1 ms before it, checks that saving changed nothing and that the loaded run
+  ends byte for byte as the uninterrupted one (console and log after the point, `--debug air`,
+  every core's registers, screen). Identical, December 2026: ESP32 (Core2 factory test), S3
+  (ESP32-S3-LCD-0.85 buttons; the Dial's UIFlow2 with knob turns, 12 s), C3 (Xmini-C3 xiaozhi), C6 (ESP32-C6-Touch-LCD-1.54),
+  C5 (ESP32-C5-Touch-LCD-2.8 xiaozhi, scripted), P4 (P4 Function EV chatbot), P4 v3 (P4X Function
+  EV xiaozhi), S31 (ESP32-S31-Korvo-1), P4 with a C6 co-processor (CoreP4X, ESP-Hosted) and P4
+  with a C5 co-processor (WTP4C5MP07S).
+- **Cost.** A file is 1–48 MB, most near 10 (memories run-length coded); building the machine and loading it
+  takes about 0.1 s.
 
-Until then a trunk read from stdin is the way to keep a booted machine around within a session.
+### In the regression suite
+
+`regress.py --snapshots DIR` keeps each firmware's boot in DIR, named by the m5emu binary's
+digest, the device, the images and the options, saved 1 ms before the group's first input or
+end. A later run of the same binary loads it and emulates only the rest; a proof's log is its
+run's followed by the boot's. A new binary saves anew (old files are not removed; a file per
+proof firmware). The whole suite (408 proofs, 18 December 2026, `-j 4`, on an 8-core host
+shared with other builds at a load of 9 to 24, so the spread is wide):
+
+| run | wall | sum of the runs |
+|---|---|---|
+| without `--snapshots` | 1813 s | 7414 s |
+| `--snapshots`, empty directory (400 proofs from 393 boots saved in the run) | 1655 s | 6580 s |
+| `--snapshots` again, same binary | 408 s | 1528 s |
+
+All passed each time. The directory took 3.9 GB. What remains of a warm run is the proofs'
+scripted input after their boots and building and loading 400 machines. It pays when the binary
+stays the same: goldens, scripts and new proofs of a proven firmware; any change to the emulator
+boots everything again.

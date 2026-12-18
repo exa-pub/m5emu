@@ -42,7 +42,7 @@ pub const PIN_CHARGING: u8 = 36;
 /// The 128 × 128 glass: an ST7735S module's, but not IPS (xiaozhi does not invert it).
 pub const ST7735S_CGC: PanelSpec = PanelSpec { name: "ST7735S-128x128-CGC", ips: false, ..ST7735S_128X128 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Cgc, Cgc144 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Cgc => "esp32-cgc", Model::Cgc144 => "esp32-cgc-144" } }
@@ -54,6 +54,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct CgcWiring(Model);
 impl Wiring for CgcWiring {
     /// GPIO 4 lights the panel: high on the CGC, low on the CGC-144 (xiaozhi's

@@ -27,6 +27,7 @@ use esp_periph::{Device, RegRam, WriteEffect};
 /// - **Sequence at `+0x810`.** The same calibration pulses bit 0 and spins until `+0x814` bits
 ///   16:14 read 7 (loop at 0x420da982; the C5's PHY has it at `+0x808`/`+0x80C`). Done follows
 ///   the start bit, as on the C5.
+#[derive(emu_snap::Snap)]
 pub struct ModemBb {
     ram: RegRam,
     chan_done: bool,
@@ -100,6 +101,7 @@ impl Device for ModemBb {
 ///
 /// The access point and the network behind it are the chip-independent ones from `esp-soc`; the
 /// bus moves frames between them and the guest's descriptors (`bus.rs`).
+#[derive(emu_snap::Snap)]
 pub struct WifiMac {
     ram: RegRam,
     pub log: bool,
@@ -107,7 +109,7 @@ pub struct WifiMac {
     pub rx_base: u32, pub rx_next: u32, pub rx_last: u32,
     pub txq_complete: u32, pub tx_pending: Vec<(u8, u32)>,
     /// transmissions on the air: (µs the exchange ends, queue)
-    pub tx_completing: Vec<(u64, u8, bool)>,
+    pub tx_completing: Vec<(u64, u8, world::TxOutcome)>,
     /// the descriptor the hardware filled last, 0 before the first
     pub rx_filled_desc: u32,
     /// the air: the access point, the network and the counts, shared with the other chips

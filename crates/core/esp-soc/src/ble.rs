@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 /// `advance_to` must drain the link's `to_controller` queue into controller-owned
 /// state, even for actions deferred until a later connection event. A Session
 /// bounds same-cycle exchanges to 64 rounds; remaining actions wait for the next poll.
-pub trait HciController {
+pub trait HciController: emu_snap::Snap {
     fn send_h4(&mut self, packet: &[u8]);
     fn poll_h4(&mut self) -> Option<Vec<u8>>;
     fn reset(&mut self);
@@ -23,14 +23,16 @@ pub trait HciController {
     /// the device's advertising, the link to the central.
     fn air_step(&mut self, _air: &mut dyn world::ble::BleAir, _now_us: u64) {}
 }
+emu_snap::snap_dyn!(dyn HciController, dyn HciController + Send);
 
 /// Packet-level link boundary. A replacement controller bridges its radio/link to these queues.
 pub type Link = std::rc::Rc<std::cell::RefCell<LinkQueues>>;
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct LinkQueues {
     pub to_peer: VecDeque<LinkEvent>,
     pub to_controller: VecDeque<LinkAction>,
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkEvent {
     Advertising(Vec<u8>, Vec<u8>),
     AdvertisingStopped,
@@ -42,12 +44,14 @@ pub enum LinkEvent {
     Invalid(LinkError),
     Unsupported(u16),
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkError {
     H4,
     AclLength,
     AclContinuation,
     L2capLength,
 }
+#[derive(emu_snap::Snap)]
 pub enum LinkAction {
     Connect,
     Advertisement(Vec<u8>, bool),
@@ -61,6 +65,7 @@ const PEER: [u8; 6] = [2, 0, 0, 0x49, 0x53, 2];
 fn word(b: &[u8]) -> u16 { u16::from_le_bytes([b[0], b[1]]) }
 /// No RF, encryption sessions or pairing. One ACL link is enough for the Arduino examples.
 /// `send` and `pop_packet` exchange complete H4 packets including the packet-type byte.
+#[derive(emu_snap::Snap)]
 pub struct Controller {
     packets: VecDeque<Vec<u8>>,
     link: Link,
@@ -89,14 +94,46 @@ pub struct Controller {
     ext_adv: bool,
 }
 
+/// One advertising report as an HCI event packet: an LE Advertising Report (Core v5.4 Vol 4 Part E
+/// 7.7.65.2; `kind` 0 ADV_IND, 1 ADV_DIRECT_IND, 2 ADV_SCAN_IND, 3 ADV_NONCONN_IND, 4 SCAN_RSP),
+/// or for a scan started with the extended commands an LE Extended Advertising Report (7.7.65.13)
+/// of a legacy PDU: its event type with the legacy bit (0x13, 0x15, 0x12, 0x10, 0x1B), primary
+/// PHY 1M, no secondary PHY, SID, TX power, periodic interval or direct address.
+fn report(extended: bool, kind: u8, addr_type: u8, addr: &[u8; 6], data: &[u8], rssi_dbm: i8) -> Vec<u8> {
+    let mut e = if extended {
+        let event_type: u16 = [0x13, 0x15, 0x12, 0x10, 0x1b][kind as usize];
+        let mut e = vec![0x0d, 1];
+        e.extend_from_slice(&event_type.to_le_bytes());
+        e.push(addr_type);
+        e.extend_from_slice(addr);
+        e.extend_from_slice(&[1, 0, 0xff, 0x7f, rssi_dbm as u8, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        e.push(data.len() as u8);
+        e.extend_from_slice(data);
+        e
+    } else {
+        let mut e = vec![2, 1, kind, addr_type];
+        e.extend_from_slice(addr);
+        e.push(data.len() as u8);
+        e.extend_from_slice(data);
+        e.push(rssi_dbm as u8);
+        e
+    };
+    let mut p = vec![4, 0x3e, e.len() as u8];
+    p.append(&mut e);
+    p
+}
+
 /// An LE scan, Core v5.4 Vol 6 Part B 4.4.3: every `interval` a window on the next primary
 /// advertising channel.
+#[derive(emu_snap::Snap)]
 struct Scan {
     /// up to when the world was asked
     cursor_us: u64,
     start_us: u64,
     filter_duplicates: bool,
     seen: std::collections::BTreeSet<([u8; 6], u8)>,
+    /// started by LE Set Extended Scan Enable: reports are LE Extended Advertising Reports
+    extended: bool,
 }
 
 /// The receiver's sensitivity for the 1M PHY (the ESP32-S3 datasheet's -97 dBm); a central
@@ -248,6 +285,9 @@ impl Controller {
             LE_READ_MAX_ADV_DATA_LENGTH | LE_READ_NUM_ADV_SETS | LE_CLEAR_ADV_SETS => Some(0),
             WRITE_LOCAL_NAME => Some(248),
             ESP_SET_ADV_REPORT_FLOW_CONTROL | LE_SET_HOST_CHANNEL_CLASSIFICATION => Some(5),
+            LE_SET_EXT_SCAN_ENABLE => Some(6),
+            // own address type, filter policy, PHYs, then type, interval and window per PHY
+            LE_SET_EXT_SCAN_PARAMETERS => p.get(2).map(|phys| 3 + 5 * phys.count_ones() as usize),
             HOST_COMPLETED_PACKETS => p.first().map(|n| 1 + 4 * *n as usize),
             _ => None,
         };
@@ -399,7 +439,31 @@ impl Controller {
                 self.complete(op, &[0]);
                 if p[0] == 1 {
                     // the start is set at the next world step, in its time
-                    self.scan = Some(Scan { cursor_us: u64::MAX, start_us: 0, filter_duplicates: p[1] == 1, seen: Default::default() });
+                    self.scan = Some(Scan { cursor_us: u64::MAX, start_us: 0, filter_duplicates: p[1] == 1, seen: Default::default(), extended: false });
+                    self.emit(LinkEvent::Scan(self.active_scan));
+                } else { self.scan = None; }
+            }
+            // Core v5.4 Vol 4 Part E 7.8.64: the 1M PHY's parameters (the coded PHY's are kept
+            // only as accepted: the world's advertisers are on 1M)
+            LE_SET_EXT_SCAN_PARAMETERS => {
+                if p[2] & 1 == 0 || p[3] > 1 {
+                    self.complete(op, &[0x12]);
+                    return;
+                }
+                self.active_scan = p[3] == 1;
+                self.scan_params = (word(&p[4..]) as u64 * 625, word(&p[6..]) as u64 * 625);
+                self.complete(op, &[0]);
+            }
+            // 7.8.65: enable, filter duplicates (2: per period, taken as 1), duration, period
+            // (the scan runs until disabled: a **guess** that the host's duration 0 is what it asks)
+            LE_SET_EXT_SCAN_ENABLE => {
+                if p[0] > 1 || p[1] > 2 {
+                    self.complete(op, &[0x12]);
+                    return;
+                }
+                self.complete(op, &[0]);
+                if p[0] == 1 {
+                    self.scan = Some(Scan { cursor_us: u64::MAX, start_us: 0, filter_duplicates: p[1] != 0, seen: Default::default(), extended: true });
                     self.emit(LinkEvent::Scan(self.active_scan));
                 } else { self.scan = None; }
             }
@@ -546,16 +610,10 @@ impl HciController for Controller {
                 }
                 LinkAction::Connect if self.advertising && !self.connected => self.connect(false),
                 LinkAction::Advertisement(data, active) => {
-                    let mut e = vec![2, 1, 0, 0];
-                    e.extend_from_slice(&PEER);
-                    e.push(data.len() as u8);
-                    e.extend(data);
-                    e.push((-35i8) as u8);
-                    self.event(0x3e, &e);
-                    if active {
-                        e[2] = 4;
-                        self.event(0x3e, &e);
-                    }
+                    let extended = self.scan.as_ref().is_some_and(|s| s.extended);
+                    let p = report(extended, 0, 0, &PEER, &data, -35);
+                    self.packets.push_back(p);
+                    if active { let p = report(extended, 4, 0, &PEER, &data, -35); self.packets.push_back(p); }
                 }
                 LinkAction::Data(cid, pdu) if self.connected => self.l2cap(cid, &pdu),
                 _ => {}
@@ -617,15 +675,7 @@ impl HciController for Controller {
             let addr: [u8; 6] = h.pdu[2..8].try_into().unwrap();
             let kind = match h.pdu[0] & 15 { 0 => 0, 1 => 1, 6 => 2, 2 => 3, 4 => 4, _ => continue };
             if scan.filter_duplicates && !scan.seen.insert((addr, kind)) { continue; }
-            // LE Advertising Report (Core v5.4 Vol 4 Part E 7.7.65.2): one report
-            let mut e = vec![2, 1, kind, (h.pdu[0] >> 6) & 1];
-            e.extend_from_slice(&addr);
-            e.push(h.pdu.len() as u8 - 8);
-            e.extend_from_slice(&h.pdu[8..]);
-            e.push(h.rssi_dbm as u8);
-            let mut p = vec![4, 0x3e, e.len() as u8];
-            p.extend_from_slice(&e);
-            self.packets.push_back(p);
+            self.packets.push_back(report(scan.extended, kind, (h.pdu[0] >> 6) & 1, &addr, &h.pdu[8..], h.rssi_dbm));
         }
     }
 }

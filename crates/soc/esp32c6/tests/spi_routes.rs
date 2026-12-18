@@ -1,10 +1,11 @@
 use emu_core::Bus;
 use esp_soc::board::{BoardModel, SpiPins};
 use std::sync::{Arc, Mutex};
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct State {
     routes: Vec<SpiPins>,
 }
+#[derive(emu_snap::Snap)]
 struct Board(Arc<Mutex<State>>);
 impl BoardModel for Board {
     fn name(&self) -> &'static str {
@@ -139,6 +140,7 @@ fn spi_additional_selects_mirrors_and_disabled_routes() {
 
 #[test]
 fn spi_legacy_callback_remains_compatible() {
+    #[derive(emu_snap::Snap)]
     struct Legacy;
     impl BoardModel for Legacy {
         fn name(&self) -> &'static str {

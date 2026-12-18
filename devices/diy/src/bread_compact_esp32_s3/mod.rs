@@ -43,7 +43,7 @@ use std::sync::OnceLock;
 pub const PIN_BOOT: u8 = 0;
 pub const PIN_LED: u8 = 48;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Oled32, Oled64, Lcd, Cam }
 impl Model {
     fn id(self) -> &'static str {
@@ -63,6 +63,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct BreadWiring(Model);
 impl Wiring for BreadWiring {
     /// An LCD's backlight and reset are SoC pins; an OLED has neither.

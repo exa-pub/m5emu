@@ -24,11 +24,17 @@ scripted input or its end, or at its `boot` time; each branch repeats its own un
 exactly (docs/snapshots.md). --branch never runs every proof on its own, --branch always
 branches even a firmware's only proof (to check the branches against the goldens).
 
+--snapshots DIR keeps each firmware's boot as a snapshot file (`--save-snapshot`), named by the
+m5emu binary, the firmware and the options: a later run of the same binary loads it
+(`--load-snapshot`) and emulates only what comes after. A proof's log is then its run's log
+followed by that of the boot. Another binary never loads it; old files are not removed.
+
 Needs Python 3.11 or later (tomllib); nothing outside the standard library.
 """
 import argparse
 import concurrent.futures
 import fnmatch
+import hashlib
 import json
 import os
 import pathlib
@@ -316,11 +322,73 @@ def check(p, args, log, code, out, r):
 
 def prepare(p, args):
     """The result record of a proof and its output directory, with last run's files gone."""
-    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0, branched=False)
+    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0, branched=False, snapshot=False)
     out = pathlib.Path(args.out) / p["device"]
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{p['name']}.png").unlink(missing_ok=True)
     return r, out
+
+
+# --- boots kept as snapshots (--snapshots) ---------------------------------------------------
+
+DIGESTS = {}
+LOCKS = {}
+LOCKS_LOCK = threading.Lock()
+MARGIN = 0.001        # a snapshot is saved this long before a proof's first input or end (s)
+
+
+def digest(path):
+    path = str(path)
+    if path not in DIGESTS:
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        DIGESTS[path] = h.hexdigest()
+    return DIGESTS[path]
+
+
+def boot_snapshot(group, args):
+    """The snapshot a group of proofs starts from, and the log of the boot that saved it: saved
+    now when the directory does not have it. None when there is no boot to keep, or saving fails."""
+    if not args.snapshots:
+        return None
+    # before every proof's first input (a `boot` after it is a branch point, not a boot) and end
+    times = [t for p in group for t in [branch_point(p), p["seconds"]] + [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]]
+    at = round(min(times) - MARGIN, 6)
+    images, _ = image_args(group[0])
+    if at <= 0 or images is None:
+        return None
+    # what the boot depends on: the binary, the device, every file named and the options
+    named = [f"{a}={digest(a.split(':', 1)[-1])}" if pathlib.Path(a.split(':', 1)[-1]).is_file() else a for a in images]
+    key = hashlib.sha256(json.dumps([digest(args.bin), group[0]["device"], named, at, SEED, EPOCH]).encode()).hexdigest()[:20]
+    snap = pathlib.Path(args.snapshots) / f"{group[0]['device']}-{key}.snap"
+    log = snap.with_suffix(".log")
+    with LOCKS_LOCK:
+        lock = LOCKS.setdefault(key, threading.Lock())
+    with lock:
+        if snap.exists() and log.exists():
+            return snap, log.read_text(), 0.0
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        cmd = base_cmd(args, group[0]["device"]) + ["--seconds", str(at), "--save-snapshot", f"{at}:{snap}"] + images
+        start = time.monotonic()
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout, cwd=ROOT)
+        except subprocess.TimeoutExpired:
+            return None
+        text = proc.stdout.decode(errors="replace") + proc.stderr.decode(errors="replace")
+        if proc.returncode != 0 or not snap.exists():
+            print(f"  (no snapshot of {group[0]['device']}: {text.strip()[-200:]})", flush=True)
+            return None
+        log.write_text(f"$ {' '.join(cmd)}\n{text}")
+        return snap, log.read_text(), time.monotonic() - start
+
+
+def unrated(r):
+    """A run from a snapshot emulated less than its log's totals say: no rate for it."""
+    if r.get("snapshot"):
+        r["mips"] = 0.0
+    return r
 
 
 def run_proof(p, args):
@@ -329,7 +397,10 @@ def run_proof(p, args):
     images, why = image_args(p)
     if images is None:
         return dict(r, status="FAIL" if args.strict else "missing", why=why)
+    booted = boot_snapshot([p], args)
     cmd = base_cmd(args, p["device"]) + ["--seconds", str(p["seconds"])]
+    if booted:
+        cmd += ["--load-snapshot", str(booted[0])]
     if p.get("screen", True):
         cmd += ["--screenshot", str(out / f"{p['name']}.png")]
     script = None
@@ -350,9 +421,12 @@ def run_proof(p, args):
     finally:
         if script:
             os.unlink(script.name)
-    r["wall"] = time.monotonic() - start
+    r["wall"] = time.monotonic() - start + (booted[2] if booted else 0.0)
+    if booted:
+        log += f"\n# the boot, from {booted[0].name}:\n{booted[1]}"
+        r["snapshot"] = True
     (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n{log}")
-    return check(p, args, log, code, out, r)
+    return unrated(check(p, args, log, code, out, r))
 
 
 def branch_point(p):
@@ -376,6 +450,7 @@ def run_group(group, args, jobs):
             ready.append((p, r, out))
     if not ready:
         return results
+    booted = boot_snapshot([p for p, _, _ in ready], args)
     with tempfile.TemporaryDirectory(prefix="m5emu-regress-") as tmp:
         tmp = pathlib.Path(tmp)
         lines = []
@@ -392,6 +467,8 @@ def run_group(group, args, jobs):
         # the trunk only runs forward: the branches in the order they leave it
         (tmp / "branches").write_text("".join(line + "\n" for _, line in sorted(lines, key=lambda x: x[0])))
         cmd = base_cmd(args, ready[0][0]["device"]) + ["--branches", str(tmp / "branches"), "--branch-jobs", str(jobs)] + image_args(ready[0][0])[0]
+        if booted:
+            cmd += ["--load-snapshot", str(booted[0])]
         start, started = time.monotonic(), time.time()
         try:
             proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout * len(ready), cwd=ROOT)
@@ -408,9 +485,12 @@ def run_group(group, args, jobs):
             code = 0 if how == "exit 0" else int(how.split()[1]) if how and how.startswith("exit") else (status if status == "timeout" else how or "no branch")
             # the wall time of a branch: from the trunk's start until its output was last written
             ends = [f.stat().st_mtime for f in logs if f.exists()]
-            r.update(branched=True, wall=max(ends) - started if ends else wall)
+            r.update(branched=True, wall=(max(ends) - started if ends else wall) + (booted[2] if booted else 0.0))
+            if booted:
+                log += f"\n# the boot, from {booted[0].name}:\n{booted[1]}"
+                r["snapshot"] = True
             (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n# branch {p['name']}{' (trunk: ' + trunk.strip()[-300:] + ')' if code != 0 else ''}\n{log}")
-            results.append(check(p, args, log, code, out, r))
+            results.append(unrated(check(p, args, log, code, out, r)))
     return results
 
 
@@ -459,6 +539,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="list the selected proofs and their firmware, and exit")
     ap.add_argument("--branch", choices=("auto", "always", "never"), default="auto",
                     help="boot a firmware's proofs once and branch them (auto: where it has more than one; always; never)")
+    ap.add_argument("--snapshots", metavar="DIR", help="keep each firmware's boot as a snapshot in DIR and start from it when this binary has saved it")
     args = ap.parse_args()
 
     chosen = select(list(proofs()), args)
@@ -507,7 +588,7 @@ def main():
         for f in concurrent.futures.as_completed(futures):
             for r in f.result():
                 results.append(r)
-                print(f"  {r['status']:7} {r['device']}/{r['name']} ({r['wall']:.0f} s{', branched' if r['branched'] else ''}){'  ' + r['why'] if r['why'] else ''}", flush=True)
+                print(f"  {r['status']:7} {r['device']}/{r['name']} ({r['wall']:.0f} s{', branched' if r['branched'] else ''}{', from a snapshot' if r['snapshot'] else ''}){'  ' + r['why'] if r['why'] else ''}", flush=True)
     results.sort(key=lambda r: (r["vendor"], r["device"], r["name"]))
     wd = max(len(r["device"]) for r in results)
     wf = min(48, max(len(f"{r['name']}: {r['firmware']}") for r in results))

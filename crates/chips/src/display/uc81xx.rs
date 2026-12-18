@@ -42,7 +42,7 @@ use super::{Controller, Display, DisplayStatus, Interface, PanelSpec};
 const NS_PER_MS: u64 = 1_000_000;
 
 /// What distinguishes the parts of the class.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 struct Variant {
     /// bits per pixel in the data RAMs
     bpp: usize,
@@ -73,9 +73,10 @@ pub const SPECS: &[PanelSpec] = &[GDEW0154M09, SSD2677_800X480];
 fn variant(spec: &PanelSpec) -> Variant { if spec.name.starts_with("SSD2677") { SSD2677 } else { JD79653A } }
 
 /// A refresh in progress: the picture it ends with, and the rows and byte columns it covers.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 struct Refresh { end: u64, rows: (usize, usize), cols: (usize, usize) }
 
+#[derive(emu_snap::Snap)]
 pub struct Epaper {
     pub spec: PanelSpec,
     variant: Variant,

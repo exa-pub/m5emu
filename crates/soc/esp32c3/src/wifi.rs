@@ -3,6 +3,7 @@ use esp_periph::{Device, RegRam, WriteEffect};
 /// The 802.11 MAC the closed `libpp`/`libnet80211` drive. Undocumented by Espressif; the
 /// C3 register layout is modelled from the closed driver's accesses, using the S3 model as a starting
 /// point. esp32-open-mac describes the classic ESP32, not this MAC. No C3 silicon comparison.
+#[derive(emu_snap::Snap)]
 pub struct WifiMac {
     pub ram: RegRam,
     pub ram2: RegRam,
@@ -19,7 +20,7 @@ pub struct WifiMac {
     pub txq_error: u32,
     pub tx_pending: Vec<(u8, u32)>,
     /// transmissions on the air: (µs the exchange ends, queue)
-    pub tx_completing: Vec<(u64, u8, bool)>,
+    pub tx_completing: Vec<(u64, u8, world::TxOutcome)>,
     /// RX descriptor ring: base written by the driver (0x088), the descriptor the hardware fills next, the last one filled
     pub rx_base: u32,
     pub rx_next: u32,
@@ -149,7 +150,8 @@ impl WifiMac {
         }
     }
     /// Hardware finished sending the frame in `queue`; the receiver acknowledged it or not.
-    pub fn tx_done(&mut self, queue: u8, acked: bool) {
+    /// The transmission on `queue` is over; `result` is its result word (`world::TxOutcome::result_word`).
+    pub fn tx_done(&mut self, queue: u8, result: u32) {
         self.txq_complete |= 1 << queue;
         self.events |= 1 << 7;
         let o = 0xd08 - 8 * queue as u32;
@@ -157,10 +159,11 @@ impl WifiMac {
         self.ram.write(o, v & !(3 << 30));
         // result word (hal_mac_get_txq_pmd): bits 15:12 = status code; `lmacProcessTxComplete`
         // (libpp lmac.o) dispatches 0 success, 1 RTS error, 2 CTS timeout, 4 TX error, 5 ACK
-        // timeout (its jump table), and asserts on 3 and above 5
+        // timeout (its jump table), and asserts on 3 and above 5; bits 23:16 the ACK's SNR (the
+        // C3's reader, the S3's code, takes them whatever bit 24 says)
         let r = 0x320 - 76 * queue as u32;
-        let w = self.ram2.read(r) & !(0xf << 12);
-        self.ram2.write(r, w | if acked { 0 } else { 5 << 12 });
+        let w = self.ram2.read(r) & !(0x1ff << 16 | 0xf << 12);
+        self.ram2.write(r, w | result);
     }
 }
 
@@ -191,7 +194,7 @@ impl Default for WifiMac {
 /// then polls DONE. Correlation outputs remain zero, matching the S3 radio model.
 /// Completion latency is deterministic, not an analog timing model. The driver polls DONE;
 /// evaluate its timestamp on access so this non-interrupting device needs no ticking or deadline.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct FeIq {
     ram: RegRam,
     pub now_cycles: u64,
@@ -213,6 +216,7 @@ impl Device for FeIq {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct I2cMst {
     pub ram: RegRam,
     pub ana: std::collections::HashMap<u32, u8>,

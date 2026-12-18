@@ -3,6 +3,7 @@ use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiPins};
 use std::sync::{Arc, Mutex};
 
+#[derive(emu_snap::Snap)]
 struct Device(Option<(u8, u8)>, u8);
 impl I2cDevice for Device {
     fn pins(&self) -> Option<(u8, u8)> {
@@ -81,7 +82,7 @@ fn i2c_matches_pins_and_preserves_replacement_and_fixed_devices() {
     assert_eq!(read_i2c(bus), (true, 55));
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct State {
     routes: Vec<SpiPins>,
     transfers: Vec<Vec<u8>>,
@@ -89,6 +90,7 @@ struct State {
     edges: Vec<BoardEdge>,
     frames: Vec<(u8, Vec<[u8; 3]>)>,
 }
+#[derive(emu_snap::Snap)]
 struct Board(Arc<Mutex<State>>);
 impl BoardModel for Board {
     fn name(&self) -> &'static str {
@@ -316,6 +318,7 @@ fn reset_reattaches_pinned_board_devices_and_clears_routes() {
 
 #[test]
 fn legacy_gpio_callback_still_receives_only_level_changes() {
+    #[derive(emu_snap::Snap)]
     struct Legacy(Arc<Mutex<Vec<(u8, bool)>>>);
     impl BoardModel for Legacy {
         fn name(&self) -> &'static str {
@@ -417,6 +420,7 @@ fn reset_gpio_select_drives_software_cs_and_keeps_the_change_buffer() {
 
 #[test]
 fn idle_board_does_not_receive_clock_callbacks() {
+    #[derive(emu_snap::Snap)]
     struct Idle;
     impl BoardModel for Idle {
         fn name(&self) -> &'static str { "idle" }

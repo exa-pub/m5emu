@@ -17,12 +17,12 @@
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Point { pub down: bool, pub x: u16, pub y: u16, /// 0 = press down, 1 = lift up, 2 = contact
                    event: u8, reported: bool }
 
 /// The FocalTech parts that share this register map.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Ft6336u, Ft6206, Ft6236, Ft5336, Ft5x06, Ft3267, Ft3068, Ft3168, Ft6146 }
 impl Variant {
     pub fn chip_id(self) -> u8 {
@@ -40,6 +40,7 @@ impl Variant {
 pub const ADDRESS: u8 = 0x38;
 const MAX: usize = 5;
 
+#[derive(emu_snap::Snap)]
 pub struct Ft6336u {
     pub variant: Variant,
     pub regs: [u8; 256],

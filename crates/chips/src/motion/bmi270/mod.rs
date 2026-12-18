@@ -21,6 +21,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub use crate::Motion;
 
+#[derive(emu_snap::Snap)]
 pub struct Bmi270 {
     pub regs: [u8; 128],
     features: [[u8; 16]; 8],

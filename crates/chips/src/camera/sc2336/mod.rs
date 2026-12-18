@@ -29,6 +29,7 @@ pub const MIRROR_FLIP: u16 = 0x3221;
 pub const TEST_PATTERN: u16 = 0x4501;
 pub const ARRAY: (u32, u32) = (1920, 1080);
 
+#[derive(emu_snap::Snap)]
 pub struct Sc2336 {
     regs: Box<[u8; 0x10000]>,
     p: RegPtr16,

@@ -27,6 +27,7 @@ use super::IoExpander;
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Pi4ioe5v6408 {
     pub id: u8,
     /// 1 = output

@@ -44,6 +44,7 @@ pub const RIGHT_SHIFT: (usize, usize) = (2, 3);
 pub const ENTER: (usize, usize) = (3, 3);
 pub const BACKSPACE: (usize, usize) = (4, 3);
 
+#[derive(emu_snap::Snap)]
 pub struct TKeyboard {
     held: [[bool; ROWS]; COLS],
     /// the character waiting for the next read

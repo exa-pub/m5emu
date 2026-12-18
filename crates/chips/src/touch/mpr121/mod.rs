@@ -28,6 +28,7 @@ pub const ADDRESS: u8 = 0x5a;
 const ELECTRODES: usize = 12;
 const UNTOUCHED: u16 = 672;
 
+#[derive(emu_snap::Snap)]
 pub struct Mpr121 {
     pub regs: [u8; 0x81],
     p: RegPtr,

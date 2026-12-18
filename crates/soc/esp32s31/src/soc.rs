@@ -5,6 +5,7 @@ use esp_periph::Misc;
 use esp_soc::{BoardModel, CoreState, Soc};
 use riscv_rv32::Cpu;
 
+#[derive(emu_snap::Snap)]
 pub struct S31;
 pub type Machine = esp_soc::Machine<S31>;
 

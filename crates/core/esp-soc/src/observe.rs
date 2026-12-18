@@ -6,7 +6,7 @@ use crate::soc::{Soc, Stop};
 use emu_core::Trap;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, emu_snap::Snap)]
 pub struct Wants(pub u32);
 impl Wants {
     pub const NONE: Wants = Wants(0);

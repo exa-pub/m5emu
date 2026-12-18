@@ -26,6 +26,7 @@ const BRG: u32 = 0x800;
 const BRG_CSI_EN: u32 = BRG + 0x004;
 
 /// The CSI host and its bridge, one 4 KB block.
+#[derive(emu_snap::Snap)]
 pub struct Csi { ram: RegRam, pub debug: bool }
 impl Default for Csi { fn default() -> Self { Csi { ram: RegRam::new(), debug: false } } }
 impl Csi {
@@ -41,6 +42,7 @@ impl Device for Csi {
 const CNTL: u32 = 0x008; const FRAME_CFG: u32 = 0x010;
 
 /// The ISP: configuration registers with their reset values; `process` is its pixel path.
+#[derive(emu_snap::Snap)]
 pub struct Isp { ram: RegRam }
 impl Default for Isp {
     fn default() -> Self {

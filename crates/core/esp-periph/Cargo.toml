@@ -6,4 +6,5 @@ license.workspace = true
 description = "Register-level models of the peripheral IP Espressif chips share, and the Device/MMIO plumbing that mounts them"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true

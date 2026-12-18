@@ -28,6 +28,7 @@ pub fn family() -> &'static Family {
 
 /// The P4 model does not follow an expander's lines in time (crates/soc/esp32p4/README.md): the
 /// rails the XL9535 switches and the screen's reset are taken as on.
+#[derive(emu_snap::Snap)]
 struct TDisplayP4Wiring;
 impl Wiring for TDisplayP4Wiring {
     fn rails(&self, _: &Lines) -> Rails { Rails { powered: true, panel_power: true, backlight: 1.0, ..Rails::default() } }

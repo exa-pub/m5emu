@@ -3,6 +3,7 @@ use esp_periph::i2c::I2cDevice;
 use esp_soc::board::{BoardEdge, BoardModel, SpiPins};
 use std::sync::{Arc, Mutex};
 
+#[derive(emu_snap::Snap)]
 struct Device(Option<(u8, u8)>, u8);
 impl I2cDevice for Device {
     fn pins(&self) -> Option<(u8, u8)> {
@@ -77,12 +78,13 @@ fn i2c_matches_pins_and_preserves_replacement_and_fixed_devices() {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct State {
     routes: Vec<SpiPins>,
     outputs: Vec<(u64, u64, u64)>,
     edges: Vec<BoardEdge>,
 }
+#[derive(emu_snap::Snap)]
 struct Board(Arc<Mutex<State>>);
 impl BoardModel for Board {
     fn name(&self) -> &'static str {
@@ -325,6 +327,7 @@ fn reset_reattaches_pinned_board_devices_and_clears_routes() {
 
 #[test]
 fn legacy_gpio_callback_still_receives_only_level_changes() {
+    #[derive(emu_snap::Snap)]
     struct Legacy(Arc<Mutex<Vec<(u8, bool)>>>);
     impl BoardModel for Legacy {
         fn name(&self) -> &'static str {

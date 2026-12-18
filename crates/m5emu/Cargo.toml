@@ -7,6 +7,7 @@ build = "build.rs"
 description = "Emulator of ESP32 development boards: runs unmodified firmware, controlled from a web page"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 esp-periph.workspace = true
 world.workspace = true

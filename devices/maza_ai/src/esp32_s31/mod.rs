@@ -45,6 +45,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct MazaS31Wiring { amp: Shared<Ns4150b> }
 impl Wiring for MazaS31Wiring {
     /// GPIO 14 resets the panel; GPIO 2 is the NS4150B's CTRL.

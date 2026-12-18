@@ -27,7 +27,7 @@ pub fn ocv(level: f64) -> f64 {
 }
 
 /// The battery as a chip sees it at its terminals.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct Cell { pub present: bool, pub mah: f64, pub capacity_mah: f64 }
 impl Cell {
     pub fn new(capacity_mah: f64, level: f64) -> Self { Cell { present: true, mah: capacity_mah * level, capacity_mah } }
@@ -50,7 +50,7 @@ impl Cell {
 }
 
 /// A snapshot for the host: what the UI shows on its power page.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 pub struct PowerStatus {
     pub chip: &'static str,
     /// the outputs are up
@@ -68,7 +68,7 @@ pub struct PowerStatus {
 }
 
 /// The host-facing side of a power-management chip.
-pub trait PowerChip {
+pub trait PowerChip: emu_snap::Snap {
     /// False after a shutdown, until the key or an adapter starts the chip again.
     fn powered(&self) -> bool;
     /// Advance to `now` (ns of emulated time) with the board drawing `load_ma` from the system rail.
@@ -82,6 +82,7 @@ pub trait PowerChip {
     fn set_temperature(&mut self, _celsius: f64) {}
     fn status(&self) -> PowerStatus;
 }
+emu_snap::snap_dyn!(dyn PowerChip, dyn PowerChip + Send);
 
 #[cfg(test)]
 mod tests {

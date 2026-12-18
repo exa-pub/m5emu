@@ -36,6 +36,7 @@ pub const SUBSAMPLE_Y0: u8 = 0x56;
 /// The pixel array (esp32-camera's FRAMESIZE_VGA maximum).
 pub const ARRAY: (u32, u32) = (640, 480);
 
+#[derive(emu_snap::Snap)]
 pub struct Gc0308 {
     pub pages: [[u8; 256]; 2],
     pub page: u8,

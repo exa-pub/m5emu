@@ -32,9 +32,10 @@ const CMD_RESET: u8 = 0x06;
 /// From the end of reset to INIT@STAT, ns.
 pub const BOOT_NS: u64 = 100_000_000;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug, emu_snap::Snap)]
 enum Next { Nothing, Available, Read(usize) }
 
+#[derive(emu_snap::Snap)]
 pub struct Hx6538 {
     /// the bytes of the packet being shifted in
     packet: Vec<u8>,

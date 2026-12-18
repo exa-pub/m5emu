@@ -64,7 +64,7 @@ pub const PIN_CHARGING: u8 = 48;
 /// The 2.5A's glass: 128 × 128 at the top of the GC9107's 128 × 160 RAM (xiaozhi's zero offsets).
 pub const GC9107_MAGICLICK: PanelSpec = GC9107.glass("GC9107-128x128-0.85", 128, 128, 0, 0);
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Pcb { A, A1 }
 impl Pcb {
     fn id(self) -> &'static str { match self { Pcb::A => "magiclick-2p5", Pcb::A1 => "magiclick-2p5a1" } }
@@ -79,6 +79,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct MagiclickWiring { amp: board_kit::Shared<Ns4150b> }
 impl Wiring for MagiclickWiring {
     /// GPIO 13 lights the panel while low, GPIO 17 resets it, GPIO 4 is the NS4150B's CTRL.

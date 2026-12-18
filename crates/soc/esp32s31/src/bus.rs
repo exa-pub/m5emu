@@ -55,6 +55,7 @@ const PSRAM_MMU_POWER_CTRL: u32 = 0x2050_2384;
 /// The memories, as `PageMap` sources.
 const SRC_ROM: u32 = 0; const SRC_SRAM: u32 = 1; const SRC_LP_RAM: u32 = 2; const SRC_FLASH: u32 = 3; const SRC_PSRAM: u32 = 4;
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub rom: Vec<u8>,
     pub sram: Vec<u8>,

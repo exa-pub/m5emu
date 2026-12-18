@@ -40,6 +40,7 @@ pub const ARM_C5: u32 = 0x3c;
 /// The arm register of the C6's block.
 pub const ARM_C6: u32 = 0x40;
 
+#[derive(emu_snap::Snap)]
 pub struct ModemLpTimer { ram: RegRam, arm: u32, ticks: u64, ticks_per_lp: u64, count: u32, edge_armed: bool, target_armed: bool }
 
 impl ModemLpTimer {

@@ -47,6 +47,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct KorvoWiring { amp: Shared<Ns4150b> }
 impl Wiring for KorvoWiring {
     fn rails(&self, lines: &Lines) -> Rails {

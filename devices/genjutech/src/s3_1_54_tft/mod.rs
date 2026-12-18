@@ -47,6 +47,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct GenjuWiring;
 impl Wiring for GenjuWiring {
     /// GPIO 2 lights the panel, GPIO 7 resets it, GPIO 21 enables the amplifier.

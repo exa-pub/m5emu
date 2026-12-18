@@ -14,7 +14,7 @@ pub const ADDRESS: u8 = 0x11;
 /// The command after which the LCD has been reset.
 pub const CMD_LCD_RESET: u8 = 0x04;
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Stm8 {
     /// the first byte of the last write transaction
     pub last_command: Option<u8>,

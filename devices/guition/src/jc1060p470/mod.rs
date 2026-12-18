@@ -45,6 +45,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct GuitionP4Wiring;
 impl Wiring for GuitionP4Wiring {
     /// The panel's reset is a SoC pin. Its backlight is LEDC's PWM on GPIO 23, which m5emu's P4

@@ -38,7 +38,7 @@ pub const ISP_CONTROL_01: u16 = 0x5001;
 pub const FORMAT_CTRL: u16 = 0x501f;
 pub const PRE_ISP_TEST_SETTING_1: u16 = 0x503d;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Ov5640, Ov3660 }
 impl Variant {
     pub fn name(self) -> &'static str { match self { Variant::Ov5640 => "OV5640", Variant::Ov3660 => "OV3660" } }
@@ -51,6 +51,7 @@ impl Variant {
     pub fn max_output(self) -> (u32, u32) { match self { Variant::Ov5640 => (2592, 1944), Variant::Ov3660 => (2048, 1536) } }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Ov5640 {
     pub variant: Variant,
     regs: Box<[u8; 0x10000]>,

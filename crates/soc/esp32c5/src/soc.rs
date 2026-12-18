@@ -5,6 +5,7 @@ use esp_periph::Misc;
 use esp_soc::{BoardModel, Soc};
 use riscv_rv32::Cpu;
 
+#[derive(emu_snap::Snap)]
 pub struct C5;
 pub type Machine = esp_soc::Machine<C5>;
 
@@ -31,6 +32,8 @@ impl Soc for C5 {
     const ROM_DATA_TABLE_END: &'static [&'static str] = &["_data_table_end"];
     const ROM_DATA_TABLE_STRIDE: u32 = 12;
     fn new_core(_i: usize) -> Cpu { Cpu::new_rv32imac_clic() }
+    fn function_hooks(bus: &SocBus) -> &[u32] { &bus.ble.hooks }
+    fn function_hook(core: &mut Cpu, bus: &mut SocBus) -> bool { esp32c6::ble::intercept(core, bus) }
     fn reset_core(c: &mut Cpu, _i: usize) { Cpu::reset(c); }
     fn boot_core(c: &mut Cpu, entry: u32) {
         Cpu::reset(c);
@@ -43,6 +46,10 @@ impl Soc for C5 {
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
+    fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.host_edit(); self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), elf.idf_version().unwrap_or(""), crate::bus::CACHE_LOW..crate::bus::CACHE_HIGH) }
+    fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
+    fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
+    fn ble_command(&mut self, command: &str) -> Result<(), String> { self.host_edit(); self.ble.command(command, self.cycles, periph::CPU_HZ) }
     fn world_command(&mut self, cmd: &str) -> Result<String, String> { self.host_edit();
         self.flush_ticks();
         let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
@@ -103,6 +110,8 @@ impl esp_soc::SocBus for SocBus {
     }
     /// Digital peripherals re-created; SRAM, the LP domain and the eFuses kept.
     fn reboot(&mut self, mac: [u8; 6]) -> u32 { self.host_edit();
+        if let Some((off, original)) = self.ble.take_original_flash() { self.flash[off..off + original.len()].copy_from_slice(&original); esp32c6::ble::NativeBus::flash_changed(self, off, original.len()); }
+        self.ble.reset();
         let cause = self.periph.lpsys.0.reset_cause;
         let psram_cap = crate::bus::psram_cap(self.psram.len());
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac, psram_cap));

@@ -58,6 +58,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct ProWiring;
 impl Wiring for ProWiring {
     /// The SY6970 supplies the board (the board kit asks it); the panel and touch resets, the

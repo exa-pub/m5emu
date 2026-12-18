@@ -25,6 +25,7 @@ pub const REQUEST: u32 = 1 << 31;
 pub const TIMER: u32 = 1 << 11;
 const PERIOD: u64 = (1 << 28) * 625;
 
+#[derive(emu_snap::Snap)]
 pub struct BleLc<L: Layout> {
     ram: RegRam,
     /// whether the core is powered, clocked and out of reset (the chip's system registers say)
@@ -39,7 +40,7 @@ impl<L: Layout> Default for BleLc<L> {
     fn default() -> Self { BleLc { ram: RegRam::default(), accessible: false, state: None, log: false, layout: PhantomData } }
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct State {
     cycles: u64,
     reset: Option<u64>,
@@ -107,15 +108,18 @@ impl<L: Layout> BleLc<L> {
 
 pub fn half(bytes: &[u8], offset: usize) -> u16 { u16::from_le_bytes([bytes[offset], bytes[offset + 1]]) }
 
+#[derive(emu_snap::Snap)]
 struct Event {
     entry: usize,
     due: u64,
     activity: Option<Activity>,
 }
 
+#[derive(emu_snap::Snap)]
 enum Activity { Adv(Advertising), Scan(Scan) }
 
 /// A scan window on one channel: what arrives in it, in time order, and when it closes.
+#[derive(emu_snap::Snap)]
 struct Scan {
     channel: u8,
     /// the receive descriptors' link label: the control structure's index
@@ -127,6 +131,7 @@ struct Scan {
     end: u64,
 }
 
+#[derive(emu_snap::Snap)]
 struct Advertising {
     channels: u8,
     pdu: Vec<u8>,

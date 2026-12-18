@@ -7,6 +7,7 @@ use crate::{Lines, Shared};
 use chips::camera::{self, CameraSensor, CameraSource, Image, Output, Picture, TestCard, TestPattern};
 use std::sync::Arc;
 
+#[derive(emu_snap::Snap)]
 pub struct CameraPort {
     pub chip: Shared<dyn CameraSensor>,
     pub source: Box<dyn CameraSource>,

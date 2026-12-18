@@ -6,7 +6,7 @@ use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use std::collections::VecDeque;
 
-pub trait I2cDevice {
+pub trait I2cDevice: emu_snap::Snap {
     /// Optional physical (SDA, SCL) attachment. None keeps controller-only addressing.
     fn pins(&self) -> Option<(u8, u8)> { None }
     /// Address phase: the master addressed this device for a read (`read`) or a write. Return ACK.
@@ -17,11 +17,13 @@ pub trait I2cDevice {
     fn read(&mut self) -> u8;
     fn stop(&mut self) {}
 }
+emu_snap::snap_dyn!(dyn I2cDevice, dyn I2cDevice + Send);
 
 pub const INT_END_DETECT: u32 = 1 << 3;
 pub const INT_TRANS_COMPLETE: u32 = 1 << 7;
 pub const INT_NACK: u32 = 1 << 10;
 
+#[derive(emu_snap::Snap)]
 pub struct I2c {
     pub regs: RegRam,
     tx: VecDeque<u8>,
@@ -208,6 +210,7 @@ impl Default for I2c { fn default() -> Self { Self::new() } }
 
 /// Generic 8-bit-register device (audio codecs etc.): first written byte selects the register,
 /// following bytes / reads auto-increment.
+#[derive(emu_snap::Snap)]
 pub struct Reg8Device { pub name: &'static str, pub regs: [u8; 256], ptr: u8, first: bool }
 impl Reg8Device {
     pub fn new(name: &'static str, defaults: &[(u8, u8)]) -> Self { let mut d = Reg8Device { name, regs: [0; 256], ptr: 0, first: true }; for &(r, v) in defaults { d.regs[r as usize] = v; } d }
@@ -238,6 +241,7 @@ impl Device for I2c {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[derive(emu_snap::Snap)]
     struct Ack;
     impl I2cDevice for Ack { fn write(&mut self, _: u8) -> bool { true } fn read(&mut self) -> u8 { 0x5a } }
     /// RSTART, WRITE 3 (address and two bytes), STOP at about 100 kHz from the 40 MHz XTAL (the

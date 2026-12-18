@@ -58,6 +58,7 @@ pub fn family() -> &'static Family {
 }
 
 /// The backlight, the panel's reset and the amplifier's CTRL are SoC pins.
+#[derive(emu_snap::Snap)]
 pub(crate) struct BoxWiring { pub amp: Shared<Ns4150b> }
 impl Wiring for BoxWiring {
     fn rails(&self, lines: &Lines) -> Rails {

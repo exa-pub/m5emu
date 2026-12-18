@@ -6,6 +6,7 @@ license.workspace = true
 description = "DFRobot devices: UNIHIKER K10"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

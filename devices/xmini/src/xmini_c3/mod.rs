@@ -30,8 +30,9 @@ pub const PIN_BOOT: u8 = 9;
 /// A charged cell (4.1 V) through the 100 kΩ / 100 kΩ divider.
 pub const BATTERY_VOLTS: f32 = 2.05;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Revision { C3, V3, Cat1 }
+#[derive(emu_snap::Snap)]
 struct Pins { sda: u8, scl: u8, dout: u8, din: u8, pa: u8, led: u8, battery: Option<u8> }
 impl Revision {
     fn id(self) -> &'static str { match self { Revision::C3 => "xmini-c3", Revision::V3 => "xmini-c3-v3", Revision::Cat1 => "xmini-c3-4g" } }
@@ -50,6 +51,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct XminiWiring { pa: u8, amp: board_kit::Shared<Ns4150b> }
 impl Wiring for XminiWiring {
     /// The PA pin is the NS4150B's CTRL; the OLED has no backlight.

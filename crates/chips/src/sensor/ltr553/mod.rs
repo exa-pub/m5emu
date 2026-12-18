@@ -36,7 +36,7 @@ use super::{Light, LightSensor};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
     /// light and proximity
     Ltr553,
@@ -44,6 +44,7 @@ pub enum Variant {
     Ltr303,
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Ltr553 {
     pub variant: Variant,
     pub regs: [u8; 0x20],

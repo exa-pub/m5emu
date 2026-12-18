@@ -16,7 +16,7 @@ use crate::net::{nat::Nat, VirtualNet};
 /// its own descriptors through [`Air`]; the descriptor and receive-header layouts are the chip's.
 /// The bus attaches the access point and network through `SocBus::attach_wifi`, which also
 /// refreshes the chip's own scheduling of WiFi work.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Station {
     /// the access point the station is with (or would be): its frames carry the data
     ap: Option<VirtualAp>,
@@ -147,7 +147,7 @@ pub const SUBFRAME_TRIES: u32 = super::profile::OPENWRT_ATH9K.subframe_tries;
 
 /// A QoS data MPDU in the access point's queue: its sequence number once it was first sent, and
 /// when it was queued.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 struct Mpdu { seq: Option<u16>, frame: Vec<u8>, tries: u32, queued_us: u64 }
 
 /// The hardware sending one aggregate (or one MPDU) along a multi-rate retry series: ath9k hands
@@ -155,7 +155,7 @@ struct Mpdu { seq: Option<u16>, frame: Vec<u8>, tries: u32, queued_us: u64 }
 /// (`ath_buf_set_rate`: each series entry's `Tries` is the rate control's `count`), and the MAC
 /// sends the same subframes again at the next try until a block-ack (or ACK) comes or the
 /// series is used up. Only then does the driver see the result (`ath_tx_complete_aggr`).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 struct Series { chain: Vec<Stage>, sent: u32, n: usize }
 
 impl Series {
@@ -168,11 +168,11 @@ impl Series {
 }
 
 /// CoDel's state (RFC 8289, section 5).
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 struct Codel { first_above_us: u64, dropping: bool, drop_next_us: u64, count: u32, last_count: u32 }
 
 /// What a PPDU of the access point's carries.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum Kind {
     /// a frame outside the queue (management, group, EAPOL, data without QoS), with its tries
     Single { tries: u32, unicast: bool },
@@ -186,11 +186,11 @@ enum Kind {
 const STA_TRIES: u32 = 7;
 
 /// A PPDU of the access point's, from the moment it is chosen until its end.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64, from: usize }
 
 /// Counts of what happened on the air.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct AirStats {
     /// A-MPDUs and the MPDUs in them
     pub ampdus: u64, pub ampdu_mpdus: u64,
@@ -1048,7 +1048,12 @@ impl Air for Station {
             at = self.medium_free_us;
             cw = (2 * cw + 1).min(1023);
         };
-        let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us };
+        // the ACK comes back from the access point a SIFS after the frame, over the same path
+        let ack_snr_db = (arrived && unicast).then(|| match &self.medium {
+            Some(m) => m.snr_db(&track, channel, end).round().clamp(0.0, 126.0) as u8,
+            None => (target.and_then(|i| self.ap_ref(i)).map_or(-40, |ap| ap.cfg.rssi_dbm) as i32 - NOISE_FLOOR_DBM as i32).clamp(0, 126) as u8,
+        });
+        let done = TxOutcome { acked: arrived, done_at_us: self.medium_free_us, ack_snr_db };
         if !unicast {
             // a group frame (a probe request): every access point on the channel that receives it
             for i in 0..self.ap_count() {
@@ -1217,7 +1222,7 @@ fn a_station_frame_completes_after_contention_airtime_and_ack() {
     let out = l.station_tx(&frame, TxVector { phy: Some(Phy::Ofdm { mbps: 54 }) }, 10_000);
     let air = airtime_us(Phy::Ofdm { mbps: 54 }, 1528);
     // the medium was idle for longer than AIFS: the frame goes at once (IEEE 802.11-2020 10.3.4.2)
-    assert_eq!(out, TxOutcome { acked: true, done_at_us: 10_000 + air + ack_us(Phy::Ofdm { mbps: 54 }) });
+    assert_eq!(out, TxOutcome { acked: true, done_at_us: 10_000 + air + ack_us(Phy::Ofdm { mbps: 54 }), ack_snr_db: Some((config().rssi_dbm as i32 - NOISE_FLOOR_DBM as i32) as u8) });
     // the medium is the station's until then: the next frame contends after it
     assert_eq!(l.medium_free_us, out.done_at_us);
     let next = l.station_tx(&frame, TxVector { phy: Some(Phy::Ofdm { mbps: 54 }) }, 10_001);

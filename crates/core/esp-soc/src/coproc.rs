@@ -5,7 +5,7 @@
 use crate::{Machine, RunUntil, Soc, SocBus as _, Stop};
 
 /// How a co-processor hangs on the board.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct CoprocessorWiring {
     /// its SoC, as device descriptions name them (`esp32c6`, `esp32c5`)
     pub soc: &'static str,
@@ -17,7 +17,7 @@ pub struct CoprocessorWiring {
 }
 
 /// The co-processor as the main chip's bus drives it.
-pub trait Coprocessor {
+pub trait Coprocessor: emu_snap::Snap {
     fn name(&self) -> String;
     /// Run until the board's clock reads `ns` nanoseconds since power-on.
     fn run_until_ns(&mut self, ns: u64);
@@ -27,13 +27,16 @@ pub trait Coprocessor {
     /// Its chip's end-of-run summary (what its WiFi did, ...), for the main chip's report.
     fn summary(&self) -> String { String::new() }
 }
+emu_snap::snap_dyn!(dyn Coprocessor, dyn Coprocessor + Send);
 
 /// A `Machine` as a co-processor: it follows the main chip's clock, restarts when its firmware
 /// resets it, and holds still while its enable is low.
+#[derive(emu_snap::Snap)]
 pub struct MachineCoprocessor<S: Soc> {
     pub machine: Machine<S>,
     enabled: bool,
     /// how to start the firmware after a reset (an app entered directly, or from the ROM)
+    #[snap(skip)]
     enter: fn(&mut Machine<S>),
     /// the main chip's time and this chip's cycle count when they were last lined up (at a reset)
     base_ns: u64,

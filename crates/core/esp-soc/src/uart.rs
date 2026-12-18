@@ -2,7 +2,7 @@
 use esp_periph::{Gpio, RegRam, Uart, uart::INT_FRM_ERR};
 use crate::pins::ChipPins;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 #[non_exhaustive]
 pub struct UartRoute {
     pub port: usize,
@@ -25,6 +25,7 @@ impl UartRoute {
 }
 
 #[non_exhaustive]
+#[derive(emu_snap::Snap)]
 pub struct UartInput {
     pub pin: u8,
     pub baud: u32,
@@ -36,6 +37,7 @@ impl UartInput {
 }
 
 /// Chip wiring from the IDF GPIO signal and IO_MUX tables.
+#[derive(emu_snap::Snap)]
 pub struct UartPins {
     chip: ChipPins,
     signals: &'static [usize],

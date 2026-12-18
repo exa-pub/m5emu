@@ -6,6 +6,7 @@ license.workspace = true
 description = "ESP32-C3 SoC model: memory map, peripherals, machine"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 esp-periph.workspace = true
 world.workspace = true

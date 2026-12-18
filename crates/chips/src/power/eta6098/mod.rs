@@ -16,6 +16,7 @@
 //! [ETA6096]: https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2307171444_etasolution-ETA6096D3K_C7465538.pdf
 use crate::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 
+#[derive(emu_snap::Snap)]
 pub struct Eta6098 {
     pub cell: Cell,
     pub usb: bool,

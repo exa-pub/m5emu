@@ -5,7 +5,7 @@ use crate::approximate_cache::{CacheConfig, CacheTiming};
 use emu_core::{CostModel, ExecutionFacts, LifecycleFacts, LifecycleKind, MemoryAccessKind};
 use std::{cell::RefCell, rc::Rc};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct MemoryCostModel {
     pub cpu: ApproximateCostModel,
     pub memory: Rc<RefCell<MemoryTiming>>,

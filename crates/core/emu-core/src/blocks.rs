@@ -20,7 +20,7 @@
 /// An entry. `code` is the compiled code's offset in the code cache (`NONE` without).
 /// `chain`: generated code may enter this block from another one. `aux` is the core's own.
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Entry { pub pc: u32, pub start: u32, pub n: u16, pub chain: bool, pub aux: u8, pub vidx: [u32; 2], pub ver: [u32; 2], pub code: u32 }
 const _: () = assert!(std::mem::size_of::<Entry>() == 32);
 
@@ -50,7 +50,7 @@ pub const MUL: u32 = 0x9e37_79b1;
 pub fn index_mul(pc: u32, bits: u32) -> usize { ((pc >> 1).wrapping_mul(MUL) >> (32 - bits)) as usize }
 
 /// How generated code finds a pc's slot: `index` with this mask, or `index_mul` with these bits.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub enum Hash { Xor(u32), Mul(u32) }
 
 /// Where generated code finds an entry's fields.

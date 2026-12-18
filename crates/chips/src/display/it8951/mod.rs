@@ -49,12 +49,14 @@ pub const LUTAFSR: u16 = 0x1224;
 pub const LISAR: u16 = 0x0208;
 pub const I80CPCR: u16 = 0x0004;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 enum Phase { Preamble, Command, Data, Read }
 
 /// A display update running on a LUT engine.
+#[derive(emu_snap::Snap)]
 struct Update { end: u64, area: (usize, usize, usize, usize), mode: u16, buffer: u32 }
 
+#[derive(emu_snap::Snap)]
 pub struct It8951 {
     pub spec: PanelSpec,
     /// image buffers by start address, one byte per pixel
@@ -82,7 +84,7 @@ pub struct It8951 {
     version: u64, pub refreshes: u64, resets: u64, words: u64,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 struct Load { mode: u16, x: usize, y: usize, w: usize, h: usize, buffer: u32, /// word position in the area
     col: usize, row: usize }
 

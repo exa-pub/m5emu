@@ -5,11 +5,12 @@ pub mod pcf8563;
 pub mod rx8130ce;
 
 /// The host-facing side of a real-time clock.
-pub trait RealTimeClock {
+pub trait RealTimeClock: emu_snap::Snap {
     fn set_unix(&mut self, unix: i64);
     fn unix(&self) -> i64;
     fn advance(&mut self, now: u64);
 }
+emu_snap::snap_dyn!(dyn RealTimeClock, dyn RealTimeClock + Send);
 
 /// 2000-01-01 as a Unix time.
 pub(crate) const SECS_2000: i64 = 946_684_800;
@@ -39,7 +40,7 @@ pub(crate) fn host_unix() -> i64 {
 }
 
 /// Calendar fields as the BCD registers of a clock chip hold them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub(crate) struct Fields { pub year: i64, pub month: i64, pub day: i64, pub weekday: i64, pub hour: i64, pub minute: i64, pub second: i64 }
 
 /// The time-keeping core the clock chips share: the calendar registers as last written, and
@@ -47,7 +48,7 @@ pub(crate) struct Fields { pub year: i64, pub month: i64, pub day: i64, pub week
 /// written until the next second ticks (a burst may pass through a date like 02-29 of the old
 /// year); the weekday counts on its own, as the chips' weekday registers do (firmware writes
 /// it; the chip only increments it at midnight).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub(crate) struct Clock {
     /// the calendar at `set_at`
     raw: Fields,

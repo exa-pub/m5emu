@@ -27,7 +27,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x18;
 
 /// The driver pair the board's speaker or line out hangs on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Output { Headphone, LineOut }
 
 /// Reset values of page 0 (page, register, value), datasheet §10.6; others reset to 0.
@@ -37,6 +37,7 @@ const DEFAULTS: &[(u8, u8, u8)] = &[
     (0, 102, 0x02), (0, 107, 0x30),
 ];
 
+#[derive(emu_snap::Snap)]
 pub struct Tlv320aic3104 { regs: Paged, pub output: Output }
 
 impl Tlv320aic3104 {

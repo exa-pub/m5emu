@@ -5,7 +5,7 @@ use crate::bus::{Bus, Fault};
 
 /// Why `step`/`run` returned early. Architectural traps have already been taken (the pc points
 /// at the handler); the emulator-level ones are reported so the machine can stop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Trap {
     /// an architectural exception was taken (vectored); emulation continues normally
     Exception(u32),
@@ -20,7 +20,7 @@ pub enum Trap {
 }
 
 /// Cache operations whose effective address or occurrence cannot be reconstructed from bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum CacheOperation {
     DataPrefetchRead, DataPrefetchWrite, DataPrefetchReadOnce, DataPrefetchWriteOnce,
     DataHitWriteback, DataHitWritebackInvalidate, DataHitInvalidate, DataIndexInvalidate,
@@ -31,17 +31,17 @@ pub enum CacheOperation {
 }
 
 /// TLB operations whose effective address cannot be reconstructed from the instruction bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum TlbOperation {
     ReadInstructionEntry0, ReadInstructionEntry1, ReadDataEntry0, ReadDataEntry1,
     ProbeInstruction, ProbeData, InvalidateInstruction, InvalidateData,
     WriteInstruction, WriteData,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum ControlEventKind { Cache(CacheOperation), Tlb(TlbOperation) }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct ControlEvent {
     pub kind: ControlEventKind,
     /// The effective address, or zero for an addressless operation such as RISC-V `fence.i`.
@@ -51,7 +51,7 @@ pub struct ControlEvent {
 /// Whether an instruction retired, the core remained idle, or a trap occurred on either side of
 /// execution. A trap-before outcome has bytes when decoding succeeded before an overflow check,
 /// and no bytes when no instruction was fetched.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum StepKind {
     Retired,
     Idle,
@@ -62,7 +62,7 @@ pub enum StepKind {
 /// Allocation-free facts produced by one slow-path core step. `bytes` supplies the conceptual
 /// fetch even on an LX7 decode-cache hit. A machine can separately wrap the bus to collect
 /// CPU-originated memory accesses without including device or DMA traffic.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct StepOutcome {
     pub pc: u32,
     pub next_pc: u32,
@@ -180,11 +180,11 @@ pub trait Core {
     fn return_address<B: Bus>(&self, bus: &mut B) -> u32;
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum MemoryAccessKind { Fetch, Read, Write }
 
 /// One CPU-originated bus access. Faulting accesses keep the attempted address, width and value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct MemoryAccess {
     pub kind: MemoryAccessKind,
     pub address: u32,
@@ -201,12 +201,13 @@ pub struct ExecutionFacts<'a> {
     pub accesses: &'a [MemoryAccess],
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum LifecycleKind { Attach, ChipReset, CoreReset(usize) }
 
 /// Facts that do not belong to an instruction. Initial attachment is supported only before
 /// execution, reset or synthetic app boot. The model owns the defaults for each chip configuration
 /// it accepts; configuration changes made by guest code arrive as bus accesses.
+#[derive(emu_snap::Snap)]
 pub struct LifecycleFacts {
     pub kind: LifecycleKind,
     pub chip: &'static str,
@@ -215,7 +216,7 @@ pub struct LifecycleFacts {
 }
 
 /// Prices slow-path execution events for the shared-time machine scheduler.
-pub trait CostModel {
+pub trait CostModel: emu_snap::Snap {
     fn lifecycle(&mut self, facts: &LifecycleFacts) -> Result<(), String>;
     fn cycles(&mut self, facts: &ExecutionFacts<'_>) -> Result<u32, String>;
     /// Shared simulated time for models that account for resource occupancy.
@@ -224,6 +225,7 @@ pub trait CostModel {
         self.cycles(facts)
     }
 }
+emu_snap::snap_dyn!(dyn CostModel, dyn CostModel + Send);
 
 /// Bloom bit for a pc; the machine's stub/probe tables and the cores' block boundaries agree on it.
 #[inline(always)]

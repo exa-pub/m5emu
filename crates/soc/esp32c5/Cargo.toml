@@ -6,6 +6,7 @@ license.workspace = true
 description = "ESP32-C5 SoC model: memory map, CLIC, peripherals, machine"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 esp-periph.workspace = true
 riscv-rv32.workspace = true

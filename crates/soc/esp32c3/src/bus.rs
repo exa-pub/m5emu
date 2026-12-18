@@ -37,6 +37,7 @@ pub const PAGE: u32 = 0x1_0000;
 /// The memories, as `PageMap` sources.
 const SRC_SRAM: u32 = 0; const SRC_IROM: u32 = 1; const SRC_DROM: u32 = 2; const SRC_RTC: u32 = 3; const SRC_FLASH: u32 = 4;
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: esp_soc::ble::vhci::Ble,
     pub sram: Vec<u8>,
@@ -469,9 +470,12 @@ impl SocBus {
             let frame = self.sram_bytes(pkt, len).unwrap_or_default().to_vec();
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
-            let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            // the rate the library chose: the slot's PLCP1 word, where the S3's is (`mac_tx_set_plcp1`
+            // of the C3's libpp, ESP-IDF v5.5, writes 0x6003_42F8 - 76 × slot as the S3's does)
+            let phy = esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(0x2f8 - 76 * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
+            let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when its exchange is over
-            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out));
         }
     }
 
@@ -481,7 +485,7 @@ impl SocBus {
         let w = &mut self.periph.wifi;
         let mut i = 0;
         while i < w.tx_completing.len() {
-            if w.tx_completing[i].0 <= now_us { let (_, q, acked) = w.tx_completing.remove(i); w.tx_done(q, acked); self.irq_dirty = true; } else { i += 1; }
+            if w.tx_completing[i].0 <= now_us { let (_, q, out) = w.tx_completing.remove(i); w.tx_done(q, out.result_word()); self.irq_dirty = true; } else { i += 1; }
         }
     }
 

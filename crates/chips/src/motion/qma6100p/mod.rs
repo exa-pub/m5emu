@@ -16,6 +16,7 @@ use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x12;
 
+#[derive(emu_snap::Snap)]
 pub struct Qma6100p { regs: [u8; 0x40], motion: Motion, p: RegPtr }
 impl Default for Qma6100p { fn default() -> Self { Self::new() } }
 

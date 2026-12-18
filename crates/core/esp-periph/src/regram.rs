@@ -2,7 +2,7 @@ use crate::device::{Device, WriteEffect};
 
 /// Generic 4 KiB register block backed by RAM: what a device we only need to "accept" is, and the
 /// fallback behind every modelled device's unhandled offsets.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub struct RegRam { pub regs: Vec<u32> }
 impl RegRam {
     pub fn new() -> Self { RegRam { regs: vec![0; 1024] } }

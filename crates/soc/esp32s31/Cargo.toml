@@ -6,6 +6,7 @@ license.workspace = true
 description = "ESP32-S31 SoC model: the ESP32-P4's design (two RV32IMAFC cores with CLICs, flash and PSRAM MMUs) at the S31's addresses"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 world.workspace = true
 esp-periph.workspace = true

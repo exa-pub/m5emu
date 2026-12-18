@@ -6,6 +6,7 @@ license.workspace = true
 description = "Guition devices: JC4827W543"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

@@ -6,6 +6,7 @@ license.workspace = true
 description = "RV32IMC interpreter for the ESP32-C3's single RISC-V core"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 
 [features]

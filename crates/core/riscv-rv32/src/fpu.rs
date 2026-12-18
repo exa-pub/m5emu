@@ -73,7 +73,7 @@ pub fn compare(a: u32, b: u32, op: Compare) -> (u32, u32) {
     let r = match op { Compare::Eq => x == y, Compare::Lt => x < y, Compare::Le => x <= y };
     (r as u32, flags)
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub enum Compare { Eq, Lt, Le }
 
 /// Round a finite value to an integer-valued float in rounding mode `rm` (0 RNE, 1 RTZ, 2 RDN,

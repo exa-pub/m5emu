@@ -6,6 +6,7 @@ license.workspace = true
 description = "WK (维控智能) devices: the ESP32-S3 development board"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

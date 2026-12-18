@@ -1,0 +1,9 @@
+[package]
+name = "emu-snap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Snapshots of a machine's state: one visitor that both saves and loads every field in place"
+
+[dependencies]
+emu-snap-derive = { path = "../emu-snap-derive" }

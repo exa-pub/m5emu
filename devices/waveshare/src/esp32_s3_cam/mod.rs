@@ -68,7 +68,7 @@ const IO_LED: u8 = 6;
 /// Waveshare's other 3.5" boards.
 pub const ST7796_CAM_3_5: PanelSpec = PanelSpec { name: "ST7796-CAM-3.5", ips: true, bgr_glass: true, cols_reversed: true, ..ST7796 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Bare, Lcd183, Lcd2, Lcd28, Lcd35 }
 impl Model {
     fn id(self) -> &'static str {
@@ -82,6 +82,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct CamWiring { io: Shared<Ch32v003>, pa: Shared<Ns4150b> }
 impl Wiring for CamWiring {
     fn rails(&self, _: &Lines) -> Rails {

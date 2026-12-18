@@ -24,7 +24,7 @@ pub const PORTAL: [u8; 4] = [10, 0, 2, 104];
 
 pub fn is_endpoint(ip: &[u8; 4]) -> bool { ip[..3] == FIRST[..3] && (FIRST[3]..FIRST[3] + 5).contains(&ip[3]) }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Kind { Source, Sink, Echo, Http, Portal }
 
 impl Kind {
@@ -35,7 +35,7 @@ impl Kind {
 }
 
 /// One flow to an endpoint: what it will send and what it has been sent.
-#[derive(Debug)]
+#[derive(Debug, emu_snap::Snap)]
 pub struct Endpoint {
     kind: Kind,
     udp: bool,

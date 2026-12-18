@@ -4,6 +4,7 @@ use esp_soc::board::{BoardEdge, BoardModel};
 use esp_soc::SocBus as _;
 use std::sync::{Arc, Mutex};
 
+#[derive(emu_snap::Snap)]
 struct Device(Option<(u8, u8)>, u8);
 impl I2cDevice for Device {
     fn pins(&self) -> Option<(u8, u8)> {
@@ -82,13 +83,14 @@ fn i2c_matches_pins_and_preserves_replacement_and_fixed_devices() {
     assert_eq!(read_i2c(bus), (true, 55));
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct State {
     outputs: Vec<(u64, u64, u64)>,
     pending: Vec<BoardEdge>,
     due: Vec<BoardEdge>,
     delivered: Vec<BoardEdge>,
 }
+#[derive(emu_snap::Snap)]
 struct Board(Arc<Mutex<State>>);
 impl BoardModel for Board {
     fn name(&self) -> &'static str {

@@ -17,7 +17,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x3b;
 const COMMAND: [u8; 4] = [0xb5, 0xab, 0xa5, 0x5a];
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Axs15231bTouch {
     fingers: Fingers<1>,
     reported: bool,

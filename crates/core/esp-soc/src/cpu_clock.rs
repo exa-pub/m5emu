@@ -6,7 +6,7 @@
 
 /// Converts CPU cycles at `hz` into time at `base_hz`, carrying the remainder, so that a CPU at
 /// 160 MHz against a 240 MHz base advances time by exactly 3 for every 2 cycles.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct CpuClock {
     base_hz: u64,
     hz: u64,

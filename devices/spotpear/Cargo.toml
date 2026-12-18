@@ -6,6 +6,7 @@ license.workspace = true
 description = "Spotpear devices: the ESP32-S3 3.5\" TV, the AI driver board (1.28 Box, 1.54 MUMA)"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

@@ -6,6 +6,7 @@ license.workspace = true
 description = "Do-it-yourself xiaozhi builds: ElectronBot, Otto, breadboard kits"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

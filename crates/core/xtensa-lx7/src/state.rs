@@ -70,7 +70,8 @@ pub const TIMER_INTERRUPT: [u32; 3] = [6, 15, 16];
 pub const NMI_INTERRUPT: u32 = 14;
 pub const EXCM_LEVEL: u32 = 3;
 
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
+#[snap(after_load = "Cpu::forget_code")]
 pub struct Cpu {
     pub pc: u32,
     /// physical address registers; AR[n] = ar[(windowbase*4 + n) % 64]
@@ -147,9 +148,12 @@ pub struct Cpu {
     /// Previous external interrupt input levels, used to detect rising edges.
     pub ext_irq_lines: u32,
     pub insn_count: u64,
-    /// decoded-instruction cache: direct-mapped on pc, validated by the page write-version
+    /// decoded-instruction cache: direct-mapped on pc, validated by the page write-version; a
+    /// snapshot does not hold it (the machine flushes it after a load), nor the block cache
+    #[snap(skip)]
     pub icache: Vec<crate::decode::CacheEntry>,
     /// basic-block cache used by `block::run_block` (the fast path)
+    #[snap(skip)]
     pub blocks: crate::block::BlockCache,
     /// pcs that must start a block (the machine's stubs and probes), as a bloom over `block::pc_bit`
     pub boundary_bloom: u64,
@@ -172,6 +176,7 @@ pub struct Cpu {
     pub fetch_memo: (u32, u64),
     /// The address of the shared cache's version counter, for generated code that repeats the
     /// memo test of `touch_fetch_lines` inline (set by the backend before compiled code runs).
+    #[snap(skip)]
     pub fetch_version_addr: usize,
     /// Executed instruction byte ranges in a bounded compiled call (written by
     /// generated code, drained by `jit::run`).
@@ -185,8 +190,18 @@ impl Default for Cpu {
     fn default() -> Self { Self::new(0) }
 }
 
+impl Cpu {
+    /// After a snapshot is loaded: decoded and compiled code is a cache of memory the snapshot
+    /// replaced, so it goes (the JIT rebuilds it as the code runs again).
+    fn forget_code(&mut self) {
+        self.icache.fill(crate::decode::CacheEntry::EMPTY);
+        self.blocks.flush();
+    }
+}
+
 /// The instruction cache in front of flash-mapped code: `sets` × `ways` tags (line number + 1,
 /// 0 = empty), most recently used first in each set.
+#[derive(emu_snap::Snap)]
 pub struct FetchCache {
     tags: Vec<u32>,
     ways: usize,
@@ -211,7 +226,7 @@ impl FetchCache {
 
 /// Fetch tags shared only by the cores and bus of one machine, with a version that moves with
 /// every change of their contents or order.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub struct SharedFetchCache(std::sync::Arc<std::sync::Mutex<FetchCache>>, std::sync::Arc<std::sync::atomic::AtomicU64>);
 
 /// What the cache is before anyone configures it: 16 KiB, 8 ways, 32-byte lines.

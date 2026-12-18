@@ -37,7 +37,7 @@ use super::{Fingers, Irq, Reg16};
 use esp_periph::i2c::I2cDevice;
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Gt911, Gt1151 }
 
 pub const ADDRESS: u8 = 0x5d;
@@ -56,6 +56,7 @@ impl Variant {
     fn max_points(self) -> usize { match self { Variant::Gt911 => 5, Variant::Gt1151 => 10 } }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Gt911 {
     pub variant: Variant,
     /// 0x8000..0x8200
@@ -277,6 +278,7 @@ impl crate::TouchPanel for Gt911 {
 
 /// The chip as it sits on the bus at one of its two addresses: it acknowledges only the
 /// address it latched at reset. A board puts one of these at 0x5D and one at 0x14.
+#[derive(emu_snap::Snap)]
 pub struct Gt911At { pub chip: Arc<Mutex<Gt911>>, pub addr: u8 }
 impl Gt911At {
     pub fn new(chip: &Arc<Mutex<Gt911>>, addr: u8) -> Self { Gt911At { chip: chip.clone(), addr } }

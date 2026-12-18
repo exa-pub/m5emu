@@ -2,6 +2,7 @@
 use esp_soc::{board::BoardModel, picture::Picture, web::WebServer};
 use std::sync::{Arc, Mutex};
 
+#[derive(emu_snap::Snap)]
 struct InputBoard(Arc<Mutex<Vec<Picture>>>);
 
 impl BoardModel for InputBoard {

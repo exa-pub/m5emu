@@ -71,6 +71,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct K10Wiring { io: Shared<Pca953x> }
 impl Wiring for K10Wiring {
     /// USB or the battery connector supplies the board; the expander's P0.0 lights the panel.

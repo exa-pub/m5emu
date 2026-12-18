@@ -56,7 +56,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct JiuchuanWiring { power_down: bool }
 impl Wiring for JiuchuanWiring {
     /// GPIO 46 lights the panel, GPIO 42 enables the amplifier.

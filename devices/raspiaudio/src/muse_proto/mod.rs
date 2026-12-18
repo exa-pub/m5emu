@@ -34,6 +34,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct ProtoWiring;
 impl Wiring for ProtoWiring {
     /// USB or the 18650 supplies the board; GPIO 21 high lets the amplifier play.

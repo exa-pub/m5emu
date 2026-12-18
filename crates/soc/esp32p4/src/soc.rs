@@ -7,6 +7,7 @@ use riscv_rv32::Cpu;
 
 /// The P4; `V3` selects silicon v3.x, which has its own mask ROM (`esp32p4_rev300_rom.elf`)
 /// and runs the `p4x` builds (bit manipulation, PIE `xespv2p2`).
+#[derive(emu_snap::Snap)]
 pub struct P4Chip<const V3: bool>;
 /// Silicon before v3 (v1.x).
 pub type P4 = P4Chip<false>;

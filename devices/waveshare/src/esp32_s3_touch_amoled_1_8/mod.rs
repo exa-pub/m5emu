@@ -55,7 +55,7 @@ const EXIO_PWR_KEY: u8 = 4;
 /// ALDO1 starts at 3.3 V, as on the AMOLED-1.75 of the same design (a guess).
 const AXP2101_OTP: &[(u8, u8)] = &[(0x90, 0x01), (0x92, 0x1c)];
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { V1, V2 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::V1 => "esp32-s3-touch-amoled-1.8", Model::V2 => "esp32-s3-touch-amoled-1.8-v2" } }
@@ -67,6 +67,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct Amoled18Wiring { pmic: Shared<Axp2101>, pa: Shared<Ns4150b>, io: Shared<Pca953x> }
 impl Wiring for Amoled18Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

@@ -49,6 +49,7 @@ pub trait Dispatch {
 
 /// Per-chip dispatch state that is not a device: the register RAM behind unmodelled blocks,
 /// first-touch logging, pc attribution.
+#[derive(emu_snap::Snap)]
 pub struct Misc {
     pub generic: HashMap<u32, RegRam>,
     pub active_optional: Vec<u32>,

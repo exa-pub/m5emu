@@ -152,6 +152,11 @@ costs only its time after the boot: add one rather than lengthening a script. `-
 runs every proof on its own, `--branch always` branches even a firmware's only proof. A change
 to the run loop or the scheduler (`Machine::run`, `pause_at`) is checked with the branch test,
 `crates/m5emu/tests/branch.rs`, which compares branches with uninterrupted runs on every SoC.
+`--snapshots DIR` keeps each firmware's boot as a file and, while the binary stays the same,
+starts its proofs from it. Every model's state is saved by `#[derive(emu_snap::Snap)]`: a new
+field is saved unless it is marked `#[snap(skip)]` (a cache, a host handle), and a new chip or
+board trait object must derive it too; a change to the models or the scheduler is checked with
+`crates/m5emu/tests/snapshot.rs` ([docs/snapshots.md](docs/snapshots.md#serialized-snapshots)).
 
 ## Where things go
 

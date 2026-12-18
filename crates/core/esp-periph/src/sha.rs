@@ -2,6 +2,7 @@ use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
 // ------------------------------------------------------------------ SHA accelerator (register/block mode; SHA-1/224/256)
+#[derive(emu_snap::Snap)]
 pub struct Sha { pub mode: u32, pub h: [u32; 16], pub m: [u32; 32], pub busy: bool,
                  pub block_num: u32, pub dma_pending: bool, pub dma_first: bool, pub blocks: u64, ram: RegRam, pub dbg: bool }
 impl Sha {

@@ -32,7 +32,7 @@
 use super::{Fingers, Irq, Reg16};
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Cst9220, Cst9217, Cst226se, Cst328 }
 impl Variant {
     pub fn chip_type(self) -> u16 { match self { Variant::Cst9220 => 0x9220, Variant::Cst9217 => 0x9217, Variant::Cst226se => 0x00a8, Variant::Cst328 => 0x0048 } }
@@ -49,9 +49,10 @@ const PRESSURE: u8 = 0x06;
 const SCAN_NS: u64 = 10_000_000;
 const PULSE_NS: u64 = 1_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum Report { Idle, Touch, Released }
 
+#[derive(emu_snap::Snap)]
 pub struct Hynitron {
     pub variant: Variant,
     pub width: u16,

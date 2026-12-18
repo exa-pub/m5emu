@@ -35,7 +35,7 @@ pub const PIN_SPK_DATA: u8 = 7;
 pub const PIN_LED: u8 = 48;
 
 /// The LCD's pins: SCLK, MOSI, CS, D/C, reset, backlight.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 pub struct Lcd { pub sclk: u8, pub mosi: u8, pub cs: u8, pub dc: u8, pub rst: u8, pub bl: u8 }
 pub const LCD: Lcd = Lcd { sclk: 11, mosi: 12, cs: 21, dc: 13, rst: 14, bl: 10 };
 
@@ -49,6 +49,7 @@ pub fn family() -> &'static Family {
 }
 
 /// The LCD's backlight and reset are SoC pins.
+#[derive(emu_snap::Snap)]
 pub(crate) struct LcdWiring(pub Lcd);
 impl Wiring for LcdWiring {
     fn rails(&self, lines: &Lines) -> Rails {

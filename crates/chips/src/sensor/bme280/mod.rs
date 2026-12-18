@@ -24,11 +24,11 @@ use super::{Environment, EnvironmentSensor};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Bme280, Bmp280 }
 
 /// T1..T3, P1..P9 (T1 and P1 unsigned), then H1..H6.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct Calib { pub t: [i32; 3], pub p: [i64; 9], pub h1: i32, pub h2: i32, pub h3: i32, pub h4: i32, pub h5: i32, pub h6: i32 }
 pub const CALIB: Calib = Calib {
     t: [27504, 26435, -1000],
@@ -79,6 +79,7 @@ fn search(lo: i32, hi: i32, target: i64, f: impl Fn(i32) -> i64) -> i32 {
     lo
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Bme280 {
     pub variant: Variant,
     pub env: Environment,

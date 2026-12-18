@@ -34,6 +34,7 @@ pub const UNCACHED: u32 = 0x4000_0000;
 const SRC_ROM: u32 = 0; const SRC_L2MEM: u32 = 1; const SRC_TCM: u32 = 2; const SRC_LP_ROM: u32 = 3; const SRC_LP_RAM: u32 = 4;
 const SRC_FLASH: u32 = 5; const SRC_PSRAM: u32 = 6;
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub rom: Vec<u8>,
     pub l2mem: Vec<u8>,

@@ -6,6 +6,7 @@ use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
 
+#[derive(emu_snap::Snap)]
 pub struct I2s {
     pub rx_conf: u32, pub tx_conf: u32, pub int_raw: u32, pub int_ena: u32,
     ram: RegRam,

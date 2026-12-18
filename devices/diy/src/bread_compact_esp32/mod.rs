@@ -34,7 +34,7 @@ pub const PIN_SPK_DATA: u8 = 33;
 pub const PIN_LCD_RST: u8 = 18;
 pub const PIN_BACKLIGHT: u8 = 22;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Oled64, Oled32, Lcd }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Oled64 => "bread-compact-esp32", Model::Oled32 => "bread-compact-esp32-128x32", Model::Lcd => "bread-compact-esp32-lcd" } }
@@ -46,6 +46,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct BreadWiring(Model);
 impl Wiring for BreadWiring {
     /// The LCD's backlight and reset are SoC pins; an OLED has neither.

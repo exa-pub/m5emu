@@ -111,7 +111,7 @@ pub const MAC_DATE: u32 = 0x22_0622;
 pub const fn air_cycles(bytes: u64) -> u64 { bytes * NS_PER_BYTE * (CPU_HZ / 1_000_000) / 1000 }
 const fn ns_cycles(ns: u64) -> u64 { ns * (CPU_HZ / 1_000_000) / 1000 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum RadioState {
     /// nothing armed (after `STOP`, after a completed TX/RX, at reset)
     Idle,
@@ -136,7 +136,7 @@ pub enum RadioState {
 /// by the host at an exact cycle) counts from the very next tick; one armed at another
 /// countdown's expiry, inside a tick, starts at that expiry: `chain` takes the cycles the
 /// expiring tick overshot by, and the rest of that tick is skipped.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 struct Countdown { left: Option<u64>, fresh: bool }
 impl Countdown {
     fn arm(&mut self, cycles: u64, from_write: bool) { self.left = Some(cycles); self.fresh = from_write; }
@@ -154,12 +154,12 @@ impl Countdown {
 }
 
 /// A frame received from the medium, waiting for its `RX_DONE`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct RxFrame { pub frame: Vec<u8>, pub rssi: i8, pub lqi: u8 }
 
 /// Radio timer 0/1: microsecond counters (the driver programs thresholds in µs) that raise
 /// `TIMERn_OVERFLOW` at the threshold.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
 struct RadioTimer { running: bool, threshold: u32, cycles: u64 }
 impl RadioTimer {
     const CYCLES_PER_US: u64 = CPU_HZ / 1_000_000;
@@ -179,7 +179,7 @@ impl RadioTimer {
 }
 
 /// The addressing fields of a MAC header, as far as the filter needs them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct MacHeader {
     pub frame_type: u8, pub ack_request: bool, pub version: u8, pub seq: u8,
     pub dst_pan: Option<u16>, pub dst_short: Option<u16>, pub dst_ext: Option<[u8; 8]>,
@@ -206,6 +206,7 @@ pub fn parse_header(f: &[u8]) -> Option<MacHeader> {
     Some(h)
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Ieee802154 {
     ram: RegRam,
     pub state: RadioState,

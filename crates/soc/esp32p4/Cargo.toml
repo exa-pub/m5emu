@@ -6,6 +6,7 @@ license.workspace = true
 description = "ESP32-P4 SoC model: two RV32IMAFC cores with CLICs, L2MEM, flash and PSRAM MMUs, peripherals"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 esp-periph.workspace = true
 riscv-rv32.workspace = true

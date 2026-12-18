@@ -12,6 +12,7 @@ pub const PIN_AMOLED_I2C_SDA: u8 = 15;
 pub const PIN_AMOLED_TOUCH_INT: u8 = 21;
 
 /// CO5300 controller and 368x448 RGB565 frame memory used by the Waveshare AMOLED V2 board.
+#[derive(emu_snap::Snap)]
 pub struct Co5300 {
     pub frame: Vec<u16>,
     pub frames: u64,
@@ -137,6 +138,7 @@ impl Default for Co5300 { fn default() -> Self { Self::new() } }
 
 
 /// Waveshare ESP32-S3-Touch-AMOLED-1.8 V2 with the CO5300 and CST820 device set.
+#[derive(emu_snap::Snap)]
 pub struct WaveshareAmoled18V2 {
     pub gpio_events: u64,
     pub panel: Co5300,

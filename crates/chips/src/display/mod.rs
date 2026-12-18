@@ -62,7 +62,7 @@ pub use st7735s::ST7735S_80X160;
 pub use st7789::ST7789V2_135X240;
 
 /// The command set a controller runs, which picks the model.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Controller {
     /// MIPI DCS: CASET / RASET / RAMWR into colour RAM (`dcs::Panel`)
     Dcs,
@@ -81,7 +81,7 @@ pub enum Controller {
 }
 
 /// How the controller hears the SoC.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Interface {
     /// Serial with a D/C pin (4-line SPI): eight-bit words, the pin says command or data.
     Spi4,
@@ -99,7 +99,7 @@ pub enum Interface {
 }
 
 /// What distinguishes one controller-and-glass combination from another.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub struct PanelSpec {
     pub name: &'static str,
     pub controller: Controller,
@@ -187,7 +187,7 @@ impl PanelSpec {
 }
 
 /// What `status` reports of a display: the page shows it.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, emu_snap::Snap)]
 pub struct DisplayStatus {
     pub on: bool,
     pub sleeping: bool,
@@ -198,7 +198,7 @@ pub struct DisplayStatus {
 }
 
 /// A display controller as a board carries it.
-pub trait Display: Send {
+pub trait Display: Send + emu_snap::Snap {
     fn spec(&self) -> &PanelSpec;
 
     // ---------------------------------------------------------------- what the glass shows
@@ -252,6 +252,7 @@ pub trait Display: Send {
     /// Time passes (`now` in ns since power-on): refreshes in progress finish.
     fn advance(&mut self, _now_ns: u64) {}
 }
+emu_snap::snap_dyn!(dyn Display, dyn Display + Send);
 
 /// How long a frame of the panel's own scan takes, and how long TE stays high in it (the
 /// vertical blanking), ns: 60 Hz and 1 ms. Guesses: the drivers checked only wait for an edge.

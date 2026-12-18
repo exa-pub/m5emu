@@ -49,10 +49,11 @@ pub const PIN_PA: u8 = 4;
 pub const PIN_LCD_CS: u8 = 10;
 pub const PIN_TOUCH_INT: u8 = 11;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Rev { V2_0, V2_1 }
 
 /// The pins that moved between the revisions.
+#[derive(emu_snap::Snap)]
 struct Pins { i2s_out: u8, i2s_in: u8, lcd_sclk: u8, lcd_d0: u8, lcd_reset: u8, lcd_te: u8, head: u8, led: u8, power_key: u8, latch: u8 }
 impl Rev {
     fn id(self) -> &'static str { match self { Rev::V2_0 => "cyber-vocat-v2.0", Rev::V2_1 => "cyber-vocat-v2.1" } }
@@ -72,6 +73,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct VocatWiring { rev: Rev, head_down: bool, power_down: bool }
 impl Wiring for VocatWiring {
     fn rails(&self, lines: &Lines) -> Rails {

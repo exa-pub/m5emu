@@ -4,7 +4,7 @@ use emu_core::ClockDomain;
 
 // ------------------------------------------------------------------ RMT (TX channels 0-3) — enough for WS2812 via the legacy driver
 pub const RMT_MEM_WORDS: usize = 48;
-#[derive(Clone, Default)]
+#[derive(Clone, Default, emu_snap::Snap)]
 pub struct RmtTxCh {
     pub conf0: u32, pub tx_lim: u32, pub carrier: u32,
     pub running: bool, pub rd: usize, pub since_thr: u32, pub wr: usize,
@@ -15,6 +15,7 @@ pub struct RmtTxCh {
     pub acc_cycles: i64,
     pub bits: Vec<bool>,
 }
+#[derive(emu_snap::Snap)]
 pub struct Rmt {
     pub ch: [RmtTxCh; 4],
     pub mem: [u32; RMT_MEM_WORDS * 8],

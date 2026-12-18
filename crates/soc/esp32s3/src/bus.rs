@@ -42,6 +42,7 @@ const _: () = {
     assert!(DBUS_LOW.is_multiple_of(16) && IBUS_LOW.is_multiple_of(16));
 };
 
+#[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: esp_soc::ble::vhci::Ble,
     pub sram: Vec<u8>,
@@ -79,6 +80,7 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// Software TLB: the last resolved mapping per 64 KiB page, so loads, stores and fetches skip
     /// the address-range walk and the flash MMU. Cleared whenever the MMU changes.
+    #[snap(with = "emu_core::bus::snap_tlb")]
     tlb: Vec<TlbEntry>,
     /// One version counter per `VPAGE`-byte page of every buffer, bumped by each write there. The
     /// decode and block caches store the versions they were built under, so a stale decode can
@@ -117,7 +119,7 @@ pub struct SocBus {
 }
 
 /// The caches' configuration as last read off the registers, and what the DCache counted.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 pub struct CacheModel {
     pub config: crate::cache::Config,
     pub flash_misses: u64,
@@ -128,7 +130,7 @@ pub struct CacheModel {
 
 /// One shared external resource, occupied only by priced fills/writebacks.
 /// Requests within a compiled batch are serialized at its supplied start time.
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct CacheResource {
     enabled: bool,
     busy_until: u64,
@@ -696,7 +698,7 @@ impl SocBus {
             let phy = esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(0x2f8 - 76 * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
             let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when its exchange is over
-            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
+            self.periph.wifi.tx_completing.push((out.done_at_us, slot, out));
         }
     }
 
@@ -706,7 +708,7 @@ impl SocBus {
         let w = &mut self.periph.wifi;
         let mut i = 0;
         while i < w.tx_completing.len() {
-            if w.tx_completing[i].0 <= now_us { let (_, q, acked) = w.tx_completing.remove(i); w.tx_done(q, acked); self.irq_dirty = true; } else { i += 1; }
+            if w.tx_completing[i].0 <= now_us { let (_, q, out) = w.tx_completing.remove(i); w.tx_done(q, out.result_word()); self.irq_dirty = true; } else { i += 1; }
         }
     }
 

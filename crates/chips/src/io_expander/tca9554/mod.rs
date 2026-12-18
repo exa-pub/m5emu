@@ -30,13 +30,14 @@ use super::IoExpander;
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Tca9554, Pca9557, Tca9555, Xl9555, Xl9535 }
 impl Variant {
     pub fn ports(self) -> usize { match self { Variant::Tca9554 | Variant::Pca9557 => 1, _ => 2 } }
     pub fn has_int(self) -> bool { self != Variant::Pca9557 }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Pca953x {
     pub variant: Variant,
     pub output: [u8; 2],

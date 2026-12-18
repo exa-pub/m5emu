@@ -11,7 +11,7 @@
 pub type PpduId = u64;
 
 /// The PHY a PPDU was sent with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Phy {
     /// 802.11b DSSS/CCK: 1, 2, 5.5 or 11 Mbit/s (`rate_100kbps` 10, 20, 55, 110), long or
     /// short preamble.
@@ -23,7 +23,7 @@ pub enum Phy {
 }
 
 /// What the receiver measured and decoded, for the chip's receive header (`rx_ctrl`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct RxMeta {
     pub rssi_dbm: i8,
     pub noise_dbm: i8,
@@ -39,7 +39,7 @@ pub struct RxMeta {
 
 /// A PPDU on the air for the station: one MPDU, or the MPDUs of an A-MPDU, delivered at the
 /// PPDU's end.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Ppdu {
     pub id: PpduId,
     /// the MPDUs without FCS
@@ -48,7 +48,7 @@ pub struct Ppdu {
 }
 
 /// What the station's receive ring can take now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct RxView {
     /// descriptors the hardware may fill, counted from where it would write next
     pub free_descriptors: u32,
@@ -61,13 +61,32 @@ pub struct RxView {
 
 /// How the station's MAC sends a frame. Which rate the PLCP words ask for is not decoded yet
 /// (docs/world.md, step 5); `phy` is None until it is.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct TxVector { pub phy: Option<Phy> }
 
-/// What became of a frame the station sent: whether it was acknowledged, and when the
-/// exchange (backoff, the frame, SIFS, the acknowledgement) is over.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TxOutcome { pub acked: bool, pub done_at_us: u64 }
+/// What became of a frame the station sent: whether it was acknowledged, when the exchange
+/// (backoff, the frame, SIFS, the acknowledgement) is over, and the signal-to-noise ratio (dB)
+/// at which the station heard the acknowledgement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
+pub struct TxOutcome { pub acked: bool, pub done_at_us: u64, pub ack_snr_db: Option<u8> }
+
+impl TxOutcome {
+    /// The MAC's transmit result word as the WiFi libraries read it (`hal_mac_get_txq_pmd`,
+    /// `hal_mac_get_txq_complete`, libpp of ESP-IDF v5.5 and v6.1): bits 15:12 the status
+    /// `lmacProcessTxComplete` dispatches on (0 success, 5 ACK timeout); for an acknowledged frame
+    /// bits 23:16 the ACK's SNR in dB and bit 24 marking it valid (the ESP32's library takes 127,
+    /// "unknown", without it). `lmacProcessTxSuccess` passes the SNR to the rate control
+    /// (`rcUpdateTxDone` -> `rcUpdateAckSnr`), whose `rcUpdateRate` lowers the rate when
+    /// `rssi_margin` finds it under the rate's threshold (8 dB for 1 Mbit/s up to 33 for the
+    /// fastest), so a station walked away steps down before its frames fail.
+    pub fn result_word(&self) -> u32 {
+        match (self.acked, self.ack_snr_db) {
+            (true, Some(snr)) => 1 << 24 | (snr.min(126) as u32) << 16,
+            (true, None) => 0,
+            (false, _) => 5 << 12,
+        }
+    }
+}
 
 /// The air as a station's MAC sees it.
 pub trait Air {

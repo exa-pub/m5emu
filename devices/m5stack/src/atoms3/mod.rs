@@ -55,6 +55,7 @@ pub fn family() -> &'static Family {
 }
 
 /// AtomS3 and Lite: the backlight and reset straight from the SoC's pins.
+#[derive(emu_snap::Snap)]
 struct S3Wiring;
 impl Wiring for S3Wiring {
     fn rails(&self, lines: &Lines) -> Rails {
@@ -65,6 +66,7 @@ impl Wiring for S3Wiring {
 }
 
 /// AtomS3R: the LP5562's W channel is the backlight.
+#[derive(emu_snap::Snap)]
 struct S3rWiring { led: Shared<Lp5562> }
 impl Wiring for S3rWiring {
     fn rails(&self, lines: &Lines) -> Rails {

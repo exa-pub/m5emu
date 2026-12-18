@@ -34,10 +34,11 @@ use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
 /// Trim values (guesses): dig_x1, dig_y1, dig_x2, dig_y2, dig_z1, dig_z2, dig_z3, dig_z4, dig_xy1, dig_xy2, dig_xyz1.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, emu_snap::Snap)]
 pub struct Trim { pub x1: i8, pub y1: i8, pub x2: i8, pub y2: i8, pub z1: u16, pub z2: i16, pub z3: i16, pub z4: i16, pub xy1: u8, pub xy2: i8, pub xyz1: u16 }
 pub const TRIM: Trim = Trim { x1: 0, y1: 0, x2: -6, y2: -6, z1: 32768, z2: 827, z3: 0, z4: 0, xy1: 29, xy2: -3, xyz1: 6000 };
 
+#[derive(emu_snap::Snap)]
 pub struct Bmm150 {
     pub regs: [u8; 0x80],
     p: RegPtr,

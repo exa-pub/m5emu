@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/core/emu-core",
+    "crates/core/emu-snap",
+    "crates/core/emu-snap-derive",
     "crates/core/xtensa-lx7",
     "crates/core/riscv-rv32",
     "crates/core/esp-periph",
@@ -74,6 +76,7 @@ license = "MIT"
 # and the SoCs (crates/soc). The core and the ESP32-S3, C3 and C6 began as esp32sim (MIT, see
 # THIRD_PARTY.md) and are ours to change.
 emu-core   = { path = "crates/core/emu-core" }
+emu-snap   = { path = "crates/core/emu-snap" }
 xtensa-lx7 = { path = "crates/core/xtensa-lx7" }
 riscv-rv32 = { path = "crates/core/riscv-rv32" }
 esp-periph = { path = "crates/core/esp-periph" }

@@ -16,7 +16,7 @@ pub mod tca9555;
 pub mod xl9535;
 pub mod xl9555;
 
-pub trait IoExpander {
+pub trait IoExpander: emu_snap::Snap {
     /// What pin `n` drives: `Some(level)` while it is an output, `None` while it is an input.
     /// An open-drain output driven high is released: `Some(true)` as the pull-up makes it.
     fn output(&self, n: u8) -> Option<bool>;
@@ -25,3 +25,4 @@ pub trait IoExpander {
     /// The expander's interrupt output is asserted (pulled low).
     fn int_low(&self) -> bool;
 }
+emu_snap::snap_dyn!(dyn IoExpander, dyn IoExpander + Send);

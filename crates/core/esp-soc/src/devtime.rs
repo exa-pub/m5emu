@@ -14,6 +14,7 @@
 //! A deadline of 0 delivers at the next round, which is what a bus uses for a device that is
 //! busy in a way it cannot predict. `M5EMU_EAGER_DEVICES` (or `set_lazy(false)`) delivers every
 //! round, which is what the lockstep test compares a lazy machine with.
+#[derive(emu_snap::Snap)]
 pub struct DeviceTime {
     pending: u64,
     budget: u64,

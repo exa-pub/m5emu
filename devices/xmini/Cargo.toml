@@ -6,6 +6,7 @@ license.workspace = true
 description = "Xmini devices: the Xmini C3 xiaozhi boards"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

@@ -7,6 +7,7 @@ use esp_soc::{BoardModel, CoreState, Soc};
 use xtensa_lx7::state::ps;
 use xtensa_lx7::Cpu;
 
+#[derive(emu_snap::Snap)]
 pub struct S3;
 pub type Machine = esp_soc::Machine<S3>;
 

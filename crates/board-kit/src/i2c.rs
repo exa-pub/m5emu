@@ -12,6 +12,7 @@ type Endpoint = Box<dyn I2cDevice>;
 
 /// An endpoint that notes when firmware talked to its chip, so that the board looks at what
 /// the chips drive (rails, interrupt lines) right after a transfer rather than on a timer.
+#[derive(emu_snap::Snap)]
 struct Noted<D> { inner: D, touched: Arc<AtomicBool> }
 impl<D: I2cDevice> I2cDevice for Noted<D> {
     fn pins(&self) -> Option<(u8, u8)> { self.inner.pins() }
@@ -29,6 +30,7 @@ pub fn power_gate(on: bool) -> PowerGate { Arc::new(AtomicBool::new(on)) }
 
 /// An endpoint of a chip behind a supply switch: while the gate is off the address goes
 /// unacknowledged and nothing reaches the chip.
+#[derive(emu_snap::Snap)]
 struct Gated<D> { inner: D, gate: PowerGate }
 impl<D: I2cDevice> I2cDevice for Gated<D> {
     fn pins(&self) -> Option<(u8, u8)> { self.inner.pins() }
@@ -38,9 +40,11 @@ impl<D: I2cDevice> I2cDevice for Gated<D> {
     fn stop(&mut self) { if self.gate.load(Ordering::Relaxed) { self.inner.stop() } }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct I2cBus {
     pub sda: u8,
     pub scl: u8,
+    #[snap(skip)]
     makers: Vec<(u8, Box<dyn Fn() -> Endpoint>)>,
     soft: SoftI2c,
     soft_devices: Vec<(u8, Endpoint)>,

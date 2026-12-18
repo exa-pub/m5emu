@@ -61,7 +61,7 @@ const AXP2101_OTP: &[(u8, u8)] = &[(0x90, 0x01), (0x92, 0x1c)];
 /// X (MADCTL 48h) for an upright, true-coloured picture (as on Waveshare's C5 and P4 3.5" boards).
 pub const ST7796_S3_3_5: PanelSpec = PanelSpec { name: "ST7796-S3-3.5", ips: true, bgr_glass: true, cols_reversed: true, ..ST7796 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Lcd35, Lcd35b }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Lcd35 => "esp32-s3-touch-lcd-3.5", Model::Lcd35b => "esp32-s3-touch-lcd-3.5b" } }
@@ -73,6 +73,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct Lcd35Wiring { pmic: Shared<Axp2101>, io: Shared<Pca953x>, pa: Shared<Ns4150b> }
 impl Wiring for Lcd35Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

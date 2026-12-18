@@ -28,7 +28,7 @@ use crate::air::Phy;
 use crate::clock::SplitMix64;
 
 /// A place: metres east and north, and a floor.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Pos { pub x: f64, pub y: f64, pub floor: i32 }
 
 impl Pos {
@@ -37,7 +37,7 @@ impl Pos {
 }
 
 /// Where something is over time: from `from` at `t0_us`, moving to `to` at `speed` m/s.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Track { from: Pos, to: Pos, t0_us: u64, speed: f64 }
 
 impl Track {
@@ -57,7 +57,7 @@ impl Track {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Wall { pub a: Pos, pub b: Pos, pub loss_db: f64 }
 
 /// The loss of a wall material (**guesses**, NISTIR 6055's range), or a number of dB.
@@ -65,11 +65,11 @@ pub fn wall_loss(material: &str) -> Option<f64> {
     match material { "drywall" => Some(3.0), "brick" => Some(8.0), "concrete" => Some(15.0), "wall" | "" => Some(5.0), m => m.trim_end_matches("dB").parse().ok() }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub enum PathLoss { Tgax, LogDistance { exponent: f64 } }
 
 /// Something else on the air: a channel, its power at the device, and when.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Interferer { pub channel: u8, pub power_dbm: f64, pub from_us: u64, pub until_us: u64 }
 
 /// The noise of a 20 MHz receiver with a 7 dB noise figure.
@@ -79,6 +79,7 @@ pub const TX_POWER_DBM: f64 = 20.0;
 /// The clear channel assessment threshold for a non-802.11 signal: above it the medium is busy.
 pub const CCA_DBM: f64 = -82.0;
 
+#[derive(emu_snap::Snap)]
 pub struct Medium {
     pub device: Track,
     pub walls: Vec<Wall>,
@@ -92,7 +93,7 @@ pub struct Medium {
 
 /// Something else on the air that comes and goes (docs/world.md, "Interference and contention"):
 /// it is sampled when a frame is sent, never stepped.
-#[derive(Debug)]
+#[derive(Debug, emu_snap::Snap)]
 pub struct Source {
     pub name: String,
     pub kind: SourceKind,
@@ -103,7 +104,7 @@ pub struct Source {
     timeline: std::cell::RefCell<Timeline>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub enum SourceKind {
     /// another BSS on `channel`, heard at the device at `power_dbm`, busy `duty` of the time in
     /// bursts of `burst_us` on average: on and off periods are exponential (a renewal process,
@@ -116,7 +117,7 @@ pub enum SourceKind {
     Microwave { at: Track, eirp_dbm: f64, mains_hz: f64 },
 }
 
-#[derive(Debug)]
+#[derive(Debug, emu_snap::Snap)]
 struct Timeline { rng: SplitMix64, spans: std::collections::VecDeque<(u64, u64)>, horizon: u64 }
 
 /// The band a microwave oven's leakage covers, MHz.

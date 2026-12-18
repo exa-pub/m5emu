@@ -20,6 +20,7 @@ pub const ST7305: PanelSpec = PanelSpec { controller: Controller::St7305, interf
 
 pub const SPECS: &[PanelSpec] = &[ST7305];
 
+#[derive(emu_snap::Snap)]
 pub struct Rlcd {
     pub spec: PanelSpec,
     /// row units × column units × 3 bytes

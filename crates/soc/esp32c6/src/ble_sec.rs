@@ -33,7 +33,7 @@ const RESOLVE_FOUND: u32 = 0xa8;
 const RESOLVE_STATUS: u32 = 0xbc;
 const RESOLVE_DONE: u32 = 1 << 2;
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct BleSec { ram: RegRam, pub pending: bool, pub blocks: u64 }
 
 impl BleSec {

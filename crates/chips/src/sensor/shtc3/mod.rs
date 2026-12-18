@@ -29,9 +29,10 @@
 use super::{word, Environment, EnvironmentSensor};
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Shtc3, Gxhtc3 }
 
+#[derive(emu_snap::Snap)]
 pub struct Shtc3 {
     pub variant: Variant,
     pub env: Environment,

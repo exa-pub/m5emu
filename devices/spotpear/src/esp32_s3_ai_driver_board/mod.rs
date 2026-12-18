@@ -54,7 +54,7 @@ pub const PIN_LED: u8 = 48;
 /// microSD CLK, CMD, DAT0, as Spotpear's SD video demo routes the SD host (a guess: see above)
 pub const SD_PINS: SdPins = SdPins { clk: 17, cmd: 18, data: [21, NC, NC, NC] };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Box128, Muma154 }
 impl Model {
     fn id(self) -> &'static str { match self { Model::Box128 => "sp-esp32-s3-1.28-box", Model::Muma154 => "sp-esp32-s3-1.54-muma" } }
@@ -69,6 +69,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct DriverBoardWiring;
 impl Wiring for DriverBoardWiring {
     /// USB or the battery supplies the board; GPIO 42 low lights the panel (xiaozhi's

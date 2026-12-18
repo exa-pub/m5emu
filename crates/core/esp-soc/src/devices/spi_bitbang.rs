@@ -1,6 +1,7 @@
 /// A 4-wire SPI slave's view of three GPIOs driven by software: bytes are assembled MSB first on
 /// SCLK rising edges while CS is low. The D/C line of a display is not SPI and stays with the
 /// board.
+#[derive(emu_snap::Snap)]
 pub struct SpiBitBang {
     sclk_pin: u8, mosi_pin: u8, cs_pin: u8,
     sclk: bool, mosi: bool, cs: bool,

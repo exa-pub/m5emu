@@ -14,6 +14,7 @@ pub fn reset_cause_name(c: u32) -> &'static str {
 /// RTC_CNTL: reset control, slow-clock time and the RTC watchdog.
 /// WDTCONFIG0..WDTWPROTECT live at 0x98..0xb0 on S3 and 0x90..0xa8 on C3.
 /// `esp_restart()` on ESP-IDF 5.x arms this watchdog and spins until it resets the chip.
+#[derive(emu_snap::Snap)]
 pub struct RtcCntl { pub ram: RegRam, pub slow_ticks: u64, pub time_latch: u64, pub sw_reset: bool, pub reset_cause: u32,
                      wdt_base: u32, wdt_count: u64, wdt_stage: usize, wdt_unlocked: bool,
                      /// S3 only: the SENS block at +0x800 converts on SAR_MEAS1_START (see `sens_meas`); the chip refreshes

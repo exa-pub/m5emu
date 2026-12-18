@@ -146,6 +146,7 @@ fn mcpwm1_clock_gate_resumes_interrupt_after_reboot() {
 }
 
 /// A board that records what it is told about PWM.
+#[derive(emu_snap::Snap)]
 struct Heard(std::sync::Arc<std::sync::Mutex<Vec<(u8, Option<(f64, f64)>)>>>);
 impl esp_soc::BoardModel for Heard {
     fn name(&self) -> &'static str { "heard" }

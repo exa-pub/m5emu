@@ -3,14 +3,14 @@ use esp_periph::Misc;
 use esp_soc::{BoardModel, CoreState, Ctx, DebugFlags, Machine, NoBoard, Observer, Soc, SocBus, Stop, Wants};
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, emu_snap::Snap)]
 struct OwnedFacts {
     core: usize,
     outcome: StepOutcome,
     accesses: Vec<MemoryAccess>,
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 struct ModelState {
     facts: Vec<OwnedFacts>,
     lifecycle: Vec<LifecycleKind>,
@@ -19,6 +19,7 @@ struct ModelState {
     lifecycle_refusal: Option<LifecycleKind>,
 }
 
+#[derive(emu_snap::Snap)]
 struct TestModel(Arc<Mutex<ModelState>>);
 impl CostModel for TestModel {
     fn lifecycle(&mut self, facts: &LifecycleFacts) -> Result<(), String> {
@@ -46,6 +47,7 @@ fn new_model(costs: [u32; 2]) -> (Box<dyn CostModel>, Arc<Mutex<ModelState>>) {
     (Box::new(TestModel(state.clone())), state)
 }
 
+#[derive(emu_snap::Snap)]
 struct TestCore {
     id: usize,
     pc: u32,
@@ -158,6 +160,7 @@ impl Core for TestCore {
     fn return_address<B: Bus>(&self, _bus: &mut B) -> u32 { 0 }
 }
 
+#[derive(emu_snap::Snap)]
 struct TestBus {
     memory: Vec<u8>,
     cycles: u64,

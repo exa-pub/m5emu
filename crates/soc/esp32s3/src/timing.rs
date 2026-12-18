@@ -13,12 +13,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use xtensa_lx7::Op;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum CostTier {
     Exact,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum ReceiptId {
     /// IDF 6.1 issue measurement summarized in `tests/fixtures/sram-cost-receipt.json`.
     Idf61StraightLineIssue,
@@ -44,14 +44,14 @@ impl ReceiptId {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum MmioReadTier {
     Fast,
     Apb,
     Nrx,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum InstructionCost {
     Branch { taken: bool },
     Jump,
@@ -62,7 +62,7 @@ pub enum InstructionCost {
     LoadUse,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub enum CostClass {
     InstructionIssue,
     IndependentSramAccess,
@@ -70,7 +70,7 @@ pub enum CostClass {
     Instruction(InstructionCost),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub struct CostComponent {
     pub class: CostClass,
     pub tier: CostTier,
@@ -78,7 +78,7 @@ pub struct CostComponent {
     pub receipt: ReceiptId,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, emu_snap::Snap)]
 pub struct LedgerEntry {
     pub core: usize,
     pub pc: u32,
@@ -86,13 +86,13 @@ pub struct LedgerEntry {
     pub components: Vec<CostComponent>,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, emu_snap::Snap)]
 struct State {
     ledger: Vec<LedgerEntry>,
     previous_load: [Option<u8>; 2],
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, emu_snap::Snap)]
 pub struct Esp32S3SramCostModel {
     state: Rc<RefCell<State>>,
 }
@@ -274,7 +274,7 @@ fn validate_fetch<'a>(
     Ok(data_accesses)
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 enum InstructionTiming {
     Issue,
     Branch,
@@ -371,6 +371,7 @@ fn exactly_one_load(accesses: &[MemoryAccess], op: Op) -> Result<&MemoryAccess, 
     }
 }
 
+#[derive(emu_snap::Snap)]
 enum LoadClass {
     Sram,
     Mmio(MmioReadTier),

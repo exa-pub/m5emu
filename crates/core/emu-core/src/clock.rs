@@ -3,11 +3,12 @@
 //! rounding when the CPU advances in odd-sized batches. The divider table is passed at each call
 //! as a `const` array so the divisions fold to multiplies in the caller.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, emu_snap::Snap)]
 pub enum ClockDomain { Cpu, Apb, Systimer, RtcSlow, Xtal }
 
 pub type Dividers<const N: usize> = [(ClockDomain, u64); N];
 
+#[derive(emu_snap::Snap)]
 pub struct ClockTree<const N: usize> { pub cpu_hz: u64, cycle_total: u64, done: [u64; N] }
 
 impl<const N: usize> ClockTree<N> {

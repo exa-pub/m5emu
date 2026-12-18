@@ -42,6 +42,7 @@ pub use esp_periph::sdmmc::{SdPins, NC};
 
 /// A socket's card as the SoC's SD host sees it on CMD and DAT (SD mode), while the board
 /// supplies it.
+#[derive(emu_snap::Snap)]
 struct SdHostCard { slot: CardSlot, power: Arc<std::sync::atomic::AtomicBool>, four_lines: bool }
 impl SdHostCard {
     fn powered(&self) -> bool { self.power.load(std::sync::atomic::Ordering::Relaxed) }
@@ -68,7 +69,7 @@ fn ns(cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / CYCLES_PER_SECOND as
 
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
 /// which carry a PWM signal.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub struct Lines { pub out_enable: u64, pub out_level: u64, pub pwm: [Option<(f64, f64)>; 64] }
 impl Default for Lines { fn default() -> Self { Lines { out_enable: 0, out_level: 0, pwm: [None; 64] } } }
 impl Lines {
@@ -86,7 +87,7 @@ impl Lines {
 }
 
 /// What the parts of the board get: supply, reset, light.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, emu_snap::Snap)]
 pub struct Rails {
     /// the board's supply is up (the SoC runs)
     pub powered: bool,
@@ -109,7 +110,7 @@ impl Default for Rails {
 
 /// The part of a device that is its own: how the outputs of its power chip and of the SoC's
 /// pins reach the parts. A device holds handles on the chips it needs to ask.
-pub trait Wiring {
+pub trait Wiring: emu_snap::Snap {
     fn rails(&self, lines: &Lines) -> Rails;
     /// What the board draws from the system rail, mA, for the power chip's fuel model.
     fn load_ma(&self, rails: &Rails) -> f64 { 70.0 + 85.0 * rails.backlight }
@@ -136,17 +137,20 @@ pub trait Wiring {
     /// changes as they see a SoC pin's.
     fn ext_lines(&self) -> Vec<(u8, bool)> { Vec::new() }
 }
+emu_snap::snap_dyn!(dyn Wiring, dyn Wiring + Send);
 /// The first number of a line driven by something besides the SoC (`Wiring::ext_lines`): an
 /// SPI slave's select at `EXT_PIN + n` follows that line instead of a pin of the SoC.
 pub const EXT_PIN: u8 = 64;
 /// For a board with nothing switched: everything is on while the supply is.
+#[derive(emu_snap::Snap)]
 pub struct AlwaysOn;
 impl Wiring for AlwaysOn { fn rails(&self, _: &Lines) -> Rails { Rails { backlight: 1.0, ..Rails::default() } } }
 
+#[derive(emu_snap::Snap)]
 pub struct TouchPort { pub chip: Shared<dyn TouchPanel>, pub int_pin: Option<u8>, pub width: u16, pub height: u16, int_level: bool, mount: TouchMount }
 /// How a touch panel is mounted over the display: its axes swapped and mirrored against the
 /// display's (the flags drivers undo, as esp_lcd_touch's `swap_xy`, `mirror_x`, `mirror_y`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct TouchMount { pub swap_xy: bool, pub mirror_x: bool, pub mirror_y: bool }
 impl TouchPort {
     /// The panel's own coordinates of a touch at display pixel (`x`, `y`): esp_lcd_touch mirrors
@@ -168,22 +172,27 @@ impl TouchPort {
 }
 /// A push key between a pin and ground: a pin of the SoC, or (`expander`) an input of an IO
 /// expander, whose `pin` is then `NO_PIN`.
+#[derive(emu_snap::Snap)]
 pub struct Key { pub id: &'static str, pub pin: u8, pub down: bool, pub expander: Option<(Shared<dyn IoExpander>, u8)> }
+#[derive(emu_snap::Snap)]
 pub struct StripPort { pub id: &'static str, pub pin: u8, pub strip: Strip }
 /// A rotary encoder: two contacts to ground with pull-ups, CLK (A) and DT (B), both open at a
 /// detent. A step clockwise closes CLK first and goes through a full quadrature cycle (CLK low,
 /// DT low, CLK high, DT high), as the script's `knob` command does; counter-clockwise DT leads.
 /// The page's turns are queued and played one transition every `ENCODER_PHASE_NS`.
+#[derive(emu_snap::Snap)]
 pub struct EncoderPort { pub id: &'static str, pub clk: u8, pub dt: u8, levels: (bool, bool), pending: std::collections::VecDeque<(u8, bool)>, next_ns: u64 }
 /// How long each quadrature phase of a turn from the page lasts: a quick hand, 2 ms.
 pub const ENCODER_PHASE_NS: u64 = 2_000_000;
 /// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
+#[derive(emu_snap::Snap)]
 pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
 fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0) }
 fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
 
 /// A microphone with a digital output and nothing to configure (a PDM microphone, which the
 /// SoC's receiver filters into PCM): every slot carries what it hears.
+#[derive(emu_snap::Snap)]
 pub struct Microphone;
 impl AudioIn for Microphone {
     fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
@@ -192,7 +201,9 @@ impl AudioIn for Microphone {
     }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Board {
+    #[snap(skip)]
     pub info: &'static DeviceInfo,
     pub i2c: Vec<I2cBus>,
     pub spi: Vec<SpiBus>,
@@ -1119,6 +1130,7 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
 "##;
 
     /// A chip whose paths are what the test sets.
+    #[derive(emu_snap::Snap)]
     struct Fixed(chips::audio::Path, chips::audio::Path);
     impl chips::audio::AudioChip for Fixed {
         fn playback(&self) -> chips::audio::Path { self.0 }

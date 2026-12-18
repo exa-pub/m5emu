@@ -6,6 +6,7 @@ license.workspace = true
 description = "LilyGO devices: T-CameraPlus-S3, T-Display-S3-Pro MVSR LoRa"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

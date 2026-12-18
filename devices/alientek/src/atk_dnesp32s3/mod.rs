@@ -59,6 +59,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct DevWiring { io: Shared<Pca953x> }
 impl Wiring for DevWiring {
     /// The expander's P1.0 lights the panel, its P0.2 low enables the amplifier; GPIO 1 is the LED.

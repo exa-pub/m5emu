@@ -6,6 +6,7 @@ license.workspace = true
 description = "XOrigin devices: the AiPi-Lite"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

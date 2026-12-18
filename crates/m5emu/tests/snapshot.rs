@@ -1,0 +1,91 @@
+//! A snapshot must not change what firmware does: a run that saves one (`--save-snapshot`) prints
+//! and draws exactly as the uninterrupted run, and a run that loads it in a new process
+//! (`--load-snapshot`) and goes on with the same script ends exactly as the uninterrupted run —
+//! the console bytes after the snapshot's time, the air trace and the emulator log after it, the
+//! registers of every core at the end (`--dump-regs`) and the screenshot, byte for byte. Each
+//! image is saved at half the time before its first input (or its end) and at 1 ms before it.
+//!
+//! Needs the mask ROMs and firmware images, so it is ignored by default:
+//!
+//!     M5EMU_ROM=$PWD/rom M5EMU_SNAPSHOT='core2-v1.0:fw.bin;dial:dial.bin@knob.txt#12;esp32-p4-wifi6-touch-lcd-4b:p4.bin+c6.bin' \
+//!         cargo test --profile fast -p m5emu --test snapshot -- --ignored --nocapture
+//!
+//! Cases are written as for tests/branch.rs: `device:image`, `+coprocessor-image`, `@script`,
+//! `#seconds` (default `M5EMU_SNAPSHOT_SECONDS`, 6).
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn env(name: &str) -> Option<String> { std::env::var(name).ok().filter(|v| !v.is_empty()) }
+
+struct Case { device: String, image: String, coprocessor: Option<String>, script: Option<String>, seconds: Option<f64> }
+
+fn parse(spec: &str) -> Case {
+    let (spec, seconds) = match spec.rsplit_once('#') { Some((s, t)) => (s, Some(t.parse().expect("#seconds"))), None => (spec, None) };
+    let (device, rest) = spec.split_once(':').unwrap_or_else(|| panic!("{spec}: expected device:image"));
+    let (rest, script) = match rest.split_once('@') { Some((r, s)) => (r, Some(s.to_string())), None => (rest, None) };
+    let (image, coprocessor) = match rest.split_once('+') { Some((i, c)) => (i, Some(c.to_string())), None => (rest, None) };
+    Case { device: device.into(), image: image.into(), coprocessor, script, seconds }
+}
+
+/// A run of the case to `seconds`, with its script, a screenshot and its output in `dir/name.*`.
+fn run(case: &Case, seconds: f64, dir: &Path, name: &str, extra: &[String]) -> (Vec<u8>, Vec<u8>) {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_m5emu"));
+    c.args(["--device", &case.device, "--no-web", "--fast", "--seed", "1", "--epoch", "1767225600", "--no-internet", "--dump-regs", "--debug", "air"]);
+    if let Some(co) = &case.coprocessor { c.args(["--coprocessor", co]); }
+    if let Some(s) = &case.script { c.args(["--script", s]); }
+    c.args(["--seconds", &seconds.to_string(), "--screenshot"]).arg(dir.join(format!("{name}.png"))).args(extra);
+    let out = c.arg(&case.image).output().unwrap();
+    std::fs::write(dir.join(format!("{name}.out")), &out.stdout).unwrap();
+    std::fs::write(dir.join(format!("{name}.err")), &out.stderr).unwrap();
+    assert!(out.status.success(), "{}: run {name} failed:\n{}", case.device, String::from_utf8_lossy(&out.stderr));
+    (out.stdout, out.stderr)
+}
+
+/// The emulator's log without what depends on compiled code (how many blocks the JIT built).
+fn log(err: &[u8]) -> String { String::from_utf8_lossy(err).lines().filter(|l| !l.starts_with("[emu] jit:")).map(|l| format!("{l}\n")).collect() }
+
+/// Save and load one case at two points; the differences found, as messages.
+fn snapshot_case(case: &Case, seconds: f64, dir: &Path) -> Vec<String> {
+    std::fs::create_dir_all(dir).unwrap();
+    let (out, err) = run(case, seconds, dir, "plain", &[]);
+    let (png, err) = (std::fs::read(dir.join("plain.png")).unwrap(), log(&err));
+    let first = case.script.as_ref().map_or(seconds, |s| std::fs::read_to_string(s).unwrap().lines()
+        .filter_map(|l| l.split_whitespace().next()?.parse::<f64>().ok()).fold(seconds, f64::min));
+    let mut diffs = Vec::new();
+    let differ = |diffs: &mut Vec<String>, what: String, a: &[u8], b: &[u8]| if a != b {
+        let at = a.iter().zip(b).position(|(x, y)| x != y).unwrap_or(a.len().min(b.len()));
+        diffs.push(format!("{}: {what} differs from byte {at} ({} and {} bytes)", case.device, a.len(), b.len()));
+    };
+    for (i, at) in [first / 2.0, first - 0.001].into_iter().enumerate() {
+        let file = dir.join(format!("s{i}.snap")).display().to_string();
+        // saving: the run goes on unchanged
+        let (save_out, _) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")]);
+        differ(&mut diffs, format!("the console of the run saving at {at} s"), &out, &save_out);
+        differ(&mut diffs, format!("the screen of the run saving at {at} s"), &png, &std::fs::read(dir.join(format!("save{i}.png"))).unwrap());
+        // loading: the rest of the uninterrupted run
+        let (load_out, load_err) = run(case, seconds, dir, &format!("load{i}"), &["--load-snapshot".into(), file]);
+        let load_err = log(&load_err);
+        let tail = load_err.split_once("the machine as it was at").and_then(|(_, t)| t.split_once('\n')).map_or("", |(_, t)| t);
+        if !out.ends_with(&load_out) { diffs.push(format!("{}: the console after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
+        if !err.ends_with(tail) { diffs.push(format!("{}: the log after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
+        differ(&mut diffs, format!("the screen after loading at {at} s"), &png, &std::fs::read(dir.join(format!("load{i}.png"))).unwrap());
+    }
+    diffs
+}
+
+#[test]
+#[ignore = "needs the mask ROMs and firmware images: M5EMU_ROM and M5EMU_SNAPSHOT"]
+fn a_loaded_snapshot_repeats_the_uninterrupted_run() {
+    let Some(cases) = env("M5EMU_SNAPSHOT") else { panic!("set M5EMU_SNAPSHOT (see the top of tests/snapshot.rs)") };
+    let seconds: f64 = env("M5EMU_SNAPSHOT_SECONDS").map_or(6.0, |s| s.parse().expect("M5EMU_SNAPSHOT_SECONDS"));
+    let root: PathBuf = std::env::temp_dir().join(format!("m5emu-snapshot-{}", std::process::id()));
+    let mut diffs = Vec::new();
+    for (n, spec) in cases.split(';').filter(|s| !s.is_empty()).enumerate() {
+        let case = parse(spec);
+        let found = snapshot_case(&case, case.seconds.unwrap_or(seconds), &root.join(format!("{n}-{}", case.device)));
+        eprintln!("{}: {}", case.device, if found.is_empty() { "identical" } else { "DIFFERENT" });
+        diffs.extend(found);
+    }
+    if diffs.is_empty() { let _ = std::fs::remove_dir_all(&root); }
+    assert!(diffs.is_empty(), "loaded snapshots differ from the uninterrupted runs (files in {}):\n{}", root.display(), diffs.join("\n"));
+}

@@ -25,6 +25,7 @@
 use super::{word, Environment, EnvironmentSensor};
 use esp_periph::i2c::I2cDevice;
 
+#[derive(emu_snap::Snap)]
 pub struct Sht4x {
     pub env: Environment,
     pub serial: u32,

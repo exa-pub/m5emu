@@ -6,6 +6,7 @@ license.workspace = true
 description = "NullLab devices: the AI-VOX3 xiaozhi development board"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

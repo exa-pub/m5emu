@@ -65,6 +65,7 @@ pub fn family() -> &'static Family {
 fn backlight(mv: u32) -> f64 { if mv < 2400 { 0.0 } else { (0.08 + 0.92 * (mv as f64 - 2400.0) / 900.0).clamp(0.0, 1.0) } }
 
 /// The CoreS3's own wiring; a device built on a CoreS3 (`stackchan`) wraps it.
+#[derive(emu_snap::Snap)]
 pub(crate) struct CoreS3Wiring { pmic: Shared<Axp2101>, io: Shared<Aw9523b>, touch: Shared<Ft6336u> }
 impl Wiring for CoreS3Wiring {
     fn rails(&self, _: &Lines) -> Rails {

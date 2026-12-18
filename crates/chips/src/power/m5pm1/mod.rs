@@ -25,6 +25,7 @@ const GPIO_OUT: u8 = 0x11;
 const GPIO_IN: u8 = 0x12;
 const GPIO_DRV: u8 = 0x13;
 
+#[derive(emu_snap::Snap)]
 pub struct M5pm1 {
     pub regs: [u8; 0x50],
     p: RegPtr,

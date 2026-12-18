@@ -10,6 +10,7 @@ const BUFFER_SIZE: u32 = 512;
 const INVALID_STATE: u32 = 0x103;
 const INVALID_ARG: u32 = 0x102;
 
+#[derive(emu_snap::Snap)]
 pub struct Abi {
     pub code: &'static [u8],
     pub ram: std::ops::Range<u32>,
@@ -26,7 +27,7 @@ pub trait VhciBus: crate::SocBus {
     fn ble_air(&mut self) -> (&mut Ble, &mut dyn world::ble::BleAir);
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, emu_snap::Snap)]
 enum Hook {
     Init,
     Created,
@@ -43,7 +44,7 @@ enum Hook {
     PowerSet,
 }
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct Ble {
     pub session: crate::ble::peer::Session,
     pub hooks: Vec<u32>,

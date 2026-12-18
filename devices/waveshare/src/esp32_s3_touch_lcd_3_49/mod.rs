@@ -59,7 +59,7 @@ const EXIO_5: u8 = 5;
 const EXIO_NS_MODE: u8 = 7;
 
 /// What moved between the revisions.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Revision { V1, V2 }
 impl Revision {
     fn id(self) -> &'static str { match self { Revision::V1 => "esp32-s3-touch-lcd-3.49", Revision::V2 => "esp32-s3-touch-lcd-3.49-v2" } }
@@ -73,6 +73,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct Lcd349Wiring { rev: Revision, io: Shared<Pca953x>, pa: Shared<Ns4150b>, rtc: Shared<Pcf85063a>, touch: Shared<Axs15231bTouch> }
 impl Wiring for Lcd349Wiring {
     fn rails(&self, lines: &Lines) -> Rails {

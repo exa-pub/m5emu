@@ -31,9 +31,10 @@
 use crate::{Motion, MotionSensor, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Lis2dh12, Lis3dh, Sc7a20 }
 
+#[derive(emu_snap::Snap)]
 pub struct Lis2dh12 {
     pub variant: Variant,
     pub regs: [u8; 0x40],

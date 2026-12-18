@@ -45,7 +45,7 @@ fn utf16_units(descriptor: &[u8]) -> impl Iterator<Item = u16> + '_ {
 fn get_descriptor(kind: u8, index: u8, lang: u16, length: u16) -> [u8; 8] { request(0x80, 6, (u16::from(kind) << 8) | u16::from(index), lang, length) }
 
 /// What the host knows about the attached device.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, emu_snap::Snap)]
 pub struct DeviceInfo {
     pub vid: u16, pub pid: u16, pub class: u8,
     pub manufacturer: String, pub product: String, pub serial: String,
@@ -54,10 +54,11 @@ pub struct DeviceInfo {
     pub configured: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum Stage { Setup, DataIn, DataOut, StatusIn, StatusOut }
 
 /// One control transfer in flight on the default pipe.
+#[derive(emu_snap::Snap)]
 struct Control { setup: [u8; 8], out: Vec<u8>, data: Vec<u8>, stage: Stage, frames: u32 }
 impl Control {
     fn new(setup: [u8; 8], out: Vec<u8>) -> Control { Control { setup, out, data: Vec::new(), stage: Stage::Setup, frames: 0 } }
@@ -66,19 +67,20 @@ impl Control {
 }
 
 /// What the host does next while it enumerates.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum Step { DeviceHead, SetAddress, Device, ConfigHead, Config, Languages, Strings, SetConfig, Functions, Done }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 enum State { Detached, Debounce, Reset, Recovery, Wait, Enumerating, Running, Failed }
 
 /// The CDC-ACM serial driver bound to one communication interface and its data interface
 /// (CDC 1.2 §3.4, PSTN 1.2 §6.3).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, emu_snap::Snap)]
 struct CdcAcm { comm: u8, ep_in: u8, ep_out: u8, mps_in: usize, mps_out: usize,
                  /// 0: line coding to set, 1: control line state to set, 2: open
                  stage: u8 }
 
+#[derive(emu_snap::Snap)]
 pub struct UsbHost {
     state: State,
     timer: u32,

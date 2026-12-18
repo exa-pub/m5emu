@@ -25,9 +25,10 @@
 use super::{crc8, Environment, EnvironmentSensor};
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Aht20, Aht30 }
 
+#[derive(emu_snap::Snap)]
 pub struct Aht20 {
     pub variant: Variant,
     pub env: Environment,

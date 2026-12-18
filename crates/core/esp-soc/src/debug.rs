@@ -6,6 +6,9 @@ use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DebugFlags { areas: BTreeSet<String> }
+/// What a run prints is an option of the run, not state of the machine: a load keeps the
+/// loading run's.
+impl emu_snap::Snap for DebugFlags { fn snap(&mut self, _: &mut emu_snap::Snapper) {} }
 
 impl DebugFlags {
     /// `ESP_EMU_DEBUG=a,b,c`, plus the older one-variable-per-area form (`ESP_EMU_DEBUG_SPI`, ...).

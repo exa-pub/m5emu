@@ -4,7 +4,7 @@
 //! acknowledge and read data put on SDA after the falling one.
 use esp_periph::i2c::I2cDevice;
 
-#[derive(Default)]
+#[derive(Default, emu_snap::Snap)]
 pub struct SoftI2c {
     /// the lines as the master drives them (true = released)
     pub scl: bool,

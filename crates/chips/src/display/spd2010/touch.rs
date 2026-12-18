@@ -31,9 +31,10 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x53;
 const SCAN_NS: u64 = 10_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum State { Bios, Cpu, Running }
 
+#[derive(emu_snap::Snap)]
 pub struct Spd2010Touch {
     pub state: State,
     fingers: Fingers<10>,

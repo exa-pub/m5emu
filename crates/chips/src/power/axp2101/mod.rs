@@ -21,9 +21,10 @@ use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
 /// Outputs enabled in register 90h, by bit.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Ldo { Aldo1 = 0, Aldo2 = 1, Aldo3 = 2, Aldo4 = 3, Bldo1 = 4, Bldo2 = 5, Cpusldo = 6, Dldo1 = 7 }
 
+#[derive(emu_snap::Snap)]
 pub struct Axp2101 {
     pub regs: [u8; 256],
     p: RegPtr,

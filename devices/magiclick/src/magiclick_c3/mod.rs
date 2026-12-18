@@ -39,7 +39,7 @@ pub const PIN_PA: u8 = 11;
 pub const PIN_LCD_CS: u8 = 20;
 pub const PIN_LCD_DC: u8 = 21;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Rev { C3, V2 }
 impl Rev {
     fn id(self) -> &'static str { match self { Rev::C3 => "magiclick-c3", Rev::V2 => "magiclick-c3-v2" } }
@@ -54,6 +54,7 @@ pub fn family() -> &'static Family {
     FAMILY.get_or_init(|| Family::parse(include_str!("device.toml")).unwrap_or_else(|e| panic!("{}/device.toml: {e}", module_path!())))
 }
 
+#[derive(emu_snap::Snap)]
 struct C3Wiring;
 impl Wiring for C3Wiring {
     /// GPIO 9 lights the panel while low; GPIO 11 enables the speaker.

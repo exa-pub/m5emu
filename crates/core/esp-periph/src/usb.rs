@@ -5,7 +5,7 @@
 //! handshakes that remain are the ones firmware sees (USB 2.0 §8.4.5, §8.5).
 
 /// The device's answer to a token, as the host sees it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Handshake {
     Ack,
     /// not ready: the host tries again later

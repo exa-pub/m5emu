@@ -50,7 +50,7 @@ pub mod tlv320aic3204;
 pub mod tpa6211a1;
 
 /// How a serial audio port frames its words.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Framing {
     /// Philips I2S: MSB one bit clock after the LRCK edge, left while LRCK is low.
     I2s,
@@ -68,7 +68,7 @@ pub enum Framing {
 
 /// The serial port of a path as the chip is set up: framing, data word length, who drives
 /// the clocks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Port {
     pub framing: Framing,
     /// valid bits per sample word
@@ -82,7 +82,7 @@ impl Port {
 }
 
 /// What feeds one output channel of a path.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Src {
     /// the left input channel: the left I2S slot for playback, input 1 (left microphone) for capture
     Left,
@@ -104,7 +104,7 @@ pub enum Src {
 /// analog stages; 0 is full scale out for full scale in). Capture: the analog or digital
 /// inputs come in, `route[i]` says what goes into I2S slot `i`, `gain_db[i]` is from the
 /// input to the sample (a full-scale input at 0 dB is a full-scale sample).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Path {
     /// converters, clocks and the analog stages of the path are powered
     pub on: bool,
@@ -187,7 +187,7 @@ impl Path {
 
 /// The audio side of a chip, as the board sees it. A chip without a direction keeps the
 /// default `Path::OFF`.
-pub trait AudioChip {
+pub trait AudioChip: emu_snap::Snap {
     /// I2S in, speaker or line out.
     fn playback(&self) -> Path { Path::OFF }
     /// Microphone or line in, I2S out.
@@ -195,6 +195,7 @@ pub trait AudioChip {
     /// The chip's reset (or power-down) pin: asserted, the chip returns to its reset state.
     fn set_reset(&mut self, _asserted: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioChip, dyn AudioChip + Send);
 
 /// Gain of a register step scale: `(code - zero) * step` decibels.
 pub(crate) fn steps_db(code: u8, zero: u8, step: f32) -> f32 { (code as f32 - zero as f32) * step }
@@ -202,7 +203,7 @@ pub(crate) fn steps_db(code: u8, zero: u8, step: f32) -> f32 { (code as f32 - ze
 /// A flat file of 8-bit registers behind the usual pointer, with reset defaults. Reads and
 /// writes continue at the next register (auto-increment; whether a chip does that over I2C is
 /// noted per chip).
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub(crate) struct Regs {
     pub r: [u8; 256],
     defaults: &'static [(u8, u8)],
@@ -226,7 +227,7 @@ impl Regs {
 /// A paged register file (the TI parts): 128 registers per page, register 0 of every page
 /// selects the page; with books (TAS58xx), register 0x7F of page 0 selects the book. The
 /// pointer wraps within the page after register 127.
-#[derive(Clone)]
+#[derive(Clone, emu_snap::Snap)]
 pub(crate) struct Paged {
     pages: std::collections::HashMap<u16, [u8; 128]>,
     defaults: &'static [(u8, u8, u8)],
@@ -272,6 +273,7 @@ use std::collections::VecDeque;
 
 /// The sound around the board, as the host's microphone hears it: mono samples at the host's
 /// rate, read back at whatever rate the parts that listen are clocked at.
+#[derive(emu_snap::Snap)]
 pub struct Air {
     queue: VecDeque<i16>,
     rate: u32,
@@ -305,7 +307,7 @@ impl Air {
 }
 
 /// A part that drives an I2S data line from what its microphones hear.
-pub trait AudioIn: Send {
+pub trait AudioIn: Send + emu_snap::Snap {
     /// `frames` frames of `slots` interleaved samples at `rate` (the SoC clocks the line), from
     /// the sound in `air`. `None` while the part does not drive its output.
     fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>>;
@@ -329,9 +331,10 @@ pub trait AudioIn: Send {
     /// The part's supply came or went; losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioIn, dyn AudioIn + Send);
 
 /// A part that turns the samples the SoC sends on an I2S data line into sound.
-pub trait AudioOut: Send {
+pub trait AudioOut: Send + emu_snap::Snap {
     /// What reaches the speaker of `samples` (interleaved, `channels` per frame, at `rate`):
     /// changed in place by the part's volume, mute and power.
     fn play(&mut self, rate: u32, channels: u8, samples: &mut [i16]);
@@ -345,6 +348,7 @@ pub trait AudioOut: Send {
     /// The part's supply came or went (or its reset line was asserted); losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioOut, dyn AudioOut + Send);
 
 /// Scale a sample by `gain`, clipping at full scale.
 pub fn scaled(sample: i16, gain: f64) -> i16 { (sample as f64 * gain).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16 }
@@ -357,6 +361,7 @@ pub fn db(gain: f64) -> f64 { 10f64.powf(gain / 20.0) }
 /// make of it go to the SoC. The chip's internal loopback (`Src::Echo`) carries the reference
 /// the board passes, which for a chip that also plays is its own DAC output; without one it is
 /// silent.
+#[derive(emu_snap::Snap)]
 pub struct ChipIn<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool, u8);
 impl<T: AudioChip + Send> ChipIn<T> {
     pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipIn(chip, true, 0) }
@@ -386,6 +391,7 @@ impl<T: AudioChip + Send> AudioIn for ChipIn<T> {
 /// An [`AudioChip`]'s playback path on an I2S data output: what reaches the speaker is what its
 /// route, gain, mute and power make of the SoC's samples. `set_powered` is the part's supply or
 /// its enable (shutdown) pin as the board's wiring decides.
+#[derive(emu_snap::Snap)]
 pub struct ChipOut<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool, Vec<std::sync::Arc<std::sync::Mutex<dyn AudioChip + Send>>>);
 impl<T: AudioChip + Send> ChipOut<T> {
     pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipOut(chip, true, Vec::new()) }
@@ -455,6 +461,7 @@ mod tests {
     }
 
     /// A chip whose paths are what the test sets.
+    #[derive(emu_snap::Snap)]
     struct Fixed(Path, Path);
     impl AudioChip for Fixed {
         fn playback(&self) -> Path { self.0 }

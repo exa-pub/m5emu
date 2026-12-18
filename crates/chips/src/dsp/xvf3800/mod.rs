@@ -25,6 +25,7 @@ use std::collections::HashMap;
 pub const ADDRESS: u8 = 0x2c;
 pub const RESID_VERSION: u8 = 48;
 
+#[derive(emu_snap::Snap)]
 pub struct Xvf3800 {
     values: HashMap<(u8, u8), Vec<u8>>,
     req: Vec<u8>,

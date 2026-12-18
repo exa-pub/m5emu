@@ -31,6 +31,7 @@ fn pga_db(code: u8) -> f32 {
     match code & 0x0F { c @ 0..=11 => c as f32 * 3.0, 12 => 34.5, 13 => 36.0, _ => 37.5 }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct Es7243e { regs: Regs }
 
 impl Default for Es7243e { fn default() -> Self { Self::new() } }

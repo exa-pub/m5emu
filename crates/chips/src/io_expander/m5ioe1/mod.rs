@@ -43,6 +43,7 @@ const MASK: u16 = (1 << PINS) - 1;
 const UID: u16 = 0x1e5d;
 const REVISION: u8 = 0x01;
 
+#[derive(emu_snap::Snap)]
 pub struct M5ioe1 {
     regs: [u8; 256],
     /// what the board drives on each pin; `None` leaves it to the pull resistors

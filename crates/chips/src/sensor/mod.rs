@@ -13,7 +13,7 @@ pub mod sht40;
 pub mod shtc3;
 
 /// The air at the sensor.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Environment {
     /// °C
     pub temperature: f32,
@@ -27,15 +27,16 @@ pub struct Environment {
 impl Default for Environment { fn default() -> Self { Environment { temperature: 23.0, humidity: 45.0, pressure: 1013.25, gas: 50.0 } } }
 
 /// The host-facing side of a temperature / humidity / pressure / gas sensor.
-pub trait EnvironmentSensor {
+pub trait EnvironmentSensor: emu_snap::Snap {
     fn set_environment(&mut self, e: Environment);
     fn environment(&self) -> Environment;
     /// Emulated time, ns, for sensors whose conversions take time.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn EnvironmentSensor, dyn EnvironmentSensor + Send);
 
 /// The light at a light sensor, and what is in front of its proximity LED.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub struct Light {
     /// illuminance, lux
     pub lux: f32,
@@ -48,12 +49,13 @@ pub struct Light {
 impl Default for Light { fn default() -> Self { Light { lux: 300.0, infrared: 0.2, proximity: 0.0 } } }
 
 /// The host-facing side of an ambient-light / proximity sensor.
-pub trait LightSensor {
+pub trait LightSensor: emu_snap::Snap {
     fn set_light(&mut self, l: Light);
     fn light(&self) -> Light;
     /// Emulated time, ns, for sensors that integrate.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn LightSensor, dyn LightSensor + Send);
 
 /// Sensirion's (and Aosong's) CRC-8: polynomial 0x31, initial value 0xFF, no final XOR.
 pub(crate) fn crc8(data: &[u8]) -> u8 {

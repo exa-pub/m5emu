@@ -40,6 +40,7 @@ pub mod src {
 /// it is enabled, its priority is **at or above** the threshold, and `mstatus.MIE` is set; the
 /// CPU then vectors to `mtvec + 4*line`. Level lines follow the source; edge lines latch and are
 /// cleared by writing CPU_INT_CLEAR.
+#[derive(emu_snap::Snap)]
 pub struct Intc {
     pub map: [u32; src::COUNT],
     pub lines: esp_periph::intmtx::Lines,
@@ -82,6 +83,7 @@ impl Intc {
 /// The C3's cache controller. Only the "operation finished" bits matter to us: the ROM and the
 /// bootloader kick a sync/preload/lock and then poll for done, so a model that never completes
 /// hangs the boot. Register offsets differ from the S3's, which is why this is not shared.
+#[derive(emu_snap::Snap)]
 pub struct Extmem { ram: RegRam }
 
 impl Default for Extmem { fn default() -> Self { Self::new() } }
@@ -135,6 +137,7 @@ impl Device for Extmem {
 /// `esp32c3::periph::Rng` keeps working.
 pub use esp_periph::Rng;
 
+#[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub ble_lc: crate::ble_lc::BleLc,
     pub adc: esp_periph::sar_adc::SarAdc,
@@ -391,7 +394,7 @@ mod tests {
     #[test]
     fn wifi_and_pin_sources_survive_interrupt_refresh() {
         let mut p = Peripherals::new([0; 6]);
-        p.wifi.tx_done(0, true);
+        p.wifi.tx_done(0, 0);
         p.refresh_work();
         assert!(p.refresh_lines());
         assert_eq!(p.last_status[0], 1);

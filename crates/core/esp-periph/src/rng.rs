@@ -12,6 +12,7 @@ use crate::device::{Device, WriteEffect};
 /// reproducible from the first read onward.
 pub const DEFAULT_SEED: u32 = 0x2545_f491;
 
+#[derive(emu_snap::Snap)]
 pub struct Rng {
     state: u32,
     /// The chip's cycle count at the moment of the access; the mounting chip refreshes it from

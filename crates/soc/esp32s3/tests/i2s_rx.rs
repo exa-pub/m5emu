@@ -4,6 +4,7 @@ use emu_core::Bus;
 use std::sync::{Arc, Mutex};
 
 /// A board with a stereo source on GPIO14 and an amplifier at half volume on GPIO13.
+#[derive(emu_snap::Snap)]
 struct Codec(Arc<Mutex<Vec<(u8, u32, u8, usize)>>>);
 impl esp_soc::BoardModel for Codec {
     fn name(&self) -> &'static str { "codec" }

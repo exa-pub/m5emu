@@ -6,6 +6,7 @@ license.workspace = true
 description = "MagiClick (神奇按钮) devices: the keycap-display AI button"
 
 [dependencies]
+emu-snap.workspace = true
 board-kit.workspace = true
 chips.workspace = true
 esp-periph.workspace = true

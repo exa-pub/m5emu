@@ -30,6 +30,7 @@ const BLEND_RGB: u32 = 0x48; const BLEND_FIX_PIXEL: u32 = 0x4c; const SR_SCAL_RO
 const SR_START: u32 = 1 << 27; const BLEND_EN: u32 = 1; const BLEND_BYPASS: u32 = 2; const BLEND_FILL: u32 = 4; const BLEND_UPDATE: u32 = 8;
 const INT_SR_EOF: u32 = 1; const INT_BLEND_EOF: u32 = 2;
 
+#[derive(emu_snap::Snap)]
 pub struct Ppa { regs: Vec<u32>, sr_started: bool, blend_started: bool, debug: bool }
 
 impl Default for Ppa {

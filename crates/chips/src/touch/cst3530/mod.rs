@@ -31,6 +31,7 @@ const SCAN_NS: u64 = 10_000_000;
 const PULSE_NS: u64 = 1_000_000;
 const PRESSED: u8 = 2;
 
+#[derive(emu_snap::Snap)]
 pub struct Cst3530 {
     pub width: u16,
     pub height: u16,

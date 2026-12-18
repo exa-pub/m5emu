@@ -14,7 +14,7 @@
 //! sample, full-scale output); the parts accept any word length the SoC sends.
 use super::{AudioChip, Framing, Path, Port, Src};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
     /// a part the board does not name
     Generic,
@@ -30,6 +30,7 @@ impl Variant {
     pub fn stereo(self) -> bool { matches!(self, Variant::Pcm5100a | Variant::Pcm5101a | Variant::Pcm5102a) }
 }
 
+#[derive(emu_snap::Snap)]
 pub struct I2sAmp {
     pub variant: Variant,
     /// what the mono output plays: `Left`, `Right` or `Mix`, as the board straps it

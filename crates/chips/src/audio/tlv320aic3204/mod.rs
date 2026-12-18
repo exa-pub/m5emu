@@ -24,7 +24,7 @@ use esp_periph::i2c::I2cDevice;
 pub const ADDRESS: u8 = 0x18;
 
 /// The driver pair the board's speaker or line out hangs on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Output { Headphone, LineOut }
 
 /// Reset values (page, register, value), SLAA557 §5.2-5.3; registers not listed reset to 0.
@@ -40,6 +40,7 @@ const DEFAULTS: &[(u8, u8, u8)] = &[
 /// A 6-bit two's complement driver gain in dB.
 fn driver_db(v: u8) -> f32 { (((v & 0x3F) << 2) as i8 >> 2) as f32 }
 
+#[derive(emu_snap::Snap)]
 pub struct Tlv320aic3204 { regs: Paged, pub output: Output }
 
 impl Tlv320aic3204 {

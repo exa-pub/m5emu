@@ -9,6 +9,7 @@ use crate::regram::RegRam;
 ///   Z = X * Y          (0x814, LENGTH = 2*words-1, Y read from the Z block's upper half)
 ///   Z = X * Y mod M    (0x810, LENGTH = words-1)
 ///   Z = X ^ Y mod M    (0x80c, LENGTH = words-1)
+#[derive(emu_snap::Snap)]
 pub struct Rsa { pub mem: Vec<u32>, pub m_prime: u32, pub length: u32, pub int_ena: u32, pub int_raw: u32,
                  pub constant_time: u32, pub search_open: u32, pub search_pos: u32, pub ops: u64, ram: RegRam, pub dbg: bool }
 impl Rsa {
