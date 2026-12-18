@@ -98,12 +98,14 @@ M5EMU_ROM=$PWD/rom M5EMU_STRESS='esp32-s3-lcd-ev-board-v1.4:ev2.bin;esp32-s3-lcd
 ```
 
 Open: with 16 such runs at a time on an 8-thread host (about 1 GB each, the host swapping), about
-one run in 40 dies of SIGSEGV or SIGILL, never the same seed twice, and every crash so far has
-its instruction pointer in generated code at an instruction that cannot fault (a register move,
-a compare) while the registers do not match the code before it: the CPU ran other bytes than the
-code cache holds when the report reads it. Six and fourteen at a time showed no crash in 66 runs.
-Whether the code cache's reuse after a flush, the JIT's code generation or the host (a KVM guest
-under memory pressure) is to blame is not known yet.
+one run in 40 dies of SIGSEGV or SIGILL, never the same seed twice (six and fourteen at a time
+showed none in 66 runs); the full suite, four at a time, lost the ESP32-S3-BOX-3's factory proof
+to it once in two passes. Every report so far has its instruction pointer in generated code with
+registers that do not fit the code before it, and the clearest one (the BOX-3's) inside an
+instruction, two bytes into a ten-byte compare: control reached generated code at an offset that
+is not an instruction of the block there, through a block's entry offset (`BlockInsn::off`, for
+a run that starts inside a block) or a chained jump. Which, and why only now and then, is not
+known yet.
 
 To see where the host time of a run goes, build with the `profile` feature and pass
 `--profile-jit`. The run then reports its time by phase of the run loop (machine, block lookup,
