@@ -81,6 +81,30 @@ M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin,esp3
     cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 ```
 
+A run that a signal ends (SIGSEGV, SIGBUS, SIGILL) is a bug in unsafe code: the JIT's code memory and
+the host pointers generated code is handed, the DMA models' raw copies, the descriptors moved
+around `fork` for `--branches`. Such a crash may show once in many runs, with another seed or a
+busier host; the stress test runs images many at a time, each with its own seed and every other
+one as branches, and names the command line of any run a signal ended. Such a run prints a
+crash report before it dies (`crates/m5emu/src/crash.rs`): where the instruction pointer was
+(generated code or m5emu), the registers, and the bytes of generated code around it. A firmware
+that restarts over and over (xiaozhi's LCD EV Board 2 build on the v1.4 sub-board: 150 restarts
+and 9 code-cache flushes in 15 s) exercises the code cache:
+
+```sh
+M5EMU_ROM=$PWD/rom M5EMU_STRESS='esp32-s3-lcd-ev-board-v1.4:ev2.bin;esp32-s3-lcd-ev-board-v1.4:ev1p4.bin' \
+    M5EMU_STRESS_RUNS=64 M5EMU_STRESS_JOBS=16 M5EMU_STRESS_BRANCHES=1 \
+    cargo test --profile fast -p m5emu --test stress -- --ignored --nocapture
+```
+
+Open: with 16 such runs at a time on an 8-thread host (about 1 GB each, the host swapping), about
+one run in 40 dies of SIGSEGV or SIGILL, never the same seed twice, and every crash so far has
+its instruction pointer in generated code at an instruction that cannot fault (a register move,
+a compare) while the registers do not match the code before it: the CPU ran other bytes than the
+code cache holds when the report reads it. Six and fourteen at a time showed no crash in 66 runs.
+Whether the code cache's reuse after a flush, the JIT's code generation or the host (a KVM guest
+under memory pressure) is to blame is not known yet.
+
 To see where the host time of a run goes, build with the `profile` feature and pass
 `--profile-jit`. The run then reports its time by phase of the run loop (machine, block lookup,
 generated code, helpers, device time) and the samples of generated code by guest op:
