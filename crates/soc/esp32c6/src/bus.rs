@@ -401,8 +401,11 @@ impl SocBus {
             let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
             if frame.is_empty() && !packet.is_empty() { eprintln!("[wifi] TX queue {}: a {}-byte packet whose header says {} bytes of frame; not sent", queue, packet.len(), len); }
             if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
+            // the rate the library chose: the queue's PLCP1 word (`mac_tx_set_plcp1`, 0x600A_5488 - 116 × queue)
+            let plcp1 = self.periph.misc.generic.get(&0xa5).map_or(0, |b| b.read(0x488 - 116 * queue as u32));
+            let phy = esp_soc::rx_ctrl::tx_phy(plcp1, esp_soc::rx_ctrl::RateCodes::He);
             let mac = &mut self.periph.wifi_mac;
-            let out = mac.air.station_tx(&frame, TxVector::default(), now_us);
+            let out = mac.air.station_tx(&frame, TxVector { phy }, now_us);
             // the queue completes when its exchange is over
             mac.tx_completing.push((out.done_at_us, queue, out.acked));
         }

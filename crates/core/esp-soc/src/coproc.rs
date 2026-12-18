@@ -24,6 +24,8 @@ pub trait Coprocessor {
     /// Its enable input: low holds the chip in reset, the rising edge starts it.
     fn set_enable(&mut self, high: bool);
     fn report(&mut self) -> String { String::new() }
+    /// Its chip's end-of-run summary (what its WiFi did, ...), for the main chip's report.
+    fn summary(&self) -> String { String::new() }
 }
 
 /// A `Machine` as a co-processor: it follows the main chip's clock, restarts when its firmware
@@ -82,6 +84,10 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
         }
     }
     fn report(&mut self) -> String { self.machine.drain_console(); String::new() }
+    fn summary(&self) -> String {
+        let r = self.machine.bus.report();
+        r.lines().map(|l| format!("[emu] co-processor {}: {}", S::NAME, l.trim_start_matches("[emu] "))).collect::<Vec<_>>().join("\n")
+    }
 }
 
 impl<S: Soc> Drop for MachineCoprocessor<S> {

@@ -33,9 +33,54 @@ pub fn phy_words(phy: Phy, ampdu: Option<(u8, u8)>) -> (u32, u32) {
     }
 }
 
+/// Which rate codes a MAC's transmit PLCP word carries.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RateCodes {
+    /// the ESP32, S3 and C3: HT MCS 0-7 at 0x10-0x17 (long GI) and 0x18-0x1F (short)
+    Ht,
+    /// the C6 and C5 (WiFi 6): MCS 0-9 at 0x10-0x19 and 0x1A-0x23, written modulo 32
+    He,
+}
+
+/// The rate of a transmission from the PLCP1 word the WiFi library wrote for its slot
+/// (`mac_tx_set_plcp1` in libpp, ESP-IDF v5.5, the same on the ESP32, S3, C6 and C5): bits 11:0
+/// the length, bits 16:12 the `wifi_phy_rate_t` code (a rate above 0x1F modulo 32), bit 25 set
+/// for HT and on the C6 and C5 bits 26:25 non-zero for HT, HE or VHT. A non-HT code that names
+/// no rate (4) gives None. The world's access point is HT, so an HE code is taken as its HT MCS
+/// (MCS 8 and 9 as 7).
+pub fn tx_phy(plcp1: u32, codes: RateCodes) -> Option<Phy> {
+    let code = ((plcp1 >> 12) & 0x1f) as u8;
+    let ht = match codes { RateCodes::Ht => plcp1 & 1 << 25 != 0, RateCodes::He => plcp1 & 3 << 25 != 0 };
+    if ht {
+        let (mcs, sgi) = match codes {
+            RateCodes::Ht => (code & 7, code >= 0x18),
+            RateCodes::He => { let i = if code >= 0x10 { code - 0x10 } else { code + 0x10 }; if i < 10 { (i, false) } else { (i - 10, true) } }
+        };
+        return Some(Phy::Ht { mcs: mcs.min(7), sgi, bw40: false });
+    }
+    Some(match code {
+        0..=3 => Phy::Dsss { rate_100kbps: [10, 20, 55, 110][code as usize], short_preamble: false },
+        5..=7 => Phy::Dsss { rate_100kbps: [20, 55, 110][code as usize - 5], short_preamble: true },
+        8..=15 => Phy::Ofdm { mbps: [48, 24, 12, 6, 54, 36, 18, 9][code as usize - 8] },
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transmit_plcp_words_give_the_rate_the_library_chose() {
+        assert_eq!(tx_phy(0xb << 12 | 100, RateCodes::Ht), Some(Phy::Ofdm { mbps: 6 }));
+        assert_eq!(tx_phy(0x0 << 12, RateCodes::Ht), Some(Phy::Dsss { rate_100kbps: 10, short_preamble: false }));
+        assert_eq!(tx_phy(0x7 << 12, RateCodes::Ht), Some(Phy::Dsss { rate_100kbps: 110, short_preamble: true }));
+        assert_eq!(tx_phy(1 << 25 | 0x17 << 12, RateCodes::Ht), Some(Phy::Ht { mcs: 7, sgi: false, bw40: false }));
+        assert_eq!(tx_phy(1 << 25 | 0x1a << 12, RateCodes::Ht), Some(Phy::Ht { mcs: 2, sgi: true, bw40: false }));
+        assert_eq!(tx_phy(1 << 25 | 0x1a << 12, RateCodes::He), Some(Phy::Ht { mcs: 0, sgi: true, bw40: false }));
+        assert_eq!(tx_phy(1 << 25 | 0x01 << 12, RateCodes::He), Some(Phy::Ht { mcs: 7, sgi: true, bw40: false }), "0x21 is MCS 7 with short GI");
+        assert_eq!(tx_phy(0x4 << 12, RateCodes::Ht), None);
+    }
 
     #[test]
     fn rate_codes_are_those_of_wifi_phy_rate_t() {

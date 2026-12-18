@@ -278,6 +278,9 @@ Known discrepancies:
   a slice are not modelled (guesses). `world coex ble=P` gives BLE a fixed share of each scan
   window instead. On the ESP32-S3 the MAC's TBTT interrupt comes its early time before the TBTT
   (a guess), and its TSF timers compare with the low 32 bits of the one TSF the model keeps.
+- WiFi transmit rate: the ESP32, S3, C6 and C5 send each frame at the rate their library wrote
+  into its PLCP1 word, once, and the library retries; an HE MCS 8 or 9 goes as HT MCS 7 (the
+  world's access point is HT). The C3 and S31 send at the link's rate with up to 7 tries (a guess).
 - Power save: the access point buffers for a dozing station (64 frames) and sets the TIM; the
   station's receiver is taken to be on all the time, whatever the firmware does to the radio.
 - Sensors from the world (`world ambient`, `pose`, `battery`): values are sampled every 50 ms

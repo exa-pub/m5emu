@@ -698,7 +698,9 @@ impl SocBus {
             let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
-            let out = self.periph.wifi.air.station_tx(&frame, TxVector::default(), now_us);
+            // the rate the library chose: the slot's PLCP1 word (`mac_tx_set_plcp1`, 0x3FF7_4258 - 0x3C × slot)
+            let phy = esp_soc::rx_ctrl::tx_phy(self.periph.phya.ram.read(0x258 - 0x3c * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
+            let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when the exchange is over: backoff, the frame, SIFS, the ACK
             self.periph.wifi.tx_completing.push((out.done_at_us, slot, out.acked));
         }

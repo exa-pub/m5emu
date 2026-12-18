@@ -132,7 +132,8 @@ and each one is listed in the README's known discrepancies when it ships.
   sensitivity for each rate, a bit error rate falling two decades per dB around it (**guess**). The firmware's
   `rx_ctrl` RSSI and noise floor come from the medium, frames lost on it are not delivered (no
   ACK, no block-ack: the access point retries and Minstrel reacts), and the station's frames reach
-  the access point by the same PER with up to 7 tries (**guess**). The page's WiFi tab takes
+  the access point by the same PER with up to 7 tries (**guess**; a single try at the rate the
+  library chose since step 5's third part). The page's WiFi tab takes
   world commands and shows RSSI, SNR, positions and the data rate; the API's state carries them.
   Proof: UIFlow2 on Core2 walking away at 5 m/s from 2 m reports `w.status('rssi')` -26, -55,
   -66, -76, -83, -87, -90, -93 dBm as the model gives, down to the noise. Not reached: the beacon
@@ -231,7 +232,28 @@ and each one is listed in the README's known discrepancies when it ships.
   - its PHY's channel switch waits for a done bit that the model now latches;
   - its AES block now runs through the AHB DMA, which the supplicant needs to unwrap the group
     key in message 3.
-  Not yet: the rate the PLCP words ask for.
+  The rate the PLCP words ask for is decoded since (step 5, third part, below).
+- **Step 5, third part** (built): the station transmits at the rate its library chose. ESP-IDF's
+  `mac_tx_set_plcp1` (libpp, v5.5) writes the slot's PLCP1 word before the slot starts: bits 11:0
+  the length, bits 16:12 the `wifi_phy_rate_t` code (above 0x1F modulo 32), bit 25 HT (the C6 and
+  C5: bits 26:25 HT, HE or VHT). The words are at 0x3FF7_4258 - 0x3C × slot (ESP32),
+  0x6003_42F8 - 76 × slot (S3), 0x600A_5488 - 116 × queue (C6) and 0x600A_54B0 - 120 × queue
+  (C5); `esp_soc::rx_ctrl::tx_phy` turns them into the PHY the medium judges the frame by
+  (MCS 8 and 9 of the C6's and C5's HE codes as HT MCS 7: the world's access point is HT). The
+  station now tries a frame once and reports the outcome: the library retries itself
+  (`lmacProcessAckTimeout` -> `lmacProcessShortRetryFail`/`LongRetryFail` -> `lmacRetryTxFrame`)
+  and chooses the rate again; before, the world tried up to 7 times at a fixed rate. `--debug
+  air` prints each change of the station's data rate, and the run's summary counts its data
+  frames by rate. Proof (`core2-v1.3/uplink`, seed 1): UIFlow2 on the Core2, placed 30, 60 or
+  90 m from the access point before it associates, uploads 292 kB to the world's sink; the
+  library sends at 52, 26 and 13 Mbit/s (MCS 5, 3, 1) and the upload takes 136, 274 and 412 ms;
+  at 2 m it sends at 72.2 Mbit/s (MCS 7, short GI). The CoreS3 does the same (72.2 Mbit/s at 2 m,
+  13 at 90 m). Not yet: moved away after associating, the library keeps sending at MCS 7 and 6
+  for the 14 s observed and the upload stalls; its rate control does not step down on the ACK
+  timeouts alone (`rcUpdateTxDone` likely wants more of the result word, its retry and RSSI
+  fields, than the status the model writes). The S31 and C3 adapters do not decode the word yet
+  (their PLCP1 address is not read off their library): their frames still go at the link's rate
+  with 7 tries.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
@@ -333,8 +355,7 @@ and each one is listed in the README's known discrepancies when it ships.
     `gap_scan` runs (0.78 s without) and the scan reports the world's beacon; a NimBLE + WiFi
     station built from `scripts/idf-example/coex_scan` with ESP-IDF v5.5 downloads 100 kB in
     0.17-0.27 s while scanning (0.12 s alone), five times over, with advertising reports.
-    The station's own transmit rate is still fixed (54 Mbit/s), so noise that leaves the access
-    point a lower MCS can cut the uplink.
+    The station's own transmit rate follows its library since (step 5, third part).
   - **Cost**: none without sources (an empty list); UIFlow2's download runs the same
     instructions in the same time as before.
 - **Step 9, power save** (built). The access point follows the Power Management bit of every
