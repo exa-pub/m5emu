@@ -407,7 +407,7 @@ impl SocBus {
             let mac = &mut self.periph.wifi_mac;
             let out = mac.air.station_tx(&frame, TxVector { phy }, now_us);
             // the queue completes when its exchange is over
-            mac.tx_completing.push((out.done_at_us, queue, out.acked));
+            mac.tx_completing.push((out.done_at_us, queue, out));
         }
     }
 
@@ -417,15 +417,15 @@ impl SocBus {
         let mut i = 0;
         while i < self.periph.wifi_mac.tx_completing.len() {
             if self.periph.wifi_mac.tx_completing[i].0 > now_us { i += 1; continue; }
-            let (_, q, acked) = self.periph.wifi_mac.tx_completing.remove(i);
+            let (_, q, out) = self.periph.wifi_mac.tx_completing.remove(i);
             // the result word `hal_mac_get_txq_complete` (libpp hal_mac_tx.o) reads at
             // 0x600A54E8 - 116 * queue, in a block no device here claims: bits 15:12 the status that
             // `lmacProcessTxComplete` dispatches on (0 success, 5 ACK timeout, as on the ESP32),
-            // bits 23:16 the ACK's RSSI
+            // bits 23:16 the ACK's SNR (`world::TxOutcome::result_word`)
             let r = 0x4e8 - 116 * q as u32;
             let block = self.periph.misc.generic.entry(0xa5).or_default();
-            let w = block.read(r) & !(0xf << 12);
-            block.write(r, w | if acked { 0 } else { 5 << 12 });
+            let w = block.read(r) & !(0x1ff << 16 | 0xf << 12);
+            block.write(r, w | out.result_word());
             self.periph.wifi_mac.tx_done(q);
             self.irq_dirty = true;
         }

@@ -303,9 +303,11 @@ Known discrepancies:
   100 µs and at every read of GPIO_IN, so what an expander drives after an I2C write follows
   within 100 µs. A Goodix touch controller latches its address from the board's pull on INT when
   the firmware releases its reset without driving the line (the Tab5's pull-up is a guess).
-- WiFi transmit rate: the ESP32, S3, C6 and C5 send each frame at the rate their library wrote
-  into its PLCP1 word, once, and the library retries; an HE MCS 8 or 9 goes as HT MCS 7 (the
-  world's access point is HT). The C3 and S31 send at the link's rate with up to 7 tries (a guess).
+- WiFi transmit rate: the ESP32, S3, C3, C6, C5 and S31 send each frame at the rate their library
+  wrote into its PLCP1 word, once, and the library retries; an HE MCS 8 or 9 goes as HT MCS 7 (the
+  world's access point is HT). The transmit result word carries the ACK's SNR as the station
+  heard it, from the same path as the frame (not measured: the hardware's SNR estimate is not
+  documented).
 - Power save: the access point buffers for a dozing station (64 frames) and sets the TIM; the
   station's receiver is taken to be on all the time, whatever the firmware does to the radio.
 - Sensors from the world (`world ambient`, `pose`, `battery`): values are sampled every 50 ms

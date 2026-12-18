@@ -248,12 +248,44 @@ and each one is listed in the README's known discrepancies when it ships.
   90 m from the access point before it associates, uploads 292 kB to the world's sink; the
   library sends at 52, 26 and 13 Mbit/s (MCS 5, 3, 1) and the upload takes 136, 274 and 412 ms;
   at 2 m it sends at 72.2 Mbit/s (MCS 7, short GI). The CoreS3 does the same (72.2 Mbit/s at 2 m,
-  13 at 90 m). Not yet: moved away after associating, the library keeps sending at MCS 7 and 6
-  for the 14 s observed and the upload stalls; its rate control does not step down on the ACK
-  timeouts alone (`rcUpdateTxDone` likely wants more of the result word, its retry and RSSI
-  fields, than the status the model writes). The S31 and C3 adapters do not decode the word yet
-  (their PLCP1 address is not read off their library): their frames still go at the link's rate
-  with 7 tries.
+  13 at 90 m).
+- **Step 5, fourth part** (built): the rest of the transmit result word, and the C3 and S31.
+  - **What the library reads.** `hal_mac_get_txq_pmd` (libpp of ESP-IDF v5.5, ESP32) copies the
+    slot's word bytewise: bits 7:0 (passed to `lmacProcessTxRtsError`/`lmacProcessTxError`),
+    15:8 (the status in 15:12), 23:16 (127, "unknown", unless bit 24 is set), 31:24.
+    `lmacProcessTxSuccess(slot, bits 23:16)` stores the byte as the ACK's SNR in the frame's
+    control block (+13); `lmacTxDone` -> `rcUpdateTxDone` hands it to `rcUpdateAckSnr`, which keeps
+    the last value and an average (3/4 old) in the rate-control block (+0, +1), and passes the
+    frame's retry count (+5, counted by `lmacProcessShortRetryFail`) to `rcTxUpdatePer`: 5 or more
+    retries add 1 to a penalty, 8 or more 2, under 3 clear it, and at 7 `rcLowerSched` steps the rate
+    down; a frame that reaches its retry limit counts as the schedule's full tries. Every update
+    interval (`trc_calc_duration` over 125 ms, 100 frames) `rcUpdateRate` asks `rssi_margin(average
+    SNR, rate)` whether the rate has the SNR it needs: thresholds from 8 dB (1 Mbit/s) to 33 dB, the
+    margin (SNR - threshold) / 2 × 3 capped at 32; without margin it lowers the schedule. The S3's
+    and C3's reader takes bits 23:16 whatever bit 24 says (it clears that bit), the C5's
+    `hal_mac_get_txq_complete` takes them as byte 2, the S31's reads the same word (+0x153C).
+  - **The model** (`world::TxOutcome::result_word`): an acknowledged frame reports the SNR at
+    which the station heard the access point's ACK, from the same path a SIFS after the frame
+    (the configured RSSI over the noise floor on the fixed link), with bit 24; a lost one ACK
+    timeout. The retry counts are the library's own: it retries each frame itself.
+  - **C3 and S31.** The C3's `mac_tx_set_plcp1` writes the S3's word at the S3's address
+    (0x6003_42F8 - 76 × slot); the S31's writes the C5's fields at 0x2010_54D8 - 124 × queue. Both
+    now send at the rate their library chose.
+  - **Proofs.** `core2-v1.3/uplink-walk`: UIFlow2 uploads to the world's sink while the device
+    walks from 2 to 100 m at 10 m/s; the station steps down from 72.2 Mbit/s through 65, 58.5, 52,
+    39, 26 and 19.5 to 13 and moves 1.2 MB in its last 2 s at 100 m (4.8 Mbit/s). `kevin-c3/uplink`
+    and `esp32-s31-function-coreboard-1/uplink`: ESP-IDF's `scripts/idf-example/tcp_upload` 60 m
+    from the access point sends at 26 Mbit/s (C3) and at 52 down to 19.5 (S31). With the SNR the
+    walk runs about as before: the v5.5 library stepped down on its retry counts already, the
+    earlier stall was not the station's.
+  - **What stalls instead.** Moved at once from 2 to 90 m (no walk), an upload stops: the
+    station's frames go out along its retry schedule (72.2, 58.5, then 6 Mbit/s) and arrive, but
+    the access point's Minstrel keeps sending the TCP acknowledgements at 52-65 Mbit/s, where none
+    arrives. Its probabilities only fall by the EWMA in intervals with attempts, the stalled TCP
+    sends a frame per retransmission timeout, and sampling probes only rates above the best one,
+    so no slower rate is tried for many seconds. How Linux's minstrel_ht leaves such a state (its
+    rate tables, the 10 % throughput floor, the per-group downgrade) needs a closer reading or a
+    capture; not changed.
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
@@ -317,9 +349,20 @@ and each one is listed in the README's known discrepancies when it ships.
     Connection Complete and LE Advertising Set Terminated. ESP-IDF v5.5 images (`v5.5`, no patch
     level) are accepted. Proof (`esp32-c6-lcd-1.69/bleprph`): ESP-IDF v5.5's `bleprph` advertises
     (extended), the world's central connects, discovers its services (1800, 1801, 1811, the
-    custom one) and reads the device name "nimble-bleprph". Not yet: the C6's and C5's own
-    controllers (their baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), the C5's
-    packet-level transport, and a C6 firmware scanning the world's beacons.
+    custom one) and reads the device name "nimble-bleprph".
+  - **The C5 at the packet level, and scanning** (built). The native transport is generic over
+    the bus (`esp32c6::ble::NativeBus`): the C5's application reaches its controller through the
+    same entry points (`esp_bt_controller_*`, `ble_transport_to_ll_*_impl`,
+    `r_ble_hci_trans_buf_*`, read off ESP-IDF v5.5's bleprph for both), so `--ble` replaces the
+    C5's controller as it does the C6's. Proof (`esp32-c5-touch-lcd-1.69/bleprph`): the C5 board's
+    bleprph advertises, the world's central connects, discovers its services and reads its name.
+    The packet-level controller also takes LE Set Extended Scan Parameters and Enable (Core v5.4
+    Vol 4 Part E 7.8.64-65) and answers with LE Extended Advertising Reports of the world's legacy
+    PDUs (a unit test; the duration and period are not timed: the scan runs until disabled, a
+    **guess** at what a host asking for none wants). Proof (`esp32-c6-lcd-1.69/ble-scan`): a NimBLE
+    observer (`scripts/idf-example/ble_scan`) on the C6 board hears the world's beacon 3 m away at
+    -38 dBm and its iBeacon 12 m away at -71 dBm. Not yet: the C6's and C5's own controllers (their
+    baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), which put nothing on the air.
   - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
     classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
     (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its

@@ -33,10 +33,15 @@ impl SocBus {
             let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
             let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
             if self.periph.wifi_mac.mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
+            // the rate the library chose: the queue's PLCP1 word, the C5's fields at MAC + 0x14D8 -
+            // 124 × queue (`mac_tx_set_plcp1` of the S31's libpp, ESP-IDF v6.1: 0x2010_54D8; the C5's
+            // is at 0x600A_54B0 - 120 × queue)
+            let plcp1 = self.periph.misc.generic.get(&0x105).map_or(0, |b| b.read(0x4d8 - 124 * queue as u32));
+            let phy = esp_soc::rx_ctrl::tx_phy(plcp1, esp_soc::rx_ctrl::RateCodes::He);
             let mac = &mut self.periph.wifi_mac.mac;
-            let out = mac.air.station_tx(&frame, TxVector::default(), now_us);
+            let out = mac.air.station_tx(&frame, TxVector { phy }, now_us);
             // the queue completes when its exchange (contention, airtime, SIFS, ACK) is over
-            mac.tx_completing.push((out.done_at_us, queue, out.acked));
+            mac.tx_completing.push((out.done_at_us, queue, out));
         }
     }
 
@@ -46,15 +51,15 @@ impl SocBus {
         let mut i = 0;
         while i < self.periph.wifi_mac.mac.tx_completing.len() {
             if self.periph.wifi_mac.mac.tx_completing[i].0 > now_us { i += 1; continue; }
-            let (_, q, acked) = self.periph.wifi_mac.mac.tx_completing.remove(i);
+            let (_, q, out) = self.periph.wifi_mac.mac.tx_completing.remove(i);
             // the result word `hal_mac_get_txq_pmd` and `hal_mac_get_txq_complete` read at MAC +
             // 0x153C - 124 * queue (0x2010_553C; the C5's is at +0x1514 - 120 * queue: the S31's
             // `libpp.a` of ESP-IDF v6.1 against the C5's), in a block no device claims: bits 15:12
             // the status (0 success, 5 ACK timeout), as on the C5
             let r = 0x53c - 124 * q as u32;
             let block = self.periph.misc.generic.entry(0x105).or_default();
-            let w = block.read(r) & !(0xf << 12);
-            block.write(r, w | if acked { 0 } else { 5 << 12 });
+            let w = block.read(r) & !(0x1ff << 16 | 0xf << 12);
+            block.write(r, w | out.result_word());
             self.periph.wifi_mac.mac.tx_done(q);
             self.irq_dirty = true;
         }
