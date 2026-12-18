@@ -15,7 +15,7 @@ id = "esp32-s3-lcd-0.85"
 aliases = ["waveshare-esp32-s3-lcd-0.85", "s3-lcd-0.85"]
 title = "Waveshare ESP32-S3-LCD-0.85"
 summary = "ESP32-S3-PICO-1-N8R8, 128 × 128 IPS LCD on SPI, ES8311 + NS4150B speaker, ES7210 microphones, eight WS2812s, three keys, battery latch"
-parts = ["battery", "speaker", "mic", "leds", "wifi"]
+parts = ["battery", "sd", "speaker", "mic", "leds", "wifi"]
 panels = ["ST7735-128x128"]
 components = ["es8311", "es7210", "ns4150b", "sk6812"]
 expansion = [[42, "I2C SDA"], [41, "I2C SCL"]]
@@ -54,5 +54,5 @@ lamps = [
 ]
 ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [18.7, 46.0, 9.0, 0.6] },
-  { id = "sd", label = "microSD (SDMMC, not modelled)", kind = "microsd", at = [-0.6, 16.1, 0.6, 13.4] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 16.1, 0.6, 13.4] },
 ]

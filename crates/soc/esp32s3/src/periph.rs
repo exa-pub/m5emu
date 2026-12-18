@@ -846,12 +846,25 @@ impl Peripherals {
     }
 
     pub fn read32(&mut self, addr: u32) -> u32 {
+        // SDHOST CDETECT: the card detect inputs SDHOST_CARD_DETECT_N_1/2 (194/195,
+        // `gpio_sig_map.h`) as the GPIO matrix routes them; ESP-IDF ties them to the constant
+        // zero input when the board has no detect switch (`sdmmc_host_init_slot`)
+        if addr == 0x6002_8050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio.signal_in(194 + s, 0x38, 0x3c); } }
         let mut v = mmio::read32(self, addr);
         if !self.fake_reads.is_empty() { if let Some(&(o, m)) = self.fake_reads.get(&addr) { v = (v & m) | o; } }
         v
     }
 
     pub fn write32(&mut self, addr: u32, v: u32) {
+        // SDHOST CMD with START_CMD (bit 31): the cards on board pins answer in the slot whose
+        // CCLK and CCMD the GPIO matrix routes to them — SDHOST_CCLK_OUT_1/2 = 172/173,
+        // SDHOST_CCMD_OUT_1/2 = 178/179 (`soc/esp32s3/include/soc/gpio_sig_map.h`); the S3 has
+        // no IO MUX function for the SD host (SOC_SDMMC_USE_GPIO_MATRIX)
+        if addr == 0x6002_802c && v & (1 << 31) != 0 {
+            let out = self.gpio.func_out_sel;
+            let sig = |pin: u8| out.get(pin as usize).map(|s| s & 0x1ff);
+            self.sdmmc.route(|p| (0..2).find(|&s| sig(p.clk) == Some(172 + s as u32) && sig(p.cmd) == Some(178 + s as u32)));
+        }
         // IDF v5.5.4 components/soc/esp32s3/register/soc/io_mux_reg.h:42-50 (FUN_PD/PU).
         if (0x60009004..=0x600090c4).contains(&addr) {
             self.gpio.set_pad(((addr - 0x60009004) / 4) as u8, v);

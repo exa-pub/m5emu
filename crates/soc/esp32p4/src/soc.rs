@@ -129,6 +129,9 @@ impl esp_soc::SocBus for SocBus {
         p.flash1.0.jedec = old.flash1.0.jedec;
         p.gpio.restore_external(&old.gpio);
         p.gpio.strap = old.gpio.strap;
+        // a co-processor's SDIO slave stays wired to its slot: it is another chip, which the
+        // reset does not reach (its own enable pin does)
+        p.sdmmc.cards = old.sdmmc.cards;
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
         self.mmu_changed();

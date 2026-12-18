@@ -23,9 +23,10 @@
 //! which is up while USB or the latched cell supplies the board. The PWR key pulls its pin low
 //! through a Schottky diode (B5819WS, about 0.3 V: read as low) while it switches the cell on.
 //! The cell is the ETA6098's (`chips::power::eta6098`): GPIO1 reads it through the 1:3 divider and
-//! STAT follows its charging. Not modelled: the SD card in SDMMC mode, which the factory firmware
-//! uses (the slot answers in SPI mode only).
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
+//! STAT follows its charging. The microSD socket has all four data lines: the SD host reaches the
+//! card in SD mode (the SD card test mounts it with four lines), a SPI master on CLK, CMD, D0 and
+//! D3 in SPI mode.
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Shared, SpiBus, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
@@ -44,10 +45,8 @@ pub const PIN_PA: u8 = 7;
 /// I2S data: in from the ES7210, out to the ES8311
 pub const PIN_I2S_IN: u8 = 11;
 pub const PIN_I2S_OUT: u8 = 12;
-pub const PIN_SD_CS: u8 = 14;
-pub const PIN_SD_MOSI: u8 = 15;
-pub const PIN_SD_CLK: u8 = 16;
-pub const PIN_SD_MISO: u8 = 17;
+/// microSD CLK, CMD, D0..D3
+pub const SD_PINS: SdPins = SdPins { clk: 16, cmd: 15, data: [17, 18, 13, 14] };
 pub const PIN_LCD_CS: u8 = 21;
 pub const PIN_LCD_SCLK: u8 = 38;
 pub const PIN_LCD_MOSI: u8 = 39;
@@ -89,14 +88,13 @@ fn build(id: &str, touch: bool) -> Board {
     let mut i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(chips::audio::es8311::address(false), &codec).chip(0x40, &adc).chip(0x6b, &imu);
     if touch { i2c = i2c.chip(0x15, &tp); }
     let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_240X240, PIN_LCD_CS, PIN_LCD_DC);
-    let sd = SpiBus::new(PIN_SD_CLK, PIN_SD_MOSI, Some(PIN_SD_MISO)).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     let charger = shared(Eta6098::new());
     let mut b = Board::new(family().device(id), Lcd154Wiring { pa: pa.clone(), charger: charger.clone() })
         .with_pmic(&charger).with_battery_divider(PIN_BATTERY, 1.0 / 3.0)
         .with_imu(&imu).with_key("boot", PIN_KEY_MINUS).with_key("plus", PIN_KEY_PLUS).with_key("pwr", PIN_KEY_PWR)
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa);
     if touch { b = b.with_touch(&tp, Some(PIN_TOUCH_INT), 240, 240); }
-    b.with_i2c(i2c).with_spi(lcd).with_spi(sd).ready()
+    b.with_i2c(i2c).with_spi(lcd).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
 pub fn touch_board() -> Board { build("esp32-s3-touch-lcd-1.54", true) }

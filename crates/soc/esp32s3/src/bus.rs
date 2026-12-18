@@ -408,6 +408,7 @@ impl SocBus {
     /// Attach fresh peripheral-side devices and restore the levels driven by the persistent board.
     pub fn attach_board_devices(&mut self) {
         self.uart_pins = self.board.uses_uart_pins();
+        self.periph.sdmmc.board_cards = self.board.sd_cards();
         self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() {
             self.periph.i2c[bus as usize].attach(address, device);
@@ -655,6 +656,7 @@ impl SocBus {
             if self.uart_pins { self.board.uart_tx(self.cycles, self.periph.uart_route(port), v as u8); }
         }
         for host in [2, 3] { self.complete_spi_dma(host); self.deliver_spi_transfer(host); }
+        if self.periph.sdmmc.pending() { self.run_sdmmc(); }
         // Resolved output changes can raise edge or level input interrupts.
         if spi {
             self.irq_dirty |= before != sources(&self.periph);
@@ -671,6 +673,14 @@ impl SocBus {
     }
 
     fn now_us(&self) -> u64 { self.cycles / (crate::periph::CPU_HZ / 1_000_000) }
+
+    /// The SD host's command and its data, through memory as the IDMAC sees it.
+    fn run_sdmmc(&mut self) {
+        let mut host = std::mem::take(&mut self.periph.sdmmc);
+        host.run(&mut SdmmcMemory(self));
+        self.periph.sdmmc = host;
+        self.irq_dirty = true;
+    }
 
     /// WiFi MAC transmit: fetch the queued frames from their DMA descriptors and complete them.
     fn wifi_tx_step(&mut self) {
@@ -1088,3 +1098,13 @@ mod pins;
 /// GP-SPI2 is 0, GP-SPI3 1: the index of per-host state, and the GDMA peripheral number
 /// (GDMA_PERI_IN/OUT_SEL: 0 = SPI2, 1 = SPI3).
 pub(crate) fn spi_host_index(host: u8) -> usize { (host as usize).saturating_sub(2).min(1) }
+
+/// Memory as the SD host's IDMAC reaches it.
+struct SdmmcMemory<'a>(&'a mut SocBus);
+impl esp_periph::sdmmc::DmaMemory for SdmmcMemory<'_> {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+        for (i, b) in buf.iter_mut().enumerate() { match self.0.read8_unpriced(addr.wrapping_add(i as u32)) { Ok(v) => *b = v, Err(_) => return false } }
+        true
+    }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool { data.iter().enumerate().all(|(i, &b)| self.0.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok()) }
+}

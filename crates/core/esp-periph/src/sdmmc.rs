@@ -9,7 +9,13 @@
 //! A command completes at once: the card answers when the start bit is written, and its data
 //! moves through the descriptors in the same step (the bus clock and the card's latency are not
 //! modelled). A slot without a card times out (`RTO`) at once, as a host with no card behind it
-//! does; a chip without cards (the ESP32-S3's) need not call `run` at all.
+//! does; a chip without cards need not call `run` at all.
+//!
+//! Cards come two ways: put into a slot for good (`cards`, a co-processor's SDIO slave wired to
+//! one), or sitting on board pins (`board_cards`), where the chip's bus says which slot's
+//! signals reach those pins (`route`) before each command. The data bus is as wide as `CTYPE`
+//! says; a card that drives another width, or whose extra lines are not wired, hands the host
+//! data whose CRC does not check (`DCRC`).
 
 use crate::{Device, WriteEffect};
 
@@ -32,6 +38,21 @@ pub trait SdCard {
     fn write_data(&mut self, data: &[u8]);
     /// The card signals an SDIO interrupt on DAT1.
     fn irq(&self) -> bool { false }
+    /// Whether a card is in the slot (a socket can be empty).
+    fn present(&self) -> bool { true }
+    /// The data lines the card drives, 1, 4 or 8, where the host should check them against its
+    /// own width; 0 when the lines it would drive are not all wired to the host. `None`: not checked.
+    fn data_width(&self) -> Option<u8> { None }
+}
+
+/// The pins a card sits on: CLK, CMD and DAT0..3, `NC` where a line is not wired.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SdPins { pub clk: u8, pub cmd: u8, pub data: [u8; 4] }
+/// A line of `SdPins` that is not wired.
+pub const NC: u8 = u8::MAX;
+impl SdPins {
+    /// Whether DAT1..3 are wired, so that the card can use four data lines.
+    pub fn four_lines(&self) -> bool { self.data[1..].iter().all(|&p| p != NC) }
 }
 
 /// Memory the IDMAC reaches.
@@ -53,8 +74,11 @@ const DSCADDR: u32 = 0x94; const BUFADDR: u32 = 0x98;
 // RINTSTS
 pub const INT_CD: u32 = 1 << 2;
 pub const INT_DTO: u32 = 1 << 3;
+pub const INT_DCRC: u32 = 1 << 7;
 pub const INT_RTO: u32 = 1 << 8;
 pub const INT_DRTO: u32 = 1 << 9;
+/// auto command done: the CMD12 the host sent after a multi-block transfer
+pub const INT_ACD: u32 = 1 << 14;
 pub const INT_SDIO0: u32 = 1 << 16;
 // IDSTS
 const ID_TI: u32 = 1 << 0; const ID_RI: u32 = 1 << 1; const ID_FBE: u32 = 1 << 2; const ID_DU: u32 = 1 << 4;
@@ -62,6 +86,7 @@ const ID_NIS: u32 = 1 << 8; const ID_AIS: u32 = 1 << 9;
 // CMD
 const CMD_START: u32 = 1 << 31; const CMD_UPDATE_CLK: u32 = 1 << 21; const CMD_RESP_EXPECT: u32 = 1 << 6;
 const CMD_RESP_LONG: u32 = 1 << 7; const CMD_DATA: u32 = 1 << 9; const CMD_WRITE: u32 = 1 << 10;
+const CMD_AUTO_STOP: u32 = 1 << 12;
 // CTRL
 const CTRL_RESETS: u32 = 0b111; const CTRL_INT_ENABLE: u32 = 1 << 4;
 // BMOD
@@ -69,7 +94,7 @@ const BMOD_SWR: u32 = 1 << 0; const BMOD_DE: u32 = 1 << 7;
 
 /// A data transfer the IDMAC has not finished: it stopped at a descriptor the CPU did not hand
 /// over yet (`DU`) and goes on at the next poll demand.
-struct Transfer { write: bool, data: Vec<u8>, pos: usize, slot: usize }
+struct Transfer { write: bool, data: Vec<u8>, pos: usize, slot: usize, crc_ok: bool, auto_stop: bool }
 
 pub struct Sdmmc {
     regs: [u32; 0x40],
@@ -80,6 +105,12 @@ pub struct Sdmmc {
     commands: u64,
     resp: [u32; 4],
     pub cards: [Option<Box<dyn SdCard + Send>>; 2],
+    /// cards on the board's pins, each answering in the slot `route` found for it
+    pub board_cards: Vec<(SdPins, Box<dyn SdCard + Send>)>,
+    routed: [Option<usize>; 2],
+    /// each slot's card detect input (low: a card is in), where something drives it; else a
+    /// card in the slot pulls it low
+    pub card_detect_n: [Option<bool>; 2],
     /// a command is waiting for its turn on the bus (`run`)
     pending: bool,
     /// a poll demand asks the IDMAC to look at its descriptors again
@@ -94,7 +125,7 @@ impl Default for Sdmmc { fn default() -> Self { Self::new() } }
 
 impl Sdmmc {
     pub fn new() -> Self {
-        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
+        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], card_detect_n: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
         s.reset_regs();
         s
     }
@@ -112,6 +143,30 @@ impl Sdmmc {
     }
 
     fn r(&self, off: u32) -> u32 { self.regs[(off / 4) as usize] }
+
+    /// The card that answers in `slot`: one put there, else the board card routed to it.
+    fn card(&mut self, slot: usize) -> Option<&mut (dyn SdCard + Send + 'static)> {
+        if let Some(Some(c)) = self.cards.get_mut(slot) { return Some(c.as_mut()); }
+        let i = (*self.routed.get(slot)?)?;
+        Some(self.board_cards[i].1.as_mut())
+    }
+    fn present(&mut self, slot: usize) -> bool { self.card(slot).is_some_and(|c| c.present()) }
+
+    /// Which slot each board card answers in: `slot_of` tells from the card's pins which slot's
+    /// CLK and CMD reach them (the GPIO matrix, IO MUX), if one does. A slot that holds a card
+    /// for good keeps it.
+    pub fn route(&mut self, slot_of: impl Fn(&SdPins) -> Option<usize>) {
+        self.routed = [None; 2];
+        for (i, (pins, _)) in self.board_cards.iter().enumerate() {
+            if let Some(s) = slot_of(pins).filter(|&s| s < 2) { if self.routed[s].is_none() { self.routed[s] = Some(i); } }
+        }
+    }
+
+    /// The width of slot `slot`'s data bus as CTYPE sets it.
+    fn host_width(&self, slot: usize) -> u8 {
+        let ctype = self.r(CTYPE);
+        if ctype & (1 << (16 + slot)) != 0 { 8 } else if ctype & (1 << slot) != 0 { 4 } else { 1 }
+    }
 
     /// Commands the firmware sent (clock updates aside).
     pub fn commands(&self) -> u64 { self.commands }
@@ -150,8 +205,7 @@ impl Sdmmc {
             let slot = ((cmd >> 16) & 0x1f) as usize;
             let index = (cmd & 0x3f) as u8;
             let arg = self.r(CMDARG);
-            let card = self.cards.get_mut(slot).and_then(|c| c.as_mut());
-            let resp = card.and_then(|c| c.command(index, arg));
+            let resp = self.card(slot).filter(|c| c.present()).and_then(|c| c.command(index, arg));
             if self.debug { eprintln!("[sdmmc] slot {} CMD{} {:#010x} -> {:x?}", slot, index, arg, resp); }
             match resp {
                 None if cmd & CMD_RESP_EXPECT != 0 || cmd & CMD_DATA != 0 => { self.rintsts |= INT_RTO | INT_CD; return; }
@@ -163,8 +217,10 @@ impl Sdmmc {
             if cmd & CMD_DATA != 0 {
                 let len = self.r(BYTCNT) as usize;
                 let write = cmd & CMD_WRITE != 0;
-                let data = if write { vec![0; len] } else { self.cards[slot].as_mut().map_or_else(|| vec![0; len], |c| c.read_data(len)) };
-                self.transfer = Some(Transfer { write, data, pos: 0, slot });
+                let width = self.host_width(slot);
+                let data = if write { vec![0; len] } else { self.card(slot).map_or_else(|| vec![0; len], |c| c.read_data(len)) };
+                let crc_ok = self.card(slot).and_then(|c| c.data_width()).is_none_or(|w| w == width);
+                self.transfer = Some(Transfer { write, data, pos: 0, slot, crc_ok, auto_stop: cmd & CMD_AUTO_STOP != 0 });
                 self.regs[(DSCADDR / 4) as usize] = self.r(DBADDR);
             }
         }
@@ -208,17 +264,20 @@ impl Sdmmc {
             if last { break; }
         }
         self.regs[(DSCADDR / 4) as usize] = addr;
-        if t.write { if let Some(c) = self.cards[t.slot].as_mut() { c.write_data(&t.data); } }
+        // data the card could not take or drive at the host's width: the CRC does not check
+        if t.write && t.crc_ok { if let Some(c) = self.card(t.slot) { c.write_data(&t.data); } }
+        // the host ends a multi-block transfer with CMD12 itself; its answer goes to RESP1
+        if t.auto_stop { if let Some(Response::Short(v)) = self.card(t.slot).and_then(|c| c.command(12, 0)) { self.resp[1] = v; } self.rintsts |= INT_ACD; }
         self.regs[(TCBCNT / 4) as usize] = t.data.len() as u32;
         self.regs[(TBBCNT / 4) as usize] = t.data.len() as u32;
         self.idsts |= (if t.write { ID_TI } else { ID_RI }) | ID_NIS;
-        self.rintsts |= INT_DTO;
+        self.rintsts |= INT_DTO | if t.crc_ok { 0 } else { INT_DCRC };
         if self.debug { eprintln!("[sdmmc] {} {} bytes", if t.write { "wrote" } else { "read" }, t.data.len()); }
     }
 
     /// STATUS: FIFO empty and below the TX watermark, DAT3 high when a card sits in slot 0, never
     /// busy (transfers complete at once).
-    fn status(&self) -> u32 { 0b110 | (self.cards[0].is_some() as u32) << 8 }
+    fn status(&mut self) -> u32 { 0b110 | (self.present(0) as u32) << 8 }
 }
 
 impl Device for Sdmmc {
@@ -229,7 +288,7 @@ impl Device for Sdmmc {
             RINTSTS => self.rintsts,
             STATUS => self.status(),
             // card present: the bit is low
-            CDETECT => !(self.cards[0].is_some() as u32 | (self.cards[1].is_some() as u32) << 1) & 3,
+            CDETECT => (0..2).fold(0, |v, s| v | (self.card_detect_n[s].unwrap_or_else(|| !self.present(s)) as u32) << s),
             WRTPRT => 0,
             VERID => 0x5432_270a,
             HCON => 0x0344_4cc3,
@@ -257,7 +316,7 @@ impl Device for Sdmmc {
                     // chip that never calls `run` still sees its commands taken
                     let slot = ((v >> 16) & 0x1f) as usize;
                     if v & CMD_UPDATE_CLK != 0 { self.regs[(CMD / 4) as usize] &= !CMD_START; }
-                    else if self.cards.get(slot).is_none_or(|c| c.is_none()) {
+                    else if !self.present(slot) {
                         self.regs[(CMD / 4) as usize] &= !CMD_START;
                         self.commands += 1;
                         self.rintsts |= INT_CD | if v & (CMD_RESP_EXPECT | CMD_DATA) != 0 { INT_RTO } else { 0 };
@@ -383,4 +442,45 @@ mod tests {
         assert_eq!(&ram.0[0x500..0x508], &[1, 2, 3, 4, 5, 6, 1, 2]);
         assert_eq!(h.read(RINTSTS) & INT_DTO, INT_DTO);
     }
+
+    /// A board card that answers what `Echo` does and drives `width` data lines.
+    struct Wide(Echo, u8);
+    impl SdCard for Wide {
+        fn command(&mut self, i: u8, a: u32) -> Option<Response> { self.0.command(i, a) }
+        fn read_data(&mut self, len: usize) -> Vec<u8> { self.0.read_data(len) }
+        fn write_data(&mut self, d: &[u8]) { self.0.write_data(d) }
+        fn data_width(&self) -> Option<u8> { Some(self.1) }
+    }
+
+    #[test]
+    fn a_board_card_answers_in_the_slot_routed_to_its_pins_at_the_width_it_drives() {
+        let mut h = Sdmmc::new();
+        let mut ram = Ram(vec![0; 0x1000]);
+        let pins = SdPins { clk: 16, cmd: 15, data: [17, 18, 13, 14] };
+        assert!(pins.four_lines());
+        h.board_cards.push((pins, Box::new(Wide(Echo(vec![9; 4]), 4))));
+        h.route(|_| None);
+        h.write(CMD, CMD_START | CMD_RESP_EXPECT | 1 << 16 | 52);
+        assert_eq!(h.read(RINTSTS) & INT_RTO, INT_RTO, "not routed: nobody answers");
+        h.write(RINTSTS, !0);
+        h.route(|p| (p.clk == 16).then_some(1));
+        assert_eq!(h.read(CDETECT), 1, "slot 1 holds the card");
+        desc(&mut ram, 0x100, 0x400, 4, true, 0);
+        h.write(BMOD, BMOD_DE); h.write(DBADDR, 0x100); h.write(BYTCNT, 4);
+        h.write(CMD, CMD_START | CMD_RESP_EXPECT | CMD_DATA | 1 << 16 | 53);
+        h.run(&mut ram);
+        assert_eq!(h.read(RINTSTS) & (INT_DTO | INT_DCRC), INT_DTO | INT_DCRC, "a 1-bit host and a 4-bit card");
+        h.write(RINTSTS, !0);
+        h.write(CTYPE, 1 << 1);
+        desc(&mut ram, 0x100, 0x400, 4, true, 0);
+        h.write(DBADDR, 0x100);
+        h.write(CMD, CMD_START | CMD_RESP_EXPECT | CMD_DATA | 1 << 16 | 53);
+        h.run(&mut ram);
+        assert_eq!(h.read(RINTSTS) & (INT_DTO | INT_DCRC), INT_DTO);
+        assert_eq!(&ram.0[0x400..0x404], &[9; 4]);
+        // the detect input, where something drives it, is what CDETECT shows
+        h.card_detect_n = [Some(false), Some(true)];
+        assert_eq!(h.read(CDETECT), 2);
+    }
 }
+

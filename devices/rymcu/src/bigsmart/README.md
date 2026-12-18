@@ -7,10 +7,10 @@ ST7789 (selected through the PCA9557's P0), the GT911, the ES8311 with the NS415
 expander's P1, the ES7210, the GC0308 (powered through P2), the QMI8658, BOOT and the user key.
 Proven with xiaozhi v2.6.0 (`rymcu-bigsmart`): it boots to the Wi-Fi configuration screen and
 plays its prompt, the camera answers and streams frames, BOOT starts the audio test. RYMCU's own
-build V2.3.28 draws its screen, then fails to mount the microSD card (the SoC's SD host has no
-card model) and panics a moment later.
+build V2.3.28 mounts the microSD card through the SD host (one data line, CLK 47, CMD 48, DAT0 21
+from the schematic), makes its folders there and opens its network settings.
 
-Known discrepancies: the microSD slot, the WS2812B on GPIO 43 (shared with U0TXD), the charger
+Known discrepancies: the WS2812B on GPIO 43 (shared with U0TXD), the charger
 status, the battery ADC and the power key's STC8G1K08A are not modelled; the QMI8658's address
 (0x6A) is taken from the SZPI board; the glass's mounting is what xiaozhi's swap and mirror
 imply; places along the enclosure's edges are estimates.

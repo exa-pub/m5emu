@@ -11,18 +11,20 @@
 //! | 42, 41 | I2C SDA, SCL (ES8311 0x18, ES7210 0x40) | 48 | WS2812 ring (8)             |
 //! | 0    | BOOT / − key (low = pressed)     | 4, 5 | + and PWR keys (low = pressed)     |
 //! | 1    | battery voltage (ADC, × 3)       | 2, 3 | battery latch (high = hold), charging (low) |
+//! | 16, 15 | microSD CLK, CMD               | 17, 18, 13, 14 | microSD D0..D3           |
 //!
 //! Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-lcd-0.85` (config.h L10-53; the
 //! `.cc`: BoxAudioCodec for the ES8311 and ES7210, the panel inverted, BGR, mirrored in X and Y
 //! with a gap of (2, 1)) and Waveshare's factory BSP (`ESP32-S3-LCD-0.85` `01_factory`: the same
-//! window with its ST7735 driver).
+//! window with its ST7735 driver; `components/esp_bsp/bsp_sdcard.h` for the microSD card's pins,
+//! all four data lines).
 //!
 //! The glass: the images draw columns 2..129 and rows 1..128 of a 132 × 132 RAM mirrored both ways,
 //! which is rows 3..130 unmirrored — the ESP32-C6-LCD-0.85's glass, half a turn round. Guesses
 //! (README, known discrepancies): which controller it is (the images drive it as an ST7735, a
-//! GC9107 and an ST7789, none reads an ID); the latch is shown but does not cut the supply; the
-//! microSD card (SDMMC) is not modelled.
-use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
+//! GC9107 and an ST7789, none reads an ID); the latch is shown but does not cut the supply.
+use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Shared, SpiBus, Wiring};
+use chips::storage::sdcard::SdCard;
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
@@ -43,6 +45,8 @@ pub const PIN_MOSI: u8 = 39;
 pub const PIN_LCD_RESET: u8 = 40;
 pub const PIN_I2C_SCL: u8 = 41;
 pub const PIN_I2C_SDA: u8 = 42;
+/// microSD CLK, CMD, D0..D3
+pub const SD_PINS: SdPins = SdPins { clk: 16, cmd: 15, data: [17, 18, 13, 14] };
 pub const PIN_LCD_DC: u8 = 45;
 pub const PIN_BACKLIGHT: u8 = 46;
 pub const PIN_RING: u8 = 48;
@@ -77,7 +81,7 @@ pub fn board() -> Board {
         .with_key("boot", PIN_BOOT).with_key("plus", PIN_KEY_PLUS).with_key("pwr", PIN_PWR_KEY).with_strip("ring", PIN_RING, 8)
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
         .with_battery_divider(PIN_BATTERY, 1.0 / 3.0)
-        .with_i2c(i2c).with_spi(spi).ready()
+        .with_i2c(i2c).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
 pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-lcd-0.85"), build: board }] }
