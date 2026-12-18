@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 320x172 TFT LCD (JD9853 (driven with the ST7789 driver), SPI) display; audio: ES8388; camera: yes, sensor unnamed.
 
-Research records: `labplus-ledong-v2` (fit good). Not emulated yet.
+Research records: `labplus-ledong-v2` (fit good). Not emulated: xiaozhi v2.6.0's image of this board ([firmware.toml](firmware.toml)) is built with
+xiaozhi's default octal PSRAM (the board's `config.json` adds nothing), while the board carries
+quad PSRAM (the board's xiaozhi README asks to switch the PSRAM to quad mode; Labplus's own
+MicroPython port configures quad): with the board's quad PSRAM modelled, the image aborts in
+`octal_psram` ("PSRAM chip is not connected, or wrong PSRAM line mode") and restarts, as it would
+on the board. No other image of firmware for it can be downloaded. Its pins are known (xiaozhi's
+config.h: I2C SDA 44, SCL 43 with the ES8388 at 0x10; I2S MCLK 39, LRCK 42, BCLK 41, out 38, in
+40; the JD9853 on SCLK 36, MOSI 37, D/C 35, a 172-column glass at RAM column 34; keys on 0 and 46).
 
 ## Summary
 
