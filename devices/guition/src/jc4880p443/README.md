@@ -2,7 +2,18 @@
 
 ESP32-P4 board with a 4.3" 480x800 IPS LCD (ST7701S, MIPI-DSI) display; audio: ES8311 + NS4150.
 
-Research records: `guition-jc4880p443` (fit partial). Not emulated yet.
+Research records: `guition-jc4880p443` (fit partial). Emulated as `--device jc4880p443` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7701S 4.3" glass on MIPI-DSI, the GT911, the ES8311 with the NS4150 (enable on GPIO 11), the
+backlight on GPIO 23, and the module's ESP32-C6 on SDIO running Guition's ESP-Hosted slave as the
+co-processor. Guition's images are inside the board's package (`JC4880P443C_I_W.zip`, behind a
+shard-downloading page), which `scripts/guition/fetch.sh` fetches and unpacks (the `build` entries
+in [firmware.toml](firmware.toml)). Proven with the package's xiaozhi 2.0.4: the panel is brought
+up (its ID read back) and the starting screen shows.
+
+Known discrepancies: xiaozhi goes no further than its starting screen: the ESP-Hosted link to the
+C6 does not come up (not investigated); the factory demos V2.1 and V2.2 open a MIPI-CSI camera
+(OV02C10, not modelled) and fault when it does not answer; the GT911's interrupt line, the
+microSD slot, the RS-485 port and the charger are not modelled; the board's size is an estimate.
 
 ## Summary
 

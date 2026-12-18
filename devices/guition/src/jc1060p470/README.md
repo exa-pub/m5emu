@@ -2,7 +2,19 @@
 
 ESP32-P4 board with a 7.0" 1024x600 IPS LCD (JD9165, MIPI-DSI) display; audio: ES8311 + NS4150.
 
-Research records: `guition-jc1060p470` (fit good). Not emulated yet.
+Research records: `guition-jc1060p470` (fit good). Emulated as `--device jc1060p470` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+JD9165 7" glass on MIPI-DSI, the GT911, the ES8311, and the ESP32-C6 on SDIO running Guition's
+ESP-Hosted slave as the co-processor. Guition's images are not published as files but inside the
+board's package (`JC1060P470C_I_W.zip`, behind a shard-downloading page), which
+`scripts/guition/fetch.sh` fetches and unpacks (the `build` entries in [firmware.toml](firmware.toml)).
+Proven with the package's factory image V1.5 (ESP-Brookesia's phone launcher): it brings the C6 up
+over ESP-Hosted and shows its home screen; a tap opens Settings.
+
+Known discrepancies: the GT911's factory configuration is taken to report 800 × 480 (the factory
+image scales the points from that range; the glass is 1024 × 600); the backlight's PWM is not
+modelled (on); the amplifier is taken as on; the RTC, charger, microSD and WS2812 are not
+modelled; Guition's xiaozhi image of the package stops after setting up the codec (not
+investigated); the board's size is an estimate.
 
 ## Summary
 

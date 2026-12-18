@@ -146,6 +146,12 @@ Known discrepancies:
   an edge or a target are guesses. The C6's LP timer is taken to be the same block with its arm
   register one word further, as its controller writes it. On the WTP4C5MP07S the touch panel is taken to report both
   axes reversed against the glass, which the vendor image corrects.
+- ESP32 analog bus (ANA, the ROM's `rom_i2c_*`): registers keep what is written; unwritten ones
+  read 0, on host 1 FFh (what the block answered before); the APLL ends its calibration at once
+  and its frequency follows the coefficients with a 40 MHz crystal, whether or not it is powered.
+- ESP32 I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
+  descriptor's OUT_EOF leads its last frame on the line by that much; when the DMA fetches is not
+  documented.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
 - ESP32-S31: counted at 320 MHz; its GPIO matrix is read for the first 49 pins only; its flash

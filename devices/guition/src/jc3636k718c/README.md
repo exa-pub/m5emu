@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 1.8" 360x360 IPS LCD (ST77916, QSPI) display; audio: PCM5100A + NS4150B.
 
-Research records: `guition-jc3636k718c` (fit poor). Not emulated: no image of official firmware can be downloaded for it — the firmware linked is community ESPHome and Arduino source; Guition's demos are not published as images, and xiaozhi has no build of the board.
+Research records: `guition-jc3636k718c` (fit poor). Emulated as `--device jc3636k718c` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+round ST77916 on QSPI, the CST816, the PCM5100A (XSMT on GPIO 46), the PDM microphone, the WS2812
+ring, the knob's two detent lines as keys and the battery's divider. Guition's demos are not
+published as images; proven with ESPHome's build of the community voice-assistant configuration
+the README links (MichalZaniewicz's, at a pinned commit, `scripts/esphome/build.sh` with ESPHome
+2026.11.3; the `build` entry in [firmware.toml](firmware.toml)): it joins the M5EMU access point and
+shows its clock screen.
+
+Known discrepancies: the DRV2605L haptic driver, the microSD slot and the charger are not modelled;
+the ring is taken to be the 13 LEDs the configuration drives (M0LTE counts 12); the NS4150B is
+taken as always on; the knob's size is an estimate.
 
 ## Summary
 

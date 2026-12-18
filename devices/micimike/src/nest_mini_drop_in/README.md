@@ -2,7 +2,12 @@
 
 ESP32-S3 board without a display; audio: TAS5805M (mono PBTL).
 
-Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated: no image of firmware can be downloaded for it — the maker's repository holds an ESPHome configuration (for an older revision) and no image.
+Research records: `micimike-nest-mini-drop-in` (fit good). Not emulated: no firmware for the board exists to run. Its
+README (rev 3, iMike78/nest-mini-drop-in-pcb at 17d3002e, 2026-12-08) says the design has not been
+validated on hardware, that the ESP32-P4's audio firmware (the microphones reach the S3 only
+through it) is still being written, and that the ESPHome configuration `MiciMike.yaml` targeted the
+earlier revision with an XMOS XU316 — and that file is no longer in the repository. Nothing can be
+built for the current board, so it waits for the maker's firmware.
 
 ## Summary
 

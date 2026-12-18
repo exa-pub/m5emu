@@ -51,6 +51,9 @@ pub struct CameraRx {
     pub delivered: u64,
 }
 
+/// The transmit FIFO: 64 words of 32 bits (ESP32 TRM, I2S).
+pub const TX_FIFO_BYTES: u32 = 256;
+
 pub struct I2s {
     pub index: u8,
     pub ram: RegRam,
@@ -75,6 +78,10 @@ pub struct I2s {
     rx_held: Option<i16>,
     pub camera: CameraRx,
     pub log: bool,
+    /// The APLL's frequency (from the analog block), the clock CLKM divides with CLKA_ENA set
+    pub apll_hz: Option<f64>,
+    /// The transmit FIFO has been filled since the transmitter started (see `tx_due`)
+    tx_primed: bool,
 }
 
 impl I2s {
@@ -88,7 +95,7 @@ impl I2s {
         ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
         ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
         I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0, rates_key: [u32::MAX; 4], rates: (0, 0),
-              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false }
+              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false, apll_hz: None, tx_primed: false }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     fn conf(&self) -> u32 { self.ram.read(0x08) }
@@ -122,11 +129,15 @@ impl I2s {
         out
     }
 
-    /// The master clock after CLKM: 160 MHz (PLL / 2) divided by N + b / a.
+    /// The APLL's frequency changed (or was set): the rates are derived again.
+    pub fn set_apll(&mut self, hz: Option<f64>) { if hz != self.apll_hz { self.apll_hz = hz; self.rates_key = [u32::MAX; 4]; } }
+    /// The master clock after CLKM: 160 MHz (PLL / 2), or the APLL with CLKA_ENA (bit 21) set,
+    /// divided by N + b / a.
     fn clkm_hz(&self) -> f64 {
         let c = self.ram.read(0xac);
         let (n, b, a) = ((c & 0xff).max(2) as f64, ((c >> 8) & 0x3f) as f64, ((c >> 14) & 0x3f) as f64);
-        160_000_000.0 / (n + if a > 0.0 { b / a } else { 0.0 })
+        let source = match self.apll_hz { Some(apll) if c & (1 << 21) != 0 => apll, _ => 160_000_000.0 };
+        source / (n + if a > 0.0 { b / a } else { 0.0 })
     }
     fn pdm_conf(&self) -> u32 { self.ram.read(0xb4) }
     /// Frames per second on the transmit side: BCK / (bits per channel × 2), or the PDM sample rate.
@@ -163,6 +174,7 @@ impl I2s {
     /// counts them); None while it is stopped.
     pub fn tx_cycles_until(&mut self, bytes: u32, cpu_hz: u64) -> Option<u64> {
         if !self.tx_running() { return None; }
+        if !self.tx_primed { return Some(1); }
         let (rate, fb) = (self.rates().0 as u64, self.tx_frame_bytes() as u64);
         Self::cycles_until(bytes, fb, rate, self.tx_acc, cpu_hz)
     }
@@ -178,9 +190,19 @@ impl I2s {
         let need = (bytes as u64).div_ceil(fb) * fb * cpu_hz;
         Some(need.saturating_sub(acc).div_ceil(rate * fb).max(1))
     }
-    /// Bytes the transmitter consumes for `cycles` CPU cycles of time.
+    /// Bytes the transmitter's DMA takes for `cycles` CPU cycles of time: as the line sends
+    /// them, plus, when the transmitter starts, a FIFO's worth at once — the DMA fills the
+    /// 64 × 32-bit transmit FIFO (ESP32 TRM, I2S) ahead of the line, so a descriptor is done
+    /// (OUT_EOF) that long before its last frame leaves. Without the lead, a receiver started
+    /// with the transmitter on the same clocks completes its descriptors in the same instant,
+    /// and ESP-IDF 3.x's handler, which clears the status it reads again at its end, loses the
+    /// receive half (its `in_suc_eof` arriving between its test and its clear). That the DMA
+    /// keeps the FIFO full is a guess from the FIFO's purpose; the TRM does not say when it
+    /// fetches.
     pub fn tx_due(&mut self, cycles: u64, cpu_hz: u64) -> u32 {
-        if !self.tx_running() { self.tx_acc = 0; return 0; }
+        if !self.tx_running() { self.tx_acc = 0; self.tx_primed = false; return 0; }
+        let lead = if self.tx_primed { 0 } else { self.tx_primed = true; TX_FIFO_BYTES - TX_FIFO_BYTES % self.tx_frame_bytes().max(1) };
+        self.tx_acc += lead as u64 * cpu_hz;
         self.tx_acc += cycles * self.rates().0 as u64 * self.tx_frame_bytes() as u64;
         let n = self.tx_acc / cpu_hz;
         self.tx_acc %= cpu_hz;
@@ -326,6 +348,19 @@ mod tests {
     }
 
     #[test]
+    fn the_apll_clocks_the_master_clock_when_clka_ena_is_set() {
+        let mut i = I2s::new(0);
+        // 16 kHz, 16-bit stereo from a 16.384 MHz APLL: CLKM / 4, BCK / 8, 32 bits a frame
+        i.write(0xac, 4 | (1 << 14) | (1 << 21));
+        i.write(0xb0, 8 | (8 << 6) | (16 << 12) | (16 << 18));
+        assert_eq!(i.tx_rate(), 160_000_000 / 4 / 8 / 32, "no APLL configured: the PLL");
+        i.set_apll(Some(16_384_000.0));
+        assert_eq!((i.tx_rate(), i.rx_rate()), (16_000, 16_000));
+        i.write(0xac, 4 | (1 << 14));
+        assert_eq!(i.tx_rate(), 160_000_000 / 4 / 8 / 32, "CLKA_ENA clear: the PLL again");
+    }
+
+    #[test]
     fn rates_follow_the_dividers_for_pcm_and_pdm() {
         let mut i = I2s::new(0);
         // 44.1 kHz stereo 16-bit: 160 MHz / (14 + 10/58) / 8 / 32
@@ -348,7 +383,8 @@ mod tests {
         assert_eq!(i.tx_due(240_000_000, 240_000_000), 0, "not started");
         i.write(0x30, LINK_START | 0xb_0000);
         i.write(0x08, CONF_TX_START);
-        assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4);
+        assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4 + TX_FIFO_BYTES, "a second of frames and the FIFO filled at the start");
+        assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4, "then the line's pace");
         i.sent(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
         assert_eq!((i.pcm.as_slice(), i.frames_out, i.channels()), (&[0x1234, -2, i16::MIN, i16::MAX][..], 2, 2));
     }

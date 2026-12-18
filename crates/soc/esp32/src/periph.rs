@@ -379,6 +379,52 @@ impl Device for Regs {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
+/// ANA (0x3FF4_E000): the analog block, whose first words are the master of the internal I2C
+/// bus to the analog circuits (the "regi2c" of ESP-IDF): one word per host, at
+/// `(0x1800_3800 + host) << 2` = 0x6000_E000 + 4 * host as the ROM addresses it. A request is
+/// `block | reg << 8`, with `data << 16 | 1 << 24` for a write; bit 25 is busy, and a read's
+/// answer is in bits 23..16 (`rom_chip_i2c_readReg` and `rom_chip_i2c_writeReg` at 0x4000_4110 and
+/// 0x4000_4168 of the ESP32 ROM). The analog registers keep what is written to them; registers
+/// never written read 0, except on host 1, which answers FFh (the fixed word this block had before,
+/// on which the PHY start-up of older ESP-IDF releases relies — a guess, not from a document).
+/// The APLL (block 6Dh, host 3) reports its calibration done (OR_CAL_END, register 3 bit 7) as
+/// soon as it is asked: `rtc_clk_apll_enable` writes the calibration delays and then polls that
+/// bit (ESP-IDF `soc/esp32/include/soc/regi2c_apll.h`, `hal/esp32/include/hal/clk_tree_ll.h`
+/// `clk_ll_apll_calibration_is_done`). The calibration's duration is not modelled. The other words
+/// of the block read back what was written, with fixed answers at 44h, 4Ch and C4h.
+pub struct Ana { regs: Regs, analog: std::collections::HashMap<(u8, u8), u8> }
+impl Default for Ana { fn default() -> Self { Self::new() } }
+impl Ana {
+    pub fn new() -> Self { Ana { regs: Regs::new(&[(0x44, 0xffff_ffff), (0x4c, 0xffff_ffff), (0xc4, 0xffff_ffff)]), analog: Default::default() } }
+    /// The value of analog register `reg` of `block` on the internal bus.
+    pub fn analog(&self, block: u8, reg: u8) -> Option<u8> { self.analog.get(&(block, reg)).copied() }
+    /// The APLL's output with the 40 MHz crystal, from the coefficients the firmware wrote:
+    /// xtal × (4 + sdm2 + sdm1 / 256 + sdm0 / 65536) / ((o_div + 2) × 2), sdm2 in register 7
+    /// bits 5..0, sdm1 in 8, sdm0 in 9, o_div in register 4 bits 4..0 (ESP-IDF `regi2c_apll.h`,
+    /// `rtc_clk_apll_coeff_calc`). None until the firmware has set them. Whether the APLL is
+    /// powered (RTC_CNTL_ANA_CONF) is not looked at.
+    pub fn apll_hz(&self) -> Option<f64> {
+        let reg = |r| self.analog(0x6d, r);
+        let (sdm2, o_div) = (reg(7)? & 0x3f, reg(4)? & 0x1f);
+        let (sdm1, sdm0) = (reg(8).unwrap_or(0), reg(9).unwrap_or(0));
+        Some(40e6 * (4.0 + sdm2 as f64 + sdm1 as f64 / 256.0 + sdm0 as f64 / 65536.0) / ((o_div as f64 + 2.0) * 2.0))
+    }
+}
+impl Device for Ana {
+    fn read(&mut self, off: u32) -> u32 {
+        if off >= 0x20 { return self.regs.read(off); }
+        let req = self.regs.ram.read(off);
+        let (block, reg) = (req as u8, (req >> 8) as u8);
+        let mut data = self.analog(block, reg).unwrap_or(if off == 0x04 { 0xff } else { 0 });
+        if (block, reg) == (0x6d, 3) { data |= 0x80; }                 // APLL OR_CAL_END
+        (req & 0xffff) | (data as u32) << 16
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off < 0x20 && v & (1 << 24) != 0 { self.analog.insert((v as u8, (v >> 8) as u8), (v >> 16) as u8); }
+        self.regs.write(off, v & !(1 << 25))
+    }
+}
+
 /// WDEV: the hardware random number generator at 0x144 (xorshift here, stirred by time). Real
 /// silicon draws on radio noise; here the seed comes from the world (`SocBus::set_world`), so a
 /// run repeats for a given seed. The host's clock is not read.
@@ -506,7 +552,7 @@ pub struct Peripherals {
     pub frc: crate::frc::Frc,
     pub rtc: Rtc,
     pub io_mux: RegRam,
-    pub ana: Regs,
+    pub ana: Ana,
     pub i2s: [I2s; 2],
     pub i2c: [I2c32; 2],
     pub rmt: Rmt,
@@ -603,7 +649,7 @@ impl Peripherals {
             dport: Dport::new(), aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), uart: [Uart32::new(), Uart32::new(), Uart32::new()],
             spi: [Spi::new(0), Spi::new(1), Spi::new(2), Spi::new(3)], gpio: Gpio32::new(),
             fe: Regs::new(&[(0x7c, 0xffff_ffff)]), frc: crate::frc::Frc::new(), rtc: Rtc::new(), io_mux: RegRam::new(),
-            ana: Regs::new(&[(0x04, 0xfdff_ffff), (0x44, 0xffff_ffff), (0x4c, 0xffff_ffff), (0xc4, 0xffff_ffff)]),
+            ana: Ana::new(),
             i2s: [I2s::new(0), I2s::new(1)], i2c, rmt: Rmt::new(), mcpwm: [0u32, 1].map(|unit| { let mut m = esp_periph::mcpwm::Mcpwm::new(if unit == 0 { 32 } else { 0x1000 }, 9); m.clock_enabled = true; m }), ledc: crate::ledc::Ledc::new(), efuse: Efuse::new(mac), timg: [TimerGroup::new(), TimerGroup::new()],
             // APB_CTRL_DATE: the top bit marks silicon revision 3
             apb_ctrl: Regs::new(&[(0x7c, 0x9604_2000)]), wifi: WifiMac::new(), phya: Regs::new(&[]), wdev: Wdev::new(),
@@ -644,6 +690,7 @@ impl Peripherals {
         }
         let fx = mmio::write32(self, addr, v);
         if fx.contains(WriteEffect::INTMAP) { self.intmatrix_dirty = true; }
+        if block == 0x4e && off < 0x20 { let apll = self.ana.apll_hz(); for i2s in &mut self.i2s { i2s.set_apll(apll); } }
         if matches!(block, 0x53 | 0x67) && off == 0x04 { self.i2c_lines(usize::from(block == 0x67)); }
         if block == 0x44 && (0x530..=0x5cc).contains(&off) { self.i2c_route(0); self.i2c_route(1); }
         if block == 0x48 && (0x484..=0x4b0).contains(&off) {
@@ -718,6 +765,26 @@ mod tests {
         p.write32(PERIPH_BASE + 0xe0, 1);
         p.lines_dirty();
         assert_eq!(p.cpu_lines_both().1, 1 << 5);
+    }
+
+    #[test]
+    fn the_analog_bus_keeps_registers_and_the_apll_finishes_its_calibration() {
+        // the ROM's rom_chip_i2c_writeReg / readReg on host 3 (0x6000_E00C = 0x3FF4_E00C)
+        let mut p = Peripherals::new([0x24, 0x0a, 0xc4, 0x11, 0x22, 0x33]);
+        let host3 = 0x3FF4_E00C;
+        let read = |p: &mut Peripherals, block: u32, reg: u32| { p.write32(host3, block | reg << 8); assert_eq!(p.read32(host3) & (1 << 25), 0, "not busy"); (p.read32(host3) >> 16) as u8 };
+        p.write32(host3, 0x6d | 4 << 8 | 0x5a << 16 | 1 << 24);
+        assert_eq!(read(&mut p, 0x6d, 4), 0x5a, "a written register reads back");
+        // clk_ll_apll_set_calibration writes IR_CAL_DELAY (register 0) three times, then polls
+        // OR_CAL_END (register 3, bit 7)
+        for d in [0x0f, 0x3f, 0x1f] { p.write32(host3, 0x6d | d << 16 | 1 << 24); }
+        assert_eq!(read(&mut p, 0x6d, 3) & 0x80, 0x80, "the calibration is done");
+        assert_eq!(read(&mut p, 0x6d, 0), 0x1f);
+        // the APLL's coefficients: sdm2 = 8, o_div = 4: 40 MHz × 12 / 12; the I2S controllers learn it
+        assert_eq!(p.ana.apll_hz(), None);
+        for (reg, v) in [(7, 8), (8, 0), (9, 0), (4, 4)] { p.write32(host3, 0x6d | reg << 8 | v << 16 | 1 << 24); }
+        assert_eq!(p.ana.apll_hz(), Some(40e6));
+        assert_eq!(p.i2s[0].apll_hz, Some(40e6));
     }
 
     #[test]
