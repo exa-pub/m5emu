@@ -356,6 +356,46 @@ impl Device for AhbDma {
     fn debug(&mut self, on: bool) { Device::debug(&mut self.inner, on) }
 }
 
+/// The AXI DMA of the P4 (0x5008_A000) and the S31 (0x2034_8000), the same layout in both
+/// (`register/soc/axi_dma_reg.h`), which their GP-SPI2 and GP-SPI3 use (ESP-IDF writes
+/// `AXI_DMA_OUT_PERI_SEL_CHn` = 1 for SPI2, 2 for SPI3 on the S31: `hal/gdma_channel.h`): three IN
+/// channels of 0x68 bytes from 0x000 and three OUT channels from 0x138, each with its interrupt
+/// registers in front (RAW, ST, ENA, CLR), CONF0, CONF1, FIFO status, POP/PUSH, LINK1 (the control
+/// bits: IN AUTO_RET 0, STOP 1, START 2, RESTART 3; OUT STOP 0, START 1, RESTART 2) and LINK2
+/// (the descriptor's full address), then STATE, the EOF descriptors, DSCR, BF0, BF1, PRI and
+/// PERI_SEL at +0x44. The same IP as the AHB DMA in another layout: the model is the C5's
+/// (`esp32c5::periph::AhbDma`), each register moved to where that model keeps it. The CRC
+/// registers after PERI_SEL and the arbiter's weights read back as written.
+pub struct AxiDma { pub dma: AhbDma, ram: RegRam }
+impl Default for AxiDma { fn default() -> Self { Self::new() } }
+impl AxiDma {
+    pub fn new() -> Self { AxiDma { dma: AhbDma::new(), ram: RegRam::new() } }
+    /// The AHB DMA model's offset of an AXI DMA register, or None when it only reads back.
+    pub fn map(off: u32) -> Option<u32> {
+        let (tx, rel) = if off >= 0x138 { (true, off - 0x138) } else { (false, off) };
+        let (n, k) = (rel / 0x68, rel % 0x68);
+        if n >= 3 || off >= 0x138 + 3 * 0x68 { return None; }
+        let base = 0x70 + 0xc0 * n + if tx { 0x60 } else { 0 };
+        match k {
+            0x00..=0x0c => Some(if tx { 0x30 } else { 0 } + 0x10 * n + k),   // INT_RAW, ST, ENA, CLR
+            0x10..=0x1c => Some(base + k - 0x10),                              // CONF0, CONF1, FIFO, POP/PUSH
+            0x20 => Some(base + 0x10),                                         // LINK1: the control bits
+            0x24 => Some(if tx { 0x3b8 } else { 0x3ac } + 4 * n),              // LINK2: the address
+            0x28..=0x44 => Some(base + k - 0x14),                              // STATE .. PERI_SEL
+            _ => None,
+        }
+    }
+}
+impl Device for AxiDma {
+    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => Device::read(&mut self.dma, o), None => self.ram.read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match Self::map(off) { Some(o) => { Device::write(&mut self.dma, o, v); } None => self.ram.write(off, v) }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
+    fn debug(&mut self, on: bool) { Device::debug(&mut self.dma, on) }
+}
+
 /// IO_MUX (0x60090000): one register per pad at 4 × n (`IO_MUX_GPIOn_REG`, `register/soc/io_mux_reg.h`;
 /// the C6 starts at 4). Stored at 4 + 4 × n, where the shared pin-route decoder
 /// (`esp_soc::pins`) looks, and the pulls (FUN_PU bit 8, FUN_PD bit 7) go to the GPIO model.
