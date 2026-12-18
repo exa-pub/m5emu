@@ -8,6 +8,13 @@ Espressif SoC.
 - Dual-core Xtensa (LX6 per datasheet), up to 240 MHz ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32/Kconfig.cpu#L13-L16), [SOC_CPU_CORES_NUM](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L158)).
 - Wi-Fi 4, Bluetooth Classic + BLE, SDMMC host ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L75-L79), [BT](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/include/soc/soc_caps.h#L379-L381)).
 
+- Bluetooth: the baseband core at 0x3FF7_1000 (RivieraWaves' dual-mode BT/BLE 4.2 IP, BR/EDR
+  registers from 0x000, BLE from 0x200, exchange memory at 0x3FFB_0000) is modelled in
+  [btdm.rs](src/btdm.rs) from the mask ROM's link layers (`r_ld_*`, `r_lld_*`, `r_ea_*`) and
+  ESP-IDF v5.5's `libbtdm_app`: clock, interrupts, timers, modem sleep, and the BLE half's event
+  table, which advertises on the world's air and scans it. Connections and Bluetooth Classic
+  events are not run.
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf)

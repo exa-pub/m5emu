@@ -764,7 +764,8 @@ impl<L: Layout> BleLc<L> {
 /// A window or duration field (CS+26, ET+10): µs, or with bit 15 set in 312.5 µs units.
 fn window_us(w: u16) -> u64 { if w & 0x8000 != 0 { (w & 0x7fff) as u64 * 625 / 2 } else { w as u64 } }
 
-fn ad_fields(data: &[u8]) -> String {
+/// The AD structures of advertising data as the observers print them.
+pub fn ad_fields(data: &[u8]) -> String {
     let mut fields = crate::ble::peer::advertising_fields(data);
     for (kind, value) in crate::ble::peer::ad_structures(data) {
         match (kind, value) {

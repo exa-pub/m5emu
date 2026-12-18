@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 463,
+  "images": 465,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 399,
+   "proven": 401,
    "partial": 17,
    "firmware-bug": 16,
    "not-run": 19,
@@ -15,8 +15,8 @@
   },
   "soc": {
    "esp32": {
-    "images": 44,
-    "proven": 42,
+    "images": 46,
+    "proven": 44,
     "partial": 2,
     "firmware-bug": 0,
     "not-run": 0,
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 48,
-    "proven": 43,
+    "images": 50,
+    "proven": 45,
     "partial": 1,
     "firmware-bug": 0,
     "not-run": 3,
@@ -4920,6 +4920,121 @@
      "absent": [],
      "golden": "tests/golden/bread-compact-esp32-lcd/xiaozhi.png",
      "notes": "BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "diy/bread_compact_esp32/idf-blehr-esp32.bin",
+   "vendor": "diy",
+   "family": "bread_compact_esp32",
+   "name": "ESP-IDF v5.5 bluetooth/nimble/blehr (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-blehr-esp32.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blehr esp32",
+   "source": "ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "bread-compact-esp32",
+     "status": "proven",
+     "proofs": [
+      "blehr"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "bread-compact-esp32",
+     "name": "blehr",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "GAP procedure initiated: advertise",
+      "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 name=\"blehr_sensor_1.0\" flags=0x06",
+      "channel=39 type=ADV_IND",
+      "advertising PDUs sent"
+     ],
+     "absent": [
+      "ASSERT_PARAM",
+      "[ble-error]"
+     ],
+     "golden": null,
+     "notes": "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
+    }
+   ]
+  },
+  {
+   "id": "diy/bread_compact_esp32/idf-ble-scan-esp32.bin",
+   "vendor": "diy",
+   "family": "bread_compact_esp32",
+   "name": "ESP-IDF v5.5 NimBLE observer (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-ble-scan-esp32.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/ble_scan esp32",
+   "source": "scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "bread-compact-esp32",
+     "status": "proven",
+     "proofs": [
+      "ble-scan"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "bread-compact-esp32",
+     "name": "ble-scan",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "scan: scan start rc=0",
+      "heard c0:4d:e5:b1:00:01 rssi -38 name 'Lamp'",
+      "heard c0:4d:e5:b1:00:02 rssi -71",
+      "reports from 2 advertisers"
+     ],
+     "absent": [
+      "ASSERT_PARAM"
+     ],
+     "golden": null,
+     "notes": "The ESP32's own controller scans the world's air: its scan windows fill receive descriptors, NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm."
     }
    ]
   },
@@ -15317,7 +15432,7 @@
    "sha256": "fcbf94c10c4dc93a2cdb395db185a63628869c9bba981c5b930f3899d3e0c9f5",
    "size": 1176256,
    "parts": [],
-   "notes": "Needs Bluetooth, which is not emulated: it does not get past its start.",
+   "notes": "Starts its Bluetooth controller on the ESP32's modelled BT core and runs its tests.",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -15337,12 +15452,17 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
-     "absent": [],
+     "console": [
+      "M5StickCPlus initializing...OK"
+     ],
+     "absent": [
+      "ASSERT_PARAM"
+     ],
      "golden": "tests/golden/stickc-plus/factory.png",
-     "notes": null
+     "notes": "Past its Bluetooth controller's start, which asserted in lld.c line 289 before the ESP32's BT core (crates/soc/esp32/src/btdm.rs) was modelled: the IMU test page."
     }
    ]
   },
@@ -15376,7 +15496,8 @@
      "id": "stickc",
      "status": "proven",
      "proofs": [
-      "factory"
+      "factory",
+      "ble"
      ]
     }
    ],
@@ -15387,12 +15508,36 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
-     "absent": [],
+     "console": [
+      "M5StickC initializing...OK"
+     ],
+     "absent": [
+      "ASSERT_PARAM"
+     ],
      "golden": "tests/golden/stickc/factory.png",
-     "notes": "It draws its logo and then stops where its Bluetooth controller asserts (ld.c line 343): the ESP32's BLE core is not modelled."
+     "notes": "Past its Bluetooth controller's start, which asserted in ld.c line 343 before the ESP32's BT core was modelled: the IMU test page."
+    },
+    {
+     "device": "stickc",
+     "name": "ble",
+     "role": "main",
+     "seconds": 30,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "[ble-config] SCAN_RSP name=\"M5-135\"",
+      "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 flags=0x06",
+      "channel=39 type=ADV_IND",
+      "advertising PDUs sent"
+     ],
+     "absent": [],
+     "golden": "tests/golden/stickc/ble.png",
+     "notes": "Button A through the IMU, RTC, microphone, IR and WiFi pages to the BLE page: its Arduino BLE server advertises on the world's air (ADV_IND on 37, 38 and 39, its name \"M5-135\" in the scan response) and the page shows \"BLE disconnect\" with that name."
     }
    ]
   },
