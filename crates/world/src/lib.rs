@@ -9,11 +9,13 @@
 //! - [`clock`]: seed, random streams, epoch.
 //! - [`air`]: the seam a SoC's MAC adapter talks to.
 //! - [`wifi`]: 802.11 frames, the access point, the station's link to it.
+//! - [`ambient`]: temperature, humidity, pressure, light, sound, the device's pose and battery.
 //! - [`ble`]: BLE peers on the same medium, heard on the advertising channels.
 //! - [`net`]: the network behind the access point (DHCP, DNS, NTP), the NAT to the host, and
 //!   the record/replay of what the host's network hands in.
 
 pub mod air;
+pub mod ambient;
 pub mod ble;
 pub mod clock;
 pub mod net;
