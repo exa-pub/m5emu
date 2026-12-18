@@ -17,7 +17,8 @@
 //! `M5EMU_STRESS_SECONDS`, 15). `M5EMU_STRESS_BRANCHES=1` runs every other run as two branches
 //! of one boot. A firmware that restarts over and over (xiaozhi's LCD EV Board 2 build on the
 //! v1.4 sub-board: 150 restarts and several flushes of the JIT's code cache in 15 s) is the kind
-//! of load the case list should include.
+//! of load the case list should include. `M5EMU_JIT_FLUSH_EVERY=200` (inherited by the runs)
+//! writes the JIT's code cache over and over, which shows stale-code bugs within seconds.
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;

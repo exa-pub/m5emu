@@ -4,7 +4,9 @@
 //! of the signal as it would have (so its exit status still says which), this prints one report
 //! on stderr: the signal, the faulting address, the instruction pointer and whether it lies in
 //! generated code (an anonymous executable mapping), the registers, and around an instruction
-//! pointer in generated code the bytes there (`objdump -D -b binary -m i386:x86-64` reads them).
+//! pointer in generated code the bytes there (`objdump -D -b binary -m i386:x86-64` reads them),
+//! the return address the last call left below the stack pointer, and the code at registers that
+//! point into generated code.
 //!
 //! The handler formats text and reads `/proc/self/maps`, which a signal handler should not; it
 //! only runs when the process is lost anyway. It runs on a stack of its own, so a stack
@@ -43,6 +45,20 @@ extern "C" fn report(sig: libc::c_int, info: *mut libc::siginfo_t, ctx: *mut lib
             s += &format!("m5emu: code from {from:#x}: ");
             for b in bytes { s += &format!("{b:02x}"); }
             s += "\n";
+        }
+        // what the last call left below the stack pointer (its return address), and generated
+        // code at the registers that point into some
+        if mapping(rsp - 8).is_some() { s += &format!("m5emu: [rsp-8] {:#x}\n", *((rsp - 8) as *const u64)); }
+        for (i, n) in names.iter().enumerate() {
+            let v = g[i] as usize;
+            if let Some((lo, hi, p, path)) = mapping(v).filter(|_| v != rip) {
+                if p.contains('x') && path.is_empty() {
+                    let (from, to) = (v.saturating_sub(32).max(lo), (v + 32).min(hi));
+                    s += &format!("m5emu: {n} points into generated code; from {from:#x}: ");
+                    for b in std::slice::from_raw_parts(from as *const u8, to - from) { s += &format!("{b:02x}"); }
+                    s += "\n";
+                }
+            }
         }
         libc::write(2, s.as_ptr() as *const libc::c_void, s.len());
         // die of the signal, as without the handler
