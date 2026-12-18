@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_lcd_1_69` downloads it into
-# firmware/waveshare/esp32_c6_lcd_1_69/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_c6_lcd_1_69/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-C6-LCD-1.69_FactoryOnly_20250619"
@@ -11,6 +10,16 @@ url = "https://github.com/waveshareteam/ESP32-C6-LCD-1.69/raw/main/firmware/ESP3
 sha256 = "2bab9dde4d0b4f3372f96e450b57ce2a0e3061f341bdf25e8ba6e28e882dc3d5"
 notes = "flash 16 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 6
+script = """
+3.0 board {"t":"key","name":"boot","down":true}
+3.3 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Adev_Codec: Open codec device OK", "factory: BOOT KEY BUTTON_SINGLE_CLICK"]
+notes = "The colour test's red screen; BOOT leads to the system page: the die temperature, 160 MHz, the battery through its divider, the PCF85063A's time."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 c6-lcd-1.69"
 kind = "xiaozhi"
@@ -19,3 +28,9 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-1.69.zip"
 sha256 = "67a608f77b4776763f47bf643e44be3fd7c6dcb9f68d60d9f8a52afafc11c5d1"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
+notes = "xiaozhi starts its configuration access point; the ES8311 plays the prompt through I2S."

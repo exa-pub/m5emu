@@ -20,3 +20,4 @@ pub use esp_soc::Stop;
 pub use soc::{machine, Machine, C6};
 
 mod ble;
+mod i2s;
