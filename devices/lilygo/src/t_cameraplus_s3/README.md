@@ -17,7 +17,10 @@ The PSRAM is modelled as quad (`chip.psram`): every image for the board carries 
 quad driver, against the shop's ESP32-S3R8. xiaozhi v2.6.0 never enables its I2S channels, on
 the board as here: xiaozhi's PR #1748 moved `i2s_channel_enable` out of `AudioCodec::Start` into
 each codec, and the board's own `Tcamerapluss3AudioCodec` (`EnableInput`/`EnableOutput` only
-record the state) was not given it, so it plays no prompt.
+record the state) was not given it, so it plays no prompt
+([v2.6.0 source](https://github.com/78/xiaozhi-esp32/blob/v2.6.0/main/boards/lilygo/t-cameraplus-s3/tcamerapluss3_audio_codec.cc)).
+LilyGO's own xiaozhi V2.1.0 build for V1.2 plays its prompt on the same model (proof
+`xiaozhi-lilygo-audio`).
 
 ## Summary
 

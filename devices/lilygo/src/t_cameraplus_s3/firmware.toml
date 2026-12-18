@@ -63,3 +63,11 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-
 file = "T-CameraPlus-S3_V1.2_xiaozhi_V2.1.0__firmware_202606261623.bin"
 sha256 = "cfcec1fe5e4fb4aacf420c4e22eb20d1c679e69a2b19bb70ce773941fe124ebd"
 notes = "vendor build in the repo firmware folder"
+
+[[firmware.proof]]
+name = "xiaozhi-lilygo-audio"
+seconds = 15
+console = ["audio out on GPIO39"]
+absent = ["samples, silent", "Guru Meditation"]
+screen = false
+notes = "LilyGO's own build enables its I2S channels and plays its prompt through the MAX98357A: the I2S path works on this board; v2.6.0's Tcamerapluss3AudioCodec never calls i2s_channel_enable (see the README)."

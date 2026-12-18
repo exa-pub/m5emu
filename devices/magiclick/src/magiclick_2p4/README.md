@@ -10,7 +10,12 @@ ota_0, draws its UF2 screen on the NV3023, lights the LEDs and enumerates as "Ma
 S3" (CDC and mass storage) on the USB host; with CircuitPython 9.2.8 written to ota_0 and
 otadata pointing at it, the bootloader starts CircuitPython. xiaozhi v2.6.0 (`magiclick-2p4`)
 panics at boot in the board's own `NV3023Display::SetupUI`, which styles `content_`, an object
-the default (non-WeChat) layout of v2.6.0 never creates: a firmware bug, not a model gap.
+the default (non-WeChat) layout of v2.6.0 never creates: a firmware bug, not a model gap
+([magiclick_2p4_board.cc L45](https://github.com/78/xiaozhi-esp32/blob/v2.6.0/main/boards/magiclick/2p4/magiclick_2p4_board.cc#L45);
+`content_` is assigned only in the `CONFIG_USE_WECHAT_MESSAGE_STYLE` branch of
+`main/display/lcd_display.cc`, and the board's `config.json` selects no style, so Kconfig's
+default `USE_DEFAULT_MESSAGE_STYLE` applies). The emulator's panic agrees: LoadProhibited with
+the object pointer (a2) 0 and EXCVADDR 0x28.
 
 Known discrepancies: the RC is held discharged (a reset never counts as a double reset); the
 board is taken to be on USB and charging (GPIO 48 high); the NV3023 is a stub and the glass's

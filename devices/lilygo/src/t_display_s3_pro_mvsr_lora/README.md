@@ -13,7 +13,9 @@ factory test and xiaozhi draw upright only so); the LR1121 radio, the ICM-20948 
 enable are not modelled; the looks are estimated. xiaozhi v2.6.0 never enables its I2S
 channels, on the board as here: xiaozhi's PR #1748 moved `i2s_channel_enable` out of
 `AudioCodec::Start` into each codec, and the board's own `Tdisplays3promvsrloraAudioCodec`
-(`EnableInput`/`EnableOutput` only switch the amplifier and microphone pins) was not given it.
+(`EnableInput`/`EnableOutput` only switch the amplifier and microphone pins) was not given it
+([v2.6.0 source](https://github.com/78/xiaozhi-esp32/blob/v2.6.0/main/boards/lilygo/t-display-s3-pro-mvsrlora/tdisplays3promvsrlora_audio_codec.cc)).
+LilyGO's own xiaozhi V1.6.1 build plays its prompt on the same model (proof `xiaozhi-lilygo-audio`).
 
 ## Summary
 

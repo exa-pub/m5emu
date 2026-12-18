@@ -37,3 +37,11 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLor
 file = "T-Display-S3-Pro-MVSRLora_V1.0_xiaozhi_V1.6.1__firmware_202504291103.bin"
 sha256 = "ccda3f51c5e3d00dcfded4f4ff60b6e41f5a34c2075510083f29853063205341"
 notes = "Variant V1.0. a No_Battery build sits next to it"
+
+[[firmware.proof]]
+name = "xiaozhi-lilygo-audio"
+seconds = 15
+console = ["audio out on GPIO11"]
+absent = ["samples, silent", "Guru Meditation"]
+screen = false
+notes = "LilyGO's own build, from before xiaozhi's PR #1748, enables its I2S channels and plays its prompt through the MAX98357A: the I2S path works on this board; v2.6.0's codec never calls i2s_channel_enable (see the README)."
