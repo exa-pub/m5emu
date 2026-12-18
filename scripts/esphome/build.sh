@@ -56,10 +56,13 @@ grep -rhoE '!secret +[A-Za-z0-9_]+' "$WORK/src" --include='*.yaml' --include='*.
 CACHE=""
 [ -n "$ESPHOME_CACHE" ] && mkdir -p "$ESPHOME_CACHE" && CACHE="-v $(cd "$ESPHOME_CACHE" && pwd):/cache"
 # shellcheck disable=SC2086
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp $CACHE -v "$WORK/src:/config" "esphome/esphome:$VER" \
-  $SUBS compile "/config/$YAML" > "$WORK/build.log" 2>&1 ||
-  { grep -m 20 -A4 "error:\|ERROR" "$WORK/build.log"; tail -5 "$WORK/build.log"; exit 1; }
-BIN=$(find "$WORK/src/.esphome/build" -path '*/.pioenvs/*' -name firmware.factory.bin | head -1)
+# as root (older images keep PlatformIO's libraries under /piolibs, writable by root only); the
+# files are handed back to the caller at the end
+docker run --rm --entrypoint sh -e OWNER="$(id -u):$(id -g)" $CACHE -v "$WORK/src:/config" "esphome/esphome:$VER" \
+  -c 'rc=0; /entrypoint.sh "$@" || rc=$?; chown -R "$OWNER" /config; [ -d /cache ] && chown -R "$OWNER" /cache; exit $rc' \
+  sh $SUBS compile "/config/$YAML" > "$WORK/build.log" 2>&1 ||
+  { grep -m 20 -A4 "error:\|ERROR" "$WORK/build.log" || true; tail -5 "$WORK/build.log"; exit 1; }
+BIN=$(find "$WORK/src" -path '*/.esphome/build/*' -name firmware.factory.bin | head -1)
 [ -n "$BIN" ] || { tail -20 "$WORK/build.log"; echo "no firmware.factory.bin" >&2; exit 1; }
 cp "$BIN" "$OUT_ABS"
 if [ -n "$ESPHOME_KEEP" ]; then
