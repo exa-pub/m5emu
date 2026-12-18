@@ -129,6 +129,7 @@ pub trait CameraSensor: emu_snap::Snap {
     /// PWDN (active high on every sensor here) is asserted.
     fn set_power_down(&mut self, on: bool);
 }
+emu_snap::snap_dyn!(dyn CameraSensor, dyn CameraSensor + Send);
 
 /// What is in front of the lens.
 pub trait CameraSource: emu_snap::Snap {
@@ -137,6 +138,7 @@ pub trait CameraSource: emu_snap::Snap {
     /// The scene and a counter that changes whenever it does.
     fn scene(&self) -> (&Image, u64);
 }
+emu_snap::snap_dyn!(dyn CameraSource, dyn CameraSource + Send);
 
 /// A test card: colour bars over a grey ramp, a frame of alternating squares and a centre
 /// circle, so that size, crop, mirror and flip can be told by looking.

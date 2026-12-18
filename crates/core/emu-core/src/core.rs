@@ -225,6 +225,7 @@ pub trait CostModel: emu_snap::Snap {
         self.cycles(facts)
     }
 }
+emu_snap::snap_dyn!(dyn CostModel, dyn CostModel + Send);
 
 /// Bloom bit for a pc; the machine's stub/probe tables and the cores' block boundaries agree on it.
 #[inline(always)]

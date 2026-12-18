@@ -8,3 +8,4 @@ pub trait LedArray: emu_snap::Snap {
     /// The colours, `[r, g, b]`, in the order of the string.
     fn colors(&self) -> Vec<[u8; 3]>;
 }
+emu_snap::snap_dyn!(dyn LedArray, dyn LedArray + Send);

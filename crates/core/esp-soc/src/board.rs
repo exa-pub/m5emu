@@ -245,6 +245,7 @@ pub trait BoardModel: emu_snap::Snap {
     /// Lines for the end-of-run report.
     fn report(&self) -> String { String::new() }
 }
+emu_snap::snap_dyn!(dyn BoardModel, dyn BoardModel + Send);
 
 /// The PWM signals a SoC's pins carry, as last told to the board: each SoC asks its LEDC and
 /// MCPWM models (`Soc::pwm_output`) after something that can change them, and the board hears

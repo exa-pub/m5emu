@@ -82,6 +82,7 @@ pub trait PowerChip: emu_snap::Snap {
     fn set_temperature(&mut self, _celsius: f64) {}
     fn status(&self) -> PowerStatus;
 }
+emu_snap::snap_dyn!(dyn PowerChip, dyn PowerChip + Send);
 
 #[cfg(test)]
 mod tests {

@@ -44,6 +44,7 @@ pub trait SdCard: emu_snap::Snap {
     /// own width; 0 when the lines it would drive are not all wired to the host. `None`: not checked.
     fn data_width(&self) -> Option<u8> { None }
 }
+emu_snap::snap_dyn!(dyn SdCard, dyn SdCard + Send);
 
 /// The pins a card sits on: CLK, CMD and DAT0..3, `NC` where a line is not wired.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]

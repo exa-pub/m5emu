@@ -27,6 +27,7 @@ pub trait Coprocessor: emu_snap::Snap {
     /// Its chip's end-of-run summary (what its WiFi did, ...), for the main chip's report.
     fn summary(&self) -> String { String::new() }
 }
+emu_snap::snap_dyn!(dyn Coprocessor, dyn Coprocessor + Send);
 
 /// A `Machine` as a co-processor: it follows the main chip's clock, restarts when its firmware
 /// resets it, and holds still while its enable is low.

@@ -10,6 +10,7 @@ pub trait RealTimeClock: emu_snap::Snap {
     fn unix(&self) -> i64;
     fn advance(&mut self, now: u64);
 }
+emu_snap::snap_dyn!(dyn RealTimeClock, dyn RealTimeClock + Send);
 
 /// 2000-01-01 as a Unix time.
 pub(crate) const SECS_2000: i64 = 946_684_800;

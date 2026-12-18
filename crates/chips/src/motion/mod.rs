@@ -22,6 +22,7 @@ pub trait MotionSensor: emu_snap::Snap {
     /// Emulated time, ns, for sensors that keep a sample clock.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn MotionSensor, dyn MotionSensor + Send);
 
 /// The host-facing side of a magnetometer: the magnetic field at the chip, µT, in its own axes.
 pub trait Magnetometer: emu_snap::Snap {
@@ -30,3 +31,4 @@ pub trait Magnetometer: emu_snap::Snap {
     /// Emulated time, ns, for sensors that sample at a rate.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn Magnetometer, dyn Magnetometer + Send);

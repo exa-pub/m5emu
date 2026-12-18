@@ -25,3 +25,4 @@ pub trait IoExpander: emu_snap::Snap {
     /// The expander's interrupt output is asserted (pulled low).
     fn int_low(&self) -> bool;
 }
+emu_snap::snap_dyn!(dyn IoExpander, dyn IoExpander + Send);

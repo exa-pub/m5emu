@@ -137,6 +137,7 @@ pub trait Wiring: emu_snap::Snap {
     /// changes as they see a SoC pin's.
     fn ext_lines(&self) -> Vec<(u8, bool)> { Vec::new() }
 }
+emu_snap::snap_dyn!(dyn Wiring, dyn Wiring + Send);
 /// The first number of a line driven by something besides the SoC (`Wiring::ext_lines`): an
 /// SPI slave's select at `EXT_PIN + n` follows that line instead of a pin of the SoC.
 pub const EXT_PIN: u8 = 64;

@@ -252,6 +252,7 @@ pub trait Display: Send + emu_snap::Snap {
     /// Time passes (`now` in ns since power-on): refreshes in progress finish.
     fn advance(&mut self, _now_ns: u64) {}
 }
+emu_snap::snap_dyn!(dyn Display, dyn Display + Send);
 
 /// How long a frame of the panel's own scan takes, and how long TE stays high in it (the
 /// vertical blanking), ns: 60 Hz and 1 ms. Guesses: the drivers checked only wait for an edge.

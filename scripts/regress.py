@@ -353,7 +353,9 @@ def boot_snapshot(group, args):
     now when the directory does not have it. None when there is no boot to keep, or saving fails."""
     if not args.snapshots:
         return None
-    at = round(min(branch_point(p) for p in group) - MARGIN, 6)
+    # before every proof's first input (a `boot` after it is a branch point, not a boot) and end
+    times = [t for p in group for t in [branch_point(p), p["seconds"]] + [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]]
+    at = round(min(times) - MARGIN, 6)
     images, _ = image_args(group[0])
     if at <= 0 or images is None:
         return None

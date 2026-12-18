@@ -50,6 +50,7 @@ pub trait TouchPanel: emu_snap::Snap {
     /// rather than as a point) pressed or released; false when the chip has no such key.
     fn key(&mut self, _n: usize, _down: bool) -> bool { false }
 }
+emu_snap::snap_dyn!(dyn TouchPanel, dyn TouchPanel + Send);
 
 /// A finger as the host put it on the glass.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq, emu_snap::Snap)]

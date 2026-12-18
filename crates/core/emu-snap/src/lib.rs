@@ -325,8 +325,20 @@ impl<T: Snap, E: Snap> Snap for Result<T, E> {
         match self { Ok(v) => v.snap(s), Err(e) => e.snap(s) }
     }
 }
-impl<T: Snap + ?Sized> Snap for Box<T> {
+impl<T: Snap> Snap for Box<T> {
     fn snap(&mut self, s: &mut Snapper) { (**self).snap(s) }
+    fn fresh() -> Option<Self> { T::fresh().map(Box::new) }
+}
+/// `Snap` for boxes of a trait object (`snap_dyn!(dyn Part, dyn Part + Send)`, in the crate of the
+/// trait, which has `Snap` as a supertrait): visited in place; a box of a trait object cannot be
+/// made on load.
+#[macro_export]
+macro_rules! snap_dyn {
+    ($($t:ty),* $(,)?) => {$(
+        impl $crate::Snap for ::std::boxed::Box<$t> {
+            fn snap(&mut self, s: &mut $crate::Snapper) { $crate::Snap::snap(&mut **self, s) }
+        }
+    )*};
 }
 impl<T: Snap> Snap for std::ops::Range<T> {
     fn snap(&mut self, s: &mut Snapper) { self.start.snap(s); self.end.snap(s); }
@@ -475,6 +487,8 @@ impl<T: Snap> Snap for std::cell::RefCell<T> {
 /// by value and loaded as a new `Arc`.
 pub trait SnapArc {
     fn snap_arc(this: &mut Arc<Self>, s: &mut Snapper);
+    /// An `Arc` to load into where a container grows on load.
+    fn fresh_arc() -> Option<Arc<Self>> { None }
 }
 impl<T: SnapShared + ?Sized> SnapArc for T {
     fn snap_arc(this: &mut Arc<Self>, s: &mut Snapper) {
@@ -485,6 +499,7 @@ impl<T: Snap + Clone> SnapArc for Vec<T> {
     fn snap_arc(this: &mut Arc<Self>, s: &mut Snapper) {
         if s.loading { let mut v = Vec::new(); v.snap(s); *this = Arc::new(v); } else { (**this).clone().snap(s); }
     }
+    fn fresh_arc() -> Option<Arc<Self>> { Some(Arc::new(Vec::new())) }
 }
 impl<T: Snap + Clone> SnapArc for [T] {
     fn snap_arc(this: &mut Arc<Self>, s: &mut Snapper) {
@@ -502,6 +517,7 @@ impl SnapArc for str {
 }
 impl<T: SnapArc + ?Sized> Snap for Arc<T> {
     fn snap(&mut self, s: &mut Snapper) { T::snap_arc(self, s) }
+    fn fresh() -> Option<Self> { T::fresh_arc() }
 }
 impl<T: SnapShared + ?Sized> Snap for std::rc::Rc<T> {
     fn snap(&mut self, s: &mut Snapper) {
@@ -532,6 +548,7 @@ mod tests {
     #[derive(Snap)]
     struct Led { on: bool }
     impl Part for Led { fn poke(&mut self) { self.on = !self.on; } }
+    snap_dyn!(dyn Part);
     #[derive(Snap)]
     struct Board { parts: Vec<Arc<Mutex<dyn Part>>>, again: Arc<Mutex<dyn Part>>, kinds: Vec<Kind>, map: HashMap<u32, Plain> }
 

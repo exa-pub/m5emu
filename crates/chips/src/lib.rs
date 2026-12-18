@@ -57,6 +57,7 @@ pub trait SpiDevice: Send + emu_snap::Snap {
     /// Time passes (`now` in ns).
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn SpiDevice, dyn SpiDevice + Send);
 
 /// The usual I2C register pointer: the first byte written after a write-addressed start selects
 /// the register, further bytes are data; reads continue from the pointer.

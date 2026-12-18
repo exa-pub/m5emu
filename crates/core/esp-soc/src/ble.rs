@@ -23,6 +23,7 @@ pub trait HciController: emu_snap::Snap {
     /// the device's advertising, the link to the central.
     fn air_step(&mut self, _air: &mut dyn world::ble::BleAir, _now_us: u64) {}
 }
+emu_snap::snap_dyn!(dyn HciController, dyn HciController + Send);
 
 /// Packet-level link boundary. A replacement controller bridges its radio/link to these queues.
 pub type Link = std::rc::Rc<std::cell::RefCell<LinkQueues>>;

@@ -17,6 +17,7 @@ pub trait I2cDevice: emu_snap::Snap {
     fn read(&mut self) -> u8;
     fn stop(&mut self) {}
 }
+emu_snap::snap_dyn!(dyn I2cDevice, dyn I2cDevice + Send);
 
 pub const INT_END_DETECT: u32 = 1 << 3;
 pub const INT_TRANS_COMPLETE: u32 = 1 << 7;

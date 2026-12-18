@@ -33,6 +33,7 @@ pub trait EnvironmentSensor: emu_snap::Snap {
     /// Emulated time, ns, for sensors whose conversions take time.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn EnvironmentSensor, dyn EnvironmentSensor + Send);
 
 /// The light at a light sensor, and what is in front of its proximity LED.
 #[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
@@ -54,6 +55,7 @@ pub trait LightSensor: emu_snap::Snap {
     /// Emulated time, ns, for sensors that integrate.
     fn advance(&mut self, _now: u64) {}
 }
+emu_snap::snap_dyn!(dyn LightSensor, dyn LightSensor + Send);
 
 /// Sensirion's (and Aosong's) CRC-8: polynomial 0x31, initial value 0xFF, no final XOR.
 pub(crate) fn crc8(data: &[u8]) -> u8 {

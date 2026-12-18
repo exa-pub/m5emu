@@ -195,6 +195,7 @@ pub trait AudioChip: emu_snap::Snap {
     /// The chip's reset (or power-down) pin: asserted, the chip returns to its reset state.
     fn set_reset(&mut self, _asserted: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioChip, dyn AudioChip + Send);
 
 /// Gain of a register step scale: `(code - zero) * step` decibels.
 pub(crate) fn steps_db(code: u8, zero: u8, step: f32) -> f32 { (code as f32 - zero as f32) * step }
@@ -330,6 +331,7 @@ pub trait AudioIn: Send + emu_snap::Snap {
     /// The part's supply came or went; losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioIn, dyn AudioIn + Send);
 
 /// A part that turns the samples the SoC sends on an I2S data line into sound.
 pub trait AudioOut: Send + emu_snap::Snap {
@@ -346,6 +348,7 @@ pub trait AudioOut: Send + emu_snap::Snap {
     /// The part's supply came or went (or its reset line was asserted); losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
+emu_snap::snap_dyn!(dyn AudioOut, dyn AudioOut + Send);
 
 /// Scale a sample by `gain`, clipping at full scale.
 pub fn scaled(sample: i16, gain: f64) -> i16 { (sample as f64 * gain).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16 }
