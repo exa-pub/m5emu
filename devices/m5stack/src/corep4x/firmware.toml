@@ -16,4 +16,22 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 6e2e24bc9599e37f..., m
 name = "xiaozhi"
 seconds = 8
 console = ["M5PM1_I2C: M5PM1 initialized at address 0x6E", "M5IOE1_I2C: Device found at address 0x4F", "st7102: LCD ID: 71 02 00", "StateMachine: State: starting -> wifi_configuring"]
-notes = "Wi-Fi configuration mode on the ST7102. Without the C6's image (M5Stack publishes none): with a built ESP-Hosted 2.13.1 slave the host's reset pulse restarts the C6, which then does not come back up in the model (see crates/soc/esp32p4/README.md). The CST3530 does not pass the driver's configuration read yet."
+notes = "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet."
+
+[[firmware.proof]]
+name = "coprocessor"
+seconds = 5
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+screen = false
+console = ["transport: Received INIT event from ESP32 peripheral", "transport: Identified slave [esp32c6]"]
+notes = "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+file = "esp-hosted-c6-2.13.1.bin"
+build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
+source = "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5"
+notes = "for the on-board ESP32-C6 under xiaozhi v2.6.0, whose P4 image carries the ESP-Hosted 2.x host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"

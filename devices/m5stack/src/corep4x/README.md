@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 2.64" 480x480 TFT LCD (ST7102, MIPI-DSI) display; audio: ES8311 + ES7210 + AW8737A.
 
-Research records: `m5stack-corep4x` (fit good). Emulated as `--device corep4x` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7102 on MIPI-DSI (its glass taken as mounted turned by 180 degrees, as the firmware's MADCTL rights it), the M5PM1 and the M5IOE1 (the panel's power, reset and backlight it switches are taken as on: the P4 model does not follow an expander's lines in time), the CST3530, the codecs, the RTC and the IMU on the system I2C bus, the C6 on SDIO. xiaozhi reaches Wi-Fi configuration mode. Remaining: the C6 does not come back after ESP-Hosted's reset pulse in the model; the CST3530 fails the driver's configuration read.
+Research records: `m5stack-corep4x` (fit good). Emulated as `--device corep4x` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7102 on MIPI-DSI (its glass taken as mounted turned by 180 degrees, as the firmware's MADCTL rights it), the M5PM1 and the M5IOE1 (the panel's power, reset and backlight it switches are taken as on), the CST3530, the codecs, the RTC and the IMU on the system I2C bus, the C6 on SDIO. xiaozhi reaches Wi-Fi configuration mode. With a built ESP-Hosted 2.13.1 slave the C6 comes back after the host's reset pulse (proof `coprocessor`). Remaining: the CST3530 fails the driver's configuration read.
 
 ## Summary
 

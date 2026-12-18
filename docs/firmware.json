@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 441,
+  "images": 442,
   "devices": 224,
   "families": 162,
   "boards_documented": 20,
   "status": {
-   "proven": 284,
+   "proven": 285,
    "partial": 9,
    "firmware-bug": 9,
    "not-run": 115,
@@ -39,8 +39,8 @@
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 30,
-    "proven": 25,
+    "images": 31,
+    "proven": 26,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 5,
@@ -73,8 +73,8 @@
   },
   "kind": {
    "coprocessor": {
-    "images": 6,
-    "proven": 6,
+    "images": 7,
+    "proven": 7,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -12461,7 +12461,8 @@
      "id": "corep4x",
      "status": "proven",
      "proofs": [
-      "xiaozhi"
+      "xiaozhi",
+      "coprocessor"
      ]
     }
    ],
@@ -12483,7 +12484,78 @@
      ],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode on the ST7102. Without the C6's image (M5Stack publishes none): with a built ESP-Hosted 2.13.1 slave the host's reset pulse restarts the C6, which then does not come back up in the model (see crates/soc/esp32p4/README.md). The CST3530 does not pass the driver's configuration read yet."
+     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "transport: Received INIT event from ESP32 peripheral",
+      "transport: Identified slave [esp32c6]"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/corep4x/esp-hosted-c6-2.13.1.bin",
+   "vendor": "m5stack",
+   "family": "corep4x",
+   "name": "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)",
+   "kind": "coprocessor",
+   "version": "2.13.1",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esp-hosted-c6-2.13.1.bin",
+   "url": null,
+   "build": "scripts/esp-hosted/build.sh 2.13.1 esp32c6",
+   "source": "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5",
+   "origin": "built by scripts/esp-hosted/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "for the on-board ESP32-C6 under xiaozhi v2.6.0, whose P4 image carries the ESP-Hosted 2.x host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "corep4x",
+     "status": "proven",
+     "proofs": [
+      "coprocessor"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "corep4x",
+     "name": "coprocessor",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 (m5stack-corep4x)",
+     "seconds": 5,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "transport: Received INIT event from ESP32 peripheral",
+      "transport: Identified slave [esp32c6]"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
     }
    ]
   },

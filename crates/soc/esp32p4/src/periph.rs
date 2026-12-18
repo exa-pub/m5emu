@@ -240,12 +240,50 @@ impl Device for P4AxiDma {
     fn debug(&mut self, on: bool) { Device::debug(&mut self.dma, on) }
 }
 
+/// The P4's GPIO matrix (`register/hw_ver1/soc/gpio_struct.h`): the S3's words up to 0x70, then
+/// 57 pin registers from 0x74, the input selections from 0x158 and the output selections from
+/// 0x558 (the S3 has 49 pins, its selections from 0x154 and 0x554). 55 pads (GPIO 0-54) on the
+/// shared model; the second interrupt-status word of core 0 is at 0x60 (the S3's at 0x68).
+pub struct P4Gpio { pub g: Gpio, ram: esp_periph::RegRam }
+impl P4Gpio {
+    pub const PINS: u8 = 55;
+    pub fn new() -> Self { P4Gpio { g: Gpio::with_pins(Self::PINS), ram: esp_periph::RegRam::new() } }
+    pub fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x60 => self.g.read(0x68),
+            0x00..=0x70 => self.g.read(off),
+            0x74..=0x154 => self.g.pin_config(((off - 0x74) / 4) as u8),
+            0x158..=0x554 => self.g.read(off - 4),
+            0x558..=0x638 => self.g.func_out_sel.get(((off - 0x558) / 4) as usize).copied().unwrap_or(0x100),
+            _ => self.ram.read(off),
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off {
+            0x60 => {}
+            0x00..=0x70 => self.g.write(off, v),
+            0x74..=0x154 => self.g.set_pin_config(((off - 0x74) / 4) as u8, v),
+            0x158..=0x554 => self.g.write(off - 4, v),
+            0x558..=0x638 => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0x558) / 4) as usize) { *s = v; } }
+            _ => self.ram.write(off, v),
+        }
+    }
+}
+impl Default for P4Gpio { fn default() -> Self { Self::new() } }
+impl std::ops::Deref for P4Gpio { type Target = Gpio; fn deref(&self) -> &Gpio { &self.g } }
+impl std::ops::DerefMut for P4Gpio { fn deref_mut(&mut self) -> &mut Gpio { &mut self.g } }
+impl Device for P4Gpio {
+    fn read(&mut self, off: u32) -> u32 { P4Gpio::read(self, off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { P4Gpio::write(self, off, v); WriteEffect::NONE }
+    fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
+}
+
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
     pub systimer: Systimer,
     pub timg: [TimerGroup; 2],
-    pub gpio: Gpio,
+    pub gpio: P4Gpio,
     pub io_mux: RegRam,
     pub i2c: esp_periph::i2c::I2c,
     pub i2c1: esp_periph::i2c::I2c,
@@ -355,7 +393,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: P4AxiDma::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new(), i2c1: esp_periph::i2c::I2c::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: P4AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
