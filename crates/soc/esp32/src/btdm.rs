@@ -657,4 +657,92 @@ mod tests {
         c.tick(due);
         assert_eq!(c.read(BT_INTSTAT), BT_CLKN);
     }
+
+    /// A world that records what the device sends and has one advertiser on the air.
+    #[derive(Default)]
+    struct Air { sent: Vec<(u8, Vec<u8>, u64)>, heard: Vec<world::ble::Heard> }
+    impl world::ble::BleAir for Air {
+        fn ble_heard(&mut self, channel: u8, from_us: u64, to_us: u64) -> Vec<world::ble::Heard> {
+            self.heard.iter().filter(|h| h.channel == channel && h.start_us >= from_us && h.start_us < to_us).cloned().collect()
+        }
+        fn ble_scan_request(&mut self, _: usize, _: u8, _: u64) -> Option<world::ble::Heard> { None }
+        fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.sent.push((channel, pdu.to_vec(), now_us)); }
+    }
+
+    fn put(em: &mut [u8], off: usize, v: u16) { em[off..off + 2].copy_from_slice(&v.to_le_bytes()); }
+    const SLOT: u64 = 2 * HALF_SLOT_HUS * HUS_CYCLES;
+
+    /// Run the core until `cycles`, servicing it whenever it asks, as the bus does.
+    fn run(c: &mut BtCore, em: &mut [u8], air: &mut Air, until: u64) {
+        loop {
+            let now = c.state.as_ref().unwrap().cycles;
+            if c.wants_service() { c.service(em, air); continue; }
+            let Some(d) = c.next_deadline() else { c.tick(until - now); break };
+            if now + d > until { c.tick(until - now); break; }
+            c.tick(d);
+        }
+        if c.wants_service() { c.service(em, air); }
+    }
+
+    #[test]
+    fn an_event_table_entry_sends_the_advertising_pdu_on_each_channel_then_ends() {
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        // the controller's set-up: the device address, channels 37..39 1500 µs apart, BLE on
+        c.write(BLE_BDADDRL, 0xc44d_3503); c.write(BLE_BDADDRU, 0x240a);
+        c.write(BLE_ADVCHMAP, 7); c.write(BLE_ADVTIM, 1500);
+        c.write(BLE_INTCNTL, BLE_EVENT);
+        c.write(RWBLECNTL, 1 << 8);
+        // slot 5's entry (the entry of slots 5, 21, 37 ...): a BLE event with the control structure at 0x3e0
+        put(&mut em, 5 * 4, 2); put(&mut em, 5 * 4 + 2, 0x3e0);
+        put(&mut em, 0x3e0, 0xf604); put(&mut em, 0x3e0 + 0x16, 0x620);
+        // ADV_IND (AdvA + 3 bytes) -> SCAN_RSP (AdvA only) -> back
+        put(&mut em, 0x620, 0x618); put(&mut em, 0x622, 0x0900); put(&mut em, 0x624, 0xb70);
+        put(&mut em, 0x618, 0x620); put(&mut em, 0x61a, 0x0604); put(&mut em, 0x61c, 0xb4a);
+        em[0xb70..0xb73].copy_from_slice(&[2, 1, 6]);
+        let mut air = Air::default();
+        run(&mut c, &mut em, &mut air, 5 * SLOT - 1);
+        assert!(air.sent.is_empty(), "nothing before the slot");
+        run(&mut c, &mut em, &mut air, 15 * SLOT);
+        let us = 5 * SLOT / 240;
+        assert_eq!(air.sent, vec![
+            (37, vec![0, 9, 3, 0x35, 0x4d, 0xc4, 0x0a, 0x24, 2, 1, 6], us),
+            (38, vec![0, 9, 3, 0x35, 0x4d, 0xc4, 0x0a, 0x24, 2, 1, 6], us + 1500),
+            (39, vec![0, 9, 3, 0x35, 0x4d, 0xc4, 0x0a, 0x24, 2, 1, 6], us + 3000)]);
+        assert_eq!(c.read(BLE_INTSTAT), BLE_EVENT, "the END interrupt");
+        assert_eq!((half(&em, 5 * 4) >> 4) & 3, 2, "the entry is done and does not run again");
+        c.write(BLE_INTACK, BLE_EVENT);
+        run(&mut c, &mut em, &mut air, 40 * SLOT);
+        assert_eq!(air.sent.len(), 3);
+        assert_eq!(c.irq_sources(), 0);
+    }
+
+    #[test]
+    fn a_scan_window_fills_receive_descriptors_and_counts_what_it_heard() {
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        c.write(BLE_INTCNTL, BLE_EVENT | BLE_RX);
+        c.write(RWBLECNTL, 1 << 8);
+        c.write(BLE_RXDESCPTR, 0x948);
+        // two receive descriptors in a ring, buffers at 0x1000 and 0x1100
+        put(&mut em, 0x948, 0x954); put(&mut em, 0x950, 0x1000);
+        put(&mut em, 0x954, 0x948); put(&mut em, 0x95c, 0x1100);
+        // slot 3: a passive scan (format 8), label 10, an RX interrupt per PDU, 4 slots on channel 37
+        put(&mut em, 3 * 4, 2); put(&mut em, 3 * 4 + 2, 0x43a);
+        put(&mut em, 0x43a, 8); put(&mut em, 0x43a + 4, 0x100a); put(&mut em, 0x43a + 0x10, 37); put(&mut em, 0x43a + 0x14, 0x8004);
+        let start_us = 3 * SLOT / 240;
+        let pdu = vec![2, 9, 1, 2, 3, 4, 5, 6, 2, 1, 6];
+        let mut air = Air { heard: vec![world::ble::Heard { pdu: pdu.clone(), channel: 37, start_us: start_us + 400, rssi_dbm: -50, peer: 0 }], ..Air::default() };
+        run(&mut c, &mut em, &mut air, 3 * SLOT + 1000 * 240);
+        assert_eq!(c.read(BLE_INTSTAT), BLE_RX, "the PDU is in, the window still open");
+        assert_eq!(half(&em, 0x948), 0x8954, "done, linked to the next");
+        assert_eq!(half(&em, 0x94a), 10 << 11, "no errors, the link label");
+        assert_eq!(half(&em, 0x94c), 0x0902, "the header");
+        assert_eq!(half(&em, 0x94e), (-50i8 as u8 as u16) | 37 << 8);
+        assert_eq!(&em[0x1000..0x1009], &pdu[2..]);
+        assert_eq!(half(&em, 0x43a + 0x54) >> 8, 1, "one PDU received");
+        run(&mut c, &mut em, &mut air, 8 * SLOT);
+        assert_eq!(c.read(BLE_INTSTAT), BLE_RX | BLE_EVENT);
+        assert_eq!(half(&em, 0x954) & 0x8000, 0, "the second descriptor is still free");
+    }
 }
