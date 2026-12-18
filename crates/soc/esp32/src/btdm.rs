@@ -373,6 +373,9 @@ impl BtCore {
                 }
                 Activity::Scan(scan)
             }
+            // the seam for connections: a connection event's format would start its own
+            // `Activity` here, with the same entry, structure and END; until then the event ends
+            // at once and nothing goes on the air
             _ => {
                 if log { eprintln!("[ble-error] control structure format {format} not modelled"); }
                 Activity::End
