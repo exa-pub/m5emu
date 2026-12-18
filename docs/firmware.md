@@ -22,14 +22,14 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-457 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 382 proven, 34 partial, 13 firmware bug, 16 not run, 12 not emulated.
+459 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 384 proven, 34 partial, 13 firmware bug, 16 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 41 | 3 |  |  |  |
 | esp32c3 | 13 | 11 |  | 2 |  |  |
-| esp32c5 | 10 | 10 |  |  |  |  |
-| esp32c6 | 34 | 34 |  |  |  |  |
+| esp32c5 | 11 | 11 |  |  |  |  |
+| esp32c6 | 35 | 35 |  |  |  |  |
 | esp32p4 | 51 | 25 | 5 | 6 | 15 |  |
 | esp32s3 | 298 | 254 | 26 | 5 | 1 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
@@ -37,7 +37,7 @@ What an image does in the emulator, on a device:
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 9 | 9 |  |  |  |  |
-| [demo](#demo) | 43 | 34 | 5 |  | 3 | 1 |
+| [demo](#demo) | 45 | 36 | 5 |  | 3 | 1 |
 | [esphome](#esphome) | 23 | 18 | 3 | 1 | 1 |  |
 | [factory](#factory) | 117 | 103 | 10 |  | 1 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -70,6 +70,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | --- | --- | --- | --- | --- | --- |
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **partial** |
 | esp32c3 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
+| esp32c5 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
+| esp32c6 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | 02_qmi8658_example |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
@@ -2329,6 +2331,7 @@ Waveshare ESP32-C5-Touch-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp3
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/firmware/ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626.bin) | factory | 20260626 | esp32c5 | merged-bin | 13.4 MB | `3306d27ffcb0…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-1.69](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69) | **proven**: `factory` screen, 10 s |
 | [xiaozhi v2.6.0 c5-touch-lcd-1.69](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-1.69.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.3 MB | `a35fd7b754fb…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
+| ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c5 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c5`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it (the build keeps the ELF beside the image) | **proven**: `bleprph` ble, 6 s |
 
 #### waveshare/esp32_c5_touch_lcd_2_8
 
@@ -2385,6 +2388,7 @@ Waveshare ESP32-C6-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp32_c6_l
 | [ESP32-C6-LCD-1.69_FactoryOnly_20250619](https://github.com/waveshareteam/ESP32-C6-LCD-1.69/raw/main/firmware/ESP32-C6-LCD-1.69_FactoryOnly_20250619.bin) | factory | 20250619 | esp32c6 | merged-bin | 1.2 MB | `2bab9dde4d0b…` | [GitHub waveshareteam/ESP32-C6-LCD-1.69](https://github.com/waveshareteam/ESP32-C6-LCD-1.69) | **proven**: `factory` screen, keys, audio, 6 s |
 | [xiaozhi v2.6.0 c6-lcd-1.69](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-lcd-1.69.zip) | xiaozhi | 2.6.0 | esp32c6 | zip | 2.3 MB | `67a608f77b47…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c6`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it (the build keeps the ELF beside the image) | **proven**: `bleprph` ble, 6 s |
+| ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32c6`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s |
 
 #### waveshare/esp32_c6_touch_amoled_1_32
 

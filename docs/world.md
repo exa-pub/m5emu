@@ -349,9 +349,20 @@ and each one is listed in the README's known discrepancies when it ships.
     Connection Complete and LE Advertising Set Terminated. ESP-IDF v5.5 images (`v5.5`, no patch
     level) are accepted. Proof (`esp32-c6-lcd-1.69/bleprph`): ESP-IDF v5.5's `bleprph` advertises
     (extended), the world's central connects, discovers its services (1800, 1801, 1811, the
-    custom one) and reads the device name "nimble-bleprph". Not yet: the C6's and C5's own
-    controllers (their baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), the C5's
-    packet-level transport, and a C6 firmware scanning the world's beacons.
+    custom one) and reads the device name "nimble-bleprph".
+  - **The C5 at the packet level, and scanning** (built). The native transport is generic over
+    the bus (`esp32c6::ble::NativeBus`): the C5's application reaches its controller through the
+    same entry points (`esp_bt_controller_*`, `ble_transport_to_ll_*_impl`,
+    `r_ble_hci_trans_buf_*`, read off ESP-IDF v5.5's bleprph for both), so `--ble` replaces the
+    C5's controller as it does the C6's. Proof (`esp32-c5-touch-lcd-1.69/bleprph`): the C5 board's
+    bleprph advertises, the world's central connects, discovers its services and reads its name.
+    The packet-level controller also takes LE Set Extended Scan Parameters and Enable (Core v5.4
+    Vol 4 Part E 7.8.64-65) and answers with LE Extended Advertising Reports of the world's legacy
+    PDUs (a unit test; the duration and period are not timed: the scan runs until disabled, a
+    **guess** at what a host asking for none wants). Proof (`esp32-c6-lcd-1.69/ble-scan`): a NimBLE
+    observer (`scripts/idf-example/ble_scan`) on the C6 board hears the world's beacon 3 m away at
+    -38 dBm and its iBeacon 12 m away at -71 dBm. Not yet: the C6's and C5's own controllers (their
+    baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), which put nothing on the air.
   - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
     classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
     (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its

@@ -37,10 +37,10 @@ impl Soc for C6 {
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
-    fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.host_edit(); self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), elf.idf_version().unwrap_or("")) }
+    fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.host_edit(); self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), elf.idf_version().unwrap_or(""), crate::bus::FLASH_LOW..crate::bus::FLASH_HIGH) }
     fn ble_enabled(&self) -> bool { !self.ble.hooks.is_empty() }
     fn ble_pending_commands(&self) -> usize { self.ble.session.pending_commands() }
-    fn ble_command(&mut self, command: &str) -> Result<(), String> { self.host_edit(); self.ble.command(command, self.cycles) }
+    fn ble_command(&mut self, command: &str) -> Result<(), String> { self.host_edit(); self.ble.command(command, self.cycles, periph::CPU_HZ) }
     fn world_command(&mut self, cmd: &str) -> Result<String, String> { self.host_edit();
         self.flush_ticks();
         let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
