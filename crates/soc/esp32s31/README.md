@@ -45,9 +45,10 @@ xiaozhi v2.6.0 for the ESP32-S31-Function-CoreBoard-1 (ESP-IDF v6.1): the ROM pr
 clocks and loads the app; the app finds the 16 MB octal PSRAM, starts both cores at 320 MHz,
 talks to the ES8311 on I2C and plays its start sound on I2S, loads its speech models from flash,
 calibrates the PHY, starts Wi-Fi in station + soft-AP mode (`Xiaozhi-xxxx`) and enters Wi-Fi
-configuration mode, as a board without saved credentials does. The MAC receives the world's
-beacons and sends a probe request; the soft AP's beacons and the later scans are not seen on the
-air (the transmit-side register map is partly guessed, below).
+configuration mode, as a board without saved credentials does: the soft AP's beacons
+(`Xiaozhi-xxxx`) go on the air, its scans send probe requests and receive the world's answers.
+ESP-IDF v6.1's own `wifi/getting_started/station` example (built by `scripts/idf-example/build.sh`)
+joins the world's access point (WPA2) and gets its address by DHCP.
 
 Modelled, with what differs from the P4: the memory map above, behind a software TLB and
 code-page versions (`emu_core::pagemap`), so the RISC-V JIT runs on the S31 (the lockstep test
@@ -75,17 +76,24 @@ calibration handshakes (the C5's `modem.rs`, the same IP), a microsecond counter
 MODEM_PWR + 0x800 that `phy_wait_i2c_sdm_stable` times out on, the analog I2C master at
 0x2010_F800 (the C6's) with the RF PLL's calibration-done flags (block 0x62, registers 1 and 14,
 bit 7) that `phy_wait_rfpll_cal_end` and `phy_rfpll_chgp_cal` poll, and the 802.11 MAC at
-0x2010_4000 (the C6's model and the C5's transmit/receive glue, `wifi.rs`, on the world's air),
-whose registers from 0xCC0 on sit one word further than the C6's: `hal_init` at +0xDE0 and
-transmit queue 0 at +0xD70 were read off the library; where the shift begins is a guess. The
-trace and bus-monitor blocks read back as written.
+0x2010_4000 (the C6's model and the C5's transmit/receive glue, `wifi.rs`, on the world's air).
+Its register map was compared function by function with the C5's, whose MAC the model serves
+unchanged (ESP-IDF v6.1 `libpp.a` of both chips, `periph.rs` `S31WifiMac::map`): the same up to
++0xC98, one word further from +0xCA0 to +0xEB8 (`hal_init` +0xDE0, transmit queue n at +0xD70 -
+16n, the transmit-state words of `hal_mac_get_txq_state`/`hal_mac_clr_txq_state` at +0xCB4/+0xCBC
+and +0xCB0/+0xCB8), and the transmit result of queue n at +0x153C - 124n where the C5 has
++0x1514 - 120n (`hal_mac_get_txq_pmd`); that the shift begins at the unused word +0xC9C is a
+guess. Software writes the high bits of its DMA addresses (0x2F0) into +0xC70 itself
+(`mac_rxbuf_init`). The trace and bus-monitor blocks read back as written.
 
 The ROM decodes the strapping word unlike `boot_mode.h` says: it boots from flash when bit 4 is
 set and treats 0x08 as download mode (`ets_main`, 0x2F80_4728), so the model straps 0x10.
 
-Missing, in the order the firmware needs it: the rest of the MAC's transmit side (soft-AP
-beacons, scans on other channels, transmit-complete status), BLE and 802.15.4, the LCD_CAM and
-the other boards' displays, the GPIO pins above 48 as inputs, timing (counted at 320 MHz).
+Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM and the other boards'
+displays, the GPIO pins above 48 as inputs, the flash MMU's smaller pages (`SPI_MMU_PAGE_SIZE` in
+`SPI_MEM_C_MMU_POWER_CTRL_REG`: ESP-IDF picks 32 KB pages for a 2 MB flash, the model has 64 KB
+only), timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
+takes it from the channel the station's probe requests name, as on the C5 and C6.
 
 ## Datasheets
 
