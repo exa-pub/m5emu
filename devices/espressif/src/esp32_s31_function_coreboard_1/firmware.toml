@@ -13,8 +13,27 @@ notes = "image: merged-binary.bin (8949709 bytes, sha256 5871735502ce5f66..., me
 
 [[firmware.proof]]
 name = "xiaozhi"
+seconds = 4
+screen = false
+args = ["--debug", "wifi-frames"]
+console = ["ESP-ROM:esp32s31-20251218", "esp_psram: Found 16MB PSRAM device", "Es8311AudioCodec initialized", "WifiManager: Starting config AP", "Access Point started with SSID Xiaozhi-3501", "WifiBoard: WiFi config mode entered", "beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'", "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01", "RX -> desc"]
+absent = ["chgp_cal no done"]
+notes = "ROM, bootloader and app on both cores (JIT); the ES8311 answers on I2C and the start sound goes out on I2S through the AHB DMA; the PHY calibrates, Wi-Fi starts in station + soft-AP mode: the soft AP's beacons go on the air, the scans send probe requests, and the MAC receives the world's answer."
+
+# ESP-IDF's own station example: nothing published for this board joins an access point by
+# itself (xiaozhi waits in its configuration mode for credentials from a phone).
+[[firmware]]
+name = "ESP-IDF v6.1 wifi/getting_started/station (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-s31.bin"
+build = "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y"
+notes = "the example as ESP-IDF v6.1 ships it, for the board's 16 MB flash (with the default 2 MB ESP-IDF picks 32 KB MMU pages, which the model does not have); needs docker"
+
+[[firmware.proof]]
+name = "station"
 seconds = 3
 screen = false
-console = ["ESP-ROM:esp32s31-20251218", "esp_psram: Found 16MB PSRAM device", "Es8311AudioCodec initialized", "WifiManager: Starting config AP", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
-absent = ["chgp_cal no done"]
-notes = "ROM, bootloader and app on both cores (JIT); the ES8311 answers on I2C and the start sound goes out on I2S through the AHB DMA; the PHY calibrates, Wi-Fi starts in station + soft-AP mode, the MAC receives the world's beacons and sends a probe request."
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
+notes = "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
