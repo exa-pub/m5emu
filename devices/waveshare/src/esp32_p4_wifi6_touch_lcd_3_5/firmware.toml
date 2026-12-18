@@ -11,6 +11,22 @@ url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5/raw/main/fi
 sha256 = "37702aa2f482215d544752be727bdb87b77fb95b43204db9a84b793000769880"
 notes = "flash 16 MB (image header)"
 
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["st7796_general: LCD panel create success", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen, drawn over SPI2 through the AXI DMA; the C6 runs an ESP-Hosted 1.4.7 slave (built: the image carries the 1.x host and Waveshare publishes no C6 image)."
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave"
+kind = "coprocessor"
+format = "merged-bin"
+file = "esp-hosted-c6-1.4.7.bin"
+build = "scripts/esp-hosted/build.sh 1.4.7 esp32c6"
+notes = "for the board's ESP32-C6, whose factory image carries the ESP-Hosted 1.x host (host/drivers/transport/sdio/sdio_drv.c without the 2.x transport_config): built from the registry's esp_hosted 1.4.7 slave/ with its defaults (needs docker)"
+
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-3.5"
 kind = "xiaozhi"

@@ -108,7 +108,7 @@ HP_SYS_CLKRST strobes and PLL calibration, LP_SYS/LP_CLKRST/LP_TIMER/LP_WDT (res
 software reset, core 1's boot address, RTC time), eFuse chip revision and PSRAM capacity, the
 flash and PSRAM MSPI (commands, the HEX PSRAM's mode registers, both MMUs, the uncached aliases),
 the cache controller's operations and sizes, UART0/1, USB-Serial/JTAG, systimer, timer groups,
-GP-SPI2, I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
+GP-SPI2 (its transfers reach the board's SPI bus with the pads the GPIO matrix gives its signals, its data through the AXI DMA: `P4AxiDma`, the C5's GDMA model behind the AXI layout of `axi_dma_reg.h`), I2C0, SHA/AES/RSA, the analog I2C master, the SD/MMC host (`esp_periph::sdmmc`, commands
 and IDMAC descriptors, completing at once), the `EXT_ILL` CSR that tells FreeRTOS which
 coprocessor an illegal instruction wanted, LR/SC between the two cores (SC compares the
 reserved word with the value LR loaded, as QEMU does), the older CLIC of silicon before v3
@@ -209,6 +209,18 @@ the scheduler starts, PSRAM without `MALLOC_CAP_DMA` in `esp_psram.c`), so they 
 internal DMA-capable requests before the failure (ESP-Hosted's 86 KB, the 100 KB DMA reserve pool,
 two 100 KB LVGL buffers, task stacks) add up to more than the 438 KB there are. It looks like the
 firmware's own shortage, not a model difference.
+
+The board's chips do not run in emulated time on the P4 (no `BoardModel::advance_to`, as the C6
+calls it): what an I2C expander drives after the firmware talked to it is not followed between GPIO
+changes, so the boards here take their panels as supplied and lit (on the CoreP4X the M5IOE1's
+lines). Advancing the board as the C6 does changes the Tab5's touch bring-up (its GT911 is then not
+found); that has to be understood first.
+
+A co-processor that ESP-Hosted's host restarts with its reset pulse (the CoreP4X, its enable on
+GPIO 42) boots again through its ROM and bootloader and then does not come back up: the restarted
+C6 stops printing after the bootloader maps its app, and the host waits for its INIT event. On the
+boards whose enable is GPIO 54 the pulse does not reach the C6 at all, which keeps running its
+first boot. Both are open.
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

@@ -71,6 +71,14 @@ pub struct SocBus {
     pub dtime: esp_soc::devtime::DeviceTime,
 }
 
+/// GP-SPI2's GPIO-matrix signals (`soc/gpio_sig_map.h`): CLK 53, Q (MISO, input) 54, D (MOSI) 55,
+/// CS0 62; a pad that is a plain GPIO selects signal 256.
+const SPI2_CLK: u32 = 53; const SPI2_Q: u32 = 54; const SPI2_D: u32 = 55; const SPI2_CS0: u32 = 62; const SIG_GPIO_OUT: u32 = 256;
+/// The AXI DMA's peripheral number of GP-SPI2 (`AXI_DMA_OUT_PERI_SEL_CHn` = 1, as ESP-IDF selects it).
+const AXI_DMA_SPI2: u32 = 1;
+/// The P4's pads (GPIO 0..56).
+const PADS: u8 = 57;
+
 /// How far the co-processor runs ahead in one turn: its answers on the SDIO bus come at most this
 /// late (a guess at a grain fine enough for ESP-Hosted's timeouts and coarse enough to run fast).
 const COPROC_SLICE_NS: u64 = 100_000;
@@ -259,7 +267,7 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() { return 0; }
+        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer() { return 0; }
         let mut b = p.cycles_until_timer() as u64;
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
         at(p.usb.cycles_until_sof());
@@ -311,6 +319,7 @@ impl SocBus {
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
                 if self.periph.dma2d.pending() || self.periph.ppa.pending() { self.run_dma2d(); }
                 if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
+                self.spi2_step();
             }
         }
         self.irq_dirty = true;
@@ -467,6 +476,79 @@ impl SocBus {
         self.periph.tick(cycles as u64);
         self.periph.gpio.input_changes.clear();
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
+        self.spi2_step();
+    }
+
+    /// GP-SPI2: its data phase through the AXI DMA, then the transfer to the board, after the GPIO
+    /// edges that preceded it (a display's D/C line is a GPIO set right before each transaction).
+    fn spi2_step(&mut self) {
+        if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
+        if !self.periph.spi2.has_pending_transfer() { return; }
+        if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
+        let Some(transfer) = self.periph.spi2.take_transfer() else { return };
+        let rx = if self.board.uses_spi_pins() {
+            let pins = self.spi2_pins();
+            let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
+            let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
+            self.board.spi_exchange(&esp_soc::board::SpiTransfer { host: 2, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
+                                                                tx: data, tx_bits, rx_bits: transfer.rx_len * 8, full_duplex: transfer.full_duplex, cs_keep: transfer.cs_keep })
+        } else {
+            self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
+        };
+        self.periph.spi2.finish_transfer(transfer, &rx);
+    }
+
+    /// GP-SPI2's MOSI data through the AXI DMA out-channel bound to it: walk the descriptor chain,
+    /// hand the bytes to the SPI model, complete the channel (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF).
+    fn spi2_dma_tx(&mut self) {
+        let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
+        let want = (bits as usize).div_ceil(8);
+        let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(AXI_DMA_SPI2) else { return };   // not started yet: the next round retries
+        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
+        let mut data = Vec::with_capacity(want);
+        let mut guard = 0;
+        while desc != 0 && data.len() < want && guard < 4096 {
+            guard += 1;
+            let mut w = [0u8; 12];
+            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { break; }
+            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
+            let n = (d.length as usize).min(want - data.len());
+            let mut b = vec![0u8; n];
+            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { break; }
+            data.extend_from_slice(&b);
+            last = desc;
+            if d.eof { break; }
+            desc = d.next;
+        }
+        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
+        c.running = false; c.desc = 0; c.eof_desc = last;
+        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
+        self.periph.spi2.complete_dma_tx(&data);
+    }
+
+    /// The pads GP-SPI2 drives, from the GPIO matrix (`GPIO_FUNCn_OUT_SEL_CFG` at 0x558 + 4n): its
+    /// clock, its MOSI while the transfer has one, and the chip selects it drives (CS0 unless
+    /// `SPI_MISC` disables it) or that are GPIOs driven low.
+    fn spi2_pins(&mut self) -> esp_soc::board::SpiPins {
+        let user = self.periph.spi2.read(0x10);
+        let misc = self.periph.spi2.read(0x20);
+        let (enable, out) = (self.periph.gpio.enable, self.periph.gpio.out);
+        let mut pins = esp_soc::board::SpiPins::default();
+        for n in 0..PADS {
+            let sel = self.periph.gpio.read(0x558 + 4 * n as u32) & 0x1ff;
+            let bit = 1u64 << n;
+            if sel == SPI2_CLK { pins.sclk |= bit; }
+            if sel == SPI2_D && user & (1 << 31 | 1 << 30 | 1 << 27) != 0 { pins.mosi |= bit; }
+            if sel == SPI2_CS0 && misc & (1 | 1 << 7) == 0 { pins.cs |= bit; }
+            if sel == SIG_GPIO_OUT && enable & bit != 0 && out & bit == 0 { pins.cs |= bit; }
+        }
+        // MISO: the pad GPIO_FUNC54_IN_SEL_CFG (0x158 + 4 * 54, `soc/gpio_reg.h`) routes in, when the matrix is used (SIG_IN_SEL, bit 7)
+        if user & (1 << 28) != 0 {
+            let in_sel = self.periph.gpio.read(0x158 + 4 * SPI2_Q);
+            if in_sel & (1 << 7) != 0 { pins.miso = Some((in_sel & 0x3f) as u8); }
+        }
+        pins
     }
 }
 
