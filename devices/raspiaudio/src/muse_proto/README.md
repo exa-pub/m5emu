@@ -8,9 +8,11 @@ microphone, WS2812 and the button. Proven with RaspiAudio's ESPHome image `proto
 starts micro wake word on the microphone, unmutes the amplifier and plays its WAV prompt, and
 drives the LED.
 
-Known discrepancies: pressing the button ends in a LoadProhibited panic in an interrupt-time
-path (IRAM, near the RMT memory the LED strip uses); the cause in the emulator is not found. The
-microphone part, 8 MB of PSRAM and the amplifier's slot are guesses; the microSD slot and the
+Pressing the button stops and restarts wake-word detection and pulses the LED. (It used to end
+in a LoadProhibited panic in `rmt_tx_mark_eof`: the RMT model kept TX_START set, so the driver's
+pointer reset restarted the old data and its TX_END cleared the transaction being encoded.)
+
+Known discrepancies: the microphone part, 8 MB of PSRAM and the amplifier's slot are guesses; the microSD slot and the
 battery ADC are not modelled; the looks are estimated.
 
 ## Summary

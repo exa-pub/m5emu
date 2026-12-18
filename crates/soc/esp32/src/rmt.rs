@@ -144,8 +144,14 @@ impl Rmt {
         match off {
             0x024 | 0x02c | 0x034 | 0x03c | 0x044 | 0x04c | 0x054 | 0x05c => {
                 let n = ((off - 0x24) / 8) as usize;
-                // TX_START and the memory pointer resets act when written; the driver clears them itself
-                self.regs.write(off, v);
+                // TX_START and the memory pointer resets act when written and are not kept: they
+                // read back 0. ESP-IDF's driver (v5.x, hal/esp32/include/hal/rmt_ll.h) sets
+                // TX_START with a read-modify-write of CONF1 and never clears it, then resets the
+                // memory pointer before the next transaction with more read-modify-writes of
+                // CONF1 (`rmt_ll_tx_reset_pointer`); were TX_START kept, those would start the
+                // old data again, and its TX_END would end the next transaction before it is
+                // sent. That the bit clears itself is inferred from that, not from the TRM.
+                self.regs.write(off, v & !(CONF1_TX_START | CONF1_MEM_RD_RST));
                 if v & CONF1_MEM_RD_RST != 0 && !self.ch[n].running { self.ch[n].pos = 0; }
                 if v & CONF1_TX_START != 0 && !self.ch[n].running { self.start(n); }
             }
@@ -205,5 +211,24 @@ mod tests {
         r.tick(32 * 20 + 2 * 20);
         assert_eq!(r.int_raw & 1, 1, "wrapped to item 0, sent two more, ended at the marker");
         assert_eq!(r.done[0].1.len(), 2 * 66);
+    }
+
+    #[test]
+    fn tx_start_is_not_kept_so_a_pointer_reset_starts_nothing() {
+        let mut r = Rmt::new();
+        r.write(0x20, 1 | (1 << 24));
+        r.write(0x800, item(true, 10, false, 10));
+        r.write(0x804, 0);
+        r.write(0xa8, 1);
+        r.write(0x24, r.read(0x24) | CONF1_TX_START | CONF1_REF_ALWAYS_ON);
+        r.tick(20);
+        assert_eq!(r.transmissions, 1);
+        r.write(0xac, 1);
+        assert_eq!(r.read(0x24) & CONF1_TX_START, 0, "reads back 0");
+        // rmt_ll_tx_reset_pointer: read-modify-writes of CONF1 while the next items are encoded
+        r.write(0x24, r.read(0x24) | CONF1_MEM_RD_RST);
+        r.write(0x24, r.read(0x24) & !CONF1_MEM_RD_RST);
+        r.tick(100);
+        assert!(!r.active() && !r.irq() && r.transmissions == 1);
     }
 }

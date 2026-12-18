@@ -15,3 +15,15 @@ name = "esphome"
 seconds = 10
 console = ["setup() finished successfully!", "State changed from STARTING to DETECTING_WAKE_WORD", "hardware unmute"]
 screen = false
+
+[[firmware.proof]]
+name = "button"
+seconds = 10
+script = """
+6.0 board {"t":"key","name":"button","down":true}
+6.3 board {"t":"key","name":"button","down":false}
+"""
+console = ["Manual listen button pressed", "Effect: 'pulse'", "State changed from STARTING to DETECTING_WAKE_WORD"]
+absent = ["Guru Meditation"]
+screen = false
+notes = "The button restarts wake-word detection and pulses the LED through the RMT, which used to end in a LoadProhibited panic in rmt_tx_mark_eof (TX_START kept set in the model)."

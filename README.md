@@ -283,6 +283,8 @@ Known discrepancies:
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.
 - ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,
   which rewrites the ROM's FFT table in place on every S3; the TRM does not say).
+- ESP32 RMT: TX_START and MEM_RD_RST act when written and read back 0 (inferred from ESP-IDF's
+  driver, which sets TX_START and never clears it).
 
 ## Scripting
 
