@@ -260,6 +260,28 @@ impl I2s {
         }
         out
     }
+    /// `bytes` of receive data in a 32-bit layout from a TDM source's slots (`wire`, a frame's
+    /// slots one after another, `per_word` of them in each 32-bit word): each word holds the slots
+    /// as they arrive, the earlier in the upper bits, and the words of a frame land in memory
+    /// right channel first. The Korvo's ESP-Skainet firmware (ESP-IDF 3.2, 32-bit stereo receive
+    /// from an ES7210 in 16-bit TDM) reads its frames that way: `recsrc.c` takes the echo
+    /// reference from int16 3 of 4 (`rsp_in[4 * i + 2]`), which is slot 1, the ES7210's MIC3 that
+    /// the board wires to the speaker. The order is derived from that firmware, not from the TRM.
+    pub fn receive_tdm(&mut self, bytes: u32, wire: &[i16], per_word: usize) -> Vec<u8> {
+        let (word, channels) = self.rx_layout();
+        let (channels, per_word) = (channels as usize, per_word.max(1));
+        let slots = channels * per_word;
+        let mut out = Vec::with_capacity(bytes as usize);
+        for f in 0..(bytes / (word * channels as u32)) as usize {
+            let frame = |k: usize| wire.get(f * slots + k).copied().unwrap_or(0) as u16 as u32;
+            for ch in (0..channels).rev() {
+                let w = if per_word == 2 { frame(2 * ch) << 16 | frame(2 * ch + 1) } else { frame(ch) << 16 };
+                out.extend_from_slice(&w.to_le_bytes());
+            }
+            self.frames_in += 1;
+        }
+        out
+    }
     /// How many samples `receive` takes for `bytes`: one a frame, but in the packed 16-bit single
     /// channel layout two at the start of each FIFO word.
     pub fn samples_needed(&self, bytes: u32) -> usize {
@@ -387,6 +409,15 @@ mod tests {
         assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4, "then the line's pace");
         i.sent(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
         assert_eq!((i.pcm.as_slice(), i.frames_out, i.channels()), (&[0x1234, -2, i16::MIN, i16::MAX][..], 2, 2));
+    }
+
+    #[test]
+    fn a_tdm_source_fills_32_bit_words_right_channel_first() {
+        let mut i = I2s::new(1);
+        i.write(0x20, 2 << 16);                             // receive 32-bit dual
+        let d = i.receive_tdm(8, &[10, 11, 12, 13], 2);
+        let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
+        assert_eq!(as_read, [13, 12, 11, 10], "the Korvo's rsp_in[4i + 2] is slot 1");
     }
 
     #[test]

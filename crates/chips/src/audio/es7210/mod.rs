@@ -15,10 +15,18 @@
 //!   resistors (bits 1..0) stop the conversion here.
 //! - MICn_GAIN (0x43..0x46) bits 3..0: 0 dB .. 33 dB in 3 dB steps, then 34.5, 36, 37.5 dB.
 //! - ADC12 / ADC34 mute (bits 1..0 of 0x15 / 0x14) silence their two channels.
-//! - SDP_INTERFACE2 (0x12) bit 1: TDM, ADC1..ADC4 in slots 0..3 of one line; otherwise ADC1 and
-//!   ADC2 are the left and right slots of SDOUT1 (ADC3 and ADC4 go to SDOUT2).
+//! - SDP_INTERFACE2 (0x12) bit 1: TDM, the four ADCs in slots 0..3 of one line in the order
+//!   ADC1, ADC3, ADC2, ADC4 (xiaozhi's `box_audio_codec.cc`: "the TDM slot order (MIC1, MIC3,
+//!   MIC2, MIC4)", reading its reference from slot 1 on boards that wire MIC3 to the speaker);
+//!   otherwise ADC1 and ADC2 are the left and right slots of SDOUT1 (ADC3 and ADC4 go to SDOUT2).
+//!   In TDM the slots are as wide as the word length of SDP_INTERFACE1 (0x11 bits 7..5: 000 24,
+//!   001 20, 010 18, 011 16, 100 32 bits; esp-bsp `es7210.c` L163-L177).
+//! - The analog inputs a board wires to its speaker's signal (an echo reference, e.g. the
+//!   ESP32-Korvo's AEC_ADC_MIC3) hear that signal instead of the air (`with_reference_inputs`).
 //!
-//! Guesses, not from the datasheet: the reset values (in reset, powered down, ADC12 and ADC34
+//! Guesses, not from the datasheet: the level of a reference input (the speaker's signal as the
+//! SoC sends it, through that ADC's gain like a microphone's: the boards' dividers are not
+//! modelled); the reset values (in reset, powered down, ADC12 and ADC34
 //! off: the part is silent until a driver starts it; the ID registers read zero), the scale of the input (the host's sound is what the microphone
 //! delivers at the 30 dB the esp_codec_dev driver programs, so other gains scale from there), and
 //! that the clock dividers (0x02..0x05, 0x07), the word length and format of 0x11, the
@@ -38,10 +46,15 @@ pub struct Es7210 {
     p: RegPtr,
     /// samples converted, for the run report
     pub frames: u64,
+    /// ADCs (bit n = ADC n + 1) whose input the board wires to its speaker's signal
+    reference_inputs: u8,
 }
 impl Default for Es7210 { fn default() -> Self { Self::new() } }
 impl Es7210 {
-    pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0 }; c.reset(); c }
+    pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0, reference_inputs: 0 }; c.reset(); c }
+    /// The board wires the inputs of the ADCs in `mask` (bit n = MICn+1) to its speaker's signal.
+    pub fn with_reference_inputs(mut self, mask: u8) -> Self { self.set_reference_inputs(mask); self }
+    pub fn set_reference_inputs(&mut self, mask: u8) { self.reference_inputs = mask & 0x0f; }
     fn reset(&mut self) {
         self.regs = [0; 0x50];
         self.regs[0x00] = 0x32;                         // in reset until a driver starts it
@@ -59,23 +72,36 @@ impl Es7210 {
             .then(|| if muted { 0.0 } else { db(GAIN_DB[(gain & 0x0f) as usize] - REFERENCE_GAIN_DB) })
     }
     fn tdm(&self) -> bool { self.regs[0x12] & 0x02 != 0 }
-}
-
-impl AudioIn for Es7210 {
-    fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+    /// The word length of the serial port, bits.
+    fn word_bits(&self) -> u8 { match self.regs[0x11] >> 5 { 0 => 24, 1 => 20, 2 => 18, 3 => 16, _ => 32 } }
+    fn convert(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         if !self.running() { return None; }
         let sound = air.take(rate, frames);
         let gains: Vec<Option<f64>> = (0..4).map(|n| self.adc_gain(n)).collect();
         // the ADC each slot carries
-        let adc = |slot: usize| if self.tdm() { (slot < 4).then_some(slot) } else { (slot < 2).then_some(slot) };
+        const TDM_ORDER: [usize; 4] = [0, 2, 1, 3];
+        let adc = |slot: usize| if self.tdm() { TDM_ORDER.get(slot).copied() } else { (slot < 2).then_some(slot) };
         let slots = slots.max(1) as usize;
         let mut out = Vec::with_capacity(frames * slots);
-        for s in sound {
-            for slot in 0..slots { out.push(adc(slot).and_then(|n| gains[n]).map_or(0, |g| scaled(s, g))); }
+        for (i, s) in sound.into_iter().enumerate() {
+            for slot in 0..slots {
+                out.push(adc(slot).and_then(|n| {
+                    let input = if self.reference_inputs & (1 << n) != 0 { reference.get(i).copied().unwrap_or(0) } else { s };
+                    gains[n].map(|g| scaled(input, g))
+                }).unwrap_or(0));
+            }
         }
         self.frames += frames as u64;
         Some(out)
     }
+}
+
+impl AudioIn for Es7210 {
+    fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> { self.convert(air, rate, slots, frames, &[]) }
+    fn capture_with_reference(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
+        self.convert(air, rate, slots, frames, reference)
+    }
+    fn tdm_slot_bits(&self) -> Option<u8> { (self.running() && self.tdm()).then(|| self.word_bits()) }
     fn set_powered(&mut self, on: bool) {
         if on && !self.powered { self.reset(); }
         self.powered = on;
@@ -143,7 +169,7 @@ mod tests {
         write(&mut c, 0x15, 0x00);
         write(&mut c, 0x12, 0x02);
         air.feed(16_000, &[1000]);
-        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [1413, 1413, 0, 0], "TDM: MIC3 and MIC4 are off");
+        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [1413, 0, 1413, 0], "TDM (MIC1, MIC3, MIC2, MIC4): MIC3 and MIC4 are off");
         c.set_powered(false);
         assert_eq!(c.capture(&mut air, 16_000, 2, 1), None);
         c.set_powered(true);
@@ -163,6 +189,21 @@ mod tests {
         assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [2371, 2371, 2371, 2371], "TDM, all four at 37.5 dB: 7.5 dB above the reference");
         write(&mut c, 0x4b, 0xff);
         air.feed(16_000, &[1000]);
-        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [0, 0, 2371, 2371], "MIC1/2 powered down");
+        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [0, 2371, 0, 2371], "MIC1/2 powered down (slots 0 and 2)");
+    }
+
+    #[test]
+    fn tdm_slot_order_and_a_wired_reference() {
+        let mut c = Es7210::new().with_reference_inputs(1 << 2);   // MIC3 hears the speaker
+        write(&mut c, 0x00, 0xff);
+        for (r, v) in [(0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x1a), (0x46, 0x1a),
+                       (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] { write(&mut c, r, v); }
+        assert_eq!(c.tdm_slot_bits(), Some(16));
+        let mut air = Air::default();
+        air.feed(16_000, &[1000]);
+        // 30 dB everywhere: the voice in MIC1, MIC2, MIC4; the speaker's -500 in MIC3, which is slot 1
+        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[-500]).unwrap(), [1000, -500, 1000, 1000]);
+        write(&mut c, 0x12, 0x00);
+        assert_eq!(c.tdm_slot_bits(), None, "standard I2S");
     }
 }

@@ -145,6 +145,10 @@ pub trait BoardModel {
     /// What drives the SoC's I2S data input `pin`: `frames` frames of `slots` interleaved
     /// samples at `rate`, the SoC's clocks. `None` when nothing drives the pin (it reads zeros).
     fn i2s_input(&mut self, _pin: u8, _rate: u32, _slots: u8, _frames: usize) -> Option<Vec<i16>> { None }
+    /// The slot width of the TDM frame the part on I2S data input `pin` sends, when it sends one
+    /// (several slots in each word-select period): a SoC without a TDM receiver takes such a frame
+    /// as wider words. `None` for a standard frame or nothing on the pin.
+    fn i2s_input_tdm_bits(&self, _pin: u8) -> Option<u8> { None }
     /// Samples the SoC sends on its I2S data output `pin` (interleaved, `channels` a frame):
     /// whatever is on the pin turns them into what reaches the speaker, in place. Untouched when
     /// nothing modelled is there.

@@ -309,6 +309,16 @@ pub trait AudioIn: Send {
     /// `frames` frames of `slots` interleaved samples at `rate` (the SoC clocks the line), from
     /// the sound in `air`. `None` while the part does not drive its output.
     fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>>;
+    /// The same, where the board also wires the part's reference inputs to what its speaker
+    /// plays: `reference` holds that signal for the frames, one sample each (zeros where the
+    /// speaker was silent). A part without such inputs ignores it.
+    fn capture_with_reference(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, _reference: &[i16]) -> Option<Vec<i16>> {
+        self.capture(air, rate, slots, frames)
+    }
+    /// The width of the slots when the part sends a TDM frame (several slots one after another
+    /// in each word-select period), for a SoC whose receiver takes the frame as wider words; `None`
+    /// while it sends a standard left/right frame.
+    fn tdm_slot_bits(&self) -> Option<u8> { None }
     /// The part's supply came or went; losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
