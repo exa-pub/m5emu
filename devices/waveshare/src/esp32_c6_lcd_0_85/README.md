@@ -2,7 +2,11 @@
 
 ESP32-C6 board with a 0.85" 128x128 IPS LCD (ST7735, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-lcd-0.85` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-lcd-0.85` (fit poor).
+
+`esp32-c6-lcd-0.85`: parts on pins and wiring in [mod.rs](mod.rs), the description and looks in
+[device.toml](device.toml). Emulated: the factory test (its colour test, BOOT to the next page;
+the ring of WS2812B through the RMT) and xiaozhi v2.6.0 (its configuration access point).
 
 ## Summary
 
@@ -42,3 +46,9 @@ Other parts: XL-0807RGBC-WS2812B (8x addressable RGB LED ring); ECJ23001-4FCBD6 
 ## Confidence
 
 high - Schematic read: U1 ESP32-C6FH8 (8 MB in-package flash), U5 ES8311, U6 ES7210 (0x40), U7 NS4150B, U3 ETA6098, U4 TMI3112H, MIC1/MIC2 unlabeled. Display controller ST7735 per docs and product page; xiaozhi drives it with the ST7789 panel driver. No IMU fitted although the pin table names IMU on the I2C bus. Speaker spec not given.
+
+## Known discrepancies
+
+- The ST7735 is taken as strapped for 132 x 132 with the glass at (2, 3), mounted half a turn
+  round (both firmware images draw upright and whole that way).
+- The board runs as on USB: the PWR key (the cell's latch) changes nothing; the cell reads 3.9 V.

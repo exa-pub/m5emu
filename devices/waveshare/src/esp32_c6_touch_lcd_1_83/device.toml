@@ -1,0 +1,45 @@
+# Waveshare ESP32-C6-Touch-LCD-1.83. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-Touch-LCD-1.83"
+docs = ["https://docs.waveshare.com/ESP32-C6-Touch-LCD-1.83"]
+
+# The S3 version's black case (37.2 x 44.2 mm, the visible area 29.9 x 35.3 mm in its middle,
+# rounded glass corners); BOOT, the USB-C port and PWR on the right side. Positions approximate.
+[[device]]
+id = "esp32-c6-touch-lcd-1.83"
+aliases = ["waveshare-esp32-c6-touch-lcd-1.83", "c6-touch-lcd-1.83"]
+title = "Waveshare ESP32-C6-Touch-LCD-1.83"
+summary = "ESP32-C6 (16 MB flash), ST7789P 240 × 284 on SPI, CST816D touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x284"]
+components = ["axp2101", "cst816", "st7789", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]
+expansion = [[7, "I2C SDA"], [8, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+[device.look]
+width = 37.2
+height = 44.2
+corner = 7.5
+color = "#1c1d20"
+screen = [3.65, 4.45, 29.9, 35.3]
+screen_corner = 2.4
+pixels = [240, 284]
+touch = [240, 284]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [37.2, 10.2, 0.8, 5.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [37.2, 29.2, 0.8, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [37.2, 18.6, 0.6, 7.0] },
+]
+holes = [
+  { kind = "mic", at = [18.3, 42.6, 0.6, 0.6], label = "microphones" },
+]

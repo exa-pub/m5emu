@@ -2,7 +2,12 @@
 
 ESP32-C6 board with a 1.54" 240x240 IPS LCD (ST7789, SPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `waveshare-esp32-c6-touch-lcd-1.54` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c6-touch-lcd-1.54` (fit poor).
+
+`esp32-c6-touch-lcd-1.54` and `esp32-c6-lcd-1.54` (without the touch panel): parts on pins and
+wiring in [mod.rs](mod.rs), the description and looks in [device.toml](device.toml). Emulated:
+the factory test (the SD card mounts over SPI, the colour test, BOOT to the Wi-Fi page) and
+xiaozhi v2.6.0 (its configuration access point).
 
 ## Summary
 
@@ -45,3 +50,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); ECJ23001-4FCBD6 (power-key latch (s
 ## Confidence
 
 high - Schematic read: U2 ESP32-C6, U1 W25Q128JVSIQ, U7 ES8311, U8 ES7210 (0x40), U9 NS4150B, U4 QMI8658, U5 ETA6098, U6 TMI3112H, MIC1/MIC2 unlabeled. Touch CST816 from docs (on FPC; xiaozhi drives it as CST816S). No RTC fitted. Speaker spec not given.
+
+## Known discrepancies
+
+- The board runs as on USB: the PWR key (the cell's latch) changes nothing; the cell reads 3.9 V.

@@ -81,7 +81,7 @@ impl SocBus {
 
     /// Received bytes into the IN chain: each descriptor filled to its size, or closed with
     /// SUC_EOF after `eof` bytes (RXEOF_NUM), written back with its length and handed to the CPU.
-    fn scatter_in(&mut self, ch: usize, data: &[u8], eof: u32) {
+    pub(crate) fn scatter_in(&mut self, ch: usize, data: &[u8], eof: u32) {
         let mut pos = 0;
         while pos < data.len() {
             let mut r = self.periph.gdma.gdma.inp[ch];

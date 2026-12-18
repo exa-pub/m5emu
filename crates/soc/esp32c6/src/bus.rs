@@ -577,6 +577,16 @@ impl SocBus {
             } else {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };
+            // DMA_RX_ENA: the received bytes also go through the GDMA in-channel bound to SPI2
+            // (peripheral 0), the descriptor closed with SUC_EOF when the transaction ends, as on
+            // the S3 (`soc/esp32s3/src/bus/dma.rs`)
+            if transfer.dma_rx && transfer.rx_len > 0 {
+                if let Some(ch) = self.periph.gdma.gdma.in_channel_for(0) {
+                    let data: Vec<u8> = (0..transfer.rx_len).map(|i| rx.get(i).copied().unwrap_or(0xff)).collect();
+                    self.scatter_in(ch, &data, data.len() as u32);
+                    self.irq_dirty = true;
+                }
+            }
             self.periph.spi2.finish_transfer(transfer, &rx);
         }
         if !self.periph.rmt.rmt.done.is_empty() { for (ch, bits) in std::mem::take(&mut self.periph.rmt.rmt.done) { let pin = self.periph.gpio.pin_for_signal(RMT_SIG_OUT0 + ch as u32).unwrap_or(u8::MAX); self.board.rmt_frame(pin, &bits); } self.irq_dirty = true; }

@@ -3,7 +3,11 @@
 use board_kit::Device;
 
 pub mod esp32_c5_touch_lcd_1_69;
+pub mod esp32_c6_lcd_0_85;
 pub mod esp32_c6_lcd_1_69;
+pub mod esp32_c6_touch_lcd_1_54;
+pub mod esp32_c6_touch_lcd_1_83;
+pub mod esp32_c6_touch_lcd_2_8;
 pub mod esp32_p4_wifi6_touch_lcd;
 pub mod esp32_s3_epaper_1_54;
 pub mod esp32_s3_rlcd_4_2;
@@ -19,7 +23,11 @@ pub mod esp32_s3_touch_lcd_4b;
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(esp32_c5_touch_lcd_1_69::devices());
+    v.extend(esp32_c6_lcd_0_85::devices());
     v.extend(esp32_c6_lcd_1_69::devices());
+    v.extend(esp32_c6_touch_lcd_1_54::devices());
+    v.extend(esp32_c6_touch_lcd_1_83::devices());
+    v.extend(esp32_c6_touch_lcd_2_8::devices());
     v.extend(esp32_p4_wifi6_touch_lcd::devices());
     v.extend(esp32_s3_epaper_1_54::devices());
     v.extend(esp32_s3_rlcd_4_2::devices());
