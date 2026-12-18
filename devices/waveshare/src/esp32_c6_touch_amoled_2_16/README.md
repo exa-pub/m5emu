@@ -16,7 +16,7 @@ gates are a guess.
 
 - SoC: ESP32-C6, 1 cores at 160 MHz; 16 MB flash, no PSRAM
 - Display: 2.16" 480x480 AMOLED (CO5300, QSPI); touch CST9220 (Hynitron)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

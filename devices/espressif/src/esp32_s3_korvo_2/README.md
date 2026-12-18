@@ -19,7 +19,7 @@ ladder rests at 3.3 V; 8 MB PSRAM. Not modelled: the camera connector, the micro
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1 (16 MB flash, octal PSRAM; size not stated in docs), 2 cores at 240 MHz; 16 MB flash, PSRAM unknown
 - Display: 2.4" 320x240 TFT LCD (ILI9341, SPI); touch TT21100 or GT911 (esp-bsp; board manager uses auto-detect)
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 - Camera: yes, sensor unnamed
 - Note: Same hardware; the RNDIS build only changes networking (group 1).
 

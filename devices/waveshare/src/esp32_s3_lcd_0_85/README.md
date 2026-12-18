@@ -16,7 +16,7 @@ the ESP32-C6-LCD-0.85's); the latch does not cut the supply.
 
 - SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
 - Display: 0.85" 128x128 TFT LCD (GC9107, SPI)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

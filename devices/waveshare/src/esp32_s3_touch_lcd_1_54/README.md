@@ -8,7 +8,7 @@ Research records: `waveshare-esp32-s3-touch-lcd-1.54` (fit ideal). Emulated as `
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 1.54" 240x240 IPS LCD (ST7789, SPI); touch CST816 (Hynitron)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

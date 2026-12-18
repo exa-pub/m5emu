@@ -8,7 +8,7 @@ Research records: `m5stack-tab5` (fit good). Emulated as `--device tab5` (v1.x c
 
 - SoC: ESP32-P4 (ESP32-P4NRW32); early units chip rev v1.x, later units rev v3 (xiaozhi ships m5stack-tab5 and m5stack-tab5-p4x builds), in chip on board: ESP32-P4NRW32 + XM25QH128CHIQ 16 MB flash, 2 cores at 360 MHz; 16 MB flash, 32 MB hex PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor)
 - Display: 5.0" 720x1280 IPS LCD (ILI9881C (to 2025-10) / ST7123 TDDI (2025-10 to 2026-04) / ST7121 TDDI (from 2026-04-28), MIPI-DSI); touch GT911 (Goodix) with ILI9881C; integrated in ST7123/ST7121 (I2C 0x55)
-- Audio: ES8388 + ES7210 + NS4150B; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8388 + ES7210 + NS4150B; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the ES8388's HPOUT_L, per the schematic; wired in the model)
 - Camera: SC2356 (xiaozhi selects the SC202CS driver)
 
 ## Parts

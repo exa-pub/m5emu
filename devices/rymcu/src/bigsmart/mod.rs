@@ -93,7 +93,9 @@ pub fn board() -> Board {
     Board::new(family().device("rymcu-bigsmart"), BigSmartWiring { io, amp: amp.clone() })
         .with_touch(&touch, None, 240, 320).touch_mounted(TouchMount { swap_xy: true, mirror_x: true, mirror_y: false })
         .with_imu(&imu).with_camera(&camera, None, None).with_key("boot", PIN_BOOT).with_key("user", PIN_USER)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's OUTP through R34 (0 Ω) into ADC_MIC3P (rymcu-bigsmart-
+        // mainboard v4.0 schematic, sheets 4 and 5)
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 

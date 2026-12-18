@@ -21,7 +21,7 @@ Related: Pinout follows the LCKFB SZPI ESP32-S3 layout (group 5).
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (N16R8) PSRAM
 - Display: 2.8" 320x240 TFT LCD (ST7789, SPI); touch GT911 (I2C 0x5D)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 - Camera: GC0308
 
 ## Parts

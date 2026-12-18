@@ -64,7 +64,9 @@ fn build(mb: Mb) -> Board {
     Board::new(family().device(id), EvWiring { amp: amp.clone(), io })
         .with_touch(&touch, None, 480, 480)
         .with_key("boot", PIN_BOOT)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's DAC_AOUTLP/N into ADC_MIC3P/N (SCH_ESP32-S3-LCD-Ev-Board-
+        // MB_V1.5 sheet "AEC")
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c).with_spi(spi).ready()
 }
 

@@ -18,7 +18,7 @@ the BT Audio demo is for an ESP32 ATOM and is not run here.
 
 - SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
 - Display: 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI)
-- Audio: ES8311 + ES7210 + AW87559; mics: 1 x LMA3729T381-OY3S; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + AW87559; mics: 1 x LMA3729T381-OY3S; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

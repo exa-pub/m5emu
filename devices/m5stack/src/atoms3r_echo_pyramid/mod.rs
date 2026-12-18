@@ -73,7 +73,10 @@ pub fn board() -> Board {
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(ST7735S_128X128, PIN_LCD_CS, PIN_LCD_DC);
     let mut b = Board::new(family().device("atoms3r-echo-pyramid"), PyramidWiring { led, amp: amp.clone() })
         .with_imu(&imu).with_key("screen", PIN_KEY)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
+        // echo reference: the ES8311's DAC_P through the AEC divider (R6 2.2k, C41 0.47 µF, R8 10k
+        // / R10 20k, C51 0.22 µF) into AEC_P, C25, MIC3P (sche_ECHOPyramid sheet 2, blocks "CODEC"
+        // and "AEC")
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_led_chip("ring", &ctrl);
     for (n, id) in ["touch1", "touch2", "touch3", "touch4"].into_iter().enumerate() { b = b.with_expander_key(id, &ctrl, n as u8); }
     b.with_i2c(sys).with_i2c(pyramid).with_spi(spi).ready()

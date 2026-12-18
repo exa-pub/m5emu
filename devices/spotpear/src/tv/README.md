@@ -19,7 +19,7 @@ after its first power-on, as it does by itself.
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (in-package) PSRAM
 - Display: 3.5" 480x320 TFT LCD (ST7796S, SPI); touch GT911 (Goodix) per Spotpear wiki datasheet link; on an 8-pin CTP connector
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x AOS3729A-T42; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x AOS3729A-T42; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 - Camera: GC0308 (0.3 MP) or OV5640 (5 MP) per Spotpear wiki
 
 ## Parts

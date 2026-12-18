@@ -16,7 +16,7 @@ size and the places of its parts are estimates.
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1 with ESP32-S3R8 and 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: none
-- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

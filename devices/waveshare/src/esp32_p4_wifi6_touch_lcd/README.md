@@ -9,7 +9,7 @@ Research records: `waveshare-esp32-p4-wifi6-touch-lcd` (fit good). The 4B is emu
 - SoC: ESP32-P4NRW32 (4B docs) / ESP32-P4NRW32X (other sizes), in ESP32-P4-Core (Waveshare core: P4 + 32 MB NOR flash), 2 cores at 360 MHz; 32 MB flash, 32 MB in-package (stacked) PSRAM PSRAM; Wi-Fi co-processor ESP32-C6 (co-processor). Waveshare names the chip ESP32-P4NRW32 (4B/86 Panel docs) or ESP32-P4NRW32X (newer docs); xiaozhi ships separate esp32-p4 (CONFIG_ESP32P4_REV_MIN_100, rev < v3) and esp32-p4x builds, so both silicon revisions are in circulation. 32 MB PSRAM is stacked in the package. 4B flash: GD25Q256EYIGR (32 MB); a GD25Q128ESIG footprint with duplicate designator U8 also appears on the 4B schematic. All sizes: 32 MB PSRAM + 32 MB flash per Waveshare docs.
 - Display: 4.0" 720x720 IPS LCD (ST7703, MIPI-DSI); touch GT911
 - Display options: 3.4" 800x800 (JD9365); 4.0" 720x720 (ST7703); 4.0" 720x720 (JD9365); 4.3" 480x800 (ST7701); 5.0" 720x1280 (HX8394); 7.0" 720x1280 (ILI9881C); 7.0" 1024x600 (EK79007); 8.0" 800x1280 (JD9365); 10.1" 800x1280 (JD9365)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

@@ -18,7 +18,7 @@ Related: Pin map closely follows the LCKFB SZPI ESP32-S3 design (group 4).
 
 - SoC: ESP32-S3, in ESP32-S3 N16R8 (listing title 'ESP32S3N16R8'), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM. Taobao title quoted in the upstream README: '小智AI带摄像头支持识物双麦克风打断 ESP32S3N16R8开发板'. Module vs bare chip not confirmed.
 - Display: 320x240 TFT LCD (ST7789, SPI)
-- Audio: ES8311 + ES7210; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (unverified)
+- Audio: ES8311 + ES7210; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Camera: yes, sensor unnamed
 - Note: Both builds share pins.
 

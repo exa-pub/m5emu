@@ -29,7 +29,7 @@ slot and the earphone jack are not modelled; the sub-board's size is an estimate
 
 - SoC: ESP32 (ESP32-D0WD-V3), in ESP32-WROVER-E (16 MB flash, 8 MB PSRAM), 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
 - Display: none
-- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

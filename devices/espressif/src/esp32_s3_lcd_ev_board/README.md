@@ -15,7 +15,7 @@ looks for an ST7789 on SPI and an SD card on GPIO 33-38, and is not run.
 
 ## Common to all variants
 
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Variants
 

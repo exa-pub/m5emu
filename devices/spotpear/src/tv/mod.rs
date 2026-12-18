@@ -90,7 +90,9 @@ pub fn board() -> Board {
     Board::new(family().device("spotpear-tv"), TvWiring)
         .with_touch(&gt, None, 480, 320)
         .with_key("boot", PIN_BOOT)
-        .with_audio_chip_out(PIN_I2S_OUT, &dac).with_audio_in(PIN_I2S_IN, &adc)
+        // echo reference: the ES8311's OUTP through R44 (2.2k) and the AEC divider, C106 (0.22 µF) into
+        // ADC3_MICP, the ES7210's MIC3P (ESP32S3-3.5inch schematic)
+        .with_audio_chip_out(PIN_I2S_OUT, &dac).with_audio_in(PIN_I2S_IN, &adc).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_camera(&camera, None, None)
         .with_i2c(i2c).with_spi(spi).ready()
 }

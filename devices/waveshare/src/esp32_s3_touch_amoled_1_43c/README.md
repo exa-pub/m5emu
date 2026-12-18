@@ -16,7 +16,7 @@ modelled.
 
 - SoC: ESP32-S3-PICO-1-N8R8, in ESP32-S3-PICO-1-N8R8 (SiP), 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
 - Display: 1.43" 466x466 AMOLED (CO5300, QSPI); touch CST820 (Hynitron)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 

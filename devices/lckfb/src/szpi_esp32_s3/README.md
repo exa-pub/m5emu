@@ -16,7 +16,7 @@ modelled; the shell's sizes are read off a photo and the BOOT key's place is a g
 
 - SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.0" 320x240 IPS LCD (ST7789, SPI); touch FT6336 (FocalTech), I2C, driven with esp_lcd_touch_ft5x06
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x ZTS6216; duplex full, echo reference board-loopback
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x ZTS6216; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
 - Camera: GC0308
 
 ## Parts

@@ -81,7 +81,9 @@ fn build(id: &str, touch: bool) -> Board {
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ST7789_240X240, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     let mut b = Board::new(family().device(id), Lcd154Wiring { pa: pa.clone() })
         .with_imu(&imu).with_key("boot", PIN_BOOT).with_key("plus", PIN_KEY_PLUS)
-        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa)
+        // echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+        // 10k/20k, 220 nF), ESP32-C6-Touch-LCD-1.54 schematic, block "AEC"
+        .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &pa).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_ladder(PIN_BATTERY, BATTERY_PAD_VOLTS);
     if touch { b = b.with_touch(&tp, Some(PIN_TOUCH_INT), 240, 240); }
     b.with_i2c(i2c).with_spi(spi).ready()
