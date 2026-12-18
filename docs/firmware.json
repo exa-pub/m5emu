@@ -2,25 +2,25 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 441,
-  "devices": 224,
-  "families": 162,
-  "boards_documented": 20,
+  "images": 445,
+  "devices": 227,
+  "families": 165,
+  "boards_documented": 17,
   "status": {
-   "proven": 284,
-   "partial": 9,
+   "proven": 288,
+   "partial": 10,
    "firmware-bug": 9,
    "not-run": 115,
-   "not-emulated": 24
+   "not-emulated": 23
   },
   "soc": {
    "esp32": {
     "images": 44,
-    "proven": 27,
+    "proven": 28,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 16,
-    "not-emulated": 1
+    "not-emulated": 0
    },
    "esp32c3": {
     "images": 12,
@@ -39,24 +39,24 @@
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 30,
-    "proven": 25,
+    "images": 31,
+    "proven": 26,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 5,
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 47,
-    "proven": 20,
-    "partial": 0,
+    "images": 49,
+    "proven": 21,
+    "partial": 1,
     "firmware-bug": 4,
     "not-run": 19,
     "not-emulated": 4
    },
    "esp32s3": {
-    "images": 293,
-    "proven": 191,
+    "images": 294,
+    "proven": 192,
     "partial": 9,
     "firmware-bug": 3,
     "not-run": 74,
@@ -73,8 +73,8 @@
   },
   "kind": {
    "coprocessor": {
-    "images": 6,
-    "proven": 6,
+    "images": 7,
+    "proven": 7,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -97,12 +97,12 @@
     "not-emulated": 0
    },
    "factory": {
-    "images": 115,
-    "proven": 90,
+    "images": 116,
+    "proven": 92,
     "partial": 3,
     "firmware-bug": 0,
     "not-run": 16,
-    "not-emulated": 6
+    "not-emulated": 5
    },
    "sscma": {
     "images": 1,
@@ -137,9 +137,9 @@
     "not-emulated": 2
    },
    "xiaozhi": {
-    "images": 224,
-    "proven": 154,
-    "partial": 6,
+    "images": 226,
+    "proven": 155,
+    "partial": 7,
     "firmware-bug": 9,
     "not-run": 42,
     "not-emulated": 13
@@ -555,8 +555,14 @@
    "title": "ESP32-Korvo v1.1",
    "dir": "devices/espressif/src/esp32_korvo",
    "readme": "devices/espressif/src/esp32_korvo/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-korvo",
+     "title": "ESP32-Korvo v1.1",
+     "soc": "esp32"
+    }
+   ],
    "socs": [
     "esp32"
    ]
@@ -1052,10 +1058,15 @@
    "title": "Guition JC1060P470 (7\" ESP32-P4)",
    "dir": "devices/guition/src/jc1060p470",
    "readme": "devices/guition/src/jc1060p470/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "jc1060p470",
+     "title": "Guition JC1060P470 (7\")",
+     "soc": "esp32p4"
+    }
+   ],
    "socs": [
-    "esp32c6",
     "esp32p4"
    ]
   },
@@ -2421,8 +2432,14 @@
    "title": "Qebabe Xiaoche (小车 robot car)",
    "dir": "devices/qebabe/src/xiaoche",
    "readme": "devices/qebabe/src/xiaoche/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "qebabe-xiaoche",
+     "title": "qebabe Xiaoche robot car (0.96\" OLED)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -5443,11 +5460,40 @@
    "size": 2505952,
    "parts": [],
    "notes": "flash at 0x0 per tools/default_firmware/README.md",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-korvo",
+     "status": "proven",
+     "proofs": [
+      "boot"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-korvo",
+     "name": "boot",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Loaded app from partition at offset 0x10000",
+      "WYB:ES7210_MCLK_CTL_REG02 = 0xC3!",
+      "enter es8311 init",
+      "Quantized wakeNet5: wakeNet5_v1_hilexin",
+      "Command ID7, phrase 7: da kai zi deng",
+      "ESP32-Korvo V1.1 Firmware V0.1"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "Past the bootloader: the APLL's calibration ends, the ES7210 and ES8311 are set up, WakeNet5 (\"Hi Lexin\") and MultiNet load and the banner prints; I2S0 and I2S1 run at 16 kHz on the APLL. The firmware logs nothing more until it hears its wake word, which it does not yet in m5emu (see the README)."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_p4_function_ev_board/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin",
@@ -7845,6 +7891,186 @@
      "notes": null
     }
    ]
+  },
+  {
+   "id": "guition/jc1060p470/JC1060P470_P4-V1.5.bin",
+   "vendor": "guition",
+   "family": "jc1060p470",
+   "name": "Guition factory demo V1.5 (ESP-Brookesia phone UI)",
+   "kind": "factory",
+   "version": "V1.5",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "JC1060P470_P4-V1.5.bin",
+   "url": null,
+   "build": "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_P4-V1.5.bin",
+   "source": "Guition's package JC1060P470C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip, 200194110 bytes in 4 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC1060P470_P4-V1.5.bin (13697024 bytes, sha256 d370577a16415db87e7dada646168de253250f3d157b5b7910849733940320c5)",
+   "origin": "built by scripts/guition/fetch.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the P4's factory image (ESP-IDF v5.4-dev): ESP-Brookesia's phone launcher with Squareline, Calculator, Music Player, Settings and 2048; run with the C6 image below as --coprocessor",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "jc1060p470",
+     "status": "proven",
+     "proofs": [
+      "home",
+      "settings"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "jc1060p470",
+     "name": "home",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "screen",
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "EUI_Setting: wifi_init done"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc1060p470/home.png",
+     "notes": "The launcher's home screen on the JD9165; the P4 brings the C6 up over SDIO (ESP-Hosted) and starts Wi-Fi."
+    },
+    {
+     "device": "jc1060p470",
+     "name": "settings",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch",
+      "coprocessor"
+     ],
+     "console": [
+      "EUI_Setting: wifi_init done"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc1060p470/settings.png",
+     "notes": "A tap on Settings opens it (Wi-Fi, Audio, Display, About Device): the GT911's points land where the launcher's icons are."
+    }
+   ]
+  },
+  {
+   "id": "guition/jc1060p470/JC1060P470_C6.bin",
+   "vendor": "guition",
+   "family": "jc1060p470",
+   "name": "Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave)",
+   "kind": "coprocessor",
+   "version": "",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "JC1060P470_C6.bin",
+   "url": null,
+   "build": "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_C6.bin",
+   "source": "Guition's package JC1060P470C_I_W.zip, member 8-Burn operation/Burn files/JC1060P470_C6.bin (1146768 bytes, sha256 8b16a042713bca67d64a1d7af6a296432c1c5f8116fe015ae24acfca3a66fec0)",
+   "origin": "built by scripts/guition/fetch.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "for the on-board ESP32-C6, not the P4: pass it with --coprocessor",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "jc1060p470",
+     "status": "proven",
+     "proofs": [
+      "home",
+      "settings"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "jc1060p470",
+     "name": "home",
+     "role": "coprocessor",
+     "firmware": "Guition factory demo V1.5 (ESP-Brookesia phone UI)",
+     "seconds": 7,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "EUI_Setting: wifi_init done"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc1060p470/home.png",
+     "notes": "The launcher's home screen on the JD9165; the P4 brings the C6 up over SDIO (ESP-Hosted) and starts Wi-Fi."
+    },
+    {
+     "device": "jc1060p470",
+     "name": "settings",
+     "role": "coprocessor",
+     "firmware": "Guition factory demo V1.5 (ESP-Brookesia phone UI)",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "EUI_Setting: wifi_init done"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc1060p470/settings.png",
+     "notes": "A tap on Settings opens it (Wi-Fi, Audio, Display, About Device): the GT911's points land where the launcher's icons are."
+    }
+   ]
+  },
+  {
+   "id": "guition/jc1060p470/JC1060P470-xiaozhi-v1.1.2.bin",
+   "vendor": "guition",
+   "family": "jc1060p470",
+   "name": "Guition xiaozhi v1.1.2 for the JC1060P470",
+   "kind": "xiaozhi",
+   "version": "1.1.2",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "JC1060P470-xiaozhi-v1.1.2.bin",
+   "url": null,
+   "build": "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin",
+   "source": "Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786)",
+   "origin": "built by scripts/guition/fetch.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "Guition's own xiaozhi build for the board",
+   "status": "partial",
+   "status_notes": "boots, shows its screen and sets up the ES8311 (PA on GPIO 20), then logs nothing more within 10 s; not investigated",
+   "status_link": "devices/guition/src/jc1060p470/README.md",
+   "devices": [
+    {
+     "id": "jc1060p470",
+     "status": "partial",
+     "proofs": []
+    }
+   ],
+   "proofs": []
   },
   {
    "id": "guition/jc4827w543/JC4827W543C_I.bin",
@@ -15501,6 +15727,66 @@
      "absent": [],
      "golden": "tests/golden/nulllab-ai-vox-v3/vendor.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "qebabe/xiaoche/xiaozhi-qb-2.1.0-qebabe-xiaoche-128x64.bin",
+   "vendor": "qebabe",
+   "family": "xiaoche",
+   "name": "xiaozhi 2.1.0 (qebabe fork, qebabe-xiaoche-128x64), built",
+   "kind": "xiaozhi",
+   "version": "2.1.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-qb-2.1.0-qebabe-xiaoche-128x64.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v5.5.2 qebabe/xiaozhi-esp32@94969e50e892fecc3f682385fb6a88163271154a qebabe-xiaoche qebabe-xiaoche-128x64",
+   "source": "github.com/qebabe/xiaozhi-esp32 at 94969e50e892fecc3f682385fb6a88163271154a (branch main), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.2 (ESP-IDF v5.5.3 and later fault on the fork's ledc_fade_func_install before any LEDC channel; v5.5.0's component manager cannot resolve today's lvgl)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "the fork publishes the board's source, no image of it; the 128 x 64 SSD1306 build of its config.json (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "qebabe-xiaoche",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "qebabe-xiaoche",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "LEDC fade service initialized successfully",
+      "SKU=qebabe-xiaoche-128x64",
+      "starting -> wifi_configuring",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [
+      "Guru Meditation"
+     ],
+     "golden": "tests/golden/qebabe-xiaoche/xiaozhi.png",
+     "notes": "Boots to the Wi-Fi configuration screen on the OLED (in Chinese, the fork's default) and plays its prompt; BOOT starts the audio test."
     }
    ]
   },
@@ -24681,14 +24967,14 @@
    "offset": 0,
    "file": "xiaozhi-vn-2.0.5.06-dtd.bin",
    "url": null,
-   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd",
-   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "build": "scripts/xiaozhi/build.sh v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5)",
    "origin": "built by scripts/xiaozhi/build.sh",
    "page": null,
    "sha256": null,
    "size": null,
    "parts": [],
-   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5.4) for the board's config.json build (needs docker)",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -24739,14 +25025,14 @@
    "offset": 0,
    "file": "xiaozhi-vn-2.0.5.06-nvt.bin",
    "url": null,
-   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt",
-   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "build": "scripts/xiaozhi/build.sh v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5)",
    "origin": "built by scripts/xiaozhi/build.sh",
    "page": null,
    "sha256": null,
    "size": null,
    "parts": [],
-   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5.4) for the board's config.json build (needs docker)",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -24797,14 +25083,14 @@
    "offset": 0,
    "file": "xiaozhi-vn-2.0.5.06-s3-lcd-2.4-ml307.bin",
    "url": null,
-   "build": "scripts/xiaozhi/build.sh release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307",
-   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image)",
+   "build": "scripts/xiaozhi/build.sh v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307",
+   "source": "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5)",
    "origin": "built by scripts/xiaozhi/build.sh",
    "page": null,
    "sha256": null,
    "size": null,
    "parts": [],
-   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5, the fork's CI image) for the board's config.json build (needs docker)",
+   "notes": "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5.4) for the board's config.json build (needs docker)",
    "status": "proven",
    "status_notes": null,
    "status_link": null,

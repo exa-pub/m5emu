@@ -22,29 +22,29 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-441 images for 224 devices in 162 families and for 20 boards documented but not emulated yet: 284 proven, 9 partial, 9 firmware bug, 115 not run, 24 not emulated.
+445 images for 227 devices in 165 families and for 17 boards documented but not emulated yet: 288 proven, 10 partial, 9 firmware bug, 115 not run, 23 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 44 | 27 |  |  | 16 | 1 |
+| esp32 | 44 | 28 |  |  | 16 |  |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
 | esp32c5 | 10 | 9 |  |  | 1 |  |
-| esp32c6 | 30 | 25 |  |  | 5 |  |
-| esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 293 | 191 | 9 | 3 | 74 | 16 |
+| esp32c6 | 31 | 26 |  |  | 5 |  |
+| esp32p4 | 49 | 21 | 1 | 4 | 19 | 4 |
+| esp32s3 | 294 | 192 | 9 | 3 | 74 | 16 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
+| [coprocessor](#coprocessor) | 7 | 7 |  |  |  |  |
 | [demo](#demo) | 39 | 14 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
-| [factory](#factory) | 115 | 90 | 3 |  | 16 | 6 |
+| [factory](#factory) | 116 | 92 | 3 |  | 16 | 5 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 11 |  |  | 16 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 224 | 154 | 6 | 9 | 42 | 13 |
+| [xiaozhi](#xiaozhi) | 226 | 155 | 7 | 9 | 42 | 13 |
 
 ## By kind
 
@@ -55,6 +55,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32c5 | ESP32-C5 network adapter (esp-hosted slave) |  | [wireless_tag/wtp4c5mp07s](#wireless_tagwtp4c5mp07s) | `wtp4c5mp07s` | **proven** |
+| esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | 1.4.7 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
@@ -133,7 +134,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
-| esp32 | ESP-Skainet default firmware (Korvo v1.1) |  | [espressif/esp32_korvo](#espressifesp32_korvo) | — | **not emulated** |
+| esp32 | ESP-Skainet default firmware (Korvo v1.1) |  | [espressif/esp32_korvo](#espressifesp32_korvo) | `esp32-korvo` | **proven** |
 | esp32 | Atom-Matrix Factory Test v1.0 | 1.0 | [m5stack/atommatrix_echo_base](#m5stackatommatrix_echo_base) | `atommatrix-echo-base` | **proven** |
 | esp32 | Core factory test v0.4 | 0.4 | [m5stack/basic](#m5stackbasic) | `core-basic`, `core-gray` | **proven** |
 | esp32 | Core2 factory test v2.2 | 2.2 | [m5stack/core2](#m5stackcore2) | `core2-v1.0`, `core2-v1.1` | **proven** |
@@ -156,6 +157,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529 | 20260529 | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119 | 20251119 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_lcd_2_8](#waveshareesp32_c6_touch_lcd_2_8) | `esp32-c6-touch-lcd-2.8` | **proven** |
+| esp32p4 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | V1.5 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
 | esp32p4 | Tab5 UserDemo v0.4 | 0.4 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
@@ -351,6 +353,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | xiaozhi v2.6.0 c6-touch-lcd-1.83 | 2.6.0 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **firmware bug** |
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
+| esp32p4 | Guition xiaozhi v1.1.2 for the JC1060P470 | 1.1.2 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **partial** |
 | esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | — | **not emulated** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-corep4x) | 2.6.0 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-tab5) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
@@ -475,6 +478,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-1.54tft` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-metal-1.54-wifi | 2.6.0 | [nologo/xingzhi_metal_1_54](#nologoxingzhi_metal_1_54) | `xingzhi-metal-1.54` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nulllab-ai-vox-v3 | 2.6.0 | [nulllab/ai_vox_v3](#nulllabai_vox_v3) | `nulllab-ai-vox-v3` | **proven** |
+| esp32s3 | xiaozhi 2.1.0 (qebabe fork, qebabe-xiaoche-128x64), built | 2.1.0 | [qebabe/xiaoche](#qebabexiaoche) | `qebabe-xiaoche` | **proven** |
 | esp32s3 | RYMCU BigSmart xiaozhi merged |  | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **not run** |
 | esp32s3 | xiaozhi v2.6.0 rymcu-bigsmart | 2.6.0 | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800) | 2.6.0 | [seeed/respeaker_xvf3800](#seeedrespeaker_xvf3800) | `respeaker-xvf3800` | **proven** |
@@ -804,11 +808,13 @@ Du ChatX Wi-Fi (嘟嘟开发板): [firmware.toml](../devices/du/src/chatx/firmwa
 
 #### espressif/esp32_korvo
 
-ESP32-Korvo v1.1 (documented, not emulated yet): [firmware.toml](../devices/espressif/src/esp32_korvo/firmware.toml), [README](../devices/espressif/src/esp32_korvo/README.md).
+ESP32-Korvo v1.1: [firmware.toml](../devices/espressif/src/esp32_korvo/firmware.toml), [README](../devices/espressif/src/esp32_korvo/README.md).
+
+##### `esp32-korvo` ESP32-Korvo v1.1 (esp32)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP-Skainet default firmware (Korvo v1.1)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin) | factory |  | esp32 | merged-bin | 2.4 MB | `e60f6c08c359…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **not emulated** |
+| [ESP-Skainet default firmware (Korvo v1.1)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin) | factory |  | esp32 | merged-bin | 2.4 MB | `e60f6c08c359…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **proven**: `boot` console, 6 s |
 
 #### espressif/esp32_p4_function_ev_board
 
@@ -1133,9 +1139,15 @@ GenjuTech ESP32-S3 1.54-inch TFT (亘具科技): [firmware.toml](../devices/genj
 
 #### guition/jc1060p470
 
-Guition JC1060P470 (7" ESP32-P4) (documented, not emulated yet): [firmware.toml](../devices/guition/src/jc1060p470/firmware.toml), [README](../devices/guition/src/jc1060p470/README.md).
+Guition JC1060P470 (7" ESP32-P4): [firmware.toml](../devices/guition/src/jc1060p470/firmware.toml), [README](../devices/guition/src/jc1060p470/README.md).
 
-No firmware can be downloaded for it.
+##### `jc1060p470` Guition JC1060P470 (7") (esp32p4)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Guition factory demo V1.5 (ESP-Brookesia phone UI) | factory | V1.5 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_P4-V1.5.bin`: Guition's package JC1060P470C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip, 200194110 bytes in 4 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC1060P470_P4-V1.5.bin (13697024 bytes, sha256 d370577a16415db87e7dada646168de253250f3d157b5b7910849733940320c5) | **proven**: `home` screen, coprocessor, console, 7 s; `settings` screen, touch, coprocessor, 10 s |
+| Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) | coprocessor |  | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_C6.bin`: Guition's package JC1060P470C_I_W.zip, member 8-Burn operation/Burn files/JC1060P470_C6.bin (1146768 bytes, sha256 8b16a042713bca67d64a1d7af6a296432c1c5f8116fe015ae24acfca3a66fec0) | **proven**: `home` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, console, 7 s; `settings` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, touch, 10 s |
+| Guition xiaozhi v1.1.2 for the JC1060P470 | xiaozhi | 1.1.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin`: Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786) | **partial**: boots, shows its screen and sets up the ES8311 (PA on GPIO 20), then logs nothing more within 10 s; not investigated ([note](../devices/guition/src/jc1060p470/README.md)) |
 
 #### guition/jc3636k718c
 
@@ -2072,9 +2084,13 @@ No firmware can be downloaded for it.
 
 #### qebabe/xiaoche
 
-Qebabe Xiaoche (小车 robot car) (documented, not emulated yet): [firmware.toml](../devices/qebabe/src/xiaoche/firmware.toml), [README](../devices/qebabe/src/xiaoche/README.md).
+Qebabe Xiaoche (小车 robot car): [firmware.toml](../devices/qebabe/src/xiaoche/firmware.toml), [README](../devices/qebabe/src/xiaoche/README.md).
 
-No firmware can be downloaded for it.
+##### `qebabe-xiaoche` qebabe Xiaoche robot car (0.96" OLED) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| xiaozhi 2.1.0 (qebabe fork, qebabe-xiaoche-128x64), built | xiaozhi | 2.1.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.2 qebabe/xiaozhi-esp32@94969e50e892fecc3f682385fb6a88163271154a qebabe-xiaoche qebabe-xiaoche-128x64`: github.com/qebabe/xiaozhi-esp32 at 94969e50e892fecc3f682385fb6a88163271154a (branch main), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.2 (ESP-IDF v5.5.3 and later fault on the fork's ledc_fade_func_install before any LEDC channel; v5.5.0's component manager cannot resolve today's lvgl) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 ### RaspiAudio (`raspiaudio`)
 
@@ -2966,7 +2982,7 @@ Xiaozhi AI-IoT Vietnam DTD: [firmware.toml](../devices/xiaozhi_vietnam/src/dtd/f
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/nvt
 
@@ -2976,7 +2992,7 @@ Xiaozhi AI-IoT Vietnam NVT: [firmware.toml](../devices/xiaozhi_vietnam/src/nvt/f
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/s3_lcd_2_4_ml307
 
@@ -2986,7 +3002,7 @@ Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307: [firmware.toml](../devices/xiaozhi_viet
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `release-v5.5 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:release-v5.5 (the fork's CI image) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
 
 ### Xmini (`xmini`)
 
