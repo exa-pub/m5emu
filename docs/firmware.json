@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 432,
-  "devices": 216,
-  "families": 154,
-  "boards_documented": 28,
+  "devices": 217,
+  "families": 155,
+  "boards_documented": 27,
   "status": {
-   "proven": 274,
+   "proven": 276,
    "partial": 9,
    "firmware-bug": 9,
    "not-run": 116,
-   "not-emulated": 24
+   "not-emulated": 22
   },
   "soc": {
    "esp32": {
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 284,
-    "proven": 181,
+    "proven": 183,
     "partial": 9,
     "firmware-bug": 3,
     "not-run": 75,
-    "not-emulated": 16
+    "not-emulated": 14
    },
    "esp32s31": {
     "images": 5,
@@ -98,11 +98,11 @@
    },
    "factory": {
     "images": 115,
-    "proven": 90,
+    "proven": 91,
     "partial": 3,
     "firmware-bug": 0,
     "not-run": 16,
-    "not-emulated": 6
+    "not-emulated": 5
    },
    "sscma": {
     "images": 1,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 216,
-    "proven": 146,
+    "proven": 147,
     "partial": 6,
     "firmware-bug": 9,
     "not-run": 42,
-    "not-emulated": 13
+    "not-emulated": 12
    }
   }
  },
@@ -3511,8 +3511,14 @@
    "title": "Waveshare ESP32-S3-Touch-LCD-7C",
    "dir": "devices/waveshare/src/esp32_s3_touch_lcd_7c",
    "readme": "devices/waveshare/src/esp32_s3_touch_lcd_7c/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-7c",
+     "title": "Waveshare ESP32-S3-Touch-LCD-7C",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -23770,11 +23776,33 @@
    "size": 21726045,
    "parts": [],
    "notes": "flash 32 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-7c",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-7c",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-7c/factory.png",
+     "notes": "The launcher's first page on the 7 inch RGB panel."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_7c/v2.6.0_waveshare-esp32-s3-touch-lcd-7c.zip",
@@ -23798,11 +23826,36 @@
    "size": 3109338,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 32 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-lcd-7c",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-lcd-7c",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-7c/xiaozhi.png",
+     "notes": "Wi-Fi setup screen on the RGB panel."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_touch_lcd_3_5/ESP32-Touch-LCD-3.5_FactoryOnly_20261021.bin",

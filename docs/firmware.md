@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-432 images for 216 devices in 154 families and for 28 boards documented but not emulated yet: 274 proven, 9 partial, 9 firmware bug, 116 not run, 24 not emulated.
+432 images for 217 devices in 155 families and for 27 boards documented but not emulated yet: 276 proven, 9 partial, 9 firmware bug, 116 not run, 22 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 25 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 284 | 181 | 9 | 3 | 75 | 16 |
+| esp32s3 | 284 | 183 | 9 | 3 | 75 | 14 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
 | [demo](#demo) | 38 | 13 |  |  | 22 | 3 |
 | [esphome](#esphome) | 19 | 6 |  |  | 13 |  |
-| [factory](#factory) | 115 | 90 | 3 |  | 16 | 6 |
+| [factory](#factory) | 115 | 91 | 3 |  | 16 | 5 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 216 | 146 | 6 | 9 | 42 | 13 |
+| [xiaozhi](#xiaozhi) | 216 | 147 | 6 | 9 | 42 | 12 |
 
 ## By kind
 
@@ -246,7 +246,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-Touch-LCD-3.5_FactoryOnly_20261021 | 20261021 | [waveshare/esp32_s3_touch_lcd_3_5](#waveshareesp32_s3_touch_lcd_3_5) | `esp32-s3-touch-lcd-3.5` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-4.3C_FactoryOnly_20260414 | 20260414 | [waveshare/esp32_s3_touch_lcd_4_3c](#waveshareesp32_s3_touch_lcd_4_3c) | `esp32-s3-touch-lcd-4.3c` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-4B_FactoryOnly_20250807 | 20250807 | [waveshare/esp32_s3_touch_lcd_4b](#waveshareesp32_s3_touch_lcd_4b) | `esp32-s3-touch-lcd-4b` | **proven** |
-| esp32s3 | ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529 | 20260529 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | — | **not emulated** |
+| esp32s3 | ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529 | 20260529 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | `esp32-s3-touch-lcd-7c` | **proven** |
 
 ### sscma
 
@@ -514,7 +514,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-3.5b | 2.6.0 | [waveshare/esp32_s3_touch_lcd_3_5](#waveshareesp32_s3_touch_lcd_3_5) | `esp32-s3-touch-lcd-3.5b` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-4.3c | 2.6.0 | [waveshare/esp32_s3_touch_lcd_4_3c](#waveshareesp32_s3_touch_lcd_4_3c) | `esp32-s3-touch-lcd-4.3c` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-4b | 2.6.0 | [waveshare/esp32_s3_touch_lcd_4b](#waveshareesp32_s3_touch_lcd_4b) | `esp32-s3-touch-lcd-4b` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-7c | 2.6.0 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-7c | 2.6.0 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | `esp32-s3-touch-lcd-7c` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 wk-esp32s3-dev | 2.6.0 | [wk/esp32_s3_dev](#wkesp32_s3_dev) | `wk-esp32-s3-dev` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 xorigin-aipi-lite | 2.6.0 | [xorigin/aipi_lite](#xoriginaipi_lite) | `aipi-lite` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 yunliao-s3 | 2.6.0 | [yunliao/yunliao_s3](#yunliaoyunliao_s3) | `yunliao-s3` | **proven** |
@@ -2866,12 +2866,14 @@ Waveshare ESP32-S3-Touch-LCD-4B: [firmware.toml](../devices/waveshare/src/esp32_
 
 #### waveshare/esp32_s3_touch_lcd_7c
 
-Waveshare ESP32-S3-Touch-LCD-7C (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_touch_lcd_7c/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_lcd_7c/README.md).
+Waveshare ESP32-S3-Touch-LCD-7C: [firmware.toml](../devices/waveshare/src/esp32_s3_touch_lcd_7c/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_lcd_7c/README.md).
+
+##### `esp32-s3-touch-lcd-7c` Waveshare ESP32-S3-Touch-LCD-7C (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/firmware/ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529.bin) | factory | 20260529 | esp32s3 | merged-bin | 20.7 MB | `30e28ce5f7ab…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-7C](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C) | **not emulated** |
-| [xiaozhi v2.6.0 s3-touch-lcd-7c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-7c.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `6b1259e4aacd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/firmware/ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529.bin) | factory | 20260529 | esp32s3 | merged-bin | 20.7 MB | `30e28ce5f7ab…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-7C](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C) | **proven**: `factory` screen, 10 s |
+| [xiaozhi v2.6.0 s3-touch-lcd-7c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-7c.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `6b1259e4aacd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
 
 #### waveshare/esp32_touch_lcd_3_5
 
