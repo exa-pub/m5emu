@@ -122,7 +122,7 @@ impl Panel {
     fn command(&mut self, b: u8) {
         self.cmd = b; self.argn = 0; self.pixn = 0;
         self.out.clear(); self.out_pos = 0;
-        if self.bank.is_some() && b != 0xff { return; }       // a Command2 register: its parameters are kept
+        if self.bank.is_some() && b != 0xff && !(self.spec.jd_pages && b == 0x30) { return; }       // a Command2 register: its parameters are kept
         match b {
             0x01 => self.reset(),
             0x10 => { self.sleeping = true; self.version += 1; }
@@ -144,7 +144,7 @@ impl Panel {
     fn parameter(&mut self, b: u8) {
         if self.argn < self.args.len() { self.args[self.argn] = b; }
         self.argn += 1;
-        if let Some(bank) = self.bank.filter(|_| self.cmd != 0xff) {
+        if let Some(bank) = self.bank.filter(|_| self.cmd != 0xff && !(self.spec.jd_pages && self.cmd == 0x30)) {
             let n = self.argn.min(self.args.len());
             self.banked.insert((bank, self.cmd), self.args[..n].to_vec());
             self.version += 1;
@@ -153,6 +153,10 @@ impl Panel {
         match self.cmd {
             0xff if self.argn == 5 && self.spec.command2_banks && self.args[..4] == [0x77, 0x01, 0x00, 0x00] => {
                 self.bank = (b & 0x10 != 0).then_some(b & 0x0f);
+                self.keep_ext();
+            }
+            0x30 if self.argn == 1 && self.spec.jd_pages => {
+                self.bank = (b != 0).then_some(b);
                 self.keep_ext();
             }
             0xff if self.argn == 3 && self.spec.spd_pages && self.args[..2] == [0x20, 0x10] => {

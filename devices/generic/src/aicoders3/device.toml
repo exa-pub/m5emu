@@ -1,0 +1,49 @@
+# "AiCoderS3". The schema is described at the top of crates/board-kit/src/info.rs; the page draws
+# the device from `look`.
+
+[family]
+vendor = "Generic"
+name = "AiCoderS3"
+docs = ["https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/testing/AiCoderS3.yaml"]
+
+[[device]]
+id = "aicoders3"
+aliases = ["aicoder-s3"]
+title = "AiCoderS3"
+summary = "ESP32-S3 board: 240x296 ST7789V LCD, ES8311 with microphone and speaker amplifier, BOOT, WS2812, battery"
+parts = ["speaker", "mic", "leds", "battery", "wifi"]
+panels = ["ST7789V-240x296"]
+components = ["st7789", "es8311"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# No photo or drawing: a board around a 240 x 296 glass (about 1.9", 28 x 34.6 mm active), BOOT and
+# the LED below it; sizes and places are estimates.
+[device.look]
+width = 40.0
+height = 52.0
+corner = 4.0
+color = "#1d1d1f"
+screen = [6.0, 4.0, 28.0, 34.6]
+cover = [4.0, 2.0, 32.0, 38.6]
+cover_corner = 3.0
+pixels = [240, 296]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [6.0, 44.0, 5.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 52.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [32.0, 45.0, 2.0, 2.0] },
+  { source = "speaker", at = [20.0, 45.0, 2.0, 2.0], color = "#30d158" },
+]
+holes = [
+  { kind = "mic", at = [26.0, 46.0, 1.5, 1.5], label = "mic" },
+]

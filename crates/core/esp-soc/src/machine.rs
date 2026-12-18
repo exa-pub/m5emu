@@ -1229,7 +1229,7 @@ impl<S: Soc> Machine<S> {
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
     ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
-    ///   mic <hz> <seconds> [amplitude]   board <json>   stop
+    ///   mic <hz> <seconds> [amplitude]   micwav <file.wav> [gain]   board <json>   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1262,6 +1262,15 @@ impl<S: Soc> Machine<S> {
                            let n = (secs * RATE as f64) as usize;
                            let tone: Vec<i16> = (0..n).map(|i| (amp.clamp(0.0, 1.0) * 32767.0 * (2.0 * std::f64::consts::PI * freq * i as f64 / RATE as f64).sin()) as i16).collect();
                            for (k, piece) in tone.chunks(RATE as usize / 100).enumerate() { ev.push((c + (k as f64 * 0.01 * hz) as u64, ScriptAction::Mic(RATE, piece.to_vec()))); } }
+                // micwav <file.wav> [gain]: recorded sound for the microphones (16-bit PCM, its own rate,
+                // the channels mixed down), in 10 ms pieces as the page sends sound
+                "micwav" => { let mut p = rest.split_whitespace();
+                              let f = p.next().ok_or_else(|| format!("line {}: micwav <file.wav> [gain]", ln + 1))?;
+                              let gain: f64 = p.next().and_then(|x| x.parse().ok()).unwrap_or(1.0);
+                              let bytes = std::fs::read(f).map_err(|e| format!("line {}: {f}: {e}", ln + 1))?;
+                              let (rate, pcm) = wav_pcm16(&bytes).map_err(|e| format!("line {}: {f}: {e}", ln + 1))?;
+                              let pcm: Vec<i16> = pcm.iter().map(|&v| (v as f64 * gain).clamp(-32768.0, 32767.0) as i16).collect();
+                              for (k, piece) in pcm.chunks((rate / 100).max(1) as usize).enumerate() { ev.push((c + (k as f64 * 0.01 * hz) as u64, ScriptAction::Mic(rate, piece.to_vec()))); } }
                 // key <text>: bytes as typed, nothing added; \r \n \t \\ and \xNN escapes (`key \x03` is Ctrl-C)
                 "key" => ev.push((c, ScriptAction::Serial(unescape(rest).map_err(|e| format!("line {}: {e}", ln + 1))?))),
                 // adc <gpio> <volts>: constant voltage on an analog pad
@@ -1386,4 +1395,52 @@ fn unescape(text: &str) -> Result<String, String> {
         }
     }
     Ok(out)
+}
+
+/// The samples of a RIFF WAVE file of 16-bit PCM, its channels averaged: (rate, samples).
+pub fn wav_pcm16(bytes: &[u8]) -> Result<(u32, Vec<i16>), String> {
+    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" { return Err("not a RIFF WAVE file".into()); }
+    let (mut fmt, mut pos) = (None, 12);
+    while pos + 8 <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let len = u32::from_le_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        let body = &bytes[pos + 8..(pos + 8 + len).min(bytes.len())];
+        match id {
+            b"fmt " if body.len() >= 16 => {
+                let le16 = |i: usize| u16::from_le_bytes([body[i], body[i + 1]]);
+                fmt = Some((le16(0), le16(2).max(1), u32::from_le_bytes(body[4..8].try_into().unwrap()), le16(14)));
+            }
+            b"data" => {
+                let (format, channels, rate, bits) = fmt.ok_or("data before fmt")?;
+                if format != 1 || bits != 16 { return Err(format!("format {format}, {bits} bits: only 16-bit PCM is read")); }
+                let n = channels as usize;
+                let frames = body.chunks_exact(2 * n).map(|f| {
+                    let sum: i32 = f.chunks_exact(2).map(|s| i16::from_le_bytes([s[0], s[1]]) as i32).sum();
+                    (sum / n as i32) as i16
+                }).collect();
+                return Ok((rate, frames));
+            }
+            _ => {}
+        }
+        pos += 8 + len + (len & 1);
+    }
+    Err("no data chunk".into())
+}
+
+#[cfg(test)]
+mod wav_tests {
+    #[test]
+    fn a_stereo_wave_file_is_mixed_down() {
+        let mut f = b"RIFF\0\0\0\0WAVEfmt ".to_vec();
+        f.extend_from_slice(&16u32.to_le_bytes());
+        f.extend_from_slice(&[1, 0, 2, 0]);                              // PCM, 2 channels
+        f.extend_from_slice(&16000u32.to_le_bytes());
+        f.extend_from_slice(&64000u32.to_le_bytes());
+        f.extend_from_slice(&[4, 0, 16, 0]);
+        f.extend_from_slice(b"data");
+        f.extend_from_slice(&8u32.to_le_bytes());
+        for v in [100i16, 300, -2, -4] { f.extend_from_slice(&v.to_le_bytes()); }
+        assert_eq!(super::wav_pcm16(&f), Ok((16000, vec![200, -3])));
+        assert!(super::wav_pcm16(b"RIFX").is_err());
+    }
 }

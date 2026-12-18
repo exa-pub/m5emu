@@ -2,7 +2,16 @@
 
 ESP32-S3 board without a display; audio: MAX98357A.
 
-Research records: `onju-voice` (fit partial). Not emulated: no image of firmware can be downloaded for it — the Onju Voice's firmware (justLV's Arduino sketch, tetele's ESPHome configuration) is published as source only.
+Research records: `onju-voice` (fit partial). Emulated as `--device onju-voice` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+MAX98357A (SD_MODE on GPIO 21), the SPH0645 microphones on the shared I2S bus, the six SK6812 and
+the mute slide switch. Its firmware is published as source only; proven with ESPHome's build of
+tetele's satellite configuration (`esphome/onju-voice.yaml` at a pinned commit,
+`scripts/esphome/build.sh` with ESPHome 2024.12.4; the `build` entry in [firmware.toml](firmware.toml)):
+it boots its LEDs, media player and voice assistant, and the mute switch disables its wake word.
+
+Known discrepancies: the touch pads are not modelled (the ESP32-S3's touch sensor has no model);
+the mute switch's levels are what the configuration's reading implies; the second microphone hears
+what the first does.
 
 ## Summary
 

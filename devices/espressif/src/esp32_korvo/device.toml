@@ -1,0 +1,67 @@
+# ESP32-Korvo v1.1. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-Korvo v1.1"
+docs = ["https://github.com/espressif/esp-skainet/blob/master/docs/en/hw-reference/esp32/user-guide-esp32-korvo-v1.1.md",
+        "https://dl.espressif.com/dl/schematics/ESP32-KORVO_V1.1_schematics.pdf"]
+
+# Seen from the top: the round ESP32-Korvo-Mic sub-board (the S3-Korvo-1's, drawn 70 mm across,
+# an estimate from the user guide's photos) with its three microphones, the ring of 12 LEDs and
+# the six keys, the main board under it. Positions approximate.
+[[device]]
+id = "esp32-korvo"
+aliases = ["esp32-korvo-v1.1", "korvo-v1.1"]
+title = "ESP32-Korvo v1.1"
+summary = "ESP32-WROVER-E (16 MB flash, 8 MB PSRAM), ES8311 + NS4150, ES7210 with three microphones, 12 WS2812C, six keys on an ADC ladder, microSD"
+parts = ["speaker", "mic", "leds", "wifi"]
+components = ["es8311", "es7210", "ns4150b", "ap5056", "CP2102N"]
+passive = ["MSM381A3729H9BPC microphone x3", "WS2812C x12"]
+
+[device.chip]
+soc = "esp32"
+package = "ESP32-D0WD-V3"
+module = "ESP32-WROVER-E"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 70.0
+height = 70.0
+corner = 35.0
+color = "#16181c"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+lamps = [
+  { source = "strip:ring:0", at = [33.9, 9.9, 2.2, 2.2] },
+  { source = "strip:ring:1", at = [45.9, 13.1, 2.2, 2.2] },
+  { source = "strip:ring:2", at = [54.7, 21.9, 2.2, 2.2] },
+  { source = "strip:ring:3", at = [57.9, 33.9, 2.2, 2.2] },
+  { source = "strip:ring:4", at = [54.7, 45.9, 2.2, 2.2] },
+  { source = "strip:ring:5", at = [45.9, 54.7, 2.2, 2.2] },
+  { source = "strip:ring:6", at = [33.9, 57.9, 2.2, 2.2] },
+  { source = "strip:ring:7", at = [21.9, 54.7, 2.2, 2.2] },
+  { source = "strip:ring:8", at = [13.1, 45.9, 2.2, 2.2] },
+  { source = "strip:ring:9", at = [9.9, 33.9, 2.2, 2.2] },
+  { source = "strip:ring:10", at = [13.1, 21.9, 2.2, 2.2] },
+  { source = "strip:ring:11", at = [21.9, 13.1, 2.2, 2.2] },
+]
+ports = [
+  { id = "usb", label = "Micro-USB (UART)", kind = "micro-usb", at = [30.5, 70.0, 9.0, 1.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [70.0, 29.0, 1.0, 12.0] },
+  { id = "jack", label = "Earphone", kind = "audio", at = [-1.0, 31.0, 1.0, 8.0] },
+]
+holes = [
+  { kind = "mic", at = [34.5, 18.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [20.0, 44.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [49.0, 44.0, 1.0, 1.0], label = "microphone" },
+]
+keys = [
+  { id = "vol+", label = "VOL+", kind = "push", at = [12.0, 64.0, 5.0, 3.0] },
+  { id = "vol-", label = "VOL-", kind = "push", at = [20.0, 64.0, 5.0, 3.0] },
+  { id = "set", label = "SET", kind = "push", at = [28.0, 64.0, 5.0, 3.0] },
+  { id = "play", label = "PLAY", kind = "push", at = [37.0, 64.0, 5.0, 3.0] },
+  { id = "mode", label = "MODE", kind = "push", at = [45.0, 64.0, 5.0, 3.0] },
+  { id = "rec", label = "REC", kind = "push", at = [53.0, 64.0, 5.0, 3.0] },
+]

@@ -1,2 +1,18 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh jc3636k718c` builds it into
+# firmware/guition/jc3636k718c/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "MichalZaniewicz esphome-guition-jc3636k718c-va (voice assistant knob), built"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+file = "esphome-jc3636k718c.bin"
+build = "scripts/esphome/build.sh 2026.11.3 MichalZaniewicz/esphome-guition-jc3636k718c-va@b08ac9b9062145122a63b6b4fb672cebc09ddb3c guition-va.yaml"
+source = "github.com/MichalZaniewicz/esphome-guition-jc3636k718c-va at b08ac9b9062145122a63b6b4fb672cebc09ddb3c, guition-va.yaml with its base/ packages from the same repository taken at that commit, compiled with the Docker image esphome/esphome:2026.11.3; Wi-Fi secrets M5EMU / m5emu-wifi"
+notes = "Guition publishes no image for the board; this community ESPHome configuration (a Home Assistant voice assistant with screens) is the firmware the README links, published as source: ESPHome's factory image of it (needs docker)"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 15
+console = ["setup() finished successfully!", "[I][wifi:1822]: Connected", "api set Warning flag: waiting for client connection"]
+notes = "Boots, joins the M5EMU access point and shows its clock screen on the round ST77916 (no time yet: Home Assistant is not there), the LED ring running."

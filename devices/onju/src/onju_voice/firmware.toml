@@ -1,2 +1,24 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh onju_voice` builds it into
+# firmware/onju/onju_voice/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "tetele onju-voice-satellite (ESPHome, onju-voice.yaml 1.1.0), built"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+file = "esphome-onju-voice.bin"
+build = "scripts/esphome/build.sh 2024.12.4 tetele/onju-voice-satellite@e890b2676c6fad6ba806e5bf2d5649b176e9e3dd esphome/onju-voice.yaml"
+version = "1.1.0"
+source = "github.com/tetele/onju-voice-satellite at e890b2676c6fad6ba806e5bf2d5649b176e9e3dd (2025-01-15), esphome/onju-voice.yaml (the configuration without external components), compiled with the Docker image esphome/esphome:2024.12.4, the release current at that commit"
+notes = "the board's firmware is published as source only (justLV's Arduino sketch, tetele's ESPHome configurations): ESPHome's factory image of the satellite (needs docker); it has no Wi-Fi credentials and opens its own access point for Improv"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 12
+screen = false
+script = """
+10.0 board {"t":"key","name":"mute","down":true}
+10.2 board {"t":"key","name":"mute","down":false}
+"""
+console = ["Project tetele.onju_voice_satellite version 1.1.0", "setup() finished successfully!", "'Disable wake word': Sending initial state OFF", "'Disable wake word': Sending state ON"]
+notes = "Boots the satellite (LEDs, media player, voice assistant waiting for Home Assistant); sliding the mute switch disables the wake word."
