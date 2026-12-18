@@ -4,16 +4,16 @@ ESP32-S3 board with a 2.16" 480x480 AMOLED (CO5300, QSPI) display; audio: ES8311
 
 Research records: `waveshare-esp32-s3-touch-amoled-2.16` (fit ideal). Emulated as `--device esp32-s3-touch-amoled-2.16` ([mod.rs](mod.rs),
 [device.toml](device.toml)): the CO5300 AMOLED on quad SPI, the CST9220 touch panel, the AXP2101,
-the TCA9554, the ES8311 with the NS4150B, the ES7210, the PCF85063A, the QMI8658, the BOOT, KEY and
-PWR keys. Proven with Waveshare's factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup
-screen; BOOT starts the audio test).
+the ES8311 with the NS4150B, the ES7210, the PCF85063A, the QMI8658, the BOOT, KEY and PWR keys.
+Proven with Waveshare's factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen;
+BOOT starts the audio test).
 
-Known discrepancies: the factory image's own initialisation writes MADCTL A0h (row/column
-exchange and a mirror) after the CO5300 driver (2.0.2) refused `swap_xy`; the model honours MV,
-so its launcher shows a quarter turn from xiaozhi's picture; whether the CO5300 does is not in
-the sources. The TCA9554's EXIO4 is taken to be the PWR key, as on the AMOLED-1.75; the AXP2101's
-start-up programming (ALDO1 on) and the QMI8658's address are guesses; the microSD card in SDMMC
-mode is not modelled.
+Known discrepancies: the glass is taken to be a quarter turn from the CO5300's scan, with 480
+gates: Waveshare's BSP initialises it with MADCTL A0h (which it names `ROTATE_270`) and the
+factory launcher is upright so; xiaozhi v2.6.0's driver ends with MADCTL 00h, so its picture is
+a quarter turn round. The board has no IO expander (xiaozhi's TCA9554 code is for the AMOLED-1.75
+it shares the file with); the AXP2101's start-up programming (ALDO1 on) is a guess; the microSD
+card in SDMMC mode is not modelled.
 
 ## Summary
 

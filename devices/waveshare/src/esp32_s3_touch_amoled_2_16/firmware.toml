@@ -13,7 +13,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
-notes = "The launcher's first page (Squareline, DrawPanel, Button Test, Calculator), turned by the image's MADCTL."
+notes = "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-2.16"
@@ -32,4 +32,4 @@ script = """
 6.2 board {"t":"key","name":"boot","down":false}
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
-notes = "Wi-Fi setup screen; BOOT starts the audio test."
+notes = "Wi-Fi setup screen, a quarter turn round (the driver leaves MADCTL 00h); BOOT starts the audio test."

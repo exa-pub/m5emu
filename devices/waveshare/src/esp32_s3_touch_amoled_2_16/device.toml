@@ -14,11 +14,11 @@ docs = ["https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16", "https://www.wa
 id = "esp32-s3-touch-amoled-2.16"
 aliases = ["waveshare-esp32-s3-touch-amoled-2.16", "s3-amoled-2.16"]
 title = "Waveshare ESP32-S3-Touch-AMOLED-2.16"
-summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), CO5300 480 x 480 AMOLED on QSPI, CST9220 touch, AXP2101, TCA9554, ES8311 + NS4150B, ES7210, PCF85063A, QMI8658, microSD, three keys"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), CO5300 480 x 480 AMOLED on QSPI, CST9220 touch, AXP2101, ES8311 + NS4150B, ES7210, PCF85063A, QMI8658, microSD, three keys"
 parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
-panels = ["CO5300-480x480"]
+panels = ["CO5300-480x480-2.16"]
 expansion = [[14, "I2C SCL"], [15, "I2C SDA"], [43, "TXD"], [44, "RXD"]]
-components = ["co5300", "cst9220", "axp2101", "tca9554", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "XM25QH128DHIQT"]
+components = ["co5300", "cst9220", "axp2101", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "XM25QH128DHIQT"]
 
 [device.chip]
 soc = "esp32s3"
