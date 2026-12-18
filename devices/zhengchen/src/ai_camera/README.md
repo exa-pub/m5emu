@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 320x240 TFT LCD (ST7789, SPI) display; audio: ES8311 + ES7210; camera: yes, sensor unnamed.
 
-Research records: `zhengchen-cam` (fit ideal). Not emulated yet.
+Research records: `zhengchen-cam` (fit ideal). Emulated as `--device zhengchen-cam` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789 behind the PCA9557 (LCD select, amplifier enable, camera power-down), the ES8311 and
+ES7210, the camera, the WS2812, BOOT and volume keys. Proven with xiaozhi v2.6.0
+(`zhengchen-cam`): it detects the camera and boots to the Wi-Fi configuration screen.
+
+Known discrepancies: the camera sensor is not named; it is taken to be the GC0308 of the LCKFB
+SZPI board whose design this one repeats, and the amplifier to be its NS4150B. The board is taken
+to be on USB and charging (GPIO 47 high); the battery ADC and the 4G build's ML307 are not
+modelled; the looks are a guess.
 
 Related: Pin map closely follows the LCKFB SZPI ESP32-S3 design (group 4).
 

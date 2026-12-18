@@ -3,10 +3,12 @@
 use board_kit::Device;
 
 pub mod magiclick_2p4;
+pub mod magiclick_2p5;
 
 /// Every MagiClick device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(magiclick_2p4::devices());
+    v.extend(magiclick_2p5::devices());
     v
 }

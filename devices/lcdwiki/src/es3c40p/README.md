@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 4.0" 320x480 IPS LCD (ST7796S, SPI) display; audio: ES8311 + SC8002B (schematic); vendor spec page says FM8002E.
 
-Research records: `quandong-esp32-s3-spi-4.0` (fit good). Not emulated yet.
+Research records: `quandong-esp32-s3-spi-4.0` (fit good). Emulated as `--device es3c40p` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7796S, the FT6336U touch panel, the ES8311 with the SC8002B's shutdown line, the WS2812B and the
+BOOT key. Proven with xiaozhi v2.6.0 (`quandong-esp32-s3-spi-4.0`): it brings up the touch panel
+and boots to the Wi-Fi configuration screen.
+
+Known discrepancies: the glass's source direction and colour filter are what xiaozhi's mirror
+and BGR settings imply; the SC8002B's shutdown line is taken as the speaker's supply; the
+microSD slot and the battery are not modelled; places of keys and ports are estimates.
 
 ## Summary
 

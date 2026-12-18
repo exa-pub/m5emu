@@ -17,7 +17,9 @@
 //!
 //! Not modelled: the ML307R. Guesses (in the README's discrepancies): which AXP2101 outputs
 //! supply which part is not published: the codec, the ADC and the OLED are taken to be on the
-//! system rail; the amplifier is not named.
+//! system rail; the amplifier is not named. The OLED is taken to be mounted half a turn from its
+//! controller's scan: xiaozhi drives it unmirrored (`DISPLAY_MIRROR_X`/`_Y` false), where the boards
+//! with the usual 0.96" module mirror both axes to show an upright picture.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
@@ -58,7 +60,7 @@ pub fn board() -> Board {
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x34, &pmic).chip(0x18, &codec).chip(0x40, &adc);
     let oled_bus = I2cBus::new(PIN_OLED_SDA, PIN_OLED_SCL).chip(0x3c, &oled);
     Board::new(family().device("kevin-box-2"), BoxWiring { pmic: pmic.clone() })
-        .with_pmic(&pmic).with_display(&oled)
+        .with_pmic(&pmic).with_display(&oled).with_display_turns(2)
         .with_key("boot", PIN_BOOT).with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN).with_strip("led", PIN_LED, 1)
         .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_in(PIN_I2S_IN, &adc)
         .with_i2c(i2c).with_i2c(oled_bus).ready()
