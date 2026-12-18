@@ -60,6 +60,8 @@ pub struct SocBus {
     /// the PWM signal on each pin as the board last heard of it
     pwm: esp_soc::board::PwmPins,
     board_edges: bool,
+    /// The pads GP-SPI2 drives as chip selects that the board was last told are high
+    reported_cs: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -92,7 +94,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(31), board_edges: false, reported_cs: 0,
             pages: PageMap::new(&[0; 4]), dtime: Default::default(),
         }.with_pages()
     }
@@ -307,7 +309,8 @@ impl SocBus {
         if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
         // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60007 | 0x60014 | 0x60091 | 0x60096) { self.deliver_pwm(); }
-        if old_drive != (self.periph.gpio.enable, self.periph.gpio.out) {
+        // a matrix write may route a pad to a chip select or away from one
+        if old_drive != (self.periph.gpio.enable, self.periph.gpio.out) || ((0x6009_1000..0x6009_2000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
             self.deliver_gpio_output();
         }
         if let Some(port) = match a { 0x60000000 => Some(0), 0x60001000 => Some(1), _ => None } {
@@ -551,11 +554,26 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
+    /// The pads the GPIO matrix routes a GP-SPI2 chip select to (FSPICS0..5, IDF v5.5.4
+    /// components/soc/esp32c6/include/soc/gpio_sig_map.h: 68, 101..105): they carry the
+    /// controller's select, high (inactive) between its transactions, not GPIO_OUT.
+    fn spi_cs_pads(&self) -> u64 {
+        let g = &self.periph.gpio;
+        g.func_out_sel.iter().enumerate().fold(0u64, |m, (pin, &sel)| if matches!(sel & 0xff, 68 | 101..=105) { m | 1 << pin } else { m }) & g.enable
+    }
+
     fn deliver_gpio_output(&mut self) {
-        let ch = &self.periph.gpio.changes;
-        if let Some(ev) = &mut self.gpio_events { for &(pin, level) in ch { ev.push((self.cycles, pin, level)); } }
-        self.board.gpio_output_at(self.cycles, ch, self.periph.gpio.enable, self.periph.gpio.out);
-        self.periph.gpio.changes.clear();
+        let cs = self.spi_cs_pads();
+        let g = &mut self.periph.gpio;
+        let out = g.out | cs;
+        for c in &mut g.changes { c.1 = out & (1u64 << c.0) != 0; }
+        // a pad that became a chip select (or stopped being one) changes level as well
+        let mut moved = (cs ^ self.reported_cs) & g.enable & !g.changes.iter().fold(0u64, |m, c| m | 1 << c.0);
+        while moved != 0 { let pin = moved.trailing_zeros() as u8; g.changes.push((pin, out & (1u64 << pin) != 0)); moved &= moved - 1; }
+        self.reported_cs = cs;
+        if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
+        g.changes.clear();
     }
 
     /// GPIO edges precede SPI transfers and completed RMT frames.
