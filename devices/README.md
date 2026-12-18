@@ -49,7 +49,10 @@ src/<family>/
   `offset`, `url`, `file` (the name to save it as), `sha256`, `notes`, and `parts` for a split
   image: the other images flashed with it, `{ offset, url, file, sha256 }` each. Only images that
   can be downloaded belong here; source trees, web flashers and pages behind a login are links in
-  the README. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty
+  the README. The one exception is a co-processor image a board needs and its vendor does not
+  publish: an entry with `build` (a script of this repository and its arguments, which gets the
+  output path last) and `file` instead of `url`, e.g. `scripts/esp-hosted/build.sh 1.4.7 esp32c6`
+  for an ESP-Hosted slave; `fetch-firmware.sh` runs it when the file is missing. `sh scripts/fetch-firmware.sh <family>` downloads them into `firmware/`. An empty
   file says there is none.
 - **proofs** — a `[[firmware.proof]]` after a `[[firmware]]` entry says that this firmware proves
   a device works, and how to see it; `python3 scripts/regress.py` runs them all (see

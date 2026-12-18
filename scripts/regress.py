@@ -111,7 +111,7 @@ def check_proofs(fw_path, firmware, devices):
             for key in ("console", "absent", "args"):
                 if not all(isinstance(s, str) for s in p.get(key, [])):
                     errors.append(f"{where}: {key} must be a list of strings")
-            if "coprocessor" in p and p["coprocessor"] not in {f.get("file") or f["url"].rsplit("/", 1)[-1] for f in firmware}:
+            if "coprocessor" in p and p["coprocessor"] not in {f.get("file") or f.get("url", "").rsplit("/", 1)[-1] for f in firmware}:
                 errors.append(f"{where}: coprocessor {p['coprocessor']} is not a file of this firmware.toml")
             if p.get("screen", True) and not (GOLDEN / dev / f"{p.get('name')}.png").exists():
                 errors.append(f"{where}: no golden tests/golden/{dev}/{p.get('name')}.png (python3 scripts/regress.py --update {dev})")
@@ -123,7 +123,7 @@ def check_proofs(fw_path, firmware, devices):
 def proofs():
     """Every proof as a dict with what a run needs."""
     for vendor, family, devices, firmware in families():
-        files = {f.get("file") or f["url"].rsplit("/", 1)[-1]: f for f in firmware}
+        files = {f.get("file") or f.get("url", "").rsplit("/", 1)[-1]: f for f in firmware}
         for fw in firmware:
             for p in fw.get("proof", []):
                 dev = proof_device(p, fw, devices)

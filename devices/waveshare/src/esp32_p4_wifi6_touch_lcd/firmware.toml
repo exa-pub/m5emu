@@ -64,6 +64,14 @@ sha256 = "79c319a4da846472fcb18093a22f9d79bdf00bf0e0845a8a3310451f0bb8f91f"
 notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor (source commit 2e3f6c8b of esp-hosted-mcu, per the json next to it)"
 
 [[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series)"
+kind = "coprocessor"
+format = "merged-bin"
+file = "esp-hosted-c6-1.4.7.bin"
+build = "scripts/esp-hosted/build.sh 1.4.7 esp32c6"
+notes = "for the on-board ESP32-C6 of the 3.4C, 4C, 7, 8 and 10.1, whose factory images carry the ESP-Hosted 1.x host (XC repository: espressif/esp_hosted ^1.4.7; X repository docs/p4-c6-hosted-wifi.md: 1.4.* on ESP-IDF v5.5) and whose C6 image Waveshare does not publish: built from the registry's esp_hosted 1.4.7 slave/ with its defaults (needs docker)"
+
+[[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106"
 kind = "factory"
 devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
@@ -74,10 +82,47 @@ sha256 = "1b717c089bafb96b7c430d2f2d9ddbaf383663606a5f121e89f9dacaff9bbf6c"
 notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
-name = "factory"
-seconds = 3.5
-console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
-notes = "The Brookesia loading screen; past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+name = "home"
+seconds = 13
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware.proof]]
+name = "wifi"
+seconds = 32
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+notes = "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates, the P4 gets its address over ESP-Hosted and the time by SNTP"
+console = ["Wi-Fi scan done: 1 records", "wifi:connected with M5EMU", "WIFI_SEL: IP event: got IP", "SNTP time synced"]
+script = """
+13.0 touch 400 590 1
+13.15 touch 400 590 0
+14.5 touch 400 230 1
+14.65 touch 400 230 0
+16.0 touch 630 228 1
+16.15 touch 630 228 0
+19.8 touch 400 375 1
+19.95 touch 400 375 0
+21.20 touch 133 370 1
+21.28 touch 133 370 0
+21.45 touch 189 370 1
+21.53 touch 189 370 0
+21.70 touch 245 370 1
+21.78 touch 245 370 0
+21.95 touch 301 370 1
+22.03 touch 301 370 0
+22.20 touch 357 370 1
+22.28 touch 357 370 0
+22.45 touch 414 370 1
+22.53 touch 414 370 0
+22.70 touch 470 370 1
+22.78 touch 470 370 0
+22.95 touch 527 370 1
+23.03 touch 527 370 0
+23.6 touch 667 570 1
+23.68 touch 667 570 0
+"""
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106"
@@ -90,10 +135,11 @@ sha256 = "de8059d216df906bb1ebde61d674da893ae5029aa3ec31c6d0e428095c9d4f08"
 notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
-name = "factory"
-seconds = 3.5
-console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
-notes = "The Brookesia loading screen; past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+name = "home"
+seconds = 10
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105"
@@ -106,10 +152,11 @@ sha256 = "1a4d1514ccfc8ba43878cbc6db95333823fded5971c11498b247139583514d91"
 notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
-name = "factory"
-seconds = 3.5
-console = ["DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
-notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105"
@@ -122,10 +169,11 @@ sha256 = "dc38bdb2a26681b430234b155614fd37ffe91ac61c105fc57019ccdb568a8110"
 notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
-name = "factory"
-seconds = 3.5
-console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
-notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
 
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105"
@@ -138,10 +186,11 @@ sha256 = "763b94ffe2ff0a5177141177481b8a6f5e6b6c629b5b57dfcd4ab0fdd1fd8330"
 notes = "flash 32 MB (image header)"
 
 [[firmware.proof]]
-name = "factory"
-seconds = 3.5
-console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
-notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-3.4c"
