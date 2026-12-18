@@ -366,6 +366,8 @@ impl<L: Layout> BleLc<L> {
                     if scan.rx.front().is_none_or(|&(at, _)| at > now) { break; }
                     let (at, h) = scan.rx.pop_front().unwrap();
                     let (label, channel, active) = (scan.label, scan.channel, scan.active);
+                    // the coexistence arbiter may have had the radio on WiFi meanwhile
+                    if !air.ble_granted(h.start_us, at / (L::CPU_HZ / 1_000_000)) { continue; }
                     let took = self.receive(sram, label, &h, at);
                     let s = self.state.as_mut().unwrap();
                     s.observe(|| format!("[ble-rx] hus={} channel={channel} rssi={} {}{}", at / Self::HALF_US_CYCLES, h.rssi_dbm, world::ble::describe(&h.pdu), if took { "" } else { " (no descriptor)" }));

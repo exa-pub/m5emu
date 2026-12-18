@@ -543,6 +543,8 @@ impl HciController for Controller {
             let to = we.min(now_us);
             if scan.cursor_us < to {
                 for h in air.ble_heard(channel, scan.cursor_us.max(ws), to) {
+                    // the coexistence arbiter may have had the radio on WiFi meanwhile
+                    if !air.ble_granted(h.start_us, h.start_us + world::ble::airtime_us(h.pdu.len())) { continue; }
                     let scannable = active && matches!(h.pdu[0] & 15, world::ble::ADV_IND | world::ble::ADV_SCAN_IND);
                     let end = h.start_us + world::ble::airtime_us(h.pdu.len());
                     let rsp = if scannable { air.ble_scan_request(h.peer, channel, end + world::ble::T_IFS_US + world::ble::airtime_us(14)) } else { None };

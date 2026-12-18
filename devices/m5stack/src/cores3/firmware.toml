@@ -77,3 +77,44 @@ file = "m5burner_uiflow2.0_v2.5.5.bin"
 sha256 = "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
 size = 16121856
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "cores3"
+name = "coex"
+seconds = 21
+boot = 6
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+6.0 key \\x03
+6.5 serial import network, time, socket, bluetooth
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.5 serial n=[0]; ble = bluetooth.BLE(); ble.active(True)
+12.5 serial exec("def cb(e, d):\\n n[0] += 1"); ble.irq(cb); ble.gap_scan(0, 100000, 50000); print('SCANNING')
+13.0 serial t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.103', 80)); s.send(b'GET /200000 HTTP/1.0\\r\\n\\r\\n'); m=0
+13.5 serial exec("while 1:\\n b=s.recv(4096)\\n if not b: break\\n m+=len(b)\\nprint('GOT', m)")
+20.0 serial print('ADV', n[0] > 0)
+"""
+console = ["CONNECTED True 10.0.2.15", "SCANNING", "GOT 200083", "ADV True"]
+screen = false
+notes = "WiFi and BLE together: with MicroPython's gap_scan running, a 200 kB download from the world's HTTP server completes and the scan reports the world's beacon. ESP-IDF's coexistence puts the station into power save for the BLE slices and wakes it at the MAC's TBTT interrupt."
+
+# A project of this repository (scripts/idf-example/coex_scan): a station that downloads while
+# NimBLE scans; no published firmware does both and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 WiFi + BLE scan (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-coex-scan-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/coex_scan esp32s3"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "coex-idf"
+seconds = 7
+script = "0.0 world ble B1 beacon at 3,0 name=Lamp"
+screen = false
+console = ["coex: wifi alone: 100083 bytes", "coex: with scan: 100083 bytes", "coex: done"]
+absent = ["with scan: -1 bytes"]
+notes = "Five 100 kB downloads while NimBLE scans (passive, 100 ms interval, 50 ms window) complete, and the scan reports advertisements: the S3's coexistence on the MAC's TBTT interrupt."

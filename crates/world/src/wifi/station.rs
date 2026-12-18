@@ -584,6 +584,12 @@ impl Station {
     /// The channel the serving access point is on.
     fn channel(&self) -> u8 { self.ap.as_ref().map_or(1, |ap| ap.cfg.channel) }
     /// Access point `i`: 0 the serving one, then the others.
+    /// Coexistence: the radio is WiFi's while the station is associated and awake (the device's
+    /// arbiter gives WiFi its slice), BLE's otherwise (`world::ble::Ble::granted`).
+    fn note_wifi_radio(&mut self, now_us: u64) {
+        let on = !self.sta_ps && self.ap.as_ref().is_some_and(|ap| ap.state == super::StaState::Associated);
+        self.ble.wifi_radio(now_us, on);
+    }
     fn ap_ref(&self, i: usize) -> Option<&VirtualAp> { if i == 0 { self.ap.as_ref() } else { self.others.get(i - 1) } }
     fn ap_at(&mut self, i: usize) -> Option<&mut VirtualAp> { if i == 0 { self.ap.as_mut() } else { self.others.get_mut(i - 1) } }
     fn ap_count(&self) -> usize { 1 + self.others.len() }
@@ -955,8 +961,11 @@ impl Air for Station {
             }
             None => (fixed_rssi, NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
         };
-        // coexistence: while the device's radio listens for BLE, the PPDU is not received
-        if !arrived.is_empty() && self.ble.radio_busy(start_us, p.end_us) {
+        // coexistence: while the device's radio listens for BLE, the PPDU is not received; the
+        // arbiter wakes WiFi for its access point's beacons at the TBTT (**guess**: their
+        // reception outranks a BLE scan, ESP-IDF's `coex_pti_get` table is not modelled)
+        let beacon = p.mpdus.first().is_some_and(|f| f.first() == Some(&0x80));
+        if !arrived.is_empty() && !beacon && self.ble.radio_busy(start_us, p.end_us) {
             if self.log_air { eprintln!("[air] {} us: a PPDU lost to BLE coexistence", p.end_us); }
             self.stats.coex_lost += 1;
             arrived.clear();
@@ -997,6 +1006,7 @@ impl Air for Station {
     fn station_tx(&mut self, frame: &[u8], tx: TxVector, now_us: u64) -> TxOutcome {
         self.tx_frames += 1;
         self.now_us = now_us;
+        self.note_wifi_radio(now_us);
         // which rate the PLCP words ask for is not decoded yet (step 5): taken to be the link's
         // for unicast data and the lowest basic rate for the rest (**guess**)
         let phy = tx.phy.unwrap_or_else(|| self.ap_phy(frame));
@@ -1051,6 +1061,7 @@ impl Air for Station {
                     self.sta_ps = pm;
                     if !pm { self.ps_polls = 0; }
                     if self.log_air { eprintln!("[air] {end} us: the station {}", if pm { "dozes" } else { "is awake" }); }
+                    self.note_wifi_radio(end);
                 }
             }
         }
@@ -1486,4 +1497,5 @@ impl crate::ble::BleAir for Station {
     fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(channel, pdu, now_us) }
     fn ble_central_rssi(&mut self, now_us: u64) -> Option<f64> { self.ble.central_rssi(self.medium.as_ref()?, now_us) }
     fn ble_radio(&mut self, from_us: u64, to_us: u64, scan: bool) { self.ble.radio(from_us, to_us, scan) }
+    fn ble_granted(&mut self, from_us: u64, to_us: u64) -> bool { self.ble.granted(from_us, to_us) }
 }
