@@ -2,14 +2,21 @@
 
 ESP32-S3 board with a 320x172 TFT LCD (JD9853 (driven with the ST7789 driver), SPI) display; audio: ES8388; camera: yes, sensor unnamed.
 
-Research records: `labplus-ledong-v2` (fit good). Not emulated: xiaozhi v2.6.0's image of this board ([firmware.toml](firmware.toml)) is built with
-xiaozhi's default octal PSRAM (the board's `config.json` adds nothing), while the board carries
-quad PSRAM (the board's xiaozhi README asks to switch the PSRAM to quad mode; Labplus's own
-MicroPython port configures quad): with the board's quad PSRAM modelled, the image aborts in
-`octal_psram` ("PSRAM chip is not connected, or wrong PSRAM line mode") and restarts, as it would
-on the board. No other image of firmware for it can be downloaded. Its pins are known (xiaozhi's
-config.h: I2C SDA 44, SCL 43 with the ES8388 at 0x10; I2S MCLK 39, LRCK 42, BCLK 41, out 38, in
-40; the JD9853 on SCLK 36, MOSI 37, D/C 35, a 172-column glass at RAM column 34; keys on 0 and 46).
+Research records: `labplus-ledong-v2` (fit good). Emulated as `--device ledong-v2` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+JD9853 glass (no select line, its backlight on GPIO 34), the ES8388, keys A and B, the RGB LED,
+and the STM8 co-processor as a stub that takes xiaozhi's LCD-reset command, on quad PSRAM.
+xiaozhi v2.6.0's release image of this board is built for xiaozhi's default octal PSRAM (the
+board's `config.json` adds nothing) while the board carries quad PSRAM (the board's xiaozhi
+README asks to switch the PSRAM to quad mode; Labplus's own MicroPython port configures quad): it
+aborts in `octal_psram` and restarts, in m5emu as on the board. No other image is published.
+Proven with that release's own source built for quad PSRAM (`scripts/xiaozhi/build.sh`, the
+`build` entry in [firmware.toml](firmware.toml)): it boots to the Wi-Fi configuration screen and
+plays its prompt; key A starts the audio test.
+
+Known discrepancies: the camera, the sensors, the touch keys, the buzzer and the STM8's motors,
+battery reading and reset of the LCD are not modelled; the backlight's polarity, the glass's
+mounting and the board's outline are taken from the mPython V3 (no drawing or photo was found);
+the RGB LED is taken to be one WS2812.
 
 ## Summary
 

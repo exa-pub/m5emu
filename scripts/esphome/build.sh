@@ -1,0 +1,50 @@
+#!/bin/sh
+# Build an ESPHome configuration published for a board as source only, as the factory image
+# ESPHome makes of it (bootloader, partition table, OTA data and app at their offsets, flashed at
+# 0x0):
+#   scripts/esphome/build.sh ESPHOME OWNER/REPO@REF YAML [SUBSTITUTION=VALUE ...] OUT
+# e.g. scripts/esphome/build.sh 2026.12.1 tetele/onju-voice-satellite@e890b26... \
+#        esphome/onju-voice-microwakeword.yaml onju-voice.bin
+# ESPHOME is the tag of the Docker image esphome/esphome:ESPHOME; REF a tag or a full commit of the
+# GitHub repository, fetched as GitHub's archive of it; YAML the configuration's path in it. The
+# SUBSTITUTION=VALUE pairs are passed as `-s` (the configuration's own knobs, e.g. a board
+# revision). Every `!secret` the repository's YAML files name is given a value: wifi_ssid
+# "M5EMU" and wifi_password "qwertyui" (the access point m5emu's world offers), keys an all-zero
+# 32-byte base64 key, anything else "m5emu". Remote packages and files the configuration fetches
+# at compile time are whatever their own references pin. With ESPHOME_CACHE=DIR the toolchains are
+# kept there between builds. Needs docker and curl.
+set -e
+[ $# -ge 4 ] || { echo "usage: $0 ESPHOME OWNER/REPO@REF YAML [SUBSTITUTION=VALUE ...] OUT" >&2; exit 2; }
+VER=$1 SRC=$2 YAML=$3
+shift 3
+REPO=${SRC%@*} REF=${SRC#*@}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+SUBS=""
+while [ $# -gt 1 ]; do SUBS="$SUBS -s ${1%%=*} ${1#*=}"; shift; done
+OUT_ABS=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+mkdir "$WORK/src"
+curl -fsSL --retry 3 "https://codeload.github.com/$REPO/tar.gz/$REF" | tar xz -C "$WORK/src" --strip-components=1
+[ -f "$WORK/src/$YAML" ] || { echo "$REPO@$REF has no $YAML" >&2; exit 1; }
+SECRETS="$(dirname "$WORK/src/$YAML")/secrets.yaml"
+grep -rhoE '!secret +[A-Za-z0-9_]+' "$WORK/src" --include='*.yaml' --include='*.yml' | awk '{print $2}' | sort -u |
+  while read -r k; do
+    case "$k" in
+      wifi_ssid) echo "$k: \"M5EMU\"" ;;
+      wifi_password) echo "$k: \"qwertyui\"" ;;
+      *key*) echo "$k: \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"" ;;
+      *) echo "$k: \"m5emu\"" ;;
+    esac
+  done > "$SECRETS"
+CACHE=""
+[ -n "$ESPHOME_CACHE" ] && mkdir -p "$ESPHOME_CACHE" && CACHE="-v $(cd "$ESPHOME_CACHE" && pwd):/cache"
+# shellcheck disable=SC2086
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp $CACHE -v "$WORK/src:/config" "esphome/esphome:$VER" \
+  $SUBS compile "/config/$YAML" > "$WORK/build.log" 2>&1 || { tail -40 "$WORK/build.log"; exit 1; }
+BIN=$(find "$WORK/src/.esphome/build" -path '*/.pioenvs/*' -name firmware.factory.bin | head -1)
+[ -n "$BIN" ] || { tail -20 "$WORK/build.log"; echo "no firmware.factory.bin" >&2; exit 1; }
+cp "$BIN" "$OUT_ABS"
+if [ -n "$ESPHOME_KEEP" ]; then
+  mkdir -p "$ESPHOME_KEEP" && cp "$(dirname "$BIN")/firmware.elf" "$ESPHOME_KEEP/" && tail -60 "$WORK/build.log" > "$ESPHOME_KEEP/build.log"
+fi
+echo "built $OUT_ABS"

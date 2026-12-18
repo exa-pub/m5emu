@@ -288,7 +288,7 @@ and each one is listed in the README's known discrepancies when it ships.
   - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
     classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
     (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its
-    `lld.c` line 289 assertion; BLE/WiFi coexistence (step 8).
+    `lld.c` line 289 assertion.
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.
@@ -303,8 +303,9 @@ and each one is listed in the README's known discrepancies when it ships.
     stretch), not only at its end. BLE channels get the share of an interferer that falls into
     their 1 MHz.
   - Coexistence: while the device's BLE controller scans (the S3/C3 link controller's windows,
-    `--ble`'s scan windows) or advertises, WiFi PPDUs for it in the first half of each window
-    (`world coex ble=P`, **guess** for ESP-IDF's arbiter) are lost.
+    `--ble`'s scan windows) or advertises, WiFi PPDUs for it are lost unless the station holds
+    the radio (associated and awake, below); `world coex ble=P` instead gives BLE the first P %
+    of each scan window whatever the station does.
   - **Proof**, UIFlow2 on Core2, a 2 MB download from the world's source (10.0.2.100) 5 m from
     the access point, a BSS on channel 6 at -60 dBm: 22.4 Mbit/s with none, 17.5 at 25 %
     busy, 10.4 at 50 %, 5.3 at 75 % (71, 279 and 941 subframes sent again; 30, 138, 461
@@ -312,10 +313,28 @@ and each one is listed in the README's known discrepancies when it ships.
     the device at 30 m from the access point (-83 dBm on channel 6, just under CCA): 8.9
     Mbit/s against 22.4, 524 A-MPDUs without a block-ack; Minstrel steps to 58.5 Mbit/s and
     back, since the oven's off half-cycles keep MCS 7 the best rate on average.
-  - **Not working**: with BLE scanning on the S3 (MicroPython's `gap_scan` on the CoreS3),
-    ESP-IDF's WiFi stops sending even with `coex ble=0`: its coexistence arbiter waits for
-    hardware this model lacks. The station's own transmit rate is still fixed (54 Mbit/s),
-    so noise that leaves the access point a lower MCS can cut the uplink.
+  - **Coexistence on the S3** (built since): with BLE scanning (MicroPython's `gap_scan` on the
+    CoreS3) ESP-IDF's WiFi had stopped sending. With BLE on, `pm_tx_data_process` holds data
+    until `pm_is_in_wifi_slice_threshold` says the WiFi slice has begun, and the slices are
+    started by `pm_coex_tbtt_process`, which `pm_tbtt_process` runs on the MAC's TBTT interrupt
+    (`wDev_ProcessFiq`: bits 1-4 of `hal_pwr_interrupt_get_event`, 0x6003_5118, go to
+    `wdev_process_tbtt`; libpp of ESP-IDF v5.5). The S3 model never raised it. It does now
+    (`MacPmTimers` in `crates/soc/esp32s3/src/periph.rs`, read off `hal_set_sta_tbtt`,
+    `tsf_hal_set_tbtt_*` and `tsf_hal_set_timer_*`): the TBTT start (0x6003_5020, low 26 bits),
+    interval in TU and early time (0x6003_5030), the TSF timers (0x6003_505C + 8n), the
+    interrupt enable at 0x6003_5110, and the free-running µs counter `hal_now` reads at
+    0x6003_5000 (it read 0, so frame ageing never ran). The load strobes in 0x6003_500C clear
+    themselves (the library ORs into what it reads and never clears them; kept, they reloaded
+    a stale TSF at every TBTT update). The world follows the arbiter: the radio is WiFi's while
+    the station is associated and awake, BLE's while it dozes for a BLE slice (a scan hears
+    nothing in a WiFi slice), and beacons are always received (**guesses**, `world::ble::Ble::
+    granted`); `coex ble=P` keeps the fixed share. Proofs (`cores3/coex`, `cores3/coex-idf`):
+    UIFlow2's MicroPython downloads 200 kB from the world's HTTP server in 1.0 s while
+    `gap_scan` runs (0.78 s without) and the scan reports the world's beacon; a NimBLE + WiFi
+    station built from `scripts/idf-example/coex_scan` with ESP-IDF v5.5 downloads 100 kB in
+    0.17-0.27 s while scanning (0.12 s alone), five times over, with advertising reports.
+    The station's own transmit rate is still fixed (54 Mbit/s), so noise that leaves the access
+    point a lower MCS can cut the uplink.
   - **Cost**: none without sources (an empty list); UIFlow2's download runs the same
     instructions in the same time as before.
 - **Step 9, power save** (built). The access point follows the Power Management bit of every

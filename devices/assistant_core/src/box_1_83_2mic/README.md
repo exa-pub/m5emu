@@ -2,7 +2,18 @@
 
 ESP32-S3 board with a 1.83" 284x240 TFT LCD (NV3030B, SPI) display; audio: ES8311 + ES7210 + NS4150.
 
-Research records: `fork-assistantcore-1.83-2mic` (fit good). Not emulated: no image of official firmware can be downloaded for it — its firmware is a xiaozhi fork's source (Assistant Core, the Vietnamese fork) and a web flasher, with no release image of this board; upstream xiaozhi v2.6.0 has no build of it.
+Research records: `fork-assistantcore-1.83-2mic` (fit good). Emulated as `--device assistantcore-1.83-2mic` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+NV3030B glass (landscape, normally black, backlight on GPIO 13), the ES8311 into the NS4150
+(CTRL on GPIO 4), the ES7210, BOOT and the volume keys, the cell on GPIO 17's divider. Its
+firmware is the Assistant Core fork's source with a web flasher and no image; upstream xiaozhi
+v2.6.0 has no build of it. Proven with the fork's own build of the board (2.6.1,
+`scripts/xiaozhi/build.sh`, the `build` entry in [firmware.toml](firmware.toml)): it boots to the
+Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test.
+
+Known discrepancies: the glass's mounting and its need for INVON are what the fork's swap,
+mirror and table imply; the power latch (GPIO 21) and the charger are not modelled (the box stays
+on, not charging); the box's size and the places on it are estimates (no drawing or photo with
+dimensions).
 
 ## Summary
 

@@ -1,0 +1,54 @@
+# Xiaozhi AI-IoT Vietnam NVT. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Xiaozhi AI-IoT Vietnam"
+name = "NVT (breadboard, ST7789 240x280)"
+docs = ["https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt"]
+
+[[device]]
+id = "xiaozhi-vietnam-nvt"
+aliases = ["xiaozhi-ai-iot-vietnam-nvt", "xiaozhi-ai-iot-vietnam-vnt"]
+title = "Xiaozhi AI-IoT Vietnam NVT"
+summary = "ESP32-S3 on a breadboard: ST7789 240x280 LCD, I2S microphone and amplifier, BOOT and volume keys, WS2812, microSD"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7789-240x280"]
+components = ["st7789", "i2s_mic", "i2s_amp"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# A breadboard build (the fork gives no product): the dev board along the lower edge with BOOT
+# and the WS2812, the display module above it, the microphone and amplifier modules at the
+# sides, the volume keys beside the display. Sizes and places are estimates; the module is taken
+# to be the usual N16R8 the fork's 16 MB partition table and default octal PSRAM fit.
+[device.look]
+width = 82.0
+height = 70.0
+corner = 2.0
+color = "#f2f2ee"
+cover_corner = 1.0
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 62.0, 5.0, 4.0] },
+  { id = "vol+", label = "+", kind = "push", at = [66.0, 20.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [66.0, 30.0, 6.0, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [36.5, 70.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 63.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "mic", at = [4.0, 4.0, 3.0, 3.0], label = "mic" },
+  { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
+]
+screen = [25.0, 8.0, 28.0, 32.7]
+cover = [23.0, 6.0, 32.0, 38.7]
+screen_corner = 4.0
+pixels = [240, 280]

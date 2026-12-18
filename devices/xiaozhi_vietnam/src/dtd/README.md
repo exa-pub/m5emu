@@ -2,7 +2,20 @@
 
 ESP32-S3 board with a 240x320 TFT LCD (ILI9341, SPI) display; audio: unnamed.
 
-Research records: `fork-xiaozhi-ai-iot-vietnam-dtd` (fit partial). Not emulated: no image of firmware can be downloaded for it — the Vietnamese xiaozhi fork publishes this board's source but no release image of it (its releases and web flasher carry other boards).
+Research records: `fork-xiaozhi-ai-iot-vietnam-dtd` (fit partial). Emulated as `--device xiaozhi-vietnam-dtd` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ILI9341 (no IPS, X mirrored, backlight on GPIO 10), an I2S microphone and amplifier, BOOT, the
+volume keys and the WS2812. The Vietnamese fork publishes this board's source but no image (its
+releases and web flasher carry other boards); proven with the fork's own build of the board
+(2.0.5.06, `scripts/xiaozhi/build.sh`, the `build` entry in [firmware.toml](firmware.toml)): it
+boots to the Wi-Fi configuration screen in Vietnamese and plays its prompt.
+
+Known discrepancies: the microphone and amplifier parts are not named (generic I2S parts, left
+slot); the microSD slot (the SDMMC host's slot is empty in m5emu), the lamp and the optional
+XPT2046 are not modelled; the breadboard's layout is an estimate. BOOT's audio test (in the Wi-Fi configuration mode) aborts in m5emu on all three of the fork's
+boards with a heap assert (`insert_free_block`, "free list cannot have a null entry") found by
+the next `malloc` of the audio input task, under the JIT and the interpreter alike; upstream
+xiaozhi's audio test runs on m5emu's other boards. Whether the fork's build does the same on the
+board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: open.
 
 ## Summary
 

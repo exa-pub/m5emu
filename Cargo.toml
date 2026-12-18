@@ -57,6 +57,9 @@ members = [
     "devices/chd",
     "devices/wk",
     "devices/zhengchen",
+    "devices/xiaozhi_vietnam",
+    "devices/assistant_core",
+    "devices/labplus",
 ]
 
 [workspace.package]
@@ -129,6 +132,9 @@ jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
 wk         = { path = "devices/wk" }
 zhengchen  = { path = "devices/zhengchen" }
+xiaozhi_vietnam = { path = "devices/xiaozhi_vietnam" }
+assistant_core = { path = "devices/assistant_core" }
+labplus    = { path = "devices/labplus" }
 
 [profile.release]
 opt-level = 3

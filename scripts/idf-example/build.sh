@@ -4,7 +4,8 @@
 #   scripts/idf-example/build.sh IDF EXAMPLE TARGET [CONFIG=VALUE ...] OUT
 # e.g. scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 \
 #        'CONFIG_ESP_WIFI_SSID="M5EMU"' 'CONFIG_ESP_WIFI_PASSWORD="qwertyui"' station.bin
-# IDF is the tag of the Docker image espressif/idf:IDF; EXAMPLE a directory under its examples/;
+# IDF is the tag of the Docker image espressif/idf:IDF; EXAMPLE a directory under its examples/,
+# or a project of this repository (a path to a directory here, e.g. scripts/idf-example/coex_scan);
 # the CONFIG lines become the example's sdkconfig.defaults (added to its own). Targets still in
 # preview in that release (the ESP32-S31 in v6.1) are allowed. Needs docker.
 set -e
@@ -16,8 +17,10 @@ trap 'rm -rf "$WORK"' EXIT
 while [ $# -gt 1 ]; do printf '%s\n' "$1" >> "$WORK/defaults"; shift; done
 OUT_ABS=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 touch "$WORK/defaults"
+COPY="cp -r /opt/esp/idf/examples/$EXAMPLE /w/src"
+if [ -d "$EXAMPLE" ]; then cp -r "$EXAMPLE" "$WORK/src"; COPY=true; fi
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$WORK:/w" "espressif/idf:$IDF" sh -c "
-  . /opt/esp/idf/export.sh >/dev/null 2>&1 && cp -r /opt/esp/idf/examples/$EXAMPLE /w/src && cd /w/src &&
+  . /opt/esp/idf/export.sh >/dev/null 2>&1 && $COPY && cd /w/src &&
   cat /w/defaults >> sdkconfig.defaults &&
   idf.py --preview set-target $TARGET >/dev/null && idf.py --preview build >/dev/null &&
   cd build && esptool.py --chip $TARGET merge_bin -o /w/merged.bin @flash_args >/dev/null"
