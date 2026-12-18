@@ -112,6 +112,9 @@ pub struct WifiMac {
     pub rx_filled_desc: u32,
     /// the air: the access point, the network and the counts, shared with the other chips
     pub air: world::wifi::Station,
+    /// the high 12 bits of every DMA address: where the chip's SRAM is (the C6's 0x4080_0000;
+    /// other chips with this MAC place it elsewhere)
+    pub sram_high: u32,
 }
 impl Default for WifiMac { fn default() -> Self { Self::new() } }
 
@@ -137,10 +140,10 @@ const SRAM_HIGH: u32 = 0x4080_0000;
 
 impl WifiMac {
     pub fn new() -> Self {
-        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() }
+        WifiMac { ram: RegRam::new(), log: false, events: 0, rx_base: 0, rx_next: 0, rx_last: 0, txq_complete: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default(), sram_high: SRAM_HIGH }
     }
     /// A descriptor address from the 20 bits a register holds.
-    pub fn addr(&self, low: u32) -> u32 { SRAM_HIGH | (low & 0xf_ffff) }
+    pub fn addr(&self, low: u32) -> u32 { self.sram_high | (low & 0xf_ffff) }
     fn txq_of(off: u32) -> Option<u8> {
         (off <= TXQ0 && (TXQ0 - off).is_multiple_of(TXQ_STRIDE) && (TXQ0 - off) / TXQ_STRIDE < TXQ_COUNT).then(|| ((TXQ0 - off) / TXQ_STRIDE) as u8)
     }
@@ -163,7 +166,7 @@ impl Device for WifiMac {
             MAC_EVENTS => self.events,
             RX_BASE => self.rx_base & 0xf_ffff, RX_NEXT => self.rx_next & 0xf_ffff, RX_LAST => self.rx_last,
             TXQ_COMPLETE => self.txq_complete,
-            ADDR_HIGH => if self.rx_filled_desc != 0 { self.rx_filled_desc } else { SRAM_HIGH },
+            ADDR_HIGH => if self.rx_filled_desc != 0 { self.rx_filled_desc } else { self.sram_high },
             TXQ_COMPLETE_CLR => 0,
             _ => self.ram.read(off),
         };

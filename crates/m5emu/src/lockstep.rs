@@ -42,6 +42,7 @@ impl Repeatable for esp32c5::C5 {}
 impl Repeatable for esp32c6::C6 {}
 impl Repeatable for esp32p4::P4 {}
 impl Repeatable for esp32p4::P4X {}
+impl Repeatable for esp32s31::S31 {}
 
 /// The same world (seed, epoch) for both machines.
 fn clock() -> world::Clock { world::Clock::new(1, 1_765_200_000_000) }
@@ -192,7 +193,7 @@ fn jit_and_interpreter_run_firmware_identically() {
         let info = &crate::devices::find(device).unwrap_or_else(|| panic!("no device {device}")).info.chip;
         let (soc, p4x) = (info.soc.clone(), info.package.contains("P4X"));
         // the RISC-V chips have one timing mode
-        let modes: &[bool] = if soc.starts_with("esp32c") || soc == "esp32p4" { &[false] } else { &[false, true] };
+        let modes: &[bool] = if soc.starts_with("esp32c") || soc == "esp32p4" || soc == "esp32s31" { &[false] } else { &[false, true] };
         for &realistic in modes {
             let mode = if realistic { "realistic" } else { "ideal" };
             let co = coproc.as_deref();
@@ -204,6 +205,7 @@ fn jit_and_interpreter_run_firmware_identically() {
                 "esp32c6" => lockstep::<esp32c6::C6>(device, &image, co, realistic, seconds, chunk),
                 "esp32p4" if p4x => lockstep::<esp32p4::P4X>(device, &image, co, realistic, seconds, chunk),
                 "esp32p4" => lockstep::<esp32p4::P4>(device, &image, co, realistic, seconds, chunk),
+                "esp32s31" => lockstep::<esp32s31::S31>(device, &image, co, realistic, seconds, chunk),
                 other => Err(format!("no JIT for {other}")),
             };
             match result {

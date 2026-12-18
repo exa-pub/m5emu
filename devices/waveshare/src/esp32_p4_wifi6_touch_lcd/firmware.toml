@@ -5,6 +5,7 @@
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
@@ -65,51 +66,87 @@ notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor (sour
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-3.4C/ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106.bin"
 sha256 = "1b717c089bafb96b7c430d2f2d9ddbaf383663606a5f121e89f9dacaff9bbf6c"
 notes = "flash 32 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3.5
+console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The Brookesia loading screen; past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4C/ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106.bin"
 sha256 = "de8059d216df906bb1ebde61d674da893ae5029aa3ec31c6d0e428095c9d4f08"
 notes = "flash 32 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3.5
+console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The Brookesia loading screen; past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-7/ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105.bin"
 sha256 = "1a4d1514ccfc8ba43878cbc6db95333823fded5971c11498b247139583514d91"
 notes = "flash 32 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3.5
+console = ["DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-8/ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105.bin"
 sha256 = "dc38bdb2a26681b430234b155614fd37ffe91ac61c105fc57019ccdb568a8110"
 notes = "flash 32 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3.5
+console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+
 [[firmware]]
 name = "ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105"
 kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-10.1/ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105.bin"
 sha256 = "763b94ffe2ff0a5177141177481b8a6f5e6b6c629b5b57dfcd4ab0fdd1fd8330"
 notes = "flash 32 MB (image header)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 3.5
+console = ["jd9365: LCD ID: 93 65 04", "DEV_DISPLAY_LCD: Successfully initialized LCD display", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The Brookesia loading screen (in landscape, turned onto the portrait panel by the PPA); past 3.5 s the firmware, without the board's C6 (whose slave image Waveshare does not publish for this series), fails in ESP-Hosted's SDIO bring-up."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-3.4c"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-3.4c.zip"
@@ -119,6 +156,7 @@ notes = "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.4c"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-3.4c.zip"
@@ -128,6 +166,7 @@ notes = "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 1
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4b.zip"
@@ -137,6 +176,7 @@ notes = "Variant 4B, P4 rev<3. image inside: merged-binary.bin (merged, flash 16
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4b"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4b.zip"
@@ -146,6 +186,7 @@ notes = "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4c"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4c.zip"
@@ -155,6 +196,7 @@ notes = "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4c.zip"
@@ -164,6 +206,7 @@ notes = "Variant 4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4.3"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4.3.zip"
@@ -173,6 +216,7 @@ notes = "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 1
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4.3"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4.3.zip"
@@ -182,6 +226,7 @@ notes = "Variant 4.3, P4 rev3. image inside: merged-binary.bin (merged, flash 16
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-5"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-5.zip"
@@ -191,6 +236,7 @@ notes = "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-5"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-5.zip"
@@ -200,6 +246,7 @@ notes = "Variant 5, P4 rev3. image inside: merged-binary.bin (merged, flash 16 M
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7.zip"
@@ -209,6 +256,7 @@ notes = "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7.zip"
@@ -218,6 +266,7 @@ notes = "Variant 7, P4 rev3. image inside: merged-binary.bin (merged, flash 16 M
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip"
@@ -227,6 +276,7 @@ notes = "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip"
@@ -236,6 +286,7 @@ notes = "Variant 7B, P4 rev3. image inside: merged-binary.bin (merged, flash 32 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-8"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-8.zip"
@@ -245,6 +296,7 @@ notes = "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-8"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-8.zip"
@@ -254,6 +306,7 @@ notes = "Variant 8, P4 rev3. image inside: merged-binary.bin (merged, flash 16 M
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-10.1"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-10.1.zip"
@@ -263,6 +316,7 @@ notes = "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-10.1"
 kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-10.1.zip"

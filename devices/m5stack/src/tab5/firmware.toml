@@ -1,10 +1,11 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh tab5` downloads it into
-# firmware/m5stack/tab5/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/m5stack/tab5/; the fields are described in devices/README.md. The Tab5 runs as
+# --device tab5 (v1.x chip) and tab5-p4x (v3), its C6 with --coprocessor.
 
 [[firmware]]
 name = "Tab5 UserDemo v0.4"
 kind = "factory"
+devices = ["tab5"]
 format = "merged-bin"
 offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin"
@@ -12,27 +13,48 @@ file = "m5burner_tab5_userdemo_v0.4.bin"
 sha256 = "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 6
+console = ["Detected GT911 touch controller", "Display initialized with resolution 720x1280", "GT911: TouchPad_ID:0x39,0x31,0x31", "Installing USB Host"]
+notes = "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-tab5)"
 kind = "xiaozhi"
+devices = ["tab5"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip"
 sha256 = "8e229886acdd584daa305b5217a34427ffc13bff5c024d94474e29cc2f889408"
 notes = "image: merged-binary.bin (11374509 bytes, sha256 c59983ef61710eef..., merged, bootloader at 0x2000)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["ST712x not found at 0x55", "StateMachine: State: unknown -> starting"]
+notes = "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-tab5-p4x)"
 kind = "xiaozhi"
+devices = ["tab5-p4x"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip"
 sha256 = "2ac9b173cc368570af46e83d7af70b0fde7d20b980781706582d46e7635de338"
 notes = "image: merged-binary.bin (11374509 bytes, sha256 64ca1b62742b6ee2..., merged, bootloader at 0x2000)"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["ST712x not found at 0x55", "StateMachine: State: unknown -> starting"]
+notes = "The v3 build: Wi-Fi configuration mode on the panel."
+
 [[firmware]]
 name = "ESPHome HMI (ILI9881C panel)"
 kind = "esphome"
+devices = ["tab5"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin"
@@ -42,6 +64,7 @@ notes = "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to 
 [[firmware]]
 name = "ESPHome HMI (ST7123 panel)"
 kind = "esphome"
+devices = ["tab5"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin"
@@ -51,6 +74,7 @@ notes = "M5Stack esphome-yaml 2026.11.0"
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"
 kind = "uiflow2"
+devices = ["tab5"]
 format = "merged-bin"
 offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin"

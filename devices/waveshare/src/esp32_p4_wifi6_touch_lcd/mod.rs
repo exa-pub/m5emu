@@ -11,8 +11,13 @@
 //! GPIO 11 (`board_peripherals.yaml`: I2S port 1, MCLK 13, BCLK 12, WS 10, DOUT 9, DIN 11). Not
 //! modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26, not
 //! modelled on the P4) is taken as on.
+//!
+//! The other sizes are the same board around another panel (Waveshare's BSPs
+//! `esp32_p4_wifi6_touch_lcd_x` and `_xc`: the same I2C, I2S and C6 pins, GT911 touch): the 3.4C
+//! (800 × 800) and 4C (720 × 720) round panels and the 8" and 10.1" (800 × 1280) on a JD9365, the
+//! 7" (720 × 1280) on an ILI9881C.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
-use chips::display::{st7703::ST7703_720X720, Panel};
+use chips::display::{ili9881c::ILI9881C_720X1280, jd9365, st7703::ST7703_720X720, Panel, PanelSpec};
 use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
@@ -37,21 +42,32 @@ impl Wiring for Lcd4bWiring {
     fn load_ma(&self, _: &Rails) -> f64 { 250.0 }
 }
 
-pub fn board() -> Board {
-    let panel = shared(Panel::new(ST7703_720X720));
-    let touch = shared(Gt911::new(Variant::Gt911, 720, 720));
+pub fn board() -> Board { build("esp32-p4-wifi6-touch-lcd-4b", ST7703_720X720, 720, 720) }
+pub fn board_3_4c() -> Board { build("esp32-p4-wifi6-touch-lcd-3.4c", jd9365::JD9365_800X800, 800, 800) }
+pub fn board_4c() -> Board { build("esp32-p4-wifi6-touch-lcd-4c", jd9365::JD9365_720X720, 720, 720) }
+pub fn board_7() -> Board { build("esp32-p4-wifi6-touch-lcd-7", ILI9881C_720X1280, 720, 1280) }
+pub fn board_8() -> Board { build("esp32-p4-wifi6-touch-lcd-8", jd9365::JD9365_800X1280, 800, 1280) }
+pub fn board_10_1() -> Board { build("esp32-p4-wifi6-touch-lcd-10.1", jd9365::JD9365_800X1280, 800, 1280) }
+
+fn build(id: &str, spec: PanelSpec, w: u16, h: u16) -> Board {
+    let panel = shared(Panel::new(spec));
+    let touch = shared(Gt911::new(Variant::Gt911, w, h));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
     let (codec, adc) = (shared(Es8311::new()), shared(Es7210::new()));
     let i2c = i2c.chip(es8311::address(false), &codec).chip(0x40, &adc);
-    Board::new(family().device("esp32-p4-wifi6-touch-lcd-4b"), Lcd4bWiring).with_display(&panel).with_touch(&touch, None, 720, 720)
+    Board::new(family().device(id), Lcd4bWiring).with_display(&panel).with_touch(&touch, None, w, h)
         .with_i2c(i2c).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_in(PIN_I2S_DIN, &adc)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
         .ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-p4-wifi6-touch-lcd-4b"), build: board }] }
+pub fn devices() -> Vec<Device> {
+    let d = |id: &str, build: fn() -> Board| Device { info: family().device(id), build };
+    vec![d("esp32-p4-wifi6-touch-lcd-4b", board), d("esp32-p4-wifi6-touch-lcd-3.4c", board_3_4c), d("esp32-p4-wifi6-touch-lcd-4c", board_4c),
+         d("esp32-p4-wifi6-touch-lcd-7", board_7), d("esp32-p4-wifi6-touch-lcd-8", board_8), d("esp32-p4-wifi6-touch-lcd-10.1", board_10_1)]
+}
 
 #[cfg(test)]
 mod tests {
