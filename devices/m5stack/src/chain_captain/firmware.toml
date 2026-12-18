@@ -1,2 +1,21 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh chain_captain` downloads it into
+# firmware/m5stack/chain_captain/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Chain Captain User Demo V0.2"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/M5Chain-Captain-UserDemo/releases/download/V0.2/C160-M5Chain-Captain-UserDemo-V0.2_0x0.bin"
+sha256 = "fe8404adc64c12638eeec92be6fd545ec456a257bd784509b6c269ee6edc67b0"
+notes = "GitHub release of M5Stack's factory demo (source: github.com/m5stack/M5Chain-Captain-UserDemo)"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"next","down":true}
+6.2 board {"t":"key","name":"next","down":false}
+"""
+console = ["[Launcher] on open", "M5PM1 initialized at address 0x6E"]
+notes = "The launcher's carousel on Chain IoT; NEXT turns it to the Pomodoro Timer."

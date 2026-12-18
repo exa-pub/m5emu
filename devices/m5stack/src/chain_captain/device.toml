@@ -1,0 +1,53 @@
+# M5Stack Chain Captain. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "Chain Captain"
+docs = ["https://docs.m5stack.com/en/chain/Chain_Captain"]
+
+# Seen from the front: a 56 x 40 mm body (docs) with the 1.54" glass (27.7 mm square) on the left
+# and the three keys (PREV, OK, NEXT) on the right; the RGB LED, the USB-C, Chain and Grove ports.
+# Positions are estimates (no dimension drawing beyond the size).
+[[device]]
+id = "chain-captain"
+aliases = ["m5stack-chain-captain", "chaincaptain"]
+title = "M5Stack Chain Captain"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), JD9853A 240 x 240 on SPI, ES8311 + AW8737A, BMI270, RX8130CE, M5PM1, M5IOE1, three keys, IR, two Chain ports"
+parts = ["imu", "rtc", "speaker", "mic", "wifi"]
+panels = ["JD9853-240x240"]
+expansion = [[6, "Chain A RX"], [7, "Chain A TX"], [17, "Chain B RX"], [18, "Chain B TX"]]
+components = ["jd9853", "es8311", "aw8737a", "bmi270", "rx8130ce", "m5pm1", "m5ioe1", "lgs4056", "TPS2116DRLR", "AW35112FDR", "MT9700-N"]
+passive = ["LMA3729T381-OY3S microphone", "RGB LED", "MHS153IRCT IR LED", "XL-IRM0038D IR receiver"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 56.0
+height = 40.0
+corner = 4.0
+color = "#30343a"
+screen = [5.0, 6.15, 27.7, 27.7]
+cover = [3.5, 4.0, 31.0, 32.0]
+cover_corner = 2.0
+pixels = [240, 240]
+keys = [
+  { id = "prev", label = "PREV", kind = "push", at = [40.0, 6.0, 10.0, 7.0] },
+  { id = "ok", label = "OK", kind = "push", at = [40.0, 16.5, 10.0, 7.0] },
+  { id = "next", label = "NEXT", kind = "push", at = [40.0, 27.0, 10.0, 7.0] },
+]
+lamps = [
+  { source = "red", at = [52.5, 2.5, 1.5, 1.5], color = "#ef4444" },
+  { source = "green", at = [52.5, 2.5, 1.5, 1.5], color = "#22c55e" },
+  { source = "blue", at = [52.5, 2.5, 1.5, 1.5], color = "#3b82f6" },
+  { source = "ir", at = [2.0, 2.0, 1.2, 1.2], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [23.5, 40.0, 9.0, 1.0] },
+  { id = "chain-a", label = "CHAIN", kind = "hy2.0", at = [-1.0, 16.0, 1.0, 8.0], pins = [[6, "RX"], [7, "TX"]] },
+  { id = "chain-b", label = "CHAIN", kind = "hy2.0", at = [56.0, 16.0, 1.0, 8.0], pins = [[17, "RX"], [18, "TX"]] },
+]

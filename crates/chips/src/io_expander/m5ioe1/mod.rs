@@ -16,6 +16,8 @@
 //!   (`_initDevice`, `M5IOE1.cpp` L4685); `pinMode` reads mode, pull-up, pull-down and drive,
 //!   writes them back and reads them again to check (L875-L1030).
 //!
+//! - PWM duty 1Bh + 2 × channel: 12 bits, bit 15 enables, bit 14 inverts (`setPwmDuty12bit`,
+//!   `M5IOE1.h` L136-L143); the board reads the duty of the channels it uses (`pwm`).
 //! - NeoPixel output: LED_CFG 24h holds the LED count in bits 5..0; writing it with bit 6 set
 //!   latches the colours in the LED RAM (RGB565, little-endian, an LED every 2 bytes from 30h)
 //!   onto the string (xiaozhi's StackChan board, `stackchan.cc`, `Py32IoExpander`). A board with a
@@ -72,6 +74,15 @@ impl M5ioe1 {
             let (r, g, b) = ((v >> 11) & 0x1f, (v >> 5) & 0x3f, v & 0x1f);
             *led = [(r << 3 | r >> 2) as u8, (g << 2 | g >> 4) as u8, (b << 3 | b >> 2) as u8];
         }
+    }
+    /// PWM channel `ch` (0..=3, CH1..CH4): its duty, 0..1, while it is enabled (EN, bit 15 of
+    /// its duty register; POL, bit 14, inverts it), else `None`.
+    pub fn pwm(&self, ch: usize) -> Option<f64> {
+        if ch > 3 { return None; }
+        let r = 0x1b + 2 * ch;
+        let v = u16::from_le_bytes([self.regs[r], self.regs[r + 1]]);
+        let duty = (v & 0x0fff) as f64 / 4095.0;
+        (v & 0x8000 != 0).then_some(if v & 0x4000 != 0 { 1.0 - duty } else { duty })
     }
     fn reg16(&self, r: u8) -> u16 { u16::from_le_bytes([self.regs[r as usize], self.regs[r as usize + 1]]) & MASK }
     fn mode(&self) -> u16 { self.reg16(0x03) }

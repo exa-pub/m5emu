@@ -42,6 +42,7 @@ pub mod ssd2677;
 pub mod st7305;
 pub mod uc81xx;
 pub mod jd79653a;
+pub mod jd9853;
 pub mod st7701s;
 pub mod st7735s;
 pub mod st7789;
@@ -262,7 +263,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 /// Every spec the chip directories define, for selection by name.
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
-    for list in [ek79007::SPECS, hx8394::SPECS, ili9881c::SPECS, jd9365::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
+    for list in [ek79007::SPECS, hx8394::SPECS, ili9881c::SPECS, jd9365::SPECS, jd9853::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
                  axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
         v.extend_from_slice(list);
     }

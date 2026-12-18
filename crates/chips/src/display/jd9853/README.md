@@ -6,7 +6,7 @@ Jadard display controller, SPI.
 
 - MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04 ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
 - 240x240 panel (HSD015BPN2-A0) on the M5 Chain Captain; LovyanGFX drives it as a GC9xxx-style panel with its own init list ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_JD9853.hpp#L22)).
-- m5emu: not modelled.
+- m5emu: a DCS stub ([mod.rs](mod.rs)).
 
 ## Datasheets
 

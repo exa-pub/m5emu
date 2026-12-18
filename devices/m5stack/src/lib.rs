@@ -12,6 +12,7 @@ pub mod atoms3r_echo_base;
 pub mod atoms3r_echo_pyramid;
 pub mod basic;
 pub mod cardputer;
+pub mod chain_captain;
 pub mod core2;
 pub mod core_ink;
 pub mod dial;
@@ -50,5 +51,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(stopwatch::devices());
     v.extend(atoms3r_echo_pyramid::devices());
     v.extend(stackchan::devices());
+    v.extend(chain_captain::devices());
     v
 }

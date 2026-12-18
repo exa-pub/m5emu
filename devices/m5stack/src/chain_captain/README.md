@@ -2,7 +2,14 @@
 
 ESP32-S3 board with a 1.54" 240x240 TFT LCD (JD9853A, SPI) display; audio: ES8311 + AW8737A.
 
-Research records: `m5stack-chain-captain` (fit ideal). Not emulated yet.
+Research records: `m5stack-chain-captain` (fit ideal). Emulated as `--device chain-captain` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+JD9853 panel (a new DCS stub), the M5IOE1 that powers, resets and lights it and drives the RGB
+LED by PWM, the ES8311 with the AW8737A, the BMI270, the RX8130CE, the M5PM1 and the three keys.
+Proven with the Chain Captain User Demo V0.2 (its launcher; NEXT turns the carousel).
+
+Known discrepancies: the JD9853's RAM size and mounting are what the User Demo's LovyanGFX
+settings imply; the Chain ports and their modules, the IR parts, the battery and the power key
+are not modelled; places of the keys, LED and ports are estimates.
 
 ## Summary
 
@@ -35,6 +42,7 @@ Other parts: W25Q128JVPIQ (16 MB SPI flash); TPS2116DRLR (power mux (x2)); AW351
 - datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1210/IO_Expander_Datasheet_EN.pdf
 - datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1157/ES8311.pdf
 - datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1132/RX8130CE_cn.pdf
+- firmware: [M5Chain-Captain-UserDemo (factory demo, releases)](https://github.com/m5stack/M5Chain-Captain-UserDemo)
 - firmware: [xiaozhi m5stack/chain-captain](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/chain-captain)
 - firmware: [M5GFX/M5Unified (board_M5ChainCaptain)](https://github.com/m5stack/M5GFX/blob/master/extras/board_spec/boards/m5chaincaptain.json)
 - sources: [M5GFX: boards/m5chaincaptain.json](https://github.com/m5stack/M5GFX/tree/master/extras/board_spec/boards/m5chaincaptain.json), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [shop.m5stack.com](https://shop.m5stack.com/products/chain-captain-dev-kit-esp32-s3), [components.espressif.com](https://components.espressif.com/components/mydazy/esp_lcd_jd9853)
