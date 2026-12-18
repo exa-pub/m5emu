@@ -13,10 +13,9 @@ notes = "Variant ESP32-P4 rev <3. esp-brookesia GitHub Pages; a p4x build (chip 
 [[firmware.proof]]
 device = "esp32-p4-function-ev-board"
 name = "chatbot"
-seconds = 3
-console = ["main_task: Calling app_main()", "init_all_devices): Found 4 devices"]
-screen = false
-notes = "The board's devices start; the panel gets no picture yet (crates/soc/esp32p4/README.md)."
+seconds = 4
+console = ["main_task: Calling app_main()", "init_all_devices): Found 4 devices", "GT911: TouchPad_ID:0x39,0x31,0x31", "Successfully initialized LCD touch"]
+notes = "The board's devices start (the GT911 of the LCD sub-board among them) and the chatbot's clock is on the panel: LVGL draws in PSRAM, the 2D-DMA copies each area into the frame buffer through a pair of sibling channels, and the DSI bridge shows it. Without a co-processor the Wi-Fi link stays down."
 
 [[firmware]]
 name = "Brookesia chatbot (P4X)"
@@ -30,9 +29,10 @@ notes = "Variant ESP32-P4X (rev 3)."
 [[firmware.proof]]
 device = "esp32-p4x-function-ev-board"
 name = "chatbot"
-seconds = 3
+seconds = 4
 console = ["main_task: Calling app_main()", "Successfully initialized LCD display: display_lcd (sub_type: dsi)"]
-screen = false
+absent = ["Timed out waiting for LCD draw completion"]
+notes = "The clock on the panel, drawn through v3's third 2D-DMA RX channel."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board)"

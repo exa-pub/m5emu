@@ -64,7 +64,7 @@ MIPI-CSI and the ISP, later. Storage and WiFi: SDMMC host (0x5008_3000) with the
 board, and the ESP-Hosted link to the C6/C5 co-processor (SDIO on most boards): the co-processor
 is a second machine whose SDIO slave the P4's SDMMC host talks to.
 
-**Not planned first:** H.264, JPEG, PPA, USB OTG HS, Ethernet MAC, the LP core.
+**Not planned first:** H.264, JPEG, USB OTG HS, Ethernet MAC, the LP core.
 
 The quick reference of what the board firmware touches is `--log-periph`: the first access to
 each register nothing models.
@@ -118,8 +118,21 @@ co-processor on the SD host (`esp_soc::coproc`: its machine runs in turns with t
 enable follows a GPIO), I2S0..2 through the AHB DMA (the C5's GDMA model) with the clock dividers
 mirrored from HP_SYS_CLKRST (I2S1 only so far), and the display path (`dsi.rs`): the
 DSI host's generic packets to the panel and its answers back, the D-PHY lock, the DW_GDMA
-linked lists that carry a frame to the bridge at 60 Hz with their block interrupts, the 2D-DMA's
-memory-to-memory block copies.
+linked lists that carry a frame to the bridge at 60 Hz with their block interrupts, the
+bridge's input format (RGB565, RGB888, YUV422, gray: `PIXEL_TYPE`), the 2D-DMA (`dma2d.rs`:
+three TX and two RX channels before v3, four and three on v3 with their interrupt sources 133 and
+134; memory-to-memory transfers between sibling channels, RX n with `IN_MEM_TRANS_EN` taking TX n
+as ESP-IDF's `DMA2D_CHANNEL_FUNCTION_FLAG_SIBLING` pairs them; the RGB565/RGB888/YUV conversions
+and byte scrambles of the TX and RX channels) and the PPA (`ppa.rs`: scale-rotate-mirror, blend
+and fill, fed by the 2D-DMA's `PERI_SEL` 1, 2 and 3).
+
+The panels of the Function EV boards show the Brookesia chatbot's picture on both silicon
+revisions: its LVGL flushes go through ESP-IDF's DPI draw hook, which copies each area into the
+PSRAM frame buffer with the 2D-DMA (`async_color_convert_dma2d.c`). That copy had never completed
+before (the model paired channels by equal `PERI_SEL`, which ESP-IDF never gives siblings: TX ids
+are 4..7, RX ids 3..7, `soc/dma2d_channel.h`), so the chatbot timed out waiting for each draw.
+With the board's C6 running an ESP-Hosted 2.13.1 slave the link comes up and the chatbot shows its
+SoftAP provisioning QR code.
 
 v3 silicon (`--device esp32-p4x-function-ev-board`, the `p4x` build on the rev300 ROM, eFuses
 v3.1): the ROM prints `ESP-ROM:esp32p4-eco5-20250430`, the bootloader loads the app (its header
@@ -127,8 +140,13 @@ accepts v3.1..v3.99 only), and the app gets further than on v1: ESP-Hosted's poo
 RETENT_RAM, its SDIO tasks start on the SDMMC host (nothing answers in slot 1 yet), `app_main`
 runs, the EK79007 panel is initialised over MIPI-DSI (DCS packets reach the panel model) and
 LVGL starts; it then fails to allocate its 100 KB rotation buffer in internal DMA-capable RAM
-(`lvgl_port_add_disp_priv`: "Not enough memory for LVGL buffer (rotation buffer)") and the
-first flush asserts on the half-initialised display. Not understood yet: whether internal RAM is
+(`lvgl_port_add_disp_priv`: "Not enough memory for LVGL buffer (rotation buffer)"). On that
+error the port frees the display's context but returns the display it created (esp_lvgl_port
+`lvgl_port_add_disp_priv`, label `err`), so the first flush works on freed memory: ESP-IDF's
+2D-DMA copy refuses its window ("source cache sync failed": `esp_cache_msync` rejects a range
+outside the cacheable windows, `cache_ll_vaddr_to_cache_level_id`) and then asserts on the freed
+semaphore. The cache-sync failure is a consequence of the allocation failure, not a model
+difference of its own. Not understood yet: whether internal RAM is
 consumed differently than on silicon, or the firmware is short of it there too.
 
 PIE (`riscv-rv32/src/pie.rs`): every instruction of both versions decodes and disassembles from

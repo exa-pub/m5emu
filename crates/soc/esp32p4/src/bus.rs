@@ -276,7 +276,7 @@ impl SocBus {
                 if self.periph.spi_exec { self.run_spi(); }
                 if self.periph.sdmmc.pending() { self.run_sdmmc(); }
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
-                if self.periph.dma2d.pending() { self.run_dma2d(); }
+                if self.periph.dma2d.pending() || self.periph.ppa.pending() { self.run_dma2d(); }
                 if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
             }
         }
@@ -350,8 +350,10 @@ impl SocBus {
 
     fn run_dma2d(&mut self) {
         let mut d = std::mem::take(&mut self.periph.dma2d);
-        d.run(self);
+        let mut ppa = std::mem::take(&mut self.periph.ppa);
+        d.run(self, &mut ppa);
         self.periph.dma2d = d;
+        self.periph.ppa = ppa;
         self.irq_dirty = true;
     }
 
@@ -364,9 +366,8 @@ impl SocBus {
         let Some(frame) = frame else { return };
         self.irq_dirty = true;
         let (w, h) = self.periph.dsi.video_size();
-        // RGB565 is what the bridge takes from ESP-IDF's DPI panel here; other formats are not
-        // passed on (not modelled)
-        if w > 0 && h > 0 && frame.len() >= (w * h * 2) as usize { self.board.lcd_frame(w, h, &frame[..(w * h * 2) as usize]); }
+        if w == 0 || h == 0 { return; }
+        if let Some(px) = self.periph.dsi.pixel_format().to_rgb565(&frame, w as usize, h as usize) { self.board.lcd_frame(w, h, &px); }
     }
 
     fn run_spi(&mut self) {
