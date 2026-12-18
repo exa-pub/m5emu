@@ -32,11 +32,13 @@ pub struct Ch32v003 {
     p: RegPtr,
     /// the second byte of a two-byte register being read
     hi: Option<u8>,
+    /// data bytes written since the start condition
+    data: u8,
     pub writes: u64,
 }
 impl Default for Ch32v003 { fn default() -> Self { Self::new() } }
 impl Ch32v003 {
-    pub fn new() -> Self { Ch32v003 { direction: 0, output: 0, pwm: 0, adc: 0, external: [None; 8], p: RegPtr::default(), hi: None, writes: 0 } }
+    pub fn new() -> Self { Ch32v003 { direction: 0, output: 0, pwm: 0, adc: 0, external: [None; 8], p: RegPtr::default(), hi: None, data: 0, writes: 0 } }
     /// The pins' levels: outputs read what they drive, inputs what the board puts on them.
     pub fn levels(&self) -> u8 {
         (0..8).fold(0u8, |v, n| {
@@ -58,10 +60,17 @@ impl IoExpander for Ch32v003 {
     fn int_low(&self) -> bool { false }
 }
 impl I2cDevice for Ch32v003 {
-    fn start(&mut self, read: bool) -> bool { self.p.start(read); self.hi = None; true }
-    /// A register byte, then (for a write) its value; the firmware does not step the pointer.
+    fn start(&mut self, read: bool) -> bool { self.p.start(read); self.hi = None; self.data = 0; true }
+    /// A register byte, then (for a write) its value; the firmware does not step the pointer. A
+    /// second value byte is the register's high byte — pins 8..15, which this part has not: the
+    /// ESP32-S3-Touch-LCD-7C's factory image writes direction and output as two bytes, low first
+    /// (`02 FF FF`, `03 1E 00` in its I2C traffic; an unpublished driver version, the published
+    /// 2.0.0 writes one). A guess that the firmware takes it so rather than as the low byte again.
     fn write(&mut self, b: u8) -> bool {
-        if let Some(r) = self.p.write(b) { self.set_reg(r, b); }
+        if let Some(r) = self.p.write(b) {
+            self.data += 1;
+            if self.data == 1 || !matches!(r, 0x02 | 0x03) { self.set_reg(r, b); }
+        }
         true
     }
     fn read(&mut self) -> u8 {
@@ -100,5 +109,14 @@ mod tests {
         assert_eq!(read(&mut c, 0x04, 1)[0], 0b1110_1011);
         c.adc = 0x2a5;
         assert_eq!(read(&mut c, 0x06, 2), vec![0xa5, 0x02]);
+    }
+
+    #[test]
+    fn a_second_value_byte_is_the_high_byte() {
+        // the ESP32-S3-Touch-LCD-7C's factory image: direction FFFFh, then outputs 001Eh
+        let mut c = Ch32v003::new();
+        write(&mut c, &[0x02, 0xff, 0xff]);
+        write(&mut c, &[0x03, 0x1e, 0x00]);
+        assert_eq!((c.output(0), c.output(1), c.output(4)), (Some(false), Some(true), Some(true)));
     }
 }

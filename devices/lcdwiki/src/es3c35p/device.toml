@@ -1,0 +1,47 @@
+# LCDWIKI ES3C35P 3.5" ESP32-S3 display module. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCDWIKI"
+name = "ES3C35P"
+docs = ["https://www.lcdwiki.com/zh/3.5inch_ESP32-S3_Display"]
+
+# The bare module (LCDWIKI's size drawing): 54.50 x 101.50 mm, the active area 48.96 x 73.44 mm
+# behind a 49.96 x 74.44 mm window; BOOT and USB-C at the bottom, the microSD slot on the side.
+# Places of the keys and ports are estimates.
+[[device]]
+id = "es3c35p"
+aliases = ["lcdwiki-es3c35p"]
+title = "LCDWIKI ES3C35P (3.5\" ESP32-S3)"
+summary = "ESP32-S3 (16 MB flash, 8 MB PSRAM), ST77922 320 × 480 on QSPI with its touch side, ES8311 + SC8002B, WS2812, BOOT"
+parts = ["touch", "speaker", "mic", "leds", "wifi"]
+panels = ["ST77922-ES3C35P"]
+components = ["st77922", "es8311", "sc8002b"]
+expansion = [[45, "GPIO 45"], [46, "GPIO 46"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 54.5
+height = 101.5
+corner = 2.0
+color = "#1b1b1b"
+screen = [2.77, 8.0, 48.96, 73.44]
+cover = [2.27, 7.5, 49.96, 74.44]
+cover_corner = 1.0
+pixels = [320, 480]
+touch = [320, 480]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [36.0, 101.5, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [22.75, 101.5, 9.0, 0.6] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 50.0, 0.6, 12.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [8.0, 92.0, 2.0, 2.0] },
+]
