@@ -407,7 +407,7 @@ impl SocBus {
         if let Some(transfer) = self.periph.spi2.take_transfer() {
             let rx = if self.board.uses_spi_pins() {
                 let pins = PINS.routes(&self.periph.gpio.0, &self.periph.io_mux.0).spi_pins(&self.periph.spi2, SPI2_SIGNALS, SIG_GPIO_OUT, SPI2_NATIVE);
-                if self.periph.spi2.log { eprintln!("[spi2] {:.6} s pins sclk {:#x} mosi {:#x} cs {:#x}", self.cycles as f64 / crate::periph::CPU_HZ as f64, pins.sclk, pins.mosi, pins.cs); }
+                if self.periph.spi2.log { eprintln!("[spi2] {:.6} s pins sclk {:#x} mosi {:#x} miso {:?} cs {:#x}", self.cycles as f64 / crate::periph::CPU_HZ as f64, pins.sclk, pins.mosi, pins.miso, pins.cs); }
                 let (pre, data) = transfer.tx.split_at(transfer.pre_len.min(transfer.tx.len()));
                 let tx_bits = if transfer.mosi { transfer.data_bits.min(data.len() * 8) } else { 0 };
                 self.board.spi_exchange(&esp_soc::board::SpiTransfer { host: 2, pins, pre, pre_bits: pre.len() * 8, dummy_bits: transfer.dummy_bits,
@@ -415,6 +415,15 @@ impl SocBus {
             } else {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };
+            // DMA_RX_ENA: the received bytes also go through the AHB DMA in-channel bound to SPI2,
+            // the descriptor closed with SUC_EOF when the transaction ends, as on the C6 and the S3
+            if transfer.dma_rx && transfer.rx_len > 0 {
+                if let Some(ch) = self.periph.gdma.inner.gdma.in_channel_for(GDMA_SPI2) {
+                    let data: Vec<u8> = (0..transfer.rx_len).map(|i| rx.get(i).copied().unwrap_or(0xff)).collect();
+                    self.scatter_in(ch, &data, data.len() as u32);
+                    self.irq_dirty = true;
+                }
+            }
             self.periph.spi2.finish_transfer(transfer, &rx);
         }
         if !self.periph.rmt.rmt.done.is_empty() {
