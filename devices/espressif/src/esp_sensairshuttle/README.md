@@ -2,7 +2,16 @@
 
 ESP32-C5 board with a 1.83" 240x284 TFT LCD (ST7789P3, SPI) display; audio: NS4150B.
 
-Research records: `espressif-esp-sensairshuttle` (fit poor). Not emulated yet.
+Research records: `espressif-esp-sensairshuttle` (fit poor). Emulated as `--device esp-sensairshuttle` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ST7789P3, the CST816D touch panel, the BOOT key and the speaker's enable. Proven with xiaozhi
+v2.6.0: it starts its Wi-Fi setup access point, and a touch starts the audio test. Its screen
+stays black: the emote engine rejects the layout in the image's own assets ("Invalid layout
+item: missing required fields") and draws nothing — the firmware's, as far as m5emu can tell.
+
+Known discrepancies: the glass's place in the RAM is xiaozhi's gap and its mounting is not
+checked against a picture; the backlight is taken as always lit; the microphone (the C5's ADC in
+continuous mode) and the PDM speaker are not modelled; the BMI270, the BMM350 and the WS2812
+are left out; sizes and places are estimates.
 
 ## Summary
 

@@ -2,7 +2,14 @@
 
 ESP32-C3 board with a 0.96" 160x80 TFT LCD (ST7735 (per xiaozhi init table; not on a published schematic), SPI) display; audio: NS4150B.
 
-Research records: `espressif-esp-hi` (fit poor). Not emulated yet.
+Research records: `espressif-esp-hi` (fit poor). Emulated as `--device esp-hi` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7735
+face, the four WS2812, the three keys, the speaker's enable and the four servos' PWM. Proven with
+xiaozhi v2.6.0: it draws the dog's face and Wi-Fi setup, and BOOT starts the audio test.
+
+Known discrepancies: the glass's place in the ST7735's RAM is xiaozhi's gap and its colours are
+taken as not inverted (xiaozhi sends no INVON); the microphone (the C3's ADC in continuous mode)
+and the speaker (I2S in PDM mode) are not modelled — the firmware's ADC reads time out; the servos
+are shown as their PWM duty; the head's size and the places of its parts are estimates.
 
 ## Summary
 
