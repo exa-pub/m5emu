@@ -108,10 +108,14 @@ impl esp_soc::SocBus for SocBus {
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac, psram_cap));
         let p = &mut self.periph;
         p.efuse = old.efuse;
+        // the SDIO slave's lines to the host are the board's: the same link, its card reset
+        p.sdio = esp_periph::sdio_slave::SdioSlave::new(old.sdio.link.clone());
+        p.sdio.link.lock().unwrap().reset_card();
         p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
-        p.lpsys = old.lpsys;
+        // a power-on reset (the chip's enable pulled low) resets the LP domain too
+        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
         p.lpsys.0.sw_reset = false;
         p.lpsys.0.reset_cause = cause;
         p.assist_debug.saved_pc = old.misc.cur_pc;

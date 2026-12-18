@@ -40,7 +40,7 @@ Do not edit by hand.
 | `esp32-korvo` ESP32-Korvo v1.1 | [espressif/esp32_korvo](../devices/espressif/src/esp32_korvo) | esp32 (ESP32-D0WD-V3) | 16 MB / 8 MB | es8311, es7210, ns4150b, ap5056*, CP2102N* | 1 |
 | `esp32-p4-function-ev-board` Espressif ESP32-P4-Function-EV-Board (v1.x chip) | [espressif/esp32_p4_function_ev_board](../devices/espressif/src/esp32_p4_function_ev_board) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | ek79007, gt911, es8311, sc2336 | 4 |
 | `esp32-p4x-function-ev-board` Espressif ESP32-P4X-Function-EV-Board (v3 chip) | [espressif/esp32_p4_function_ev_board](../devices/espressif/src/esp32_p4_function_ev_board) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ek79007, gt911, es8311, sc2336 | 4 |
-| `esp32-s31-function-coreboard-1` Espressif ESP32-S31-Function-CoreBoard-1 | [espressif/esp32_s31_function_coreboard_1](../devices/espressif/src/esp32_s31_function_coreboard_1) | esp32s31 (ESP32-S31) | 16 MB / 16 MB | es8311 | 2 |
+| `esp32-s31-function-coreboard-1` Espressif ESP32-S31-Function-CoreBoard-1 | [espressif/esp32_s31_function_coreboard_1](../devices/espressif/src/esp32_s31_function_coreboard_1) | esp32s31 (ESP32-S31) | 16 MB / 16 MB | es8311 | 3 |
 | `esp32-s3-box` Espressif ESP32-S3-BOX | [espressif/esp32_s3_box](../devices/espressif/src/esp32_s3_box) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ili9342c, tt21100, es8311, es7210, ns4150b, icm_42607_p | 4 |
 | `esp32-s3-box-3` Espressif ESP32-S3-BOX-3 | [espressif/esp32_s3_box_3](../devices/espressif/src/esp32_s3_box_3) | esp32s3 (ESP32-S3) | 16 MB / 16 MB | ili9342c, gt911, es8311, es7210, ns4150b, icm_42607_p, ATECC608A* | 6 |
 | `esp32-s3-box-3-tt21100` Espressif ESP32-S3-BOX-3 (TT21100 touch) | [espressif/esp32_s3_box_3](../devices/espressif/src/esp32_s3_box_3) | esp32s3 (ESP32-S3) | 16 MB / 16 MB | ili9342c, tt21100, es8311, es7210, ns4150b, icm_42607_p, ATECC608A* | 6 |
@@ -119,7 +119,7 @@ Do not edit by hand.
 | `core2-v1.1` M5Stack Core2 v1.1 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp2101, ina3221, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
 | `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
 | `core-ink` M5Stack Core Ink | [m5stack/core_ink](../devices/m5stack/src/core_ink) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | jd79653a, bm8563 | 3 |
-| `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c | 1 |
+| `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c | 2 |
 | `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 6 |
 | `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 6 |
 | `dial` M5Stack Dial | [m5stack/dial](../devices/m5stack/src/dial) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | gc9a01, ft5x06, bm8563, WS1850S* | 1 |
@@ -690,6 +690,7 @@ the documented boards (counted in their table) the same way.
 | espressif/esp32_p4_function_ev_board | [xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4x-function-ev-board.zip) | xiaozhi | zip | esp32-p4-function-ev-board, esp32-p4x-function-ev-board |
 | espressif/esp32_s31_function_coreboard_1 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | zip | esp32-s31-function-coreboard-1 |
 | espressif/esp32_s31_function_coreboard_1 | [ESP-IDF v6.1 wifi/getting_started/station (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-s31-function-coreboard-1 |
+| espressif/esp32_s31_function_coreboard_1 | [ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-s31-function-coreboard-1 |
 | espressif/esp32_s3_box | [Factory demo 1.2.4](https://espressif.github.io/esp-box/factory_demo-ESP-BOX-1_2_4.bin) | factory | merged-bin | esp32-s3-box |
 | espressif/esp32_s3_box | [Demo V0.5.0 (EN)](https://github.com/espressif/esp-box/releases/download/v0.5.0/ESP-BOX_Demo_EN_V0.5.0.bin) | factory | merged-bin | esp32-s3-box |
 | espressif/esp32_s3_box | [xiaozhi v2.6.0 (espressif-esp-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box.zip) | xiaozhi | zip | esp32-s3-box |
@@ -834,6 +835,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/core_ink | [UIFlow2.0 CoreInk v2.5.5](https://m5burner-cdn.m5stack.com/firmware/cdb95c04afcef817ea4b004f15a5e656.bin) | uiflow2 | merged-bin | core-ink |
 | m5stack/core_ink | [UIFlow CoreInk v1.15.5](https://m5burner-cdn.m5stack.com/firmware/f96b70fec0a7efa06ee88facc7659356.bin) | uiflow1 | merged-bin | core-ink |
 | m5stack/corep4x | [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | zip | corep4x |
+| m5stack/corep4x | [ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)](../scripts/esp-hosted/build.sh) | coprocessor | merged-bin | corep4x |
 | m5stack/cores3 | [UIFlow2 v2.5.5 CoreS3](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32s3-spiram-16mb-cores3-v2.5.5-20261118.bin) | uiflow2 | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [CoreS3 UserDemo v0.12](https://m5burner-cdn.m5stack.com/firmware/814dba58deaf2918cc19b8088e3f602f.bin) | factory | merged-bin | cores3 |
 | m5stack/cores3 | [CoreS3SE UserDemo v0.6](https://m5burner-cdn.m5stack.com/firmware/fed93812db65b5347b706d1f237021b9.bin) | factory | merged-bin | cores3-se |

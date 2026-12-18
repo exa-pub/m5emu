@@ -133,6 +133,8 @@ impl esp_soc::SocBus for SocBus {
         p.gpio_s31.g.strap = old.gpio_s31.g.strap;
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
+        self.flash_mmu_ctrl = crate::bus::FLASH_MMU_CTRL_RESET;
+        self.psram_mmu_ctrl = 0;
         self.mmu_changed();
         self.attach_board_devices();
         cause

@@ -77,6 +77,14 @@ pub fn link() -> Link {
 }
 
 impl Bus {
+    /// The chip with the slave was reset: the card starts over as at power-on (the host must
+    /// initialise it again), on the same lines to the host.
+    pub fn reset_card(&mut self) {
+        let in_reset = self.in_reset;
+        *self = Bus { host_regs: vec![0; 0x80], cccr: vec![0; 0x200], ..Default::default() };
+        self.reset_function0();
+        self.in_reset = in_reset;
+    }
     fn reset_function0(&mut self) {
         self.cccr.iter_mut().for_each(|b| *b = 0);
         self.cccr[0x00] = 0x32;   // SDIO spec 2.00 (bits 7:4 = 3), CCCR format 2.00 (bits 3:0 = 2)

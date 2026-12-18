@@ -295,6 +295,10 @@ Known discrepancies:
   a slice are not modelled (guesses). `world coex ble=P` gives BLE a fixed share of each scan
   window instead. On the ESP32-S3 the MAC's TBTT interrupt comes its early time before the TBTT
   (a guess), and its TSF timers compare with the low 32 bits of the one TSF the model keeps.
+- ESP32-P4 boards: the board's parts catch up with device time when one is due, at least every
+  100 µs and at every read of GPIO_IN, so what an expander drives after an I2C write follows
+  within 100 µs. A Goodix touch controller latches its address from the board's pull on INT when
+  the firmware releases its reset without driving the line (the Tab5's pull-up is a guess).
 - WiFi transmit rate: the ESP32, S3, C6 and C5 send each frame at the rate their library wrote
   into its PLCP1 word, once, and the library retries; an HE MCS 8 or 9 goes as HT MCS 7 (the
   world's access point is HT). The C3 and S31 send at the link's rate with up to 7 tries (a guess).

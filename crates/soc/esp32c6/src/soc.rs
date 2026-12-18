@@ -124,12 +124,17 @@ impl esp_soc::SocBus for SocBus {
         let old = std::mem::replace(&mut self.periph, periph::Peripherals::new(mac));
         let p = &mut self.periph;
         p.efuse = old.efuse;
+        // the SDIO slave's lines to the host are the board's: the same link, its card reset
+        p.sdio = esp_periph::sdio_slave::SdioSlave::new(old.sdio.link.clone());
+        p.sdio.link.lock().unwrap().reset_card();
         p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
         // The LP domain is not reset by a CPU or system reset: the STORE registers, the RTC
-        // timer and the watchdog keep running, and the ROM reads the cause from LP_CLKRST.
-        p.lpsys = old.lpsys;
+        // timer and the watchdog keep running, and the ROM reads the cause from LP_CLKRST. A
+        // power-on reset (the chip's enable pulled low: a co-processor its host restarts) resets
+        // it too, as at power-up: no watchdog the last boot armed and no STORE word survive.
+        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
         p.lpsys.sw_reset = false;
         p.lpsys.reset_cause = cause;
         p.assist_debug.saved_pc = old.misc.cur_pc;   // where the core was when the reset took effect

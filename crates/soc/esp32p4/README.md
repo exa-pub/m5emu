@@ -210,17 +210,21 @@ internal DMA-capable requests before the failure (ESP-Hosted's 86 KB, the 100 KB
 two 100 KB LVGL buffers, task stacks) add up to more than the 438 KB there are. It looks like the
 firmware's own shortage, not a model difference.
 
-The board's chips do not run in emulated time on the P4 (no `BoardModel::advance_to`, as the C6
-calls it): what an I2C expander drives after the firmware talked to it is not followed between GPIO
-changes, so the boards here take their panels as supplied and lit (on the CoreP4X the M5IOE1's
-lines). Advancing the board as the C6 does changes the Tab5's touch bring-up (its GT911 is then not
-found); that has to be understood first.
+The board's chips run in emulated time on the P4, as on the C6: the bus delivers what they drive
+when one of them is due, at least every 100 µs, and whenever the firmware reads GPIO_IN, and its
+next deadline bounds device time. The Tab5's GT911 had then not been found: the board resets it
+through the expander without driving INT, and the model latched address 0x5D from an undriven
+line; the board's pull-up on INT (the strap the firmware's probe of 0x14 implies) is now what an
+undriven interrupt line reads at the end of reset (`board-kit`, `with_pull`).
 
-A co-processor that ESP-Hosted's host restarts with its reset pulse (the CoreP4X, its enable on
-GPIO 42) boots again through its ROM and bootloader and then does not come back up: the restarted
-C6 stops printing after the bootloader maps its app, and the host waits for its INIT event. On the
-boards whose enable is GPIO 54 the pulse does not reach the C6 at all, which keeps running its
-first boot. Both are open.
+A co-processor that ESP-Hosted's host restarts with its reset pulse comes back up: the CoreP4X
+(enable on GPIO 42) and the boards whose enable is GPIO 54, which the GPIO model now reaches (55
+pads; the P4's pin, input- and output-selection registers sit at 0x74, 0x158 and 0x558, `P4Gpio`).
+Three things had kept the restarted C6 down: its reset kept its SDIO slave's link to the host
+(the card was replaced by one on no lines), it kept the LP domain, which a power-on reset clears,
+and the ROM's own variables (`heap_tlsf_table_ptr`, `coexist_funcs`: ESP-IDF fills the latter
+only while it reads NULL) kept the values the last boot's app left in them; every reset now puts
+the ROM's variable span back as the ROM boots with it.
 
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);

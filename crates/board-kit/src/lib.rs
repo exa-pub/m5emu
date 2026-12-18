@@ -465,7 +465,11 @@ impl Board {
                     let mut chip = t.chip.lock().unwrap();
                     // a strap the chip latches from its interrupt line when reset ends (Goodix address)
                     // (an interrupt line that does not reach a SoC pin is the wiring's to tell)
-                    if let Some(pin) = t.int_pin { chip.int_driven(self.lines.driven(pin)); }
+                    // undriven, the line sits where the board's resistor pulls it
+                    if let Some(pin) = t.int_pin {
+                        let pulled = self.pulls.iter().find(|&&(p, _)| p == pin).map(|&(_, high)| high);
+                        chip.int_driven(self.lines.driven(pin).or(pulled));
+                    }
                     chip.set_reset(rails.touch_reset);
                 }
             }
