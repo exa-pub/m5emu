@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lc-s3-wifi-1.54tft.zip"
 sha256 = "5cac1cbab0b07a76a1e7eba70ea9d2379cebb79ed779fc0587c2380e8e828ee4"
+size = 2695477
 notes = "zip holds merged-binary.bin (10052877 B, sha256 7924dc732c5638e7a3a4ee1aaefc1bf51d714d1183ec04854bb6aa73ea492a8e), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]

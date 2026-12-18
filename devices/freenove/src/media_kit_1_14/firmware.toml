@@ -8,6 +8,7 @@ format = "app-bin"
 offset = 0x10000
 url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/1.14inch/bin/lvgl.bin"
 sha256 = "af4337ffef48960f087a096497c966fd9d96087dceca73e1a02b8a037b940bb7"
+size = 1941312
 notes = "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0xe000, lvgl.bin 0x10000 (folder Upload_Bin/Upload_LVGL_Bin/1.14inch/bin)"
 parts = [
     { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/1.14inch/bin/bootloader.bin", file = "lvgl-bootloader.bin", sha256 = "12c9a10fef2d95a3f6d74dc6089fa8fedc51a77a487be834c9207b8c687b8761" },
@@ -31,4 +32,5 @@ format = "app-bin"
 offset = 0x10000
 url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/openai.bin"
 sha256 = "5689a93473bb8b6704bedd14bd2a947107956042555378e83a8652b15787e6ce"
+size = 1482752
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"

@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-TV-W/ESP32S3-MAX35-TV-EN.bin"
 sha256 = "f0ee755bdebdbb7cc3e1a77211882e68c163bda3347bb7d13301873989ddcf27"
+size = 16777216
 notes = "closed vendor build linked from the wiki"
 
 [[firmware.proof]]

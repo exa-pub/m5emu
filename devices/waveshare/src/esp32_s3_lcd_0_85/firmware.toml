@@ -9,6 +9,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/ESP32-S3-LCD-0.85_FactoryOnly_20260320.bin"
 sha256 = "5221f67c0609a5600860f9f2cd45f5c970a954860d83c087fa6057d57b177531"
+size = 1272432
 notes = "flash 8 MB (image header)"
 
 [[firmware]]
@@ -18,6 +19,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/02_button_example.bin"
 sha256 = "c407afaa748d8b7f8e4b84f4efef56908f1cb56d587cdcebf10c5b042c542a4b"
+size = 288448
 notes = "flash 2 MB (image header)"
 
 [[firmware]]
@@ -27,6 +29,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/03_ws2812b_example.bin"
 sha256 = "62bc8297db87ec08bddc4b55f23b4ea4d4be0fa438fdcbebe5ec88663d7a2fa0"
+size = 278464
 notes = "flash 2 MB (image header)"
 
 [[firmware]]
@@ -36,6 +39,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/04_sd_card_test.bin"
 sha256 = "2f92a7fadeb1291f5c0c2e48b95a13a6d84134980139d7398ecca276063db312"
+size = 356816
 notes = "flash 2 MB (image header)"
 
 [[firmware]]
@@ -45,6 +49,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/05_lvgl_example.bin"
 sha256 = "b1494b653f89050065a5b2fbe80f48a9af19ca95fafc51c4bb083edc3ab7836f"
+size = 548672
 notes = "flash 8 MB (image header)"
 
 [[firmware]]
@@ -54,4 +59,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-lcd-0.85.zip"
 sha256 = "d05d2c814c94f1d8ce7a909a686e9f35adbe71e14f9abeecf5c625d7e0b831d4"
+size = 2445165
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"

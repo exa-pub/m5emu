@@ -111,6 +111,7 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 "Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
 each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
 downloads a device's into `firmware/`.
+[docs/firmware.md](docs/firmware.md) lists every image, where to get it and what it was proven to do here.
 
 ## What is emulated
 

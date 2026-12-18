@@ -9,7 +9,10 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.85tft-ml307.zip"
 sha256 = "a790889dcfae57d47392c048a1e2448652bb603abe7d91a7c6e14f931bfb56db"
+size = 1928398
 notes = "zip holds merged-binary.bin (9603233 B, sha256 d68b49e26e8ca0c0eab6ace14844017553fe243adac9b68c9cc32144b00a38bc), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "partial"
+status_notes = "waits for its 4G module (the ML307R has no model)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-wifi"
@@ -19,6 +22,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.85tft-wifi.zip"
 sha256 = "c3fbdd3e6e9ff88116f9ab54751ac518fcc578a7d3b7c6b1d6d1883b2e7195ce"
+size = 2406770
 notes = "zip holds merged-binary.bin (9603233 B, sha256 d927e08e8d3e57fde83d50ea047a862ba835578d5f8b0e7df5bed096a4bbb850), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]
@@ -33,7 +37,10 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.96oled-ml307.zip"
 sha256 = "43a642d533b1a6915c7f7c7ccf2c53e54eed529d5be501f8e8276b59c00fd5f4"
+size = 1960625
 notes = "zip holds merged-binary.bin (8949709 B, sha256 a2f594b740b9f992411904b4d7f4f81ffc1bfd16bf1118ab317eba331d120858), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "partial"
+status_notes = "waits for its 4G module (the ML307R has no model)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-wifi"
@@ -43,6 +50,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.96oled-wifi.zip"
 sha256 = "4f94f69a81cd7cda2f05870b05dce7b98b4387b558ff7ebaec49fd6fbed43853"
+size = 1921972
 notes = "zip holds merged-binary.bin (8949709 B, sha256 d0a7744770d27d90247c7e45440736d6e95d65ea61624112b894633920ae191c), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]
@@ -57,7 +65,10 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-ml307.zip"
 sha256 = "b18edef5a65b2a8beec4c80ec106db71f612b844b0f04c571bfc9916245cf49a"
+size = 2807894
 notes = "zip holds merged-binary.bin (10164289 B, sha256 5ea3c8fb7aa3e04d8474f5b81677fa6a8a204adb30a00ea754cb31af7d3a815a), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "partial"
+status_notes = "waits for its 4G module (the ML307R has no model)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi"
@@ -67,6 +78,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-wifi.zip"
 sha256 = "cba97e37e1d9bd07404fcf03729b6fc10263bd97ac4c101a2e76a6e398af3840"
+size = 2768938
 notes = "zip holds merged-binary.bin (10164289 B, sha256 ba582a984e5ce0d5fb7fd812bd36f000ef9127ef923bf1cdd1b01b093843f6a1), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]
@@ -82,4 +94,5 @@ offset = 0x0
 url = "https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/releases/download/v2.0.5.06/xingzhi_cube_1.54tft_v2.0.5.06.bin"
 file = "tienhuyiot-xingzhi_cube_1.54tft_v2.0.5.06.bin"
 sha256 = "80fc8d7661187aefd91060c9cf2d188e4a1f8481b94e3b1eb172d84a0da0f4ff"
+size = 9981266
 notes = "Variant 1.54tft-wifi. community xiaozhi fork with music/radio; bootloader at 0x0, 16 MB flash"

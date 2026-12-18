@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529.bin"
 sha256 = "f48d2fc3f05d387af5ac26bfc7fff9dc35b36be4d2acd75392d731a6bcddd0c6"
+size = 1396848
 notes = "flash 16 MB (image header); same image as ESP32-C6-LCD-1.54_FactoryOnly_20260529.bin (non-touch version)"
 
 [[firmware.proof]]
@@ -28,6 +29,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54/02_qmi8658_example.bin"
 sha256 = "cdd05f2ee1714bfee56c3105e742d3fddc5fc498ec77fdbf8c7f9880b14fa815"
+size = 254512
 notes = "flash 2 MB (image header)"
 
 [[firmware]]
@@ -37,6 +39,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54/05_esp-brookesia.bin"
 sha256 = "9194b62c2237085dc254ff3944ac392be9493027f50dfcd9b83be5345f0d482a"
+size = 16515072
 notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
 
 [[firmware]]
@@ -46,6 +49,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-lcd-1.54.zip"
 sha256 = "d3d55f2c656ef8bfa1ac2d0c12a052655861ace36d3ce900552bcc0fb0acbc2e"
+size = 2447190
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware.proof]]

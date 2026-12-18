@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeLuxe/main/luxe.bin"
 sha256 = "f54adcdcd4e43a75fe242b14c499b286aef8fd85e1fa582cb3675be66759f3e0"
+size = 4194304
 notes = "full 4 MB image"
 
 [[firmware.proof]]

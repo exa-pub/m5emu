@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_mixgo-nova.zip"
 sha256 = "b85ed5edb19c4ab7edddb3269e855893af15f67b03211c02308efba77c1c44ad"
+size = 2428798
 notes = "zip holds merged-binary.bin (7506081 B, sha256 a480cb7fe5b6f632bf3df59962415a9270405305d95b33185d8bd76b6ae899a9), flash from 0x0, bootloader at 0x0, 8 MB flash"
 
 [[firmware.proof]]

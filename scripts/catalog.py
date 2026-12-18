@@ -3,20 +3,25 @@
 chip directories crates/chips/src/<function>/<chip>/ and the SoC directories crates/soc/<soc>/:
 which device is built from which chips, which of those are modelled, which firmware each device
 has, and which boards, chips and SoCs are documented (a README, no model) but not emulated yet.
-Also checks the files for mistakes (the proofs of a firmware.toml with scripts/regress.py's
-rules: every emulated device has one, and every golden picture belongs to one), and that every
-relative link in a Markdown file resolves.
+Also writes the firmware catalog, docs/firmware.md and docs/firmware.json: every image of every
+firmware.toml, where it comes from and what it was proven to do in the emulator (the JSON's
+schema is described in devices/README.md). Also checks the files for mistakes (the proofs of a
+firmware.toml with scripts/regress.py's rules: every emulated device has one, and every golden
+picture belongs to one), and that every relative link in a Markdown file resolves.
 
-    python3 scripts/catalog.py           # writes docs/catalog.md
-    python3 scripts/catalog.py --check   # fails if docs/catalog.md is not up to date
+    python3 scripts/catalog.py           # writes docs/catalog.md, docs/firmware.md, docs/firmware.json
+    python3 scripts/catalog.py --check   # fails if any of them is not up to date
 
 Needs Python 3.11 or later (tomllib).
 """
+import functools
+import json
 import os
 import pathlib
 import re
 import sys
 import tomllib
+import urllib.parse
 
 import regress
 
@@ -24,8 +29,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHIPS = ROOT / "crates/chips/src"
 SOCS = ROOT / "crates/soc"
 OUT = ROOT / "docs/catalog.md"
-FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "notes", "proof", "parts"}
+FW_MD = ROOT / "docs/firmware.md"
+FW_JSON = ROOT / "docs/firmware.json"
+FW_SCHEMA = 1
+FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "size", "notes", "proof",
+          "parts", "version", "chip", "source", "status", "status_notes", "status_link"}
 FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
+# what `status` may say of the devices of an image that no proof covers
+STATES = {"partial", "firmware-bug", "not-run"}
 errors = []
 
 
@@ -57,6 +68,7 @@ def chip_dirs():
     return found
 
 
+@functools.cache
 def soc_dirs():
     """{soc: (path, modelled)} for every crates/soc/<soc>/ with a Cargo.toml or a README.md."""
     return {d.name: (d, (d / "Cargo.toml").exists()) for d in sorted(SOCS.iterdir())
@@ -85,6 +97,28 @@ def check_firmware(fw_path, firmware, ids):
         for d in fw.get("devices", []):
             if d not in ids:
                 errors.append(f"{fw_path}: {fw.get('name')} names {d}, which device.toml does not have")
+        where = f"{fw_path}: {fw.get('name', '?')}"
+        if "size" in fw and (not isinstance(fw["size"], int) or isinstance(fw["size"], bool) or fw["size"] <= 0):
+            errors.append(f"{where}: size must be a positive number of bytes")
+        for key in ("version", "source", "status_notes", "status_link", "notes"):
+            if key in fw and not isinstance(fw[key], str):
+                errors.append(f"{where}: {key} must be a string")
+        if "build" in fw and not fw.get("source"):
+            errors.append(f"{where}: a build needs a source (what the build is pinned to)")
+        if "chip" in fw and fw["chip"] not in soc_dirs():
+            errors.append(f"{where}: chip {fw['chip']!r} is not a directory of crates/soc")
+        if fw.get("kind") == "coprocessor" and "chip" not in fw:
+            errors.append(f"{where}: a coprocessor image needs a chip (the SoC it runs on)")
+        if "status" in fw and fw["status"] not in STATES:
+            errors.append(f"{where}: status {fw['status']!r} is not one of {sorted(STATES)}")
+        if ("status" in fw) != ("status_notes" in fw):
+            errors.append(f"{where}: status and status_notes go together")
+        if "status_link" in fw:
+            if "status" not in fw:
+                errors.append(f"{where}: a status_link needs a status")
+            target = fw["status_link"]
+            if not re.match(r"^https?://", target) and not (ROOT / target.split("#", 1)[0]).exists():
+                errors.append(f"{where}: status_link {target} is neither a URL nor a path of this repository")
 
 
 def readme_links(readme):
@@ -173,6 +207,336 @@ def families():
 def link(path):
     """A link from docs/catalog.md."""
     return "../" + path.relative_to(ROOT).as_posix()
+
+
+# --- the firmware catalog: docs/firmware.md and docs/firmware.json ---------------------------
+
+STATUS_ORDER = ["proven", "partial", "firmware-bug", "not-run", "not-emulated"]
+STATUS_TEXT = {"proven": "proven", "partial": "partial", "firmware-bug": "firmware bug",
+               "not-run": "not run", "not-emulated": "not emulated"}
+
+
+def version_of(fw):
+    """The image's version: its `version`, else one read from its name (v1.2.3, a bare 1.2.3 or a
+    date such as _20261209, not inside parentheses, which name board revisions), else the tag of
+    the GitHub release it is downloaded from."""
+    if "version" in fw:
+        return fw["version"]
+    full = fw.get("name", "")
+    name = re.sub(r"\([^)]*\)", "", full)
+    for pattern, text in ((r"(?:^|[\s_-])[vV](\d+(?:\.\d+)+(?:-[a-z]+(?:\.\d+)*)?)(?![\w.])", name),
+                          (r"(?:^|[\s_])(\d+\.\d+\.\d+)(?![\d.])", name),
+                          (r"[\s_(,-]((?:20)?\d\d(?:0[1-9]|1[0-2])[0-3]\d)(?![\w.])", full)):
+        m = re.search(pattern, text)
+        if m:
+            return m.group(1)
+    m = re.match(r"https://github\.com/[^/]+/[^/]+/releases/download/([^/]+)/", fw.get("url", ""))
+    return m.group(1).removeprefix("v") if m else ""
+
+
+def origin_of(fw):
+    """(where the image comes from, a page to look at or None) for an image with a url."""
+    url = fw["url"]
+    parts = urllib.parse.urlsplit(url)
+    path = parts.path.strip("/").split("/")
+    page = fw["source"] if re.match(r"^https?://", fw.get("source", "")) else None
+    if parts.netloc == "github.com" and len(path) >= 5 and path[2:4] == ["releases", "download"]:
+        return f"GitHub {path[0]}/{path[1]} release {urllib.parse.unquote(path[4])}", \
+            page or f"https://github.com/{path[0]}/{path[1]}/releases/tag/{path[4]}"
+    if parts.netloc == "github.com" and len(path) >= 2:
+        return f"GitHub {path[0]}/{path[1]}", page or f"https://github.com/{path[0]}/{path[1]}"
+    if parts.netloc == "raw.githubusercontent.com" and len(path) >= 2:
+        return f"GitHub {path[0]}/{path[1]}", page or f"https://github.com/{path[0]}/{path[1]}"
+    if parts.netloc.endswith(".github.io"):
+        return f"GitHub Pages {parts.netloc}", page
+    if parts.netloc == "m5burner-cdn.m5stack.com":
+        return "M5Burner", page
+    return parts.netloc, page
+
+
+def file_of(fw):
+    return fw.get("file") or fw.get("url", "").rsplit("/", 1)[-1]
+
+
+def proof_checks(p):
+    """What a proof checks, as short words, read from its screen, script, options and console
+    lines: screen (the screen matches the golden picture), touch, keys, serial (scripted input),
+    audio (the console shows the audio path at work), wifi (it joins the access point),
+    wifi-setup (it reaches its Wi-Fi setup or soft-AP mode), camera, ble, sensors (the world's
+    values), coprocessor (a second SoC runs beside it), console (other console lines)."""
+    console = " ".join(p.get("console", []))
+    verbs = {}
+    for line in p.get("script", "").splitlines():
+        words = line.split()
+        if len(words) > 1:
+            verbs.setdefault(words[1], []).append(words[2] if len(words) > 2 else "")
+    args = p.get("args", [])
+    out = []
+    if p.get("screen", True):
+        out.append("screen")
+    if "touch" in verbs:
+        out.append("touch")
+    if "board" in verbs or "knob" in verbs:
+        out.append("keys")
+    if "serial" in verbs:
+        out.append("serial")
+    if "mic" in verbs or re.search(r"audio|volume|speaker|codec|Si5351|media player|output enable", console, re.I):
+        out.append("audio")
+    if "--wifi" in args or set(verbs.get("world", [])) & {"bss", "microwave"} or \
+            re.search(r"got ip|connected with|sta ip|IP event", console, re.I):
+        out.append("wifi")
+    elif re.search(r"access point|config AP|beacon|Wi-?Fi Configuration Mode|WiFi config mode|WIFI:T:|wifi_configuring",
+                   console, re.I):
+        out.append("wifi-setup")
+    if re.search(r"camera|sc2336|/9j/|take_photo|摄像头", console, re.I):
+        out.append("camera")
+    if "ble" in verbs.get("world", []) or re.search(r"\bBLE\b|GATT", console):
+        out.append("ble")
+    if set(verbs.get("world", [])) & {"ambient", "pose", "battery"} or "adc" in verbs:
+        out.append("sensors")
+    if p.get("coprocessor"):
+        out.append("coprocessor")
+    if console and not set(out) - {"screen", "coprocessor"}:
+        out.append("console")
+    return out
+
+
+def firmware_entries(fams, docs):
+    """Every image as the catalog describes it, grouped as the families are."""
+    socs = soc_dirs()
+    vendor_names = {}
+    for vendor, family, info, devices, firmware, dir in fams:
+        vendor_names.setdefault(vendor, info.get("vendor", vendor))
+    families, images, ids = [], [], set()
+    rows = [(v, f, True, devices, fw, d) for v, f, info, devices, fw, d in fams] + \
+           [(v, f, False, [], fw, d) for v, f, title, summary, fw, d in docs]
+    for vendor, family, emulated, devices, firmware, dir in sorted(rows, key=lambda r: (r[0], r[1])):
+        readme = dir / "README.md"
+        text = readme.read_text() if readme.exists() else ""
+        title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), family)
+        by_id = {d["id"]: d for d in devices}
+        board_socs = sorted({p.rsplit("/", 1)[-1] for p in readme_links(readme) if p.startswith("crates/soc/")}
+                            & set(socs)) if readme.exists() else []
+        families.append({
+            "vendor": vendor, "vendor_name": vendor_names.get(vendor, vendor), "family": family,
+            "title": title, "dir": dir.relative_to(ROOT).as_posix(),
+            "readme": readme.relative_to(ROOT).as_posix() if readme.exists() else None,
+            "emulated": emulated,
+            "devices": [{"id": d["id"], "title": d.get("title", ""), "soc": d.get("chip", {}).get("soc")} for d in devices],
+            "socs": sorted({d.get("chip", {}).get("soc") for d in devices}) if emulated else board_socs,
+        })
+        for fw in firmware:
+            id = f"{vendor}/{family}/{file_of(fw)}"
+            if id in ids:
+                errors.append(f"{dir.relative_to(ROOT)}/firmware.toml: two images are saved as {file_of(fw)}")
+            ids.add(id)
+            devs = fw.get("devices", list(by_id)) if emulated else []
+            proofs = []
+            for p in fw.get("proof", []):
+                proofs.append({"device": regress.proof_device(p, fw, by_id), "role": "main", **p})
+            # an image another image's proof runs beside it, on a co-processor
+            for other in firmware:
+                for p in other.get("proof", []):
+                    if p.get("coprocessor") == file_of(fw):
+                        proofs.append({"device": regress.proof_device(p, other, by_id), "role": "coprocessor",
+                                       "firmware": other["name"], **{k: v for k, v in p.items() if k != "coprocessor"}})
+            proven = {p["device"] for p in proofs}
+            if "status" in fw and emulated and all(d in proven for d in devs):
+                errors.append(f"{dir.relative_to(ROOT)}/firmware.toml: {fw['name']}: status says what no proof shows, "
+                              "but every device of the image has a proof")
+            per_device = []
+            for d in devs:
+                if d in proven:
+                    state = "proven"
+                else:
+                    state = fw.get("status", "not-run")
+                per_device.append({"id": d, "status": state,
+                                   "proofs": [p["name"] for p in proofs if p["device"] == d]})
+            if proofs:
+                overall = "proven"
+            elif "status" in fw:
+                overall = fw["status"]
+            else:
+                # an image for a board, or a variant of one (`devices = []`), not emulated yet
+                overall = "not-run" if devs else "not-emulated"
+            chips = [fw["chip"]] if "chip" in fw else \
+                sorted({by_id[d].get("chip", {}).get("soc") for d in devs}) or families[-1]["socs"]
+            if "url" in fw:
+                origin, page = origin_of(fw)
+            else:
+                origin, page = "built by " + fw["build"].split()[0], None
+            link_to = fw.get("status_link") or (readme.relative_to(ROOT).as_posix() if readme.exists() else None)
+            images.append({
+                "id": id, "vendor": vendor, "family": family, "name": fw.get("name"), "kind": fw.get("kind"),
+                "version": version_of(fw), "chips": chips, "format": fw.get("format"), "offset": fw.get("offset", 0),
+                "file": file_of(fw), "url": fw.get("url"), "build": fw.get("build"), "source": fw.get("source"),
+                "origin": origin, "page": page, "sha256": fw.get("sha256"), "size": fw.get("size"),
+                "parts": [{"offset": p["offset"], "url": p["url"], "file": p.get("file") or p["url"].rsplit("/", 1)[-1],
+                           "sha256": p.get("sha256")} for p in fw.get("parts", [])],
+                "notes": fw.get("notes"),
+                "status": overall,
+                "status_notes": fw.get("status_notes"),
+                "status_link": link_to if "status" in fw else None,
+                "devices": per_device,
+                "proofs": [{
+                    "device": p["device"], "name": p.get("name"), "role": p["role"],
+                    **({"firmware": p["firmware"]} if p["role"] == "coprocessor" else {}),
+                    "seconds": p.get("seconds"), "checks": proof_checks(p),
+                    "console": p.get("console", []), "absent": p.get("absent", []),
+                    "golden": f"tests/golden/{p['device']}/{p.get('name')}.png" if p.get("screen", True) else None,
+                    "notes": p.get("notes"),
+                } for p in proofs],
+            })
+    return families, images
+
+
+def size_text(n):
+    if not n:
+        return ""
+    return f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{(n + 1023) // 1024} KB"
+
+
+def cell(text):
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def url(text):
+    """A URL as a Markdown link target."""
+    return text.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+
+
+def anchor(text):
+    """The anchor GitHub gives a heading."""
+    return re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
+
+
+def status_cell(img, device=None):
+    """What an image is proven to do (on one device, or on all of them)."""
+    state = next((d["status"] for d in img["devices"] if d["id"] == device), img["status"]) if device else img["status"]
+    out = f"**{STATUS_TEXT[state]}**"
+    if state == "proven":
+        proofs = [p for p in img["proofs"] if device is None or p["device"] == device]
+        out += ": " + "; ".join(
+            f"`{p['name']}`{'' if device else ' on `' + p['device'] + '`'}"
+            f"{' (as co-processor of ' + p['firmware'] + ')' if p['role'] == 'coprocessor' else ''} "
+            f"{', '.join(p['checks'])}, {p['seconds']:g} s" for p in proofs)
+    elif img["status_notes"]:
+        out += f": {cell(img['status_notes'])}"
+        if img["status_link"]:
+            target = img["status_link"] if re.match(r"^https?://", img["status_link"]) else "../" + img["status_link"]
+            out += f" ([note]({target}))"
+    return out
+
+
+def firmware_docs(families, images):
+    """docs/firmware.md and docs/firmware.json."""
+    def count(rows, key):
+        out = {}
+        for img in rows:
+            for k in key(img):
+                c = out.setdefault(k, {"images": 0, **{s: 0 for s in STATUS_ORDER}})
+                c["images"] += 1
+                c[img["status"]] += 1
+        return dict(sorted(out.items()))
+
+    by_status = {s: sum(1 for i in images if i["status"] == s) for s in STATUS_ORDER}
+    by_soc = count(images, lambda i: i["chips"] or ["?"])
+    by_kind = count(images, lambda i: [i["kind"]])
+    ndev = sum(len(f["devices"]) for f in families)
+    summary = {"images": len(images), "devices": ndev, "families": sum(1 for f in families if f["emulated"]),
+               "boards_documented": sum(1 for f in families if not f["emulated"]),
+               "status": by_status, "soc": by_soc, "kind": by_kind}
+    data = {"schema": FW_SCHEMA, "generated_by": "python3 scripts/catalog.py", "summary": summary,
+            "families": families, "firmware": images}
+    js = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+
+    lines = ["# Firmware", "",
+             "Generated by `python3 scripts/catalog.py` from the devices' `firmware.toml`, `device.toml` and",
+             "`README.md`. Do not edit by hand. The same, for programs: [firmware.json](firmware.json), whose",
+             "schema is in [devices/README.md](../devices/README.md#the-firmware-catalog).",
+             "`sh scripts/fetch-firmware.sh [WHAT]` downloads the images (by vendor, family, device or kind);",
+             "`python3 scripts/regress.py` runs the proofs.", "",
+             "What an image does in the emulator, on a device:", "",
+             "- **proven**: a proof (`[[firmware.proof]]`) runs it and checks the result. Each proof is",
+             "  given as its name, what it checks and the emulated seconds it runs: `screen` (the screen",
+             "  matches its golden picture), `touch`, `keys`, `serial` (scripted input), `audio` (the console",
+             "  shows the audio path at work), `wifi` (joins the access point), `wifi-setup` (reaches its",
+             "  Wi-Fi setup or soft-AP mode), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC",
+             "  runs beside it), `console` (other console lines). Read from the proof; its notes, in the",
+             "  JSON, say more.",
+             "- **partial**: it runs, but stops short in the emulator (where and why are given).",
+             "- **firmware bug**: it fails because of the firmware itself, as it would on the board.",
+             "- **not run**: no proof runs it (the reason is given where one is known).",
+             "- **not emulated**: an image for a board that is documented but not emulated yet.", "",
+             "## Summary", "",
+             f"{len(images)} images for {ndev} devices in {summary['families']} families and for "
+             f"{summary['boards_documented']} boards documented but not emulated yet: "
+             + ", ".join(f"{by_status[s]} {STATUS_TEXT[s]}" for s in STATUS_ORDER) + ".", ""]
+    head = "| {} | Images | " + " | ".join(STATUS_TEXT[s].capitalize() for s in STATUS_ORDER) + " |"
+    rule = "| --- | --- | " + " | ".join("---" for _ in STATUS_ORDER) + " |"
+    for title, table in (("SoC", by_soc), ("Kind", by_kind)):
+        lines += [head.format(title), rule]
+        for k, c in table.items():
+            name = f"[{k}](#{anchor(k)})" if title == "Kind" else k
+            lines.append(f"| {name} | {c['images']} | " + " | ".join(str(c[s] or "") for s in STATUS_ORDER) + " |")
+        lines.append("")
+
+    fam_anchor = {(f["vendor"], f["family"]): anchor(f"{f['vendor']}/{f['family']}") for f in families}
+    lines += ["## By kind", "",
+              "Every image of a kind, by SoC; the family links to the image's details below.", ""]
+    for kind in by_kind:
+        lines += [f"### {kind}", "", "| SoC | Firmware | Version | Family | Devices | Status |",
+                  "| --- | --- | --- | --- | --- | --- |"]
+        rows = sorted((i for i in images if i["kind"] == kind),
+                      key=lambda i: (i["chips"], i["vendor"], i["family"], i["name"]))
+        for i in rows:
+            devs = ", ".join(f"`{d['id']}`" for d in i["devices"]) or "—"
+            lines.append(f"| {', '.join(i['chips']) or '?'} | {cell(i['name'])} | {cell(i['version'])} | "
+                         f"[{i['vendor']}/{i['family']}](#{fam_anchor[i['vendor'], i['family']]}) | {devs} | "
+                         f"**{STATUS_TEXT[i['status']]}** |")
+        lines.append("")
+
+    def image_row(i, device=None):
+        name = f"[{cell(i['name'])}]({url(i['url'])})" if i["url"] else f"{cell(i['name'])}"
+        if i["url"]:
+            source = f"[{cell(i['origin'])}]({url(i['page'])})" if i["page"] else cell(i["origin"])
+        else:
+            script, args = i["build"].split(" ", 1) if " " in i["build"] else (i["build"], "")
+            source = f"built by [{script}](../{script}) `{cell(args)}`: {cell(i['source'])}"
+        sha = f"`{i['sha256'][:12]}…`" if i["sha256"] else ""
+        return (f"| {name} | {i['kind']} | {cell(i['version'])} | {', '.join(i['chips'])} | {i['format']} | "
+                f"{size_text(i['size'])} | {sha} | {source} | {status_cell(i, device)} |")
+
+    head = ("| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines += ["## By vendor", "",
+              "Vendor, family, device. The firmware name links to the download (or the build script), the",
+              "source to the release or vendor page where there is one; the full SHA-256 is in the JSON and",
+              "the family's `firmware.toml`.", ""]
+    vendor = None
+    for f in families:
+        if f["vendor"] != vendor:
+            vendor = f["vendor"]
+            lines += [f"### {f['vendor_name']} (`{vendor}`)", ""]
+        imgs = [i for i in images if (i["vendor"], i["family"]) == (f["vendor"], f["family"])]
+        links = [f"[firmware.toml](../{f['dir']}/firmware.toml)"] + ([f"[README](../{f['readme']})"] if f["readme"] else [])
+        lines += [f"#### {f['vendor']}/{f['family']}", "",
+                  f"{cell(f['title'])}{'' if f['emulated'] else ' (documented, not emulated yet)'}: "
+                  f"{', '.join(links)}.", ""]
+        if not imgs:
+            lines += ["No firmware can be downloaded for it.", ""]
+            continue
+        if not f["emulated"]:
+            lines += [head] + [image_row(i) for i in imgs] + [""]
+            continue
+        for d in f["devices"]:
+            mine = [i for i in imgs if any(x["id"] == d["id"] for x in i["devices"])]
+            lines += [f"##### `{d['id']}` {cell(d['title'])} ({d['soc']})", ""]
+            lines += [head] + [image_row(i, d["id"]) for i in mine] + [""] if mine else ["No firmware for it.", ""]
+        other = [i for i in imgs if not i["devices"]]
+        if other:
+            lines += ["##### For a variant that is not emulated", "", head] + [image_row(i) for i in other] + [""]
+    return "\n".join(lines) + "\n", js
 
 
 def main():
@@ -268,16 +632,22 @@ def main():
             devs = fw.get("devices", [d["id"] for d in devices])
             lines.append(f"| {vendor}/{family} | [{fw.get('name')}]({fw.get('url') or '../' + fw['build'].split()[0]}) | {fw.get('kind')} | {fw.get('format')} | {', '.join(devs)} |")
     text = "\n".join(lines) + "\n"
+    entries = firmware_entries(fams, docs)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
+    fw_md, fw_json = firmware_docs(*entries)
+    outputs = [(OUT, text), (FW_MD, fw_md), (FW_JSON, fw_json)]
     if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text() != text:
-            print(f"{OUT.relative_to(ROOT)} is out of date: run python3 scripts/catalog.py", file=sys.stderr)
+        stale = [path for path, content in outputs if not path.exists() or path.read_text() != content]
+        for path in stale:
+            print(f"{path.relative_to(ROOT)} is out of date: run python3 scripts/catalog.py", file=sys.stderr)
+        if stale:
             sys.exit(1)
         return
-    OUT.write_text(text)
-    print(f"wrote {OUT.relative_to(ROOT)}")
+    for path, content in outputs:
+        path.write_text(content)
+        print(f"wrote {path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

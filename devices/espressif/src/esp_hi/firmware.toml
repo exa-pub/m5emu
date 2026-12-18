@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-hi.zip"
 sha256 = "3a19fb2ca7e9f5ac51ec11ace0bfa5e10fd019d074a611560f879c2033682304"
+size = 1673957
 notes = "image: merged-binary.bin (4014951 bytes, sha256 a5b31667bdd05473..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]
