@@ -37,7 +37,7 @@ const IN_BASE: u32 = 0x500;
 const IN_CONF0: u32 = 0x00; const IN_SUC_EOF_DES_ADDR: u32 = 0x28; const IN_PERI_SEL: u32 = 0x3c;
 const IN_COLOR_CONVERT: u32 = 0x4c; const IN_SCRAMBLE: u32 = 0x50; const IN_COLOR_PARAM: u32 = 0x54;
 const OUTLINK_START: u32 = 1 << 21; const INLINK_START: u32 = 1 << 22;
-const OUT_RST: u32 = 1 << 0; const IN_MEM_TRANS_EN: u32 = 1 << 0; const IN_RST: u32 = 1 << 3;
+const OUT_RST: u32 = 1 << 0; const IN_MEM_TRANS_EN: u32 = 1 << 0; const IN_RST: u32 = 1 << 3; const IN_DSCR_PORT_EN: u32 = 1 << 11;
 // interrupt bits: done 0, eof 1 (in: suc_eof), total eof 3 (out)
 const INT_DONE: u32 = 1; const INT_EOF: u32 = 2; const OUT_TOTAL_EOF: u32 = 8;
 
@@ -47,16 +47,16 @@ pub trait Engines {
     /// Whether engine `sel` has been started and waits for its data.
     fn started(&self, sel: u32) -> bool;
     /// Run engine `sel` on its inputs (one per TX `PERI_SEL` it reads, in `PERI_SEL` order: for
-    /// blend the background, then the foreground; missing for a fill) and give back the bytes
+    /// blend the background, then the foreground; missing for a fill) and give back the picture
     /// for the RX channel's blocks.
-    fn process(&mut self, sel: u32, inputs: &[Picture]) -> Vec<u8>;
+    fn process(&mut self, sel: u32, inputs: &[Picture]) -> Picture;
 }
 
 /// No engines: only memory-to-memory transfers.
 pub struct NoEngines;
 impl Engines for NoEngines {
     fn started(&self, _: u32) -> bool { false }
-    fn process(&mut self, _: u32, _: &[Picture]) -> Vec<u8> { Vec::new() }
+    fn process(&mut self, _: u32, _: &[Picture]) -> Picture { Picture::default() }
 }
 
 /// The pixels a TX channel read, as a block `w` × `h` of `bytes2` / 2 bytes per pixel (after its
@@ -157,6 +157,7 @@ impl Dma2d {
         for rx in 0..self.rx {
             if self.r(Self::inn(rx, LINK_CONF)) & INLINK_START == 0 { continue; }
             let started = |d: &Self, t: usize| d.r(Self::out(t, LINK_CONF)) & OUTLINK_START != 0;
+            let mut size = None;
             let data = if self.r(Self::inn(rx, IN_CONF0)) & IN_MEM_TRANS_EN != 0 {
                 // memory to memory: the TX channel of the same number
                 if rx >= self.tx || !started(self, rx) { continue; }
@@ -176,11 +177,17 @@ impl Dma2d {
                 let inputs: Vec<Picture> = txs.iter().flatten().map(|&t| self.gather(t, mem)).collect();
                 for &t in txs.iter().flatten() { self.finish_tx(t); }
                 let out = engines.process(sel, &inputs);
-                if self.debug { eprintln!("[dma2d] engine {sel} ({} inputs) -> rx{rx}: {} bytes", inputs.len(), out.len()); }
-                out
+                if self.debug { eprintln!("[dma2d] engine {sel} ({} inputs) -> rx{rx}: {}x{} ({} bytes)", inputs.len(), out.w, out.h, out.data.len()); }
+                size = Some((out.w, out.h, out.bytes2));
+                out.data
             };
             let data = self.rx_convert(rx, data);
-            self.scatter(rx, mem, &data);
+            // in descriptor-port mode (the PPA's SRM output) the block is as large as the engine's
+            // picture, in its pixel size, and the descriptor's own block size is written back
+            // (`ppa_srm.c`: "vb_size, hb_length can be any value (auto writeback)", "pbyte can be
+            // any value")
+            let port = self.r(Self::inn(rx, IN_CONF0)) & IN_DSCR_PORT_EN != 0;
+            self.scatter(rx, mem, &data, if port { size } else { None });
         }
     }
 
@@ -253,12 +260,17 @@ impl Dma2d {
     }
 
     /// Spread the bytes over an RX channel's blocks; its descriptors go back to the CPU.
-    fn scatter(&mut self, rx: usize, mem: &mut dyn DmaMemory, data: &[u8]) {
+    fn scatter(&mut self, rx: usize, mem: &mut dyn DmaMemory, data: &[u8], block: Option<(usize, usize, usize)>) {
         let mut pos = 0;
         let mut a = self.r(Self::inn(rx, LINK_ADDR));
         let mut last = a;
         for _ in 0..4096 {
-            let Some(d) = Desc2d::read(mem, a) else { break };
+            let Some(mut d) = Desc2d::read(mem, a) else { break };
+            if let Some((w, h, b2)) = block {
+                d.w0 = (d.w0 & !0x0fff_ffff) | (h as u32 & 0x3fff) | (w as u32 & 0x3fff) << 14;
+                let pbyte = [1, 2, 3, 4, 6, 8].iter().position(|&x| x == b2).unwrap_or(3) as u32;
+                d.w1 = (d.w1 & !(0xf << 28)) | pbyte << 28;
+            }
             for (addr, n) in d.rows() {
                 let n = n.min(data.len() - pos);
                 mem.write(addr, &data[pos..pos + n]);
