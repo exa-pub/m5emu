@@ -15,8 +15,7 @@
 //! is `SPI3_HOST`); the e-paper is driven by the shared `EpdDisplay`, as on the S3 board, so the
 //! glass is mounted a quarter turn from the controller's scan there too.
 //!
-//! Not modelled: the battery, the built-in LED (GPIO 5; on the S3 board a WS2812, which needs the
-//! RMT the S31 model lacks). Guesses as on the S3 board: the panel's exact SSD16xx and what GPIO 6 switches.
+//! Not modelled: the battery. Guesses as on the S3 board: the panel's exact SSD16xx and what GPIO 6 switches.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
@@ -28,6 +27,7 @@ pub const PIN_KEY: u8 = 1;
 pub const PIN_PA: u8 = 2;
 pub const PIN_I2C_SDA: u8 = 3;
 pub const PIN_VOL_UP: u8 = 4;
+pub const PIN_LED: u8 = 5;
 pub const PIN_VOL_DOWN: u8 = 61;
 pub const PIN_I2S_OUT: u8 = 8;
 pub const PIN_I2S_IN: u8 = 10;
@@ -60,7 +60,7 @@ pub fn board() -> Board {
     let (codec, amp) = (shared(Es8311::new()), shared(Ns4150b::new()));
     let epd = SpiBus::new(PIN_EPD_SCLK, PIN_EPD_MOSI, None).panel_with_busy(SSD16XX_128X296, PIN_EPD_CS, PIN_EPD_DC, PIN_EPD_BUSY);
     Board::new(family().device("maza-ai-esp32-s31"), MazaS31Wiring { amp: amp.clone() })
-        .with_key("key", PIN_KEY).with_key("touch", PIN_TOUCH_KEY).with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN)
+        .with_key("key", PIN_KEY).with_key("touch", PIN_TOUCH_KEY).with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN).with_strip("led", PIN_LED, 1)
         .with_display_turns(1)
         .with_audio_chip_in(PIN_I2S_IN, &codec).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp)
         .with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x18, &codec)).with_spi(epd).ready()

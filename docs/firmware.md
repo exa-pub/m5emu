@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-455 images for 236 devices in 174 families and for 8 boards documented but not emulated yet: 378 proven, 34 partial, 13 firmware bug, 16 not run, 14 not emulated.
+455 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 380 proven, 34 partial, 13 firmware bug, 16 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ What an image does in the emulator, on a device:
 | esp32c6 | 34 | 34 |  |  |  |  |
 | esp32p4 | 51 | 25 | 5 | 6 | 15 |  |
 | esp32s3 | 298 | 254 | 26 | 5 | 1 | 12 |
-| esp32s31 | 6 | 4 |  |  |  | 2 |
+| esp32s31 | 6 | 6 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 7 | 1 |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 25 | 2 |  |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 183 | 13 | 12 | 11 | 8 |
+| [xiaozhi](#xiaozhi) | 227 | 185 | 13 | 12 | 11 | 6 |
 
 ## By kind
 
@@ -546,8 +546,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-ml307 | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-wifi | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1) | 2.6.0 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
-| esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1) | 2.6.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | — | **not emulated** |
-| esp32s31 | xiaozhi v2.6.0 (espressif-esp-mosaico) | 2.6.0 | [espressif/esp_mosaico](#espressifesp_mosaico) | — | **not emulated** |
+| esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1) | 2.6.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | `esp32-s31-korvo-1` | **proven** |
+| esp32s31 | xiaozhi v2.6.0 (espressif-esp-mosaico) | 2.6.0 | [espressif/esp_mosaico](#espressifesp_mosaico) | `esp-mosaico` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 maza-ai-esp32-s31 | 2.6.0 | [maza_ai/esp32_s31](#maza_aiesp32_s31) | `maza-ai-esp32-s31` | **proven** |
 
 ## By vendor
@@ -862,11 +862,13 @@ Espressif ESP32-S31-Function-CoreBoard-1: [firmware.toml](../devices/espressif/s
 
 #### espressif/esp32_s31_korvo_1
 
-Espressif ESP32-S31-Korvo-1 (documented, not emulated yet): [firmware.toml](../devices/espressif/src/esp32_s31_korvo_1/firmware.toml), [README](../devices/espressif/src/esp32_s31_korvo_1/README.md).
+Espressif ESP32-S31-Korvo-1: [firmware.toml](../devices/espressif/src/esp32_s31_korvo_1/firmware.toml), [README](../devices/espressif/src/esp32_s31_korvo_1/README.md).
+
+##### `esp32-s31-korvo-1` Espressif ESP32-S31-Korvo-1 (esp32s31)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `4e4bbd646f46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `4e4bbd646f46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 6 s |
 
 #### espressif/esp32_s3_box
 
@@ -990,11 +992,13 @@ Espressif ESP-HI: [firmware.toml](../devices/espressif/src/esp_hi/firmware.toml)
 
 #### espressif/esp_mosaico
 
-Espressif ESP-Mosaico (documented, not emulated yet): [firmware.toml](../devices/espressif/src/esp_mosaico/firmware.toml), [README](../devices/espressif/src/esp_mosaico/README.md).
+Espressif ESP-Mosaico: [firmware.toml](../devices/espressif/src/esp_mosaico/firmware.toml), [README](../devices/espressif/src/esp_mosaico/README.md).
+
+##### `esp-mosaico` Espressif ESP-Mosaico (V1.2) (esp32s31)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (espressif-esp-mosaico)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-mosaico.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `619e5a67f8c2…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.6.0 (espressif-esp-mosaico)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-mosaico.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `619e5a67f8c2…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 7 s |
 
 #### espressif/esp_sensairshuttle
 

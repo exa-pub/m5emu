@@ -14,7 +14,7 @@
 //! docs = ["https://docs.m5stack.com/en/core/core2"]
 //!
 //! [common]                 # merged into every [[device]]: tables member by member, other values replaced
-//! chip = { soc = "esp32", package = "ESP32-D0WDQ6-V3", flash_mb = 16, psram_mb = 8 }   # flash_id = "c84019" optional
+//! chip = { soc = "esp32", package = "ESP32-D0WDQ6-V3", flash_mb = 16, psram_mb = 8 }   # flash_id = "c84019", efuse_user_data = "0201" optional
 //! [common.look]
 //! width = 54.0
 //! ...
@@ -53,6 +53,10 @@ pub struct ChipInfo {
     /// carries: firmware picks its flash driver by it (above 16 MB, only some drivers address it)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flash_id: Option<String>,
+    /// what the board's maker programmed into the eFuse user-data block (`BLOCK_USR_DATA`,
+    /// eFuse block 3), bytes in hex from its first: firmware reads a hardware revision from it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub efuse_user_data: Option<String>,
 }
 
 impl ChipInfo {
@@ -318,7 +322,7 @@ mod tests {
     use esp_periph::PsramMode;
 
     fn chip(package: &str, module: Option<&str>, psram: Option<&str>) -> ChipInfo {
-        ChipInfo { soc: "esp32s3".into(), package: package.into(), module: module.map(Into::into), flash_mb: 8, psram_mb: 2, psram: psram.map(Into::into), flash_id: None }
+        ChipInfo { soc: "esp32s3".into(), package: package.into(), module: module.map(Into::into), flash_mb: 8, psram_mb: 2, psram: psram.map(Into::into), flash_id: None, efuse_user_data: None }
     }
 
     #[test]

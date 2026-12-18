@@ -756,6 +756,7 @@ components:
             psram_mb: { type: integer }
             psram: { type: string, enum: [quad, octal], description: "The PSRAM's line mode, where the package and module part numbers do not tell it (ESP32-S3: R2 parts are quad, R8, R8V and R16V octal)." }
             flash_id: { type: string, description: "The flash chip's JEDEC ID (manufacturer, type, capacity) in hex, when the board says which chip it carries.", examples: [c84019] }
+            efuse_user_data: { type: string, description: "What the board's maker programmed into the eFuse user-data block (block 3), bytes in hex from the first; firmware reads a hardware revision from it.", examples: ["0201"] }
         components:
           type: array
           description: The chips on the board, by the name of their model where there is one.

@@ -154,7 +154,9 @@ Known discrepancies:
   documented.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
-- ESP32-S31: counted at 320 MHz; its Wi-Fi MAC is the C5's with the register offsets of the S31's
+- ESP32-S31: counted at 320 MHz; its ADC reads 0 (no pad voltage), the APLL as the LCD clock is
+  taken at 160 MHz; the Korvo-1's GT1151 answers at 0x14 from power-on (its address strap is a
+  guess: no reset or interrupt line reaches it); its Wi-Fi MAC is the C5's with the register offsets of the S31's
   library, where one shift (from +0xCA0) is a guess; BLE and 802.15.4 are not modelled.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.

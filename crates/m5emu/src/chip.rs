@@ -164,6 +164,7 @@ impl Chip for esp32s31::S31 {
             let v = u32::from_str_radix(id, 16).map_err(|_| format!("flash_id {id}: not a hex JEDEC ID"))?;
             m.bus.set_flash_id([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
         }
+        if let Some(hex) = &chip.efuse_user_data { m.bus.set_efuse_user_data(&user_data(hex)?); }
         m.bus.board = Box::new(board);
         m.bus.attach_board_devices();
         Ok(m)
@@ -171,10 +172,16 @@ impl Chip for esp32s31::S31 {
     fn realistic_timing(_m: &mut Machine<Self>, _first: bool) -> Result<(), String> { Ok(()) }
 }
 
+/// The bytes of `efuse_user_data` (hex, at most the block's 32).
+fn user_data(hex: &str) -> Result<Vec<u8>, String> {
+    if hex.len() % 2 != 0 || hex.len() > 64 { return Err(format!("efuse_user_data {hex}: not up to 32 bytes of hex")); }
+    (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).map_err(|_| format!("efuse_user_data {hex}: not hex"))).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, psram: None, flash_id: None } }
+    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, psram: None, flash_id: None, efuse_user_data: None } }
     fn board() -> Board { (crate::devices::find("cores3").unwrap().build)() }
 
     #[test]
