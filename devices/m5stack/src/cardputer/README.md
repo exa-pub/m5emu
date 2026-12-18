@@ -10,7 +10,7 @@ the keyboard on a TCA8418, an ES8311 with an NS4150B and a BMI270. 2 variants be
 Emulated: the Cardputer with its 56-key keyboard on the 74HC138. UIFlow2 v2.5.5 boots to its
 screen; xiaozhi v2.6.0 boots to WiFi configuration and plays its prompt through the NS4168; the
 User Demo v1.1 detects a Cardputer (by the IR driver holding G44 low) and starts its launcher on
-a key press. The Cardputer-Adv: its User Demo v0.3 detects the board by the pull-ups of its I2C
+a key press (M5GFX sends a frame's canvas as one GDMA chain over several SPI transactions). The Cardputer-Adv: its User Demo v0.3 detects the board by the pull-ups of its I2C
 bus, reads the keyboard through the TCA8418 and clicks each key through the ES8311.
 
 ## Common to all variants

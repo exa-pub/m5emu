@@ -285,6 +285,9 @@ Known discrepancies:
   which rewrites the ROM's FFT table in place on every S3; the TRM does not say).
 - ESP32 RMT: TX_START and MEM_RD_RST act when written and read back 0 (inferred from ESP-IDF's
   driver, which sets TX_START and never clears it).
+- ESP32-S3 GP-SPI DMA: a transaction that ends inside a GDMA descriptor leaves the rest of it to
+  the next; the GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only
+  when the next transaction reads its last byte.
 
 ## Scripting
 

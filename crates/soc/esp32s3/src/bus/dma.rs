@@ -251,7 +251,14 @@ impl SocBus {
                     address,
                     fault,
                 })?;
-                channel.buf_pos += remaining as u32;                     // GDMA drains the descriptor
+                // A transaction that ends inside a descriptor leaves the rest of it to the next
+                // one: M5GFX (Bus_SPI `writeBytes`) links one chain for a whole frame and sends it
+                // as several transactions of at most 32 KiB (MS_DLEN's limit) without restarting
+                // the out-link, the first of them ending mid-descriptor. The bytes the GDMA has
+                // already prefetched into its FIFO stay there for the next transaction (no FIFO
+                // depth is modelled).
+                channel.buf_pos += count as u32;
+                if count < remaining { break; }
             }
             if channel.conf0 & (1 << 2) != 0 {
                 let writable = current.desc.checked_add(4).is_some_and(|end| {
@@ -1008,7 +1015,7 @@ impl SocBus {
 }
 
 /// An out-channel read byte by byte, for a stream whose parts the peripheral interprets (SCT):
-/// unlike a data phase, a descriptor is not drained when only part of it is read.
+/// a descriptor read only in part keeps its rest, as in a data phase.
 struct OutStream { ch: esp_periph::gdma::GdmaOutCh, fault: bool }
 impl OutStream {
     fn bytes(&mut self, bus: &mut SocBus, mut n: usize, out: &mut Vec<u8>) -> bool {

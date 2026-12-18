@@ -633,21 +633,28 @@ fn descriptor_step_budget_is_typed() {
 }
 
 #[test]
-fn short_ms_dlen_retires_an_overlong_eof_descriptor() {
+fn a_short_ms_dlen_leaves_the_rest_of_its_descriptor_to_the_next_transaction() {
+    // M5GFX's writeBytes: one chain for the frame, transactions of at most 32 KiB, no new out-link
     const DATA: u32 = 0x3fc9_0200;
+    let events = Arc::new(Mutex::new(Vec::new()));
     let mut bus = dma_bus();
+    bus.board = Box::new(ProbeBoard { events: events.clone() });
     bus.write32(DATA, 0x4433_2211).expect("test data write failed");
     bus.write32(FIRST_DESC, 4 | (4 << 12) | (1 << 30) | (1 << 31)).expect("descriptor write failed");
     bus.write32(FIRST_DESC + 4, DATA).expect("descriptor buffer write failed");
     bus.write32(FIRST_DESC + 8, 0).expect("descriptor link write failed");
 
     start_dma(&mut bus, 16);
-
     assert_eq!(bus.spi_dma_fault[0], None);
+    assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0, "the descriptor is not finished");
+    assert!(bus.periph.gdma.out[0].running);
+    start_dma(&mut bus, 16);
+
+    assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22]:0", "spi:2:[33, 44]:0"]);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
     assert_eq!(bus.periph.gdma.out[0].eof_desc, FIRST_DESC);
     assert!(!bus.periph.gdma.out[0].running);
-    assert_eq!(bus.periph.spi2.transfers, 1);
+    assert_eq!(bus.periph.spi2.transfers, 2);
 }
 
 #[test]

@@ -12,6 +12,15 @@ file = "m5burner_cardputer_user_demo_v1.1.bin"
 sha256 = "66576b6f670a2a1a75c181948aaadad89c4f1be61747acff8a5031187d043b27"
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
+[[firmware.proof]]
+name = "userdemo"
+seconds = 9
+script = """
+5.0 board {"t":"key","name":"space","down":true}
+5.1 board {"t":"key","name":"space","down":false}
+"""
+notes = "A key starts the launcher (SCAN, RECORD, CHAT). M5GFX sends each 204 x 109 canvas as one GDMA chain in two transactions, the first ending inside a descriptor; the second used to find the chain short and send nothing."
+
 [[firmware]]
 name = "Cardputer-Adv User Demo v0.3"
 devices = ["cardputer-adv"]
