@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-432 images for 217 devices in 155 families and for 27 boards documented but not emulated yet: 276 proven, 9 partial, 9 firmware bug, 116 not run, 22 not emulated.
+432 images for 218 devices in 156 families and for 26 boards documented but not emulated yet: 277 proven, 9 partial, 9 firmware bug, 117 not run, 20 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 25 |  |  | 5 |  |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 284 | 183 | 9 | 3 | 75 | 14 |
+| esp32s3 | 284 | 184 | 9 | 3 | 76 | 12 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 216 | 147 | 6 | 9 | 42 | 12 |
+| [xiaozhi](#xiaozhi) | 216 | 148 | 6 | 9 | 43 | 10 |
 
 ## By kind
 
@@ -426,8 +426,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (labplus-ledong-v2) | 2.6.0 | [labplus/ledong_v2](#labplusledong_v2) | — | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 (labplus-mpython-v3) | 2.6.0 | [labplus/mpython_v3](#labplusmpython_v3) | — | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 freenove-esp32s3-display-2.8-lcd | 2.6.0 | [lcdwiki/es3c28p](#lcdwikies3c28p) | `es3c28p` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 lcdwiki-es3c35p | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5 | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 lcdwiki-es3c35p | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | `es3c35p` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5 | 2.6.0 | [lcdwiki/es3c35p](#lcdwikies3c35p) | `es3c35p` | **not run** |
 | esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-spi-4.0 | 2.6.0 | [lcdwiki/es3c40p](#lcdwikies3c40p) | `es3c40p` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro | 2.6.0 | [lceda/eda_robot_pro](#lcedaeda_robot_pro) | `eda-robot-pro` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-super-bear | 2.6.0 | [lceda/eda_super_bear](#lcedaeda_super_bear) | `eda-super-bear` | **proven** |
@@ -1264,12 +1264,14 @@ LCDWIKI ES3C28P 2.8" ESP32-S3 Display: [firmware.toml](../devices/lcdwiki/src/es
 
 #### lcdwiki/es3c35p
 
-LCDWIKI ES3C35P 3.5" ESP32-S3 Display (documented, not emulated yet): [firmware.toml](../devices/lcdwiki/src/es3c35p/firmware.toml), [README](../devices/lcdwiki/src/es3c35p/README.md).
+LCDWIKI ES3C35P 3.5" ESP32-S3 Display: [firmware.toml](../devices/lcdwiki/src/es3c35p/firmware.toml), [README](../devices/lcdwiki/src/es3c35p/README.md).
+
+##### `es3c35p` LCDWIKI ES3C35P (3.5" ESP32-S3) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 lcdwiki-es3c35p](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lcdwiki-es3c35p.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `9d505c226e43…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quandong-esp32-s3-qspi-3.5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `a7d00276922e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.6.0 lcdwiki-es3c35p](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lcdwiki-es3c35p.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `9d505c226e43…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| [xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quandong-esp32-s3-qspi-3.5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `a7d00276922e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 
 #### lcdwiki/es3c40p
 

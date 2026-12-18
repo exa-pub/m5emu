@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 432,
-  "devices": 217,
-  "families": 155,
-  "boards_documented": 27,
+  "devices": 218,
+  "families": 156,
+  "boards_documented": 26,
   "status": {
-   "proven": 276,
+   "proven": 277,
    "partial": 9,
    "firmware-bug": 9,
-   "not-run": 116,
-   "not-emulated": 22
+   "not-run": 117,
+   "not-emulated": 20
   },
   "soc": {
    "esp32": {
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 284,
-    "proven": 183,
+    "proven": 184,
     "partial": 9,
     "firmware-bug": 3,
-    "not-run": 75,
-    "not-emulated": 14
+    "not-run": 76,
+    "not-emulated": 12
    },
    "esp32s31": {
     "images": 5,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 216,
-    "proven": 147,
+    "proven": 148,
     "partial": 6,
     "firmware-bug": 9,
-    "not-run": 42,
-    "not-emulated": 12
+    "not-run": 43,
+    "not-emulated": 10
    }
   }
  },
@@ -1281,8 +1281,14 @@
    "title": "LCDWIKI ES3C35P 3.5\" ESP32-S3 Display",
    "dir": "devices/lcdwiki/src/es3c35p",
    "readme": "devices/lcdwiki/src/es3c35p/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "es3c35p",
+     "title": "LCDWIKI ES3C35P (3.5\" ESP32-S3)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -8431,11 +8437,40 @@
    "size": 2807902,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 55b922f1e699bf39944b8a556de4b0586f24de46d99392068185ba1d96912edb), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "es3c35p",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "es3c35p",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Touch max points: 5",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/es3c35p/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "lcdwiki/es3c35p/v2.6.0_quandong-esp32-s3-qspi-3.5.zip",
@@ -8459,10 +8494,16 @@
    "size": 2797267,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "not-run",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
+   "devices": [
+    {
+     "id": "es3c35p",
+     "status": "not-run",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {

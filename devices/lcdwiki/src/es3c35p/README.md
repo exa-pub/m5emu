@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 3.5" 320x480 IPS LCD (ST77922, QSPI) display; audio: ES8311 + SC8002B (schematic); vendor spec page says FM8002E.
 
-Research records: `lcdwiki-es3c35p` (fit good). Not emulated yet.
+Research records: `lcdwiki-es3c35p` (fit good). Emulated as `--device es3c35p` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST77922 on
+quad SPI and its touch side on I2C (both new models, from esp_lcd_st77922 and xiaozhi's board
+code), the ES8311 with the SC8002B, the WS2812 and BOOT. Proven with xiaozhi v2.6.0's LCDWIKI build
+(Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the ST77922's COLMOD 01h is taken to select 16 bits per pixel (LCDWIKI's
+initialisation writes it and sends RGB565); the Quandong build drives the panel inverted, so on
+this glass its picture shows inverted (it is for Quandong's own 3.5" board); the battery divider
+and the microSD card are not modelled.
 
 ## Summary
 

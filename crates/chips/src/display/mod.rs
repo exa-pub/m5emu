@@ -45,6 +45,7 @@ pub mod uc81xx;
 pub mod jd79653a;
 pub mod jd9853;
 pub mod st7262;
+pub mod st77922;
 pub mod st7701s;
 pub mod st7735s;
 pub mod st7789;
@@ -141,6 +142,9 @@ pub struct PanelSpec {
     /// NV3041A COLMOD: 01h = 16 bits per pixel, 00h = 18 (Arduino_GFX Arduino_NV3041A.h L46-47)
     /// instead of the DCS DBI field.
     pub colmod_nv: bool,
+    /// COLMOD 01h selects 16 bits per pixel as well as the DBI field's 101b (Sitronix ST77922:
+    /// LCDWIKI's initialisation writes 01h and then sends RGB565, where esp_lcd_st77922 writes 55h).
+    pub colmod_01_16: bool,
     /// Sitronix ST7701S Command2: `FF 77 01 00 00 xx` with bit 4 of xx set selects bank xx & 0Fh,
     /// whose registers then shadow the DCS commands until it is cleared (esp-iot-solution
     /// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
@@ -164,7 +168,7 @@ impl PanelSpec {
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
                     id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false }
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }
@@ -270,7 +274,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
     for list in [ek79007::SPECS, hx8394::SPECS, st7102::SPECS, ili9881c::SPECS, jd9365::SPECS, jd9853::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
-                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, st7262::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
+                 axs15231b::SPECS, nv3023::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, st7262::SPECS, st77922::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
         v.extend_from_slice(list);
     }
     v

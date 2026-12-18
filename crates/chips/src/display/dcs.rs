@@ -182,7 +182,7 @@ impl Panel {
         self.pix[self.pixn as usize] = b; self.pixn += 1;
         // the DBI field of COLMOD (bits 2..0): 101 = 16 bits per pixel; 110 = 18 bits and 111 =
         // 24 bits, both in three bytes with the colour left-aligned in each
-        let sixteen = if self.spec.colmod_nv { self.colmod == 0x01 } else { self.colmod & 7 == 5 };
+        let sixteen = if self.spec.colmod_nv { self.colmod == 0x01 } else { self.colmod & 7 == 5 || (self.spec.colmod_01_16 && self.colmod == 0x01) };
         let px = if sixteen {
             if self.pixn < 2 { return; }
             if self.little_endian { u16::from_le_bytes([self.pix[0], self.pix[1]]) } else { u16::from_be_bytes([self.pix[0], self.pix[1]]) }
