@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 432,
-  "devices": 180,
-  "families": 125,
-  "boards_documented": 57,
+  "devices": 184,
+  "families": 129,
+  "boards_documented": 53,
   "status": {
-   "proven": 218,
+   "proven": 226,
    "partial": 9,
    "firmware-bug": 9,
    "not-run": 99,
-   "not-emulated": 97
+   "not-emulated": 89
   },
   "soc": {
    "esp32": {
@@ -32,11 +32,11 @@
    },
    "esp32c5": {
     "images": 10,
-    "proven": 5,
+    "proven": 9,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
-    "not-emulated": 4
+    "not-emulated": 0
    },
    "esp32c6": {
     "images": 30,
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 284,
-    "proven": 143,
+    "proven": 147,
     "partial": 9,
     "firmware-bug": 3,
     "not-run": 61,
-    "not-emulated": 68
+    "not-emulated": 64
    },
    "esp32s31": {
     "images": 5,
@@ -98,11 +98,11 @@
    },
    "factory": {
     "images": 115,
-    "proven": 68,
+    "proven": 72,
     "partial": 3,
     "firmware-bug": 0,
     "not-run": 12,
-    "not-emulated": 32
+    "not-emulated": 28
    },
    "sscma": {
     "images": 1,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 216,
-    "proven": 115,
+    "proven": 119,
     "partial": 6,
     "firmware-bug": 9,
     "not-run": 34,
-    "not-emulated": 52
+    "not-emulated": 48
    }
   }
  },
@@ -2631,8 +2631,14 @@
    "title": "Waveshare ESP32-C5-Touch-LCD-2.8",
    "dir": "devices/waveshare/src/esp32_c5_touch_lcd_2_8",
    "readme": "devices/waveshare/src/esp32_c5_touch_lcd_2_8/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-2.8",
+     "title": "Waveshare ESP32-C5-Touch-LCD-2.8",
+     "soc": "esp32c5"
+    }
+   ],
    "socs": [
     "esp32c5"
    ]
@@ -2644,8 +2650,14 @@
    "title": "Waveshare ESP32-C5-Touch-LCD-3.5",
    "dir": "devices/waveshare/src/esp32_c5_touch_lcd_3_5",
    "readme": "devices/waveshare/src/esp32_c5_touch_lcd_3_5/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-3.5",
+     "title": "Waveshare ESP32-C5-Touch-LCD-3.5",
+     "soc": "esp32c5"
+    }
+   ],
    "socs": [
     "esp32c5"
    ]
@@ -3059,8 +3071,14 @@
    "title": "Waveshare ESP32-S3-Touch-AMOLED-1.32",
    "dir": "devices/waveshare/src/esp32_s3_touch_amoled_1_32",
    "readme": "devices/waveshare/src/esp32_s3_touch_amoled_1_32/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.32",
+     "title": "Waveshare ESP32-S3-Touch-AMOLED-1.32",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3152,8 +3170,14 @@
    "title": "Waveshare ESP32-S3-Touch-AMOLED-2.16",
    "dir": "devices/waveshare/src/esp32_s3_touch_amoled_2_16",
    "readme": "devices/waveshare/src/esp32_s3_touch_amoled_2_16/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-2.16",
+     "title": "Waveshare ESP32-S3-Touch-AMOLED-2.16",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -16093,11 +16117,34 @@
    "size": 12839935,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-2.8",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c5-touch-lcd-2.8/factory.png",
+     "notes": "The launcher's first page after the CH32V003 has released the panel's reset and set the backlight; a tap opens Touch Test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c5_touch_lcd_2_8/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip",
@@ -16121,11 +16168,40 @@
    "size": 2413846,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-2.8",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-2.8",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "CST3530 touch initialized",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c5-touch-lcd-2.8/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c5_touch_lcd_3_5/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin",
@@ -16149,11 +16225,34 @@
    "size": 8580095,
    "parts": [],
    "notes": "flash 32 MB (image header); needs the 32 MB flash of the WROOM-1U-N32R8",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-3.5",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c5-touch-lcd-3.5/factory.png",
+     "notes": "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c5_touch_lcd_3_5/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip",
@@ -16177,11 +16276,40 @@
    "size": 2488412,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-3.5",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "FT6336 touch initialized",
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-c5-touch-lcd-3.5/xiaozhi.png",
+     "notes": "Wi-Fi setup screen (the camera is not found: the kit without one); BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_c6_epaper_1_54/ESP32-C6-ePaper-1.54_FactoryOnly_20260422.bin",
@@ -17140,7 +17268,8 @@
      "id": "esp32-c6-touch-lcd-2.8",
      "status": "proven",
      "proofs": [
-      "factory"
+      "factory",
+      "touch"
      ]
     }
    ],
@@ -17157,6 +17286,20 @@
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/factory.png",
      "notes": "The launcher's first page (Display Test, Settings, AIChats, Touch Test) after the CH32V003 has released the panel's reset and set the backlight."
+    },
+    {
+     "device": "esp32-c6-touch-lcd-2.8",
+     "name": "touch",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-c6-touch-lcd-2.8/touch.png",
+     "notes": "A tap on Touch Test opens it: the CST3530 answers at 0x58, where Waveshare's driver looks for it."
     }
    ]
   },
@@ -20182,11 +20325,33 @@
    "size": 6093616,
    "parts": [],
    "notes": "flash 8 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.32",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.32",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.32/factory.png",
+     "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_32/v2.6.0_waveshare-esp32-s3-touch-amoled-1.32.zip",
@@ -20210,11 +20375,39 @@
    "size": 2618002,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 8 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-1.32",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-1.32",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-1.32/xiaozhi.png",
+     "notes": "Wi-Fi setup screen, upright on the half-turned glass; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_1_43c/ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027.bin",
@@ -20803,11 +20996,33 @@
    "size": 16777216,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-2.16",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-2.16",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
+     "notes": "The launcher's first page (Squareline, DrawPanel, Button Test, Calculator), turned by the image's MADCTL."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_amoled_2_16/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip",
@@ -20831,11 +21046,39 @@
    "size": 3108258,
    "parts": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-touch-amoled-2.16",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-touch-amoled-2.16",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "Wi-Fi Configuration Mode",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-2.16/xiaozhi.png",
+     "notes": "Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_touch_lcd_1_46/ESP32-S3-Touch-LCD-1.46_FactoryOnly_20261119.bin",

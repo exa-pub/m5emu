@@ -22,16 +22,16 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-432 images for 180 devices in 125 families and for 57 boards documented but not emulated yet: 218 proven, 9 partial, 9 firmware bug, 99 not run, 97 not emulated.
+432 images for 184 devices in 129 families and for 53 boards documented but not emulated yet: 226 proven, 9 partial, 9 firmware bug, 99 not run, 89 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 44 | 24 |  |  | 16 | 4 |
 | esp32c3 | 12 | 10 |  | 2 |  |  |
-| esp32c5 | 10 | 5 |  |  | 1 | 4 |
+| esp32c5 | 10 | 9 |  |  | 1 |  |
 | esp32c6 | 30 | 14 |  |  | 2 | 14 |
 | esp32p4 | 47 | 20 |  | 4 | 19 | 4 |
-| esp32s3 | 284 | 143 | 9 | 3 | 61 | 68 |
+| esp32s3 | 284 | 147 | 9 | 3 | 61 | 64 |
 | esp32s31 | 5 | 2 |  |  |  | 3 |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 6 | 6 |  |  |  |  |
 | [demo](#demo) | 38 | 12 |  |  | 17 | 9 |
 | [esphome](#esphome) | 19 | 4 |  |  | 13 | 2 |
-| [factory](#factory) | 115 | 68 | 3 |  | 12 | 32 |
+| [factory](#factory) | 115 | 72 | 3 |  | 12 | 28 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 2 |  |  | 6 |  |
 | [uiflow2](#uiflow2) | 27 | 10 |  |  | 17 |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 216 | 115 | 6 | 9 | 34 | 52 |
+| [xiaozhi](#xiaozhi) | 216 | 119 | 6 | 9 | 34 | 48 |
 
 ## By kind
 
@@ -143,8 +143,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32 | M5StickCPlus2 UserDemo V0.1 | 0.1 | [m5stack/stickc_plus2](#m5stackstickc_plus2) | `stickc-plus2` | **proven** |
 | esp32 | ESP32-Touch-LCD-3.5_FactoryOnly_20261021 | 20261021 | [waveshare/esp32_touch_lcd_3_5](#waveshareesp32_touch_lcd_3_5) | — | **not emulated** |
 | esp32c5 | ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626 | 20260626 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
-| esp32c5 | ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024 | 20261024 | [waveshare/esp32_c5_touch_lcd_2_8](#waveshareesp32_c5_touch_lcd_2_8) | — | **not emulated** |
-| esp32c5 | ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022 | 20261022 | [waveshare/esp32_c5_touch_lcd_3_5](#waveshareesp32_c5_touch_lcd_3_5) | — | **not emulated** |
+| esp32c5 | ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024 | 20261024 | [waveshare/esp32_c5_touch_lcd_2_8](#waveshareesp32_c5_touch_lcd_2_8) | `esp32-c5-touch-lcd-2.8` | **proven** |
+| esp32c5 | ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022 | 20261022 | [waveshare/esp32_c5_touch_lcd_3_5](#waveshareesp32_c5_touch_lcd_3_5) | `esp32-c5-touch-lcd-3.5` | **proven** |
 | esp32c6 | ESP32-C6-ePaper-1.54_FactoryOnly_20260422 | 20260422 | [waveshare/esp32_c6_epaper_1_54](#waveshareesp32_c6_epaper_1_54) | — | **not emulated** |
 | esp32c6 | ESP32-C6-LCD-0.85_FactoryOnly_20260507 | 20260507 | [waveshare/esp32_c6_lcd_0_85](#waveshareesp32_c6_lcd_0_85) | `esp32-c6-lcd-0.85` | **proven** |
 | esp32c6 | ESP32-C6-LCD-1.69_FactoryOnly_20250619 | 20250619 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
@@ -228,13 +228,13 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-LCD-0.85_FactoryOnly_20260320 | 20260320 | [waveshare/esp32_s3_lcd_0_85](#waveshareesp32_s3_lcd_0_85) | — | **not emulated** |
 | esp32s3 | ESP32-S3-RGB-Matrix-Test |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
 | esp32s3 | ESP32-S3-RLCD-4.2_FactoryOnly_20261208 | 20261208 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
-| esp32s3 | ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103 | 20251103 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | — | **not emulated** |
+| esp32s3 | ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103 | 20251103 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027 | 20261027 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | — | **not emulated** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.75C_FactoryOnly_20261031 | 20261031 | [waveshare/esp32_s3_touch_amoled_1_75](#waveshareesp32_s3_touch_amoled_1_75) | `esp32-s3-touch-amoled-1.75c` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.75_FactoryOnly_20260824 | 20260824 | [waveshare/esp32_s3_touch_amoled_1_75](#waveshareesp32_s3_touch_amoled_1_75) | `esp32-s3-touch-amoled-1.75` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.8-V2-FactoryOnly-260915 | 260915 | [waveshare/esp32_s3_touch_amoled_1_8](#waveshareesp32_s3_touch_amoled_1_8) | `esp32-s3-touch-amoled-1.8-v2` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-2.06_FactoryOnly_20261016 | 20261016 | [waveshare/esp32_s3_touch_amoled_2_06](#waveshareesp32_s3_touch_amoled_2_06) | `esp32-s3-touch-amoled-2.06` | **proven** |
-| esp32s3 | ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030 | 20261030 | [waveshare/esp32_s3_touch_amoled_2_16](#waveshareesp32_s3_touch_amoled_2_16) | — | **not emulated** |
+| esp32s3 | ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030 | 20261030 | [waveshare/esp32_s3_touch_amoled_2_16](#waveshareesp32_s3_touch_amoled_2_16) | `esp32-s3-touch-amoled-2.16` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-1.46_FactoryOnly_20261119 | 20261119 | [waveshare/esp32_s3_touch_lcd_1_46](#waveshareesp32_s3_touch_lcd_1_46) | — | **not emulated** |
 | esp32s3 | 01_factory |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024 | 20251024 | [waveshare/esp32_s3_touch_lcd_1_83](#waveshareesp32_s3_touch_lcd_1_83) | `esp32-s3-touch-lcd-1.83` | **proven** |
@@ -333,8 +333,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c5 | xiaozhi v2.6.0 (espressif-esp-spot-c5) | 2.6.0 | [espressif/esp_spot](#espressifesp_spot) | `esp-spot` | **proven** |
 | esp32c5 | xiaozhi v2.6.0 movecall-moji2-esp32c5 | 2.6.0 | [movecall/moji2](#movecallmoji2) | `movecall-moji2` | **proven** |
 | esp32c5 | xiaozhi v2.6.0 c5-touch-lcd-1.69 | 2.6.0 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **not run** |
-| esp32c5 | xiaozhi v2.6.0 c5-touch-lcd-2.8 | 2.6.0 | [waveshare/esp32_c5_touch_lcd_2_8](#waveshareesp32_c5_touch_lcd_2_8) | — | **not emulated** |
-| esp32c5 | xiaozhi v2.6.0 c5-touch-lcd-3.5 | 2.6.0 | [waveshare/esp32_c5_touch_lcd_3_5](#waveshareesp32_c5_touch_lcd_3_5) | — | **not emulated** |
+| esp32c5 | xiaozhi v2.6.0 c5-touch-lcd-2.8 | 2.6.0 | [waveshare/esp32_c5_touch_lcd_2_8](#waveshareesp32_c5_touch_lcd_2_8) | `esp32-c5-touch-lcd-2.8` | **proven** |
+| esp32c5 | xiaozhi v2.6.0 c5-touch-lcd-3.5 | 2.6.0 | [waveshare/esp32_c5_touch_lcd_3_5](#waveshareesp32_c5_touch_lcd_3_5) | `esp32-c5-touch-lcd-3.5` | **proven** |
 | esp32c6 | xiaozhi v2.6.0 c6-epaper-1.54 | 2.6.0 | [waveshare/esp32_c6_epaper_1_54](#waveshareesp32_c6_epaper_1_54) | — | **not emulated** |
 | esp32c6 | xiaozhi v2.6.0 c6-lcd-0.85 | 2.6.0 | [waveshare/esp32_c6_lcd_0_85](#waveshareesp32_c6_lcd_0_85) | `esp32-c6-lcd-0.85` | **proven** |
 | esp32c6 | xiaozhi v2.6.0 c6-lcd-1.69 | 2.6.0 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
@@ -491,7 +491,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-RGB-Matrix-xiaozhi |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 s3-rgb-matrix | 2.6.0 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 s3-rlcd-4.2 | 2.6.0 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.32 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.32 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6 | 2.2.6 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.43c | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.75 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_75](#waveshareesp32_s3_touch_amoled_1_75) | `esp32-s3-touch-amoled-1.75` | **proven** |
@@ -499,7 +499,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.8 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_8](#waveshareesp32_s3_touch_amoled_1_8) | `esp32-s3-touch-amoled-1.8` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.8-v2 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_8](#waveshareesp32_s3_touch_amoled_1_8) | `esp32-s3-touch-amoled-1.8-v2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-2.06 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_2_06](#waveshareesp32_s3_touch_amoled_2_06) | `esp32-s3-touch-amoled-2.06` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-2.16 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_2_16](#waveshareesp32_s3_touch_amoled_2_16) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-2.16 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_2_16](#waveshareesp32_s3_touch_amoled_2_16) | `esp32-s3-touch-amoled-2.16` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.46 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_46](#waveshareesp32_s3_touch_lcd_1_46) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.54 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.83 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_83](#waveshareesp32_s3_touch_lcd_1_83) | `esp32-s3-touch-lcd-1.83` | **proven** |
@@ -2216,21 +2216,25 @@ Waveshare ESP32-C5-Touch-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp3
 
 #### waveshare/esp32_c5_touch_lcd_2_8
 
-Waveshare ESP32-C5-Touch-LCD-2.8 (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_c5_touch_lcd_2_8/firmware.toml), [README](../devices/waveshare/src/esp32_c5_touch_lcd_2_8/README.md).
+Waveshare ESP32-C5-Touch-LCD-2.8: [firmware.toml](../devices/waveshare/src/esp32_c5_touch_lcd_2_8/firmware.toml), [README](../devices/waveshare/src/esp32_c5_touch_lcd_2_8/README.md).
+
+##### `esp32-c5-touch-lcd-2.8` Waveshare ESP32-C5-Touch-LCD-2.8 (esp32c5)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin) | factory | 20261024 | esp32c5 | merged-bin | 12.2 MB | `e577a5451b58…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) | **not emulated** |
-| [xiaozhi v2.6.0 c5-touch-lcd-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.3 MB | `6145e5962a85…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin) | factory | 20261024 | esp32c5 | merged-bin | 12.2 MB | `e577a5451b58…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) | **proven**: `factory` screen, touch, 10 s |
+| [xiaozhi v2.6.0 c5-touch-lcd-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.3 MB | `6145e5962a85…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_c5_touch_lcd_3_5
 
-Waveshare ESP32-C5-Touch-LCD-3.5 (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_c5_touch_lcd_3_5/firmware.toml), [README](../devices/waveshare/src/esp32_c5_touch_lcd_3_5/README.md).
+Waveshare ESP32-C5-Touch-LCD-3.5: [firmware.toml](../devices/waveshare/src/esp32_c5_touch_lcd_3_5/firmware.toml), [README](../devices/waveshare/src/esp32_c5_touch_lcd_3_5/README.md).
+
+##### `esp32-c5-touch-lcd-3.5` Waveshare ESP32-C5-Touch-LCD-3.5 (esp32c5)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin) | factory | 20261022 | esp32c5 | merged-bin | 8.2 MB | `4aaac1808cfc…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-3.5](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5) | **not emulated** |
-| [xiaozhi v2.6.0 c5-touch-lcd-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.4 MB | `61decb753511…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin) | factory | 20261022 | esp32c5 | merged-bin | 8.2 MB | `4aaac1808cfc…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-3.5](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5) | **proven**: `factory` screen, touch, 10 s |
+| [xiaozhi v2.6.0 c5-touch-lcd-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.4 MB | `61decb753511…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_c6_epaper_1_54
 
@@ -2351,7 +2355,7 @@ Waveshare ESP32-C6-Touch-LCD-2.8: [firmware.toml](../devices/waveshare/src/esp32
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin) | factory | 20261029 | esp32c6 | merged-bin | 12.2 MB | `7ce3d1d39bf1…` | [GitHub waveshareteam/ESP32-C6-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8) | **proven**: `factory` screen, 10 s |
+| [ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin) | factory | 20261029 | esp32c6 | merged-bin | 12.2 MB | `7ce3d1d39bf1…` | [GitHub waveshareteam/ESP32-C6-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8) | **proven**: `factory` screen, 10 s; `touch` screen, touch, 10 s |
 
 #### waveshare/esp32_p4_86_panel
 
@@ -2582,12 +2586,14 @@ Waveshare ESP32-S3-RLCD-4.2: [firmware.toml](../devices/waveshare/src/esp32_s3_r
 
 #### waveshare/esp32_s3_touch_amoled_1_32
 
-Waveshare ESP32-S3-Touch-AMOLED-1.32 (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_touch_amoled_1_32/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_amoled_1_32/README.md).
+Waveshare ESP32-S3-Touch-AMOLED-1.32: [firmware.toml](../devices/waveshare/src/esp32_s3_touch_amoled_1_32/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_amoled_1_32/README.md).
+
+##### `esp32-s3-touch-amoled-1.32` Waveshare ESP32-S3-Touch-AMOLED-1.32 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103.bin) | factory | 20251103 | esp32s3 | merged-bin | 5.8 MB | `68957eff1d38…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-1.32](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32) | **not emulated** |
-| [xiaozhi v2.6.0 s3-touch-amoled-1.32](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.32.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `146b2d750e74…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103.bin) | factory | 20251103 | esp32s3 | merged-bin | 5.8 MB | `68957eff1d38…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-1.32](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32) | **proven**: `factory` screen, 10 s |
+| [xiaozhi v2.6.0 s3-touch-amoled-1.32](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.32.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `146b2d750e74…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_s3_touch_amoled_1_43c
 
@@ -2647,12 +2653,14 @@ Waveshare ESP32-S3-Touch-AMOLED-2.06: [firmware.toml](../devices/waveshare/src/e
 
 #### waveshare/esp32_s3_touch_amoled_2_16
 
-Waveshare ESP32-S3-Touch-AMOLED-2.16 (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_touch_amoled_2_16/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_amoled_2_16/README.md).
+Waveshare ESP32-S3-Touch-AMOLED-2.16: [firmware.toml](../devices/waveshare/src/esp32_s3_touch_amoled_2_16/firmware.toml), [README](../devices/waveshare/src/esp32_s3_touch_amoled_2_16/README.md).
+
+##### `esp32-s3-touch-amoled-2.16` Waveshare ESP32-S3-Touch-AMOLED-2.16 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **not emulated** |
-| [xiaozhi v2.6.0 s3-touch-amoled-2.16](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `8f4325d982b0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **proven**: `factory` screen, 10 s |
+| [xiaozhi v2.6.0 s3-touch-amoled-2.16](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `8f4325d982b0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_s3_touch_lcd_1_46
 
