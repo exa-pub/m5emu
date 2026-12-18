@@ -43,8 +43,10 @@ pub const PIN_I2C_SDA: u8 = 44;
 pub const PIN_KEY_B: u8 = 46;
 
 /// The 1.47" glass: 172 columns of the JD9853's 240 × 320 RAM from column 34, mounted landscape and
-/// half a turn (xiaozhi mirrors both axes as well as swapping them).
-pub const JD9853_MPYTHON: PanelSpec = PanelSpec { ips: true, swap_xy: true, upside_down: true, ..JD9853.glass("JD9853-320x172", 172, 320, 34, 0) };
+/// half a turn (xiaozhi mirrors both axes as well as swapping them); true colours without INVON,
+/// which xiaozhi leaves off (`esp_lcd_panel_invert_color(panel, false)`), as on the JD9853 glass of
+/// the Chain Captain.
+pub const JD9853_MPYTHON: PanelSpec = PanelSpec { swap_xy: true, upside_down: true, ..JD9853.glass("JD9853-320x172", 172, 320, 34, 0) };
 
 /// The family's descriptions, from `device.toml`.
 pub fn family() -> &'static Family {

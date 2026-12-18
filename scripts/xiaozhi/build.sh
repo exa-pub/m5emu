@@ -74,6 +74,6 @@ EOF
   fi'
 cp "$WORK/src/build/merged-binary.bin" "$OUT_ABS"
 if [ -n "$XIAOZHI_KEEP" ]; then
-  mkdir -p "$XIAOZHI_KEEP" && cp "$WORK/src/build/xiaozhi.elf" "$WORK/src/sdkconfig" "$XIAOZHI_KEEP/"
+  mkdir -p "$XIAOZHI_KEEP" && cp "$WORK"/src/build/*.elf "$WORK/src/sdkconfig" "$XIAOZHI_KEEP/"
 fi
 echo "built $OUT_ABS"

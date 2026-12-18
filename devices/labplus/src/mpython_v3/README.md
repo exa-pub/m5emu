@@ -14,7 +14,8 @@ Wi-Fi configuration screen and plays its prompt; key A starts the audio test.
 
 Known discrepancies: the MMC5603NJ, the LTR-308ALS, the touch pads, the sound trigger and the
 buzzer are not modelled; the QMI8658's address (0x6B for AD0 low) follows SensorLib's naming;
-the places on the board other than the drawing's dimensions are read off a photo.
+the places on the board other than the drawing's dimensions are read off a photo; the glass is taken
+to show true colours without INVON, which xiaozhi leaves off.
 
 ## Summary
 

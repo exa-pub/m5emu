@@ -5,6 +5,7 @@ use board_kit::Device;
 pub mod atk_dnesp32s3;
 pub mod atk_dnesp32s3_box;
 pub mod atk_dnesp32s3_box0;
+pub mod atk_dnesp32s3m;
 
 /// Every Alientek device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -12,5 +13,6 @@ pub fn devices() -> Vec<Device> {
     v.extend(atk_dnesp32s3_box::devices());
     v.extend(atk_dnesp32s3_box0::devices());
     v.extend(atk_dnesp32s3::devices());
+    v.extend(atk_dnesp32s3m::devices());
     v
 }
