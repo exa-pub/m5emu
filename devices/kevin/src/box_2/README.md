@@ -9,8 +9,10 @@ module and waits for it; a double click of BOOT switches to Wi-Fi and reboots in
 configuration screen, which plays its prompt; volume + raises the volume.
 
 Known discrepancies: the ML307R has no model; which AXP2101 output supplies which part is not
-published (all parts are taken to be on the system rail); the amplifier is not named; the looks
-are guesses (no photo or drawing).
+published (all parts are taken to be on the system rail); the OLED is taken to be mounted half
+a turn from its controller's scan (xiaozhi drives it unmirrored, where boards with the usual
+mounting mirror both axes); the amplifier is not named; the looks are guesses (no photo or
+drawing).
 
 ## Summary
 

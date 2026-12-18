@@ -25,6 +25,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "chd"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "chips"
 version = "0.1.0"
 dependencies = [
@@ -251,6 +261,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jiuchuan"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "jpeg-encoder"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -318,6 +338,7 @@ version = "0.1.0"
 dependencies = [
  "alientek",
  "board-kit",
+ "chd",
  "dfrobot",
  "diy",
  "doit",
@@ -337,6 +358,7 @@ dependencies = [
  "generic",
  "genjutech",
  "guition",
+ "jiuchuan",
  "kevin",
  "lcdwiki",
  "lceda",
@@ -345,6 +367,7 @@ dependencies = [
  "lilygo",
  "m5stack",
  "magiclick",
+ "maza_ai",
  "minsi",
  "mixgo",
  "movecall",
@@ -364,6 +387,7 @@ dependencies = [
  "xorigin",
  "xtensa-lx7",
  "yunliao",
+ "zhengchen",
 ]
 
 [[package]]
@@ -378,6 +402,16 @@ dependencies = [
 
 [[package]]
 name = "magiclick"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "maza_ai"
 version = "0.1.0"
 dependencies = [
  "board-kit",
@@ -702,6 +736,16 @@ dependencies = [
 
 [[package]]
 name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zhengchen"
 version = "0.1.0"
 dependencies = [
  "board-kit",

@@ -2,7 +2,15 @@
 
 ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + ES7210.
 
-Research records: `fork-kevin-box-1` (fit partial). Not emulated yet.
+Research records: `fork-kevin-box-1` (fit partial). Emulated as `--device kevin-box-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+SSD1306, the ES8311 with its amplifier enable and the ES7210, the WS2812, BOOT and volume keys.
+Proven with xiaozhi v1.9.4 (`kevin-box-1`, the last release with the board): it starts its
+codecs and waits for its 4G module, showing that it is detecting it; volume + raises the volume.
+
+Known discrepancies: the ML307 is not modelled, so the firmware never gets a network. The OLED
+is taken to be mounted half a turn from its controller's scan (xiaozhi drives it unmirrored, as
+on the Box 2); amplifier and microphones are not named; the looks are a guess, memory sizes are
+xiaozhi's defaults.
 
 ## Summary
 

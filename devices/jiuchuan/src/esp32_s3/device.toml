@@ -1,0 +1,48 @@
+# Jiuchuan ESP32-S3 xiaozhi speaker. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Jiuchuan"
+name = "ESP32-S3 (九川智能)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/jiuchuan-s3"]
+
+[[device]]
+id = "jiuchuan-s3"
+aliases = ["jiuchuan"]
+title = "Jiuchuan ESP32-S3"
+summary = "ESP32-S3, GC9309NA 240x296, ES8311 speaker and microphone, WS2812, BOOT, power and volume keys"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["GC9309NA-240x296"]
+components = ["gc9309na", "es8311"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the hardware is published but the board code, whose README calls it a smart
+# speaker: drawn as a speaker front with the portrait screen above a grille, the keys along the
+# top edge. Sizes and places are estimates; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 60.0
+height = 90.0
+corner = 8.0
+color = "#e9e6df"
+screen = [13.0, 10.0, 34.0, 42.0]
+cover = [10.0, 7.0, 40.0, 48.0]
+cover_corner = 2.0
+pixels = [240, 296]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [8.0, -1.5, 8.0, 1.5] },
+  { id = "vol-", label = "VOL-", kind = "push", at = [20.0, -1.5, 8.0, 1.5] },
+  { id = "vol+", label = "VOL+", kind = "push", at = [32.0, -1.5, 8.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [44.0, -1.5, 8.0, 1.5] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [25.5, 90.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [28.0, 58.0, 4.0, 2.0] },
+]

@@ -2,7 +2,17 @@
 
 ESP32-S3 board with a 128x128 TFT LCD (GC9107 (PCB 2.5A) or ST7735 (PCB 2.5A1), SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `magiclick-2p5` (fit good). Not emulated yet.
+Research records: `magiclick-2p5` (fit good). Emulated as `--device magiclick-2p5` (PCB 2.5A, GC9107) and `--device magiclick-2p5a1`
+(PCB 2.5A1, ST7735) ([mod.rs](mod.rs), [device.toml](device.toml)): the panel, the ES8311 with
+the NS4150B, the two WS2812, the main and side keys, the strap on GPIO 3 the firmware reads to
+tell the PCBs apart, and the battery's divider on GPIO 7. Proven with xiaozhi v2.6.0
+(`magiclick-2p5`): on both PCBs it picks the right panel and boots to the Wi-Fi configuration
+screen; the right key raises the volume.
+
+Known discrepancies: the 2.5A's GC9107 glass is taken to start at the first row of its RAM (as
+xiaozhi's zero offsets imply); the battery divider is inferred from xiaozhi's level table and the
+cell stays at 4.1 V; the board is taken to be on USB and charging; the ML307 and the LIS2DH12
+are not modelled; the looks are the 2.4's.
 
 ## Summary
 

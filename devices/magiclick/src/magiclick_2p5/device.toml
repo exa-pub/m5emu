@@ -1,0 +1,60 @@
+# MagiClick 2.5, PCB 2.5A (GC9107) and 2.5A1 (ST7735). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "MagiClick"
+name = "MagiClick 2.5 (神奇按钮)"
+docs = ["https://github.com/MakerM0/MagiClick-esp32s3",
+        "https://www.elecrow.com/ai-key-button-magiclick-deepseek.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/magiclick/2p5"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+passive = ["WS2812 x2", "W25Q128JV", "TP4054", "LIS2DH12"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# Drawn as the 2.4, whose layout the research README takes the 2.5 to keep: a printed square body,
+# the keycap in its middle with the 0.85" glass in the cap (pressing the cap is the main key), the
+# side keys on the left and right faces, USB-C at the back. Sizes are read off the 2.4's photo.
+[common.look]
+width = 38.0
+height = 38.0
+corner = 3.0
+color = "#8a7c96"
+screen = [11.2, 10.2, 15.6, 15.6]
+cover = [8.0, 7.0, 22.0, 22.0]
+cover_corner = 2.0
+pixels = [128, 128]
+keys = [
+  { id = "main", label = "main", kind = "push", at = [11.2, 10.2, 15.6, 15.6] },
+  { id = "left", label = "L", kind = "push", at = [-1.2, 16.0, 1.2, 6.0] },
+  { id = "right", label = "R", kind = "push", at = [38.0, 16.0, 1.2, 6.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [14.5, 38.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [4.0, 33.0, 2.0, 2.0] },
+  { source = "strip:led:1", at = [32.0, 33.0, 2.0, 2.0] },
+]
+
+[[device]]
+id = "magiclick-2p5"
+aliases = ["magiclick-2.5", "magiclick-2p5a"]
+title = "MagiClick 2.5 (PCB 2.5A)"
+summary = "ESP32-S3R8, 16 MB flash, GC9107 128x128 in the keycap, ES8311 + NS4150B, two WS2812, main and side keys, ML307 connector"
+panels = ["GC9107-128x128-0.85"]
+components = ["gc9107", "es8311", "ns4150b", "ml307"]
+
+[[device]]
+id = "magiclick-2p5a1"
+aliases = ["magiclick-2.5a1"]
+title = "MagiClick 2.5 (PCB 2.5A1)"
+summary = "ESP32-S3R8, 16 MB flash, ST7735 128x128 in the keycap, ES8311 + NS4150B, two WS2812, main and side keys, ML307 connector"
+panels = ["ST7735S-128x128"]
+components = ["st7735s", "es8311", "ns4150b", "ml307"]

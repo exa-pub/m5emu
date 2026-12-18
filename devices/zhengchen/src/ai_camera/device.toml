@@ -1,0 +1,49 @@
+# Zhengchen AI Camera (Wi-Fi and 4G builds share the board). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Zhengchen"
+name = "AI Camera (征辰科技)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/cam-ml307"]
+
+[[device]]
+id = "zhengchen-cam"
+aliases = ["zhengchen-cam-ml307", "zhengchen-ai-camera"]
+title = "Zhengchen AI Camera"
+summary = "ESP32-S3 N16R8, ST7789 320x240, ES8311 + ES7210, PCA9557, camera (GC0308 assumed), WS2812, BOOT and volume keys"
+parts = ["speaker", "mic", "leds", "camera", "wifi"]
+panels = ["ST7789-320x240-ZC"]
+components = ["st7789", "es8311", "es7210", "ns4150b", "pca9557", "gc0308", "ml307"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the hardware is published but the board code and a listing title (N16R8, camera,
+# two microphones): drawn as the SZPI board it follows, landscape with the 2.0" glass and the
+# camera above it, the keys along the bottom edge. Sizes and places are estimates.
+[device.look]
+width = 60.0
+height = 52.0
+corner = 3.0
+color = "#262a30"
+screen = [9.6, 9.0, 40.8, 30.6]
+cover = [7.0, 6.5, 46.0, 35.6]
+cover_corner = 1.0
+pixels = [320, 240]
+holes = [{ kind = "camera", at = [28.0, 1.5, 4.0, 4.0], label = "camera" }]
+keys = [
+  { id = "vol-", label = "VOL-", kind = "push", at = [10.0, 45.0, 6.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [27.0, 45.0, 6.0, 4.0] },
+  { id = "vol+", label = "VOL+", kind = "push", at = [44.0, 45.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [60.0, 20.0, 0.6, 9.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [54.0, 44.0, 2.0, 2.0] },
+]
