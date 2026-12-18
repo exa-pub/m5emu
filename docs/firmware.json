@@ -5534,7 +5534,9 @@
      "id": "esp32-korvo",
      "status": "proven",
      "proofs": [
-      "boot"
+      "boot",
+      "wake",
+      "other-word"
      ]
     }
    ],
@@ -5557,7 +5559,40 @@
      ],
      "absent": [],
      "golden": null,
-     "notes": "Past the bootloader: the APLL's calibration ends, the ES7210 and ES8311 are set up, WakeNet5 (\"Hi Lexin\") and MultiNet load and the banner prints; I2S0 and I2S1 run at 16 kHz on the APLL. The firmware logs nothing more until it hears its wake word, which it does not yet in m5emu (see the README)."
+     "notes": "Past the bootloader: the APLL's calibration ends, the ES7210 and ES8311 are set up, WakeNet5 (\"Hi Lexin\") and MultiNet load and the banner prints; I2S0 and I2S1 run at 16 kHz on the APLL. The firmware logs nothing more until it hears its wake word."
+    },
+    {
+     "device": "esp32-korvo",
+     "name": "wake",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "ESP32-Korvo V1.1 Firmware V0.1",
+      "Wake-up word detected."
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Skainet's own recording of \"Hi Lexin\" reaches the three microphones (MIC1, MIC2, MIC4 of the ES7210, read as 16-bit TDM slots in 32-bit words) while MIC3 hears the speaker (the AEC reference): WakeNet5 detects it and the LED ring answers."
+    },
+    {
+     "device": "esp32-korvo",
+     "name": "other-word",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "ESP32-Korvo V1.1 Firmware V0.1"
+     ],
+     "absent": [
+      "Wake-up word detected."
+     ],
+     "golden": null,
+     "notes": "Another wake word (\"Xiao Ai Tong Xue\", from the same ESP-Skainet tools) does not wake it."
     }
    ]
   },
