@@ -1,0 +1,56 @@
+# Espressif ESP-VoCat (EchoEar), boards V1.2 and V1.0. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-VoCat"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp-vocat/user_guide_v1.2.html", "https://oshwhub.com/esp-college/echoear"]
+
+[common]
+parts = ["battery", "imu", "touch", "speaker", "mic", "wifi"]
+panels = ["ST77916"]
+components = ["st77916", "cst816", "es8311", "es7210", "ns4150b", "bmi270", "bq27220", "tp4057", "SAM8108"]
+passive = ["LMA3729T381-OY3S microphone x2", "green LED"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R16VA"
+flash_mb = 16
+psram_mb = 16
+
+# The cat's face seen from the front: the round 1.85" glass (47 mm across) in a 64 mm white
+# shell, BOOT on the back edge, USB-C at the bottom, the green LED under the glass. The shell's
+# size and the places are estimates from the user guide's photos.
+[common.look]
+width = 64.0
+height = 64.0
+corner = 22.0
+color = "#f2f1ee"
+screen = [8.5, 8.5, 47.0, 47.0]
+screen_shape = "round"
+cover = [6.5, 6.5, 51.0, 51.0]
+cover_corner = 25.5
+pixels = [360, 360]
+touch = [360, 360]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [64.0, 28.0, 1.0, 4.0] },
+]
+lamps = [
+  { source = "led", at = [31.4, 59.0, 1.2, 1.2], color = "#22c55e" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [27.5, 64.0, 9.0, 1.0] },
+]
+
+[[device]]
+id = "esp-vocat"
+aliases = ["espressif-esp-vocat", "echoear", "esp-vocat-v1.2"]
+title = "Espressif ESP-VoCat (V1.2)"
+summary = "ESP32-S3-WROOM-1-N16R16VA, round ST77916 360 x 360 with CST816T touch, ES8311 + NS4150B, ES7210, BMI270, BQ27220; codecs on a switched supply"
+
+[[device]]
+id = "esp-vocat-v1.0"
+aliases = ["echoear-v1.0"]
+title = "Espressif ESP-VoCat (V1.0)"
+summary = "ESP32-S3-WROOM-1-N16R16VA, round ST77916 360 x 360 with CST816T touch, ES8311 + NS4150B, ES7210, BMI270, BQ27220"

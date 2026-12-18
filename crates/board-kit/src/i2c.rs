@@ -21,6 +21,23 @@ impl<D: I2cDevice> I2cDevice for Noted<D> {
     fn stop(&mut self) { self.inner.stop() }
 }
 
+/// Whether a chip on the bus is supplied: the wiring sets it from the rail that feeds the chip
+/// (`I2cBus::chip_powered`). An unsupplied chip does not acknowledge its address.
+pub type PowerGate = Arc<AtomicBool>;
+/// A gate, supplied or not at the start.
+pub fn power_gate(on: bool) -> PowerGate { Arc::new(AtomicBool::new(on)) }
+
+/// An endpoint of a chip behind a supply switch: while the gate is off the address goes
+/// unacknowledged and nothing reaches the chip.
+struct Gated<D> { inner: D, gate: PowerGate }
+impl<D: I2cDevice> I2cDevice for Gated<D> {
+    fn pins(&self) -> Option<(u8, u8)> { self.inner.pins() }
+    fn start(&mut self, read: bool) -> bool { self.gate.load(Ordering::Relaxed) && self.inner.start(read) }
+    fn write(&mut self, b: u8) -> bool { self.gate.load(Ordering::Relaxed) && self.inner.write(b) }
+    fn read(&mut self) -> u8 { if self.gate.load(Ordering::Relaxed) { self.inner.read() } else { 0xff } }
+    fn stop(&mut self) { if self.gate.load(Ordering::Relaxed) { self.inner.stop() } }
+}
+
 pub struct I2cBus {
     pub sda: u8,
     pub scl: u8,
@@ -37,6 +54,13 @@ impl I2cBus {
         let (chip, pins, touched) = (chip.clone(), Some((self.sda, self.scl)), self.touched.clone());
         self.soft_devices.push((addr, Box::new(Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone() })));
         self.makers.push((addr, Box::new(move || Box::new(Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone() }))));
+        self
+    }
+    /// A chip that answers only while `gate` says its supply is on.
+    pub fn chip_powered<T: I2cDevice + 'static>(mut self, addr: u8, chip: &Shared<T>, gate: &PowerGate) -> Self {
+        let (chip, pins, touched, gate) = (chip.clone(), Some((self.sda, self.scl)), self.touched.clone(), gate.clone());
+        self.soft_devices.push((addr, Box::new(Gated { inner: Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone() }, gate: gate.clone() })));
+        self.makers.push((addr, Box::new(move || Box::new(Gated { inner: Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone() }, gate: gate.clone() }))));
         self
     }
     pub fn addresses(&self) -> Vec<u8> { self.makers.iter().map(|m| m.0).collect() }

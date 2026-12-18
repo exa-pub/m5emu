@@ -2,7 +2,16 @@
 
 ESP32-S3 board with a 1.85" 360x360 IPS LCD (ST77916, QSPI) display; audio: ES8311 + ES7210 + NS4150B.
 
-Research records: `espressif-esp-vocat` (fit ideal). Not emulated yet.
+Research records: `espressif-esp-vocat` (fit ideal). Emulated as `--device esp-vocat` (V1.2) and `--device esp-vocat-v1.0`
+([mod.rs](mod.rs), [device.toml](device.toml)): the ST77916, the CST816T, the ES8311 with the
+NS4150B, the ES7210, the BMI270, the BQ27220, the BOOT key and the green LED; on V1.2 the codecs
+answer only while GPIO 48 supplies them, which is how xiaozhi tells the revisions apart. Proven
+with Espressif's Brookesia chatbot for each board (its provisioning QR code) and with xiaozhi
+v2.6.0 (it detects the revision, boots to Wi-Fi setup, and BOOT starts the audio test).
+
+Known discrepancies: the ES7210 is taken to share the ES8311's switched supply on V1.2; the
+BMI270's address is the driver's default; the head touch pads, the microSD slot and the SAM8108
+power switch are not modelled; the shell's size and the places are estimates.
 
 ## Summary
 

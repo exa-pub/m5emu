@@ -14,6 +14,7 @@ pub mod esp32_s3_lcd_ev_board;
 pub mod esp_hi;
 pub mod esp_sensairshuttle;
 pub mod esp_spot;
+pub mod esp_vocat;
 pub mod sparkbot;
 
 /// Every Espressif device the emulator knows.
@@ -30,6 +31,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_korvo_1::devices());
     v.extend(esp_hi::devices());
     v.extend(esp_sensairshuttle::devices());
+    v.extend(esp_vocat::devices());
     v.extend(esp32_p4_function_ev_board::devices());
     v.extend(esp32_s31_function_coreboard_1::devices());
     v

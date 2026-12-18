@@ -16,7 +16,7 @@ pub mod spi;
 
 pub use battery::Battery;
 pub use camera::CameraPort;
-pub use i2c::I2cBus;
+pub use i2c::{power_gate, I2cBus, PowerGate};
 pub use info::*;
 pub use spi::{Alive, SpiBus, SpiSlave, NO_PIN};
 
