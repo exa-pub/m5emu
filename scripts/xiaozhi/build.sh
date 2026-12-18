@@ -50,8 +50,11 @@ if build is None:
 build.setdefault("sdkconfig_append", []).extend(l for l in open(append).read().splitlines() if l)
 json.dump(cfg, open(path, "w", encoding="utf-8"), indent=4)
 EOF
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e BOARD="$BOARD" -e NAME="$NAME" \
+# as root: the release-vX.Y images keep the component manager's cache under /opt/esp; the files
+# are handed back to the caller at the end
+docker run --rm -e OWNER="$(id -u):$(id -g)" -e BOARD="$BOARD" -e NAME="$NAME" \
   -v "$WORK:/w" -w /w/src "espressif/idf:$IDF" bash -c '
+  trap "chown -R \$OWNER /w" EXIT
   . "$IDF_PATH/export.sh" >/dev/null 2>&1
   if [ -f scripts/build.py ]; then
     python scripts/build.py "$BOARD" --name "$NAME" >/tmp/build.log 2>&1 ||

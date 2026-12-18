@@ -1,2 +1,21 @@
-# Firmware for this board: none with a downloadable image (the README links what there is).
-# The fields of an entry are described in devices/README.md.
+# Firmware for this board. `sh scripts/fetch-firmware.sh box_1_83_2mic` builds it into
+# firmware/assistant_core/box_1_83_2mic/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi 2.6.1 (Assistant Core fork, assistantcore-1.83-2mic), built"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-ac-2.6.1-assistantcore-1.83-2mic.bin"
+build = "scripts/xiaozhi/build.sh v6.1 assistant-core/xiaozhi-esp32@6f8768a7c21e84cecb1d2ae9e4abef8f7ad3286e+assistant-core/esp-wifi-connect@1a888ff170ac6d9e87687e026947a52c5664d5a6 assistantcore-1.83-2mic assistantcore-1.83-2mic"
+notes = "the vendor publishes the board's source (the assistantcore branch of its xiaozhi fork, 2.6.1, with its esp-wifi-connect fork beside it as the fork's components expect) and a web flasher, no image: the fork's own build (scripts/build.py, ESP-IDF 6.1, en-US) of the board's config.json (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["SKU=assistantcore-1.83-2mic", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Boots to the Wi-Fi configuration screen (the fork's dark theme) and plays its prompt; BOOT starts the audio test."

@@ -13,6 +13,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "assistant_core"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "board-kit"
 version = "0.1.0"
 dependencies = [
@@ -368,6 +378,7 @@ name = "m5emu"
 version = "0.1.0"
 dependencies = [
  "alientek",
+ "assistant_core",
  "board-kit",
  "chd",
  "cyberai",

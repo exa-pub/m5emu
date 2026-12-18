@@ -56,6 +56,7 @@ members = [
     "devices/jiuchuan",
     "devices/chd",
     "devices/zhengchen",
+    "devices/assistant_core",
     "devices/labplus",
 ]
 
@@ -128,6 +129,7 @@ folotoy    = { path = "devices/folotoy" }
 jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
 zhengchen  = { path = "devices/zhengchen" }
+assistant_core = { path = "devices/assistant_core" }
 labplus    = { path = "devices/labplus" }
 
 [profile.release]
