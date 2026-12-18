@@ -17,7 +17,7 @@
 //! is the backlight. From Waveshare's BSP (`examples/esp-idf/02_sd_card/components/
 //! esp32_c6_touch_lcd_2_8/include/bsp/config.h`) and xiaozhi-esp32
 //! (`main/boards/waveshare/esp32-c6-touch-lcd-2.8`: the panel inverted, RGB order; the CST3530
-//! at 0x1A). QMI8658 at 0x6B (SA0 high, Waveshare's Arduino example), PCF85063A 0x51, SHTC3
+//! at 0x58, the address of Waveshare's `esp_lcd_touch_cst3530` component). QMI8658 at 0x6B (SA0 high, Waveshare's Arduino example), PCF85063A 0x51, SHTC3
 //! 0x70.
 //!
 //! Guesses (README): the board runs as on USB, so the PWR key changes nothing.
@@ -75,7 +75,7 @@ impl Wiring for Lcd28Wiring {
 pub fn board() -> Board {
     let (io, touch, codec, pa) = (shared(Ch32v003::new()), shared(Cst3530::new(240, 320)), shared(Es8311::new()), shared(Ns4150b::new()));
     let (rtc, imu, env) = (shared(Pcf85063a::new()), shared(Qmi8658::new()), shared(Shtc3::new(EnvVariant::Shtc3)));
-    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(ch32v003::ADDRESS, &io).chip(cst3530::ADDRESS, &touch).chip(es8311::address(false), &codec)
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(ch32v003::ADDRESS, &io).chip(cst3530::ADDRESS_ALT, &touch).chip(es8311::address(false), &codec)
         .chip(0x51, &rtc).chip(0x6b, &imu).chip(0x70, &env);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, Some(PIN_MISO)).panel(ST7789, PIN_LCD_CS, PIN_LCD_DC).card(PIN_SD_CS, Some(SdCard::formatted(64)));
     Board::new(family().device("esp32-c6-touch-lcd-2.8"), Lcd28Wiring { io: io.clone(), pa: pa.clone() })

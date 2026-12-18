@@ -4,7 +4,7 @@ Hynitron touch controller, I2C. Modelled in [mod.rs](mod.rs): 32-bit commands, t
 
 ## For the model
 
-- I2C 0x1A in SensorLib ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST3530.hpp#L37)); xiaozhi uses the Waveshare `esp_lcd_touch_cst3530` component's address constant (value not checked).
+- I2C 0x1A in SensorLib ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST3530.hpp#L37)); Waveshare's `esp_lcd_touch_cst3530` component (v0.0.2, v1.0.0: `ESP_LCD_TOUCH_IO_I2C_CST3530_ADDRESS` 0x58, the address its factory firmware and xiaozhi reach on Waveshare's C5 and C6 2.8" boards) — `ADDRESS_ALT`.
 - Commands are 32-bit words written over I2C: read 0xD0070000, info 0xD0030000, clear 0xD00002AB, sleep 0xD00022AB; up to 5 fingers ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST3530.hpp#L113)).
 - A bad frame happens on real units: xiaozhi's CoreP4X board discards failed reads instead of aborting ([board](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/corep4x/m5stack_corep4x.cc#L205)).
 - m5emu: modelled.
@@ -23,8 +23,9 @@ Guesses of the model:
   INT pulses low for 1 ms per report.
 - The information block holds only the 0xCACA marker and the resolution; the rest reads 0.
 - After the sleep command the chip does not acknowledge until reset. Bad frames (which
-  xiaozhi's CoreP4X board discards) are not produced. The address of the Waveshare component
-  xiaozhi uses was not checked; SensorLib's is 0x1A.
+  xiaozhi's CoreP4X board discards) are not produced.
+- Which of 0x1A and 0x58 a chip answers at is taken to be its firmware's choice; a board picks
+  one.
 
 ## Reference drivers
 

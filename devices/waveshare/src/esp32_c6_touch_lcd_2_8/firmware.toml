@@ -14,3 +14,12 @@ notes = "flash 16 MB (image header)"
 name = "factory"
 seconds = 10
 notes = "The launcher's first page (Display Test, Settings, AIChats, Touch Test) after the CH32V003 has released the panel's reset and set the backlight."
+
+[[firmware.proof]]
+name = "touch"
+seconds = 10
+script = """
+8.0 touch 180 185 1
+8.2 touch 180 185 0
+"""
+notes = "A tap on Touch Test opens it: the CST3530 answers at 0x58, where Waveshare's driver looks for it."

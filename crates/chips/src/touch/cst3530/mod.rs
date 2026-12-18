@@ -22,6 +22,11 @@ use super::{Fingers, Irq};
 use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x1a;
+/// The address the CST3530 on Waveshare's boards answers at: their ESP-IDF component's
+/// `ESP_LCD_TOUCH_IO_I2C_CST3530_ADDRESS` (`waveshare/esp_lcd_touch_cst3530` v0.0.2 and v1.0.0,
+/// `include/esp_lcd_touch_cst3530.h` L42), which Waveshare's factory firmware and xiaozhi both
+/// address. Which of the two addresses a chip takes is its firmware's choice, not a pin.
+pub const ADDRESS_ALT: u8 = 0x58;
 const SCAN_NS: u64 = 10_000_000;
 const PULSE_NS: u64 = 1_000_000;
 const PRESSED: u8 = 2;
