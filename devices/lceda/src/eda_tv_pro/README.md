@@ -2,7 +2,13 @@
 
 ESP32-S3 board with a 1.3" 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357AETE+T module.
 
-Research records: `lceda-course-examples-eda-tv-pro` (fit good). Not emulated yet.
+Research records: `lceda-course-examples-eda-tv-pro` (fit good). Not emulated: the only image of firmware for it, xiaozhi
+v2.6.0's `lceda-course-examples-eda-tv-pro` build ([firmware.toml](firmware.toml)), is an 8.9 MB
+merged image for a 16 MB layout (its `assets` partition at 0x800000..0xFFFFFF), while the board's
+LCKFB-ESP32S3R8N8 has 8 MB of flash: it cannot be written to the board, and on an 8 MB flash it
+does not start. Its pins are known (xiaozhi's config.h: the INMP441 on WS 4, SCK 5, data 6; the
+MAX98357 on data 7, BCLK 15, LRCK 16; the ST7789 240 × 240 in SPI mode 2 on MOSI 11, CLK 12, D/C
+47, reset 48, CS tied low, backlight 38; a WS2812 on 2; BOOT 0).
 
 ## Summary
 
