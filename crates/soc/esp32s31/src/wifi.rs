@@ -47,10 +47,11 @@ impl SocBus {
         while i < self.periph.wifi_mac.mac.tx_completing.len() {
             if self.periph.wifi_mac.mac.tx_completing[i].0 > now_us { i += 1; continue; }
             let (_, q, acked) = self.periph.wifi_mac.mac.tx_completing.remove(i);
-            // the result word the C5's `hal_mac_get_txq_complete` reads at MAC + 0x1514 - 120 *
-            // queue (0x2010_5514 here, the same offset from the MAC; a guess for the S31), in a
-            // block no device claims: bits 15:12 the status (0 success, 5 ACK timeout)
-            let r = 0x514 - 120 * q as u32;
+            // the result word `hal_mac_get_txq_pmd` and `hal_mac_get_txq_complete` read at MAC +
+            // 0x153C - 124 * queue (0x2010_553C; the C5's is at +0x1514 - 120 * queue: the S31's
+            // `libpp.a` of ESP-IDF v6.1 against the C5's), in a block no device claims: bits 15:12
+            // the status (0 success, 5 ACK timeout), as on the C5
+            let r = 0x53c - 124 * q as u32;
             let block = self.periph.misc.generic.entry(0x105).or_default();
             let w = block.read(r) & !(0xf << 12);
             block.write(r, w | if acked { 0 } else { 5 << 12 });

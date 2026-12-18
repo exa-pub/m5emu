@@ -341,7 +341,18 @@ pub struct S31WifiMac { pub mac: esp32c6::wifi::WifiMac }
 impl Default for S31WifiMac {
     fn default() -> Self { let mut mac = esp32c6::wifi::WifiMac::new(); mac.sram_high = 0x2F00_0000; S31WifiMac { mac } }
 }
-impl S31WifiMac { fn map(off: u32) -> u32 { if off >= 0xcc4 { off - 4 } else { off } } }
+impl S31WifiMac {
+    /// The C6 model's offset for an S31 offset. ESP-IDF v6.1's `libpp.a` for the S31 and for the C5
+    /// (whose MAC this model serves unchanged) use the same functions on the same registers up to
+    /// `+0xC98` (`mac_txrx_init`, `hal_mac_rx_get_last_dscr`, `hal_mac_interrupt_get_event`); from
+    /// `+0xCA0` up to `+0xEB8` each sits one word further on the S31 (`dbg_read_rx_misc` 0xCA4 for
+    /// 0xCA0, `hal_mac_clr_txq_state` 0xCB0/0xCB8 for 0xCAC/0xCB4, `hal_mac_get_txq_state`
+    /// 0xCB4/0xCBC for 0xCB0/0xCB8, `hal_mac_txq_enable` 0xD70 - 16n for 0xD6C - 16n, `hal_init`
+    /// 0xDE0 for 0xDDC, `hal_agreement_*_extra_softap_rx_ba` 0xEA4..0xEB8 for 0xEA0..0xEB4).
+    /// **Guess**: that the word at `+0xC9C`, which neither library touches, is where the shift
+    /// begins. Beyond `+0xEB8` the libraries diverge further (the transmit-result block, `wifi.rs`).
+    fn map(off: u32) -> u32 { if (0xca0..0xf00).contains(&off) { off - 4 } else { off } }
+}
 impl Device for S31WifiMac {
     fn read(&mut self, off: u32) -> u32 { Device::read(&mut self.mac, Self::map(off)) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.mac, Self::map(off), v) }
@@ -526,6 +537,20 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {
+        // hal_mac_rx_get_last_dscr, hal_mac_interrupt_get_event, mac_txrx_init: unchanged
+        for off in [0x08c, 0xc48, 0xc70, 0xc98] { assert_eq!(S31WifiMac::map(off), off); }
+        // hal_mac_get_txq_state (type 2), hal_mac_clr_txq_state, hal_mac_txq_enable (queue 0), hal_init
+        for (s31, c5) in [(0xcbc, 0xcb8), (0xcb8, 0xcb4), (0xd70, 0xd6c), (0xde0, 0xddc)] { assert_eq!(S31WifiMac::map(s31), c5); }
+        let mut m = S31WifiMac::default();
+        m.write(0xd70, 1 << 31 | 0x5_6088);
+        assert_eq!(m.mac.tx_pending, vec![(0, 0x5_6088)]);
+        m.mac.tx_done(0);
+        assert_eq!(m.read(0xcbc) & 1, 1, "queue 0's completion where the S31's library reads it");
+        m.write(0xcb8, 1);
+        assert_eq!(m.read(0xcbc) & 1, 0);
+    }
 
     #[test]
     fn each_core_has_its_own_routes() {
