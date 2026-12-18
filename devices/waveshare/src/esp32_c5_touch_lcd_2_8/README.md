@@ -2,7 +2,16 @@
 
 ESP32-C5 board with a 2.8" 240x320 IPS LCD (ST7789, SPI) display; audio: ES8311 + NS4150B.
 
-Research records: `waveshare-esp32-c5-touch-lcd-2.8` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c5-touch-lcd-2.8` (fit poor). Emulated as `--device esp32-c5-touch-lcd-2.8` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the ST7789 and the microSD card on one SPI bus, the CST3530 (at 0x58,
+where Waveshare's driver reaches it), the CH32V003 expander with the resets, the amplifier's
+enable and the backlight's PWM, the ES8311 with the NS4150B, the PCF85063A, the QMI8658, the SHTC3
+and BOOT. Proven with Waveshare's factory firmware (its launcher; a tap opens Touch Test) and
+xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the board runs as on USB (the PWR key and the battery latch change nothing);
+the QMI8658's address is taken from Waveshare's other boards; places of the keys and ports are
+estimates.
 
 ## Summary
 

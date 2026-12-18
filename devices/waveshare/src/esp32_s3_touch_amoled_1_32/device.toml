@@ -1,0 +1,45 @@
+# Waveshare ESP32-S3-Touch-AMOLED-1.32. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-AMOLED-1.32"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.32", "https://www.waveshare.com/esp32-s3-touch-amoled-1.32.htm"]
+
+# The round bare module from the front (the wiki's dimensions): a 36.5 mm board under 36.4 mm of
+# glass, 33.75 mm active; BOOT and PWR on the upper right rim, USB-C on the left. Rim positions
+# approximate.
+[[device]]
+id = "esp32-s3-touch-amoled-1.32"
+aliases = ["waveshare-esp32-s3-touch-amoled-1.32", "s3-amoled-1.32"]
+title = "Waveshare ESP32-S3-Touch-AMOLED-1.32"
+summary = "ESP32-S3-PICO-1-N8R8, round CO5300 466 x 466 AMOLED on QSPI, CST820 touch, ES8311 + NS4150B, BOOT and PWR keys, power latch"
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-466x466-1.32"]
+components = ["co5300", "cst820", "es8311", "ns4150b", "eta6098"]
+passive = ["MEMS microphone"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+[device.look]
+width = 36.5
+height = 36.5
+corner = 18.25
+color = "#101113"
+screen = [1.375, 1.375, 33.75, 33.75]
+screen_shape = "round"
+screen_kind = "emissive"
+pixels = [466, 466]
+touch = [466, 466]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [33.5, 6.5, 2.0, 3.0] },
+  { id = "power", label = "PWR", kind = "push", at = [35.0, 11.5, 2.0, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-0.8, 14.0, 0.8, 8.5] },
+]

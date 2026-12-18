@@ -2,7 +2,17 @@
 
 ESP32-C5 board with a 3.5" 320x480 IPS LCD (ST7796, SPI) display; audio: ES8311 + NS4150B; camera: BF3901 (optional, -C SKUs).
 
-Research records: `waveshare-esp32-c5-touch-lcd-3.5` (fit poor). Not emulated yet.
+Research records: `waveshare-esp32-c5-touch-lcd-3.5` (fit poor). Emulated as `--device esp32-c5-touch-lcd-3.5` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the ST7796 and the microSD card on one SPI bus, the FT6336, the
+AXP2101, the CH32V006 expander (the CH32V003 model: resets, the amplifier's enable, the PWR key,
+the backlight's PWM), the ES8311 with the NS4150B, the PCF85063A, the QMI8658, the SHTC3, BOOT and
+PWR. Proven with Waveshare's factory firmware (its launcher; a tap opens Touch Test) and xiaozhi
+v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
+
+Known discrepancies: the BF3901 of the -C kits (on the C5's PARLIO camera port) is not modelled,
+so this is the kit without a camera; the CH32V006's firmware is taken to be the CH32V003's; that
+the PWR key also reaches EXIO6, the QMI8658's address and the AXP2101's start-up programming are
+guesses; places of the keys and ports are estimates.
 
 ## Summary
 

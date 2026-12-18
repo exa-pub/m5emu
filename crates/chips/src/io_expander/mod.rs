@@ -3,6 +3,7 @@
 //! what drives its inputs.
 pub mod aw9523b;
 pub mod ch32v003;
+pub mod ch32v006;
 pub mod pca9557;
 pub mod m5ioe1;
 pub mod pi4ioe5v6408;

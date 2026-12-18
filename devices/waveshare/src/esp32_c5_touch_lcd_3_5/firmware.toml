@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c5_touch_lcd_3_5` downloads it into
-# firmware/waveshare/esp32_c5_touch_lcd_3_5/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/waveshare/esp32_c5_touch_lcd_3_5/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022"
@@ -11,6 +10,15 @@ url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware
 sha256 = "4aaac1808cfc5fe7f7e518e5a700dcd2df49395875427f9bc96d76f36b766aec"
 notes = "flash 32 MB (image header); needs the 32 MB flash of the WROOM-1U-N32R8"
 
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+script = """
+8.0 touch 82 310 1
+8.2 touch 82 310 0
+"""
+notes = "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-3.5"
 kind = "xiaozhi"
@@ -19,3 +27,13 @@ offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip"
 sha256 = "61decb753511c800ec9d1897a7a6b434a3a0312d75d012776f869c387e203519"
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["FT6336 touch initialized", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen (the camera is not found: the kit without one); BOOT starts the audio test."
