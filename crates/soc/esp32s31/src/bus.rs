@@ -71,6 +71,8 @@ pub struct SocBus {
     pub board: esp_soc::Board,
     /// the board's chips run in emulated time and drive GPIO edges (an e-paper's BUSY): as on the C6
     board_edges: bool,
+    /// the pads carrying a GP-SPI chip select, as last reported to the board
+    reported_cs: u64,
     /// the core whose access this is (`Bus::note_core`): the CLIC is core-local
     pub core: usize,
     pub cycles: u64,
@@ -110,7 +112,7 @@ impl SocBus {
             lp_ram: vec![0; (LP_RAM_HIGH - LP_RAM_LOW) as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_ctrl: FLASH_MMU_CTRL_RESET, psram_mmu_ctrl: 0, flash_mmu_index: 0, psram_mmu_index: 0,
-            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, core: 0,
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, reported_cs: 0, core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
@@ -251,7 +253,9 @@ impl SocBus {
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
         if p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty()
-            || [&p.spi2, &p.spi3].iter().any(|s| s.dma_tx_pending.is_some() || s.has_pending_transfer()) { return 0; }
+            || [&p.spi2, &p.spi3].iter().any(|s| s.dma_tx_pending.is_some() || s.has_pending_transfer())
+            // a transmitting RMT channel (its end is not predicted)
+            || p.rmt.ch.iter().any(|c| c.running) || !p.rmt.done.is_empty() { return 0; }
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
@@ -261,6 +265,7 @@ impl SocBus {
         at(p.wifi_mac.mac.air.has_ap().then(|| world::Air::next_event_us(&p.wifi_mac.mac.air).map(until_us)).flatten());
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.i2s.cycles_until_tx_frame()); at(i2s.i2s.cycles_until_rx_frame()); }
+        at(p.lcd_deadline(0));
         if self.board_edges { at(self.board.next_deadline().map(|t| t.saturating_sub(now))); }
         b
     }
@@ -305,17 +310,36 @@ impl SocBus {
             _ => {
                 self.periph.write32(a, v);
                 if self.periph.spi_exec { self.run_spi(); }
-                if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
+                // a matrix write may route a pad to a chip select or away from one
+                if !self.periph.gpio_s31.g.changes.is_empty() || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
+                    self.deliver_gpio_output();
+                }
                 self.gpspi_step();
             }
         }
         self.irq_dirty = true;
     }
 
+    /// The pads the GPIO matrix routes a GP-SPI chip select to (`include/soc/gpio_sig_map.h`: SPI2
+    /// CS0..CS5 62..67, SPI3 CS0..CS2 52, 46, 45): they carry the controller's select, high
+    /// (inactive) between its transactions, not GPIO_OUT.
+    fn spi_cs_pads(&self) -> u64 {
+        let g = &self.periph.gpio_s31.g;
+        g.func_out_sel.iter().take(crate::periph::S31Gpio::PINS as usize).enumerate()
+            .fold(0u64, |m, (pin, &sel)| if matches!(sel & 0x1ff, 45 | 46 | 52 | 62..=67) { m | 1 << pin } else { m }) & g.enable
+    }
+
     fn deliver_gpio_output(&mut self) {
+        let cs = self.spi_cs_pads();
         let g = &mut self.periph.gpio_s31.g;
+        let out = g.out | cs;
+        for c in &mut g.changes { c.1 = out & (1u64 << c.0) != 0; }
+        // a pad that became a chip select (or stopped being one) changes level as well
+        let mut moved = (cs ^ self.reported_cs) & g.enable & !g.changes.iter().fold(0u64, |m, c| m | 1 << c.0);
+        while moved != 0 { let pin = moved.trailing_zeros() as u8; g.changes.push((pin, out & (1u64 << pin) != 0)); moved &= moved - 1; }
+        self.reported_cs = cs;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
-        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
+        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
         g.changes.clear();
     }
 
@@ -332,6 +356,16 @@ impl SocBus {
 
     /// The flash chip's JEDEC ID (RDID), as the board says which part it carries.
     pub fn set_flash_id(&mut self, id: [u8; 3]) { self.periph.flash0.0.jedec = id; self.periph.flash1.0.jedec = id; }
+
+    /// The eFuse user-data block (`BLOCK_USR_DATA`, `EFUSE_RD_USR_DATA0_REG` 0x88 on, eight words)
+    /// as the board's maker programmed it.
+    pub fn set_efuse_user_data(&mut self, bytes: &[u8]) {
+        for (i, w) in bytes.chunks(4).take(8).enumerate() {
+            let mut b = [0u8; 4];
+            b[..w.len()].copy_from_slice(w);
+            esp_periph::Device::write(&mut self.periph.efuse, 0x88 + 4 * i as u32, u32::from_le_bytes(b));
+        }
+    }
 
     pub fn write_flash(&mut self, offset: usize, data: &[u8]) -> Result<(), String> {
         let target = self.flash.get_mut(offset..).and_then(|tail| tail.get_mut(..data.len())).ok_or("flash image too large")?;
@@ -359,11 +393,21 @@ impl SocBus {
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.i2s_step(cycles as u64);
+        self.lcd_step(cycles as u64);
         self.wifi_step();
         self.periph.tick(cycles as u64);
         self.periph.gpio_s31.g.input_changes.clear();
         if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
         self.gpspi_step();
+        // what the RMT sent, to the pad its channel's signal is routed to (`RMT_SIG_OUT0_IDX` 246 + n)
+        if !self.periph.rmt.done.is_empty() {
+            for (ch, bits) in std::mem::take(&mut self.periph.rmt.done) {
+                let sel = 246 + ch as u32;
+                let pin = self.periph.gpio_s31.g.func_out_sel.iter().take(crate::periph::S31Gpio::PINS as usize).position(|&s| s & 0x1ff == sel).map_or(u8::MAX, |p| p as u8);
+                self.board.rmt_frame(pin, &bits);
+            }
+            self.irq_dirty = true;
+        }
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio_s31.g, &mut self.gpio_events, self.cycles); }
     }
 

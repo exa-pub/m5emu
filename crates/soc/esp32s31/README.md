@@ -90,7 +90,27 @@ GP-SPI2 and GP-SPI3 reach the board's SPI bus with the pads the GPIO matrix give
 (SPI2 CLK 53, D 55, CS0 62; SPI3 CLK 47, D 49, CS0 52), their data through the AXI DMA at
 0x2034_8000 (the P4's layout, `esp32c5::periph::AxiDma`; SPI2 is peripheral 1, SPI3 2,
 `hal/gdma_channel.h`). The board's chips run in emulated time as on the C6 (an e-paper's BUSY
-follows its refresh).
+follows its refresh). A pad the matrix gives a GP-SPI chip select (SPI2 CS0-5 62-67, SPI3 CS0-2
+52, 46, 45) carries the controller's select, high between transactions, not GPIO_OUT: a QSPI
+panel ends each command when its select rises (the ESP-Mosaico's CO5300).
+
+LCD_CAM's LCD in RGB mode (`periph::S31LcdCam`, `lcd.rs`): the S3's LCD with the S31's register
+layout (ESP-IDF v6.1 `hal/lcd_ll.h`: RGB_MODE_EN in LCD_MISC bit 3, 16-bit active/total heights
+and widths in LCD_RGB_VERTICAL/HORIZONTAL, bytes per pixel in LCD_BYTE_MODE), the pixel clock from
+HP_SYS_CLKRST's `LCDCAM_LCD_CTRL0` (0x150) over LCD_CLKCNT_N + 1. The panel takes the frame from
+the AXI DMA out-channel bound to LCD0 (peripheral 0) at its pixel clock, a FIFO of 64 bytes ahead,
+completing each descriptor it empties (OUT_EOF, which ESP-IDF's bounce-buffer mode refills on),
+and each frame raises VSYNC_END (source 13). It takes 512 bytes at a time at the deadline
+`S31LcdCam::cycles_until_chunk` names, which also bounds the idle skip, so lazy device time is
+exact (the lockstep test with `M5EMU_LOCKSTEP_EAGER=1` is identical on the Korvo and Mosaico).
+The APLL as the LCD clock's source is taken at 160 MHz (its frequency is not modelled here).
+
+The RMT (0x2035_5000) has the S3's register map and is the S3's model; what a channel sends reaches
+the pad its signal (`RMT_SIG_OUT0_IDX` 246 + n) is routed to: xiaozhi's main loop waits for its
+WS2812's refresh before it shows its first alert. The SAR ADC (0x2081_5000) finishes a one-shot
+conversion at once (SAR1/SAR2_DONE in INT_RAW bits 31/30) and reads 0, the top of the S31's
+inverted range (no pad voltage is modelled, a guess). The eFuse user-data block (`BLOCK_USR_DATA`,
+0x88) holds what the board's `efuse_user_data` says (the ESP-Mosaico's hardware revision).
 
 The ROM decodes the strapping word unlike `boot_mode.h` says: it boots from flash when bit 4 is
 set and treats 0x08 as download mode (`ets_main`, 0x2F80_4728), so the model straps 0x10.
@@ -103,8 +123,8 @@ default 2 MB flash runs on 32 KB pages (proof `station-32k-pages`). The flash MM
 64 KB pages (code 2), what the ROM and the direct app entry map with; the register header's reset
 value 0 (256 KB) is not what boots (a guess).
 
-Missing, in the order the firmware needs it: BLE and 802.15.4, the LCD_CAM (RGB mode for the
-Korvo's ST7262 panel) and the other boards' displays, timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
+Missing, in the order the firmware needs it: BLE and 802.15.4, the camera (LCD_CAM's CAM side,
+the Korvo's DVP sensor), LCD_CAM's i80 mode, ADC pad voltages, timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
 takes it from the channel the station's probe requests name, as on the C5 and C6.
 
 ## Datasheets

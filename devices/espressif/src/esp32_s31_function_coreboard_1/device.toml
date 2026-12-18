@@ -7,7 +7,7 @@ name = "ESP32-S31-Function-CoreBoard-1"
 docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-function-coreboard-1/user_guide.html"]
 
 [common]
-parts = ["speaker", "mic"]
+parts = ["speaker", "mic", "leds"]
 expansion = []
 
 # ESP32-S31-WROOM-3-N16R16V (the board's user guide): 16 MB flash, 16 MB octal PSRAM.
@@ -28,6 +28,7 @@ screen = [0.0, 0.0, 0.0, 0.0]
 pixels = [0, 0]
 label = "ESP32-S31-FUNCTION-COREBOARD-1"
 label_at = [30.0, 27.0]
+lamps = [{ source = "strip:led:0", at = [52.0, 3.0, 2.0, 2.0] }]
 keys = [
   { id = "boot", label = "BOOT", kind = "push", at = [5.0, 2.0, 3.0, 2.0] },
 ]
@@ -39,5 +40,5 @@ ports = [
 id = "esp32-s31-function-coreboard-1"
 aliases = ["s31-coreboard"]
 title = "Espressif ESP32-S31-Function-CoreBoard-1"
-summary = "ESP32-S31 (v0.0 chip, 16 MB flash, 16 MB PSRAM) and its ES8311 on I2C; the amplifier, the LED, the BOOT key and the Ethernet PHY are not modelled"
+summary = "ESP32-S31 (v0.0 chip, 16 MB flash, 16 MB PSRAM) and its ES8311 on I2C; the amplifier, the BOOT key and the Ethernet PHY are not modelled"
 components = ["es8311"]

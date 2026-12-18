@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s31` downloads it into
-# firmware/maza_ai/esp32_s31/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/maza_ai/esp32_s31/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 maza-ai-esp32-s31"
@@ -15,5 +14,5 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 a312a3a24f8235c06308148d
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
-console = ["EpdDisplay: EPD init", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
-notes = "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, still shows xiaozhi's start screen at 15 s (its later redraw is not looked into yet)."
+console = ["EpdDisplay: EPD init", "Access Point started with SSID Xiaozhi-", "Alert [gear] Wi-Fi Configuration Mode"]
+notes = "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, shows the configuration prompt (xiaozhi's main loop goes on once the WS2812 on GPIO 5 has been refreshed through the RMT)."

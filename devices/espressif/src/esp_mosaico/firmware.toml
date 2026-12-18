@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh esp_mosaico` downloads it into
-# firmware/espressif/esp_mosaico/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/espressif/esp_mosaico/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-mosaico)"
@@ -11,3 +10,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espre
 sha256 = "619e5a67f8c24bf934a8b62890dbd7eb054ebb1a9194855ae527af19dd343887"
 size = 3131826
 notes = "image: merged-binary.bin (11374509 bytes, sha256 440797fe7dbf952d..., merged, bootloader at 0x2000)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+console = ["ESP-Mosaico v1.2 detected", "BQ27220 ready", "CST9220 touch controller initialized", "Alert [gear] Wi-Fi Configuration Mode"]
+notes = "V1.2 by its eFuse user data; the CO5300 AMOLED on GP-SPI2 in QSPI mode, its chip select and two data lines on pads above 48, shows Wi-Fi configuration mode."

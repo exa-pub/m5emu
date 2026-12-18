@@ -12,7 +12,7 @@ id = "maza-ai-esp32-s31"
 aliases = ["maza-ai-s31"]
 title = "Maza AI ESP32-S31"
 summary = "ESP32-S31, 2.9\" 128x296 e-paper (SSD16xx) on SPI3, ES8311 + NS4150B, ZTS6216 microphone, control, touch and volume keys"
-parts = ["speaker", "mic", "wifi"]
+parts = ["speaker", "mic", "leds", "wifi"]
 panels = ["SSD16xx-128x296"]
 components = ["ssd16xx", "es8311", "ns4150b", "zts6216"]
 
@@ -36,6 +36,9 @@ cover_corner = 1.0
 pixels = [296, 128]
 screen_kind = "epaper"
 palette = ["#262626", "#e6e6df"]
+lamps = [
+  { source = "strip:led:0", at = [77.0, 38.0, 2.0, 2.0] },
+]
 keys = [
   { id = "key", label = "KEY", kind = "push", at = [14.0, -1.0, 6.0, 1.0] },
   { id = "vol-", label = "-", kind = "push", at = [26.0, -1.0, 6.0, 1.0] },

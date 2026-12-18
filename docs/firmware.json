@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 456,
-  "devices": 236,
-  "families": 174,
-  "boards_documented": 8,
+  "devices": 238,
+  "families": 176,
+  "boards_documented": 6,
   "status": {
-   "proven": 390,
+   "proven": 392,
    "partial": 17,
    "firmware-bug": 16,
    "not-run": 19,
-   "not-emulated": 14
+   "not-emulated": 12
   },
   "soc": {
    "esp32": {
@@ -64,11 +64,11 @@
    },
    "esp32s31": {
     "images": 6,
-    "proven": 4,
+    "proven": 6,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
-    "not-emulated": 2
+    "not-emulated": 0
    }
   },
   "kind": {
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 183,
+    "proven": 185,
     "partial": 10,
     "firmware-bug": 15,
     "not-run": 11,
-    "not-emulated": 8
+    "not-emulated": 6
    }
   }
  },
@@ -617,8 +617,14 @@
    "title": "Espressif ESP32-S31-Korvo-1",
    "dir": "devices/espressif/src/esp32_s31_korvo_1",
    "readme": "devices/espressif/src/esp32_s31_korvo_1/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s31-korvo-1",
+     "title": "Espressif ESP32-S31-Korvo-1",
+     "soc": "esp32s31"
+    }
+   ],
    "socs": [
     "esp32s31"
    ]
@@ -792,8 +798,14 @@
    "title": "Espressif ESP-Mosaico",
    "dir": "devices/espressif/src/esp_mosaico",
    "readme": "devices/espressif/src/esp_mosaico/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp-mosaico",
+     "title": "Espressif ESP-Mosaico (V1.2)",
+     "soc": "esp32s31"
+    }
+   ],
    "socs": [
     "esp32s31"
    ]
@@ -5857,6 +5869,7 @@
       "WifiManager: Starting config AP",
       "Access Point started with SSID Xiaozhi-3501",
       "WifiBoard: WiFi config mode entered",
+      "Alert [gear] Wi-Fi Configuration Mode",
       "beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'",
       "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01",
       "RX -> desc"
@@ -5997,11 +6010,38 @@
    "size": 3117291,
    "parts": [],
    "notes": "image: merged-binary.bin (11374509 bytes, sha256 a283786e165c17e2..., merged, bootloader at 0x2000)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s31-korvo-1",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s31-korvo-1",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "GT1151 touch initialized",
+      "Access Point started with SSID Xiaozhi-",
+      "Alert [gear] Wi-Fi Configuration Mode"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s31-korvo-1/xiaozhi.png",
+     "notes": "The 4.3\" RGB panel through LCD_CAM's RGB mode (bounce buffers refilled on the AXI DMA's EOF interrupts, frames at VSYNC) shows Wi-Fi configuration mode; the configuration prompt plays through the ES8389. The camera is not detected (not modelled)."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_box/factory_demo-ESP-BOX-1_2_4.bin",
@@ -7365,11 +7405,39 @@
    "size": 3131826,
    "parts": [],
    "notes": "image: merged-binary.bin (11374509 bytes, sha256 440797fe7dbf952d..., merged, bootloader at 0x2000)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp-mosaico",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-mosaico",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "ESP-Mosaico v1.2 detected",
+      "BQ27220 ready",
+      "CST9220 touch controller initialized",
+      "Alert [gear] Wi-Fi Configuration Mode"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp-mosaico/xiaozhi.png",
+     "notes": "V1.2 by its eFuse user data; the CO5300 AMOLED on GP-SPI2 in QSPI mode, its chip select and two data lines on pads above 48, shows Wi-Fi configuration mode."
+    }
+   ]
   },
   {
    "id": "espressif/esp_sensairshuttle/v2.6.0_espressif-esp-sensairshuttle.zip",
@@ -16544,11 +16612,11 @@
      "console": [
       "EpdDisplay: EPD init",
       "Access Point started with SSID Xiaozhi-",
-      "WifiBoard: WiFi config mode entered"
+      "Alert [gear] Wi-Fi Configuration Mode"
      ],
      "absent": [],
      "golden": "tests/golden/maza-ai-esp32-s31/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, still shows xiaozhi's start screen at 15 s (its later redraw is not looked into yet)."
+     "notes": "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, shows the configuration prompt (xiaozhi's main loop goes on once the WS2812 on GPIO 5 has been refreshed through the RMT)."
     }
    ]
   },

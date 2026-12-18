@@ -32,6 +32,8 @@ pub mod src {
     pub const AHB_DMA_IN0: usize = 36; pub const AHB_DMA_OUT0: usize = 41;
     /// the AXI DMA's IN channels 0..2 and OUT channels 0..2 (`ETS_AXI_PDMA_IN_CH0_INTR_SOURCE`..)
     pub const AXI_DMA_IN0: usize = 48; pub const AXI_DMA_OUT0: usize = 51;
+    pub const LCD_CAM: usize = 13;
+    pub const RMT: usize = 22;
     pub const GPIO: usize = 61;
     /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
     pub const WIFI_MAC: usize = 120;
@@ -378,6 +380,119 @@ impl Device for S31WifiMac {
     fn debug(&mut self, on: bool) { Device::debug(&mut self.mac, on) }
 }
 
+/// LCD_CAM (0x2039_6000, `register/soc/lcd_cam_reg.h`), its LCD in RGB mode: the panel is refreshed
+/// from the AXI DMA out-channel bound to LCD0 at the pixel clock (`lcd.rs`), and each frame's end
+/// raises VSYNC_END (`LC_DMA_INT_RAW` bit 0, `LCD_LL_EVENT_VSYNC_END`). The S3's LCD with the
+/// registers rearranged (ESP-IDF v6.1 `hal/lcd_ll.h` for the S31): LCD_RGB_MODE_EN is LCD_MISC bit
+/// 3 (the S3's LCD_CTRL bit 31); the active and total heights are in LCD_RGB_VERTICAL (0x1C, 16
+/// bits each, less one), the widths in LCD_RGB_HORIZONTAL (0x20); LCD_START is LCD_USER bit 27,
+/// LCD_RESET bit 28 and LCD_UPDATE bit 21 (both clear themselves), and the bytes a pixel takes from
+/// the DMA are LCD_BYTE_MODE + 1 (bits 20:19, `lcd_ll_set_dma_read_stride`). The pixel clock is
+/// the LCD clock (`Peripherals::lcd_pclk_hz`) over LCD_CLKCNT_N + 1, or the LCD clock itself with
+/// LCD_CLK_EQU_SYSCLK (LCD_CLOCK bits 5:0 and 6, `lcd_ll_set_pixel_clock_prescale`). The panel
+/// starts a frame when LCD_START is written and runs on frame after frame (as with
+/// LCD_NEXT_FRAME_EN, which ESP-IDF sets). Not modelled: i80 mode, the camera, the colour
+/// converter, underruns; anything else reads back as written.
+pub struct S31LcdCam {
+    pub ram: RegRam,
+    pub int_raw: u32,
+    pub int_ena: u32,
+    /// the frame on the bus: CPU cycles since its start, bytes the panel took of it
+    cycles: u64,
+    taken: u64,
+    pub fifo: std::collections::VecDeque<u8>,
+    pub line: Vec<u8>,
+    pub frames: u64,
+}
+impl Default for S31LcdCam { fn default() -> Self { Self::new() } }
+impl S31LcdCam {
+    /// What the panel takes at a time: a few µs of pixels
+    pub const CHUNK: u64 = 512;
+    pub fn new() -> Self { S31LcdCam { ram: RegRam::new(), int_raw: 0, int_ena: 0, cycles: 0, taken: 0, fifo: Default::default(), line: Vec::new(), frames: 0 } }
+    fn user(&self) -> u32 { self.ram.read(0x14) }
+    /// LCD_START with LCD_RGB_MODE_EN.
+    pub fn rgb_running(&self) -> bool { self.user() & (1 << 27) != 0 && self.ram.read(0x18) & (1 << 3) != 0 }
+    /// (active width, active height, bytes per pixel, CPU cycles per frame) at pixel clock `lcd_hz`
+    /// before the LCD_CLOCK divider.
+    pub fn geometry(&self, lcd_hz: f64) -> Option<(u32, u32, u32, u64)> {
+        let (v, h, clock) = (self.ram.read(0x1c), self.ram.read(0x20), self.ram.read(0x00));
+        let (va, vt, ha, ht) = ((v & 0xffff) + 1, (v >> 16) + 1, (h & 0xffff) + 1, (h >> 16) + 1);
+        let bpp = ((self.user() >> 19) & 3) + 1;
+        let pclk = if clock & (1 << 6) != 0 { lcd_hz } else { lcd_hz / ((clock & 0x3f) + 1) as f64 };
+        if pclk < 1.0 { return None; }
+        let frame_cycles = ((ht as u64 * vt as u64) as f64 * CPU_HZ as f64 / pclk) as u64;
+        Some((ha, va, bpp, frame_cycles.max(1)))
+    }
+    /// Advance the frame by `cycles`; the bytes the panel takes now (0 until a chunk is due).
+    /// Depends only on the time since the frame began, so it is additive.
+    pub fn take_due(&mut self, cycles: u64, frame_bytes: u64, frame_cycles: u64) -> u64 {
+        self.cycles += cycles;
+        let target = (self.cycles as u128 * frame_bytes as u128 / frame_cycles as u128) as u64;
+        let due = target.saturating_sub(self.taken);
+        if due < Self::CHUNK { return 0; }
+        self.taken += due;
+        // a whole frame's time and bytes are behind: start the count again
+        while self.cycles >= frame_cycles && self.taken >= frame_bytes { self.cycles -= frame_cycles; self.taken -= frame_bytes; }
+        due
+    }
+    /// CPU cycles until the panel takes its next chunk.
+    pub fn cycles_until_chunk(&self, frame_bytes: u64, frame_cycles: u64) -> u64 {
+        let need = (self.taken + Self::CHUNK) as u128 * frame_cycles as u128;
+        (need.div_ceil(frame_bytes.max(1) as u128) as u64).saturating_sub(self.cycles)
+    }
+    fn restart(&mut self) { self.cycles = 0; self.taken = 0; self.line.clear(); self.fifo.clear(); }
+}
+impl Device for S31LcdCam {
+    fn read(&mut self, off: u32) -> u32 {
+        match off { 0x64 => self.int_ena, 0x68 => self.int_raw, 0x6c => self.int_raw & self.int_ena, _ => self.ram.read(off) }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x14 => {
+                let was = self.rgb_running();
+                // LCD_UPDATE and LCD_RESET clear themselves; LCD_RESET stops the LCD
+                self.ram.write(off, v & !(1 << 21 | 1 << 28));
+                if v & (1 << 28) != 0 { self.ram.write(off, v & !(1 << 21 | 1 << 27 | 1 << 28)); self.restart(); }
+                if !was && self.rgb_running() { self.restart(); }
+            }
+            0x18 => {
+                let was = self.rgb_running();
+                self.ram.write(off, v & !(1 << 27));
+                if v & (1 << 27) != 0 { self.fifo.clear(); }                 // LCD_AFIFO_RESET
+                if !was && self.rgb_running() { self.restart(); }
+            }
+            0x64 => self.int_ena = v,
+            0x70 => self.int_raw &= !v,
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { (self.int_raw & self.int_ena != 0) as u64 }
+}
+
+/// The SAR ADC controller (0x2081_5000, `register/soc/adc_reg.h`), as far as a one-shot conversion
+/// goes (`adc_oneshot_ll_start` / `_get_event` / `_get_raw_result` of ESP-IDF v6.1): SAR1_TRIGGER_START
+/// (CTRL0 bit 1) or SAR2_TRIGGER_START (CTRL1 bit 1) finishes the conversion at once and raises
+/// SAR1_DONE (INT_RAW bit 31) or SAR2_DONE (bit 30), which INT_CLR (0x70) clears. The result
+/// (SAR1_DATA_STATUS 0x40, SAR2 0x44) reads 0: no pad voltage is modelled (a **guess** for what a
+/// pad reads; the S31's raw codes fall as the voltage rises, so 0 is the top of the range: an idle
+/// key ladder). Anything else reads back as written.
+pub struct S31Adc { ram: RegRam, int_raw: u32 }
+impl Default for S31Adc { fn default() -> Self { S31Adc { ram: RegRam::new(), int_raw: 0 } } }
+impl Device for S31Adc {
+    fn read(&mut self, off: u32) -> u32 {
+        match off { 0x40 | 0x44 => 0, 0x68 => self.int_raw, 0x6c => self.int_raw & self.ram.read(0x64), _ => self.ram.read(off) }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x00 | 0x04 => { if v & 2 != 0 { self.int_raw |= if off == 0 { 1 << 31 } else { 1 << 30 }; } self.ram.write(off, v & !2); }
+            0x70 => self.int_raw &= !v,
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+}
+
 pub struct Peripherals {
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
@@ -407,6 +522,14 @@ pub struct Peripherals {
     pub spi3: GpSpi,
     /// the AXI DMA (0x2034_8000, `esp32c5::periph::AxiDma`): GP-SPI2 and GP-SPI3 move their data through it
     pub axi_dma: esp32c5::periph::AxiDma,
+    /// LCD_CAM's LCD in RGB mode (`S31LcdCam`), its pixels through the AXI DMA
+    pub lcd_cam: S31LcdCam,
+    /// the SAR ADC (`S31Adc`): one-shot conversions
+    pub adc: S31Adc,
+    /// the RMT (0x2035_5000): the S3's register map (`register/soc/rmt_reg.h`: CONF0 at 0x20, STATUS
+    /// at 0x50, the interrupt words at 0x70, TX_LIM at 0xA0, the symbol memory `RMTMEM` at +0x800,
+    /// 48 words per channel), so the S3's model (`esp_periph::Rmt`, four TX channels) as it is
+    pub rmt: esp_periph::Rmt,
     pub aes: Aes,
     pub sha: Sha,
     pub rsa: Rsa,
@@ -442,6 +565,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x38f "SPI2" (spi2) => [src::SPI2];
     0x390 "SPI3" (spi3) => [src::SPI3];
     0x348 "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
+    0x396 "LCD_CAM" (lcd_cam) => [src::LCD_CAM];
+    0x355 "RMT" (rmt) => [src::RMT];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0x399 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x500 "FLASH_SPI0" (flash0) => [];
@@ -463,6 +588,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x800 "RTC_TIMER" alias (lp) delta 0x10_0000 => [];
     0x813 "LP_I2C_ANA_MST" (ana_mst) => [];
     0x814 "TRNG" (rng) => [];
+    0x815 "ADC" (adc) => [];
     0x715 "EFUSE" (efuse) => [];
 }
 
@@ -482,7 +608,7 @@ impl Peripherals {
             i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
@@ -543,6 +669,25 @@ impl Peripherals {
     }
 
     pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+
+    /// The LCD clock, Hz (`HP_SYS_CLKRST_LCDCAM_LCD_CTRL0` 0x150, `lcd_ll_select_clk_src` and
+    /// `lcd_ll_set_group_clock_coeff` of ESP-IDF v6.1): source 0 XTAL (40 MHz), 1 PLL_F160M, 2 the
+    /// APLL (taken at 160 MHz: its frequency is not modelled here), 3 off; over N + 1 (bits 10:3)
+    /// plus numerator (18:11) over denominator (26:19).
+    pub fn lcd_clock_hz(&self) -> f64 {
+        let v = self.clkrst.ram.read(0x150);
+        let src = match v & 3 { 0 => 40e6, 1 | 2 => 160e6, _ => return 0.0 };
+        let (n, b, a) = (((v >> 3) & 0xff) + 1, (v >> 11) & 0xff, (v >> 19) & 0xff);
+        src / (n as f64 + if a != 0 { b as f64 / a as f64 } else { 0.0 })
+    }
+    /// CPU cycles until LCD_CAM's panel takes its next chunk, `pending` cycles of device time
+    /// still to be delivered; None while the RGB mode does not run.
+    pub fn lcd_deadline(&self, pending: u64) -> Option<u64> {
+        let lcd = &self.lcd_cam;
+        if !lcd.rgb_running() { return None; }
+        let (ha, va, bpp, frame_cycles) = lcd.geometry(self.lcd_clock_hz())?;
+        Some(lcd.cycles_until_chunk((ha * va * bpp) as u64, frame_cycles).saturating_sub(pending))
+    }
     pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
 
     /// Re-derive both CLICs' external lines from the sources.
