@@ -70,6 +70,8 @@ pub struct SocBus {
     pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
     pwm: esp_soc::board::PwmPins,
     board_edges: bool,
+    /// The pads GP-SPI2 drives as chip selects that the board was last told are high
+    reported_cs: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -106,7 +108,7 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -335,7 +337,8 @@ impl SocBus {
         // high impedance is not, and a display's D/C line is exactly that before the first command.
         let started = g.enable & !old_drive.0 & !g.out & ((1u64 << crate::periph::GPIO_PINS) - 1);
         for pin in (0..64u8).filter(|p| started & (1 << p) != 0) { if !g.changes.iter().any(|&(q, _)| q == pin) { g.changes.push((pin, false)); } }
-        if old_drive != (g.enable, g.out) { self.deliver_gpio_output(); }
+        // a matrix write may route a pad to a chip select or away from one
+        if old_drive != (g.enable, g.out) || ((0x6009_1000..0x6009_2000).contains(&a) && self.spi_cs_pads() != self.reported_cs) { self.deliver_gpio_output(); }
         // a LEDC or matrix write may have changed what PWM a pin carries
         if (0x6000_7000..0x6000_8000).contains(&a) || (0x6009_1000..0x6009_2000).contains(&a) || a == 0x6009_604c {
             let p = &self.periph;
@@ -423,11 +426,25 @@ impl SocBus {
         }
     }
 
+    /// The pads the GPIO matrix routes a GP-SPI2 chip select to (FSPICS0..5): they carry the
+    /// controller's select, high (inactive) between its transactions, not GPIO_OUT.
+    fn spi_cs_pads(&self) -> u64 {
+        let g = &self.periph.gpio.0;
+        g.func_out_sel.iter().enumerate().fold(0u64, |m, (pin, &sel)| if matches!(sel & 0x1ff, 61 | 101..=105) { m | 1 << pin } else { m }) & g.enable
+    }
+
     fn deliver_gpio_output(&mut self) {
+        let cs = self.spi_cs_pads();
         let g = &mut self.periph.gpio.0;
+        let out = g.out | cs;
+        for c in &mut g.changes { c.1 = out & (1u64 << c.0) != 0; }
+        // a pad that became a chip select (or stopped being one) changes level as well
+        let mut moved = (cs ^ self.reported_cs) & g.enable & !g.changes.iter().fold(0u64, |m, c| m | 1 << c.0);
+        while moved != 0 { let pin = moved.trailing_zeros() as u8; g.changes.push((pin, out & (1u64 << pin) != 0)); moved &= moved - 1; }
+        self.reported_cs = cs;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
         if self.debug.has("gpio") { for &(pin, level) in &g.changes { eprintln!("[gpio] {:.6} s GPIO{pin} = {}", self.cycles as f64 / crate::periph::CPU_HZ as f64, level as u8); } }
-        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
+        self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
         g.changes.clear();
     }
 
