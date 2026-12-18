@@ -5917,7 +5917,7 @@
      "role": "main",
      "seconds": 6,
      "checks": [
-      "console"
+      "audio"
      ],
      "console": [
       "MN: Command ID0, phrase 0: guan bi dian deng",
@@ -9458,7 +9458,7 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "console"
+      "audio"
      ],
      "console": [
       "setup() finished successfully!",
@@ -14766,7 +14766,7 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "console"
+      "audio"
      ],
      "console": [
       "setup() finished successfully!",
@@ -14783,7 +14783,8 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "keys"
+      "keys",
+      "audio"
      ],
      "console": [
       "Manual listen button pressed",

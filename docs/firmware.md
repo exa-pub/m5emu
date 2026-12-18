@@ -11,7 +11,7 @@ What an image does in the emulator, on a device:
 - **proven**: a proof (`[[firmware.proof]]`) runs it and checks the result. Each proof is
   given as its name, what it checks and the emulated seconds it runs: `screen` (the screen
   matches its golden picture), `touch`, `keys`, `serial` (scripted input), `audio` (the console
-  shows the audio path at work), `wifi` (joins the access point), `wifi-setup` (reaches its
+  shows the audio path or speech recognition at work), `wifi` (joins the access point), `wifi-setup` (reaches its
   Wi-Fi setup or soft-AP mode), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC
   runs beside it), `console` (other console lines). Read from the proof; its notes, in the
   JSON, say more.
@@ -887,7 +887,7 @@ ESP32-S3-Korvo-1: [firmware.toml](../devices/espressif/src/esp32_s3_korvo_1/firm
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1) | factory |  | esp32s3 | merged-bin | 6.8 MB | `6a6abe1b6a8f…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **proven**: `factory` console, 6 s |
+| [ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0)](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1) | factory |  | esp32s3 | merged-bin | 6.8 MB | `6a6abe1b6a8f…` | [GitHub espressif/esp-skainet](https://github.com/espressif/esp-skainet) | **proven**: `factory` audio, 6 s |
 
 #### espressif/esp32_s3_korvo_2
 
@@ -1436,7 +1436,7 @@ M5Stack ATOM Echo: [firmware.toml](../devices/m5stack/src/atom_echo/firmware.tom
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Atom Voice BT Audio v1.0.0](https://m5burner-cdn.m5stack.com/firmware/776bd8c3e6b5b3ca14ea7ef8c0da304a.bin) | demo | 1.0.0 | esp32 | merged-bin | 2.0 MB | `fa9a4c4491a8…` | M5Burner | **not run** |
-| [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/m5stack-atom-echo-esp32.factory.bin) | esphome | 26.6.1 | esp32 | merged-bin | 1.5 MB | `4d4b6779699d…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` console, 10 s |
+| [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/m5stack-atom-echo-esp32.factory.bin) | esphome | 26.6.1 | esp32 | merged-bin | 1.5 MB | `4d4b6779699d…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` audio, 10 s |
 | [UIFlow2.0 v2.5.5-ATOM-ECHO](https://m5burner-cdn.m5stack.com/firmware/fc3506f77e739da0abdcfb9c6aab2292.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `840aa9e64e47…` | M5Burner | **not run** |
 
 #### m5stack/atom_echos3r
@@ -2058,7 +2058,7 @@ RaspiAudio Muse Proto: [firmware.toml](../devices/raspiaudio/src/muse_proto/firm
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [esphomeProto microWakeWord (merged)](https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin) | esphome |  | esp32 | merged-bin | 4.0 MB | `3dfbaeab63bd…` | [GitHub RASPIAUDIO/esphomeProto](https://github.com/RASPIAUDIO/esphomeProto) | **proven**: `esphome` console, 10 s; `button` keys, 10 s |
+| [esphomeProto microWakeWord (merged)](https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin) | esphome |  | esp32 | merged-bin | 4.0 MB | `3dfbaeab63bd…` | [GitHub RASPIAUDIO/esphomeProto](https://github.com/RASPIAUDIO/esphomeProto) | **proven**: `esphome` audio, 10 s; `button` keys, audio, 10 s |
 
 #### raspiaudio/muse_radio
 

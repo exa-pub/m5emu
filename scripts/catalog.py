@@ -280,7 +280,7 @@ def proof_checks(p):
         out.append("keys")
     if "serial" in verbs:
         out.append("serial")
-    if "mic" in verbs or re.search(r"audio|volume|speaker|codec|Si5351|media player|output enable", console, re.I):
+    if "mic" in verbs or re.search(r"audio|volume|speaker|codec|Si5351|media player|output enable|wake.?word|MN: Command", console, re.I):
         out.append("audio")
     if "--wifi" in args or set(verbs.get("world", [])) & {"bss", "microwave"} or \
             re.search(r"got ip|connected with|sta ip|IP event", console, re.I):
@@ -460,7 +460,7 @@ def firmware_docs(families, images):
              "- **proven**: a proof (`[[firmware.proof]]`) runs it and checks the result. Each proof is",
              "  given as its name, what it checks and the emulated seconds it runs: `screen` (the screen",
              "  matches its golden picture), `touch`, `keys`, `serial` (scripted input), `audio` (the console",
-             "  shows the audio path at work), `wifi` (joins the access point), `wifi-setup` (reaches its",
+             "  shows the audio path or speech recognition at work), `wifi` (joins the access point), `wifi-setup` (reaches its",
              "  Wi-Fi setup or soft-AP mode), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC",
              "  runs beside it), `console` (other console lines). Read from the proof; its notes, in the",
              "  JSON, say more.",
