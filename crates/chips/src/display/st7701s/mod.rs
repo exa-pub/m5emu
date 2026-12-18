@@ -14,7 +14,14 @@ pub const ST7701S_480X854: PanelSpec = PanelSpec { name: "ST7701S-480x854", mem_
 /// ESP32-S3-Touch-LCD-4B: the factory firmware's table sends 21h and its UI is dark).
 pub const ST7701S_IPS: PanelSpec = PanelSpec { name: "ST7701S-IPS", ips: true, ..ST7701S };
 
-pub const SPECS: &[PanelSpec] = &[ST7701S, ST7701S_480X854, ST7701S_IPS];
+/// The MIPI-DSI side of the same controller with 480 × 800 glass (Waveshare's
+/// ESP32-P4-WIFI6-Touch-LCD-4.3, Guition's JC4880P443): commands as DSI packets, the picture as the
+/// SoC's DPI stream. The driver reads RDDID (04h) and fails its init without an answer
+/// (esp-iot-solution `esp_lcd_st7701_mipi.c` `panel_st7701_init`, L222-224) but only logs the bytes;
+/// 88h 80h 00h is a **guess**, as no datasheet of the MIPI variant is at hand.
+pub const ST7701S_DSI_480X800: PanelSpec = PanelSpec { name: "ST7701S-DSI", interface: Interface::Dsi, id: [0x88, 0x80, 0x00], mem_height: 800, height: 800, ..ST7701S };
+
+pub const SPECS: &[PanelSpec] = &[ST7701S, ST7701S_480X854, ST7701S_IPS, ST7701S_DSI_480X800];
 
 #[cfg(test)]
 mod tests {

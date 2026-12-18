@@ -15,10 +15,11 @@
 //! The other sizes are the same board around another panel (Waveshare's BSPs
 //! `esp32_p4_wifi6_touch_lcd_x` and `_xc`: the same I2C, I2S and C6 pins, GT911 touch): the 3.4C
 //! (800 × 800) and 4C (720 × 720) round panels and the 8" and 10.1" (800 × 1280) on a JD9365, the
-//! 7" (720 × 1280) on an ILI9881C. Their factory images carry the ESP-Hosted 1.x host; their C6 runs
+//! 7" (720 × 1280) on an ILI9881C; the 4.3" (480 × 800) on an ST7701S, the 5" (720 × 1280) on an
+//! HX8394 and the 7B (1024 × 600) on an EK79007 (xiaozhi's `esp32-p4-wifi6-touch-lcd/config.h`). Their factory images carry the ESP-Hosted 1.x host; their C6 runs
 //! an ESP-Hosted 1.4.7 slave built from source (`scripts/esp-hosted/build.sh`).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
-use chips::display::{ili9881c::ILI9881C_720X1280, jd9365, st7703::ST7703_720X720, Panel, PanelSpec};
+use chips::display::{ek79007::EK79007, hx8394::HX8394_720X1280, ili9881c::ILI9881C_720X1280, jd9365, st7701s::ST7701S_DSI_480X800, st7703::ST7703_720X720, Panel, PanelSpec};
 use chips::audio::{es7210::Es7210, es8311::{self, Es8311}};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
@@ -49,6 +50,9 @@ pub fn board_4c() -> Board { build("esp32-p4-wifi6-touch-lcd-4c", jd9365::JD9365
 pub fn board_7() -> Board { build("esp32-p4-wifi6-touch-lcd-7", ILI9881C_720X1280, 720, 1280) }
 pub fn board_8() -> Board { build("esp32-p4-wifi6-touch-lcd-8", jd9365::JD9365_800X1280, 800, 1280) }
 pub fn board_10_1() -> Board { build("esp32-p4-wifi6-touch-lcd-10.1", jd9365::JD9365_800X1280, 800, 1280) }
+pub fn board_4_3() -> Board { build("esp32-p4-wifi6-touch-lcd-4.3", ST7701S_DSI_480X800, 480, 800) }
+pub fn board_5() -> Board { build("esp32-p4-wifi6-touch-lcd-5", HX8394_720X1280, 720, 1280) }
+pub fn board_7b() -> Board { build("esp32-p4-wifi6-touch-lcd-7b", EK79007, 1024, 600) }
 
 fn build(id: &str, spec: PanelSpec, w: u16, h: u16) -> Board {
     let panel = shared(Panel::new(spec));
@@ -67,7 +71,8 @@ fn build(id: &str, spec: PanelSpec, w: u16, h: u16) -> Board {
 pub fn devices() -> Vec<Device> {
     let d = |id: &str, build: fn() -> Board| Device { info: family().device(id), build };
     vec![d("esp32-p4-wifi6-touch-lcd-4b", board), d("esp32-p4-wifi6-touch-lcd-3.4c", board_3_4c), d("esp32-p4-wifi6-touch-lcd-4c", board_4c),
-         d("esp32-p4-wifi6-touch-lcd-7", board_7), d("esp32-p4-wifi6-touch-lcd-8", board_8), d("esp32-p4-wifi6-touch-lcd-10.1", board_10_1)]
+         d("esp32-p4-wifi6-touch-lcd-7", board_7), d("esp32-p4-wifi6-touch-lcd-8", board_8), d("esp32-p4-wifi6-touch-lcd-10.1", board_10_1),
+         d("esp32-p4-wifi6-touch-lcd-4.3", board_4_3), d("esp32-p4-wifi6-touch-lcd-5", board_5), d("esp32-p4-wifi6-touch-lcd-7b", board_7b)]
 }
 
 #[cfg(test)]
