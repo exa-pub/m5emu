@@ -9,6 +9,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/5eb96dafe0492d55cb2ac53e714798e0.bin"
 file = "m5burner_stackchan-userdemo_V1.6.2.bin"
 sha256 = "4b4224e9e6256fe343ec61de5f8269d3245d5ce01f2e178365eb0d3d7c6de4d1"
+size = 12857054
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware.proof]]
@@ -28,6 +29,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stackchan.zip"
 sha256 = "3c64a1335aee0b32200d8998aa9228677246534f5ff3867b6c99a4c5ca9103de"
+size = 2976197
 notes = "image: merged-binary.bin (11124461 bytes, sha256 4030606d3fb5d437..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]
@@ -43,4 +45,5 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/stackchan-voice-satellite.factory.bin"
 sha256 = "a4488b77b9e75d740efcae6c7a50a59af90fe513089f9a53f110c4fd711c2924"
+size = 3293584
 notes = "M5Stack esphome-yaml release 2026.11.0"

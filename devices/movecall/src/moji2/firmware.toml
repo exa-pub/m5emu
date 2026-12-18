@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-moji2-esp32c5.zip"
 sha256 = "eb875d74591243f81dce1689cb664e2477e03e174579aca5c43357d573dab07b"
+size = 2432829
 notes = "zip holds merged-binary.bin (9887678 B, sha256 699b28b3a93f30b655b1850a59cfcf9f635bea0cac241b52ef170701d6b9d183), flash from 0x0, bootloader at 0x2000, 16 MB flash"
 
 [[firmware.proof]]

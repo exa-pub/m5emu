@@ -9,6 +9,7 @@ offset = 0x0
 url = "https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1"
 file = "default_firmware_ESP32-S3-Korvo-1.bin"
 sha256 = "6a6abe1b6a8fa1b72b07b039578c37bb5af1dbdbf51a174f29dbca57e239f259"
+size = 7180432
 notes = "flash at 0x0 per tools/default_firmware/README.md; ESP-IDF v4.4-dev; WakeNet and MultiNet with Chinese light commands, the 12 LEDs"
 
 [[firmware.proof]]

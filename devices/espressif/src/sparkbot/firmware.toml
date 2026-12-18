@@ -8,6 +8,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sparkbot.zip"
 sha256 = "477b12c131cf6bf2baed0f1baea486cd8ceeae2572e0b919a47a60c9dcf6dc2e"
+size = 2714559
 notes = "image: merged-binary.bin (10052877 bytes, sha256 4425eee85286d136..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]

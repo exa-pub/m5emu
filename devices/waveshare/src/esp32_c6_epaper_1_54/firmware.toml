@@ -9,6 +9,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-C6-ePaper-1.54/raw/main/firmware/ESP32-C6-ePaper-1.54_FactoryOnly_20260422.bin"
 sha256 = "d387dbd67ea1b9d6570eba5156219375e8150de2361c40cc976818c5a2032d3f"
+size = 1160992
 notes = "flash 4 MB (image header)"
 
 [[firmware]]
@@ -18,4 +19,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-epaper-1.54.zip"
 sha256 = "9681506be534242abe172476bcf0579ef3b846da69fcfeb4d70429873589cd9c"
+size = 2350256
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"

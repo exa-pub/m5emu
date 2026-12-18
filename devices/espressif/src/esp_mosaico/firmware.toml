@@ -9,4 +9,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-mosaico.zip"
 sha256 = "619e5a67f8c24bf934a8b62890dbd7eb054ebb1a9194855ae527af19dd343887"
+size = 3131826
 notes = "image: merged-binary.bin (11374509 bytes, sha256 440797fe7dbf952d..., merged, bootloader at 0x2000)"

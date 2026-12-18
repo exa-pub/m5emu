@@ -9,4 +9,5 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-s3-ai-cam.zip"
 sha256 = "33e48131c9eb42fa48cbd09fb7b237ba02079a2d7897f1cd6d4ec34b1cbf04ed"
+size = 1717552
 notes = "image: merged-binary.bin (8949709 bytes, sha256 d5cf365caa9905c0..., merged, bootloader at 0x0)"

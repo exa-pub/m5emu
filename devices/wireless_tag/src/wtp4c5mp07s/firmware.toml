@@ -9,6 +9,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/p4/WT0132P4-A1_N16R32/WT0132P4_A1_N16R32_20260923_0x0.bin"
 sha256 = "046f5d62e12401818d7a0404990da0e00da12d54d355477b3c3ed0ae22eb97ca"
+size = 13762560
 notes = "partition table at 0x10000; N16R32X variant image in the sibling folder; bootloader at 0x2000, 16 MB flash"
 
 [[firmware.proof]]
@@ -59,9 +60,11 @@ script = """
 [[firmware]]
 name = "ESP32-C5 network adapter (esp-hosted slave)"
 kind = "coprocessor"
+chip = "esp32c5"
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/c5/c5-slave.network_adapter.esp32c5_V0c4aa5f_250704_85c94645c41e24be9d7bdcfd3548ad23.bin"
 file = "c5-slave.network_adapter.esp32c5.bin"
 sha256 = "de2339a5ee607635ae6da6ddc674c9bbb19f3decbe317354c1dffc2c199da17e"
+size = 1221824
 notes = "for the on-board ESP32-C5 Wi-Fi co-processor, not the P4; bootloader at 0x2000, 4 MB flash"

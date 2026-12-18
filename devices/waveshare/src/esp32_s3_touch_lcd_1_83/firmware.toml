@@ -10,6 +10,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.83/raw/main/firmware/ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024.bin"
 sha256 = "7b44f2bd49e0105c1657cadbd3773b5d73e1788b7661a3667c1279d0ace24068"
+size = 16732160
 notes = "flash 16 MB (image header)"
 
 [[firmware.proof]]
@@ -23,6 +24,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.83.zip"
 sha256 = "e8e9e51c481512a45f995060fe1f01d4ce751f5f08aa1d2455e58549e30a3934"
+size = 2478072
 notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 
 [[firmware.proof]]

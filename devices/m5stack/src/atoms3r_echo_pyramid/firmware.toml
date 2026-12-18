@@ -9,6 +9,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin"
 file = "m5burner_atoms3r_user_demo_v0.3.bin"
 sha256 = "d3242a0ba536024c735fe9ca4b1670e629f0f97435a06da8f2979c06ebbfe805"
+size = 5535503
 notes = "Variant AtomS3R controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 
 [[firmware]]
@@ -19,7 +20,10 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/86758400b30dd04502130567170e2d92.bin"
 file = "m5burner_echo_pyramid_bt_audio_v1.0.0.bin"
 sha256 = "d418e74cc85199388e15f037844ef353290b3ffb62816135f9688f691897dde7"
+size = 1185408
 notes = "Variant ESP32 Atom controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+status = "not-run"
+status_notes = "built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3r-echo-pyramid)"
@@ -28,6 +32,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-pyramid.zip"
 sha256 = "882abb321ffc6bcb3b760771422fecc1afea776f5cf1648e67a22b59fdb38f76"
+size = 2469566
 notes = "image: merged-binary.bin (7554213 bytes, sha256 001e95a1110ecd35..., merged, bootloader at 0x0)"
 
 [[firmware.proof]]
@@ -47,4 +52,5 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms3r-voice-pyramid-satellite-gc9107.factory.bin"
 sha256 = "9c600049e67596a44ffb4a699ec15f6677a6b63703b2c16cd740e4a62727eb45"
+size = 3528656
 notes = "Variant gc9107 screen. M5Stack esphome-yaml 2026.10.0; an st7735 build exists"

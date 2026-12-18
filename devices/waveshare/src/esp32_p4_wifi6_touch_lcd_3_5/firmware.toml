@@ -9,6 +9,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-3.5_FactoryOnly_20261119.bin"
 sha256 = "37702aa2f482215d544752be727bdb87b77fb95b43204db9a84b793000769880"
+size = 16777216
 notes = "flash 16 MB (image header)"
 
 
@@ -22,9 +23,11 @@ notes = "The Brookesia home screen, drawn over SPI2 through the AXI DMA; the C6 
 [[firmware]]
 name = "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave"
 kind = "coprocessor"
+chip = "esp32c6"
 format = "merged-bin"
 file = "esp-hosted-c6-1.4.7.bin"
 build = "scripts/esp-hosted/build.sh 1.4.7 esp32c6"
+source = "espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch"
 notes = "for the board's ESP32-C6, whose factory image carries the ESP-Hosted 1.x host (host/drivers/transport/sdio/sdio_drv.c without the 2.x transport_config): built from the registry's esp_hosted 1.4.7 slave/ with its defaults (needs docker)"
 
 [[firmware]]
@@ -34,7 +37,11 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-3.5.zip"
 sha256 = "3dd9d428766d63f509f8332fc842198cfc1a5209dfde845f6508954ad514f932"
+size = 3376546
 notes = "Variant P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.5"
@@ -43,4 +50,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-3.5.zip"
 sha256 = "f1ad1e4e220ada3fdd38abc4458246d95497a7a999c71389366c7e96f7f19440"
+size = 3372630
 notes = "Variant P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "not-run"
+status_notes = "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as the factory image requires"

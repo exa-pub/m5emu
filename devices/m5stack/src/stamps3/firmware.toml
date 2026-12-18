@@ -10,6 +10,7 @@ offset = 0x0
 url = "https://m5burner-cdn.m5stack.com/firmware/1585d4a044b1460cb500fa1d962100cc.bin"
 file = "m5burner_uiflow2_stamps3_v2.5.5.bin"
 sha256 = "3ea20b33032c452315037161143ff70e9e7217ca79c6f8f021983692fbf4567c"
+size = 8384512
 notes = "M5Burner UIFlow2.0, category stamps3"
 
 [[firmware.proof]]

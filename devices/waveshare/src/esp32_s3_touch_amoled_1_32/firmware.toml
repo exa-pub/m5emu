@@ -8,6 +8,7 @@ format = "merged-bin"
 offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.32/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103.bin"
 sha256 = "68957eff1d38204572f841da3e2eda4dab7462a0ffcf0753abdcd9642469add3"
+size = 6093616
 notes = "flash 8 MB (image header)"
 
 [[firmware.proof]]
@@ -22,6 +23,7 @@ format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.32.zip"
 sha256 = "146b2d750e74dd00b84748d24401b9b78d2eda0053202758bf31866ef4a7c3d0"
+size = 2618002
 notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
 
 [[firmware.proof]]
