@@ -1,4 +1,4 @@
-//! BLE on the world's radio medium (docs/world.md, "BLE", step 11): peers that advertise
+//! BLE on the world's radio medium (docs/world-bluetooth.md): peers that advertise
 //! (beacons, iBeacons, sensors, a phone), heard by the device's receiver on the advertising
 //! channels with an RSSI from the same medium as WiFi (positions, walls, path loss) and lost by
 //! the SNR in a 1 MHz channel; the device's own advertising, heard by the world.

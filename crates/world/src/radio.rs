@@ -1,4 +1,4 @@
-//! The radio medium (docs/world.md, "Radio medium"): where the access point and the device are,
+//! The radio medium (docs/world-radio.md): where the access point and the device are,
 //! the walls between them, the path loss, the noise and interference on the channel, and what
 //! that does to each frame.
 //!
@@ -92,8 +92,8 @@ pub struct Medium {
     rng: SplitMix64,
 }
 
-/// Something else on the air that comes and goes (docs/world.md, "Interference and contention"):
-/// it is sampled when a frame is sent, never stepped.
+/// Something else on the air that comes and goes (docs/world-radio.md, "Interference and
+/// contention"): it is sampled when a frame is sent, never stepped.
 #[derive(Debug, emu_snap::Snap)]
 pub struct Source {
     pub name: String,

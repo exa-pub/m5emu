@@ -400,7 +400,7 @@ components:
           enum: [openwrt-ath9k, openwrt-mt7915, consumer-broadcom, enterprise, keenetic-kn1011, bench]
           default: openwrt-ath9k
           description: >-
-            The access point's implementation (docs/world.md, "AP profiles"): its timers, rate
+            The access point's implementation (docs/world-ap-profiles.md): its timers, rate
             control, retries and queue limits.
 
     GetCommand:

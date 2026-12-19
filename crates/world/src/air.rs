@@ -1,4 +1,4 @@
-//! The seam between a chip's WiFi MAC model and the world (docs/world.md, "What a SoC MAC
+//! The seam between a chip's WiFi MAC model and the world (docs/world-wifi.md, "What a SoC MAC
 //! model must expose"). It is chip-neutral: the chip adapters translate between it and their
 //! descriptors and registers.
 //!
@@ -57,12 +57,12 @@ pub struct RxView {
     /// bytes those descriptors hold together
     pub free_bytes: u32,
     /// the adapter asks the air to hold its frames while the ring is full and to send one MPDU
-    /// at a time: the S3, C3 and C6 pacing rule (docs/world.md, "The receive path today", step 10)
+    /// at a time: the pacing rule of the chips other than the ESP32 (docs/world-wifi.md)
     pub paced: bool,
 }
 
-/// How the station's MAC sends a frame. Which rate the PLCP words ask for is not decoded yet
-/// (docs/world.md, step 5); `phy` is None until it is.
+/// How the station's MAC sends a frame: the rate the adapter decoded from the PLCP words
+/// (docs/world-wifi.md), None when it could not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
 pub struct TxVector { pub phy: Option<Phy> }
 

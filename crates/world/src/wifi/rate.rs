@@ -3,8 +3,8 @@
 //! **Minstrel-HT** as Linux v6.12 runs it (it has no HE groups: mac80211 drives HE radios whose
 //! firmware chooses the rates, and an HE station of an ath9k access point is an HT station) (`net/mac80211/rc80211_minstrel_ht.c`, read at
 //! [adc21867](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c);
-//! the file is GPL-2.0-only, so this is a reimplementation of what it does, described in
-//! docs/world.md, "Rate control", not a copy):
+//! the file is GPL-2.0-only, so this is a reimplementation of what it does, not a copy; see also
+//! docs/world-rate-control.md):
 //!
 //! - **Groups.** Rates are kept in groups of one modulation family, guard interval and width
 //!   (HT20 long GI, HT20 short GI, HT40 ..., CCK, OFDM), in Linux's group order. A group is
@@ -18,7 +18,9 @@
 //!   faster rates of its group that had, so an untried slower rate is assumed as good as the
 //!   faster ones.
 //! - **Throughput** of a rate: its probability (zero under 10 %, capped at 90 %) per time of an
-//!   average frame, the frame's share of the PPDU overhead included (`minstrel_ht_get_tp_avg`).
+//!   average 1200-byte frame (for HT its share of a 16-frame A-MPDU's symbols) plus its share of
+//!   the PPDU overhead, by the average A-MPDU length, an EWMA of 96/128
+//!   (`minstrel_ht_get_tp_avg`).
 //! - **The rate table** is the four best throughputs and the best probability: with four
 //!   hardware rates (ath9k `max_rates`), max_tp[0], max_tp[1], max_tp[2], max_prob. When
 //!   nothing has a throughput, every entry is the lowest HT rate (HT MCS 0), which is also where
@@ -26,8 +28,8 @@
 //!   with the best throughput; never a CCK rate while max_tp[0] is HT, never a faster rate less
 //!   probable than max_tp[0].
 //! - **Tries** per entry: as many as fit in a 6 ms segment with Minstrel's contention estimate
-//!   (`minstrel_calc_retransmit`), at most `max_rate_tries`; 2 under 20 %; the fallback entries
-//!   take the count computed with RTS/CTS.
+//!   (`minstrel_calc_retransmit`, CW 15 doubling to 1023), at most `max_rate_tries`; 2 under
+//!   20 %; the fallback entries take the count computed with RTS/CTS.
 //! - **Sampling.** Every 20 ms, and at once after each update, one frame goes at a sample rate
 //!   with one try, the table's entries 1-3 behind it. Sample rates come in three kinds, taken
 //!   in the order INC, JUMP, INC, JUMP, INC, SLOW: INC the slowest rate of each group faster

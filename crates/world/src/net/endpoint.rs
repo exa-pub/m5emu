@@ -1,4 +1,4 @@
-//! Virtual endpoints (docs/world.md, "Time model"): servers inside the world, at addresses on the
+//! Virtual endpoints (docs/world-network.md): servers inside the world, at addresses on the
 //! emulated network, for tests that must not depend on the host's network. They answer at the
 //! network's polls in emulated time, so a run with them repeats exactly.
 //!

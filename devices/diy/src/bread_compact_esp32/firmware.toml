@@ -152,7 +152,7 @@ absent = ["ASSERT_PARAM", "reason=574"]
 notes = "The ESP32 initiates (control structure format 15): its own controller answers the world sensor's ADV_IND with a CONNECT_IND and runs master connection events (format 2); blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link, as it does on hardware with such a peer."
 
 # ESP-IDF's own Bluetooth Classic examples on the ESP32's own BR/EDR controller, against the
-# world's phone (docs/world.md, step 14).
+# world's phone (docs/world-bluetooth.md).
 [[firmware]]
 name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built)"
 devices = ["bread-compact-esp32"]

@@ -1,4 +1,4 @@
-//! The physical world at the device (docs/world.md, "Physical world for sensors", step 12): air
+//! The physical world at the device (docs/world.md): air
 //! temperature, humidity and pressure, illuminance, a sound source, the device's orientation and
 //! its battery, each a value that steps or ramps linearly in emulated time. The machine samples
 //! it while something changes and hands each quantity to the board as the page's commands for
