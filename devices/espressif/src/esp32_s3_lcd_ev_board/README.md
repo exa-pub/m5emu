@@ -1,17 +1,24 @@
 # Espressif ESP32-S3-LCD-EV-Board (1, 2)
 
 `esp32-s3-lcd-ev-board` (main board v1.5) and `esp32-s3-lcd-ev-board-v1.4`, ESP32-S3 devices with
-sub board 2: a 3.95" 480x480 TFT LCD (GC9503CV, RGB); audio: ES8311 + ES7210 + NS4150.
+sub board 2: a 3.95" 480x480 TFT LCD (GC9503CV, RGB); `esp32-s3-lcd-ev-board-2`, the v1.5 main
+board with sub board 3: a 4.3" 800x480 TFT LCD (ST7262E43, RGB) with a GT1151; audio: ES8311 +
+ES7210 + NS4150.
 
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (from esp-bsp `esp32_s3_lcd_ev_board`)
 
 Emulated with sub board 2: the LVGL demos (v5.5) run on the RGB panel, which they configure over
 a 3-wire SPI bit-banged through the TCA9554, and take touches; xiaozhi v2.6.0 (1p4 build) boots
-to its WiFi configuration screen and plays its prompt. The looks are approximate (no dimension
-drawing read). Not yet: sub board 3 (LCD-EV-Board-2: 800 x 480 ST7262 with GT1151). The
+to its WiFi configuration screen and plays its prompt. With sub board 3 (LCD-EV-Board-2) the
+LVGL demos find it by its GT1151 and run on the 800 x 480 glass, and xiaozhi's
+`esp-s3-lcd-ev-board-2` build boots to its WiFi configuration screen; that build fails on sub
+board 2, where no GT1151 answers. The looks are approximate (no dimension drawing read). The
 "Factory 1.0.3" image is the ESP32-S3-USB-OTG's factory demo (the launchpad lists it as such): it
 looks for an ST7789 on SPI and an SD card on GPIO 33-38, and is not run.
+
+Known discrepancies: sub board 3's GT1151 has no reset or interrupt line from the SoC; that it
+answers at 0x14 because of how the sub board straps INT is a guess (the BSP looks for it there).
 
 ## Common to all variants
 

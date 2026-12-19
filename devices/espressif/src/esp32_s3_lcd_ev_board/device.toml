@@ -1,4 +1,5 @@
-# Espressif ESP32-S3-LCD-EV-Board with sub board 2 (3.95" 480 x 480). The schema is described at
+# Espressif ESP32-S3-LCD-EV-Board with sub board 2 (3.95" 480 x 480) or 3 (4.3" 800 x 480, the
+# LCD-EV-Board-2). The schema is described at
 # the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
 
 [family]
@@ -56,3 +57,34 @@ chip = { module = "ESP32-S3-WROOM-1-N16R8", psram_mb = 8 }
 expansion = [[47, "header IO47"], [48, "header IO48"]]
 components = ["gc9503", "ft5x06", "tca9554", "es8311", "es7210", "ns4150b"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+# The LCD-EV-Board-2: the v1.5 main board with sub board 3 (esp-bsp `bsp_sub_board.c`, the
+# ST7262E43 and GT1151 of the table in `esp32_s3_lcd_ev_board.h`). Approximate looks: a 4.3"
+# glass of 800 x 480 pixels, 93.7 x 56.2 mm (5:3 on a 4.3" diagonal), over the main board.
+[[device]]
+id = "esp32-s3-lcd-ev-board-2"
+aliases = ["lcd-ev-board-2"]
+title = "Espressif ESP32-S3-LCD-EV-Board-2 (MB v1.5, sub board 3)"
+summary = "The LCD-EV-Board with sub board 3: an ST7262E43 800 x 480 RGB panel and a GT1151"
+chip = { module = "ESP32-S3-WROOM-1-N16R16V", psram_mb = 16 }
+panels = ["ST7262"]
+expansion = [[8, "header IO8"], [18, "header IO18"]]
+components = ["st7262", "gt1151", "tca9554", "es8311", "es7210", "ns4150b"]
+passive = ["MSM381A3729H9BPC microphones"]
+
+[device.look]
+width = 106.0
+height = 90.0
+screen = [6.15, 6.0, 93.7, 56.2]
+pixels = [800, 480]
+touch = [800, 480]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [28.0, 80.0, 5.0, 4.0] }]
+ports = [
+  { id = "usb", label = "USB-C (USB Serial/JTAG)", kind = "usb-c", at = [44.0, 90.0, 9.0, 1.0] },
+  { id = "uart", label = "USB-C (UART)", kind = "usb-c", at = [62.0, 90.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "key", at = [36.0, 80.0, 5.0, 4.0], shape = "rect", label = "RST key (EN): the page's reset button" },
+  { kind = "mic", at = [12.0, 74.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [93.0, 74.0, 1.0, 1.0], label = "microphone" },
+]
