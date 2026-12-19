@@ -48,12 +48,12 @@ hand), **low** (E4 alone, or mostly E1/E2).
 
 | Module | Evidence | Confidence | Gaps |
 | --- | --- | --- | --- |
-| Xtensa decoder | E5 `objdump_diff` (checked-in corpus of an app and the ROM; full listings manual), `operands` against GNU as | high | encodings outside the corpus; PIE decode against objdump is manual |
-| Xtensa interpreter | E3 `semantics`, `isa_regressions`, `pie` tests (hand-written vectors); E4 the 368 ESP32 and S3 proofs | medium | no independent oracle for semantics (the JIT is compared with this interpreter, so a shared mistake is invisible); FFT rounding E1; PS.EXCM and loop-back, alignment exception causes unverified |
-| Xtensa JIT x86-64 | E5 `jit_parity` (20,000 random programs per CI run); E5 (manual) lockstep on 9 ESP32/S3 images | high | parity misses L32R literals, the CCOMPARE chain deadline, interrupt lines, stores into code, and does not compare INTERRUPT, INTENABLE, CCOMPARE, EXCSAVE, CPENABLE or PIE state |
-| Xtensa JIT AArch64 | E5 (manual) claimed on Apple hosts; the encoder test compiles only on aarch64 | low | parity is x86-only; CI never runs a test on arm64 yet ships arm64 binaries |
-| RISC-V decoder | E5 `objdump_diff` (C3 and C6 ROM and app corpora); PIE tables generated from Espressif LLVM | high | PIE v2/v3 against objdump manual (`RISCV_PIE`) |
-| RISC-V interpreter | E3 `semantics` (CLIC, Zcmp, atomics, FPU), `fpu`, `core` tests; E4 the 112 C3/C5/C6/P4/S31 proofs (and 26 co-processor roles) | medium | no independent oracle; CSR side effects beyond the tested set |
+| Xtensa decoder | E5 `objdump_diff` (checked-in corpus of an app and the ROM; full listings manual), `operands` against GNU as; E5 (manual, nightly) 10^6 random words against the S3's objdump, PIE included (WP2) | high | the ESP32's own extras (DFP accelerator, EXPSTATE) outside the corpus: its objdump gave no usable fuzz listing |
+| Xtensa interpreter | E5 (manual, nightly) against Espressif's QEMU, 10^6 instructions per core ([oracle.md](oracle.md), WP2); E3 `semantics`, `isa_regressions`, `pie` tests; E4 the 368 ESP32 and S3 proofs | high | the S3's FPU and PIE and interrupts have no oracle; FPU rounding modes and flags, region protection, FFT rounding E1 |
+| Xtensa JIT x86-64 | E5 `jit_parity` (20,000 random programs per CI run), `jit_edges` (stores into the running block, code changed between dispatches, page-straddling instructions, loop edges, faults mid-block, a timer interrupt in a chained loop; CI); E5 (manual, nightly) the QEMU streams; E5 (manual) lockstep on 9 ESP32/S3 images | high | L32R literals and PIE under the JIT only through lockstep |
+| Xtensa JIT AArch64 | E5 (manual) claimed on Apple hosts; `test-arm64` CI job runs `jit_edges` and the encoder test (WP2, not run yet) | low | parity is x86-only; WP2's changes to it type-checked only |
+| RISC-V decoder | E5 `objdump_diff` (C3 and C6 ROM and app corpora); E5 (manual, nightly) 10^6 random words with the P4's extensions (WP2); PIE tables generated from Espressif LLVM | high | PIE v2/v3 against objdump manual (`RISCV_PIE`); Zcmt and cm.mva01s/mvsa01 not in binutils 2.43 |
+| RISC-V interpreter | E5 (manual, nightly) against Espressif's QEMU on the C3 and P4, 10^6 instructions per core, and a census of every CSR ([oracle.md](oracle.md), WP2); E3 `semantics`, `fpu`, `core` tests; E4 the 112 C3/C5/C6/P4/S31 proofs (and 26 co-processor roles) | high | no oracle for Zcmp, Zcmt, the PIE, hardware loops, interrupts and the C5/C6; unknown CSRs read back (E1) |
 | RISC-V JIT x86-64 | E5 `jit_parity` (20,000 programs per CI run, incl. hardware loops, device window, store into its own block); E5 (manual) lockstep eager on C5, P4, P4X, two co-processor pairs, four C3 boards | high | parity never raises `cpu.irq`; MIE, MTVEC, CLIC levels, JVT, PIE and `csr_other` not compared |
 | `emu-core` encoder, code cache | E5 x86 encodings against a GNU as fixture (CI); stress test (manual) for cross-modifying code | high | RWX memory; AArch64 encoder untested in CI |
 | `emu-core` pagemap, block tables | E3 one pagemap test; E5 indirectly through parity and lockstep | medium | u32 versions wrap (ABA); insert bounds checked only by `debug_assert`; the ESP32/S3 buses keep their own version table with different reset rules |
@@ -138,7 +138,9 @@ fails when a proof has none.
 - Chip unit tests that replay a reference driver and assert the model's answers: the driver's
   sequence is real, the expected answers mostly the model's own.
 - JIT parity and lockstep: the interpreter is the oracle, so they prove the JIT equals the
-  interpreter, not that either equals the silicon.
+  interpreter, not that either equals the silicon. Since WP2 the interpreters are compared with
+  Espressif's QEMU ([oracle.md](oracle.md)), itself a model: where they agree the evidence is two
+  independent implementations of the same ISA reference, not the silicon.
 - Proof console lines are the firmware's own output: not circular, but they show the firmware
   got there, not that a model behaved as the hardware.
 
@@ -146,8 +148,9 @@ fails when a proof has none.
 
 1. Done (WP4): strict proof verdicts ([above](#proof-strength-wp4)). Still weak: I2C reads
    and GPIO interrupts, which few proofs notice when broken.
-2. Run lockstep, branch and snapshot tests in CI on cached images (the strongest oracles exist
-   and are manual).
-3. An instruction-semantics oracle (QEMU) for both ISAs.
+2. Written (WP2), not run yet: lockstep, branch and snapshot tests and the QEMU oracle in a
+   nightly workflow, the tests on an arm64 runner.
+3. Done (WP2): an instruction-semantics oracle (QEMU) for both ISAs, and decoder fuzz against
+   binutils ([oracle.md](oracle.md)).
 4. Register truth from SVDs for `esp-periph` and the SoCs.
 5. Done (WP4): per-proof coverage of chips and register blocks; E4 lines are generated from it.

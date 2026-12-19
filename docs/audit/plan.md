@@ -38,6 +38,9 @@ documented as harmless, or in the README's known discrepancies; R6, R7, R8, R17 
 
 ### WP2: CPU and JIT against an independent oracle
 
+Status: done; results in [oracle.md](oracle.md); [R3](risks.md#r3) closed for what QEMU models,
+[R2](risks.md#r2) and [R10](risks.md#r10) re-ranked.
+
 Scope: `xtensa-lx7`, `riscv-rv32`, `emu-core` (JIT, pagemap, blocks). Method: QEMU
 single-step differential for both ISAs (base, FPU, Xtensa windows and loops, PIE where QEMU
 has it), decoder fuzz against objdump, the JIT edge tests, and the lockstep job in CI. Done

@@ -83,6 +83,14 @@ M5EMU_ROM=$PWD/rom M5EMU_LOCKSTEP=core2-v1.3:$PWD/fw.bin,cores3:$PWD/s3.bin,esp3
     cargo test --release -p m5emu --bin m5emu lockstep -- --ignored --nocapture
 ```
 
+After a change to an instruction's semantics or to a decoder, run the CPU crates against
+Espressif's QEMU and binutils ([docs/audit/oracle.md](docs/audit/oracle.md); the nightly
+workflow runs the same): `sh scripts/qemu-oracle.sh test` fetches the pinned QEMU release and
+runs the differential tests, or, once set up, `M5EMU_QEMU=<dir> QEMU_DIFF_INSNS=100000 cargo
+test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture` (`riscv-rv32` alike;
+`fuzz` of `objdump_diff` for the decoders). A difference that is not a bug of ours gets a rule
+in the test's `triage`, with its source.
+
 A run that a signal ends (SIGSEGV, SIGBUS, SIGILL) is a bug in unsafe code: the JIT's code memory and
 the host pointers generated code is handed, the DMA models' raw copies, the descriptors moved
 around `fork` for `--branches`. Such a crash may show once in many runs, with another seed or a

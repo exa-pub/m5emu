@@ -10,14 +10,23 @@ checked: [docs/jit.md](../../../docs/jit.md).
 
 Evidence by [level](../../../docs/audit/evidence.md#levels):
 
+- E5 (manual, nightly): `tests/qemu_diff.rs` steps random instruction streams through this
+  interpreter and Espressif's QEMU (`-cpu esp32`, `-cpu esp32s3`), 10^6 instructions per core, comparing
+  every register after every instruction and the memory written; the same streams through the
+  block interpreter and the JIT. On the ESP32: the base ISA, windows and their exceptions,
+  zero-overhead loops, MAC16, the FPU (round to nearest); on the S3 the same without the FPU and
+  the PIE, which QEMU's GDB stub cannot reach. Each difference triaged
+  ([docs/audit/oracle.md](../../../docs/audit/oracle.md)).
 - E5: `tests/objdump_diff.rs` decodes the checked-in corpus (an app and the mask ROM) as binutils
-  does; `tests/operands.rs` against GNU as; `tests/jit_parity.rs` runs 20,000 random programs
-  through the x86-64 JIT and the block interpreter each CI run.
+  does, and (manual, nightly) 10^6 random words as `xtensa-esp32s3-elf-objdump`; `tests/operands.rs`
+  against GNU as; `tests/jit_parity.rs` runs 20,000 random programs through the x86-64 JIT and
+  the block interpreter, and `tests/jit_edges.rs` the cache's edge cases three ways, each CI run.
 - E5 (manual): lockstep of a JIT and an interpreting machine on nine ESP32 and S3 images.
 - E4: the 368 ESP32 and S3 proofs.
 - E3: `semantics`, `isa_regressions`, `pricing`, `pricing_parity`, `jit_memory`, PIE tests;
   expected values hand-written from the ISA reference.
-- E1: the PIE FFT instructions' rounding ([README](../../../README.md#what-is-emulated)).
-- Gaps: no oracle for instruction semantics besides this interpreter
-  ([R3](../../../docs/audit/risks.md#r3)); parity is x86-only and misses L32R literals,
-  interrupts and stores into code ([R10](../../../docs/audit/risks.md#r10)).
+- E1: the PIE FFT instructions' rounding; the FPU's rounding modes, flags and NaNs; no region
+  protection ([README](../../../README.md#what-is-emulated)).
+- Gaps: the S3's FPU and PIE and interrupts have no oracle beyond this interpreter; the AArch64
+  backend is only type-checked on x86-64 and runs in the arm64 CI job, whose parity test is still
+  x86-only ([R2](../../../docs/audit/risks.md#r2)).

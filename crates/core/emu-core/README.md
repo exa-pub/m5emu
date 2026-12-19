@@ -13,9 +13,11 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
 
 - E5: `encodings_match_fixture` checks every x86-64 form byte for byte against GNU `as`
   (`tests/fixtures/x64_expected.hex`; regenerating it is the ignored `external_encodings_match_gnu_as`);
-  the version contract is exercised by both CPUs' `jit_parity` tests and (manual) lockstep.
+  the version contract is exercised by both CPUs' `jit_parity` tests, the Xtensa
+  `jit_edges` (a store into the running block, code rewritten between dispatches, an instruction
+  across two version pages) and (manual) lockstep.
 - E5 (manual): `crates/m5emu/tests/stress.rs` for cross-modifying code in the code cache.
-- E3: one test each for the clock, the bus and the page map.
-- Gaps: the AArch64 encoder test compiles only on aarch64, which CI does not run; page versions
-  are u32 and wrap; `PageMap::insert`'s bounds are a `debug_assert`; pc 1 is the empty-slot
-  marker ([R10](../../../docs/audit/risks.md#r10)).
+- E3: one test each for the clock, the bus and the page map. `oracle.rs` (feature `oracle`) is
+  test support: the GDB remote-protocol client of the CPU crates' QEMU tests.
+- Gaps: the AArch64 encoder test compiles only on aarch64 (the arm64 CI job runs it); page
+  versions are u32 and wrap; pc 1 is the empty-slot marker ([R10](../../../docs/audit/risks.md#r10)).

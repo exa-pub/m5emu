@@ -185,6 +185,22 @@ Tried and not kept:
   the Basic factory test, the M5GO factory image, the StickC and StickC Plus factory tests, and
   UIFlow2 2.5.5 on the CoreS3 (ESP32-S3).
 
+- **Against QEMU** (`tests/qemu_diff.rs`, ignored; nightly): every random stream that the
+  interpreter runs against Espressif's QEMU also runs through the block interpreter and the
+  JIT, which must end where the interpreter did ([docs/audit/oracle.md](audit/oracle.md)).
+- **Edge cases** (`tests/jit_edges.rs`, in CI): a store into the running block, code rewritten
+  between dispatches, an instruction straddling two version pages, loops whose body writes
+  LCOUNT or that run under PS.EXCM, faults in the middle of a block, a timer interrupt inside a
+  chained loop, dispatches resuming inside compiled blocks; each run single-stepped, as
+  interpreted blocks and compiled.
+
+A store into the running block's own code (inline, through a helper, or by an instruction the
+interpreter runs) ends the block after it, so the next instruction is fetched again as the
+interpreter fetches every instruction: in the x86-64 backend when the store moved a version of
+the block's pages, in the AArch64 backend when it hit the block's bytes, in the block
+interpreter when the block's pages changed. Compiled code reports what it retired in 16 bits,
+so a dispatch is cut at 65,535 instructions.
+
 Found on the way: the zero-overhead loop ends a block in the AArch64 backend even when LBEG
 is the next instruction anyway, while the interpreter carries on. That changes block boundaries
 and therefore cycle prices. The x86-64 backend follows the interpreter.
@@ -341,6 +357,10 @@ Gates:
   after every dispatch the result, the cores, the memories, the device accesses and the last pc
   shown to the bus must be identical. 20,000 programs by default; `JIT_PARITY_TRIALS=300000`
   passes. A second test stores over the next instruction of its own block.
+- **Against QEMU** (`tests/qemu_diff.rs`, ignored; nightly): each random stream run against
+  Espressif's QEMU also runs through `Core::run` with blocks and must end where the single-step
+  interpreter did ([docs/audit/oracle.md](audit/oracle.md)). Blocks decode as the core does
+  (`exec::decode_for`: the C3 refuses the later cores' Zcb, Zcmp, Zcmt and Zb* encodings).
 - **Lockstep on real firmware** (`crates/m5emu/src/lockstep.rs`), as for Xtensa, with the RISC-V
   core's architectural state (pc, x and f registers, the CSRs, the counters, the hardware
   loops, the LR reservation) and an optional co-processor image as a third field.

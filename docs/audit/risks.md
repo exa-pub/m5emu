@@ -45,6 +45,15 @@ Test: a nightly job with cached ROMs and one image per SoC running lockstep (eag
 snapshot and a regress subset with `--strict`; an arm64 runner for `cargo test` with the parity
 test ported.
 
+Status (WP2): re-ranked medium. `.github/workflows/nightly.yml` runs lockstep with eager device
+time on one image per SoC and the P4 + C6 pair, the branch and snapshot round trips, the stress
+test with the JIT's code cache rewritten every 200 blocks, the strict
+proofs of those devices and the QEMU oracle ([oracle.md](oracle.md)); `ci.yml` has a
+`test-arm64` job (`cargo test --workspace` on `ubuntu-24.04-arm`), which does not gate the
+release yet. Neither has run: the workflows are not pushed. Open: the Xtensa parity test is
+still x86-only (the AArch64 backend's block boundary at LEND), and the AArch64 changes of WP2
+(loop-back under EXCM, stores into the running block) were only type-checked.
+
 ### R3
 
 **No independent oracle for instruction semantics.** JIT parity and lockstep compare the JIT
@@ -57,6 +66,17 @@ Test: single-step random instructions from random state in Espressif's QEMU
 (`espressif/idf:v5.5`: `qemu-system-xtensa -M esp32s3`, `qemu-system-riscv32 -M esp32c3`) and
 in `exec_insn`; compare registers and memory; fuzz the decoders with random words against
 `objdump` from the same image.
+
+Status (WP2): closed for what QEMU models; open for the rest. `tests/qemu_diff.rs` of both CPU
+crates compares the interpreter (and the blocks and JIT) with QEMU instruction by instruction,
+10^6 instructions per core (ESP32, S3, C3, P4) with every difference triaged;
+`fuzz_decoder_matches_objdump` the decoders with binutils. Of the open points above: the
+loop-back now waits for PS.EXCM clear, L32AI/S32RI/S32C1I ignore the low address bits as on
+these cores, and an access with no memory behind it still raises Load/StoreProhibited
+(documented). Every bug found is listed in [oracle.md](oracle.md#results). Still without an
+oracle: the S3's FPU and PIE (QEMU's GDB stub cannot reach them), the P4's Zcmp, Zcmt, PIE and
+hardware loops (QEMU runs C.FSDSP there or raises illegal), interrupts, the Xtensa FPU's
+rounding modes and flags (not modelled, README) and the FFT rounding (E1).
 
 ### R4
 
@@ -172,6 +192,17 @@ of console and screen; an RTC constructor that takes the epoch instead of readin
 - Parity blind spots: L32R literals, the CCOMPARE chain deadline, interrupts at chain
   boundaries, stores into code, PIE under the JIT; RISC-V parity never raises an interrupt.
 Test: the JIT edge cases of [plan WP2](plan.md#wp2-cpu-and-jit-against-an-independent-oracle).
+
+Status (WP2): re-ranked low. A store into the running Xtensa block ends the block after it in
+both backends and the block interpreter; the dispatch budget is capped at 16 bits;
+`PageMap::insert`'s bounds are an `assert`. `xtensa-lx7/tests/jit_edges.rs` covers a store into
+the running block, code rewritten between dispatches, an instruction straddling two version
+pages, LCOUNT written in the loop body, loops under PS.EXCM, faults in the middle of a block, a
+timer interrupt in a chained loop and dispatches resuming inside compiled blocks;
+`riscv-rv32/tests/jit_edges.rs` an interrupt line raised between dispatches of linked blocks,
+code rewritten between dispatches and an instruction across two version pages; the QEMU streams
+run through both JITs too. Open: u32 page versions wrap and the ESP32/S3 tables reset to 0; pc 1
+as the empty-slot marker; the random RISC-V parity still raises no interrupt.
 
 ### R11
 
