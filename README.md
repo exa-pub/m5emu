@@ -1,8 +1,10 @@
 # m5emu
 
-An emulator of ESP32 boards — M5Stack Core2, CoreS3, Basic, Gray, M5GO, Fire, M5StickC. It runs
-**unmodified firmware** on the real mask ROM of the ESP32 or ESP32-S3 and shows the device in a web page: screen,
-touch, keys, power, sensors, WiFi with internet access, sound, microphone, storage.
+An emulator of ESP32-family boards — M5Stack Core2, CoreS3, StickC, Tab5, the ESP32-S3-BOX,
+Waveshare's and LILYGO's displays and some 250 others. It runs **unmodified firmware** on the
+real mask ROM of the ESP32, ESP32-S3, C3, C5, C6, P4 or S31 and shows the device in a web page:
+screen, touch, keys, power, sensors, WiFi with internet access, Bluetooth, sound, microphone,
+camera, storage.
 
 ![The emulator's page: an M5Stack Core2 running its factory firmware, with the sensors panel open](docs/screenshot.png)
 
@@ -67,57 +69,26 @@ application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pa
 
 ## Devices
 
-| `--device` | Device | On the board | Runs |
-| --- | --- | --- | --- |
-| `core2-v1.3` (default) | Core2 v1.3 | AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone | factory test, UIFlow2, MicroPython with WiFi and HTTPS |
-| `core2-v1.1` | Core2 v1.1 | AXP2101 + INA3221, MPU6886 | UIFlow2 |
-| `core2-v1.0` | Core2 v1.0 | AXP192, MPU6886 | not tried |
-| `core-basic` | Basic | IP5306, ILI9342C, microSD, three keys, speaker on the DAC | UIFlow2, factory test |
-| `core-gray` | Gray | Basic + MPU6886 | not tried |
-| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 |
-| `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
-| `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
-| `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
-| `cores3` | CoreS3 | ESP32-S3, AXP2101, AW9523B, BMI270, FT6336U, BM8563, ILI9342C, microSD, ES7210 microphones, AW88298 speaker, GC0308 camera, BMM150, LTR-553 | UIFlow2 with its REPL on USB, UserDemo, xiaozhi |
-| `cores3-se` | CoreS3 SE | the CoreS3 without camera, IMU, magnetometer and light sensor | UserDemo |
-| `atoms3-echo-base` | AtomS3 on the Atomic Echo Base | ESP32-S3FN8, GC9107 128 × 128 pressed as a key, MPU6886, ES8311 + NS4150B, PI4IOE5V6408 | UserDemo, xiaozhi |
-| `atom-echos3r` | Atom EchoS3R (VoiceS3R) | ESP32-S3-PICO-1-N8R8, ES8311 + NS4150B, key, IR LED | xiaozhi |
-| `cardputer` | Cardputer | M5Stamp-S3, ST7789V2 240 × 135, 56-key keyboard on a 74HC138, NS4168, PDM microphone, microSD | UIFlow2, xiaozhi |
-| `sticks3` | StickS3 | ESP32-S3-PICO-1-N8R8, ST7789P3 135 × 240, ES8311 + AW8737A, BMI270, M5PM1 (stub) | UIFlow2, xiaozhi |
-| `atom-echo` | ATOM Echo (Atom Voice) | ESP32-PICO-D4, NS4168, SPM1423 PDM microphone, SK6812, key, IR LED | ESPHome voice assistant |
-| `atoms3r-echo-base` | AtomS3R on the Atomic Echo Base | ESP32-S3-PICO-1-N8R8, ST7735S (or GC9107) 128 × 128, BMI270, LP5562 backlight, ES8311 + NS4150B | UserDemo, xiaozhi |
-| `esp32-p4-function-ev-board` | Espressif ESP32-P4-Function-EV-Board | ESP32-P4 (before v3), 32 MB PSRAM; panel, touch, codec and the C6 not yet | xiaozhi through its start, then it stops at the C6 link |
-| `esp32-p4x-function-ev-board` | the same with v3 silicon | ESP32-P4 v3 | the ROM; the bootloader resets in a loop |
-| `esp32-s3-box-3` | Espressif ESP32-S3-BOX-3 | ESP32-S3 with 16 MB octal PSRAM, ILI9342C, GT911 touch with the home key, ES8311 + NS4150 speaker, ES7210 microphones behind the mute flip-flop, ICM-42607-P | factory demo, xiaozhi |
-| `esp32-s3-box-3-tt21100` | the same with the TT21100 of the first batches | TT21100 touch with the home key | factory demo |
-| `esp32-s3-box` | Espressif ESP32-S3-BOX | the BOX-3's parts with 8 MB PSRAM and a TT21100 | factory demo |
-| `esp32-s3-box-lite` | Espressif ESP32-S3-BOX-Lite | ESP32-S3, ST7789V turned landscape, ES8156 + NS4150 speaker, ES7243E microphones, three keys on an ADC ladder | factory demo |
-| `esp32-s3-eye` | ESP32-S3-EYE | ESP32-S3, ST7789 240 × 240, OV2640 camera, I2S microphone, four keys on an ADC ladder (QMA7981 and SDMMC card not yet) | ESP-WHO default firmware: the camera picture on the LCD |
-| `esp32-s3-korvo-2` | ESP32-S3-Korvo-2 V3 with its LCD board | ESP32-S3, ES8311 + NS4150, ES7210, TCA9554 holding the LCD's select, reset and backlight, TT21100, six keys on an ADC ladder | esp-brookesia chatbot |
-| `esp32-s3-lcd-ev-board`, `-v1.4` | ESP32-S3-LCD-EV-Board with sub board 2 (main board v1.5, v1.4) | ESP32-S3, GC9503CV 480 × 480 RGB panel configured through a TCA9554, FT5x06, ES8311 + NS4150, ES7210 | LVGL demos, xiaozhi |
-| `esp32-c5-touch-lcd-1.69` | Waveshare ESP32-C5-Touch-LCD-1.69 | ESP32-C5 with 8 MB PSRAM, ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311 | xiaozhi to its UI (WiFi configuration mode, soft-AP on the air) |
-| `t-cameraplus-s3`, `-v1.2` | LILYGO T-CameraPlus-S3 V1.0-V1.1, V1.2 | ESP32-S3, ST7789V 240 × 240, CST816, SY6970, OV2640, MAX98357A, I2S or PDM microphone, microSD | factory LVGL UI, xiaozhi |
-| `atk-dnesp32s3-box` | Alientek ATK-DNESP32S3-BOX V1.1 | ESP32-S3, ST7789V 320 × 240 on an 8-bit i80 bus, ES8311, XL9555 with the backlight, amplifier and two keys | xiaozhi |
-| `t-display-s3`, `t-display-s3-touch` | LILYGO T-Display-S3 (no touch, touch) | ESP32-S3, ST7789V 170 × 320 on an 8-bit i80 bus, two keys, CST816 on the touch version | factory test, LVGL widgets demo |
-| `t-display-s3-pro-mvsrlora` | LILYGO T-Display-S3-Pro MVSR LoRa | ESP32-S3, ST7796U 222 × 480, CST226SE, SY6970, PCF85063A, LTR-553, MAX98357A, PDM microphone, microSD | factory test, xiaozhi |
-| `unihiker-k10` | DFRobot UNIHIKER K10 | ESP32-S3, ILI9341 240 × 320, XL9535, ES7243E, NS4168, GC2145, SC7A20H, LTR-303ALS, AHT20, 3 WS2812, microSD | xiaozhi |
-| `jc4827w543`, `jc4827w543n` | Guition JC4827W543 (capacitive, no touch) | ESP32-S3, NV3041A 480 × 272 on QSPI, GT911, NS4168, microSD | stock LVGL demo, xiaozhi |
-| `spotpear-tv` | Spotpear ESP32-S3 3.5" LCD TV | ESP32-S3, ST7796S 480 × 320 (landscape), GT911, ES8311, ES7210, OV5640 | factory xiaozhi build |
-| `sp-esp32-s3-1.28-box`, `sp-esp32-s3-1.54-muma` | Spotpear 1.28" round Box, 1.54" MUMA | ESP32-S3, GC9A01 or ST7789 240 × 240, CST816D, ES8311, WS2812 | xiaozhi, vendor clocks |
-| `muse-luxe` | RaspiAudio Muse Luxe | ESP32-WROVER, ES8388, IP5306, WS2812, three keys, no display | ESPHome |
-| `muse-proto` | RaspiAudio Muse Proto | ESP32-WROVER, MAX98357A, I2S microphone, WS2812, button, no display | ESPHome (its button crashes it, see the family README) |
-| `freenove-media-kit-1.14` | Freenove Media Kit for ESP32-S3, 1.14" board | ESP32-S3, ST7789 135 × 240, I2S microphone and amplifier, five-way switch, WS2812, camera | LVGL demo |
+| SoC | For example (`--device`) |
+| --- | --- |
+| ESP32 | `core2-v1.3` (the default), `core-basic`, `fire`, `stickc-plus`, `atom-echo`, `muse-luxe` |
+| ESP32-S3 | `cores3`, `cardputer`, `esp32-s3-box-3`, `t-display-s3`, `esp32-s3-touch-amoled-1.8`, `sensecap-watcher` |
+| ESP32-C3 | `xmini-c3`, `esp-hi`, `magiclick-c3` |
+| ESP32-C5 | `esp32-c5-touch-lcd-1.69`, `esp-spot` |
+| ESP32-C6 | `esp32-c6-touch-amoled-1.8`, `esp32-c6-lcd-1.69` |
+| ESP32-P4 | `tab5`, `esp32-p4-function-ev-board`, `esp32-p4-wifi6-touch-lcd-4b` (with its ESP32-C6 co-processor) |
+| ESP32-S31 | `esp32-s31-function-coreboard-1`, `esp32-s31-korvo-1` |
 
-"Runs" lists the unmodified firmware that boots to its user interface. The official firmware of
-each device is listed in [docs/catalog.md](docs/catalog.md); `sh scripts/fetch-firmware.sh core2`
-downloads a device's into `firmware/`.
-[docs/firmware.md](docs/firmware.md) lists every image, where to get it and what it was proven to do here.
+`--list-devices` prints every device. [docs/catalog.md](docs/catalog.md) lists each with its
+chips and official firmware; `sh scripts/fetch-firmware.sh core2` downloads a device's into
+`firmware/`. [docs/firmware.md](docs/firmware.md) lists every image, where to get it and what it
+was proven to do here.
 
 ## What is emulated
 
 | Part | Model |
 | --- | --- |
-| CPU and memory | ESP32: 2 × Xtensa LX6; ESP32-S3: 2 × Xtensa LX7; mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
+| CPU and memory | ESP32: 2 × Xtensa LX6; ESP32-S3: 2 × Xtensa LX7; C3, C5, C6: RISC-V; P4 and S31: 2 × RISC-V; mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
 | Timing | the CPU clock the firmware selects (the crystal at boot, then 80, 160 or 240 MHz), followed by CCOUNT, the CPU timers and the log timestamps; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
@@ -126,15 +97,12 @@ downloads a device's into `firmware/`.
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
 | Bluetooth | the ESP32's BLE and BR/EDR controller on the world's air: BLE peers and a central; a phone (`bt inquire`, `bt connect`, `bt spp`, `bt send TEXT`, `bt play tone HZ`) that pairs with a PIN, opens a serial port and streams SBC audio over A2DP |
-| Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
-| Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
+| Chips | displays (SPI, i80, RGB, QSPI, MIPI-DSI, e-paper), touch, power, motion, clocks, codecs, cameras, IO expanders, sensors, SD cards, LEDs, modems: the list is in [docs/catalog.md](docs/catalog.md#chips) |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
-Not emulated: Bluetooth Classic with the ESP32 as the master (inquiry, page, SSP, sniff, SCO), BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
-microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
-CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
-the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and BLE (its own
-controller as the C6's) but no 802.15.4 or timing model.
+Not emulated: Bluetooth Classic with the ESP32 as the master (inquiry, page, SSP, sniff, SCO), BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
+microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device. The ESP32-C5
+has WiFi and BLE (its own controller as the C6's) but no 802.15.4 or timing model.
 
 Known discrepancies:
 

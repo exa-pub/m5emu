@@ -1032,8 +1032,8 @@ with realistic timing running a different number of instructions each run.
 |---|---|---|
 | hardware RNG seeded from `SystemTime` nanoseconds | `crates/soc/esp32/src/periph.rs` (`Wdev::new`) | a world RNG stream (`soc-rng`), the same on every chip |
 | RTC starts at the host time | `crates/chips/src/rtc/bm8563/mod.rs` | `world.epoch` |
-| NTP answers with the host time | `crates/core/esp-soc/src/net.rs` (`ntp`) | `world.epoch` + emulated time |
-| NAT: connects finish, bytes arrive and DNS answers at wall-clock moments | `crates/core/esp-soc/src/nat.rs`, `host_resolver()` | boundary 1 |
+| NTP answers with the host time | `crates/world/src/net/mod.rs` (NTP; was `esp-soc/src/net.rs`) | `world.epoch` + emulated time |
+| NAT: connects finish, bytes arrive and DNS answers at wall-clock moments | `crates/world/src/net/nat.rs` (was `esp-soc/src/nat.rs`), `host_resolver()` | boundary 1 |
 | page, API and camera input arrive at wall-clock moments | `crates/core/esp-soc/src/machine/web.rs`, `rt_pace` | boundary 2 |
 
 The RNG seed alone can change control flow even offline: in the TCP stack, in TLS, in MicroPython's

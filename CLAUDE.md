@@ -1,17 +1,21 @@
 # m5emu
 
-An emulator of ESP32 boards (M5Stack Core2, CoreS3, Basic, Fire, StickC and others) written in
-Rust, for the ESP32 and ESP32-S3 (C3 and C6 prepared). It runs unmodified firmware on the real
-mask ROM and is controlled from a web page. Users run it with Docker.
+An emulator of ESP32-family boards (M5Stack, Espressif, Waveshare, LILYGO and many others)
+written in Rust, for the ESP32, ESP32-S3, C3, C5, C6, P4 and S31. It runs unmodified firmware on
+the real mask ROM and is controlled from a web page. Users run it with Docker.
 
 ## Layout
 
 ```
 crates/
-  core/         what every SoC is built on: emu-core (bus, clocks), xtensa-lx7 and riscv-rv32
-                (the CPUs), esp-periph (peripheral IP Espressif chips share), esp-soc (the machine
-                around a chip: scheduler, board interface, web server and protocol)
-  soc/          one crate per SoC: esp32, esp32s3, esp32c3, esp32c6 (memory map, peripherals)
+  core/         what every SoC is built on: emu-core (bus, clocks), emu-snap (snapshots),
+                xtensa-lx7 and riscv-rv32 (the CPUs and their JITs), esp-periph (peripheral IP
+                Espressif chips share), esp-soc (the machine around a chip: scheduler, board
+                interface, web server and protocol)
+  soc/          one crate per SoC: esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32p4, esp32s31
+                (memory map, peripherals)
+  world/        what is around a device: access points and the network behind them, BLE peers,
+                the radio medium, the surroundings sensors measure (docs/world.md)
   chips/        chips found on boards, src/<function>/<chip>/: power, motion, rtc, touch,
                 display, storage, led, io_expander, ...
   board-kit/    what every device is assembled from, its description (device.toml schema),
@@ -22,8 +26,9 @@ devices/        one crate per vendor, one module per family: src/<family>/ holds
                 device.toml, firmware.toml and README.md
 web/            the page, embedded into the binary
 api/            OpenAPI description of the HTTP API
-docs/           hardware notes, the generated catalog
-scripts/        fetching mask ROMs and firmware, generating the catalog
+docs/           hardware and design notes, the generated catalogs
+scripts/        fetching mask ROMs and firmware, generating the catalog, the regression suite
+tests/          the regression suite's golden pictures and recorded speech
 ```
 
 ## Rules

@@ -37,7 +37,7 @@ src/<family>/
 - **`device.toml`** — read at build time (`include_str!`) by `Family::parse`. `[family]` names the
   vendor and the documentation, `[common]` is merged into every `[[device]]` (tables member by
   member, other values replaced). A device has `id`, `aliases`, `title`, `summary`, `chip`
-  (`soc` = `esp32`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32c5` or `esp32p4`, `package`, `module`, `flash_mb`, `psram_mb`, and `psram` = `quad` or `octal` where the part
+  (`soc` = `esp32`, `esp32s3`, `esp32c3`, `esp32c5`, `esp32c6`, `esp32p4` or `esp32s31`, `package`, `module`, `flash_mb`, `psram_mb`, and `psram` = `quad` or `octal` where the part
   numbers do not tell the PSRAM's line mode, `flash` = `octal` for an octal flash the eFuses mark
   as such (an ESP32-S3-WROOM-2; it then needs the part's `flash_id`), `flash_id`, the flash chip's JEDEC ID where firmware
   picks its driver by it, `efuse_user_data`, the eFuse user-data block in hex where the board's

@@ -1,5 +1,5 @@
 'use strict';
-// The page of the M5Stack Core2 emulator. One WebSocket carries everything: JSON text frames
+// The emulator's page. One WebSocket carries everything: JSON text frames
 // for control and state, binary frames for the display (1), audio out (2), microphone in (3),
 // flash images (6), card images (7), downloads (8) and camera pictures (9). See esp-soc/src/machine/web.rs.
 
