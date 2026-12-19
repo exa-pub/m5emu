@@ -76,6 +76,9 @@ pub struct SocBus {
     /// the packet-level BLE controller in place of the chip's own, at its native transport
     /// (`--ble` with the application's ELF: `esp32c6::ble`, the same entry points as the C6's)
     pub ble: esp32c6::ble::Ble,
+    /// the phone's GATT client (`ble connect|discover|read ...`) without `--ble`: the world's
+    /// central connects to the chip's own controller on the air
+    pub air_host: esp_soc::ble::peer::AirHost,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -112,7 +115,7 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(),
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(), air_host: Default::default(),
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -274,7 +277,7 @@ impl SocBus {
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
         if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
-            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending
+            || !p.gpio.0.changes.is_empty() || !p.gpio.0.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending || p.ble.pending
             || !p.rmt.rmt.done.is_empty() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         let per_us = crate::periph::CPU_HZ / 1_000_000;
@@ -516,6 +519,7 @@ impl SocBus {
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         if self.periph.sdio.needs_service() { self.service_sdio(); }
         if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
+        if self.periph.ble.pending { self.ble_bb_step(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
         self.deliver_board_events();
     }
@@ -709,4 +713,29 @@ impl esp32c6::ble::NativeBus for SocBus {
     fn load(&mut self, addr: u32, data: &[u8]) -> Result<(), String> { self.load_bytes(addr, data) }
     fn ble_debug(&self) -> bool { self.debug.has("ble") }
     fn native_and_air(&mut self) -> (&mut esp32c6::ble::Ble, &mut dyn world::ble::BleAir) { (&mut self.ble, &mut self.periph.wifi_mac.air) }
+}
+
+impl SocBus {
+    /// The BLE baseband's scheduler, through memory and on the world's air.
+    fn ble_bb_step(&mut self) {
+        let mut b = std::mem::take(&mut self.periph.ble);
+        b.log = self.debug.has("ble");
+        b.service(self);
+        self.periph.ble = b;
+        esp_periph::Dispatch::refresh_optional(&mut self.periph, 0xa1);
+        self.irq_dirty = true;
+        self.air_host_step();
+    }
+    /// Carry the phone's GATT client to the world's central and back.
+    pub fn air_host_step(&mut self) {
+        let cycles = self.cycles;
+        self.air_host.pump(&mut self.periph.wifi_mac.air, cycles / (crate::periph::CPU_HZ / 1_000_000));
+        for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / crate::periph::CPU_HZ as f64); }
+    }
+}
+
+impl esp32c6::ble_bb::BbBus for SocBus {
+    fn bb_read(&mut self, addr: u32, buf: &mut [u8]) -> bool { esp_periph::sdmmc::DmaMemory::read(self, addr, buf) }
+    fn bb_write(&mut self, addr: u32, data: &[u8]) -> bool { esp_periph::sdmmc::DmaMemory::write(self, addr, data) }
+    fn bb_air(&mut self) -> &mut dyn world::ble::BleAir { &mut self.periph.wifi_mac.air }
 }

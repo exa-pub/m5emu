@@ -292,8 +292,9 @@ and each one is listed in the README's known discrepancies when it ships.
   the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
 - **Step 11, BLE on the medium** (built: advertising, scanning and connections, as a peripheral
-  and as a central, on the S3's, C3's and classic ESP32's own controllers; on the C6 and C5
-  through `--ble`'s packet-level one). `crates/world/src/ble.rs`,
+  and as a central, on the S3's, C3's and classic ESP32's own controllers; advertising, scanning
+  and connections as a peripheral on the C6's and C5's; all of it through `--ble`'s
+  packet-level one). `crates/world/src/ble.rs`,
   `crates/world/src/ble/link.rs`.
   - **Peers.** `world ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ...`
     puts an advertiser on the medium: its events are `advInterval` + a 0-10 ms `advDelay` apart
@@ -363,8 +364,7 @@ and each one is listed in the README's known discrepancies when it ships.
     PDUs (a unit test; the duration and period are not timed: the scan runs until disabled, a
     **guess** at what a host asking for none wants). Proof (`esp32-c6-lcd-1.69/ble-scan`): a NimBLE
     observer (`scripts/idf-example/ble_scan`) on the C6 board hears the world's beacon 3 m away at
-    -38 dBm and its iBeacon 12 m away at -71 dBm. Not yet: the C6's and C5's own controllers (their
-    baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), which put nothing on the air.
+    -38 dBm and its iBeacon 12 m away at -71 dBm. The C6's and C5's own controllers: below.
   - **The link layer in the world** (built, `world::ble::link`). The world's central (`ble
     central at X,Y [interval=MS]`, the phone) and a world peer the device connects to speak data
     channel PDUs, so a controller model that runs the firmware's own link layer can be connected
@@ -519,8 +519,30 @@ and each one is listed in the README's known discrepancies when it ships.
     the world's sensor, discovers its GATT and ends the link (`bread-compact-esp32/blecent`, reason
     534 as on the S3). Not yet: the advertiser's answer to a SCAN_REQ (the world sends the device
     none), Bluetooth Classic events, encryption.
-  - **Not yet.** The C6's and C5's own controllers (no baseband event scheduler), LE encryption
-    on any own controller.
+  - **The C6's and C5's own controllers** (built: advertising, scanning, peripheral
+    connections). The baseband at 0x600A_1000 (`esp32c6::ble_bb`, shared with the C5) runs the
+    72-byte schedule items that ESP-IDF v5.5's `libble_app` lower link layer keeps in SRAM, read
+    off the library's object files (the C6's and C5's `r_ble_phy_isr`, `r_ble_lll_sched_run` and
+    `r_ble_phy_init` are the same instruction for instruction; no `r_ble_*` code of the mask ROM
+    is used), with the controller's own single-step stand-in for the hardware (`ble_single_*`,
+    which replays its write-backs in software) as the key to the layout. Scheduler: items linked
+    through 20-bit pointers from the base at +0x844, started from +0x8FC with +0x28, stopped
+    with +0x2C; state at +0x900/+0x904, the µs clock at +0x924, interrupt source 4, status
+    ST1 bit 3 recycles an item. Link states carry transmit and receive cursors over buffer
+    headers; the core inserts AdvA and TargetA into PDUs. What an item does follows from its
+    access address and the PDU at its transmit cursor: it advertises, scans, or runs a
+    connection event as the peripheral. ESP-IDF v5.5's `bleprph` advertises with extended PDUs
+    (ADV_EXT_IND on 37-39, a connectable AUX_ADV_IND on a secondary channel at 2M), so the
+    world's central learned extended advertising: it answers the AUX_ADV_IND with an
+    AUX_CONNECT_REQ on its channel and PHY, with CSA #2 and the 2.5 ms transmitWindowDelay (Core
+    v5.4 Vol 6 Part B 2.3.4, 4.5.3, 4.5.8.1); links carry their PHY (LE 1M or 2M airtimes).
+    Without `--ble`, the C6's and C5's `ble connect|discover|read` go to the phone's GATT client
+    on the world's central. Proofs: `esp32-c6-lcd-1.69/bleprph-own` and
+    `esp32-c5-touch-lcd-1.69/bleprph-own` (connects, discovers 1800, 1801, 1811 and the custom
+    service, reads "nimble-bleprph"); `ble-scan-own` on both (NimBLE hears the beacon and the
+    iBeacon). `--ble` keeps the packet-level controller. Guesses: in the C6 README. Not yet:
+    active scanning, the central role, LE Coded, per-packet interrupts.
+  - **Not yet.** LE encryption on any own controller.
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.

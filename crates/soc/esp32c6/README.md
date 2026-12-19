@@ -9,7 +9,35 @@ Also listed in the research as: ESP32-C6 (co-processor) (radio co-processor).
 - Also the usual Wi-Fi co-processor of ESP32-P4 boards via ESP-Hosted (SDIO, SPI or UART; [esp-hosted-mcu README](https://github.com/espressif/esp-hosted-mcu/blob/d064eadda3c4d9395d65ecc952affd87d395f68c/README.md#L124-L131)). Which bus a board uses is per board.
 - Single-core RISC-V HP core, up to 160 MHz, plus an LP core ([SOC_LP_CORE_SUPPORTED](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c6/include/soc/soc_caps.h#L47)) ([toolchain](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/tools/cmake/toolchain-esp32c6.cmake#L1), [Kconfig.cpu](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_system/port/soc/esp32c6/Kconfig.cpu#L13-L16), [soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c6/include/soc/soc_caps.h#L147)).
 - Wi-Fi 6 (2.4 GHz), BLE, 802.15.4 ([soc_caps.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c6/include/soc/soc_caps.h#L38-L44), [Wi-Fi 6](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32c6/include/soc/soc_caps.h#L520-L524)).
-- m5emu models it in this crate ([src](src)), including the SDIO slave (`esp_periph::sdio_slave`: HINF, SLC, SLCHOST at 0x6001_6000..0x6001_8FFF, SLC0 interrupt source 64): as a co-processor it runs ESP-Hosted's slave firmware on the Waveshare ESP32-P4-WIFI6-Touch-LCD-4B (`--coprocessor`), and Wi-Fi runs through it end to end: the P4's factory UI scans, connects and gets an address by DHCP. An ESP-Hosted 1.4.7 slave built from source does the same for the XC and X sizes of that board, whose vendor publishes no C6 image. That image's PHY (344, ESP-IDF v5.5.5) waits on two calibration handshakes in the modem block (`+0x418`, `+0x810`/`+0x814`, `src/wifi.rs`) that the C5's PHY has as well; both answer done at once (a guess). Its BLE controller initialises on the modem as it is: ESP-IDF v5.5's `bleprph` example (NimBLE) gets through controller init and enable, host sync and its first advertising set; the one block the host needed was the controller's AES engine at 0x600A_9400 (`src/ble_sec.rs`, read off `r_ble_hw_encrypt_block`). With modem sleep (`CONFIG_BT_LE_SLEEP_ENABLE`, the default of ESP-Hosted's slave) the controller lines its clock up with the modem's LP timer at 0x600A_E000 (`src/modem_lp_timer.rs`, the C5's block with its arm register at `+0x40`, read off `r_ble_lll_rfmgmt_enable`/`_disable`) and spins until it answers. Nothing goes on the air. The MSPI clock divider (`PCR_MSPI_CLK_CONF`) reads its reset value 3 when no bootloader set it. As the main SoC it runs the Waveshare ESP32-C6-LCD-1.69's factory test and xiaozhi: SPI2 reaches the board phase by phase (`spi_exchange`), I2S0 moves frames through the GDMA (`src/i2s.rs`, the S3's model with its dividers mirrored in from PCR), and the temperature sensor reads about 25 °C.
+- m5emu models it in this crate ([src](src)), including the SDIO slave (`esp_periph::sdio_slave`: HINF, SLC, SLCHOST at 0x6001_6000..0x6001_8FFF, SLC0 interrupt source 64): as a co-processor it runs ESP-Hosted's slave firmware on the Waveshare ESP32-P4-WIFI6-Touch-LCD-4B (`--coprocessor`), and Wi-Fi runs through it end to end: the P4's factory UI scans, connects and gets an address by DHCP. An ESP-Hosted 1.4.7 slave built from source does the same for the XC and X sizes of that board, whose vendor publishes no C6 image. That image's PHY (344, ESP-IDF v5.5.5) waits on two calibration handshakes in the modem block (`+0x418`, `+0x810`/`+0x814`, `src/wifi.rs`) that the C5's PHY has as well; both answer done at once (a guess). Its BLE controller initialises on the modem as it is: ESP-IDF v5.5's `bleprph` example (NimBLE) gets through controller init and enable, host sync and its first advertising set; the one block the host needed was the controller's AES engine at 0x600A_9400 (`src/ble_sec.rs`, read off `r_ble_hw_encrypt_block`). With modem sleep (`CONFIG_BT_LE_SLEEP_ENABLE`, the default of ESP-Hosted's slave) the controller lines its clock up with the modem's LP timer at 0x600A_E000 (`src/modem_lp_timer.rs`, the C5's block with its arm register at `+0x40`, read off `r_ble_lll_rfmgmt_enable`/`_disable`) and spins until it answers. Without `--ble` the chip's own controller now goes on the world's air through the modelled baseband (`src/ble_bb.rs`, below). The MSPI clock divider (`PCR_MSPI_CLK_CONF`) reads its reset value 3 when no bootloader set it. As the main SoC it runs the Waveshare ESP32-C6-LCD-1.69's factory test and xiaozhi: SPI2 reaches the board phase by phase (`spi_exchange`), I2S0 moves frames through the GDMA (`src/i2s.rs`, the S3's model with its dividers mirrored in from PCR), and the temperature sensor reads about 25 °C.
+
+## BLE on the chip's own controller
+
+The baseband at 0x600A_1000 (`src/ble_bb.rs`, shared with the C5) runs the schedule items the
+controller of ESP-IDF v5.5's `libble_app` builds, read off its object files (`r_ble_lll_sched_*`,
+`r_ble_phy_isr`, `r_ble_lll_*_reset_link_state`, `r_ble_lll_get_rxed_buffer`,
+`r_ble_lll_get_txed_buffer`, and the controller's own software stand-in for the hardware,
+`ble_single_*`): the scheduler's list in SRAM, its start and stop registers, its state at
++0x900/+0x904, the µs clock at +0x924, interrupt source 4, the link state's transmit and
+receive cursors over buffer headers, AdvA (and TargetA) put into PDUs by the hardware. ESP-IDF
+v5.5's `bleprph` advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary
+channel at 2M) and takes a connection from the world's central (AUX_CONNECT_REQ, AUX_CONNECT_RSP,
+peripheral connection events, GATT discovery and reads); a NimBLE observer's scan windows hear
+the world's advertisers (proofs `bleprph-own`, `ble-scan-own` of the ESP32-C6-LCD-1.69).
+`--ble` still puts the packet-level controller in place of the chip's own.
+
+## Known discrepancies
+
+- BLE baseband (`src/ble_bb.rs`), **guesses**: ST1 bit 3 as "item ended" and the raw status
+  registers; that an item runs late rather than being skipped when its start has passed (ST0
+  bit 21 is never raised) and that the next item cuts a scan window short; the AuxPtr offset
+  of each primary channel from item +20 bits 23:16 (30 µs units); that a secondary channel's
+  item sends the buffer after the head (AUX_ADV_IND) and answers with the one after that;
+  where SN and NESN live (kept by the model per link state and access address), the MD, SN
+  and NESN bits written into the sent buffer's header, the empty PDU's RSSI left in the
+  cursor's buffer, link state +24 as the time of the event's first PDU from the central, and
+  receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
+  the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
 
 ## Datasheets
 

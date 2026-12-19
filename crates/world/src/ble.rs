@@ -51,6 +51,17 @@ pub fn channel_mhz(ch: u8) -> f64 {
 /// Airtime of a PDU of `len` bytes (header included) on the 1M PHY: preamble 1, access address
 /// 4, the PDU, CRC 3 bytes at 1 µs a bit.
 pub fn airtime_us(len: usize) -> u64 { 8 * (1 + 4 + len as u64 + 3) }
+/// Airtime on PHY `phy` (1: LE 1M; 2: LE 2M, a 2-byte preamble at 4 µs a byte, Vol 6 Part B 2.1).
+pub fn airtime_phy_us(len: usize, phy: u8) -> u64 { if phy == 2 { 4 * (2 + 4 + len as u64 + 3) } else { airtime_us(len) } }
+
+/// The AdvA and the AdvData of a connectable AUX_ADV_IND (an extended header with AdvMode 01
+/// and AdvA, Vol 6 Part B 2.3.4), if `pdu` is one.
+pub fn aux_adv_connectable(pdu: &[u8]) -> Option<([u8; 6], &[u8])> {
+    if pdu.len() < 10 || pdu[0] & 15 != 7 || pdu[2] >> 6 != 1 { return None }
+    let ext = (pdu[2] & 0x3f) as usize;
+    if ext < 7 || pdu[3] & 1 == 0 || 3 + ext > pdu.len() { return None }
+    Some((pdu[4..10].try_into().ok()?, &pdu[3 + ext..]))
+}
 
 /// The probability that a PDU of `len` bytes (header included) is lost at `snr_db`.
 pub fn per(snr_db: f64, len: usize) -> f64 {
@@ -123,6 +134,17 @@ fn pdu(kind: u8, random: bool, addr: &[u8; 6], data: &[u8]) -> Vec<u8> {
     p.extend_from_slice(addr);
     p.extend_from_slice(data);
     p
+}
+
+/// The secondary PHY an ADV_EXT_IND's AuxPtr names (Vol 6 Part B 2.3.4.5: 0 LE 1M, 1 LE 2M).
+fn ext_aux_phy(pdu: &[u8]) -> Option<u8> {
+    if pdu.len() < 4 || pdu[0] & 15 != 7 || pdu[2] & 0x3f == 0 { return None }
+    let flags = pdu[3];
+    if flags & 0x10 == 0 { return None }
+    let mut at = 4;
+    for (bit, len) in [(1, 6), (2, 6), (4, 1), (8, 2)] { if flags & bit != 0 { at += len } }
+    let b = *pdu.get(at + 2)?;
+    Some(if b >> 5 == 1 { 2 } else { 1 })
 }
 
 /// AD structures: flags, then `fields`.
@@ -218,6 +240,8 @@ pub struct Ble {
     conn_rng: Option<SplitMix64>,
     /// the advertising PDU the central's host was last told of
     told_host: Option<Vec<u8>>,
+    /// the secondary PHY the device's last ADV_EXT_IND pointed to (its AuxPtr), 1 or 2
+    aux_phy: u8,
     /// connections made and data channel PDUs exchanged, for the host's view and tests
     pub connections: u64,
 }
@@ -337,15 +361,16 @@ impl Ble {
             return;
         }
         self.device_pdus += 1;
+        if let Some(phy) = ext_aux_phy(pdu) { self.aux_phy = phy; }
         let new = self.device_adv.as_ref().is_none_or(|(p, _)| p != pdu);
         if self.log && new {
             eprintln!("[ble-world] {} us: the device advertises on {channel}: {}", now_us, describe(pdu));
         }
         // the central's host learns of the device's connectable advertising (again after a link)
-        if self.central.is_some() && self.central_link.is_none() && pdu.len() >= 8 && pdu[0] & 15 == ADV_IND
-            && self.told_host.as_deref() != Some(pdu) && self.host_events.len() < 16 {
+        let data = if pdu.len() >= 8 && pdu[0] & 15 == ADV_IND { Some(&pdu[8..]) } else if channel < 37 { aux_adv_connectable(pdu).map(|(_, d)| d) } else { None };
+        if let Some(data) = data.filter(|_| self.central.is_some() && self.central_link.is_none() && self.told_host.as_deref() != Some(pdu) && self.host_events.len() < 16) {
             self.told_host = Some(pdu.to_vec());
-            self.host_events.push_back(HostEvent::Advertising(pdu[8..].to_vec()));
+            self.host_events.push_back(HostEvent::Advertising(data.to_vec()));
         }
         self.device_adv = Some((pdu.to_vec(), now_us));
     }
@@ -361,10 +386,16 @@ impl Ble {
     /// The device's advertising PDU on `channel` ended at `end_us`: the world's central, asked
     /// to connect and in reach, answers a connectable one with a CONNECT_IND T_IFS later.
     pub fn adv_response(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], end_us: u64) -> Option<Heard> {
-        if !self.central_connect || self.central_link.is_some() || pdu.len() < 8 || pdu[0] & 15 != ADV_IND { return None }
+        if !self.central_connect || self.central_link.is_some() || pdu.len() < 8 { return None }
+        // a connectable ADV_IND, or a connectable AUX_ADV_IND on a secondary channel: answered
+        // by an AUX_CONNECT_REQ (the CONNECT_IND's format) on its PHY, and the link uses CSA #2
+        // (Vol 6 Part B 2.3.3.1, 4.5.8.1)
+        let (adv_a, aux) = if pdu[0] & 15 == ADV_IND { (pdu[2..8].try_into().unwrap(), false) }
+                           else if channel < 37 { (aux_adv_connectable(pdu)?.0, true) } else { return None };
+        let phy = if aux { self.aux_phy.max(1) } else { 1 };
         let rssi = self.central_rssi(medium, end_us)?;
         let start = end_us + T_IFS_US;
-        if !self.granted(start, start + airtime_us(36)) || !Self::link_ok(medium, rssi, channel, pdu.len(), end_us) || !Self::link_ok(medium, rssi, channel, 36, start) { return None }
+        if !self.granted(start, start + airtime_phy_us(36, phy)) || !Self::link_ok(medium, rssi, channel, pdu.len(), end_us) || !Self::link_ok(medium, rssi, channel, 36, start) { return None }
         // the link's parameters (Vol 6 Part B 2.3.3.1): a valid random access address, a random
         // CRC initialisation value and hop increment (5-16), all 37 data channels, WinSize 2 and
         // WinOffset 0, a 30 ms interval (**guess**: what phones pick varies, 7.5-50 ms), no
@@ -372,9 +403,10 @@ impl Ble {
         let access_address = loop { let a = self.draw() as u32; if link::valid_access_address(a) { break a } };
         let (crc_init, hop) = ((self.draw() & 0xff_ffff) as u32, 5 + (self.draw() % 12) as u8);
         let params = link::ConnParams { access_address, crc_init, win_size: 2, win_offset: 0, interval: self.central_interval.unwrap_or(24), latency: 0,
-                                        timeout: 500, channel_map: [0xff, 0xff, 0xff, 0xff, 0x1f], hop, sca: 5, csa2: pdu[0] & 0x20 != 0 };
-        let adv_a: [u8; 6] = pdu[2..8].try_into().unwrap();
-        let connect = params.connect_ind(&CENTRAL_ADDRESS, true, &adv_a, pdu[0] & 0x40 != 0);
+                                        timeout: 500, channel_map: [0xff, 0xff, 0xff, 0xff, 0x1f], hop, sca: 5, csa2: aux || pdu[0] & 0x20 != 0, phy, aux };
+        let mut connect = params.connect_ind(&CENTRAL_ADDRESS, true, &adv_a, pdu[0] & 0x40 != 0);
+        // ChSel is reserved in an AUX_CONNECT_REQ
+        if aux { connect[0] &= !0x20; }
         if self.log {
             eprintln!("[ble-world] {} us: the central sends CONNECT_IND on {channel} to {}: access address {:08x}, interval {} x 1.25 ms, hop {hop}, CSA #{}",
                       start, addr_str(&adv_a), access_address, params.interval, if params.csa2 { 2 } else { 1 });
@@ -382,7 +414,7 @@ impl Ble {
         // the phone's clock runs off the device's (**guess** at the spread: within ±20 ppm, inside
         // the 31-50 ppm it declares)
         let drift = (self.draw() % 41) as i32 - 20;
-        self.central_link = Some(Link::new(Role::Central, params, start + airtime_us(36)).with_drift(drift));
+        self.central_link = Some(Link::new(Role::Central, params, start + airtime_phy_us(36, phy)).with_drift(drift));
         self.central_connect = false;
         self.connections += 1;
         Some(Heard { pdu: connect, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: usize::MAX })
@@ -705,6 +737,33 @@ mod late_tests {
 mod link_tests {
     use super::*;
     use link::{ConnParams, GattServer, HostEvent, Link, Role};
+
+    /// An extended advertiser: the central follows the ADV_EXT_IND's AuxPtr to the connectable
+    /// AUX_ADV_IND and answers it with an AUX_CONNECT_REQ on its secondary channel and PHY; the
+    /// link uses CSA #2 and the 2.5 ms transmitWindowDelay.
+    #[test]
+    fn the_central_connects_to_an_extended_advertiser_on_its_secondary_channel() {
+        let mut m = Medium::new(0.0, SplitMix64::new(3));
+        m.shadowing_db = 0.0;
+        let mut b = Ble::default();
+        b.set_clock(&Clock::new(5, 0));
+        b.command(&["central", "at", "3,0"], &m, 0).unwrap();
+        // ADV_EXT_IND: AdvMode 01, ADI and AuxPtr to channel 31 on LE 2M
+        b.device_tx(Some(&mut m), 37, &[0x07, 7, 0x46, 0x18, 0x7b, 0x17, 31, 15, 0x20], 1_000);
+        let mut aux = vec![0x07, 0, 0x49, 0x09, 1, 2, 3, 4, 5, 6, 0x7b, 0x17];
+        aux.extend_from_slice(&[2, 1, 6]);
+        aux[1] = aux.len() as u8 - 2;
+        b.device_tx(Some(&mut m), 31, &aux, 1_500);
+        assert_eq!(b.host_poll(1_500), Some(HostEvent::Advertising(vec![2, 1, 6])));
+        assert!(b.adv_response(&mut m, 37, &[0x07, 7, 0x46, 0x18, 0x7b, 0x17, 31, 15, 0x20], 1_100).is_none(), "nothing to answer on a primary channel");
+        b.host_connect();
+        let end = 1_500 + airtime_phy_us(aux.len(), 2);
+        let req = b.adv_response(&mut m, 31, &aux, end).expect("an AUX_CONNECT_REQ");
+        assert_eq!((req.channel, req.start_us, req.pdu[0] & 0x2f), (31, end + 150, CONNECT_IND));
+        let l = b.central_link.as_ref().unwrap();
+        assert_eq!((l.params.csa2, l.params.phy, l.params.aux), (true, 2, true));
+        assert_eq!(l.anchor_us(0), req.start_us + airtime_phy_us(36, 2) + 2 * link::UNIT_US);
+    }
 
     /// The world's central connects to a device that advertises and reads its name through the
     /// medium; walked out of reach, it loses the link after the supervision timeout.

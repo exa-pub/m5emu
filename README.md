@@ -132,8 +132,8 @@ downloads a device's into `firmware/`.
 Not emulated: Bluetooth Classic, BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
-the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and initialises
-its BLE controller, but sends nothing over BLE and has no 802.15.4 or timing model.
+the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and BLE (its own
+controller as the C6's) but no 802.15.4 or timing model.
 
 Known discrepancies:
 
@@ -141,6 +141,11 @@ Known discrepancies:
   application image and starts it without a bootloader; its MAC is the main chip's with the top
   bit of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its
   answers on SDIO come up to that late. All guesses.
+- ESP32-C6 and C5 BLE: the chips' own controllers run on a reverse-engineered baseband model;
+  active scanning, the central role, encryption, LE Coded and per-packet interrupts are not
+  modelled, and several of its write-backs are guesses (listed in
+  [crates/soc/esp32c6/README.md](crates/soc/esp32c6/README.md)). The world's central answers an
+  extended advertiser without checking its AUX_CONNECT_RSP.
 - ESP32-C5 BLE: the controller's microsecond clock and the modem LP timer it sleeps by are read
   off the controller's polling loops; their units (1 µs, 100 kHz) and how the LP timer reports
   an edge or a target are guesses. The C6's LP timer is taken to be the same block with its arm

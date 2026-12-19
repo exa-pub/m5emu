@@ -35,6 +35,9 @@ const SRC_SRAM: u32 = 0; const SRC_ROM: u32 = 1; const SRC_LP: u32 = 2; const SR
 #[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: crate::ble::Ble,
+    /// the phone's GATT client (`ble connect|discover|read ...`) without `--ble`: the world's
+    /// central connects to the chip's own controller on the air
+    pub air_host: esp_soc::ble::peer::AirHost,
     pub rom: Vec<u8>,
     pub sram: Vec<u8>,
     pub lp_sram: Vec<u8>,
@@ -88,7 +91,7 @@ impl SocBus {
 
     pub fn new(flash_size: usize, mac: [u8; 6]) -> Self {
         SocBus {
-            ble: Default::default(),
+            ble: Default::default(), air_host: Default::default(),
             rom: vec![0; (ROM_HIGH - ROM_LOW) as usize],
             sram: vec![0; (SRAM_HIGH - SRAM_LOW) as usize],
             lp_sram: vec![0; (LP_SRAM_HIGH - LP_SRAM_LOW) as usize],
@@ -242,7 +245,7 @@ impl SocBus {
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
         if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
-            || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending
+            || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending || p.ble_bb.pending
             || p.radio.rx_write.is_some() || p.radio.tx_request.is_some() || !p.rmt.rmt.done.is_empty() || self.uart_pins
             || esp_periph::Device::clock(&p.mcpwm).is_some() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
@@ -683,8 +686,34 @@ impl SocBus {
         if self.periph.wifi_mac.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi_mac.air.advance_to(now_us); }
         if self.periph.sdio.needs_service() { self.service_sdio(); }
         if self.periph.ble_sec.pending { let mut c = std::mem::take(&mut self.periph.ble_sec); c.run(self); self.periph.ble_sec = c; }
+        if self.periph.ble_bb.pending { self.ble_bb_step(); }
         self.deliver_board_events();
     }
+}
+
+impl SocBus {
+    /// The BLE baseband's scheduler, through memory and on the world's air.
+    fn ble_bb_step(&mut self) {
+        let mut b = std::mem::take(&mut self.periph.ble_bb);
+        b.log = self.debug.has("ble");
+        b.service(self);
+        self.periph.ble_bb = b;
+        esp_periph::Dispatch::refresh_optional(&mut self.periph, 0xa1);
+        self.irq_dirty = true;
+        self.air_host_step();
+    }
+    /// Carry the phone's GATT client to the world's central and back.
+    pub fn air_host_step(&mut self) {
+        let cycles = self.cycles;
+        self.air_host.pump(&mut self.periph.wifi_mac.air, cycles / (crate::periph::CPU_HZ / 1_000_000));
+        for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / crate::periph::CPU_HZ as f64); }
+    }
+}
+
+impl crate::ble_bb::BbBus for SocBus {
+    fn bb_read(&mut self, addr: u32, buf: &mut [u8]) -> bool { esp_periph::sdmmc::DmaMemory::read(self, addr, buf) }
+    fn bb_write(&mut self, addr: u32, data: &[u8]) -> bool { esp_periph::sdmmc::DmaMemory::write(self, addr, data) }
+    fn bb_air(&mut self) -> &mut dyn world::ble::BleAir { &mut self.periph.wifi_mac.air }
 }
 
 impl SocBus {

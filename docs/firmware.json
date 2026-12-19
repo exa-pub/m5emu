@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 466,
+  "images": 467,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 402,
+   "proven": 403,
    "partial": 17,
    "firmware-bug": 16,
    "not-run": 19,
@@ -31,8 +31,8 @@
     "not-emulated": 0
    },
    "esp32c5": {
-    "images": 11,
-    "proven": 11,
+    "images": 12,
+    "proven": 12,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 51,
-    "proven": 46,
+    "images": 52,
+    "proven": 47,
     "partial": 1,
     "firmware-bug": 0,
     "not-run": 3,
@@ -19816,7 +19816,8 @@
      "id": "esp32-c5-touch-lcd-1.69",
      "status": "proven",
      "proofs": [
-      "bleprph"
+      "bleprph",
+      "bleprph-own"
      ]
     }
    ],
@@ -19838,6 +19839,101 @@
      "absent": [],
      "golden": null,
      "notes": "The packet-level controller (`--ble`) in place of the C5's own, at the native transport it shares with the C6 (`esp32c6::ble`): the world's central connects to the extended advertiser, discovers its services and reads the device name."
+    },
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "bleprph-own",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "GAP procedure initiated: extended advertise",
+      "advertising service=cdab service=1118",
+      "connection established; status=0",
+      "service start=0x000e end=0x001a uuid=1811",
+      "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The C5's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: it advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary channel at 2M), the world's central answers with an AUX_CONNECT_REQ, connects, discovers the services and reads the device name."
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_c5_touch_lcd_1_69/idf-ble-scan-c5.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c5_touch_lcd_1_69",
+   "name": "ESP-IDF v5.5 NimBLE observer (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-ble-scan-c5.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/ble_scan esp32c5",
+   "source": "scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "ble-scan",
+      "ble-scan-own"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "ble-scan",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "scan: scan start rc=0",
+      "heard c0:4d:e5:b1:00:01",
+      "name 'Lamp'",
+      "heard c0:4d:e5:b1:00:02",
+      "reports from 3 advertisers"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The packet-level controller (`--ble`) scans the world's air for the C5: NimBLE hears the world's beacon and iBeacon, and the peer the packet-level controller brings along (`esp32sim`)."
+    },
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "ble-scan-own",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "scan: scan start rc=0",
+      "heard c0:4d:e5:b1:00:01",
+      "name 'Lamp'",
+      "heard c0:4d:e5:b1:00:02",
+      "reports from 2 advertisers"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The C5's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
     }
    ]
   },
@@ -20409,7 +20505,8 @@
      "id": "esp32-c6-lcd-1.69",
      "status": "proven",
      "proofs": [
-      "bleprph"
+      "bleprph",
+      "bleprph-own"
      ]
     }
    ],
@@ -20431,6 +20528,25 @@
      "absent": [],
      "golden": null,
      "notes": "The packet-level controller (`--ble`) in place of the C6's own, on the world's air: the world's central connects to the extended advertiser, discovers its services and reads the device name."
+    },
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "bleprph-own",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "GAP procedure initiated: extended advertise",
+      "advertising service=cdab service=1118",
+      "connection established; status=0",
+      "service start=0x000e end=0x001a uuid=1811",
+      "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: it advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary channel at 2M), the world's central answers with an AUX_CONNECT_REQ, connects, discovers the services and reads the device name."
     }
    ]
   },
@@ -20464,7 +20580,8 @@
      "id": "esp32-c6-lcd-1.69",
      "status": "proven",
      "proofs": [
-      "ble-scan"
+      "ble-scan",
+      "ble-scan-own"
      ]
     }
    ],
@@ -20486,6 +20603,25 @@
      "absent": [],
      "golden": null,
      "notes": "The packet-level controller (`--ble`) scans the world's air for the C6: NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm (and the world's central)."
+    },
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "ble-scan-own",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "ble"
+     ],
+     "console": [
+      "scan: scan start rc=0",
+      "heard c0:4d:e5:b1:00:01",
+      "name 'Lamp'",
+      "heard c0:4d:e5:b1:00:02",
+      "reports from 2 advertisers"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
     }
    ]
   },
