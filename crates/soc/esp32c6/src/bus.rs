@@ -8,7 +8,6 @@
 use crate::periph::{Peripherals, CPU_SUB_BASE, CPU_SUB_END, PERIPH_BASE, PERIPH_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
-use esp_periph::read_desc;
 use riscv_rv32::bus::{Bus, Fault};
 use world::{Air, RxMeta, RxView, TxVector};
 
@@ -497,22 +496,9 @@ impl SocBus {
         let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
         let want = (bits as usize).div_ceil(8);
         let Some(ch) = self.periph.gdma.gdma.out_channel_for(0) else { return };   // not started yet: the round's end retries
-        let mut data = Vec::with_capacity(want);
-        let (mut desc, mut last) = (self.periph.gdma.gdma.out[ch].desc, self.periph.gdma.gdma.out[ch].desc);
-        let mut guard = 0;
-        while desc != 0 && data.len() < want && guard < 4096 {
-            guard += 1;
-            let d = read_desc(&|a| self.sram32(a), desc);
-            let n = (d.length as usize).min(want - data.len());
-            let o = d.buf.wrapping_sub(SRAM_LOW) as usize;
-            if o.checked_add(n).is_some_and(|end| end <= self.sram.len()) { data.extend_from_slice(&self.sram[o..o + n]); } else { break; }
-            last = desc;
-            if d.eof { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.gdma.gdma.out[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
+        let mut c = self.periph.gdma.gdma.out[ch];
+        let data = c.pull(self, want, false);
+        self.periph.gdma.gdma.out[ch] = c;
         self.periph.spi2.complete_dma_tx(&data);
     }
 
@@ -526,38 +512,13 @@ impl SocBus {
         self.periph.aes.dma_pending = false;
         let (out_ch, in_ch) = { let g = &self.periph.gdma.gdma; (g.out_channel_for(6), g.in_channel_for(6)) };
         if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
-            let mut input = Vec::new();
-            let (mut desc, mut last) = (self.periph.gdma.gdma.out[out_ch].desc, 0);
-            for _ in 0..4096 {
-                if desc == 0 { break; }
-                let d = read_desc(&|a| self.sram32(a), desc);
-                let Some(bytes) = self.sram_bytes(d.buf, d.length as usize) else { break };
-                input.extend_from_slice(bytes);
-                last = desc;
-                if d.eof { break; }
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.gdma.out[out_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
-
+            let mut c = self.periph.gdma.gdma.out[out_ch];
+            let input = c.pull(self, usize::MAX, true);
+            self.periph.gdma.gdma.out[out_ch] = c;
             let output = self.periph.aes.transform_blocks(&input);
-            let (mut desc, mut pos, mut last) = (self.periph.gdma.gdma.inp[in_ch].desc, 0usize, 0);
-            for _ in 0..4096 {
-                if desc == 0 || pos >= output.len() { break; }
-                let d = read_desc(&|a| self.sram32(a), desc);
-                let n = (d.size as usize).min(output.len() - pos);
-                if n == 0 || !self.sram_store(d.buf, &output[pos..pos + n]) { break; }
-                pos += n;
-                let eof = pos == output.len();
-                let dw0 = (self.sram32(desc) & !(0xfff << 12) & !(3 << 30)) | (n as u32) << 12 | if eof { 1 << 30 } else { 0 };
-                self.sram_store(desc, &dw0.to_le_bytes());
-                last = desc;
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.gdma.inp[in_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1);                            // IN_DONE, IN_SUC_EOF
+            let mut r = self.periph.gdma.gdma.inp[in_ch];
+            r.push(self, &output, 0, true);
+            self.periph.gdma.gdma.inp[in_ch] = r;
         }
         self.periph.aes.state = 2;                                       // DONE
         self.periph.aes.int_raw |= 1;

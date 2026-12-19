@@ -559,60 +559,26 @@ impl SocBus {
         self.periph.spi2.finish_transfer(transfer, &rx);
     }
 
-    /// GP-SPI2's MOSI data through the AXI DMA out-channel bound to it: walk the descriptor chain,
-    /// hand the bytes to the SPI model, complete the channel (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF).
-    /// Up to `want` bytes of an AXI DMA out channel's descriptor chain; the channel completes
-    /// (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF) and stops. `None` when a descriptor or buffer is out of
-    /// memory.
+    /// Up to `want` bytes of an AXI DMA out channel's list, to the end of a packet (EOF)
+    /// (`GdmaOutCh::pull`). `None` when the list broke (OUT_DSCR_ERR).
     fn axi_gather_out(&mut self, ch: usize, want: usize) -> Option<Vec<u8>> {
-        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
-        let mut data = Vec::new();
-        let mut ok = true;
-        for _ in 0..4096 {
-            if desc == 0 || data.len() >= want { break; }
-            let mut w = [0u8; 12];
-            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { ok = false; break; }
-            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
-            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
-            let mut b = vec![0u8; (d.length as usize).min(want - data.len())];
-            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { ok = false; break; }
-            data.extend_from_slice(&b);
-            last = desc;
-            if d.eof { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
-        ok.then_some(data)
+        let mut c = self.periph.axi_dma.dma.inner.gdma.out[ch];
+        let had = c.int_raw & esp_periph::gdma::OUT_DSCR_ERR;
+        c.int_raw &= !had;
+        let data = c.pull(self, want, true);
+        let broke = c.int_raw & esp_periph::gdma::OUT_DSCR_ERR != 0;
+        c.int_raw |= had;
+        self.periph.axi_dma.dma.inner.gdma.out[ch] = c;
+        (!broke).then_some(data)
     }
 
     /// `data` into an AXI DMA in channel's descriptors, the last one marked as the end of the
-    /// frame (IN_DONE, IN_SUC_EOF); false when the chain is too short or out of memory.
+    /// frame (`GdmaInCh::push`); false when the list is too short or broke.
     fn axi_scatter_in(&mut self, ch: usize, data: &[u8]) -> bool {
-        let mut desc = self.periph.axi_dma.dma.inner.gdma.inp[ch].desc;
-        let mut pos = 0;
-        let mut last = desc;
-        for _ in 0..4096 {
-            if desc == 0 { break; }
-            let mut w = [0u8; 12];
-            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { return false; }
-            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
-            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
-            let n = (d.size as usize).min(data.len() - pos);
-            if !esp_periph::sdmmc::DmaMemory::write(self, d.buf, &data[pos..pos + n]) { return false; }
-            pos += n;
-            // the descriptor back to the CPU with its length, and the end of the frame
-            let dw0 = (words[0] & !(0xfff << 12 | 1 << 31 | 1 << 30)) | (n as u32) << 12 | if pos == data.len() { 1 << 30 } else { 0 };
-            esp_periph::sdmmc::DmaMemory::write(self, desc, &dw0.to_le_bytes());
-            last = desc;
-            if pos == data.len() { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.axi_dma.dma.inner.gdma.inp[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1);
-        pos == data.len()
+        let mut r = self.periph.axi_dma.dma.inner.gdma.inp[ch];
+        let taken = r.push(self, data, 0, true);
+        self.periph.axi_dma.dma.inner.gdma.inp[ch] = r;
+        taken == data.len() && r.int_raw & esp_periph::gdma::IN_DSCR_ERR == 0
     }
 
     /// SHA in DMA mode (DMA_START / DMA_CONTINUE): `DMA_BLOCK_NUM` blocks from the AXI DMA out
@@ -649,26 +615,9 @@ impl SocBus {
         let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
         let want = (bits as usize).div_ceil(8);
         let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(AXI_DMA_SPI2) else { return };   // not started yet: the next round retries
-        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
-        let mut data = Vec::with_capacity(want);
-        let mut guard = 0;
-        while desc != 0 && data.len() < want && guard < 4096 {
-            guard += 1;
-            let mut w = [0u8; 12];
-            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { break; }
-            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
-            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
-            let n = (d.length as usize).min(want - data.len());
-            let mut b = vec![0u8; n];
-            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { break; }
-            data.extend_from_slice(&b);
-            last = desc;
-            if d.eof { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
+        let mut c = self.periph.axi_dma.dma.inner.gdma.out[ch];
+        let data = c.pull(self, want, false);
+        self.periph.axi_dma.dma.inner.gdma.out[ch] = c;
         self.periph.spi2.complete_dma_tx(&data);
     }
 
