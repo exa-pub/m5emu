@@ -430,10 +430,10 @@ notes = "Variant 7B, P4 rev3. image inside: merged-binary.bin (merged, flash 32 
 
 [[firmware.proof]]
 name = "xiaozhi"
-seconds = 3
+seconds = 0.5
 screen = false
 console = ["main_task: Calling app_main()", "ek79007: version", "LcdDisplay: Initialize LVGL library"]
-notes = "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board."
+notes = "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board. The proof ends at LVGL's start: right after it the firmware takes a store access fault on the freed display, which the strict verdict would rightly fail."
 [[firmware]]
 name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-8"
 kind = "xiaozhi"

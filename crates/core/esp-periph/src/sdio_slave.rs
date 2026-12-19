@@ -247,6 +247,9 @@ pub struct SdioSlave {
 }
 
 const SLC: u32 = 0x1000; const SLCHOST: u32 = 0x2000;
+/// The most descriptors one packet from the host or one send link spans (`load_send` has
+/// always stopped at 1024).
+const MAX_DESCRIPTORS: usize = 1024;
 
 impl SdioSlave {
     pub fn new(link: Link) -> Self {
@@ -283,7 +286,12 @@ impl SdioSlave {
             let packet = { let mut b = self.link.lock().unwrap(); if b.to_slave.is_empty() { break } b.to_slave.pop_front().unwrap() };
             let mut pos = 0;
             let mut at = Some(cur);
+            let mut steps = 0;
             while let Some(a) = at {
+                // a packet spans at most this many descriptors (**guess**: the hardware's bound
+                // is the packet; a list of empty buffers that loops would never end)
+                steps += 1;
+                if steps > MAX_DESCRIPTORS { break; }
                 let mut d = [0u8; 12];
                 if !mem.read(a, &mut d) { break; }
                 let w0 = u32::from_le_bytes(d[0..4].try_into().unwrap());
@@ -295,7 +303,8 @@ impl SdioSlave {
                 pos += n;
                 let eof = pos >= packet.len();
                 let w0 = (w0 & 0x3fff) | (n as u32) << 14 | (eof as u32) << 30; // owner back to the CPU
-                mem.write(a, &w0.to_le_bytes());
+                // a descriptor the DMA cannot hand back ends the list (it would be its own again)
+                if !mem.write(a, &w0.to_le_bytes()) { at = None; break; }
                 self.int_raw |= TX_DONE;
                 self.rx_last = Some(a);
                 at = if next == 0 { None } else { Some(next) };
@@ -322,7 +331,7 @@ impl SdioSlave {
     fn load_send(&mut self, mem: &mut dyn DmaMemory) {
         let mut at = self.s(S_RX_LINK_ADDR);
         let mut bytes = Vec::new();
-        for _ in 0..1024 {
+        for _ in 0..MAX_DESCRIPTORS {
             if at == 0 { break; }
             let mut d = [0u8; 12];
             if !mem.read(at, &mut d) { break; }
@@ -495,5 +504,36 @@ mod tests {
         // the host interrupts the slave through CONF_W7
         cmd52(&mut host, true, 1, H_CONF_W7, 0b100);
         assert_eq!(slave.read(SLC + S_INT_RAW) & 0xff, 0b100);
+    }
+
+    /// A receive list of empty buffers that points at itself, in memory the DMA cannot write
+    /// back: the packet is dropped after a bounded walk, not a hang.
+    #[test]
+    fn a_looping_receive_list_ends() {
+        struct Rom(Ram);
+        impl DmaMemory for Rom {
+            fn read(&mut self, a: u32, b: &mut [u8]) -> bool { self.0.read(a, b) }
+            fn write(&mut self, _: u32, _: &[u8]) -> bool { false }
+        }
+        let l = link();
+        let mut host = HostCard::new(l.clone());
+        let mut slave = SdioSlave::new(l.clone());
+        let mut m = Rom(Ram(vec![0; 0x2000]));
+        desc(&mut m.0, 0x100, 1 << 31, 0x400, 0x100);
+        slave.write(SLC + S_TX_LINK_ADDR, 0x100);
+        slave.write(SLC + S_TX_LINK, LINK_START);
+        host.command(53, 1 << 31 | 1 << 28 | (CMD53_END - 8) << 9 | 8);
+        host.write_data(&[7u8; 8]);
+        assert!(slave.pump(&mut m));
+        assert!(!slave.busy(), "the list ended");
+        // a list that can be written back but loops through empty buffers ends after its bound
+        let mut m = Ram(vec![0; 0x2000]);
+        let mut slave = SdioSlave::new(l.clone());
+        for i in 0..2u32 { desc(&mut m, 0x100 + 16 * i, 1 << 31, 0x400, 0x100 + 16 * ((i + 1) % 2)); }
+        slave.write(SLC + S_TX_LINK_ADDR, 0x100);
+        slave.write(SLC + S_TX_LINK, LINK_START);
+        host.command(53, 1 << 31 | 1 << 28 | (CMD53_END - 8) << 9 | 8);
+        host.write_data(&[7u8; 8]);
+        assert!(slave.pump(&mut m));
     }
 }

@@ -81,7 +81,8 @@ impl<S: Soc> Machine<S> {
         if self.host.log.len() > 500 { self.host.log.drain(..250); }
     }
 
-    fn hello_message(&self) -> String {
+    /// What a page is told first, and `GET /api/device` answers.
+    pub fn hello_message(&self) -> String {
         let board = self.bus.board_ref();
         let (w, h) = board.display().map_or((0, 0), |d| (d.0, d.1));
         let info = board.host_info();
@@ -89,7 +90,8 @@ impl<S: Soc> Machine<S> {
                 self.host.version, if info.is_empty() { "null" } else { &info })
     }
 
-    fn state_message(&self) -> String {
+    /// The state message pages get ten times a second, and `GET /api/state` answers.
+    pub fn state_message(&self) -> String {
         let board = self.bus.board_ref();
         let speed = self.rt.speed.map_or_else(|| "null".to_string(), |s| format!("{:.3}", s));
         format!(concat!("{{\"t\":\"state\",\"time\":{:.3},\"insns\":{},\"running\":{},\"powered\":{},\"speed\":{},\"behind\":{:.2},\"reboots\":{},\"reset_cause\":{},",
@@ -198,17 +200,18 @@ impl<S: Soc> Machine<S> {
         // page and API input: recorded as it arrives, or, in a replay, the recorded input at its
         // cycle instead of what arrives
         let now = self.bus.cycles();
-        let (mut live_bin, mut live) = (w.poll_incoming_bin(), w.poll_incoming());
+        let (mut live_bin, mut live) = (w.poll_incoming_bin(), w.poll_incoming_replies());
         if let Some(j) = &mut self.host.input {
             if j.replaying() {
                 if !live.is_empty() || !live_bin.is_empty() { self.host.log.push("replaying: input from the page is ignored".into()); }
-                live.clear(); live_bin.clear();
+                for (_, reply) in live.drain(..) { if let Some(r) = reply { let _ = r.try_send(Err("replaying recorded input: input from the page and the API is ignored".into())); } }
+                live_bin.clear();
                 for e in j.due(now) {
-                    if e.binary { if let Some(b) = world::net::boundary::from_hex(&e.data) { live_bin.push(b); } } else { live.push(e.data); }
+                    if e.binary { if let Some(b) = world::net::boundary::from_hex(&e.data) { live_bin.push(b); } } else { live.push((e.data, None)); }
                 }
             } else {
                 for b in &live_bin { j.note(now, true, &world::net::boundary::to_hex(b)); }
-                for m in &live { j.note(now, false, m); }
+                for (m, _) in &live { j.note(now, false, m); }
             }
         }
         for b in live_bin {
@@ -235,93 +238,125 @@ impl<S: Soc> Machine<S> {
         // releases that were held back until their press had lasted long enough, then what has arrived
         let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.ws.held).into_iter().partition(|(at, _)| *at <= now);
         self.ws.held = later;
-        let mut messages: Vec<String> = due.into_iter().map(|(_, m)| m).collect();
+        let mut messages: Vec<(String, Option<crate::web::Reply>)> = due.into_iter().map(|(_, m)| (m, None)).collect();
         messages.extend(live);
-        for m in messages {
-            let Ok(message) = parse_json(&m) else { self.host_log(format!("unparseable message: {}", m.chars().take(80).collect::<String>())); continue };
-            // A press lasts at least MIN_PRESS_MS of the device's time. A mouse click is shorter than a
-            // finger's tap, and when the emulator runs slower than real time it shrinks further in
-            // device time, to where firmware that polls its inputs never sees it.
-            if let Some((what, down)) = press_of(&message) {
-                if down { self.ws.pressed.entry(what).or_insert(now); }
-                else if let Some(at) = self.ws.pressed.get(&what).copied() {
-                    let earliest = at + S::CPU_HZ * MIN_PRESS_MS / 1000;
-                    if now < earliest { self.ws.held.push((earliest, m.clone())); continue; }
-                    self.ws.pressed.remove(&what);
-                }
+        for (m, reply) in messages {
+            let result = self.apply_message(&w, &m, now);
+            match &result {
+                Ok(Some(done)) => self.host_log(done.clone()),
+                Err(e) => self.host_log(e.clone()),
+                Ok(None) => {}
             }
-            let text = |key: &str| message.get(key).and_then(Json::scalar_text);
-            let number = |key: &str| message.get(key).and_then(Json::as_i64);
-            match text("t").unwrap_or_default().as_str() {
-                "touch" => {
-                    let (x, y) = (number("x").unwrap_or(0).clamp(0, 0xffff) as u16, number("y").unwrap_or(0).clamp(0, 0xffff) as u16);
-                    self.bus.touch_input(x, y, flag(&message, "down").unwrap_or(false));
-                }
-                // a line with its newline, or `key`: bytes exactly as typed (a terminal on the console)
-                "serial" | "key" => {
-                    let data = if message.get("data").is_some() { text("data").unwrap_or_default() } else { format!("{}\n", text("line").unwrap_or_default()) };
-                    match text("src").as_deref() {
-                        Some("usb") => self.bus.serial_input(data.as_bytes()),
-                        Some("uart1") => self.bus.uart_input(1, data.as_bytes()),
-                        Some("uart2") => self.bus.uart_input(2, data.as_bytes()),
-                        _ => self.bus.uart_input(0, data.as_bytes()),
-                    }
-                }
-                "reset" => {
-                    self.button_reset = true;
-                    self.bus.request_reset(esp_periph::RST_POWERON);
-                    *self.bus.irq_dirty() = true;
-                    if self.host.paused { self.host.requests.push(HostRequest::Resume); }
-                }
-                "board" => match message.get("cmd") {
-                    Some(cmd) => { if let Err(e) = self.bus.board_command(cmd) { self.host_log(format!("board: {e}")); } *self.bus.irq_dirty() = true; }
-                    None => self.host_log("board message without cmd"),
-                },
-                "gpio" => {
-                    let pin = number("pin").unwrap_or(-1);
-                    if !(0..64).contains(&pin) { continue; }
-                    if flag(&message, "release").unwrap_or(false) { self.bus.gpio_release_input(pin as u8); }
-                    else { self.bus.gpio_set_input(pin as u8, flag(&message, "level").unwrap_or(false)); }
-                    *self.bus.irq_dirty() = true;
-                }
-                "adc" => {
-                    let (pin, raw) = (number("pin").unwrap_or(-1), number("raw").unwrap_or(-1));
-                    if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { self.host_log(format!("adc: pin {pin} raw {raw} not accepted")); }
-                }
-                "world" => match text("cmd") {
-                    Some(cmd) => match self.world_command(&cmd) { Ok(done) => self.host_log(format!("world: {done}")), Err(e) => self.host_log(format!("world: {e}")) },
-                    None => self.host_log("world message without cmd"),
-                },
-                "wifi" => {
-                    let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None,
-                                                          rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS,
-                                                          profile: Default::default() };
-                    if let Some(name) = text("profile") {
-                        match world::wifi::profile::Profile::by_name(&name) { Some(p) => cfg.profile = p, None => { self.host_log(format!("wifi: no access point profile {name:?}")); continue; } }
-                    }
-                    if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
-                        if psk.len() < 8 || psk.len() > 63 { self.host_log("wifi: a WPA2 passphrase has 8 to 63 characters"); continue; }
-                        cfg.psk = Some(psk);
-                    }
-                    let nat = flag(&message, "internet").unwrap_or(true).then(|| world::net::nat::Nat::new(false));
-                    let summary = format!("wifi: access point \"{}\" on channel {}, {}, {}", cfg.ssid, cfg.channel, if cfg.psk.is_some() { "WPA2-PSK" } else { "open" }, if nat.is_some() { "internet through the host" } else { "isolated" });
-                    match self.bus.attach_wifi(cfg, nat) { Ok(()) => self.host_log(summary), Err(e) => self.host_log(format!("wifi: {e}")) }
-                }
-                "run" => match text("action").as_deref() {
-                    Some("pause") => { self.host.requests.push(HostRequest::Pause); self.max_cycles = 0; }
-                    Some("resume") => self.host.requests.push(HostRequest::Resume),
-                    other => self.host_log(format!("run: unknown action {:?}", other.unwrap_or(""))),
-                },
-                "get" => {
-                    let id = number("id").unwrap_or(0) as u32;
-                    match text("what").as_deref() {
-                        Some("flash") => Self::reply_blob(&w, id, self.bus.flash_image()),
-                        Some(kind) => match self.bus.board().host_blob_get(kind) { Some(data) => Self::reply_blob(&w, id, &data), None => self.host_log(format!("get: nothing called {kind:?}")) },
-                        None => {}
-                    }
-                }
-                other => self.host_log(format!("unknown message type {other:?}")),
+            if let Some(r) = reply { let _ = r.try_send(result.map(|_| ())); }
+        }
+    }
+
+    /// Apply one message from a page, the API or a replay: what to log when it did something
+    /// worth a line, or why it was not applied.
+    fn apply_message(&mut self, w: &WebServer, m: &str, now: u64) -> Result<Option<String>, String> {
+        let message = parse_json(m).map_err(|_| format!("unparseable message: {}", m.chars().take(80).collect::<String>()))?;
+        // A press lasts at least MIN_PRESS_MS of the device's time. A mouse click is shorter than a
+        // finger's tap, and when the emulator runs slower than real time it shrinks further in
+        // device time, to where firmware that polls its inputs never sees it.
+        if let Some((what, down)) = press_of(&message) {
+            if down { self.ws.pressed.entry(what).or_insert(now); }
+            else if let Some(at) = self.ws.pressed.get(&what).copied() {
+                let earliest = at + S::CPU_HZ * MIN_PRESS_MS / 1000;
+                if now < earliest { self.ws.held.push((earliest, m.to_string())); return Ok(None); }
+                self.ws.pressed.remove(&what);
             }
         }
+        let text = |key: &str| message.get(key).and_then(Json::scalar_text);
+        let number = |key: &str| message.get(key).and_then(Json::as_i64);
+        match text("t").unwrap_or_default().as_str() {
+            "touch" => {
+                let (x, y) = (number("x").unwrap_or(0).clamp(0, 0xffff) as u16, number("y").unwrap_or(0).clamp(0, 0xffff) as u16);
+                self.bus.touch_input(x, y, flag(&message, "down").unwrap_or(false));
+            }
+            // a line with its newline, or `key`: bytes exactly as typed (a terminal on the console)
+            "serial" | "key" => {
+                let data = if message.get("data").is_some() { text("data").unwrap_or_default() } else { format!("{}\n", text("line").unwrap_or_default()) };
+                match text("src").as_deref() {
+                    Some("usb") => self.bus.serial_input(data.as_bytes()),
+                    Some("uart1") => self.bus.uart_input(1, data.as_bytes()),
+                    Some("uart2") => self.bus.uart_input(2, data.as_bytes()),
+                    _ => self.bus.uart_input(0, data.as_bytes()),
+                }
+            }
+            "reset" => {
+                self.button_reset = true;
+                self.bus.request_reset(esp_periph::RST_POWERON);
+                *self.bus.irq_dirty() = true;
+                if self.host.paused { self.host.requests.push(HostRequest::Resume); }
+            }
+            "board" => {
+                let cmd = message.get("cmd").ok_or("board message without cmd")?;
+                let cmd = self.confine_paths(cmd)?;
+                let r = self.bus.board_command(&cmd).map_err(|e| format!("board: {e}"));
+                *self.bus.irq_dirty() = true;
+                r?;
+            }
+            "gpio" => {
+                let pin = number("pin").unwrap_or(-1);
+                if !(0..64).contains(&pin) { return Err(format!("gpio: no pin {pin}")); }
+                if flag(&message, "release").unwrap_or(false) { self.bus.gpio_release_input(pin as u8); }
+                else { self.bus.gpio_set_input(pin as u8, flag(&message, "level").unwrap_or(false)); }
+                *self.bus.irq_dirty() = true;
+            }
+            "adc" => {
+                let (pin, raw) = (number("pin").unwrap_or(-1), number("raw").unwrap_or(-1));
+                if !(0..64).contains(&pin) || !(0..4096).contains(&raw) || !self.bus.adc_set_raw(pin as u8, raw as u16) { return Err(format!("adc: pin {pin} raw {raw} not accepted")); }
+            }
+            "world" => {
+                let cmd = text("cmd").ok_or("world message without cmd")?;
+                return self.world_command(&cmd).map(|done| Some(format!("world: {done}"))).map_err(|e| format!("world: {e}"));
+            }
+            "wifi" => {
+                let mut cfg = world::wifi::ApConfig { ssid: text("ssid").unwrap_or_else(|| "M5EMU".into()), bssid: [0x02, 0x4d, 0x35, 0x45, 0x4d, 0x01], channel: number("channel").unwrap_or(6).clamp(1, 13) as u8, psk: None,
+                                                      rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS,
+                                                      profile: Default::default() };
+                if let Some(name) = text("profile") {
+                    cfg.profile = world::wifi::profile::Profile::by_name(&name).ok_or_else(|| format!("wifi: no access point profile {name:?}"))?;
+                }
+                if let Some(psk) = text("psk").filter(|p| !p.is_empty()) {
+                    if psk.len() < 8 || psk.len() > 63 { return Err("wifi: a WPA2 passphrase has 8 to 63 characters".into()); }
+                    cfg.psk = Some(psk);
+                }
+                let nat = flag(&message, "internet").unwrap_or(true).then(|| world::net::nat::Nat::new(false));
+                let summary = format!("wifi: access point \"{}\" on channel {}, {}, {}", cfg.ssid, cfg.channel, if cfg.psk.is_some() { "WPA2-PSK" } else { "open" }, if nat.is_some() { "internet through the host" } else { "isolated" });
+                self.bus.attach_wifi(cfg, nat).map_err(|e| format!("wifi: {e}"))?;
+                return Ok(Some(summary));
+            }
+            "run" => match text("action").as_deref() {
+                Some("pause") => { self.host.requests.push(HostRequest::Pause); self.max_cycles = 0; }
+                Some("resume") => self.host.requests.push(HostRequest::Resume),
+                other => return Err(format!("run: unknown action {:?}", other.unwrap_or(""))),
+            },
+            "get" => {
+                let id = number("id").unwrap_or(0) as u32;
+                match text("what").as_deref() {
+                    Some("flash") => Self::reply_blob(w, id, self.bus.flash_image()),
+                    Some(kind) => match self.bus.board().host_blob_get(kind) { Some(data) => Self::reply_blob(w, id, &data), None => return Err(format!("get: nothing called {kind:?}")) },
+                    None => {}
+                }
+            }
+            other => return Err(format!("unknown message type {other:?}")),
+        }
+        Ok(None)
+    }
+
+    /// A board command from a page or the API names files on the emulator's host only inside
+    /// the directory the user gave (`--files`): its `path` is taken relative to that directory,
+    /// resolved (links followed), and refused when it leads outside. Without the option no path
+    /// is accepted from there. Paths in `--sd` and `--script` are the user's own and are not
+    /// confined.
+    fn confine_paths(&self, cmd: &Json) -> Result<Json, String> {
+        let Json::Obj(members) = cmd else { return Ok(cmd.clone()) };
+        let Some(path) = cmd.get("path") else { return Ok(cmd.clone()) };
+        let path = path.as_str().ok_or("board: path must be a string")?;
+        let dir = self.host.files.as_ref().ok_or("board: a path from the page or the API needs --files DIR, the directory such files may come from")?;
+        let resolved = crate::host::confine(dir, path)?;
+        let resolved = resolved.to_str().ok_or("board: the path is not valid UTF-8")?.to_string();
+        Ok(Json::Obj(members.iter().map(|(k, v)| (k.clone(), if k == "path" { Json::Str(resolved.clone()) } else { v.clone() })).collect()))
     }
 }

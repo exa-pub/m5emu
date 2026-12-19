@@ -25,6 +25,10 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
   layouts cite ESP-IDF headers in `dwc2`, `sdmmc`.
 - E1: 12 guesses in the code (DWC2, GPIO level interrupts, ...); what a byte store does on the bus
   (E2: a read-modify-write, mechanism undocumented).
+- E3 (robustness): the shared GDMA walk (`gdma.rs` `walk_tests`: owner bit, write-back,
+  descriptor errors, the step budget), the SD host's IDMAC and the SDIO slave against looping,
+  unwritable and huge lists (`sdmmc.rs`, `sdio_slave.rs` tests); every SoC's
+  `tests/register_fuzz.rs` drives these models with random register traffic.
 - Gaps: `gdma` and the dispatch tables have few tests; the watchdogs' flash-boot mode and the
-  super watchdog are not modelled; SD/MMC and SDIO descriptor loops
+  super watchdog are not modelled; OUT_LINK RESTART reloads the list's head
   ([R5](../../../docs/audit/risks.md#r5)).

@@ -118,8 +118,12 @@ impl CameraSensor for Ov02c10 {
     fn chip(&self) -> &'static str { "OV02C10" }
     fn output(&self) -> Option<Output> {
         if self.reset || self.power_down || self.reg(STREAM) & 1 == 0 { return None; }
+        // the output window is read out of the pixel array: a size register beyond it gives
+        // the whole array (**guess**: no datasheet says what a larger size does; the frame must
+        // not grow with a raw 16-bit register)
         let (width, height) = self.output_size();
         if width == 0 || height == 0 { return None; }
+        let (width, height) = (width.min(ARRAY.0), height.min(ARRAY.1));
         Some(Output { width, height, format: PixelFormat::Raw { bits: 10, order: self.bayer() }, hmirror: self.mirrored(), vflip: self.flipped(),
                       pattern: (self.reg(TEST_PATTERN) & 0x80 != 0).then_some(TestPattern::ColorBars), jpeg_quality: 0, window: self.window() })
     }
@@ -179,6 +183,15 @@ mod tests {
         assert_eq!(c.lanes(), 2);
         set_bits16(&mut c, TEST_PATTERN, 7, 1, 1);
         assert_eq!(c.output().unwrap().pattern, Some(TestPattern::ColorBars));
+    }
+
+    #[test]
+    fn an_output_size_beyond_the_array_reads_out_the_array() {
+        let mut c = Ov02c10::new();
+        for (r, v) in [(OUT_WIDTH, 0xff), (OUT_WIDTH + 1, 0xff), (OUT_HEIGHT, 0xff), (OUT_HEIGHT + 1, 0xff)] { sccb_write16(&mut c, r, v); }
+        sccb_write16(&mut c, STREAM, 1);
+        let o = c.output().unwrap();
+        assert_eq!((o.width, o.height), ARRAY);
     }
 
     #[test]

@@ -3,8 +3,8 @@
 The Xtensa cores of the ESP32 (LX6) and ESP32-S3 (LX7): decoder, interpreter (`exec.rs`:
 windows, zero-overhead loops, exceptions, FPU, MAC16), the S3's PIE (`pie.rs`, opcode tables
 generated from Espressif's LLVM by `scripts/piegen.py`), the block cache (`block.rs`) and the
-JIT backends: x86-64 (`jit/x64.rs`), AArch64 (`jit/mod.rs`) and WASM (`jit/wasm*.rs`, built only
-for `wasm32`). How the JIT works and is checked: [docs/jit.md](../../../docs/jit.md).
+JIT backends: x86-64 (`jit/x64.rs`) and AArch64 (`jit/mod.rs`). How the JIT works and is
+checked: [docs/jit.md](../../../docs/jit.md).
 
 ## Correctness
 
@@ -20,5 +20,4 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
 - E1: the PIE FFT instructions' rounding ([README](../../../README.md#what-is-emulated)).
 - Gaps: no oracle for instruction semantics besides this interpreter
   ([R3](../../../docs/audit/risks.md#r3)); parity is x86-only and misses L32R literals,
-  interrupts and stores into code; the WASM backend is never built
-  ([R10](../../../docs/audit/risks.md#r10), [R20](../../../docs/audit/risks.md#r20)).
+  interrupts and stores into code ([R10](../../../docs/audit/risks.md#r10)).

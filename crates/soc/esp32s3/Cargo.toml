@@ -13,5 +13,3 @@ world.workspace = true
 esp-soc.workspace = true
 xtensa-lx7.workspace = true
 
-[features]
-cache-inline = ["xtensa-lx7/wasm-cache-inline"]

@@ -12,7 +12,7 @@ Jadard display controller, MIPI-DSI.
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 13 firmware proofs (13 with console checks, 13 with a golden picture) on 5 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 7 firmware proofs reached it (7 with console checks, 7 with a golden picture) on 5 devices, of 7 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: no unit tests.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.

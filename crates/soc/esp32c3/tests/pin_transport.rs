@@ -112,10 +112,13 @@ impl BoardModel for Board {
         vec![if selected { 0xa5 } else { 0xff }; n]
     }
     fn rmt_frame(&mut self, pin: u8, bits: &[bool]) {
-        let mut chain = esp_soc::devices::Ws2812Chain::new(bits.len() / 24);
-        chain.from_bits(bits);
-        if chain.updates != 0 {
-            self.0.lock().unwrap().frames.push((pin, chain.leds));
+        // a WS2812 chain: 24 bits per LED, green, red, blue, most significant bit first
+        let leds: Vec<[u8; 3]> = bits.chunks_exact(24).map(|led| {
+            let v = led.iter().fold(0u32, |v, &b| v << 1 | b as u32);
+            [(v >> 8) as u8, (v >> 16) as u8, v as u8]
+        }).collect();
+        if !leds.is_empty() {
+            self.0.lock().unwrap().frames.push((pin, leds));
         }
     }
     fn gpio_output_at(&mut self, cycle: u64, _: &[(u8, bool)], enabled: u64, output: u64) {

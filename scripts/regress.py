@@ -50,14 +50,27 @@ import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests/golden"
+COVERAGE = ROOT / "docs/coverage.json"
 THUMB = 96            # the longer side of a golden picture, in pixels
 TOLERANCE = 8.0       # mean difference allowed per channel (0..255) between the pictures
 PIXELS = 0.08         # share of the picture's pixels allowed to differ by more than DIFF
 DIFF = 64             # what counts as a differing pixel (largest channel difference)
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
-PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "absent",
-                "screen", "tolerance", "pixels", "notes"}
+CONTENT = 0.005       # a picture whose pixels differ from its dominant colour or from black by
+                      # more than DIFF in less than this share of them shows nothing: blank
+PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
+                "screen", "blank", "resets", "tolerance", "pixels", "notes"}
+# What firmware prints when it crashes (ESP-IDF's panic handler, abort, assert, stack checks):
+# a proof whose firmware crashed fails, whatever else it printed.
+CRASH = re.compile(r"Guru Meditation Error|abort\(\) was called|assert failed: |\*\*\*ERROR\*\*\* A stack overflow|Stack smashing protect failure")
+# Lines of the emulator's log (stderr) that say the run went wrong whatever the proof checks:
+# the chip stopped (an unimplemented instruction, an exception it cannot take), a co-processor
+# stopped, the emulator panicked or crashed.
+FAULT = re.compile(r"^(?:\[emu\] (?:instruction \S+ at .* is not implemented|stopped: |co-processor \S+ stopped: |"
+                   r"cannot start the application|the flash holds no firmware)|.*panicked at |m5emu: |m5emu crashed)", re.M)
+# the end-of-run line: emulated seconds, instructions, chip resets
+END = re.compile(r"^\[emu\] ([\d.]+) s emulated, (\d+) instructions, (\d+) resets", re.M)
 
 
 # --- the proofs -----------------------------------------------------------------------------
@@ -114,15 +127,28 @@ def check_proofs(fw_path, firmware, devices):
                 errors.append(f"{where}: seconds must be a positive number")
             elif "boot" in p and (not isinstance(p["boot"], (int, float)) or not 0 <= p["boot"] < p["seconds"]):
                 errors.append(f"{where}: boot must be a number of seconds before the end")
-            for key in ("console", "absent", "args"):
+            elif "boot" in p and script_times(p) and min(script_times(p)) < p["boot"]:
+                errors.append(f"{where}: an input at {min(script_times(p))} s comes before its boot at {p['boot']} s, where it leaves the shared boot")
+            for key in ("console", "log", "absent", "args"):
                 if not all(isinstance(s, str) for s in p.get(key, [])):
                     errors.append(f"{where}: {key} must be a list of strings")
+            if not isinstance(p.get("resets", 0), int) or isinstance(p.get("resets"), bool) or p.get("resets", 0) < 0:
+                errors.append(f"{where}: resets must be a number of chip resets")
+            if not isinstance(p.get("blank", False), bool):
+                errors.append(f"{where}: blank must be true or false")
+            elif p.get("blank") and not (p.get("console") or p.get("log")):
+                errors.append(f"{where}: a blank screen proves nothing alone: blank needs console or log lines")
             if "coprocessor" in p and p["coprocessor"] not in {f.get("file") or f.get("url", "").rsplit("/", 1)[-1] for f in firmware}:
                 errors.append(f"{where}: coprocessor {p['coprocessor']} is not a file of this firmware.toml")
-            if p.get("screen", True) and not (GOLDEN / dev / f"{p.get('name')}.png").exists():
+            golden = GOLDEN / dev / f"{p.get('name')}.png"
+            if p.get("screen", True) and not golden.exists():
                 errors.append(f"{where}: no golden tests/golden/{dev}/{p.get('name')}.png (python3 scripts/regress.py --update {dev})")
-            if not p.get("screen", True) and not p.get("console"):
-                errors.append(f"{where} checks nothing: no screen and no console lines")
+            elif p.get("screen", True):
+                errors.extend(f"{where}: {e}" for e in golden_problems(read_png(golden), p))
+            elif "blank" in p:
+                errors.append(f"{where}: blank says what the screen shows, and this proof checks no screen")
+            if not p.get("screen", True) and not p.get("console") and not p.get("log"):
+                errors.append(f"{where} checks nothing: no screen and no console or log lines")
     return errors
 
 
@@ -234,6 +260,68 @@ def compare(a, b):
     return total / (aw * ah * 3), differ / (aw * ah)
 
 
+def dominant(pic):
+    """The colour most pixels of a picture have (by 32-level buckets, averaged within its bucket)."""
+    w, h, rows = pic
+    counts, sums = {}, {}
+    for r in rows:
+        for i in range(0, len(r), 3):
+            key = (r[i] >> 5, r[i + 1] >> 5, r[i + 2] >> 5)
+            counts[key] = counts.get(key, 0) + 1
+            acc = sums.setdefault(key, [0, 0, 0])
+            acc[0] += r[i]; acc[1] += r[i + 1]; acc[2] += r[i + 2]
+    key = max(counts, key=lambda k: (counts[k], k))
+    return tuple(round(a / counts[key]) for a in sums[key])
+
+
+def flat(pic, colour):
+    """A picture of the same size as `pic` in one colour."""
+    w, h, _ = pic
+    return w, h, [bytes(colour) * w for _ in range(h)]
+
+
+def content(pic):
+    """The share of a picture's pixels that differ by more than DIFF from its dominant colour,
+    or from black if that is less: what a flat screen of either would get wrong."""
+    return min(compare(pic, flat(pic, colour))[1] for colour in (dominant(pic), (0, 0, 0)))
+
+
+def limits(golden, p):
+    """(mean, share of pixels) a screenshot may differ from the golden by. Unless the proof
+    expects a blank screen, a run must also get more than half of the golden's content right,
+    so that a screen of the golden's background colour or a black one never passes."""
+    tol, pix = p.get("tolerance", TOLERANCE), p.get("pixels", PIXELS)
+    return tol, pix if p.get("blank") else min(pix, content(golden) / 2)
+
+
+def verdict(got, golden, p):
+    """What is wrong with a screenshot (as a thumbnail) against the golden: a list of problems,
+    and the (mean, share) difference or None."""
+    diff = compare(got, golden)
+    if diff is None:
+        return [f"screen is {got[0]}x{got[1]}, golden is {golden[0]}x{golden[1]}"], None
+    tol, pix = limits(golden, p)
+    problems = []
+    if not p.get("blank") and content(got) < CONTENT:
+        problems.append(f"screen is blank ({content(got):.1%} of its pixels differ from one colour)")
+    if diff[0] > tol or diff[1] > pix:
+        problems.append(f"screen differs: mean {diff[0]:.1f} (max {tol}), {diff[1]:.1%} of pixels (max {pix:.1%})")
+    return problems, diff
+
+
+def golden_problems(golden, p):
+    """Why a golden picture cannot tell a working screen from a dead one: it is blank while the
+    proof does not say so, or a flat screen of its dominant colour or a black one passes it."""
+    if p.get("blank"):
+        return []
+    if content(golden) < CONTENT:
+        return [f"its golden is blank ({content(golden):.2%} of the pixels differ from one colour): a moment that shows "
+                "something, or blank = true with console lines"]
+    tol, pix = limits(golden, p)
+    return [f"a {what} screen passes its golden" for what, colour in (("flat", dominant(golden)), ("black", (0, 0, 0)))
+            if (d := compare(flat(golden, colour), golden))[0] <= tol and d[1] <= pix]
+
+
 # --- running --------------------------------------------------------------------------------
 
 def find_bin():
@@ -277,24 +365,52 @@ def group_key(p):
 
 
 def base_cmd(args, device):
-    return [str(args.bin), "--device", device, "--no-web", "--fast", "--seed", SEED, "--epoch", EPOCH, "--no-internet"]
+    return [str(args.bin), "--device", device, "--no-web", "--fast", "--seed", SEED, "--epoch", EPOCH, "--no-internet"] + \
+        (["--mutate", args.mutate] if getattr(args, "mutate", None) else [])
 
 
-def check(p, args, log, code, out, r):
-    """Judge a finished run by its log, exit code and screenshot; returns the result."""
+def check(p, args, run, code, out, r):
+    """Judge a finished run by what it printed, its exit code and its screenshot; returns the
+    result. `run` holds the run's streams: `out` is the guest's console (m5emu's stdout: the
+    chip's and a co-processor's UARTs and USB), `err` the emulator's log (stderr: its own lines,
+    the world's and the models' observations, the echo of the script), `end` the part of `err`
+    that is the proof's own run (without the boot it was loaded from)."""
     shot = out / f"{p['name']}.png"
-    m = re.search(r"\[emu\] ([\d.]+) s emulated, (\d+) instructions", log)
-    if m and r["wall"] > 0:
-        r["emulated"], r["mips"] = float(m.group(1)), int(m.group(2)) / r["wall"] / 1e6
+    guest, log = run["out"], run["err"]
+    m = END.search(run.get("end", log))
+    if m:
+        r["emulated"], r["resets"] = float(m.group(1)), int(m.group(3))
+        if r["wall"] > 0:
+            r["mips"] = int(m.group(2)) / r["wall"] / 1e6
     problems = []
     if code != 0:
         problems.append(f"exit {code}")
-    missing = [s for s in p.get("console", []) if s not in log]
+    if code != "timeout":
+        # a run that stopped short proves nothing about the time after it stopped
+        if not m:
+            problems.append("no end-of-run line in the log")
+        elif r["emulated"] < p["seconds"] - 0.0015:
+            problems.append(f"stopped at {r['emulated']:.3f} s of {p['seconds']} s")
+    faults = list(dict.fromkeys(f.group(0).strip() for f in FAULT.finditer(log)))
+    if faults:
+        problems.append("emulator fault: " + "; ".join(faults[:3]))
+    crashes = list(dict.fromkeys(c.group(0) for c in CRASH.finditer(guest)))
+    if crashes:
+        problems.append("the firmware crashed: " + ", ".join(repr(c) for c in crashes))
+    # a chip reset the proof does not expect (a watchdog, a panic's reboot) is a run gone wrong
+    if m and r["resets"] != p.get("resets", 0):
+        problems.append(f"{r['resets']} chip resets, {p.get('resets', 0)} expected")
+    # what the firmware printed, never what the emulator printed about the script's inputs
+    missing = [s for s in p.get("console", []) if s not in guest]
     if missing:
         problems.append("console lacks " + ", ".join(repr(s) for s in missing))
-    present = [s for s in p.get("absent", []) if s in log]
+    observed = "".join(line for line in log.splitlines(True) if not line.startswith("[script]"))
+    missing = [s for s in p.get("log", []) if s not in observed]
+    if missing:
+        problems.append("log lacks " + ", ".join(repr(s) for s in missing))
+    present = [s for s in p.get("absent", []) if s in guest or s in observed]
     if present:
-        problems.append("console has " + ", ".join(repr(s) for s in present))
+        problems.append("output has " + ", ".join(repr(s) for s in present))
     if p.get("screen", True) and code != "timeout":
         golden = GOLDEN / p["device"] / f"{p['name']}.png"
         if not shot.exists():
@@ -308,12 +424,8 @@ def check(p, args, log, code, out, r):
         else:
             got = thumbnail(*read_png(shot))
             write_png(out / f"{p['name']}.thumb.png", *got)
-            diff = compare(got, read_png(golden))
-            tol, pix = p.get("tolerance", TOLERANCE), p.get("pixels", PIXELS)
-            if diff is None:
-                problems.append(f"screen is {got[0]}x{got[1]}, golden is not")
-            elif diff[0] > tol or diff[1] > pix:
-                problems.append(f"screen differs: mean {diff[0]:.1f} (max {tol}), {diff[1]:.1%} of pixels (max {pix:.0%})")
+            bad, diff = verdict(got, read_png(golden), p)
+            problems += bad
             r["diff"] = diff
     if problems:
         r["status"], r["why"] = "FAIL", "; ".join(problems)
@@ -322,10 +434,11 @@ def check(p, args, log, code, out, r):
 
 def prepare(p, args):
     """The result record of a proof and its output directory, with last run's files gone."""
-    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0, branched=False, snapshot=False)
+    r = dict(p, status="pass", why="", wall=0.0, emulated=0.0, mips=0.0, resets=0, branched=False, snapshot=False)
     out = pathlib.Path(args.out) / p["device"]
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{p['name']}.png").unlink(missing_ok=True)
+    for f in (f"{p['name']}.png", f"{p['name']}.coverage.json"):
+        (out / f).unlink(missing_ok=True)
     return r, out
 
 
@@ -363,12 +476,12 @@ def boot_snapshot(group, args):
     named = [f"{a}={digest(a.split(':', 1)[-1])}" if pathlib.Path(a.split(':', 1)[-1]).is_file() else a for a in images]
     key = hashlib.sha256(json.dumps([digest(args.bin), group[0]["device"], named, at, SEED, EPOCH]).encode()).hexdigest()[:20]
     snap = pathlib.Path(args.snapshots) / f"{group[0]['device']}-{key}.snap"
-    log = snap.with_suffix(".log")
+    log, out = snap.with_suffix(".log"), snap.with_suffix(".out")
     with LOCKS_LOCK:
         lock = LOCKS.setdefault(key, threading.Lock())
     with lock:
-        if snap.exists() and log.exists():
-            return snap, log.read_text(), 0.0
+        if snap.exists() and log.exists() and out.exists():
+            return snap, out.read_text(), log.read_text(), 0.0
         snap.parent.mkdir(parents=True, exist_ok=True)
         cmd = base_cmd(args, group[0]["device"]) + ["--seconds", str(at), "--save-snapshot", f"{at}:{snap}"] + images
         start = time.monotonic()
@@ -376,12 +489,13 @@ def boot_snapshot(group, args):
             proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout, cwd=ROOT)
         except subprocess.TimeoutExpired:
             return None
-        text = proc.stdout.decode(errors="replace") + proc.stderr.decode(errors="replace")
+        text = proc.stderr.decode(errors="replace")
         if proc.returncode != 0 or not snap.exists():
             print(f"  (no snapshot of {group[0]['device']}: {text.strip()[-200:]})", flush=True)
             return None
+        out.write_text(proc.stdout.decode(errors="replace"))
         log.write_text(f"$ {' '.join(cmd)}\n{text}")
-        return snap, log.read_text(), time.monotonic() - start
+        return snap, out.read_text(), log.read_text(), time.monotonic() - start
 
 
 def unrated(r):
@@ -403,6 +517,7 @@ def run_proof(p, args):
         cmd += ["--load-snapshot", str(booted[0])]
     if p.get("screen", True):
         cmd += ["--screenshot", str(out / f"{p['name']}.png")]
+    cmd += ["--coverage", str(out / f"{p['name']}.coverage.json")]
     script = None
     if p.get("script"):
         script = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
@@ -413,28 +528,39 @@ def run_proof(p, args):
     start = time.monotonic()
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=args.timeout, cwd=ROOT)
-        log = proc.stdout.decode(errors="replace") + proc.stderr.decode(errors="replace")
-        code = proc.returncode
+        streams, code = (proc.stdout, proc.stderr), proc.returncode
     except subprocess.TimeoutExpired as e:
-        log = (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
-        code = "timeout"
+        streams, code = (e.stdout or b"", e.stderr or b""), "timeout"
     finally:
         if script:
             os.unlink(script.name)
-    r["wall"] = time.monotonic() - start + (booted[2] if booted else 0.0)
+    run = {"out": streams[0].decode(errors="replace"), "err": streams[1].decode(errors="replace")}
+    r["wall"] = time.monotonic() - start + (booted[3] if booted else 0.0)
+    return unrated(check(p, args, record(p, out, cmd, run, booted, r), code, out, r))
+
+
+def record(p, out, cmd, run, booted, r, head=""):
+    """Write a proof's log (its console, then the emulator's log) and add the boot it was
+    loaded from to its streams."""
+    run["end"] = run["err"]
     if booted:
-        log += f"\n# the boot, from {booted[0].name}:\n{booted[1]}"
+        run["out"] = booted[1] + run["out"]
+        run["err"] += f"\n# the boot, from {booted[0].name}:\n{booted[2]}"
         r["snapshot"] = True
-    (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n{log}")
-    return unrated(check(p, args, log, code, out, r))
+    (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n{head}# console\n{run['out']}\n# emulator\n{run['err']}")
+    return run
+
+
+def script_times(p):
+    """The times of a proof's scripted inputs, in seconds."""
+    return [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]
 
 
 def branch_point(p):
     """Where a proof leaves the boot it shares: its `boot`, else its first scripted input or its end."""
     if "boot" in p:
         return p["boot"]
-    times = [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]
-    return min(times + [p["seconds"]])
+    return min(script_times(p) + [p["seconds"]])
 
 
 def run_group(group, args, jobs):
@@ -455,7 +581,8 @@ def run_group(group, args, jobs):
         tmp = pathlib.Path(tmp)
         lines = []
         for k, (p, r, out) in enumerate(ready):
-            spec = {"name": p["name"], "seconds": p["seconds"], "stdout": str(tmp / f"{k}.out"), "stderr": str(tmp / f"{k}.err")}
+            spec = {"name": p["name"], "seconds": p["seconds"], "stdout": str(tmp / f"{k}.out"), "stderr": str(tmp / f"{k}.err"),
+                    "coverage": str(out / f"{p['name']}.coverage.json")}
             if p.get("screen", True):
                 spec["screenshot"] = str(out / f"{p['name']}.png")
             if p.get("script"):
@@ -480,18 +607,44 @@ def run_group(group, args, jobs):
         for k, (p, r, out) in enumerate(ready):
             logs = [tmp / f"{k}.out", tmp / f"{k}.err"]
             # as bytes: the console's \r\n must reach the checks as a single run's pipe gives it
-            log = "".join(f.read_bytes().decode(errors="replace") for f in logs if f.exists())
+            run = dict(zip(("out", "err"), (f.read_bytes().decode(errors="replace") if f.exists() else "" for f in logs)))
             how = exits.get(p["name"])
             code = 0 if how == "exit 0" else int(how.split()[1]) if how and how.startswith("exit") else (status if status == "timeout" else how or "no branch")
             # the wall time of a branch: from the trunk's start until its output was last written
             ends = [f.stat().st_mtime for f in logs if f.exists()]
-            r.update(branched=True, wall=(max(ends) - started if ends else wall) + (booted[2] if booted else 0.0))
-            if booted:
-                log += f"\n# the boot, from {booted[0].name}:\n{booted[1]}"
-                r["snapshot"] = True
-            (out / f"{p['name']}.log").write_text(f"$ {' '.join(cmd)}\n# branch {p['name']}{' (trunk: ' + trunk.strip()[-300:] + ')' if code != 0 else ''}\n{log}")
-            results.append(unrated(check(p, args, log, code, out, r)))
+            r.update(branched=True, wall=(max(ends) - started if ends else wall) + (booted[3] if booted else 0.0))
+            head = f"# branch {p['name']}{' (trunk: ' + trunk.strip()[-300:] + ')' if code != 0 else ''}\n"
+            results.append(unrated(check(p, args, record(p, out, cmd, run, booted, r, head), code, out, r)))
     return results
+
+
+def coverage_entry(path):
+    """What a run's coverage file says, as docs/coverage.json keeps it: the parts reached and,
+    per SoC, the register blocks reached through a model and those that fell back to register RAM."""
+    c = json.loads(pathlib.Path(path).read_text())
+    blocks = {soc: sorted(b for b, how in bs.items() if how != "ram") for soc, bs in c["blocks"].items()}
+    ram = {soc: sorted(b for b, how in bs.items() if how != "model") for soc, bs in c["blocks"].items()}
+    return {"parts": sorted(c["parts"]), "blocks": {s: b for s, b in blocks.items() if b}, "unmodelled": {s: b for s, b in ram.items() if b}}
+
+
+def write_coverage(results, out, path=COVERAGE):
+    """Merge the coverage of the proofs that passed into `path`, one proof per line; drop proofs
+    that no longer exist. Returns the proofs whose coverage stays as it was (failed, or no file)."""
+    known = {f"{p['device']}/{p['name']}" for p in proofs()}
+    old = json.loads(path.read_text())["proofs"] if path.exists() else {}
+    entries, kept = {k: v for k, v in old.items() if k in known}, []
+    for r in results:
+        f = pathlib.Path(out) / r["device"] / f"{r['name']}.coverage.json"
+        if r["status"] == "pass" and f.exists():
+            entries[f"{r['device']}/{r['name']}"] = coverage_entry(f)
+        else:
+            kept.append(f"{r['device']}/{r['name']}")
+    lines = [f"  {json.dumps(k)}: {json.dumps(entries[k], sort_keys=True)}" for k in sorted(entries)]
+    path.write_text("{\n \"schema\": 1,\n \"generated_by\": \"python3 scripts/regress.py --coverage\",\n"
+                    " \"about\": \"per proof: the board parts its run reached (chip model types, panel:NAME), and per SoC the register "
+                    "blocks reached through a model (blocks) and those that fell back to register RAM (unmodelled)\",\n"
+                    " \"proofs\": {\n" + ",\n".join(lines) + "\n }\n}\n")
+    return kept
 
 
 class Tokens:
@@ -540,7 +693,11 @@ def main():
     ap.add_argument("--branch", choices=("auto", "always", "never"), default="auto",
                     help="boot a firmware's proofs once and branch them (auto: where it has more than one; always; never)")
     ap.add_argument("--snapshots", metavar="DIR", help="keep each firmware's boot as a snapshot in DIR and start from it when this binary has saved it")
+    ap.add_argument("--coverage", action="store_true", help=f"write what the passing proofs reached into {COVERAGE.relative_to(ROOT)}")
+    ap.add_argument("--mutate", metavar="KIND", help="run with this m5emu --mutate fault: the proofs that notice it fail")
     args = ap.parse_args()
+    if args.coverage and (args.snapshots or args.mutate):
+        sys.exit("--coverage needs whole runs: not with --snapshots or --mutate")
 
     chosen = select(list(proofs()), args)
     if not chosen:
@@ -592,14 +749,20 @@ def main():
     results.sort(key=lambda r: (r["vendor"], r["device"], r["name"]))
     wd = max(len(r["device"]) for r in results)
     wf = min(48, max(len(f"{r['name']}: {r['firmware']}") for r in results))
-    print(f"\n{'device':{wd}}  {'proof: firmware':{wf}}  {'result':7}  {'wall s':>6}  {'emu s':>5}  {'MIPS':>5}  why")
+    print(f"\n{'device':{wd}}  {'proof: firmware':{wf}}  {'result':7}  {'wall s':>6}  {'emu s':>5}  {'MIPS':>5}  {'resets':>6}  why")
     for r in results:
         fw = f"{r['name']}: {r['firmware']}"
-        print(f"{r['device']:{wd}}  {fw[:wf]:{wf}}  {r['status']:7}  {r['wall']:6.1f}  {r['emulated']:5.1f}  {r['mips']:5.0f}  {r['why']}")
+        print(f"{r['device']:{wd}}  {fw[:wf]:{wf}}  {r['status']:7}  {r['wall']:6.1f}  {r['emulated']:5.1f}  {r['mips']:5.0f}  {r['resets']:6}  {r['why']}")
     counts = {s: sum(1 for r in results if r["status"] == s) for s in ("pass", "FAIL", "missing")}
+    # for tools: every result of this run
+    (pathlib.Path(args.out) / "results.json").write_text(json.dumps(
+        [{k: r[k] for k in ("device", "name", "soc", "status", "why", "wall", "emulated", "resets")} for r in results], indent=1) + "\n")
     print(f"\n{counts['pass']} passed, {counts['FAIL']} failed, {counts['missing']} skipped (firmware missing); "
           f"{time.monotonic() - start:.0f} s wall, {sum(r['wall'] for r in results):.0f} s of runs"
           + ("; goldens updated" if args.update else ""))
+    if args.coverage:
+        kept = write_coverage(results, args.out)
+        print(f"wrote {COVERAGE.relative_to(ROOT)}" + (f"; kept the old coverage of {len(kept)} proofs that did not pass: {', '.join(kept)}" if kept else ""))
     sys.exit(1 if counts["FAIL"] else 0)
 
 

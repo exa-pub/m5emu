@@ -261,6 +261,9 @@ pub trait BoardModel: emu_snap::Snap {
     fn encoder(&self) -> Option<(u8, u8)> { None }
     /// Lines for the end-of-run report.
     fn report(&self) -> String { String::new() }
+    /// The parts of the board the run reached that the board counts itself, by model type or
+    /// panel name, with how much reached them (`m5emu --coverage`; `esp_periph::audit` has the rest).
+    fn coverage(&self) -> Vec<(String, u64)> { Vec::new() }
 }
 emu_snap::snap_dyn!(dyn BoardModel, dyn BoardModel + Send);
 

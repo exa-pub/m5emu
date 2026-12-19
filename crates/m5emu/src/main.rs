@@ -30,6 +30,8 @@ mod lockstep;
 mod coproc;
 mod snapshot;
 mod crash;
+#[cfg(test)]
+mod api_spec;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -48,6 +50,10 @@ options:
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
+  --allow-host NAME     a host name the page and the API may be reached by, besides localhost and IP addresses
+                        (repeatable; requests addressed to any other name are refused, against DNS rebinding)
+  --files DIR           the directory files named by the page or the API (a card image, a camera picture) may
+                        come from; without it they name none
   --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,profile=NAME][,rate=MBIT|mcs=N]
                         (default ssid=M5EMU,psk=m5emu-wifi, rssi=-40, profile=openwrt-ath9k with Minstrel-HT;
                         rate or mcs fixes the rate; profiles: openwrt-ath9k openwrt-mt7915 consumer-broadcom enterprise keenetic-kn1011 bench)
@@ -85,6 +91,9 @@ options:
   --log-periph          report the first access to every register nothing models, in a block without a
                         model or in a modelled device's fallback storage (in model)
   --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
+  --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached
+  --mutate KIND         break one kind of hardware on purpose, to see which proofs notice (repeatable):
+                        i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
   --list-devices        print the devices and exit
   --version             print the version and exit
@@ -98,6 +107,8 @@ struct Options {
     rom: Option<String>,
     port: u16,
     listen: String,
+    allow_hosts: Vec<String>,
+    files: Option<String>,
     web: bool,
     wifi: Option<String>,
     internet: bool,
@@ -127,6 +138,8 @@ struct Options {
     load_snapshot: Option<String>,
     debug: Option<String>,
     log_periph: bool,
+    coverage: Option<String>,
+    mutations: Vec<esp_periph::audit::Mutation>,
     web_dir: String,
     disasm: Option<(u32, usize)>,
     dump_regs: bool,
@@ -188,6 +201,8 @@ fn parse_args() -> Result<Options, String> {
             "--rom" => o.rom = Some(value("--rom")?),
             "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,
             "--listen" => o.listen = value("--listen")?,
+            "--allow-host" => o.allow_hosts.push(value("--allow-host")?),
+            "--files" => o.files = Some(value("--files")?),
             "--no-web" => o.web = false,
             "--wifi" => o.wifi = Some(value("--wifi")?),
             "--no-wifi" => o.wifi = None,
@@ -228,6 +243,8 @@ fn parse_args() -> Result<Options, String> {
             "--debug" => o.debug = Some(value("--debug")?),
             "--log-periph" => o.log_periph = true,
             "--log-periph-touch" => { o.log_periph = true; esp_periph::mmio::LOG_TOUCH.store(true, std::sync::atomic::Ordering::Relaxed); }
+            "--coverage" => o.coverage = Some(value("--coverage")?),
+            "--mutate" => o.mutations.push(esp_periph::audit::Mutation::parse(&value("--mutate")?)?),
             "--dump-regs" => o.dump_regs = true,
             "--web-dir" => o.web_dir = value("--web-dir")?,
             "--disasm" => {
@@ -447,10 +464,20 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     id.add("device", device.id());
     id.add("soc", C::NAME);
     id.add("rom", snapshot::digest(&rom));
+    // the audit's instruments act from the machine's construction on
+    // (a trunk of branches records it for the branches that want it: they are forked from it)
+    if o.coverage.is_some() || o.branches.is_some() { esp_periph::audit::enable_coverage(); }
+    for &m in &o.mutations { esp_periph::audit::mutate(m); }
+    id.add("mutate", o.mutations.iter().map(|m| m.name()).collect::<Vec<_>>().join(","));
     let board = (device.build)();
     let has_card = board.info.has_part("sd");
     let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
     m.host.version = VERSION;
+    if !o.mutations.is_empty() { m.host_log(format!("mutated on purpose: {}", o.mutations.iter().map(|m| m.name()).collect::<Vec<_>>().join(", "))); }
+    if let Some(dir) = &o.files {
+        if !std::path::Path::new(dir).is_dir() { return Err(format!("--files {dir}: not a directory")); }
+        m.host.files = Some(dir.into());
+    }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
     if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() {
@@ -530,6 +557,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         let nat = o.internet.then(|| world::net::nat::Nat::with_boundary(net_log, boundary.take().unwrap_or_default()));
         wifi = Some((cfg, nat));
     }
+    if o.mutations.contains(&esp_periph::audit::Mutation::WifiOff) { wifi = None; }
     // a co-processor on the board takes the radio when it has firmware
     match (m.bus.board_ref().coprocessor(), &o.coprocessor) {
         (Some(w), Some(path)) => {
@@ -563,6 +591,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if o.web {
         let server = esp_soc::web::WebServer::start_on(&o.listen, o.port, o.web_dir.clone(), ASSETS).map_err(|e| format!("cannot listen on {}:{}: {e}", o.listen, o.port))?;
         eprintln!("[emu] web UI: http://{}:{}/", if o.listen == "0.0.0.0" { "localhost" } else { &o.listen }, server.port);
+        server.allow_hosts(&o.allow_hosts);
         m.web = Some(server);
         m.web_restart = true;
     }
@@ -609,6 +638,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
                 if let Some(path) = &spec.script { m.load_script(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?)?; }
                 o.seconds = Some(spec.seconds);
                 o.screenshot = spec.screenshot;
+                o.coverage = spec.coverage;
             }
         }
     }
@@ -629,7 +659,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         let state = saver.finish().map_err(|e| format!("snapshot: {e}"))?;
         id.add("time", format!("{:.6}", m.seconds()));
         snapshot::write(&path, &id, &state)?;
-        eprintln!("[emu] snapshot at {:.6} s: {path} ({:.1} MB)", m.seconds(), state.len() as f64 / 1e6);
+        eprintln!("[emu] snapshot at {:.6} s: {path} ({:.1} MB, after {} console bytes)", m.seconds(), state.len() as f64 / 1e6,
+                  esp_soc::machine::CONSOLE_BYTES.load(std::sync::atomic::Ordering::Relaxed));
     }
     drive(&mut m, &o, &mut boot, limit, &mut saved_at)?;
 
@@ -658,7 +689,31 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         eprintln!("[emu] jit: {blocks} blocks compiled, {} KiB of code, {flushes} flushes", code / 1024);
     }
     if !report.is_empty() { eprintln!("{report}"); }
+    if let Some(path) = &o.coverage { write_coverage(path, device.id(), C::NAME, m.bus.board_ref().coverage()).map_err(|e| format!("{path}: {e}"))?; }
+    // a headless run that stopped before its end (an unimplemented instruction, a fault, no
+    // firmware to run) did not do what it was asked: whoever runs it must not take it for a pass
+    if !o.web && limit != u64::MAX && m.bus.cycles() < limit {
+        return Err(format!("the run stopped at {:.3} s, before its end at {:.3} s ({})", m.seconds(), limit as f64 / C::CPU_HZ as f64,
+                           m.host.log.last().and_then(|l| l.lines().next()).unwrap_or("no reason logged")));
+    }
     Ok(())
+}
+
+/// The coverage of the run as JSON: the board parts it reached (by model type or panel name,
+/// with how many transactions or frames) and, per SoC, the register blocks it accessed and
+/// whether through their model, their register RAM fallback or both.
+fn write_coverage(path: &str, device: &str, soc: &str, board: Vec<(String, u64)>) -> std::io::Result<()> {
+    use esp_soc::web::json_escape as esc;
+    let mut parts = std::collections::BTreeMap::new();
+    for (part, n) in esp_periph::audit::parts().into_iter().chain(board) { *parts.entry(part).or_insert(0u64) += n; }
+    let parts: Vec<String> = parts.iter().map(|(p, n)| format!("\"{}\": {n}", esc(p))).collect();
+    let mut socs: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+    for (s, block, model, ram) in esp_periph::audit::blocks() {
+        let how = match (model, ram) { (true, true) => "both", (true, false) => "model", _ => "ram" };
+        socs.entry(s).or_default().push(format!("\"{}\": \"{how}\"", esc(&block)));
+    }
+    let socs: Vec<String> = socs.iter().map(|(s, b)| format!("\"{}\": {{{}}}", esc(s), b.join(", "))).collect();
+    std::fs::write(path, format!("{{\"device\": \"{}\", \"soc\": \"{}\", \"parts\": {{{}}}, \"blocks\": {{{}}}}}\n", esc(device), esc(soc), parts.join(", "), socs.join(", ")))
 }
 
 fn main() {

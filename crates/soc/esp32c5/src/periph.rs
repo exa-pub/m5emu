@@ -359,10 +359,15 @@ impl Device for AhbDma {
             o if (0x70..0x70 + 3 * 0xc0).contains(&o) && matches!((o - 0x70) % 0xc0, 0x10 | 0x70) => {
                 let n = ((o - 0x70) / 0xc0) as usize;
                 if (o - 0x70) % 0xc0 == 0x10 {
-                    // IN_LINK: STOP 1 -> C6 bit 21, START 2 -> 22, RESTART 3 -> 23
+                    // IN_LINK: STOP 1 -> C6 bit 21, START 2 -> 22, RESTART 3 -> 23. RESTART goes on
+                    // from the descriptor the channel stopped at, as the GDMA's does (ESP-IDF's
+                    // `gdma_append` is `ahb_dma_ll_rx_restart`: "make the appended descriptors be
+                    // aware to the DMA engine"), and takes the address register only when there
+                    // is none
                     let c6 = ((v >> 1) & 7) << 21;
+                    let current = self.inner.gdma.inp[n].desc;
                     Device::write(&mut self.inner, o, c6);
-                    if v & (3 << 2) != 0 { self.inner.gdma.inp[n].desc = self.in_addr[n]; }
+                    if v & (1 << 2) != 0 || (v & (1 << 3) != 0 && current == 0) { self.inner.gdma.inp[n].desc = self.in_addr[n]; }
                 } else {
                     // OUT_LINK: STOP 0 -> C6 bit 20, START 1 -> 21, RESTART 2 -> 22
                     let c6 = (v & 7) << 20;
@@ -742,6 +747,26 @@ mod tests {
         assert_eq!(c.read(0x1000 + 17 * 4) & 1, 0);
         // unimplemented CTL bits read as ones
         assert_eq!(c.read(0x1000 + 17 * 4) >> 24, 0x3f);
+    }
+
+    /// IN_LINK RESTART goes on where the channel stopped (`gdma_append`), START from the
+    /// address register; with no descriptor left RESTART takes the address register too.
+    #[test]
+    fn ahb_dma_restart_goes_on_from_where_the_channel_stopped() {
+        let mut d = AhbDma::new();
+        d.write(0x3ac, 0x4080_0100);                    // IN_LINK_ADDR_CH0
+        d.write(0x70 + 0x10, 1 << 2);                   // IN_LINK_CH0: START
+        assert_eq!(d.inner.gdma.inp[0].desc, 0x4080_0100);
+        d.inner.gdma.inp[0].desc = 0x4080_0140;         // the channel moved on and parked
+        d.inner.gdma.inp[0].running = false;
+        d.write(0x70 + 0x10, 1 << 3);                   // RESTART
+        assert_eq!((d.inner.gdma.inp[0].desc, d.inner.gdma.inp[0].running), (0x4080_0140, true));
+        d.inner.gdma.inp[0].desc = 0;
+        d.write(0x70 + 0x10, 1 << 3);
+        assert_eq!(d.inner.gdma.inp[0].desc, 0x4080_0100);
+        d.inner.gdma.inp[0].desc = 0x4080_0140;
+        d.write(0x70 + 0x10, 1 << 2);
+        assert_eq!(d.inner.gdma.inp[0].desc, 0x4080_0100, "START always loads the address");
     }
 
     #[test]

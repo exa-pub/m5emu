@@ -34,6 +34,10 @@ url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S
 sha256 = "5689a93473bb8b6704bedd14bd2a947107956042555378e83a8652b15787e6ce"
 size = 1482752
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"
+parts = [
+    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/bootloader.bin", file = "openai-bootloader.bin", sha256 = "4eb8dc19e91b8c71a139ae5747beb4e723b0dcc8f00f30c25c04f587bfa35cb1" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/partition-table.bin", file = "openai-partition-table.bin", sha256 = "655cd209ba03a1c8b6108ac5762de3ca6e2610f23a4fbf2e99792d3894a610cf" },
+]
 
 [[firmware.proof]]
 device = "freenove-media-kit-1.14"

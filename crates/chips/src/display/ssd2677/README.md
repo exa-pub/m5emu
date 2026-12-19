@@ -23,7 +23,7 @@ Guesses of the model:
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: none: no proof runs on a device that carries it.
+- E4: none: no proof runs on a device that carries it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests of the shared model ([uc81xx](../uc81xx.rs)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).

@@ -18,9 +18,13 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
   runs with uninterrupted ones on ten configurations (every SoC, both co-processor pairs);
   lockstep with `M5EMU_LOCKSTEP_EAGER=1` checks lazy device time (`devtime.rs`).
 - E4: every proof runs on `Machine`.
-- E3: 92 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
-  server (`src/web/tests.rs`), JSON, ELF, BLE peer and link controller, WS2812, DCS panel.
+- E3: 97 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
+  server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of
+  `POST /api/command`, every route), the protocol's message rules (`src/protocol.rs`), paths
+  confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link controller, WS2812, DCS panel.
+  `crates/m5emu/src/api_spec.rs` holds `api/openapi.yaml` and the code together both ways.
+  Robustness: the USB host enumerates random devices (`tests/usb_host_fuzz.rs`) and the phone's
+  GATT client takes any answer (`tests/ble_peer_fuzz.rs`) without a panic.
 - Gaps: virtual quanta and round batching are claimed bit-exact but never compared with plain
   rounds; environment knobs change scheduling unlogged ([R9](../../../docs/audit/risks.md#r9),
-  [R12](../../../docs/audit/risks.md#r12)); unbounded queues and the API's trust in callers
-  ([R14](../../../docs/audit/risks.md#r14), [R15](../../../docs/audit/risks.md#r15)).
+  [R12](../../../docs/audit/risks.md#r12)); unbounded queues ([R15](../../../docs/audit/risks.md#r15)).

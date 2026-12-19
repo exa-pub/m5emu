@@ -58,16 +58,26 @@ fn snapshot_case(case: &Case, seconds: f64, dir: &Path) -> Vec<String> {
     };
     for (i, at) in [first / 2.0, first - 0.001].into_iter().enumerate() {
         let file = dir.join(format!("s{i}.snap")).display().to_string();
-        // saving: the run goes on unchanged
-        let (save_out, _) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")]);
+        // saving: the run goes on unchanged, and says how much of its console came before the snapshot
+        let (save_out, save_err) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")]);
+        let before: Option<usize> = String::from_utf8_lossy(&save_err).lines().find_map(|l| l.strip_prefix("[emu] snapshot at")?.rsplit_once("after ")?.1.split(' ').next()?.parse().ok());
         differ(&mut diffs, format!("the console of the run saving at {at} s"), &out, &save_out);
         differ(&mut diffs, format!("the screen of the run saving at {at} s"), &png, &std::fs::read(dir.join(format!("save{i}.png"))).unwrap());
         // loading: the rest of the uninterrupted run
         let (load_out, load_err) = run(case, seconds, dir, &format!("load{i}"), &["--load-snapshot".into(), file]);
         let load_err = log(&load_err);
-        let tail = load_err.split_once("the machine as it was at").and_then(|(_, t)| t.split_once('\n')).map_or("", |(_, t)| t);
-        if !out.ends_with(&load_out) { diffs.push(format!("{}: the console after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
-        if !err.ends_with(tail) { diffs.push(format!("{}: the log after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
+        // the console after the snapshot, exactly: an empty one passes only where the uninterrupted run printed nothing after it
+        match before {
+            Some(n) if out.get(n..) == Some(&load_out[..]) => {}
+            Some(n) => diffs.push(format!("{}: the console after loading at {at} s ({} bytes) is not the uninterrupted run's after its first {n} bytes ({} bytes)", case.device, load_out.len(), out.len().saturating_sub(n))),
+            None => diffs.push(format!("{}: the run saving at {at} s did not say how much console came before the snapshot", case.device)),
+        }
+        // the log after the line saying where the loaded machine starts; without that line there is nothing to compare
+        match load_err.split_once("the machine as it was at").and_then(|(_, t)| t.split_once('\n')).map(|(_, t)| t) {
+            Some(tail) if !tail.is_empty() && err.ends_with(tail) => {}
+            Some(_) => diffs.push(format!("{}: the log after loading at {at} s is not the end of the uninterrupted run's", case.device)),
+            None => diffs.push(format!("{}: the run loading at {at} s does not say where it starts", case.device)),
+        }
         differ(&mut diffs, format!("the screen after loading at {at} s"), &png, &std::fs::read(dir.join(format!("load{i}.png"))).unwrap());
     }
     diffs

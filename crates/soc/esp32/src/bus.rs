@@ -334,7 +334,7 @@ impl SocBus {
         let mut out = Vec::with_capacity(limit);
         for _ in 0..4096 {
             if desc == 0 || out.len() >= limit { break; }
-            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
             let n = (((dw0 >> 12) & 0xfff) as usize).min(limit - out.len());
             out.extend(self.guest_read(buf, n));
             if dw0 & (1 << 30) != 0 { break; }
@@ -348,7 +348,7 @@ impl SocBus {
         let mut done = 0usize;
         for _ in 0..4096 {
             if desc == 0 || done >= data.len() { break; }
-            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
             let n = ((dw0 & 0xfff) as usize).min(data.len() - done);
             self.guest_write(buf, &data[done..done + n]);
             done += n;
@@ -605,13 +605,13 @@ impl SocBus {
             if done >= data.len() { break; }
             let desc = self.periph.i2s[0].rx_desc;
             if desc == 0 { break; }
-            let (dw0, buf) = (self.word(desc), self.word(desc + 4));
-            let next = self.word(desc + 8);
+            let (dw0, buf) = (self.word(desc), self.word(desc.wrapping_add(4)));
+            let next = self.word(desc.wrapping_add(8));
             let (size, pos) = (dw0 & 0xfff, self.periph.i2s[0].rx_pos);
             let until_eof = eof_bytes.saturating_sub(self.periph.i2s[0].camera.since_eof).max(1);
             let n = (size.saturating_sub(pos) as usize).min(data.len() - done).min(until_eof as usize);
             if size == 0 { break; }
-            self.guest_write(buf + pos, &data[done..done + n]);
+            self.guest_write(buf.wrapping_add(pos), &data[done..done + n]);
             done += n;
             let dev = &mut self.periph.i2s[0];
             dev.rx_pos += n as u32;
@@ -633,10 +633,10 @@ impl SocBus {
         for _ in 0..64 {
             let desc = self.periph.i2s[i].tx_desc;
             if bytes == 0 || desc == 0 { break; }
-            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
             let (len, pos) = ((dw0 >> 12) & 0xfff, self.periph.i2s[i].tx_pos);
             let n = bytes.min(len.saturating_sub(pos));
-            if n > 0 { let data = self.guest_read(buf + pos, n as usize); self.periph.i2s[i].sent(&data); }
+            if n > 0 { let data = self.guest_read(buf.wrapping_add(pos), n as usize); self.periph.i2s[i].sent(&data); }
             bytes -= n;
             let dev = &mut self.periph.i2s[i];
             dev.tx_pos += n;
@@ -691,7 +691,7 @@ impl SocBus {
         for _ in 0..64 {
             let desc = self.periph.i2s[i].rx_desc;
             if bytes == 0 || desc == 0 { break; }
-            let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+            let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
             let (size, pos) = (dw0 & 0xfff, self.periph.i2s[i].rx_pos);
             let n = bytes.min(size.saturating_sub(pos));
             if n > 0 {
@@ -699,7 +699,7 @@ impl SocBus {
                     Some((wire, per_word)) => self.periph.i2s[i].receive_tdm(n, &wire, per_word),
                     None => { let sound = self.i2s_sound(i, n); self.periph.i2s[i].receive(n, &sound) }
                 };
-                self.guest_write(buf + pos, &data);
+                self.guest_write(buf.wrapping_add(pos), &data);
             }
             bytes -= n;
             let full = pos + n >= size;
@@ -723,7 +723,7 @@ impl SocBus {
     /// Transmit: fetch the queued frames from their descriptors, put them on the air, complete them.
     fn wifi_tx_step(&mut self) {
         for (slot, desc) in std::mem::take(&mut self.periph.wifi.tx_pending) {
-            let (dw0, pkt) = (self.word(desc), self.word(desc + 4));
+            let (dw0, pkt) = (self.word(desc), self.word(desc.wrapping_add(4)));
             let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
@@ -796,7 +796,7 @@ impl SocBus {
         let desc = self.periph.wifi.rx_next;
         if desc == 0 { return false; }
         let desc = desc | DMA_ADDR_BASE;
-        let (dw0, buf, next) = (self.word(desc), self.word(desc + 4), self.word(desc + 8));
+        let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
         let total = 28 + frame.len() + 4;
         if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
@@ -951,7 +951,7 @@ impl Bus for SocBus {
         if let Some(p) = Self::periph_addr(addr) { return Ok(esp_periph::mmio::subword_load(self.periph_read(p & !3), p, 2) as u16); }
         match self.lookup_priced(addr, false) {
             Some(e) if e.hi - addr >= 2 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
-            Some(_) => Ok(u16::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?])),
+            Some(_) => Ok(u16::from_le_bytes([self.read8(addr)?, self.read8(addr.wrapping_add(1))?])),
             None => self.fault(addr, false, Fault::Unmapped),
         }
     }
@@ -962,7 +962,7 @@ impl Bus for SocBus {
         }
         match self.lookup_priced(addr, false) {
             Some(e) if e.hi - addr >= 4 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u32::from_le_bytes(self.buf(e.src as u8)[o..o + 4].try_into().unwrap())) }
-            Some(_) => Ok(u32::from_le_bytes([self.read8(addr)?, self.read8(addr + 1)?, self.read8(addr + 2)?, self.read8(addr + 3)?])),
+            Some(_) => Ok(u32::from_le_bytes([self.read8(addr)?, self.read8(addr.wrapping_add(1))?, self.read8(addr.wrapping_add(2))?, self.read8(addr.wrapping_add(3))?])),
             None => self.fault(addr, false, Fault::Unmapped),
         }
     }
@@ -991,7 +991,7 @@ impl Bus for SocBus {
                 if e.code != 0 { self.bump(e.vbase, rel, 2); }
                 Ok(())
             }
-            Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); self.write8(addr, b[0])?; self.write8(addr + 1, b[1]) }
+            Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); self.write8(addr, b[0])?; self.write8(addr.wrapping_add(1), b[1]) }
             _ => self.fault(addr, true, Fault::Prohibited),
         }
     }
@@ -1131,6 +1131,17 @@ mod tests {
         assert_eq!(b.periph.uart[0].u.tx_out, b"AB");
         assert_eq!(b.read32(0x3FF5_A00C).unwrap() >> 15 & 1, 1);
         assert_eq!(b.read8(0x3FF5_A005), Ok(0), "second byte of the MAC word");
+    }
+
+    /// A descriptor at the top of the address space: its words and its buffer wrap around the
+    /// 32-bit bus as the hardware's address adders do, instead of overflowing.
+    #[test]
+    fn descriptor_addresses_wrap_at_the_top_of_memory() {
+        let mut b = bus();
+        assert!(b.dma_gather(0xffff_fffc, 16).len() <= 16);
+        b.dma_scatter(0xffff_fff8, &[1, 2, 3]);
+        let _ = b.read16(0xffff_ffff);
+        let _ = b.write16(0xffff_ffff, 0);
     }
 
     #[test]

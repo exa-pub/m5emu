@@ -56,6 +56,8 @@ memory or the leaks are filed; R9, R11, R12, R15 closed.
 
 ### WP4: the proofs prove what they claim
 
+Status: done; results in [evidence.md](evidence.md#proof-strength-wp4), [R1](risks.md#r1) closed.
+
 Scope: `scripts/regress.py`, `scripts/catalog.py`, `firmware.toml` proofs, `tests/golden`.
 Method: proof mutation (flat and black screens, console vs stderr, model mutation), per-proof
 coverage (`--debug i2c,spi` or a new counter of chip transactions) written into

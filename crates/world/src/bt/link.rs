@@ -61,6 +61,7 @@ const ERR_UNKNOWN_PDU: u8 = 0x19;
 const ERR_KEY_MISSING: u8 = 0x06;
 const ERR_ROLE_CHANGE: u8 = 0x21;
 const ERR_UNSUPPORTED: u8 = 0x1a;
+const ERR_INVALID_PARAMETERS: u8 = 0x1e;
 
 /// newconnectionTO (BB:8.3.3.1, 32 slots) and the default supervision timeout (0x7D00 slots).
 const NEW_CONNECTION_TO_US: u64 = 32 * SLOT_US;
@@ -254,7 +255,14 @@ impl Link {
         let (op, tid, p) = (first >> 1, first & 1, &pdu[1..]);
         if self.debug { self.log.push(format!("lmp rx {}", super::hex(pdu))); }
         let byte = |i: usize| p.get(i).copied().unwrap_or(0);
-        let rand = |p: &[u8]| -> [u8; 16] { let mut r = [0u8; 16]; r.copy_from_slice(&p[..16.min(p.len())]); r };
+        let rand = |p: &[u8]| -> [u8; 16] { std::array::from_fn(|i| p[i]) };
+        // the PDUs that carry a 128-bit random number (IN_RAND, COMB_KEY, AU_RAND: Vol 2 Part C)
+        // are refused when shorter, with Invalid LMP Parameters (error code 0x1E, Vol 1 Part F),
+        // rather than read past their end
+        if matches!(op, IN_RAND | COMB_KEY | AU_RAND) && p.len() < 16 {
+            self.lmp(NOT_ACCEPTED, tid, &[op, ERR_INVALID_PARAMETERS]);
+            return;
+        }
         match op {
             NAME_REQ => {
                 let name = b"m5emu phone";
@@ -434,6 +442,17 @@ mod tests {
         assert_eq!(sent, [MAX_SLOT_REQ, NAME_REQ, SETUP_CMP]);
         assert!(sent.contains(&SETUP_CMP), "{sent:?}");
         assert!(l.ready());
+    }
+
+    #[test]
+    fn a_short_random_number_is_refused() {
+        let mut l = Link::new(DEVICE, PHONE, 1, 0, b"1234".to_vec(), None, false);
+        l.established = true;
+        for op in [IN_RAND, COMB_KEY, AU_RAND] {
+            l.lmp_rx(&[op << 1 | 1, 7, 7, 7]);
+            assert_eq!(l.lmp_out.pop_back().unwrap(), vec![NOT_ACCEPTED << 1 | 1, op, ERR_INVALID_PARAMETERS]);
+        }
+        assert!(l.kinit.is_none() && l.key.is_none());
     }
 
     /// Legacy pairing begun by the device (Vol 2 Part C 4.2.2.1): both ends reach the same

@@ -15,7 +15,7 @@ FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 2 firmware proofs (1 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 1 firmware proof reached it (0 with console checks, 1 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 5 unit tests of the shared model ([ft6336u](../ft6336u)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.

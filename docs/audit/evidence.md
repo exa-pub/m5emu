@@ -26,13 +26,13 @@ itself.
   lockstep, branch, snapshot or stress test runs in CI. The AArch64 binaries and image ship
   after a 2-second smoke run without firmware.
 - **The proofs** (480 main + 26 co-processor roles on 252 devices) run by hand before a
-  delivery. 391 check a golden picture (154 of them nothing else), 326 console lines
-  (substrings of stdout + stderr), 38 absent lines. Every golden was written from the emulator's output by `regress.py --update`
-  and looked at by a person: **circular** for the pixels, though not for what they show. Phase
-  1 found the verdicts weaker than they look ([risks](risks.md#r1)): 139 of the 391 goldens
-  also accept a flat screen of their own dominant colour, 22 an all-black screen (6 of those
-  proofs check nothing else), a run that stops early exits 0, and a console string can match
-  the emulator's own echo of the script.
+  delivery. 391 check a golden picture, console lines of the guest (stdout) or `log` lines of
+  the emulator (world and model observations), and absent lines. Every golden was written from
+  the emulator's output by `regress.py --update` and looked at by a person: **circular** for the
+  pixels, though not for what they show. Phase 1 found the verdicts weaker than they looked;
+  since WP4 they are strict (early stop, emulator fault, firmware crash, unexpected reset,
+  guest-only console, no golden that a flat or black screen passes: [risks](risks.md#r1)), and
+  [what a proof can notice](#proof-strength-wp4) has been measured.
 - **Hardware cross-checks**: the WiFi access point profiles against MicroStation's capture of
   a real Keenetic router ([world.md](../world.md#validation-case-microstations-full-ring)); a
   few known-discrepancy entries that cite a measured board. Nothing else in the repository was
@@ -52,7 +52,6 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Xtensa interpreter | E3 `semantics`, `isa_regressions`, `pie` tests (hand-written vectors); E4 the 368 ESP32 and S3 proofs | medium | no independent oracle for semantics (the JIT is compared with this interpreter, so a shared mistake is invisible); FFT rounding E1; PS.EXCM and loop-back, alignment exception causes unverified |
 | Xtensa JIT x86-64 | E5 `jit_parity` (20,000 random programs per CI run); E5 (manual) lockstep on 9 ESP32/S3 images | high | parity misses L32R literals, the CCOMPARE chain deadline, interrupt lines, stores into code, and does not compare INTERRUPT, INTENABLE, CCOMPARE, EXCSAVE, CPENABLE or PIE state |
 | Xtensa JIT AArch64 | E5 (manual) claimed on Apple hosts; the encoder test compiles only on aarch64 | low | parity is x86-only; CI never runs a test on arm64 yet ships arm64 binaries |
-| Xtensa JIT WASM | none: compiled only for `wasm32`, which nothing builds | E0 | about 9k lines of unbuilt code |
 | RISC-V decoder | E5 `objdump_diff` (C3 and C6 ROM and app corpora); PIE tables generated from Espressif LLVM | high | PIE v2/v3 against objdump manual (`RISCV_PIE`) |
 | RISC-V interpreter | E3 `semantics` (CLIC, Zcmp, atomics, FPU), `fpu`, `core` tests; E4 the 112 C3/C5/C6/P4/S31 proofs (and 26 co-processor roles) | medium | no independent oracle; CSR side effects beyond the tested set |
 | RISC-V JIT x86-64 | E5 `jit_parity` (20,000 programs per CI run, incl. hardware loops, device window, store into its own block); E5 (manual) lockstep eager on C5, P4, P4X, two co-processor pairs, four C3 boards | high | parity never raises `cpu.irq`; MIE, MTVEC, CLIC levels, JVT, PIE and `csr_other` not compared |
@@ -62,24 +61,74 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Scheduler (`esp_soc::Machine`) | E5 (manual) `tests/branch.rs` on ten configurations, one per SoC and both co-processor pairs; E4 every proof | medium | virtual quanta and round batching claimed bit-exact, never compared with plain rounds; environment knobs (`ESP32SIM_VQ`, `ESP32SIM_BB`, `M5EMU_EAGER_DEVICES`, ...) not in the log or the snapshot identity |
 | Snapshots (`emu-snap`) | E5 (manual) `tests/snapshot.rs` on the same ten configurations; E4 regress with `--snapshots`; E3 three unit tests | medium | two checks of the snapshot test pass on empty output; 25 skipped fields never audited for guest-visible state; configuration saved as state (`DeviceTime.lazy`) |
 | Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot tests with P4+C6 and P4+C5 | medium | the 100 µs turn and the partition table are E1; catch-up silently stops after 1000 yields |
-| `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled |
+| `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E3 the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test (WP5); E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled; OUT_LINK RESTART reloads the head |
 | ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
-| ESP32-S3 | E4 309 proofs; E3 218 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only; board models in the SoC crate |
+| ESP32-S3 | E4 309 proofs; E3 197 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only |
 | ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
-| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 61 tests; BLE baseband reverse-engineered (E1 list in its README) | medium | DMA walkers without owner checks |
-| ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 3 tests; 8 guesses | low | CLIC and AHB/AXI DMA (shared with P4, S31) nearly untested |
+| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 57 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
+| ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 4 tests and the register fuzz test; 8 guesses | low | CLIC nearly untested |
 | ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
 | ESP32-S31 | E4 7 proofs; E3 3 tests and the register truth test; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
 | WiFi MAC adapters + world WiFi | E4 159 proofs reach WiFi setup, 12 check traffic; E3 world tests; E5 the Keenetic capture (partial: the profile does not reproduce it) | medium | rate decode and PHY registers E1; queues partly unbounded |
-| Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff; process-global connect permits |
-| BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples; E4 21 BLE proofs; E1 many | medium-low | the world central's anchor after 65,536 events; an empty channel map panics; no channel-map or encryption procedures |
-| BR/EDR (ESP32 core, world phone) | E3 tests; E4 Atom Echo A2DP/SPP proofs; E1 many | low | a short LMP payload panics the world |
-| chips (160 models, 7 stubs) | E4 proofs on devices that carry them (not instrumented); E3 256 tests, mostly replaying reference drivers' sequences, rarely datasheet vectors; E2 for 139 READMEs citing pinned sources; 171 guesses in code | medium-low per chip | 45 models without a test; 12 models on no proven device; whether a proof talks to a chip is unknown |
+| Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines), property tests over any Ethernet frame (`tests/fuzz.rs`); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff (documented); process-global connect permits |
+| BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples, links past the event counter wrap and through a channel map update, property tests over any PDU; E4 21 BLE proofs; E1 many | medium-low | no PHY update or encryption procedures in the world |
+| BR/EDR (ESP32 core, world phone) | E3 tests, property tests over any baseband packet and L2CAP frame; E4 Atom Echo A2DP/SPP proofs; E1 many | low | |
+| chips (160 models, 7 stubs) | E4 proofs whose runs reached the model (per-proof coverage, [below](#proof-strength-wp4)); E3 256 tests, mostly replaying reference drivers' sequences, rarely datasheet vectors; E2 for 139 READMEs citing pinned sources; 171 guesses in code | medium-low per chip | 45 models without a test; 12 models on no proven device; 10 models on proven devices that no proof reaches (see below); corrupted I2C reads go unnoticed by most proofs |
 | board-kit | E3 20 tests; E4 every proof | medium | |
 | devices (252) | E4 at least one proof each; 202 guesses in code | medium | proofs as weak as their checks |
-| HTTP API, WebSocket | E3 11 web tests | low | no schema test against `api/openapi.yaml` (drift found); no fuzzing; origin check |
+| HTTP API, WebSocket | E3 16 web tests, the protocol's rules, `m5emu/src/api_spec.rs` (the OpenAPI file against the code, both ways) | medium | no fuzzing |
 | Page (`web/`) | none | E0 | |
-| `regress.py`, `catalog.py` | none: no tests of their own | E0 | the verdict holes above |
+| `regress.py`, `catalog.py` | E3 `scripts/test_scripts.py` (verdicts, golden limits, proof fields, coverage mapping; CI); the verdicts' sensitivity measured by model mutation | medium | per-proof coverage needs a suite run (`--coverage`) to stay current |
+
+## Proof strength (WP4)
+
+Strict verdicts, run over all 480 proofs (`regress.py --strict`, at `wp4-merge`), failed 53
+proofs that had passed; none of them was an early stop or an emulator fault (no proof had been
+passing on a run that never reached its end), but:
+
+- 26 proofs checked world or model observations (a peer's GATT discovery, BLE air decodes, the
+  access point's rate statistics, UVC frames, audio levels) as console lines: now `log` lines.
+  `cores3/coex` matched `SCANNING` in the echo of its own script: it prints it computed now.
+- 27 goldens no longer passed once a screenshot must get more than half of the golden's content
+  right: 22 xiaozhi pages whose goldens were stale by the scroll position of their marquee (the
+  8 % tolerance had hidden it; rewritten after looking at each pair), and the 5 proofs below.
+- 10 goldens were blank at 96 pixels. Four touch-test proofs now draw two strokes on the canvas;
+  the S3-LCD-0.85 factory golden was the RGB colour tile, not the network page its note claimed,
+  and a BOOT click now moves to the next tile; five (the P4 and P4X EV chatbot clocks, two
+  Guition xiaozhi pages, the T-Display-S3-AMOLED colour test's last step) declare `blank = true`
+  and rest on their console lines.
+- Six proofs passed although their firmware crashed or reset: the Freenove OpenAI builds booted
+  without their bootloader and hit a BREAK in the synthetic app entry on the first boot (they
+  boot through the vendor's bootloader now and do not crash); two P4 xiaozhi proofs went on past
+  the documented LVGL rotation-buffer crash (they end at LVGL's start); five firmware restart on
+  purpose (`resets = 1`).
+
+Model mutation (`regress.py --mutate KIND`; a proof that claims the broken part should fail):
+
+| Mutation | Proofs run | Detected | Survivors |
+| --- | --- | --- | --- |
+| `display-blank` | 53 (one per family, a third of the families) | 53 | none; `catalog.py --check` also shows that no golden accepts a black or flat screen |
+| `wifi-off` | 9 (every proof that joins the access point) | 9 | none |
+| `touch-dead` | 25 (every scripted touch) | 24 | `t-display-p4/lvgl-touch-draw`: its thin trace is under 1 % of the golden; it allows 0.3 % now |
+| `keys-dead` | 120 (every scripted key, encoder and knob) | 115 | three Vietnam xiaozhi proofs pressed volume + unchecked (they check the new volume now); `esp32-s3-touch-lcd-4.3c/xiaozhi` presses BOOT but claims only the setup screen; `dial/uiflow2`'s knob bypassed the mutation (fixed; detected now); `atk-dnesp32s3-box3/xiaozhi`: the audio test its note credited to K0 starts 2.1 s in without any input (open: a key reading pressed at start, or the firmware) |
+| `i2c-absent` | 84 (one proof per family, every other family, whose run reached an I2C chip) | 66 | 18 whose checks never depend on a chip (screens on SPI, firmware that tolerates a missing codec) |
+| `i2c-corrupt` | 84 (the same) | 27 | 57: firmware configures codecs and sensors without reading them back, and the proofs check screens and boot lines; I2C read paths are weakly proven |
+| `gpio-irq` | 57 (every scripted touch, a third of the key proofs) | 12 | 45: most drivers poll (`iot_button`, LVGL's touch read), so these proofs show inputs, not GPIO interrupts |
+
+Per-proof coverage (`m5emu --coverage`, recorded by `regress.py --coverage` into
+[docs/coverage.json](../coverage.json)) lists for each passing proof the board parts its run
+reached (an I2C chip that acknowledged a transfer, an SPI device, a panel switched on or drawn
+to, a card that took commands, UART, USB, audio, camera and LED parts that moved data) and, per
+SoC, the register blocks reached through a model or through the register RAM fallback.
+Of the 148 modelled chips on devices with a proof, 138 are reached by at least one proof, and
+1702 of the 2621 pairs of a proof and a chip its device carries reach the chip: the phase-1
+count of "proofs on devices that carry it" overstated chip evidence by about a third. No proof
+reaches `aw8737a`, `ns4150b`, `tpa6211a1`, `msm261d4030h1cpm`, `sph0645lm4h_b`, `pcm5100a` (parts
+without a control interface the instrument counts), `eta6098` (a charger), `bmm150` (behind the
+BMI270's auxiliary bus), `sc7a20` and `tlv320aic3104`; 33 proofs reach no chip at all. Every
+proof also touches registers without a model (register RAM): all 309 S3 proofs, for instance.
+`catalog.py` writes the E4 line of every chip and SoC README from it; `--check`
+fails when a proof has none.
 
 ## Where the evidence is circular
 
@@ -95,11 +144,11 @@ hand), **low** (E4 alone, or mostly E1/E2).
 
 ## Gaps that would raise confidence most
 
-1. Make the proof verdicts strict (early stop, guest-only console, golden vs flat screen):
-   every E4 above depends on them ([plan WP4](plan.md#wp4-the-proofs-prove-what-they-claim)).
+1. Done (WP4): strict proof verdicts ([above](#proof-strength-wp4)). Still weak: I2C reads
+   and GPIO interrupts, which few proofs notice when broken.
 2. Run lockstep, branch and snapshot tests in CI on cached images (the strongest oracles exist
    and are manual).
 3. An instruction-semantics oracle (QEMU) for both ISAs.
 4. ~~Register truth from SVDs for `esp-periph` and the SoCs.~~ Done in WP1
    ([regtruth.md](regtruth.md), [census.md](census.md)).
-5. Per-proof coverage of chips and peripherals, so E4 means "a proof exercised it".
+5. Done (WP4): per-proof coverage of chips and register blocks; E4 lines are generated from it.

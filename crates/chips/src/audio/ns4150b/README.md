@@ -17,7 +17,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 220 firmware proofs (147 with console checks, 178 with a golden picture) on 98 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: none: 215 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

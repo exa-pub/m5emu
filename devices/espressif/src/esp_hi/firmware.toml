@@ -42,6 +42,7 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 absent = ["BLE assert"]
 notes = "The C3's own controller (ROM and library link layer on the link controller model, which it shares with the S3) and the world's link-layer central: the central connects, discovers the services and reads the device name."

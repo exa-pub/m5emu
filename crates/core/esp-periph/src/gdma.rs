@@ -120,3 +120,193 @@ impl Device for Gdma {
     fn debug(&mut self, on: bool) { self.dbg = on; }
     fn irq_sources(&self) -> u64 { (0..GDMA_CHANNELS).fold(0, |m, i| m | ((self.out[i].irq() as u64) << i) | ((self.inp[i].irq() as u64) << (GDMA_CHANNELS + i))) }
 }
+
+// ------------------------------------------------------------------ the descriptor walk the buses share
+
+/// Interrupt bits of a channel in the shared layout (the C6's and C5's `GDMA_*_INT_RAW`; the C3's
+/// combined register is translated into it): OUT_DONE, OUT_EOF, OUT_DSCR_ERR, OUT_TOTAL_EOF;
+/// IN_DONE, IN_SUC_EOF, IN_ERR_EOF, IN_DSCR_ERR, IN_DSCR_EMPTY (ESP-IDF 2ef4b3a9
+/// `soc/esp32c6/register/soc/gdma_reg.h`).
+pub const OUT_DONE: u32 = 1 << 0;
+pub const OUT_EOF: u32 = 1 << 1;
+pub const OUT_DSCR_ERR: u32 = 1 << 2;
+pub const OUT_TOTAL_EOF: u32 = 1 << 3;
+pub const IN_DONE: u32 = 1 << 0;
+pub const IN_SUC_EOF: u32 = 1 << 1;
+pub const IN_DSCR_ERR: u32 = 1 << 3;
+pub const IN_DSCR_EMPTY: u32 = 1 << 4;
+/// CONF0 bit 2, OUT_AUTO_WRBACK: "enable automatic outlink-writeback when all the data in TX
+/// buffer has been transmitted"; CONF1 bit 12, IN/OUT_CHECK_OWNER: "enable checking the owner
+/// attribute of the descriptor" (`gdma_reg.h`). Without it the owner bit is not looked at.
+pub const OUT_AUTO_WRBACK: u32 = 1 << 2;
+pub const CHECK_OWNER: u32 = 1 << 12;
+/// The most descriptors one call of a walk goes through: a list of empty buffers that loops
+/// costs this much and no more (each descriptor holds at most 4095 bytes).
+pub const DESCRIPTOR_BUDGET: usize = 4096;
+
+fn load_desc(mem: &mut dyn crate::sdmmc::DmaMemory, addr: u32) -> Option<(u32, DmaDesc)> {
+    let mut w = [0u8; 12];
+    if addr == 0 || !mem.read(addr, &mut w) { return None; }
+    let word = |i: usize| u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap());
+    let dw0 = word(0);
+    Some((dw0, DmaDesc { addr, size: dw0 & 0xfff, length: (dw0 >> 12) & 0xfff, eof: dw0 & (1 << 30) != 0, owner_dma: dw0 & (1 << 31) != 0, buf: word(1), next: word(2) }))
+}
+
+impl GdmaOutCh {
+    /// Stop with OUT_DSCR_ERR: a descriptor the channel could not read or write back, a buffer
+    /// it could not read, or one the CPU owns under OUT_CHECK_OWNER ("descriptor error,
+    /// including owner error, the second and third word error"). The channel keeps the
+    /// descriptor, so that a RESTART goes on there.
+    fn descriptor_error(&mut self) { self.running = false; self.int_raw |= OUT_DSCR_ERR; }
+
+    /// Up to `want` bytes from the list, from where the channel stands. Each descriptor it
+    /// empties is done: OUT_DONE, its owner bit handed back to the CPU under OUT_AUTO_WRBACK,
+    /// OUT_EOF (and OUT_EOF_DES_ADDR) when it is marked EOF; at the end of the list (next 0)
+    /// OUT_TOTAL_EOF and the channel stops. With `until_eof` the walk ends after a descriptor
+    /// marked EOF (a peripheral that takes one packet). What a broken list delivered is
+    /// returned, and the channel shows the error, not a completion.
+    pub fn pull(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory, want: usize, until_eof: bool) -> Vec<u8> {
+        let mut data = Vec::new();
+        for _ in 0..DESCRIPTOR_BUDGET {
+            if data.len() >= want || !self.running || self.desc == 0 { break; }
+            let Some((dw0, d)) = load_desc(mem, self.desc) else { self.descriptor_error(); break };
+            if self.conf1 & CHECK_OWNER != 0 && !d.owner_dma { self.descriptor_error(); break; }
+            let take = (d.length.saturating_sub(self.buf_pos) as usize).min(want - data.len());
+            if take > 0 {
+                let mut b = vec![0; take];
+                if !mem.read(d.buf.wrapping_add(self.buf_pos), &mut b) { self.descriptor_error(); break; }
+                data.extend_from_slice(&b);
+                self.buf_pos += take as u32;
+            }
+            if self.buf_pos < d.length { break; }
+            if self.conf0 & OUT_AUTO_WRBACK != 0 && !mem.write(d.addr, &(dw0 & !(1 << 31)).to_le_bytes()) { self.descriptor_error(); break; }
+            self.int_raw |= OUT_DONE;
+            if d.eof { self.int_raw |= OUT_EOF; self.eof_desc = d.addr; }
+            self.buf_pos = 0;
+            if d.next == 0 { self.running = false; self.desc = 0; self.int_raw |= OUT_TOTAL_EOF; break; }
+            self.desc = d.next;
+            if d.eof && until_eof { break; }
+        }
+        data
+    }
+}
+
+impl GdmaInCh {
+    fn descriptor_error(&mut self) { self.running = false; self.int_raw |= IN_DSCR_ERR; }
+
+    /// Received bytes into the list from where the channel stands: each descriptor filled to its
+    /// size, or closed with SUC_EOF after `eof_every` bytes since the last EOF (0: never) or at
+    /// the end of `data` with `eof_at_end`, and written back with its length, the owner handed
+    /// to the CPU (the hardware clears a receive descriptor's owner bit itself). A descriptor
+    /// the CPU owns under IN_CHECK_OWNER, an empty one, or one the channel cannot read or write
+    /// stops it with IN_DSCR_ERR; no descriptor left raises IN_DSCR_EMPTY. Returns the bytes
+    /// taken (the rest is lost, as from a full FIFO).
+    pub fn push(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory, data: &[u8], eof_every: u32, eof_at_end: bool) -> usize {
+        let mut pos = 0;
+        let mut steps = 0;
+        while pos < data.len() || (eof_at_end && pos == data.len() && self.buf_pos > 0) {
+            steps += 1;
+            if steps > DESCRIPTOR_BUDGET { break; }
+            if !self.running || self.desc == 0 { if pos < data.len() { self.int_raw |= IN_DSCR_EMPTY; } break; }
+            let Some((dw0, d)) = load_desc(mem, self.desc) else { self.descriptor_error(); break };
+            if (self.conf1 & CHECK_OWNER != 0 && !d.owner_dma) || d.size == 0 || self.buf_pos > d.size { self.descriptor_error(); break; }
+            let until_eof = if eof_every != 0 { eof_every.saturating_sub(self.rx_eof_pos).max(1) } else { u32::MAX };
+            let n = ((d.size - self.buf_pos).min(until_eof) as usize).min(data.len() - pos);
+            if n > 0 && !mem.write(d.buf.wrapping_add(self.buf_pos), &data[pos..pos + n]) { self.descriptor_error(); break; }
+            pos += n; self.buf_pos += n as u32; self.rx_eof_pos += n as u32;
+            let at_eof = (eof_every != 0 && self.rx_eof_pos >= eof_every) || (eof_at_end && pos == data.len());
+            if !(at_eof || self.buf_pos == d.size) { continue; }
+            let v = (dw0 & !(0xfff << 12) & !(3 << 30)) | (self.buf_pos & 0xfff) << 12 | if at_eof { 1 << 30 } else { 0 };
+            if !mem.write(d.addr, &v.to_le_bytes()) { self.descriptor_error(); break; }
+            self.int_raw |= IN_DONE;
+            if at_eof { self.int_raw |= IN_SUC_EOF; self.eof_desc = d.addr; self.rx_eof_pos = 0; }
+            self.desc = d.next; self.buf_pos = 0;
+            if self.desc == 0 { self.running = false; }
+            if at_eof && pos == data.len() { break; }
+        }
+        pos
+    }
+}
+
+#[cfg(test)]
+mod walk_tests {
+    use super::*;
+    use crate::sdmmc::DmaMemory;
+
+    struct Ram(Vec<u8>);
+    impl DmaMemory for Ram {
+        fn read(&mut self, a: u32, b: &mut [u8]) -> bool { let a = a as usize; let Some(s) = self.0.get(a..a + b.len()) else { return false }; b.copy_from_slice(s); true }
+        fn write(&mut self, a: u32, d: &[u8]) -> bool { let a = a as usize; let Some(s) = self.0.get_mut(a..a + d.len()) else { return false }; s.copy_from_slice(d); true }
+    }
+    fn desc(m: &mut Ram, at: u32, owner: bool, eof: bool, size: u32, length: u32, buf: u32, next: u32) {
+        let dw0 = (owner as u32) << 31 | (eof as u32) << 30 | length << 12 | size;
+        for (i, w) in [dw0, buf, next].iter().enumerate() { m.0[at as usize + 4 * i..at as usize + 4 * i + 4].copy_from_slice(&w.to_le_bytes()); }
+    }
+    fn dw0(m: &Ram, at: u32) -> u32 { u32::from_le_bytes(m.0[at as usize..at as usize + 4].try_into().unwrap()) }
+    fn out(at: u32) -> GdmaOutCh { GdmaOutCh { desc: at, running: true, ..Default::default() } }
+    fn inp(at: u32) -> GdmaInCh { GdmaInCh { desc: at, running: true, ..Default::default() } }
+
+    #[test]
+    fn out_hands_descriptors_back_only_under_auto_writeback() {
+        let mut m = Ram(vec![0; 0x1000]);
+        for i in 0..8 { m.0[0x400 + i] = i as u8; }
+        desc(&mut m, 0x100, true, false, 4, 4, 0x400, 0x110);
+        desc(&mut m, 0x110, true, true, 4, 4, 0x404, 0);
+        let mut c = out(0x100);
+        assert_eq!(c.pull(&mut m, 100, false), (0..8).collect::<Vec<u8>>());
+        assert_eq!(c.int_raw, OUT_DONE | OUT_EOF | OUT_TOTAL_EOF);
+        assert!(!c.running && c.eof_desc == 0x110);
+        assert_ne!(dw0(&m, 0x100) & 1 << 31, 0, "the owner bit stays without OUT_AUTO_WRBACK");
+        let mut c = GdmaOutCh { conf0: OUT_AUTO_WRBACK, ..out(0x100) };
+        c.pull(&mut m, 100, false);
+        assert_eq!((dw0(&m, 0x100) & 1 << 31, dw0(&m, 0x110) & 1 << 31), (0, 0));
+    }
+
+    #[test]
+    fn out_checks_the_owner_only_when_asked_and_a_broken_list_is_no_completion() {
+        let mut m = Ram(vec![0; 0x1000]);
+        desc(&mut m, 0x100, false, true, 4, 4, 0x400, 0);
+        assert_eq!(out(0x100).pull(&mut m, 4, false).len(), 4, "the owner is not looked at");
+        let mut c = GdmaOutCh { conf1: CHECK_OWNER, ..out(0x100) };
+        assert!(c.pull(&mut m, 4, false).is_empty());
+        assert_eq!((c.int_raw, c.running, c.desc), (OUT_DSCR_ERR, false, 0x100));
+        // a buffer outside memory
+        desc(&mut m, 0x100, true, true, 4, 4, 0xffff_0000, 0);
+        let mut c = out(0x100);
+        c.pull(&mut m, 4, false);
+        assert_eq!(c.int_raw & (OUT_DSCR_ERR | OUT_EOF | OUT_TOTAL_EOF), OUT_DSCR_ERR);
+    }
+
+    #[test]
+    fn a_looping_list_of_empty_buffers_ends_within_the_budget() {
+        let mut m = Ram(vec![0; 0x1000]);
+        desc(&mut m, 0x100, true, false, 0, 0, 0x400, 0x100);
+        let mut c = out(0x100);
+        assert!(c.pull(&mut m, 4, false).is_empty());
+        assert!(c.running, "still going: the next call goes on");
+        desc(&mut m, 0x200, true, false, 0, 0, 0x400, 0x200);
+        let mut r = inp(0x200);
+        assert_eq!(r.push(&mut m, &[1, 2, 3], 0, false), 0);
+        assert_eq!(r.int_raw, IN_DSCR_ERR, "an empty receive buffer is a descriptor error");
+    }
+
+    #[test]
+    fn in_fills_closes_at_eof_and_respects_the_owner() {
+        let mut m = Ram(vec![0; 0x1000]);
+        desc(&mut m, 0x100, true, false, 4, 0, 0x400, 0x110);
+        desc(&mut m, 0x110, true, false, 4, 0, 0x404, 0);
+        let mut r = inp(0x100);
+        assert_eq!(r.push(&mut m, &[1, 2, 3, 4, 5, 6], 0, true), 6);
+        assert_eq!(&m.0[0x400..0x406], &[1, 2, 3, 4, 5, 6]);
+        assert_eq!(dw0(&m, 0x100) >> 30, 0, "full: owner back, no EOF");
+        assert_eq!((dw0(&m, 0x110) >> 30, dw0(&m, 0x110) >> 12 & 0xfff), (1, 2), "SUC_EOF after 2 bytes");
+        assert_eq!(r.int_raw, IN_DONE | IN_SUC_EOF);
+        desc(&mut m, 0x100, false, false, 4, 0, 0x400, 0);
+        let mut r = GdmaInCh { conf1: CHECK_OWNER, ..inp(0x100) };
+        assert_eq!(r.push(&mut m, &[9], 0, false), 0);
+        assert_eq!((r.int_raw, r.running), (IN_DSCR_ERR, false));
+        let mut r = GdmaInCh { running: false, ..inp(0) };
+        r.push(&mut m, &[9], 0, false);
+        assert_eq!(r.int_raw, IN_DSCR_EMPTY);
+    }
+}

@@ -3,6 +3,7 @@
 //! chips' RNG), one file each, plus the plumbing that mounts them: the `Device` trait every model
 //! implements and the `DeviceSet` table a chip fills in once — dispatch, interrupt sources, clock
 //! ticks and timer deadlines all come from that one table.
+pub mod audit;
 pub mod device;
 pub mod mmio;
 pub mod regram;
@@ -60,6 +61,7 @@ pub use sha::Sha;
 pub use aes::Aes;
 pub use rsa::Rsa;
 pub use gdma::{read_desc, DmaDesc, Gdma, GdmaInCh, GdmaOutCh, DMA_ADDR_BASE, GDMA_CHANNELS, GDMA_CH_STRIDE};
+pub use sdmmc::DmaMemory;
 pub use i2s::I2s;
 pub use rmt::{Rmt, RmtTxCh, RMT_MEM_WORDS};
 pub use gpspi::{GpSpi, GpSpiTransfer};

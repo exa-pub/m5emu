@@ -32,6 +32,11 @@ second ([RISC-V](#risc-v-c5-c6-p4)) the RISC-V one; what both share is in `emu-c
   (`Link`), builds the per-dispatch `ChainCtx`, and resumes a budget cut in whichever block the
   code stopped.
 
+A WASM backend for the Xtensa cores (`jit/wasm*.rs` with its tests, about 10k lines, inherited
+from esp32sim's browser build) compiled only for `wasm32`, which nothing in this project built or
+tested; it was removed with its hooks in the block cache. The last tree that has it is
+`fb11efbc` (`git show fb11efbc:crates/core/xtensa-lx7/src/jit/wasm.rs`).
+
 Register plan (all callee-saved, so helpers can be called anywhere):
 
 | register | holds |

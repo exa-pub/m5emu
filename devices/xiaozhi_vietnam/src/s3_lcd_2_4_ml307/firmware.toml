@@ -19,6 +19,6 @@ script = """
 5.0 board {"t":"key","name":"vol+","down":true}
 5.2 board {"t":"key","name":"vol+","down":false}
 """
-console = ["SKU=xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307", "Access Point started with SSID TienHuyIoT-", "STATE: configuring"]
+console = ["SKU=xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307", "Access Point started with SSID TienHuyIoT-", "STATE: configuring", "AudioCodec: Set output volume to 80"]
 absent = ["assert failed"]
 notes = "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"

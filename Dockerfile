@@ -34,5 +34,6 @@ COPY --from=binary /out/m5emu /m5emu
 COPY LICENSE THIRD_PARTY.md /
 COPY licenses /licenses
 EXPOSE 8080
-# inside a container the page has to be reachable from outside it
+# inside a container the page has to be reachable from outside it; requests must still address
+# it as localhost or by IP address (published ports do), or by a name given with --allow-host
 ENTRYPOINT ["/m5emu", "--listen", "0.0.0.0"]

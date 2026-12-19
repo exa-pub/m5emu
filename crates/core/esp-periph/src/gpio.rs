@@ -154,6 +154,7 @@ impl Gpio {
         // level-type interrupts on current input, plus latched edge status, gated by INT_ENA (bits 13..17, bit 13 = core0)
         debug_assert_eq!(self.irq_ena, (0..self.pins as usize).fold(0, |m, p| m | (((self.pin[p] >> 13) & 1) as u64) << p), "pin configuration changed without write()");
         let ena = self.irq_ena;
+        if crate::audit::mutated(crate::audit::Mutation::GpioIrq) { return false; }
         self.status & ena != 0 || ena & self.irq_low & !self.input != 0 || ena & self.irq_high & self.input != 0
     }
     /// GPIO_PINn: the pin's interrupt type and enable and its pad driver.

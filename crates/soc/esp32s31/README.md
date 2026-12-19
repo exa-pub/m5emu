@@ -131,10 +131,11 @@ takes it from the channel the station's probe requests name, as on the C5 and C6
 Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
 
 - E5 (manual): branch test on the Korvo-1.
-- E4: 7 proofs (all with console checks).
+- E4: 7 proofs ran on it (7 with console checks, 3 with a golden picture). Register blocks they reached through a model, with the number of proofs: 0x20100000 7, 0x20104000 7, 0x2010d000 7, 0x2010f000 7, EFUSE 7, FLASH_SPI0 7, FLASH_SPI1 7, GPIO 7, HP_SYS 7, HP_SYS_CLKRST 7, INTMTX 7, IO_MUX 7, LP_AONCLKRST 7, LP_SYS 7, RTC_TIMER 7, SHA 7, SYSTIMER 7, TIMG0 7, TIMG1 7, TRNG 7, UART0 7, USB_SERIAL_JTAG 7, AHB_DMA 4, I2S0 4, PSRAM_MSPI0 4, PSRAM_MSPI1 4, AES 3, AXI_DMA 3, I2C0 3, RMT 3, I2C1 2, ADC 1, LCD_CAM 1, SPI2 1, SPI3 1. Blocks without a model they accessed (register RAM): 0x20105000 7, 0x20107000 7, 0x20108000 7, 0x20109000 7, 0x2010f000 7, CNNT_SYS 7, HP_ALIVE_SYS 7, HP_PERI0_PMS 7, HP_PERI1_PMS 7, KEYMNG 7, LP_ANA 7, LP_GPIO 7, LP_PERICLKRST 7, LP_PERI_PMS/LP_TEE/LP_APM 7, PMU 7, RTC_WDT 7, TEE/APM 7, TSENS 7, IOMUX_MSPI_PIN 4, 0x20106000 3. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 3 unit tests.
 - E1: 6 guesses in the code; WiFi register offsets partly guessed (README's known discrepancies).
 - E3 (WP1): the register truth test (`tests/regtruth.rs`): 2389 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals.
 - Gaps: TSENS and PMS blocks answer from their descriptions only ([R8](../../../docs/audit/risks.md#r8)); evidence is thin.
 
 ## Datasheets

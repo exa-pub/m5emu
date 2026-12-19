@@ -113,7 +113,9 @@ impl WifiMac {
     pub fn new() -> Self { WifiMac { ram: RegRam::new(), ram2: RegRam::new(), ram3: RegRam::new(), log: false, tsf_offset: 0, tsf_latched: 0, now_cycles: 0, pm: MacPmTimers::default(), rx_base: 0, rx_next: 0, rx_last: 0, events: 0, pwr_events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() } }
     pub fn irq(&self) -> bool { self.events != 0 || self.pwr_events != 0 }
     /// TX queue n has its PLCP0 register at 0xd08 - 8n (hal_mac_txq_enable: (0x0c0067a1 - n) << 3).
-    fn txq_of(off: u32) -> Option<u8> { if off <= 0xd08 && (0xd08 - off).is_multiple_of(8) && (0xd08 - off) / 8 < 16 { Some(((0xd08 - off) / 8) as u8) } else { None } }
+    /// Eleven, as on the C3 (`esp32c3::wifi`): a twelfth would be the state and clear registers
+    /// at 0xcb0 and 0xca8, and its PLCP1 and result words would lie outside their block.
+    fn txq_of(off: u32) -> Option<u8> { if off <= 0xd08 && (0xd08 - off).is_multiple_of(8) && (0xd08 - off) / 8 < 11 { Some(((0xd08 - off) / 8) as u8) } else { None } }
     /// Block 0x34 words of a queue the model uses: its TX configuration (0x2f8 - 76n, the rate)
     /// and its result word (0x320 - 76n, written by `tx_done`).
     fn tx_word(off: u32) -> bool { [0x2f8u32, 0x320].iter().any(|&b| off <= b && (b - off) % 76 == 0 && (b - off) / 76 < 11) }

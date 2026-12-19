@@ -14,7 +14,7 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 185 firmware proofs (127 with console checks, 161 with a golden picture) on 77 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 140 firmware proofs reached it (96 with console checks, 132 with a golden picture) on 74 devices, of 169 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.

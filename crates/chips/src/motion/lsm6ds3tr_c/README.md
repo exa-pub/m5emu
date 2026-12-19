@@ -12,7 +12,7 @@ STMicroelectronics IMU / motion, I2C, I2C address 0x6A or 0x6B.
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 4 firmware proofs (4 with console checks, 2 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 3 firmware proofs reached it (3 with console checks, 2 with a golden picture) on 2 devices, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.

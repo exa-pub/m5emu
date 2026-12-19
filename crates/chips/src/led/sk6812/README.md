@@ -12,7 +12,7 @@ Opsco (Worldsemi WS2812 compatible), single-wire (RMT).
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 32 firmware proofs (19 with console checks, 19 with a golden picture) on 13 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 91 firmware proofs reached it (79 with console checks, 66 with a golden picture) on 70 devices, of 105 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

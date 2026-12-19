@@ -320,30 +320,9 @@ impl SocBus {
     fn spi2_dma_tx(&mut self) {
         let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
         let Some(ch) = self.periph.gdma.state.out_channel_for(0) else { self.periph.spi2.fail_dma_tx(); return };
-        let mut need = (bits as usize).div_ceil(8);
-        let mut data = Vec::with_capacity(need);
-        for _ in 0..4096 {
-            let c = self.periph.gdma.state.out[ch];
-            if need == 0 || !c.running || c.desc == 0 { break; }
-            let d = esp_periph::read_desc(&|a| self.sram32(a), c.desc);
-            let take = (d.length.saturating_sub(c.buf_pos) as usize).min(need);
-            if take > 0 {
-                let Some(bytes) = self.sram_bytes(d.buf.wrapping_add(c.buf_pos), take) else { break };
-                data.extend_from_slice(bytes);
-                need -= take;
-            }
-            if c.buf_pos + take as u32 >= d.length {
-                let dw0 = self.sram32(d.addr) & !(1 << 31);                  // owner back to the CPU
-                self.sram_store(d.addr, &dw0.to_le_bytes());
-                let o = &mut self.periph.gdma.state.out[ch];
-                o.int_raw |= 1 << 0;                                          // OUT_DONE
-                if d.eof { o.int_raw |= 1 << 1; o.eof_desc = d.addr; }       // OUT_EOF
-                if d.next == 0 { o.running = false; o.desc = 0; o.buf_pos = 0; o.int_raw |= 1 << 3; break; }   // OUT_TOTAL_EOF
-                o.desc = d.next; o.buf_pos = 0;
-            } else {
-                self.periph.gdma.state.out[ch].buf_pos += take as u32;
-            }
-        }
+        let mut c = self.periph.gdma.state.out[ch];
+        let data = c.pull(self, (bits as usize).div_ceil(8), false);
+        self.periph.gdma.state.out[ch] = c;
         self.periph.spi2.complete_dma_tx(&data);
     }
 
@@ -419,38 +398,13 @@ impl SocBus {
         let (out_ch, in_ch) = { let g = &self.periph.gdma.state; (g.out_channel_for(6), g.in_channel_for(6)) };
         if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
             self.periph.aes.dma_pending = false;
-            let mut input = Vec::new();
-            let (mut desc, mut last) = (self.periph.gdma.state.out[out_ch].desc, 0);
-            for _ in 0..4096 {
-                if desc == 0 { break; }
-                let d = esp_periph::read_desc(&|a| self.sram32(a), desc);
-                let Some(bytes) = self.sram_bytes(d.buf, d.length as usize) else { break };
-                input.extend_from_slice(bytes);
-                last = desc;
-                if d.eof { break; }
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.state.out[out_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
-
+            let mut c = self.periph.gdma.state.out[out_ch];
+            let input = c.pull(self, usize::MAX, true);
+            self.periph.gdma.state.out[out_ch] = c;
             let output = self.periph.aes.transform_blocks(&input);
-            let (mut desc, mut pos, mut last) = (self.periph.gdma.state.inp[in_ch].desc, 0usize, 0);
-            for _ in 0..4096 {
-                if desc == 0 || pos >= output.len() { break; }
-                let d = esp_periph::read_desc(&|a| self.sram32(a), desc);
-                let n = (d.size as usize).min(output.len() - pos);
-                if n == 0 || !self.sram_store(d.buf, &output[pos..pos + n]) { break; }
-                pos += n;
-                let eof = pos == output.len();
-                let dw0 = (self.sram32(desc) & !(0xfff << 12) & !(3 << 30)) | (n as u32) << 12 | if eof { 1 << 30 } else { 0 };
-                self.sram_store(desc, &dw0.to_le_bytes());
-                last = desc;
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.state.inp[in_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1);                            // IN_DONE, IN_SUC_EOF
+            let mut r = self.periph.gdma.state.inp[in_ch];
+            r.push(self, &output, 0, true);
+            self.periph.gdma.state.inp[in_ch] = r;
         }
         if self.periph.aes.dma_pending { return; }
         self.periph.aes.state = 2;                                       // DONE
@@ -471,7 +425,8 @@ impl SocBus {
             let now_us = self.now_us();
             // the rate the library chose: the slot's PLCP1 word, where the S3's is (`mac_tx_set_plcp1`
             // of the C3's libpp, ESP-IDF v5.5, writes 0x6003_42F8 - 76 × slot as the S3's does)
-            let phy = esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(0x2f8 - 76 * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
+            // (a queue past the eleventh has no PLCP1 word in this block: the link's rate)
+            let phy = 0x2f8u32.checked_sub(76 * slot as u32).and_then(|o| esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(o), esp_soc::rx_ctrl::RateCodes::Ht));
             let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when its exchange is over
             self.periph.wifi.tx_completing.push((out.done_at_us, slot, out));
@@ -711,6 +666,14 @@ impl Bus for SocBus {
     fn block_break(&self) -> bool { self.irq_dirty }
 }
 
+/// SRAM as the GDMA reads and writes it (descriptors and buffers live there).
+impl esp_periph::DmaMemory for SocBus {
+    fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+        match self.sram_bytes(addr, buf.len()) { Some(b) => { buf.copy_from_slice(b); true } None => false }
+    }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool { self.sram_store(addr, data) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -755,6 +718,7 @@ mod tests {
         bus.write32(desc + 8, 0).unwrap();
         bus.write32(buf, 0x4433_2211).unwrap();
         bus.write32(0x6003_f100, 0).unwrap();                            // OUT_PERI_SEL_CH0: SPI2
+        bus.write32(0x6003_f0d0, 1 << 2).unwrap();                       // OUT_CONF0_CH0: OUT_AUTO_WRBACK
         bus.write32(0x6003_f0e0, 1 << 21 | (desc & 0xf_ffff)).unwrap();  // OUT_LINK_CH0: START
         bus.write32(0x6002_4010, 1 << 27).unwrap();                      // USER: MOSI data phase
         bus.write32(0x6002_401c, 31).unwrap();                           // MS_DLEN: 32 bits

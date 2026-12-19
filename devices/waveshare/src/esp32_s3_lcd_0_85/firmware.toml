@@ -14,7 +14,12 @@ notes = "flash 8 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
-notes = "The factory screen (the network page; the microSD card is not found)."
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["st7735: send init commands success", "factory: BOOT KEY BUTTON_SINGLE_CLICK"]
+notes = "The factory UI's first tile fills the screen with red, green and blue in turn, a second each (`rgb_tile.c`); a click of BOOT moves the tileview on to the page with the IP address. The microSD card is not found."
 
 [[firmware]]
 name = "02_button_example"

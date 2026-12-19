@@ -75,7 +75,8 @@ name = "lvgl-touch-draw"
 seconds = 7
 script = "4.0 touch 120 400 1\n4.2 touch 200 500 1\n4.4 touch 280 600 1\n4.6 touch 360 700 1\n4.8 touch 420 800 1"
 console = ["InitHi8561Touch success"]
-notes = "A finger drawn across the page and held: the test reads whole frames of the HI8561's coordinate report and draws the trace, a marker and the contact's coordinates."
+pixels = 0.003
+notes = "A finger drawn across the page and held: the test reads whole frames of the HI8561's coordinate report and draws the trace, a marker and the contact's coordinates. The trace is thin and light: at 96 pixels it is under 1 % of the picture, so the proof allows 0.3 % (without a finger the screen differs by 0.85 %)."
 
 [[firmware]]
 name = "LilyGO xiaozhi v2.0.3 (HI8561 panel)"

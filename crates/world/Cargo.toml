@@ -9,3 +9,6 @@ description = "The world around an emulated device: the air (access point, the n
 emu-snap.workspace = true
 # the software SHA-1 / HMAC / PRF / AES key wrap of the WPA2 handshake
 esp-periph.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

@@ -13,7 +13,7 @@ Hynitron touch controller, I2C. Modelled by the [HYN-series model](../cst9220/mo
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 5 firmware proofs (2 with console checks, 5 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 5 firmware proofs reached it (2 with console checks, 5 with a golden picture) on 2 devices, of 5 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

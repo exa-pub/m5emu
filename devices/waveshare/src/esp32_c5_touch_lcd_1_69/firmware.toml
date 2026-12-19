@@ -56,7 +56,8 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["GAP procedure initiated: extended advertise", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["GAP procedure initiated: extended advertise", "connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 notes = "The packet-level controller (`--ble`) in place of the C5's own, at the native transport it shares with the C6 (`esp32c6::ble`): the world's central connects to the extended advertiser, discovers its services and reads the device name."
 
 [[firmware.proof]]
@@ -70,7 +71,8 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["GAP procedure initiated: extended advertise", "advertising service=cdab service=1118", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["GAP procedure initiated: extended advertise", "connection established; status=0"]
+log = ["advertising service=cdab service=1118", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 notes = "The C5's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: it advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary channel at 2M), the world's central answers with an AUX_CONNECT_REQ, connects, discovers the services and reads the device name."
 
 # A project of this repository (scripts/idf-example/ble_scan): a NimBLE observer that prints each
@@ -130,7 +132,8 @@ screen = false
 script = """
 0.0 world device at 5,0
 """
-console = ["phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 86.0: "]
+console = ["phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 86.0: "]
 notes = "802.11ax in 2.4 GHz: the C5 associates in HE20 with the openwrt-mt7915 access point and uploads 5 m from it at HE MCS 7 (86.0 Mbit/s)."
 
 [[firmware.proof]]
@@ -141,5 +144,6 @@ screen = false
 script = """
 0.0 world device at 5,0
 """
-console = ["connected with M5EMU, aid = 1, channel 36", "phy mode HE20, channel 36, access point 11ax 1", "upload: connected to the sink", "rssi -47", "the station's data frames by rate (Mbit/s): 86.0: "]
+console = ["connected with M5EMU, aid = 1, channel 36", "phy mode HE20, channel 36, access point 11ax 1", "upload: connected to the sink", "rssi -47"]
+log = ["the station's data frames by rate (Mbit/s): 86.0: "]
 notes = "5 GHz: the access point on channel 36 (OFDM basic rates, no DS Parameter Set); the C5 scans 2.4 GHz and then 5 GHz, the world following its radio by the carrier frequency the PHY writes into the baseband (0x600A_7848), associates in HE20 on channel 36, hears the access point 7 dB weaker than in 2.4 GHz (TGax's 20 log10(f / 2.4 GHz)) and uploads at HE MCS 7."

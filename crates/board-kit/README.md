@@ -11,8 +11,10 @@ code here.
 Evidence by [level](../../docs/audit/evidence.md#levels):
 
 - E4: every proof runs on a `Board`.
-- E3: 20 tests (I2C and SPI buses, bit-banged I2C, device descriptions); every device crate's
-  `describes_itself` checks its description with `check_family`.
-- Gaps: board commands take host paths for SD card images and camera pictures from the page and
-  the API ([R14](../../docs/audit/risks.md#r14)); a part's clock that is not the board's RTC
-  keeps the host's time ([R9](../../docs/audit/risks.md#r9)).
+- E3: 21 tests (I2C and SPI buses, bit-banged I2C, device descriptions, every listed board
+  command handled); every device crate's `describes_itself` checks its description with
+  `check_family`; `crates/m5emu/src/api_spec.rs` checks every device's state and description
+  and `BOARD_COMMANDS` against `api/openapi.yaml`.
+- Gaps: a part's clock that is not the board's RTC keeps the host's time
+  ([R9](../../docs/audit/risks.md#r9)). Host paths in board commands from the page and the API
+  are confined by the machine (`--files`, [R14](../../docs/audit/risks.md#r14)), not here.

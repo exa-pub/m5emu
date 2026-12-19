@@ -173,3 +173,26 @@ impl Device for I2s {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { I2s::write(self, off, v); WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
 }
+
+/// What the board hears of TX frames as the DMA delivered them: of each whole frame of `bpf`
+/// bytes, the first slot's sample as 16 bits (its top two bytes, little-endian; an 8-bit sample
+/// shifted up). A sample wider than the frame, which a firmware can configure between computing
+/// the frame and sending it, is read within the frame.
+pub fn frame_samples(bytes: &[u8], bpf: usize, sample_bytes: usize) -> Vec<i16> {
+    if bpf == 0 { return Vec::new(); }
+    bytes.chunks_exact(bpf).map(|f| match sample_bytes.min(bpf) {
+        0 | 1 => (f[0] as i8 as i16) << 8,
+        n => i16::from_le_bytes([f[n - 2], f[n - 1]]),
+    }).collect()
+}
+
+#[cfg(test)]
+mod frame_tests {
+    #[test]
+    fn samples_of_frames() {
+        assert_eq!(super::frame_samples(&[1, 2, 3, 4, 5, 6, 7, 8], 4, 2), [0x0201, 0x0605]);
+        assert_eq!(super::frame_samples(&[0x80, 0, 0x7f], 1, 1), [-0x8000, 0, 0x7f00]);
+        assert_eq!(super::frame_samples(&[1, 2, 3], 2, 4), [0x0201], "a sample wider than its frame stays inside it");
+        assert!(super::frame_samples(&[1], 0, 2).is_empty());
+    }
+}

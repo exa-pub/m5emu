@@ -67,8 +67,12 @@ impl CameraSensor for Sc2336 {
     fn chip(&self) -> &'static str { "SC2336" }
     fn output(&self) -> Option<Output> {
         if self.reset || self.power_down || self.reg(STREAM) & 1 == 0 { return None; }
+        // the output window is read out of the pixel array: a size register beyond it gives
+        // the whole array (**guess**: no datasheet says what a larger size does; the frame must
+        // not grow with a raw 16-bit register)
         let (width, height) = self.output_size();
         if width == 0 || height == 0 { return None; }
+        let (width, height) = (width.min(ARRAY.0), height.min(ARRAY.1));
         let m = self.reg(MIRROR_FLIP);
         let bits = if self.reg(FORMAT) & 0x0f == 0x08 { 8 } else { 10 };
         // the window: the output's share of the array, centred
@@ -103,5 +107,16 @@ mod tests {
         let card = crate::camera::TestCard::new();
         let f = crate::camera::frame(&o, crate::camera::CameraSource::scene(&card).0, 0);
         assert_eq!(f.len(), 1024 * 600);
+    }
+
+    #[test]
+    fn an_output_size_beyond_the_array_reads_out_the_array() {
+        let mut c = Sc2336::new();
+        for (r, v) in [(0x3208, 0xff), (0x3209, 0xff), (0x320a, 0xff), (0x320b, 0xff)] { sccb_write16(&mut c, r, v); }
+        sccb_write16(&mut c, STREAM, 1);
+        let o = c.output().unwrap();
+        assert_eq!((o.width, o.height), ARRAY);
+        let card = crate::camera::TestCard::new();
+        assert!(crate::camera::frame(&o, crate::camera::CameraSource::scene(&card).0, 0).len() >= (ARRAY.0 * ARRAY.1) as usize);
     }
 }

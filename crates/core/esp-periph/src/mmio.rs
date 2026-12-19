@@ -115,9 +115,31 @@ pub struct Misc {
     /// accesses no register model handled, so far (diagnostics: `regcheck`)
     #[snap(skip)]
     pub fallbacks: u64,
+    /// While coverage is recorded (`audit::coverage`): what each block was reached through so
+    /// far, bit 0 its model, bit 1 the register RAM, so that only a first access goes to the record.
+    #[snap(skip)]
+    covered: Vec<u8>,
 }
 impl Misc {
-    pub fn new() -> Misc { Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, fallbacks: 0 } }
+    pub fn new() -> Misc {
+        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, fallbacks: 0,
+               covered: if crate::audit::coverage() { vec![0; COVERED_BLOCKS] } else { Vec::new() } }
+    }
+}
+
+/// Blocks whose coverage `Misc` keeps a flag for; accesses further out are recorded every time.
+const COVERED_BLOCKS: usize = 4096;
+
+#[cold]
+fn cover<P: DeviceSet>(p: &mut P, block: u32, modelled: bool) {
+    let bit = if modelled { 1 } else { 2 };
+    if let Some(seen) = p.misc_mut().covered.get_mut(block as usize) {
+        if *seen & bit != 0 { return; }
+        *seen |= bit;
+    }
+    let name = match P::block_name(block) { "?" => format!("{:#010x}", P::BASE.wrapping_add(block << 12)), name => name.to_string() };
+    let soc = std::any::type_name::<P>().split("::").next().unwrap_or("?");
+    crate::audit::note_block(soc, &name, modelled);
 }
 impl Default for Misc { fn default() -> Self { Self::new() } }
 
@@ -150,15 +172,19 @@ pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
     p.pre_access(block, off, false);
     take_fallback();
     let v = match p.dispatch_read(block, off) {
-        Some(v) => match take_fallback() {
-            0 => v,
-            how => {
-                let v = if how > Fallback::Device as u8 { complete(P::regspec(), addr, v, how) } else { v };
-                note(p, addr, block, off, false, v, true);
-                v
+        Some(v) => {
+            if !p.misc().covered.is_empty() { cover(p, block, true); }
+            match take_fallback() {
+                0 => v,
+                how => {
+                    let v = if how > Fallback::Device as u8 { complete(P::regspec(), addr, v, how) } else { v };
+                    note(p, addr, block, off, false, v, true);
+                    v
+                }
             }
-        },
+        }
         None => {
+            if !p.misc().covered.is_empty() { cover(p, block, false); }
             let v = p.misc_mut().generic.entry(block).or_default().fallback_read(off);
             let v = complete(P::regspec(), addr, v, take_fallback());
             note(p, addr, block, off, false, v, false);
@@ -182,8 +208,11 @@ pub fn write32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32, v: u32) -> WriteEf
     p.pre_access(block, off, true);
     take_fallback();
     match p.dispatch_write(block, off, v) {
-        Some(fx) => { if take_fallback() != 0 { note(p, addr, block, off, true, v, true); } fx }
-        None => { note(p, addr, block, off, true, v, false); p.misc_mut().generic.entry(block).or_default().fallback_write(off, v); take_fallback(); WriteEffect::NONE }
+        Some(fx) => { if !p.misc().covered.is_empty() { cover(p, block, true); } if take_fallback() != 0 { note(p, addr, block, off, true, v, true); } fx }
+        None => {
+            if !p.misc().covered.is_empty() { cover(p, block, false); }
+            note(p, addr, block, off, true, v, false); p.misc_mut().generic.entry(block).or_default().fallback_write(off, v); take_fallback(); WriteEffect::NONE
+        }
     }
 }
 
@@ -343,7 +372,7 @@ macro_rules! device_set {
                 $( if !(false $(|| stringify!($alias) == "alias")?) && $crate::Device::has_deadline(&self.$($f)+) {
                     if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
-                        best = best.min(t.saturating_sub(1) * div);
+                        best = best.min(t.saturating_sub(1).saturating_mul(div));
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32
@@ -355,7 +384,7 @@ macro_rules! device_set {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
                         let total = self.$clk.cycles();
                         let gone = (total + pending) / div - total / div;
-                        best = best.min(t.saturating_sub(gone).saturating_sub(1) * div);
+                        best = best.min(t.saturating_sub(gone).saturating_sub(1).saturating_mul(div));
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32

@@ -1,6 +1,9 @@
 use super::*;
 use std::sync::{Arc, Mutex};
 
+#[path = "../../tests/support/boards.rs"]
+mod boards;
+
 const SPI2: u32 = 0x6002_4000;
 const GDMA: u32 = 0x6003_f000;
 const FIRST_DESC: u32 = 0x3fc9_0100;
@@ -992,9 +995,9 @@ fn empty_tick_flush_does_not_break_a_block() {
 #[test]
 fn host_touch_uses_the_current_bus_horizon_and_keeps_its_edge_timestamp() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.board = Box::new(crate::board::WaveshareAmoled18V2::new());
+    bus.board = Box::new(boards::EdgeBoard::new());
     bus.gpio_events = Some(Vec::new());
-    bus.periph.gpio.write(0x74 + 4 * u32::from(crate::board::PIN_AMOLED_TOUCH_INT), (2 << 7) | (1 << 13));
+    bus.periph.gpio.write(0x74 + 4 * u32::from(boards::PIN_TOUCH_INT), (2 << 7) | (1 << 13));
     bus.tick_budget = MAX_TICK_DEFER;
 
     assert_eq!(Bus::tick(&mut bus, 37), 0);
@@ -1006,10 +1009,10 @@ fn host_touch_uses_the_current_bus_horizon_and_keeps_its_edge_timestamp() {
 
     Bus::tick(&mut bus, 64);
 
-    assert!(!bus.periph.gpio.level(crate::board::PIN_AMOLED_TOUCH_INT));
+    assert!(!bus.periph.gpio.level(boards::PIN_TOUCH_INT));
     assert!(bus.periph.gpio.irq());
     assert!(bus.irq_dirty);
-    assert_eq!(bus.gpio_events.as_deref(), Some(&[(38, crate::board::PIN_AMOLED_TOUCH_INT, false)][..]));
+    assert_eq!(bus.gpio_events.as_deref(), Some(&[(38, boards::PIN_TOUCH_INT, false)][..]));
 }
 
 #[test]
@@ -1050,27 +1053,27 @@ fn reattaching_board_inputs_notifies_configured_level_irqs() {
 }
 
 #[test]
-fn reboot_reattaches_amoled_i2c_devices_and_restores_board_input_levels() {
+fn reboot_reattaches_board_i2c_devices_and_restores_board_input_levels() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.board = Box::new(crate::board::WaveshareAmoled18V2::new());
+    bus.board = Box::new(boards::EdgeBoard::new());
     bus.attach_board_devices();
-    for address in [0x15, 0x20, 0x34, 0x51, 0x6b] {
+    for address in boards::I2C_ADDRESSES {
         assert!(bus.periph.i2c[0].has_device(address));
     }
 
     Bus::tick(&mut bus, (crate::periph::CPU_HZ / 120) as u32);
     esp_soc::SocBus::touch_input(&mut bus, 100, 200, true);
     Bus::tick(&mut bus, 64);
-    assert!(!bus.periph.gpio.level(crate::board::PIN_AMOLED_TE));
-    assert!(!bus.periph.gpio.level(crate::board::PIN_AMOLED_TOUCH_INT));
+    assert!(!bus.periph.gpio.level(boards::PIN_PERIODIC));
+    assert!(!bus.periph.gpio.level(boards::PIN_TOUCH_INT));
 
     esp_soc::SocBus::reboot(&mut bus, [0; 6]);
 
-    for address in [0x15, 0x20, 0x34, 0x51, 0x6b] {
+    for address in boards::I2C_ADDRESSES {
         assert!(bus.periph.i2c[0].has_device(address));
     }
-    assert!(!bus.periph.gpio.level(crate::board::PIN_AMOLED_TE));
-    assert!(!bus.periph.gpio.level(crate::board::PIN_AMOLED_TOUCH_INT));
+    assert!(!bus.periph.gpio.level(boards::PIN_PERIODIC));
+    assert!(!bus.periph.gpio.level(boards::PIN_TOUCH_INT));
 }
 
 #[test]

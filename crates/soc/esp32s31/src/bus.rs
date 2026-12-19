@@ -443,26 +443,9 @@ impl SocBus {
         let want = (bits as usize).div_ceil(8);
         let peri = if host == 2 { 1 } else { 2 };
         let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(peri) else { return };   // not started yet: the next round retries
-        let (mut desc, mut last) = (self.periph.axi_dma.dma.inner.gdma.out[ch].desc, self.periph.axi_dma.dma.inner.gdma.out[ch].desc);
-        let mut data = Vec::with_capacity(want);
-        let mut guard = 0;
-        while desc != 0 && data.len() < want && guard < 4096 {
-            guard += 1;
-            let mut w = [0u8; 12];
-            if !esp_periph::sdmmc::DmaMemory::read(self, desc, &mut w) { break; }
-            let words: Vec<u32> = w.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
-            let d = esp_periph::read_desc(&|a| words[((a.wrapping_sub(desc)) / 4) as usize % 3], desc);
-            let n = (d.length as usize).min(want - data.len());
-            let mut b = vec![0u8; n];
-            if !esp_periph::sdmmc::DmaMemory::read(self, d.buf, &mut b) { break; }
-            data.extend_from_slice(&b);
-            last = desc;
-            if d.eof { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.axi_dma.dma.inner.gdma.out[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);
+        let mut c = self.periph.axi_dma.dma.inner.gdma.out[ch];
+        let data = c.pull(self, want, false);
+        self.periph.axi_dma.dma.inner.gdma.out[ch] = c;
         self.gpspi(host).complete_dma_tx(&data);
     }
 

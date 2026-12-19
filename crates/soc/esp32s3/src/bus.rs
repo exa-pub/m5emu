@@ -175,7 +175,7 @@ impl SocBus {
             ble: Default::default(),
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
-            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::Atech14::new()), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
+            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::NoBoard), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
             spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
             tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
@@ -322,15 +322,6 @@ impl SocBus {
     /// Reuse the existing compiled helper exit to schedule the first cache miss promptly.
     pub fn set_approximate_cache_yield_miss(&mut self, enabled: bool) {
         self.approximate_cache_yield_miss = enabled;
-    }
-
-    pub fn set_approximate_cache_inline(&mut self) -> bool {
-        if !cfg!(all(target_arch = "wasm32", feature = "cache-inline")) { return false; }
-        if self.approximate_cache.as_mut().and_then(|c| c.inline_view()).is_none() { return false; }
-        self.approximate_cache_inline = true;
-        self.approximate_cache_fast_internal = true;
-        self.invalidate_tlb();
-        true
     }
 
     pub fn take_approximate_cache_penalty(&mut self) -> u32 {
@@ -700,7 +691,8 @@ impl SocBus {
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
             // the rate the library chose: the slot's PLCP1 word (`mac_tx_set_plcp1`, 0x6003_42F8 - 76 × slot)
-            let phy = esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(0x2f8 - 76 * slot as u32), esp_soc::rx_ctrl::RateCodes::Ht);
+            // (a queue past the eleventh has no PLCP1 word in this block: the link's rate)
+            let phy = 0x2f8u32.checked_sub(76 * slot as u32).and_then(|o| esp_soc::rx_ctrl::tx_phy(self.periph.wifi.ram2.read(o), esp_soc::rx_ctrl::RateCodes::Ht));
             let out = self.periph.wifi.air.station_tx(&frame, TxVector { phy }, now_us);
             // the slot completes when its exchange is over
             self.periph.wifi.tx_completing.push((out.done_at_us, slot, out));
