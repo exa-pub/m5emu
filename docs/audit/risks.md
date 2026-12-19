@@ -207,6 +207,20 @@ its own CO5300 panel) and the S3 bus starts with `Atech14` (`esp32s3/src/bus.rs:
 Test: CI checks that `crates/soc/*/src` names no board and `board-kit`/`web` no device; move the
 board models to `devices/` and the shared IP to `esp-periph`.
 
+Status (WP5): board models closed, shared IP remaining. The four S3 boards, the C6 one, the
+chip models they used (`esp32s3::i2c`: CH32V003, OV5640, TCA9554, GT911, CST820, QMI8658) and
+`esp_soc::devices` (DCS panel, WS2812 chain, bit-banged SPI) are gone: nothing in m5emu used
+them. The three Waveshare boards are `devices/waveshare` devices with proofs (built from
+`crates/chips`, CO5300 included); the Atech 14-port motherboard and the ESP32-C6-LCD-1.47 had
+no firmware to prove them and no `device.toml`, so they were not moved (they are in git history
+at `fb11efbc`). A SoC's machine starts with `NoBoard`; `esp32c6::net::Network::add` takes the
+node's board. The SoC tests drive generic stand-in boards (`esp32s3/tests/support/boards.rs`).
+`crates/m5emu/tests/architecture.rs` checks the layering on every `cargo test`: dependencies of
+every layer, no `impl BoardModel` in a core or SoC crate, no device id or vendor in their code
+or in the board kit's and the page's. Remaining, allowlisted or out of the check: the world's
+dependency on `esp-periph` for WPA crypto; `esp32p4`/`esp32s31` on `esp32c5`/`esp32c6` (CLIC,
+AHB/AXI DMA, BLE) and the five copies of the I2S DMA pump, which belong in `esp-periph`.
+
 ### R17
 
 **Caches are timing models only.** Memory is always coherent (`esp32s3/src/approximate_cache.rs:1-5`),
@@ -234,3 +248,9 @@ Test: a segment overlapping 10 bytes with 10 new ones is taken; retransmits back
 **Code that nothing builds.** The WASM block backend (`xtensa-lx7/src/jit/wasm*.rs` and
 `wasm_tests/`, about 9k lines) compiles only for `wasm32`, which no script or CI job builds; it
 cannot be trusted and costs review time. Build it in CI or remove it.
+
+Status (WP5): closed. Nothing used it (no feature, script, CI job or page glue); the backend, its
+tests, the census and its hooks in the block cache (the interior-alias lookup, the region
+memo, the chain bridge, the event deadline) were removed, the last tree with them is `fb11efbc`
+([jit.md](../jit.md#where-the-code-is)). The other `wasm32` branches (the quantum and host
+time in `esp-soc`, `TlbEntry::span` in `emu-core`) remain; nothing builds them either.
