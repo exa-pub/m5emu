@@ -62,14 +62,14 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Scheduler (`esp_soc::Machine`) | E5 (manual) `tests/branch.rs` on ten configurations, one per SoC and both co-processor pairs; E4 every proof | medium | virtual quanta and round batching claimed bit-exact, never compared with plain rounds; environment knobs (`ESP32SIM_VQ`, `ESP32SIM_BB`, `M5EMU_EAGER_DEVICES`, ...) not in the log or the snapshot identity |
 | Snapshots (`emu-snap`) | E5 (manual) `tests/snapshot.rs` on the same ten configurations; E4 regress with `--snapshots`; E3 three unit tests | medium | two checks of the snapshot test pass on empty output; 25 skipped fields never audited for guest-visible state; configuration saved as state (`DeviceTime.lazy`) |
 | Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot tests with P4+C6 and P4+C5 | medium | the 100 µs turn and the partition table are E1; catch-up silently stops after 1000 yields |
-| `esp-periph` | E3 113 tests (TRM numbers rarely asserted), E4 through every proof, E2 for blocks citing headers | medium-low | no tests for `mmio`, `regram`, `gdma`, `timg`, `systimer`, `rtc_cntl`; no reset value or access type checked against SVDs; timer alarm semantics differ from the ESP32's own |
-| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers read 0 |
+| `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled |
+| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
 | ESP32-S3 | E4 309 proofs; E3 218 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only; board models in the SoC crate |
 | ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
 | ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 61 tests; BLE baseband reverse-engineered (E1 list in its README) | medium | DMA walkers without owner checks |
 | ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 3 tests; 8 guesses | low | CLIC and AHB/AXI DMA (shared with P4, S31) nearly untested |
 | ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
-| ESP32-S31 | E4 7 proofs; E3 3 tests; WiFi offsets partly E1 | low | |
+| ESP32-S31 | E4 7 proofs; E3 3 tests and the register truth test; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
 | WiFi MAC adapters + world WiFi | E4 159 proofs reach WiFi setup, 12 check traffic; E3 world tests; E5 the Keenetic capture (partial: the profile does not reproduce it) | medium | rate decode and PHY registers E1; queues partly unbounded |
 | Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff; process-global connect permits |
 | BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples; E4 21 BLE proofs; E1 many | medium-low | the world central's anchor after 65,536 events; an empty channel map panics; no channel-map or encryption procedures |
@@ -100,5 +100,6 @@ hand), **low** (E4 alone, or mostly E1/E2).
 2. Run lockstep, branch and snapshot tests in CI on cached images (the strongest oracles exist
    and are manual).
 3. An instruction-semantics oracle (QEMU) for both ISAs.
-4. Register truth from SVDs for `esp-periph` and the SoCs.
+4. ~~Register truth from SVDs for `esp-periph` and the SoCs.~~ Done in WP1
+   ([regtruth.md](regtruth.md), [census.md](census.md)).
 5. Per-proof coverage of chips and peripherals, so E4 means "a proof exercised it".

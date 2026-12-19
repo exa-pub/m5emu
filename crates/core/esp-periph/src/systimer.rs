@@ -27,7 +27,8 @@ fn due(now: u64, target: u64) -> bool { now.wrapping_sub(target) & MASK < (1 << 
 fn ticks_to(now: u64, target: u64) -> u64 { if due(now, target) { 0 } else { target.wrapping_sub(now) & MASK } }
 
 impl Systimer {
-    pub fn new() -> Self { Systimer { conf: 0, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, ticks_acc: 0, armed: [false; 3] } }
+    /// CONF at reset 0x4600_0000 (every chip's SVD): unit 0 counts from reset.
+    pub fn new() -> Self { Systimer { conf: 0x4600_0000, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, ticks_acc: 0, armed: [false; 3] } }
     pub fn tick(&mut self, ticks: u64) {
         for u in 0..2 {
             if self.conf & (1 << (30 - u as u32)) != 0 { self.unit[u] = (self.unit[u] + ticks) & ((1u64 << 52) - 1); }

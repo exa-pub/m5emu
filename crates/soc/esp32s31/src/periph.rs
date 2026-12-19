@@ -613,6 +613,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x508 "AES" (aes) => [];
     0x509 "SHA" (sha) => [];
     0x50a "RSA" (rsa) => [];
+    // T1 and WDT follow T0 as on the P4 (ESP-IDF's S31 interrupts.h is not public; guess from the gap to TG1_T0)
     0x580 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
     0x581 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
     0x582 "IO_MUX" (io_mux) => [];

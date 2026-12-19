@@ -241,7 +241,6 @@
 50085080 reset in-model AHB_DMA.IN_LINK_CH0 bits=00000011 got=00000000
 50085080 rw-lost in-model AHB_DMA.IN_LINK_CH0 bits=00000001 got=00000000
 5008509c reserved-written in-model AHB_DMA.IN_PERI_CH0 bits=fffffff0 got=ffffffff
-500850a0 reset in-model AHB_DMA.IN_PERI_SEL_CH0 bits=0000003f got=00000000
 500850d0 reset in-model AHB_DMA.OUT_CONF0_CH0 bits=00000108 got=00000000
 500850d0 reserved-written in-model AHB_DMA.OUT_CONF0_CH0 bits=fffffc80 got=fffffffe
 500850d0 rw-lost in-model AHB_DMA.OUT_CONF0_CH0 bits=00000001 got=fffffffe
@@ -250,7 +249,6 @@
 500850d8 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH0 bits=0000001c got=0000001f
 500850e0 reset in-model AHB_DMA.OUT_LINK_CH0 bits=00000008 got=00000000
 500850fc reserved-written in-model AHB_DMA.OUT_PERI_CH0 bits=fffffff0 got=ffffffff
-50085100 reset in-model AHB_DMA.OUT_PERI_SEL_CH0 bits=0000003f got=00000000
 50085130 reset in-model AHB_DMA.IN_CONF0_CH1 bits=00000040 got=00000000
 50085130 reserved-written in-model AHB_DMA.IN_CONF0_CH1 bits=ffffff00 got=fffffffe
 50085130 rw-lost in-model AHB_DMA.IN_CONF0_CH1 bits=00000001 got=fffffffe
@@ -260,7 +258,6 @@
 50085140 reset in-model AHB_DMA.IN_LINK_CH1 bits=00000011 got=00000000
 50085140 rw-lost in-model AHB_DMA.IN_LINK_CH1 bits=00000001 got=00000000
 5008515c reserved-written in-model AHB_DMA.IN_PERI_CH1 bits=fffffff0 got=ffffffff
-50085160 reset in-model AHB_DMA.IN_PERI_SEL_CH1 bits=0000003f got=00000000
 50085190 reset in-model AHB_DMA.OUT_CONF0_CH1 bits=00000108 got=00000000
 50085190 reserved-written in-model AHB_DMA.OUT_CONF0_CH1 bits=fffffc80 got=fffffffe
 50085190 rw-lost in-model AHB_DMA.OUT_CONF0_CH1 bits=00000001 got=fffffffe
@@ -269,7 +266,6 @@
 50085198 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH1 bits=0000001c got=0000001f
 500851a0 reset in-model AHB_DMA.OUT_LINK_CH1 bits=00000008 got=00000000
 500851bc reserved-written in-model AHB_DMA.OUT_PERI_CH1 bits=fffffff0 got=ffffffff
-500851c0 reset in-model AHB_DMA.OUT_PERI_SEL_CH1 bits=0000003f got=00000000
 500851f0 reset in-model AHB_DMA.IN_CONF0_CH2 bits=00000040 got=00000000
 500851f0 reserved-written in-model AHB_DMA.IN_CONF0_CH2 bits=ffffff00 got=fffffffe
 500851f0 rw-lost in-model AHB_DMA.IN_CONF0_CH2 bits=00000001 got=fffffffe
@@ -279,7 +275,6 @@
 50085200 reset in-model AHB_DMA.IN_LINK_CH2 bits=00000011 got=00000000
 50085200 rw-lost in-model AHB_DMA.IN_LINK_CH2 bits=00000001 got=00000000
 5008521c reserved-written in-model AHB_DMA.IN_PERI_CH2 bits=fffffff0 got=ffffffff
-50085220 reset in-model AHB_DMA.IN_PERI_SEL_CH2 bits=0000003f got=00000000
 50085250 reset in-model AHB_DMA.OUT_CONF0_CH2 bits=00000108 got=00000000
 50085250 reserved-written in-model AHB_DMA.OUT_CONF0_CH2 bits=fffffc80 got=fffffffe
 50085250 rw-lost in-model AHB_DMA.OUT_CONF0_CH2 bits=00000001 got=fffffffe
@@ -288,7 +283,6 @@
 50085258 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH2 bits=0000001c got=0000001f
 50085260 reset in-model AHB_DMA.OUT_LINK_CH2 bits=00000008 got=00000000
 5008527c reserved-written in-model AHB_DMA.OUT_PERI_CH2 bits=fffffff0 got=ffffffff
-50085280 reset in-model AHB_DMA.OUT_PERI_SEL_CH2 bits=0000003f got=00000000
 5008700c reserved-written fallback PPA.CLUT_CONF bits=ffffff00 got=ffffffff
 50087010 reserved-written in-model PPA.INT_RAW bits=fffffff0 got=ffffffff
 50087018 reserved-written in-model PPA.INT_ENA bits=fffffff0 got=ffffffff
@@ -338,7 +332,6 @@
 5008a020 reset in-model AXI_DMA.IN_LINK1_CH0 bits=00000011 got=00000000
 5008a020 rw-lost in-model AXI_DMA.IN_LINK1_CH0 bits=00000001 got=00000000
 5008a040 reserved-written in-model AXI_DMA.IN_PRI_CH0 bits=fffffe00 got=ffffffff
-5008a044 reset in-model AXI_DMA.IN_PERI_SEL_CH0 bits=0000003f got=00000000
 5008a068 rw-lost fallback AXI_DMA.IN_INT_RAW_CH1 bits=000007ff got=00000000
 5008a070 reserved-written in-model AXI_DMA.IN_INT_ENA_CH1 bits=fffff800 got=ffffffff
 5008a078 reserved-written in-model AXI_DMA.IN_CONF0_CH1 bits=fffffc00 got=fffffffe
@@ -348,7 +341,6 @@
 5008a088 reset in-model AXI_DMA.IN_LINK1_CH1 bits=00000011 got=00000000
 5008a088 rw-lost in-model AXI_DMA.IN_LINK1_CH1 bits=00000001 got=00000000
 5008a0a8 reserved-written in-model AXI_DMA.IN_PRI_CH1 bits=fffffe00 got=ffffffff
-5008a0ac reset in-model AXI_DMA.IN_PERI_SEL_CH1 bits=0000003f got=00000000
 5008a0d0 rw-lost fallback AXI_DMA.IN_INT_RAW_CH2 bits=000007ff got=00000000
 5008a0d8 reserved-written in-model AXI_DMA.IN_INT_ENA_CH2 bits=fffff800 got=ffffffff
 5008a0e0 reserved-written in-model AXI_DMA.IN_CONF0_CH2 bits=fffffc00 got=fffffffe
@@ -358,7 +350,6 @@
 5008a0f0 reset in-model AXI_DMA.IN_LINK1_CH2 bits=00000011 got=00000000
 5008a0f0 rw-lost in-model AXI_DMA.IN_LINK1_CH2 bits=00000001 got=00000000
 5008a110 reserved-written in-model AXI_DMA.IN_PRI_CH2 bits=fffffe00 got=ffffffff
-5008a114 reset in-model AXI_DMA.IN_PERI_SEL_CH2 bits=0000003f got=00000000
 5008a138 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH0 bits=000007ff got=00000000
 5008a140 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH0 bits=fffff800 got=ffffffff
 5008a148 reset in-model AXI_DMA.OUT_CONF0_CH0 bits=00000008 got=00000000
@@ -368,7 +359,6 @@
 5008a150 reset fallback AXI_DMA.OUTFIFO_STATUS_CH0 bits=7f80881d got=0000001f
 5008a158 reset in-model AXI_DMA.OUT_LINK1_CH0 bits=00000008 got=00000000
 5008a178 reserved-written in-model AXI_DMA.OUT_PRI_CH0 bits=fffffe00 got=ffffffff
-5008a17c reset in-model AXI_DMA.OUT_PERI_SEL_CH0 bits=0000003f got=00000000
 5008a1a0 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH1 bits=000007ff got=00000000
 5008a1a8 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH1 bits=fffff800 got=ffffffff
 5008a1b0 reset in-model AXI_DMA.OUT_CONF0_CH1 bits=00000008 got=00000000
@@ -378,7 +368,6 @@
 5008a1b8 reset fallback AXI_DMA.OUTFIFO_STATUS_CH1 bits=7f80881d got=0000001f
 5008a1c0 reset in-model AXI_DMA.OUT_LINK1_CH1 bits=00000008 got=00000000
 5008a1e0 reserved-written in-model AXI_DMA.OUT_PRI_CH1 bits=fffffe00 got=ffffffff
-5008a1e4 reset in-model AXI_DMA.OUT_PERI_SEL_CH1 bits=0000003f got=00000000
 5008a208 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH2 bits=000007ff got=00000000
 5008a210 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH2 bits=fffff800 got=ffffffff
 5008a218 reset in-model AXI_DMA.OUT_CONF0_CH2 bits=00000008 got=00000000
@@ -388,7 +377,6 @@
 5008a220 reset fallback AXI_DMA.OUTFIFO_STATUS_CH2 bits=7f80881d got=0000001f
 5008a228 reset in-model AXI_DMA.OUT_LINK1_CH2 bits=00000008 got=00000000
 5008a248 reserved-written in-model AXI_DMA.OUT_PRI_CH2 bits=fffffe00 got=ffffffff
-5008a24c reset in-model AXI_DMA.OUT_PERI_SEL_CH2 bits=0000003f got=00000000
 5008c02c reserved in-model SPI0.SPI_MEM_RD_STATUS bits=00000200 got=00000200
 5008c02c rw-lost in-model SPI0.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000
 5008c054 reset fallback SPI0.SPI_MEM_FSM bits=00000200 got=00000000
@@ -618,11 +606,9 @@
 500a1114 reset in-model ISP.CAM_CNTL bits=00000004 got=00000000
 500a1114 reserved-written in-model ISP.CAM_CNTL bits=fffffff0 got=fffffffd
 500a1114 rw-lost in-model ISP.CAM_CNTL bits=00000002 got=fffffffd
-500c2000 reset in-model TIMG0.T0CONFIG bits=60002000 got=00000000
 500c2000 reserved-written in-model TIMG0.T0CONFIG bits=000009ff got=ffffffff
 500c2000 wo-echo in-model TIMG0.T0CONFIG bits=00001000 got=ffffffff
 500c200c rw-lost fallback TIMG0.T0UPDATE bits=80000000 got=00000000
-500c2024 reset in-model TIMG0.T1CONFIG bits=60002000 got=00000000
 500c2024 reserved-written in-model TIMG0.T1CONFIG bits=000009ff got=ffffffff
 500c2024 wo-echo in-model TIMG0.T1CONFIG bits=00001000 got=ffffffff
 500c2030 rw-lost fallback TIMG0.T1UPDATE bits=80000000 got=00000000
@@ -635,11 +621,9 @@
 500c2070 reserved-written in-model TIMG0.INT_ENA_TIMERS bits=fffffff8 got=ffffffff
 500c20f8 reset fallback TIMG0.NTIMERS_DATE bits=0020f0d3 got=02006191
 500c20f8 rw-lost fallback TIMG0.NTIMERS_DATE bits=0fffffff got=00000000
-500c3000 reset in-model TIMG1.T0CONFIG bits=60002000 got=00000000
 500c3000 reserved-written in-model TIMG1.T0CONFIG bits=000009ff got=ffffffff
 500c3000 wo-echo in-model TIMG1.T0CONFIG bits=00001000 got=ffffffff
 500c300c rw-lost fallback TIMG1.T0UPDATE bits=80000000 got=00000000
-500c3024 reset in-model TIMG1.T1CONFIG bits=60002000 got=00000000
 500c3024 reserved-written in-model TIMG1.T1CONFIG bits=000009ff got=ffffffff
 500c3024 wo-echo in-model TIMG1.T1CONFIG bits=00001000 got=ffffffff
 500c3030 rw-lost fallback TIMG1.T1UPDATE bits=80000000 got=00000000
@@ -1590,7 +1574,6 @@
 500e0630 reserved-written in-model GPIO.FUNC54_OUT_SEL_CFG bits=fffff000 got=ffffffff
 500e0634 reserved-written in-model GPIO.FUNC55_OUT_SEL_CFG bits=fffff000 got=ffffffff
 500e0638 reserved-written in-model GPIO.FUNC56_OUT_SEL_CFG bits=fffff000 got=ffffffff
-500e2000 reset in-model SYSTIMER.CONF bits=46000000 got=00000000
 500e2000 reserved-written in-model SYSTIMER.CONF bits=003ffffc got=ffffffff
 500e2004 reset in-model SYSTIMER.UNIT0_OP bits=20000000 got=20000000
 500e2008 reset in-model SYSTIMER.UNIT1_OP bits=20000000 got=20000000

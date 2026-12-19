@@ -14,12 +14,17 @@ SHA, AES, RSA, HMAC/DS, RNG, UART. Each SoC crate maps them and walks their DMA 
 Evidence by [level](../../../docs/audit/evidence.md#levels):
 
 - E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models.
-- E3: 113 tests (in the modules and `tests/`: devices, GPIO release, timer and RTC regressions,
-  UART/USB transmit boundaries); TRM values are rarely what they assert.
-- E2: register layouts cite ESP-IDF headers in some modules (`dwc2`, `sdmmc`); `timg`,
-  `systimer`, `intmtx`, `mmio`, `crypto`, `mcpwm`, `usb` cite none.
-- E1: 12 guesses in the code (DWC2, GPIO level interrupts, ...).
-- Gaps: no tests for `mmio`, `regram`, `gdma`, `timg`, `systimer`, `rtc_cntl`, `rng`; reset values
-  and access types never checked against SVDs; timer alarms differ from the ESP32's own
-  ([R7](../../../docs/audit/risks.md#r7)); SD/MMC and SDIO descriptor loops are unbounded
+- E3 against Espressif's descriptions: every register a model handles, on all seven SoCs, is
+  probed after reset and after writing ones and zeros (`regcheck`, the SoC crates'
+  `tests/regtruth.rs`) against the SVDs of esp-pacs `dbb9d24c` joined with ESP-IDF `2ef4b3a9`'s
+  access types (`scripts/regtruth.py`); the differences that stay are listed with their reasons
+  in each crate's `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)).
+- E3: timer alarms (`timg`, `systimer`) against the TRMs' trigger tables, the RTC and timer-group
+  watchdogs (`rwdt`, `mwdt`), sub-word accesses (`mmio`), besides the earlier device tests.
+- E2: `timg`, `systimer`, `rwdt`, `mwdt`, `mmio` cite TRM sections and ESP-IDF lines; register
+  layouts cite ESP-IDF headers in `dwc2`, `sdmmc`.
+- E1: 12 guesses in the code (DWC2, GPIO level interrupts, ...); what a byte store does on the bus
+  (E2: a read-modify-write, mechanism undocumented).
+- Gaps: `gdma` and the dispatch tables have few tests; the watchdogs' flash-boot mode and the
+  super watchdog are not modelled; SD/MMC and SDIO descriptor loops
   ([R5](../../../docs/audit/risks.md#r5)).

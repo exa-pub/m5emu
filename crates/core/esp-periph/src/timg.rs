@@ -23,7 +23,7 @@ pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u
 impl TimerGroup {
     pub fn new() -> Self { Self::with_wdt_bit(2) }
     /// A group whose watchdog interrupt is bit `wdt_bit` of INT_RAW (the SVDs' INT_RAW_TIMERS).
-    pub fn with_wdt_bit(wdt_bit: u32) -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::default(); 2], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_bit, wdt_reset: None } }
+    pub fn with_wdt_bit(wdt_bit: u32) -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::at_reset(); 2], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_bit, wdt_reset: None } }
     fn raw(&self) -> u32 { self.int_raw | (self.wdt.int_raw as u32) << self.wdt_bit }
     pub fn tick(&mut self, apb_ticks: u64) {
         for i in 0..2 {
@@ -92,6 +92,8 @@ impl TimerGroup {
 const COUNT_MASK: u64 = (1 << 54) - 1;
 
 impl Timer {
+    /// TxCONFIG at reset: counting up, auto-reload, divider 1 (0x6000_2000 in every chip's SVD).
+    pub fn at_reset() -> Timer { Timer { config: 0x6000_2000, ..Default::default() } }
     /// The prescaler: 0 divides by 65536, 1 and 2 by 2 (S3 TRM v1.8 §12.2.1; C6 TRM v1.2 §14.3.1).
     pub fn divider(&self) -> u64 { match (self.config >> 13) & 0xffff { 0 => 65536, 1 => 2, d => d as u64 } }
     /// Counter steps until the alarm fires, 0 when it fires at once. S3 TRM v1.8 §12.2.3 and table
