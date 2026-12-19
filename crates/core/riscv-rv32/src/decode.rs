@@ -183,7 +183,7 @@ fn decode32(pc: u32, w: u32) -> Insn {
             };
             mk(op, f3 as i32)
         }
-        // custom-1: the hardware-loop instructions (binutils' MATCH_ESP_LP_*: opcode 0x2b, funct3 0..5)
+        // custom-1: the hardware-loop instructions (`ESP_LP_*` of Espressif's LLVM: opcode 0x2b, funct3 0..5)
         0x2b if f3 <= 5 => {
             let id = ((w >> 7) & 1) as u8;
             let off12 = ((w >> 20) << 1) as i32;

@@ -32,6 +32,7 @@ FROM ${SOURCE} AS binary
 FROM scratch
 COPY --from=binary /out/m5emu /m5emu
 COPY LICENSE THIRD_PARTY.md /
+COPY licenses /licenses
 EXPOSE 8080
 # inside a container the page has to be reachable from outside it
 ENTRYPOINT ["/m5emu", "--listen", "0.0.0.0"]

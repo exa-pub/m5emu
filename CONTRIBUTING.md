@@ -187,6 +187,12 @@ C3 and C6 models (`crates/core`, `crates/soc/esp32s3`, `esp32c3`, `esp32c6`) beg
 part of this project now and are changed here directly; their `LICENSE` files and the entry in
 `THIRD_PARTY.md` stay. `crates/soc/tests` holds test sources the three chips share.
 
+The PIE opcode tables (`pie_table.rs` of `riscv-rv32` and `xtensa-lx7`) are generated from
+Espressif's LLVM at a pinned commit: `python3 scripts/piegen.py --fetch <dir>` downloads its
+TableGen files, `python3 scripts/piegen.py <dir>` writes both tables. Moving the commit: change
+`LLVM_COMMIT`, regenerate, and check the decoding against objdump (`RISCV_DIS_FILES`/`RISCV_PIE`
+and `XTENSA_DIS_FILES` of the `objdump_diff` tests).
+
 ## Releases
 
 CI (`.github/workflows/ci.yml`) derives the version from the latest `vX.Y.Z` tag and the
