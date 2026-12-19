@@ -47,7 +47,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 33 proofs and 24 co-processor roles.
 - E3: 57 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net).
 - E1: 9 guesses in the code; the BLE baseband is reverse-engineered (its guesses under Known discrepancies).
-- Gaps: DMA walkers without owner checks ([R5](../../../docs/audit/risks.md#r5)).
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; the GDMA walks of SPI2, AES and I2S are `esp_periph`'s (owner bit and write-back as the TRM says, errors instead of completions, bounded).
 
 ## Datasheets
 

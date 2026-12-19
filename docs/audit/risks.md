@@ -262,7 +262,9 @@ node's board. The SoC tests drive generic stand-in boards (`esp32s3/tests/suppor
 every layer, no `impl BoardModel` in a core or SoC crate, no device id or vendor in their code
 or in the board kit's and the page's. Remaining, allowlisted or out of the check: the world's
 dependency on `esp-periph` for WPA crypto; `esp32p4`/`esp32s31` on `esp32c5`/`esp32c6` (CLIC,
-AHB/AXI DMA, BLE) and the five copies of the I2S DMA pump, which belong in `esp-periph`.
+AHB/AXI DMA, BLE), which belong in `esp-periph`. The descriptor walk of the five I2S DMA pumps
+(and the RISC-V SPI2, AES, SHA and LCD paths) is one now (`esp_periph::gdma`, see [R5](#r5)); the
+pacing around it is still per SoC.
 
 ### R17
 

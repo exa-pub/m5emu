@@ -23,6 +23,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
   `POST /api/command`, every route), the protocol's message rules (`src/protocol.rs`), paths
   confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link controller, WS2812, DCS panel.
   `crates/m5emu/src/api_spec.rs` holds `api/openapi.yaml` and the code together both ways.
+  Robustness: the USB host enumerates random devices (`tests/usb_host_fuzz.rs`) and the phone's
+  GATT client takes any answer (`tests/ble_peer_fuzz.rs`) without a panic.
 - Gaps: virtual quanta and round batching are claimed bit-exact but never compared with plain
   rounds; environment knobs change scheduling unlogged ([R9](../../../docs/audit/risks.md#r9),
   [R12](../../../docs/audit/risks.md#r12)); unbounded queues ([R15](../../../docs/audit/risks.md#r15)).

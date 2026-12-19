@@ -19,6 +19,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 309 proofs on S3 devices (193 with console checks, 116 with only a golden picture).
 - E3: 197 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`, registers cited), cache, machine, pins, timers.
 - E1: 10 guesses in the code and 21 entries naming the S3 in the README's known discrepancies.
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals (found the WiFi TX queue address underflow).
 - Gaps: caches are timing only ([R17](../../../docs/audit/risks.md#r17)).
 
 ## Datasheets
