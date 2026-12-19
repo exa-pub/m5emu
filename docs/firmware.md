@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 406 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 407 proven, 16 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ What an image does in the emulator, on a device:
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
-| esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
+| esp32p4 | 51 | 31 | 3 | 16 | 1 |  |
 | esp32s3 | 300 | 265 | 12 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
@@ -39,7 +39,7 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
 | [demo](#demo) | 50 | 46 | 2 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 106 | 5 |  | 3 | 3 |
+| [factory](#factory) | 117 | 107 | 4 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
@@ -177,7 +177,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-Touch-LCD-1.83_FactoryOnly_20251119 | 20251119 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
 | esp32c6 | ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_lcd_2_8](#waveshareesp32_c6_touch_lcd_2_8) | `esp32-c6-touch-lcd-2.8` | **proven** |
 | esp32p4 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | V1.5 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
-| esp32p4 | Guition factory demo V2.2 (P4 v1.x) | V2.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **partial** |
+| esp32p4 | Guition factory demo V2.2 (P4 v1.x) | V2.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **partial** |
 | esp32p4 | Tab5 UserDemo v0.4 | 0.4 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
@@ -1230,8 +1230,8 @@ Guition JC4880P443 (4.3" ESP32-P4): [firmware.toml](../devices/guition/src/jc488
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Guition xiaozhi 2.0.4 for the JC4880P443 | xiaozhi | 2.0.4 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/JC4880P443C_I_W_xiaozhi2.0.4.bin`: Guition's package JC4880P443C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC4880P443C_I_W.zip, 477630572 bytes in 10 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC4880P443C_I_W_xiaozhi2.0.4.bin (9981049 bytes, sha256 b12e316fe8edebba91322f8664b50515caa84baaa0c04bd9901574ecad3db0d8) | **proven**: `xiaozhi` screen, coprocessor, console, 6 s |
-| Guition factory demo V2.2 (P4 v1.x) | factory | V2.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/P4-JC4880P443C_I_W_V2.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/P4-JC4880P443C_I_W_V2.2.bin (13762560 bytes, sha256 f7afdfd68ea0d57b391b2eba40531d419c4a5e969a3ecdcb4262b7deae9bca3d) | **partial**: boots to its launcher's setup, then opens the MIPI-CSI camera (OV02C10 at 0x36, not modelled): with no answer it faults (store to address 0x1800); whether the board ships with the camera is not known ([note](../devices/guition/src/jc4880p443/README.md)) |
-| Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | coprocessor | 2.3.2 | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/JC-C6-slave_v2.3.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/JC-C6-slave_v2.3.2.bin (1196480 bytes, sha256 f9ec1205c5fa1e497032dedcee33d2ab9560bd2768fc1ea06acb6d8e2773f80c) | **proven**: `xiaozhi` (as co-processor of Guition xiaozhi 2.0.4 for the JC4880P443) screen, console, 6 s |
+| Guition factory demo V2.2 (P4 v1.x) | factory | V2.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/P4-JC4880P443C_I_W_V2.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/P4-JC4880P443C_I_W_V2.2.bin (13762560 bytes, sha256 f7afdfd68ea0d57b391b2eba40531d419c4a5e969a3ecdcb4262b7deae9bca3d) | **proven**: `camera` screen, touch, camera, coprocessor, 9 s |
+| Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | coprocessor | 2.3.2 | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/JC-C6-slave_v2.3.2.bin`: Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/JC-C6-slave_v2.3.2.bin (1196480 bytes, sha256 f9ec1205c5fa1e497032dedcee33d2ab9560bd2768fc1ea06acb6d8e2773f80c) | **proven**: `xiaozhi` (as co-processor of Guition xiaozhi 2.0.4 for the JC4880P443) screen, console, 6 s; `camera` (as co-processor of Guition factory demo V2.2 (P4 v1.x)) screen, touch, camera, 9 s |
 
 #### guition/taiji_pi_s3
 

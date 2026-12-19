@@ -30,9 +30,19 @@ file = "P4-JC4880P443C_I_W_V2.2.bin"
 build = "scripts/guition/fetch.sh HMI%20display/JC4880P443C_I_W.zip JC4880P443C_I_W/8-Burn%20operation/Burn%20files/P4-JC4880P443C_I_W_V2.2.bin"
 version = "V2.2"
 source = "Guition's package JC4880P443C_I_W.zip, member 8-Burn operation/Burn files/P4-JC4880P443C_I_W_V2.2.bin (13762560 bytes, sha256 f7afdfd68ea0d57b391b2eba40531d419c4a5e969a3ecdcb4262b7deae9bca3d)"
-notes = "for P4 silicon v1.x (min v1.0, max v1.99); V2.1 behaves the same, V2.3 is the build for P4 v3.x boards"
-status = "partial"
-status_notes = "boots to its launcher's setup, then opens the MIPI-CSI camera (OV02C10 at 0x36, not modelled): with no answer it faults (store to address 0x1800); whether the board ships with the camera is not known"
+notes = "for P4 silicon v1.x (min v1.0, max v1.99); V2.3 is the build for P4 v3.x boards"
+
+[[firmware.proof]]
+name = "camera"
+seconds = 9
+coprocessor = "JC-C6-slave_v2.3.2.bin"
+script = """
+4.0 touch 131 450 1
+4.15 touch 131 450 0
+"""
+console = ["ov02c10: Detected Camera sensor PID=0x5602", "app_video: width=1288 height=728", "main: setup done", "ov02c10: Stream=1"]
+absent = ["Camera init timeout", "assert failed"]
+notes = "Boots to the launcher (Brookesia phone, all apps installed: the OV02C10 is found and set to 1288 x 728 RAW10 on one lane), then the Camera app's tap opens the MIPI-CSI stream: the test card through the ISP, mirrored as the sensor's mode table sets it, cropped to the portrait panel."
 
 [[firmware]]
 name = "Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2)"

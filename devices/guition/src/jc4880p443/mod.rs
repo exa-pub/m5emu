@@ -16,11 +16,20 @@
 //! reset, the ES8311's I2S and the amplifier's enable) and jtenniswood's `esphome-media-player`
 //! device; the panel 480 × 800 portrait.
 //!
-//! Not modelled: the microSD slot, the RS-485 transceiver, the IP5306, the LED. Guesses (in the
-//! README's discrepancies): the GT911's interrupt line is left unconnected (no source names it).
+//! The camera is an OV02C10 on the MIPI-CSI connector, one data lane, its SCCB on the same I2C bus
+//! at 0x36, with no reset or power-down line: Guition's factory demo source (guitionofficial/P4-series
+//! c2dfeca9, `JC4880P443C_I_W/.../1-Demo/idf_examples/ESP-IDF_5.5.4/esp_brookesia_phone`:
+//! `sdkconfig` `CONFIG_EXAMPLE_MIPI_CSI_SCCB_I2C_SCL_PIN=8`, `_SDA_PIN=7`, `_RESET_PIN=-1`,
+//! `_PWDN_PIN=-1`, `CONFIG_CAMERA_OV02C10_MIPI_RAW10_1288X728_30FPS`, its `ov02c10.c` format
+//! `MIPI_1lane_24Minput_RAW10_1288x728_30fps`).
+//!
+//! Not modelled: the RS-485 transceiver, the IP5306, the LED. Guesses (in the README's
+//! discrepancies): the GT911's interrupt line is left unconnected (no source names it); that every
+//! board carries the camera (the factory demo expects it; no schematic sheet at hand shows it).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, Wiring};
 use chips::audio::es8311::{self, Es8311};
 use chips::audio::ns4150b::Ns4150b;
+use chips::camera::ov02c10::{self, Ov02c10};
 use chips::display::{st7701s::ST7701S_DSI_480X800, Panel};
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
 use esp_soc::coproc::CoprocessorWiring;
@@ -69,8 +78,10 @@ pub fn board() -> Board {
     let (codec, amp) = (shared(Es8311::new()), shared(Ns4150b::new()));
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
         .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP))).chip(es8311::address(false), &codec);
+    let camera = shared(Ov02c10::new());
+    let i2c = i2c.chip(ov02c10::ADDRESS, &camera);
     Board::new(family().device("jc4880p443"), Jc4880Wiring { amp: amp.clone() }).with_display(&panel).with_touch(&touch, None, 480, 800)
-        .with_i2c(i2c).with_key("boot", PIN_BOOT)
+        .with_i2c(i2c).with_camera(&camera, None, None).with_key("boot", PIN_BOOT)
         .with_audio_chip_out_then(PIN_I2S_DOUT, &codec, &amp).with_audio_chip_in(PIN_I2S_DIN, &codec)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_RESET, sdio_slot: 1, flash_mb: 4 })
         .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
