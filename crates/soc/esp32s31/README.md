@@ -134,7 +134,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 7 proofs (all with console checks).
 - E3: 3 unit tests.
 - E1: 6 guesses in the code; WiFi register offsets partly guessed (README's known discrepancies).
-- Gaps: RTC_WDT, TSENS and PMS blocks unmodelled ([R8](../../../docs/audit/risks.md#r8)); evidence is thin.
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 2389 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
+- Gaps: TSENS and PMS blocks answer from their descriptions only ([R8](../../../docs/audit/risks.md#r8)); evidence is thin.
 
 ## Datasheets
 

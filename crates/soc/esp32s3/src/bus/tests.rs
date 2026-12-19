@@ -350,6 +350,7 @@ fn cpu_command_does_not_replace_a_parked_dma_transfer_on_the_bus() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gdma.out[0].desc = FIRST_DESC; // bound but stopped, eligible for a later RESTART
+    bus.periph.gdma.out[0].peri_sel = 0;      // SPI2 (PERI_SEL resets to 0x3f, none)
     bus.board = Box::new(ProbeBoard { events: events.clone() });
 
     bus.write32(SPI2 + 0x30, 1 << 28).expect("SPI DMA setup failed");

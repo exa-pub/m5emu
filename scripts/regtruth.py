@@ -302,9 +302,9 @@ def annotate(socs):
     for line in path.read_text().splitlines() if path.exists() else []:
         if not line.strip() or line.startswith("#"):
             continue
-        head, reason = line.split("|", 1)
-        soc, kind, rx = head.split(None, 2)
-        rules.append((soc, kind, re.compile(rx.strip() + "$"), reason.strip()))
+        head, reason = line.split(" | ", 1)
+        soc, kind, where, rx = head.split(None, 3)
+        rules.append((soc, kind, where, re.compile(rx.strip() + "$"), reason.strip()))
     census = ROOT / "docs/audit/census.json"
     read_by = json.loads(census.read_text()).get("read_by", {}) if census.exists() else None
     summary = {}
@@ -320,7 +320,7 @@ def annotate(socs):
                 out.append(line)
                 continue
             addr, kind, where, name = line.split()[:4]
-            reason = next((r for (sc, k, rx, r) in rules if sc in ("*", soc) and k in ("*", kind) and rx.match(name)), None)
+            reason = next((r for (sc, k, w, rx, r) in rules if sc in ("*", soc) and k in ("*", kind) and w in ("*", where) and rx.match(name)), None)
             if reason is None and read_by is not None and soc in read_by and addr not in read_by[soc]:
                 reason = "not read by any proof (docs/audit/census.json)"
             counts[reason is not None] = counts.get(reason is not None, 0) + 1

@@ -1,8 +1,32 @@
 # Reasons for the differences between the models and the register truth that stay
 # (crates/soc/<soc>/tests/regtruth.known), applied by `python3 scripts/regtruth.py --annotate` to
-# entries without one: `soc kind name-regex | reason`, `*` for any SoC or kind, first match wins.
+# entries without one: `soc kind where name-regex | reason` (where: in-model or fallback), `*` for
+# any, first match wins.
 # Entries a rule does not cover and that no proof reads get "not read by any proof".
 # Kinds: reset, reserved (reads 1 after reset), reserved-written, ro-written, rw-lost, wo-echo, panic.
 
-* reserved-written .* | class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-* wo-echo .* | class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
+* reserved-written * .* | class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+* wo-echo * .* | class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
+
+# Reviewed (WP1), by register family; "model choice" means the model deliberately answers otherwise.
+* reset * GPIO\.FUNC\d+_IN_SEL_CFG | reviewed: the model resets the selector to its constant-level input; with the SEL bit 0 the pad bypasses the matrix either way, so only a read-back of the unused field differs
+* reset * GPIO\.FUNC\d+_OUT_SEL_CFG | reviewed: model choice, 0x100 (the GPIO_OUT register, ESP-IDF's SIG_GPIO_OUT_IDX) so a pad driven before the matrix is set up follows GPIO_OUT; the SVD gives 0
+* ro-written fallback EFUSE\..* | reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
+* reset fallback EFUSE\..* | reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
+* rw-lost fallback EFUSE\..* | reviewed: the eFuse registers are the model's fuse contents
+* reset in-model EFUSE\..* | reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
+* rw-lost in-model EFUSE\..* | reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
+* ro-written in-model EFUSE\..* | reviewed: the model's fuse contents
+* reset in-model SYSTIMER\.UNIT\d_OP | reviewed: model choice, VALUE_VALID reads 1 at once because an update latches the counter without delay
+* * * INTERRUPT_CORE\d\..*_MAP | reviewed: the model keeps the bits that select a CPU interrupt line (5 on the S3 and C6, 6 on the P4's CLIC) and resets a map to its own unused line; the SVD's wider field and reset (16 on the S3) select no line either
+* * * INTERRUPT_CORE\d\.INT_STATUS_\d | reviewed: the status words are computed from the sources, writes are ignored as on silicon (the SVD calls them read-only; the probe sees the sources change)
+* * * USB0\.(D[IO]EP|HC).* | reviewed: DWC2 endpoint and channel registers: command bits (SNAK, CNAK, EPENA, EPDIS) act and clear, status bits follow the core's state (esp-periph dwc2.rs)
+* * * (DMA|AHB_DMA|AXI_DMA)\.(IN|OUT)_(CONF\d|LINK\d?|PERI_SEL|INT_RAW)_CH\d | reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
+* * * SPI\d\.SPI_MEM_RD_STATUS | reviewed: RD_STATUS holds the status the model's flash returned
+* * * MEMSPI\d\.W\d+ | reviewed: the SPI data buffer holds what the model's flash or PSRAM returned
+* reset in-model RTC_IO\.RTC_IO_TOUCH_PAD\d | open: the touch pads' reset configuration (XPD, DAC) is not modelled
+* * * (LEDC|RMT)\..* | open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
+* * * PCR\..* | open: the C5/C6 clock and reset control (PCR) answers with the model's own reset values for clock selectors it does not use
+* reset in-model IO_MUX\.GPIO\d+ | open: the C5's IO_MUX resets every pad to 0; the SVD gives FUN_IE and drive strength 2 (0x1800), which pad behaviour here does not depend on
+* * * SYSTEM\.PERIP_(CLK|RST)_EN\d | reviewed: model choice, every peripheral clocked and out of reset from power-on (esp32s3 periph.rs); drivers enable clocks themselves either way
+* * * InC\d\..* | open: I2C controller words the model keeps in its own storage (status, FIFO configuration, command list) answer from that storage, not the SVD's reset values

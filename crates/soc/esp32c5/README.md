@@ -75,7 +75,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 15 proofs and 2 co-processor roles.
 - E3: 3 unit tests: the CLIC and the AHB/AXI DMA, which the P4 and S31 reuse, are nearly untested.
 - E1: 8 guesses in the code; the entries under Known discrepancies.
-- Gaps: AHB/AXI RESTART differs from GDMA ([R5](../../../docs/audit/risks.md#r5)); timers ([R7](../../../docs/audit/risks.md#r7)).
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 1499 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
+- Gaps: AHB/AXI RESTART differs from GDMA ([R5](../../../docs/audit/risks.md#r5)).
 
 ## Datasheets
 

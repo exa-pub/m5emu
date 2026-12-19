@@ -116,14 +116,19 @@ windows, auto-reload once until re-armed, dividers, period after a backwards loa
 
 ### R8
 
-**Unmodelled registers answer silently.** An unmodelled block reads back what was written
-(`esp-periph/src/mmio.rs:84,101`), on the ESP32 it reads 0 (`esp32/src/periph.rs:693-699`).
-Verified: one boot per SoC touches 119 (Tab5) to 1012 (S31 Korvo-1) distinct unmodelled
-registers (first access each, `--log-periph`); among them the S31's RTC_WDT (its watchdog never
-bites) and TSENS, the C6's and C5's modem blocks. `--log-periph` does not see offsets a
-modelled device sends to its own `RegRam` fallback (TIMG, GDMA, GPIO, UART, CLIC).
-Test: the census of [plan WP1](plan.md#wp1-register-truth-and-unmodelled-accesses) over all
-proofs, ranked by proofs touching each register and whether its value steers a branch.
+**Re-ranked (WP1): radio blocks remain.** `--log-periph` now also reports offsets a modelled
+device sends to its fallback storage ("in model"; `esp_periph::mmio::unmodelled`, every device's
+catch-all marked), and `--log-periph-touch` every register touched. The census of all 480 proofs
+(`scripts/census.py`, [census.md](census.md), status in [census-status.md](census-status.md))
+found 6953 distinct registers. Done: no register answers silently with what was written any
+more: fallback storage answers from the SoC's register description (`crates/soc/<soc>/src/regspec.txt`,
+from the esp-pacs SVDs and ESP-IDF access types): reset value until written, read-only bits at
+reset, write-only and reserved bits 0; the ESP32's unmodelled blocks no longer read 0. The RTC
+watchdog bites on every SoC (the S31's RTC_WDT among them) and the timer groups' watchdogs
+(MWDT) are modelled. Left: the radio blocks (WiFi MAC, baseband, front end, analog I2C,
+Bluetooth), which no SVD describes and whose models answer only what the binary libraries poll
+for; the super watchdog and the watchdogs' flash-boot mode (README known discrepancies). The
+ESP32's SPI2/SPI3 register bypass hides their fallback writes from the census.
 
 ### R9
 

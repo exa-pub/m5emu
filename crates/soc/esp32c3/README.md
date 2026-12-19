@@ -22,7 +22,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E5 (manual): lockstep with eager device time on three Xmini C3 boards, Kevin, Surfer and LCKFB ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)); branch test on the Xmini-C3.
 - E4: 12 proofs (all with console checks).
 - E3: 41 tests (pin transport, WiFi, PWM, RTC watchdog, BLE).
-- Gaps: GDMA walker without owner checks ([R5](../../../docs/audit/risks.md#r5)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)).
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 1202 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
+- Gaps: GDMA walker without owner checks ([R5](../../../docs/audit/risks.md#r5)).
 
 ## Datasheets
 

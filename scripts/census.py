@@ -66,12 +66,6 @@ def run(rest):
     return subprocess.call(cmd)
 
 
-def proofs():
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import regress
-    return {f"{p['device']}/{p['name']}": p for p in regress.all_proofs()} if hasattr(regress, "all_proofs") else None
-
-
 def regspec(soc):
     out = {}
     path = ROOT / "crates/soc" / soc / "src/regspec.txt"
@@ -99,18 +93,10 @@ def klass(spec):
 
 
 def device_soc():
-    """{device id: soc} from the device descriptions."""
-    import tomllib
-    out = {}
-    for path in ROOT.glob("devices/*/src/*/device.toml"):
-        doc = tomllib.loads(path.read_text())
-        common = doc.get("common", {})
-        for d in doc.get("device", []):
-            soc = d.get("soc", common.get("soc"))
-            if isinstance(soc, dict):
-                soc = soc.get("chip") or soc.get("name")
-            out[d["id"]] = soc
-    return out
+    """{device id: soc} from the proofs regress.py knows."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import regress
+    return {p["device"]: p["soc"] for p in regress.proofs()}
 
 
 def collect():
@@ -133,7 +119,6 @@ def collect():
         if m and m.group(1) in trunks:
             text += trunks[m.group(1)]
         soc = socs.get(device, "?")
-        soc = soc if soc in SOCS else next((s for s in sorted(SOCS, key=len, reverse=True) if str(soc).replace("-", "").lower().startswith(s)), str(soc))
         n_proofs[soc] += 1
         proof = f"{device}/{name}"
         for rw, addr in TOUCH.findall(text):
@@ -169,10 +154,15 @@ def report(top):
         if soc not in table:
             continue
         spec = regspec(soc)
-        rows = sorted(table[soc].items(), key=lambda kv: (-len(kv[1]["proofs"]), kv[0][0]))
+        # by proofs, then what can steer firmware first: a read of a register whose value is not
+        # what was written (read-only, hardware-changed, undescribed), then other reads, then writes
+        def weight(k, e):
+            c = klass(spec.get(k[0] & ~3))
+            return 0 if e["R"] and c in ("read-only", "mixed read-only", "hardware-changed bits", "undescribed") else 1 if e["R"] else 2
+        rows = sorted(table[soc].items(), key=lambda kv: (-len(kv[1]["proofs"]), weight(*kv), kv[0][0]))
         lines += [f"## {soc}", "", f"{n_proofs[soc]} proofs, {len(rows)} registers.", "",
                   "| Proofs | Address | Register | Where | Access | Class | Values read |", "| ---: | --- | --- | --- | --- | --- | --- |"]
-        data[soc] = []
+        data[soc] = {}
         for (a, block, off, in_model), e in rows[:top]:
             s = spec.get(a & ~3)
             name = s["name"] if s else f"{block}+0x{off:03x}"
@@ -181,15 +171,16 @@ def report(top):
             acc = ("R" if e["R"] else "") + ("W" if e["W"] else "")
             lines.append(f"| {len(e['proofs'])} | `{a:08x}` | {name} | {'in model' if in_model else 'block'} | {acc} | {klass(s)} | {vtxt} |")
         for (a, block, off, in_model), e in rows:
-            s = spec.get(a & ~3)
-            data[soc].append({"addr": f"{a:08x}", "name": s["name"] if s else None, "block": block, "in_model": in_model,
-                              "proofs": len(e["proofs"]), "read": e["R"], "written": e["W"], "class": klass(s)})
+            # address: proofs, R/W, in model (m) or block (b)
+            data[soc][f"{a:08x}"] = f"{len(e['proofs'])} {'R' if e['R'] else ''}{'W' if e['W'] else ''} {'m' if in_model else 'b'}"
         lines.append("")
     out = ROOT / "docs/audit/census.md"
     out.write_text("\n".join(lines))
-    # every register a proof reads, modelled or not: how much a register-truth difference matters
-    reads = {soc: {f"{a:08x}": len(p) for (a, rw), p in sorted(t.items()) if rw == "R"} for soc, t in touched.items()}
-    (ROOT / "docs/audit/census.json").write_text(json.dumps({"proofs": dict(n_proofs), "unmodelled": data, "read_by": reads}, indent=0, sort_keys=True) + "\n")
+    # how many proofs read each register a register-truth difference is kept for
+    known = {soc: {line.split()[0] for line in (ROOT / "crates/soc" / soc / "tests/regtruth.known").read_text().splitlines() if line and not line.startswith("#")}
+             for soc in SOCS if (ROOT / "crates/soc" / soc / "tests/regtruth.known").exists()}
+    reads = {soc: {f"{a:08x}": len(p) for (a, rw), p in sorted(t.items()) if rw == "R" and f"{a:08x}" in known.get(soc, ())} for soc, t in touched.items()}
+    (ROOT / "docs/audit/census.json").write_text(json.dumps({"proofs": dict(n_proofs), "unmodelled": data, "read_by": reads}, sort_keys=True, separators=(",", ":")).replace('},"', '},\n"') + "\n")
     print(f"{out.relative_to(ROOT)}: {sum(len(v) for v in data.values())} registers over {sum(n_proofs.values())} proofs")
 
 

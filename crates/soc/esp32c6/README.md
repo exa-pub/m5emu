@@ -47,6 +47,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 33 proofs and 24 co-processor roles.
 - E3: 61 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net).
 - E1: 9 guesses in the code; the BLE baseband is reverse-engineered (its guesses under Known discrepancies).
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 1937 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - Gaps: a board model in `src/board.rs` ([R16](../../../docs/audit/risks.md#r16)); DMA walkers without owner checks ([R5](../../../docs/audit/risks.md#r5)).
 
 ## Datasheets

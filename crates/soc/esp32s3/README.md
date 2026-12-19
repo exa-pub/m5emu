@@ -19,6 +19,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 309 proofs on S3 devices (193 with console checks, 116 with only a golden picture).
 - E3: 218 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`, registers cited), cache, machine, pins, timers.
 - E1: 10 guesses in the code and 21 entries naming the S3 in the README's known discrepancies.
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 2436 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - Gaps: board models in `src/board/` break the SoC-crate rule ([R16](../../../docs/audit/risks.md#r16)); caches are timing only ([R17](../../../docs/audit/risks.md#r17)).
 
 ## Datasheets

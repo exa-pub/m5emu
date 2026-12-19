@@ -79,7 +79,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 45 proofs (44 with console checks).
 - E3: 16 unit tests; DSI, CSI, PPA and 2D-DMA have none.
 - E1: 9 guesses in the code; the P4 entry of the README's known discrepancies.
-- Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); unmodelled PMU and LP registers ([R8](../../../docs/audit/risks.md#r8)).
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 3239 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
+- Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); PMU and LP registers answer from their descriptions only ([R8](../../../docs/audit/risks.md#r8)); caches are not storage, so missing cache write-backs around DMA go unnoticed (`tests/coherence.rs`, [R17](../../../docs/audit/risks.md#r17)).
 
 ## Datasheets
 
