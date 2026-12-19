@@ -61,9 +61,31 @@ pub struct Misc {
     pub cur_pc: u32,
     /// (pc, addr, value, write) of every access, while an observer wants them
     pub mmio_log: Option<Vec<(u32, u32, u32, bool)>>,
+    /// While coverage is recorded (`audit::coverage`): what each block was reached through so
+    /// far, bit 0 its model, bit 1 the register RAM, so that only a first access goes to the record.
+    #[snap(skip)]
+    covered: Vec<u8>,
 }
 impl Misc {
-    pub fn new() -> Misc { Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None } }
+    pub fn new() -> Misc {
+        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None,
+               covered: if crate::audit::coverage() { vec![0; COVERED_BLOCKS] } else { Vec::new() } }
+    }
+}
+
+/// Blocks whose coverage `Misc` keeps a flag for; accesses further out are recorded every time.
+const COVERED_BLOCKS: usize = 4096;
+
+#[cold]
+fn cover<P: DeviceSet>(p: &mut P, block: u32, modelled: bool) {
+    let bit = if modelled { 1 } else { 2 };
+    if let Some(seen) = p.misc_mut().covered.get_mut(block as usize) {
+        if *seen & bit != 0 { return; }
+        *seen |= bit;
+    }
+    let name = match P::block_name(block) { "?" => format!("{:#010x}", P::BASE.wrapping_add(block << 12)), name => name.to_string() };
+    let soc = std::any::type_name::<P>().split("::").next().unwrap_or("?");
+    crate::audit::note_block(soc, &name, modelled);
 }
 impl Default for Misc { fn default() -> Self { Self::new() } }
 
@@ -80,8 +102,11 @@ pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
     let (block, off) = (addr.wrapping_sub(P::BASE) >> 12, addr & 0xfff);
     p.pre_access(block, off, false);
     let v = match p.dispatch_read(block, off) {
-        Some(v) => v,
-        None => { note(p, addr, block, off, false, 0); p.misc_mut().generic.entry(block).or_default().read(off) }
+        Some(v) => { if !p.misc().covered.is_empty() { cover(p, block, true); } v }
+        None => {
+            if !p.misc().covered.is_empty() { cover(p, block, false); }
+            note(p, addr, block, off, false, 0); p.misc_mut().generic.entry(block).or_default().read(off)
+        }
     };
     let m = p.misc_mut();
     if m.log_all { eprintln!("[rd] {}+0x{:03x} ({:#010x}) -> {:#010x} pc={:#010x}", P::block_name(block), off, addr, v, m.cur_pc); }
@@ -97,8 +122,11 @@ pub fn write32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32, v: u32) -> WriteEf
     if let Some(l) = &mut m.mmio_log { l.push((m.cur_pc, addr, v, true)); }
     p.pre_access(block, off, true);
     match p.dispatch_write(block, off, v) {
-        Some(fx) => fx,
-        None => { note(p, addr, block, off, true, v); p.misc_mut().generic.entry(block).or_default().write(off, v); WriteEffect::NONE }
+        Some(fx) => { if !p.misc().covered.is_empty() { cover(p, block, true); } fx }
+        None => {
+            if !p.misc().covered.is_empty() { cover(p, block, false); }
+            note(p, addr, block, off, true, v); p.misc_mut().generic.entry(block).or_default().write(off, v); WriteEffect::NONE
+        }
     }
 }
 

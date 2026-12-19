@@ -22,7 +22,7 @@ pub struct CardPort { pub card: crate::CardSlot, pub cs: u8, cs_level: bool, shi
 /// Another slave: a radio, a co-processor (`chips::SpiDevice`), with its select and the pin its
 /// BUSY output drives, where it has one.
 #[derive(emu_snap::Snap)]
-pub struct DevicePort { pub dev: crate::Shared<dyn chips::SpiDevice>, pub cs: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool }
+pub struct DevicePort { pub dev: crate::Shared<dyn chips::SpiDevice>, pub cs: u8, pub busy: Option<u8>, cs_level: bool, busy_level: bool, #[snap(skip)] chip: &'static str }
 #[derive(emu_snap::Snap)]
 pub enum SpiSlave { Panel(PanelPort), Card(CardPort), Device(DevicePort) }
 
@@ -96,7 +96,7 @@ impl SpiBus {
     pub fn device<T: chips::SpiDevice + 'static>(mut self, dev: &crate::Shared<T>, cs: u8, busy: Option<u8>) -> Self {
         let dev: crate::Shared<dyn chips::SpiDevice> = dev.clone();
         let busy_level = dev.lock().unwrap().busy();
-        self.slaves.push(SpiSlave::Device(DevicePort { dev, cs, busy, cs_level: true, busy_level }));
+        self.slaves.push(SpiSlave::Device(DevicePort { dev, cs, busy, cs_level: true, busy_level, chip: std::any::type_name::<T>() }));
         self
     }
     pub fn card(self, cs: u8, card: Option<SdCard>) -> Self { self.card_in(cs, &crate::shared(card)) }
@@ -271,6 +271,7 @@ impl SpiBus {
                     return Some(rx);
                 }
                 SpiSlave::Device(d) => {
+                    if esp_periph::audit::coverage() { esp_periph::audit::note_part(d.chip, 1); }
                     let mut tx = t.pre[..(t.pre_bits / 8).min(t.pre.len())].to_vec();
                     tx.extend(std::iter::repeat_n(0xff, t.dummy_bits / 8));
                     tx.extend_from_slice(&t.tx[..(t.tx_bits / 8).min(t.tx.len())]);

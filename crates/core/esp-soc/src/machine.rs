@@ -30,6 +30,10 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
 /// The stop conditions that are not observers.
 pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u64 }
 
+/// The bytes every machine of the process has written to stdout so far: where the console of a
+/// run that loads a snapshot taken now begins in the console of the uninterrupted run.
+pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Guest console output: everything ever printed (`all`), the per-source backlogs the web UI
 /// replays to a late client, and what goes to stdout.
 #[derive(emu_snap::Snap)]
@@ -441,7 +445,9 @@ impl<S: Soc> Machine<S> {
             let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
             if cut == 0 { return; }
             let text: Vec<u8> = pending.drain(..cut).collect();
-            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); } } else { let _ = o.write_all(&text); }
+            let mut n = text.len();
+            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); n += tag.len(); } } else { let _ = o.write_all(&text); }
+            CONSOLE_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
             let _ = o.flush();
         };
         for (i, d) in streams.into_iter().enumerate() {

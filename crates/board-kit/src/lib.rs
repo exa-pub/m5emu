@@ -289,6 +289,10 @@ pub struct Board {
     pub usb: Option<Shared<dyn chips::radio::UsbPart>>,
     /// a HUB75 LED matrix on the SoC's pins
     pub hub75: Option<Hub75Port>,
+    /// the model types of the parts held as trait objects, by the address of their handle: what
+    /// the audit's coverage calls them (`BoardModel::coverage`)
+    #[snap(skip)]
+    part_types: Vec<(usize, &'static str)>,
 }
 
 /// A HUB75 LED matrix and the SoC pins its lines are on (`chips::display::hub75::line` order:
@@ -304,16 +308,20 @@ pub struct Hub75Port {
 }
 
 /// The SoC's USB pins as its controller sees them: the part the board has there.
-struct UsbWires(Shared<dyn chips::radio::UsbPart>);
+struct UsbWires(Shared<dyn chips::radio::UsbPart>, &'static str);
+impl UsbWires {
+    /// a transaction reached the part: the audit's coverage counts it
+    fn noted(&self) -> &Shared<dyn chips::radio::UsbPart> { if esp_periph::audit::coverage() { esp_periph::audit::note_part(self.1, 1); } &self.0 }
+}
 impl esp_periph::UsbPort for UsbWires {
     fn attached(&self) -> bool { self.0.lock().unwrap().attached() }
     fn reset_begin(&mut self) { self.0.lock().unwrap().reset_begin() }
     fn reset_end(&mut self) { self.0.lock().unwrap().reset_end() }
     fn sof(&mut self, frame: u16) { self.0.lock().unwrap().sof(frame) }
     fn idle(&mut self) { self.0.lock().unwrap().idle() }
-    fn setup(&mut self, addr: u8, p: [u8; 8]) -> esp_periph::Handshake { self.0.lock().unwrap().setup(addr, p) }
-    fn out(&mut self, addr: u8, ep: u8, d: &[u8]) -> esp_periph::Handshake { self.0.lock().unwrap().out(addr, ep, d) }
-    fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, esp_periph::Handshake> { self.0.lock().unwrap().input(addr, ep) }
+    fn setup(&mut self, addr: u8, p: [u8; 8]) -> esp_periph::Handshake { self.noted().lock().unwrap().setup(addr, p) }
+    fn out(&mut self, addr: u8, ep: u8, d: &[u8]) -> esp_periph::Handshake { self.noted().lock().unwrap().out(addr, ep, d) }
+    fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, esp_periph::Handshake> { self.noted().lock().unwrap().input(addr, ep) }
     fn clock(&mut self, now_us: u64) { self.0.lock().unwrap().clock(now_us) }
 }
 
@@ -361,7 +369,16 @@ impl Board {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
-                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None }
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
+    }
+    /// Remember the model type of a part the board holds as a trait object.
+    fn typed<T: ?Sized>(mut self, part: &Shared<T>, name: &'static str) -> Self {
+        self.part_types.push((Arc::as_ptr(part) as *const () as usize, name));
+        self
+    }
+    fn type_of<T: ?Sized>(&self, part: &Shared<T>) -> &'static str {
+        let at = Arc::as_ptr(part) as *const () as usize;
+        self.part_types.iter().find(|(p, _)| *p == at).map_or("?", |(_, n)| n)
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -492,7 +509,7 @@ impl Board {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
         p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
         self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
-        self
+        self.typed(part, std::any::type_name::<T>())
     }
     /// A part on the SoC's USB pins in place of a connector for a computer (a cellular dongle),
     /// which the SoC's USB controller in host mode drives; supplied while the board is.
@@ -501,7 +518,7 @@ impl Board {
         let p: Shared<dyn chips::radio::UsbPart> = part.clone();
         p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
         self.usb = Some(p);
-        self
+        self.typed(part, std::any::type_name::<T>())
     }
     /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
     /// drives (an input of the SoC) or one the SoC drives, by the part's name for it.
@@ -523,9 +540,9 @@ impl Board {
         self.edges.extend(edges);
     }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
-    pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
+    pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self.typed(chip, std::any::type_name::<T>()) }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
-    pub fn with_audio_out<T: AudioOut + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.audio_out.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
+    pub fn with_audio_out<T: AudioOut + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.audio_out.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self.typed(chip, std::any::type_name::<T>()) }
     /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
     /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
     pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
@@ -578,7 +595,7 @@ impl Board {
     pub fn with_camera<T: CameraSensor + 'static>(mut self, chip: &Shared<T>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
         let c: Shared<dyn CameraSensor> = chip.clone();
         self.camera = Some(CameraPort::new(c, pwdn_pin, reset_pin));
-        self
+        self.typed(chip, std::any::type_name::<T>())
     }
     /// Bus lines driven by an IO expander's outputs (a panel's 3-wire SPI bit-banged through
     /// it): `lines` pairs the expander's pins with the numbers the lines have on the board's
@@ -882,10 +899,11 @@ impl BoardModel for Board {
 
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
         let alive = self.alive().panel;
+        let blank = esp_periph::audit::mutated(esp_periph::audit::Mutation::DisplayBlank);
         let (w, h, frame) = self.with_shown(|p| {
             let sp = p.spec();
             let (w, h) = sp.shown();
-            (w as u32, h as u32, if alive || p.keeps_picture() { p.frame() } else { vec![0; w * h] })
+            (w as u32, h as u32, if (alive || p.keeps_picture()) && !blank { p.frame() } else { vec![0; w * h] })
         })?;
         let (w, h, frame) = turned(w, h, frame, self.display_turns);
         Some((w, h, frame, self.display_version()))
@@ -934,6 +952,7 @@ impl BoardModel for Board {
     }
 
     fn touch(&mut self, x: u16, y: u16, down: bool) {
+        if esp_periph::audit::mutated(esp_periph::audit::Mutation::TouchDead) { return; }
         if let Some(t) = &self.touch { let (x, y) = t.panel_point(x as i64, y as i64); t.chip.lock().unwrap().touch(0, x, y, down); }
         // the interrupt may reach the SoC through another chip (an IO expander): the wiring says
         self.refresh();
@@ -1021,6 +1040,7 @@ impl BoardModel for Board {
             }
             // {"t":"key","name":"power","down":true} — the power key, or a push key by its id
             // {"t":"encoder","name":"dial","steps":-1} — detents, clockwise when positive
+            "encoder" | "key" if esp_periph::audit::mutated(esp_periph::audit::Mutation::KeysDead) => {}
             "encoder" => {
                 let name = cmd.get("name").and_then(Json::as_str).unwrap_or_default().to_string();
                 let steps = cmd.i64_or("steps", 1);
@@ -1046,6 +1066,7 @@ impl BoardModel for Board {
                 c.set_motion(m);
             }
             // {"t":"touch","id":1,"x":160,"y":120,"down":true} — a second finger; the first also arrives as plain touch
+            "touch" if esp_periph::audit::mutated(esp_periph::audit::Mutation::TouchDead) => {}
             "touch" => {
                 let t = self.touch.as_ref().ok_or_else(|| no("touch panel"))?;
                 let id = cmd.i64_or("id", 0).clamp(0, 1) as usize;
@@ -1234,6 +1255,34 @@ impl BoardModel for Board {
         if let Some(u) = &self.usb { s += &format!("\n[emu] usb: {}", u.lock().unwrap().summary()); }
         s
     }
+    /// What the parts the board counts itself handled (the I2C chips, SPI devices and USB part
+    /// are counted as transfers reach them): a panel that was switched on or drawn to, a card
+    /// that took commands, a UART part that heard or sent, an audio part that moved samples, a
+    /// camera that delivered frames.
+    fn coverage(&self) -> Vec<(String, u64)> {
+        let mut v = Vec::new();
+        let mut panel = |p: &dyn Display| {
+            let st = p.status();
+            if st.on || st.frames > 0 || st.pixels_written > 0 { v.push((format!("panel:{}", p.spec().name), st.frames.max(1))); }
+        };
+        for bus in &self.spi { for s in &bus.slaves { if let spi::SpiSlave::Panel(p) = s { panel(&*p.panel); } } }
+        if let Some(d) = &self.display_chip { panel(&*d.lock().unwrap()); }
+        if let Some(h) = &self.hub75 { panel(&*h.panel.lock().unwrap()); }
+        let mut cards: Vec<CardSlot> = self.spi.iter().filter_map(|b| b.card_slot().cloned()).collect();
+        cards.extend(self.sd_host.iter().map(|(_, slot)| slot.clone()));
+        cards.sort_by_key(|c| Arc::as_ptr(c) as usize);
+        cards.dedup_by_key(|c| Arc::as_ptr(c) as usize);
+        for slot in cards {
+            if let Some(c) = slot.lock().unwrap().as_ref() { if c.commands > 0 { v.push((std::any::type_name::<SdCard>().to_string(), c.commands)); } }
+        }
+        for u in &self.uarts { if u.heard + u.sent > 0 { v.push((self.type_of(&u.part).to_string(), u.heard + u.sent)); } }
+        for p in &self.audio_in { if p.frames > 0 { v.push((self.type_of(&p.chip).to_string(), p.frames)); } }
+        for p in &self.audio_out { if p.frames > 0 { v.push((self.type_of(&p.chip).to_string(), p.frames)); } }
+        if let Some(c) = &self.camera { if c.frames > 0 { v.push((self.type_of(&c.chip).to_string(), c.frames)); } }
+        // LED strings take their colours from the RMT's bit stream: the strip's controller model
+        for s in &self.strips { if s.strip.frames > 0 { v.push((std::any::type_name::<Strip>().to_string(), s.strip.frames)); } }
+        v
+    }
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
     fn uart_tx(&mut self, cycle: VirtualCycle, route: esp_soc::uart::UartRoute, byte: u8) {
         self.cycle = self.cycle.max(cycle);
@@ -1260,7 +1309,7 @@ impl BoardModel for Board {
         if let Some(u) = &self.usb { if let Some(n) = u.lock().unwrap().network() { f(n); } }
     }
     fn usb_device(&self) -> Option<Box<dyn esp_periph::UsbPort + Send>> {
-        self.usb.as_ref().map(|u| Box::new(UsbWires(u.clone())) as Box<dyn esp_periph::UsbPort + Send>)
+        self.usb.as_ref().map(|u| Box::new(UsbWires(u.clone(), self.type_of(u))) as Box<dyn esp_periph::UsbPort + Send>)
     }
 }
 
