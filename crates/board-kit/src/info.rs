@@ -49,6 +49,10 @@ pub struct ChipInfo {
     /// tell it (`ChipInfo::psram_mode`)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub psram: Option<String>,
+    /// `octal` where the flash is an octal (OPI) part the SoC's eFuses mark as such (an
+    /// ESP32-S3-WROOM-2: `EFUSE_FLASH_TYPE`); quad when absent
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flash: Option<String>,
     /// the flash chip's JEDEC ID in hex (`c84019` for a GD25Q256), when the board says which part it
     /// carries: firmware picks its flash driver by it (above 16 MB, only some drivers address it)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -183,8 +187,9 @@ pub struct Look {
     pub cover: Option<Rect>,
     #[serde(default)]
     pub cover_corner: f32,
-    /// `backlit` (the default), `emissive` (OLED), `reflective` (memory LCD) or `epaper`: whether
-    /// the backlight dims the picture and whether it stays without power
+    /// `backlit` (the default), `emissive` (OLED), `led` (an LED matrix: emissive, each pixel drawn
+    /// as a round LED), `reflective` (memory LCD) or `epaper`: whether the backlight dims the
+    /// picture and whether it stays without power
     #[serde(default = "backlit")]
     pub screen_kind: String,
     /// a monochrome glass's colours of an unlit and a lit pixel, `[dark, light]`
@@ -322,7 +327,7 @@ mod tests {
     use esp_periph::PsramMode;
 
     fn chip(package: &str, module: Option<&str>, psram: Option<&str>) -> ChipInfo {
-        ChipInfo { soc: "esp32s3".into(), package: package.into(), module: module.map(Into::into), flash_mb: 8, psram_mb: 2, psram: psram.map(Into::into), flash_id: None, efuse_user_data: None }
+        ChipInfo { soc: "esp32s3".into(), package: package.into(), module: module.map(Into::into), flash_mb: 8, psram_mb: 2, psram: psram.map(Into::into), flash: None, flash_id: None, efuse_user_data: None }
     }
 
     #[test]

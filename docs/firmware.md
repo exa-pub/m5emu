@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-475 images for 251 devices in 181 families and for 2 boards documented but not emulated yet: 439 proven, 1 partial, 29 firmware bug, 1 not run, 5 not emulated.
+475 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 444 proven, 1 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 13 | 13 |  |  |  |  |
 | esp32c6 | 39 | 39 |  |  |  |  |
 | esp32p4 | 52 | 36 |  | 16 |  |  |
-| esp32s3 | 303 | 287 |  | 10 | 1 | 5 |
+| esp32s3 | 303 | 292 |  | 10 | 1 |  |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
 | [demo](#demo) | 54 | 52 | 1 |  | 1 |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
-| [factory](#factory) | 117 | 116 |  |  |  | 1 |
+| [factory](#factory) | 117 | 117 |  |  |  |  |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
-| [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 230 | 201 |  | 27 |  | 2 |
+| [wled](#wled) | 2 | 2 |  |  |  |  |
+| [xiaozhi](#xiaozhi) | 230 | 203 |  | 27 |  |  |
 
 ## By kind
 
@@ -255,7 +255,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-ePaper-1.54_FactoryOnly_20260416 | 20260416 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v2` | **proven** |
 | esp32s3 | ESP32-S3-ePaper-3.97_FactoryOnly_20260314 | 20260314 | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | ESP32-S3-LCD-0.85_FactoryOnly_20260320 | 20260320 | [waveshare/esp32_s3_lcd_0_85](#waveshareesp32_s3_lcd_0_85) | `esp32-s3-lcd-0.85` | **proven** |
-| esp32s3 | ESP32-S3-RGB-Matrix-Test |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | ESP32-S3-RGB-Matrix-Test |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 | esp32s3 | ESP32-S3-RLCD-4.2_FactoryOnly_20261208 | 20261208 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103 | 20251103 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027 | 20261027 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | `esp32-s3-touch-amoled-1.43c` | **proven** |
@@ -332,8 +332,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
-| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
-| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
+| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 
 ### xiaozhi
 
@@ -526,8 +526,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3_e-Paper-3.97_xiaozhi-xs |  | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-epaper-3.97 | 2.6.0 | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-lcd-0.85 | 2.6.0 | [waveshare/esp32_s3_lcd_0_85](#waveshareesp32_s3_lcd_0_85) | `esp32-s3-lcd-0.85` | **proven** |
-| esp32s3 | ESP32-S3-RGB-Matrix-xiaozhi |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 s3-rgb-matrix | 2.6.0 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | ESP32-S3-RGB-Matrix-xiaozhi |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-rgb-matrix | 2.6.0 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-rlcd-4.2 | 2.6.0 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.32 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6 | 2.2.6 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | `esp32-s3-touch-amoled-1.43c` | **proven** |
@@ -2813,15 +2813,17 @@ Waveshare ESP32-S3-LCD-0.85: [firmware.toml](../devices/waveshare/src/esp32_s3_l
 
 #### waveshare/esp32_s3_rgb_matrix
 
-Waveshare ESP32-S3-RGB-Matrix (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_rgb_matrix/firmware.toml), [README](../devices/waveshare/src/esp32_s3_rgb_matrix/README.md).
+Waveshare ESP32-S3-RGB-Matrix: [firmware.toml](../devices/waveshare/src/esp32_s3_rgb_matrix/firmware.toml), [README](../devices/waveshare/src/esp32_s3_rgb_matrix/README.md).
+
+##### `esp32-s3-rgb-matrix` Waveshare ESP32-S3-RGB-Matrix (64 × 64 panel) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-RGB-Matrix-Test](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-Test.bin) | factory |  | esp32s3 | merged-bin | 1.2 MB | `f9301dfe686a…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [ESP32-S3-RGB-Matrix-xiaozhi](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-xiaozhi.bin) | xiaozhi |  | esp32s3 | merged-bin | 6.3 MB | `917608d32f86…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [xiaozhi v2.6.0 s3-rgb-matrix](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `83809d3303e1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `47910717ffa7…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `ae67d370db47…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
+| [ESP32-S3-RGB-Matrix-Test](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-Test.bin) | factory |  | esp32s3 | merged-bin | 1.2 MB | `f9301dfe686a…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `factory` screen, console, 8 s; `imu` screen, keys, 8 s |
+| [ESP32-S3-RGB-Matrix-xiaozhi](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-xiaozhi.bin) | xiaozhi |  | esp32s3 | merged-bin | 6.3 MB | `917608d32f86…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `xiaozhi-2.1.0` screen, console, 10 s |
+| [xiaozhi v2.6.0 s3-rgb-matrix](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `83809d3303e1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
+| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `47910717ffa7…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `wled-64x32` console, 5 s |
+| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `ae67d370db47…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `wled-96x48` console, 5 s |
 
 #### waveshare/esp32_s3_rlcd_4_2
 

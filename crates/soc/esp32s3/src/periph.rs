@@ -350,18 +350,22 @@ pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_
                     pub delivered: u64, pub frame_delivered: u64,
                     /// i80 (8080) mode: LCD_START written with RGB mode off, waiting for the bus to run
                     /// the transaction; when the running one ends (TRANS_DONE); transactions run
-                    pub i80_start: bool, pub i80_until: Option<u64>, pub i80_transfers: u64 }
+                    pub i80_start: bool, pub i80_until: Option<u64>, pub i80_transfers: u64,
+                    /// an always-out data phase on a circular descriptor chain is streaming: the bus
+                    /// cycle its first word goes out, the words sent since, and the pins they reach
+                    pub i80_stream: bool, pub stream_start: u64, pub stream_words: u64, pub stream_pins: esp_soc::board::I80Pins }
 impl Default for LcdCam { fn default() -> Self { Self::new() } }
 
 impl LcdCam {
     pub fn new() -> Self { LcdCam { ram: RegRam::new(), cam_ctrl: 0, cam_ctrl1: 0, int_raw: 0, int_ena: 0, running: false, cam_active: false, cam_clock_active: false, cam_frame: None, clock_enabled: false, frame_dropped: false, frame_start: 0, delivered: 0, frame_delivered: 0, frame_cycles: CPU_HZ / 10, acc: 0, frames: 0, dropped: 0,
                                     lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
-                                    i80_start: false, i80_until: None, i80_transfers: 0 } }
+                                    i80_start: false, i80_until: None, i80_transfers: 0,
+                                    i80_stream: false, stream_start: 0, stream_words: 0, stream_pins: esp_soc::board::I80Pins::default() } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     /// LCD RGB mode running: LCD_START (USER bit 27) with LCD_RGB_MODE_EN (CTRL bit 31).
     pub fn lcd_running(&self) -> bool { self.lcd_user & (1 << 27) != 0 && self.lcd_ctrl & (1 << 31) != 0 }
     /// An i80 transaction is waiting to run or running.
-    pub fn i80_busy(&self) -> bool { self.i80_start || self.i80_until.is_some() }
+    pub fn i80_busy(&self) -> bool { self.i80_start || self.i80_until.is_some() || self.i80_stream }
     /// The pixel clock (WR on an i80 bus), Hz: LCD_CLK_SEL picks XTAL (1), PLL_F240M (2) or
     /// PLL_F160M (3) (IDF v5.5 hal/esp32s3/include/hal/lcd_ll.h `lcd_ll_select_clk_src`); the
     /// module clock is that over DIV_NUM + DIV_B / DIV_A, the pixel clock that over CLKCNT_N + 1,
@@ -400,7 +404,11 @@ impl LcdCam {
         match off {
             0x00 => self.lcd_clock = v,
             0x14 => { let was = self.lcd_running(); self.lcd_user = v;
-                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      // LCD_START cleared ends an always-out data phase (LCD_ALWAYS_OUT_EN, IDF v5.5.2
+                      // soc/esp32s3/register/soc/lcd_cam_struct.h L131-134); guess: it ends as a
+                      // transaction does, with LCD_TRANS_DONE
+                      else if self.i80_stream && v & (1 << 27) == 0 { self.i80_stream = false; self.i80_done(); }
                       // LCD_START with RGB mode off: an i80 transaction, run by the bus (it reads GDMA)
                       if v & (1 << 27) != 0 && v & (1 << 28) == 0 && self.lcd_ctrl & (1 << 31) == 0 && !self.i80_busy() { self.i80_start = true; }
                       if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; }
