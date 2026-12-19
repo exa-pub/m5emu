@@ -146,8 +146,10 @@ m5emu --device core2-v1.0 --no-web --fast --no-internet --seconds 8 \
   rebuilt), the run's options (`DebugFlags`, stubs, observers) and the host side (web server,
   real-time pacing).
 - **Who may load it.** The header names the build (version and a digest of the executable), the
-  device, ROM, firmware and co-processor images, seed, epoch, MAC, access point, timing model and
-  card; a load that differs in any is refused with what differs. A load takes the saved seed and
+  device, ROM, firmware and co-processor images, seed, epoch, MAC, access point, timing model,
+  card and the environment variables that change how the machine computes
+  ([CONTRIBUTING](../CONTRIBUTING.md#determinism)); a load that differs in any is refused with
+  what differs. A load takes the saved seed and
   epoch when the options name none. Each structure starts with a tag of its name and fields, so
   a file that does not fit fails at the first one.
 - **Refused.** The host's network: a NAT flow to it holds a socket (`--no-internet`, or save

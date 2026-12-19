@@ -160,6 +160,44 @@ field is saved unless it is marked `#[snap(skip)]` (a cache, a host handle), and
 board trait object must derive it too; a change to the models or the scheduler is checked with
 `crates/m5emu/tests/snapshot.rs` ([docs/snapshots.md](docs/snapshots.md#serialized-snapshots)).
 
+## Determinism
+
+A run repeats byte for byte when its binary, options, seed, epoch and firmware repeat: the
+console, the emulator's log, the screenshot and every core's registers at the end. No model reads
+the host's clock or random numbers (a clock chip starts at 2000-01-01 and the board sets it to the
+epoch), maps reach the guest or a snapshot in key order, and the only threads are the web
+server's and the NAT's, both behind the boundaries of [docs/world.md](docs/world.md#determinism-and-the-real-network-boundary).
+`regress.py --twice` holds the suite to it: every proof runs again and the runs are compared
+byte for byte (`--dump-regs` added to both).
+
+```sh
+python3 scripts/regress.py -j 4 --twice                          # the same run twice
+python3 scripts/regress.py -j 4 --twice same+branch+snapshot     # also --branch always against never, and a
+                                                                 # snapshot saved at a random time and loaded
+python3 scripts/regress.py --soc esp32c6 --twice env:M5EMU_EAGER_DEVICES=1   # a knob that claims exactness
+python3 scripts/soak.py core2-v1.3/uplink --minutes 10           # a long run, its memory sampled
+```
+
+The environment variables below are the run's only other inputs (`esp_soc::knobs`;
+`crates/m5emu/tests/knobs.rs` fails when the source reads one that is not listed). A run logs
+those that may change what it computes (`[emu] environment: ...`), and a snapshot's header holds
+them, so a run with other values refuses to load it.
+
+| Variable | Effect | What it does |
+| --- | --- | --- |
+| `ESP_EMU_FAKE_READ` | results | S3: `ADDR:OR[:AND],...` applied to register reads (an experiment hook) |
+| `ESP32SIM_VQ_NATIVE` | results | S3: deferred device accesses on a native host; exact only with `--no-jit` |
+| `ESP32SIM_VQ`, `ESP32SIM_BB` | exact | most quanta one core runs alone, most rounds batched (`1` turns either off) |
+| `M5EMU_EAGER_DEVICES` | exact | device time delivered at every round instead of lazily |
+| `M5EMU_INTERPRET_BLOCKS`, `M5EMU_JIT_FLUSH_EVERY` | exact | RISC-V blocks without native code; flush the block caches every N builds |
+| `ESP_EMU_DEBUG`, `ESP_EMU_RT_LOG`, `ESP_EMU_LOG_ALL`, `MINSTREL_TRACE`, `M5EMU_TRACE`, `M5EMU_TRACE_FN`, `M5EMU_DUMP` | output | what `--debug` and the traces print, memory dumps |
+| `M5EMU_ROM`, `HOME` | output | where the mask ROMs are found (a snapshot names the ROM's digest) |
+
+"Exact" is a claim that `--twice env:NAME=VALUE` checks (lines of compiled-code statistics
+aside). Variables read at build time (`ESP32SIM_VQ_BUILD`, `ESP32SIM_BB_BUILD`,
+`ESP32SIM_DEFER_BUILD`, `ESP32SIM_VQ_STRICT`, `M5EMU_VERSION`) are part of the binary, which a
+snapshot's header names.
+
 ## Input from the guest
 
 Firmware and the network are untrusted input: whatever a firmware writes to a register, puts in
