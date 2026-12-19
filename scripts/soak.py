@@ -6,9 +6,11 @@ shows as growth over the second half of the run.
 
     python3 scripts/soak.py core2-v1.3/uplink cores3/xiaozhi --minutes 10 -j 2
 
-Prints, per run, the RSS after a tenth, half and all of the wall time and the growth over the
-second half per emulated minute; the samples go to --out/<device>-<name>.rss (wall seconds,
-KiB). Linux only (/proc). The firmware and the binary are found as regress.py finds them.
+Prints, per run, the RSS after a tenth, half and all of the wall time, the growth over the
+second half per emulated minute, and how much native code the JIT compiled (its code caches,
+256 MiB per Xtensa core and 128 MiB per RISC-V core, are flushed when full, so that part is
+bounded); the samples go to --out/<device>-<name>.rss (wall seconds, KiB). Linux only (/proc).
+The firmware and the binary are found as regress.py finds them.
 """
 import argparse
 import concurrent.futures
@@ -70,8 +72,11 @@ def soak(p, args):
     at = lambda share: next(k for t, k in samples if t >= share * wall)
     tenth, half, end = at(0.1), at(0.5), samples[-1][1]
     growth = (end - half) / 1024 / max(emulated / 2 / 60, 1e-9)
+    # compiled code is most of what grows: the code caches are bounded and flushed when full
+    jit = re.search(r"\[emu\] jit: \d+ blocks compiled, (\d+) KiB of code, (\d+) flushes", log)
+    code = f"; {int(jit.group(1)) / 1024:.0f} MiB of code compiled, {jit.group(2)} flushes" if jit else ""
     return (f"{p['device']}/{p['name']}: {emulated:.0f} s emulated in {wall:.0f} s; RSS {tenth / 1024:.0f} / {half / 1024:.0f} / "
-            f"{end / 1024:.0f} MiB at a tenth / half / end; {growth:+.2f} MiB per emulated minute over the second half")
+            f"{end / 1024:.0f} MiB at a tenth / half / end; {growth:+.2f} MiB per emulated minute over the second half{code}")
 
 
 def main():

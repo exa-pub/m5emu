@@ -471,6 +471,14 @@ def branch_point(p):
     return min(times + [p["seconds"]])
 
 
+def branchable(p):
+    """Whether a proof can leave a trunk: its point is after the start and not after its first
+    scripted action (a script that acts at 0 s cannot, nor a `boot` after an action)."""
+    times = [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]
+    first = min(times + [p["seconds"]])
+    return 0 < branch_point(p) <= first and first > 0.001
+
+
 def run_group(group, args, jobs, v):
     """Run the proofs of one firmware as branches of one m5emu run (`--branches`): the boot is
     emulated once, and each proof is forked from it. Returns their results."""
@@ -697,9 +705,10 @@ def tasks_of(chosen, args, v):
         return [(p["seconds"], 1, lambda p=p: [run_snapshot(p, args, v)]) for p in chosen]
     groups = {}
     for p in chosen:
-        groups.setdefault(group_key(p), []).append(p)
+        # a proof that cannot leave a trunk runs on its own
+        groups.setdefault(group_key(p) if branchable(p) else (id(p),), []).append(p)
     tasks = []
-    branching = [g for g in groups.values() if v.branch == "always" or (v.branch == "auto" and len(g) > 1)]
+    branching = [g for g in groups.values() if all(branchable(p) for p in g) and (v.branch == "always" or (v.branch == "auto" and len(g) > 1))]
     # A group's trunk and branches take one slot and run one after the other, which spends no
     # slot idle while the trunk boots; slots no other run wants go to the branches.
     spare = max(1, args.jobs // max(1, sum(len(g) for g in groups.values() if g not in branching) + len(branching)))
