@@ -14,10 +14,13 @@
 //! feature bits); the sample data of Core Vol 6 Part C 3 as NimBLE's `ble_ll_csa2_test.c`
 //! checks it.
 //!
-//! Timing is exact (no clock drift): the central sends the first PDU of each event at its
-//! anchor, the device answers T_IFS after the end of the PDU it received, and the exchange
-//! goes on while either side has more data (MD) or a PDU awaits its acknowledgement. Every
-//! PDU's loss is decided by the caller (`world::ble::Ble`, from the medium).
+//! Each end's clock runs `drift_ppm` off the device's: the central sends the first PDU of each
+//! event at its anchor as its own clock counts the intervals, the device answers T_IFS after the
+//! end of the PDU it received, and the exchange goes on while either side has more data (MD) or
+//! a PDU awaits its acknowledgement. A peripheral resynchronises its anchor on the central's
+//! first PDU of every event and widens its window by both ends' sleep clock accuracy times the
+//! time since that anchor (4.5.7). Every PDU's loss is decided by the caller
+//! (`world::ble::Ble`, from the medium).
 use std::collections::VecDeque;
 
 /// The interframe space, µs.
@@ -25,9 +28,14 @@ pub const T_IFS_US: u64 = 150;
 /// 1.25 ms: the unit of connection intervals, window offsets and sizes, and transmitWindowDelay
 /// for a CONNECT_IND on the 1M PHY (Vol 6 Part B 4.5.3; `ble_ll_conn_created`: `+ 1250`).
 pub const UNIT_US: u64 = 1250;
-/// The receiver of a peripheral accepts a central's PDU this far from the anchor it expects
-/// (its window widening; the world's clocks do not drift, so it only absorbs rounding).
+/// The receiver of a peripheral accepts a central's PDU this far beyond its window widening
+/// (rounding, and the interframe space's tolerance).
 const WIDENING_US: u64 = 32;
+/// A world peripheral's own sleep clock accuracy, ppm (the bound of SCA 5, 31-50 ppm).
+const OWN_SCA_PPM: u64 = 50;
+/// The bound of each Sleep Clock Accuracy value of a CONNECT_IND, ppm (Vol 6 Part B 2.3.3.1,
+/// table 2.17).
+const SCA_PPM: [u64; 8] = [500, 250, 150, 100, 75, 50, 30, 20];
 
 /// Data channel PDU header bits (Vol 6 Part B 2.4; `ble_ll.h` `BLE_LL_DATA_HDR_*`).
 pub const LLID_CONTINUATION: u8 = 1;
@@ -251,6 +259,10 @@ pub struct Link {
     /// PDUs sent and received (each try), for logs and tests
     pub sent: u64,
     pub received: u64,
+    /// how far this end's clock runs off the device's, ppm (positive: its intervals are longer)
+    drift_ppm: i32,
+    /// the MD bit of the PDU this end sent last
+    sent_md: bool,
 }
 
 impl Link {
@@ -266,7 +278,7 @@ impl Link {
             unacked: None, control: VecDeque::new(), data: VecDeque::new(), rx: Vec::new(), reply: None,
             last_rx_us: base_us, established: false, update: None, terminating: None, closed: None,
             events: VecDeque::new(), max_tx: 27, awaiting_feature: false, version_sent: false,
-            peer_features: None, peer_version: None, sent: 0, received: 0,
+            peer_features: None, peer_version: None, sent: 0, received: 0, drift_ppm: 0, sent_md: false,
         };
         if role == Role::Peripheral { l.events.push_back(HostEvent::Connected); }
         if role == Role::Central {
@@ -278,9 +290,21 @@ impl Link {
         }
         l
     }
+    /// This end's clock runs `ppm` off the device's.
+    pub fn with_drift(mut self, ppm: i32) -> Self { self.drift_ppm = ppm; self }
     pub fn interval_us(&self) -> u64 { self.params.interval as u64 * UNIT_US }
-    /// The anchor of event `k` (from the current parameters' base event on).
-    pub fn anchor_us(&self, k: u16) -> u64 { self.base_us + k.wrapping_sub(self.base_event) as u64 * self.interval_us() }
+    /// The anchor of event `k` (from the current parameters' base event on), as this end's clock
+    /// counts the intervals.
+    pub fn anchor_us(&self, k: u16) -> u64 {
+        let span = k.wrapping_sub(self.base_event) as i64 * self.interval_us() as i64;
+        (self.base_us as i64 + span + span * self.drift_ppm as i64 / 1_000_000) as u64
+    }
+    /// A peripheral's window widening for event `k`: both ends' sleep clock accuracy times the
+    /// time since the last anchor it synchronised to (Vol 6 Part B 4.5.7), plus rounding.
+    fn widening_us(&self, k: u16) -> u64 {
+        let since = self.anchor_us(k).saturating_sub(self.base_us);
+        ((SCA_PPM[self.params.sca as usize & 7] + OWN_SCA_PPM) * since).div_ceil(1_000_000) + WIDENING_US
+    }
     fn supervision_us(&self) -> u64 {
         // before the first PDU: six connection intervals (Vol 6 Part B 4.5.2)
         if self.established { self.params.timeout as u64 * 10_000 } else { 6 * self.interval_us() }
@@ -311,9 +335,9 @@ impl Link {
         let mut pdu = vec![llid | (self.nesn as u8 * NESN) | (self.sn as u8 * SN) | (more as u8 * MD), payload.len() as u8];
         pdu.extend_from_slice(payload);
         self.sent += 1;
+        self.sent_md = more;
         pdu
     }
-    fn more(&self) -> bool { !self.control.is_empty() || !self.data.is_empty() || self.unacked.as_ref().is_some_and(|(_, p)| !p.is_empty()) }
 
     /// Close the current event and move to the next: its channel, the instant of an update, the
     /// supervision timeout (`now_us`: the time the event ended).
@@ -383,7 +407,9 @@ impl Link {
         if self.terminating.is_some() {
             // the TERMINATE_IND is acknowledged by the next PDU; the link ends with this event
             self.step = Step::CentralNext { start: end + T_IFS_US };
-        } else if md || self.more() {
+        } else if md || self.sent_md {
+            // the event goes on while either side set MD (4.5.6); what the central queued since
+            // waits for the next one
             self.step = Step::CentralNext { start: end + T_IFS_US };
         } else {
             self.next_event(end);
@@ -401,14 +427,16 @@ impl Link {
             Step::CentralNext { start } => start.abs_diff(start_us) <= WIDENING_US,
             Step::Idle => {
                 let anchor = self.anchor_us(self.event);
-                start_us + WIDENING_US >= anchor && start_us <= anchor + self.window_us()
+                start_us + self.widening_us(self.event) >= anchor && start_us <= anchor + self.window_us()
             }
             Step::AwaitPeripheral { .. } => false,
         };
         if !expected || channel != self.channel { return }
-        if self.step == Step::Idle && !self.established {
-            // the central's first PDU sets the anchor (it may come anywhere in the transmit window)
-            self.base_us = start_us - self.event.wrapping_sub(self.base_event) as u64 * self.interval_us();
+        if self.step == Step::Idle {
+            // the central's first PDU of an event is the anchor the peripheral synchronises to
+            // (in the transmit window, the connection's first)
+            self.base_us = start_us;
+            self.base_event = self.event;
         }
         let md = self.receive(pdu, start_us);
         let end = start_us + super::airtime_us(pdu.len());
@@ -423,8 +451,11 @@ impl Link {
         }
     }
     /// Before the first PDU the peripheral listens through the transmit window; after it, only
-    /// around the anchor.
-    fn window_us(&self) -> u64 { if self.established { WIDENING_US } else { self.params.win_size as u64 * UNIT_US + WIDENING_US } }
+    /// around the anchor; either widened.
+    fn window_us(&self) -> u64 {
+        let widening = self.widening_us(self.event);
+        if self.established { widening } else { self.params.win_size as u64 * UNIT_US + widening }
+    }
 
     /// Peripheral: its answer that begins in `[from_us, to_us]` on `channel`, if any.
     pub fn peripheral_tx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<(u64, Vec<u8>)> {
@@ -701,6 +732,31 @@ mod tests {
         assert_eq!(c.peer_version, Some(VERSION), "the version exchange follows the feature exchange");
         assert!(c.closed.is_none() && r.closed.is_none());
         assert_eq!(c.channel, r.channel, "both ends hop alike");
+    }
+
+    /// Clocks 20 ppm apart either way: the central's anchors drift from nominal, and the
+    /// peripheral follows them by resynchronising each event within its widened window.
+    #[test]
+    fn a_peripheral_follows_a_drifting_central() {
+        let p = params(false);
+        let mut c = Link::new(Role::Central, p.clone(), 0).with_drift(20);
+        let mut r = Link::new(Role::Peripheral, p, 0).with_drift(-20);
+        let mut t = 0u64;
+        let mut events = 0;
+        while events < 400 {
+            let Some((start, ch, pdu)) = c.central_tx(t, t + 1_000_000) else { break };
+            r.peripheral_rx(ch, &pdu, start);
+            let end = start + super::super::airtime_us(pdu.len());
+            let (s, answer) = r.peripheral_tx(ch, end, end + 1_000).expect("the peripheral heard its central");
+            c.central_rx(ch, &answer, s);
+            t = s + super::super::airtime_us(answer.len());
+            events += 1;
+        }
+        assert_eq!(events, 400);
+        // 400 intervals of 30 ms at +20 ppm: 240 µs later than nominal
+        assert_eq!(c.anchor_us(400) - (UNIT_US + 400 * 30_000), 240);
+        assert!(c.closed.is_none() && r.closed.is_none());
+        assert_eq!(r.widening_us(r.event), (50 + 50) * 30_000 / 1_000_000 + WIDENING_US, "one interval since the last anchor");
     }
 
     #[test]

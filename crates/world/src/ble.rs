@@ -379,7 +379,10 @@ impl Ble {
             eprintln!("[ble-world] {} us: the central sends CONNECT_IND on {channel} to {}: access address {:08x}, interval {} x 1.25 ms, hop {hop}, CSA #{}",
                       start, addr_str(&adv_a), access_address, params.interval, if params.csa2 { 2 } else { 1 });
         }
-        self.central_link = Some(Link::new(Role::Central, params, start + airtime_us(36)));
+        // the phone's clock runs off the device's (**guess** at the spread: within ±20 ppm, inside
+        // the 31-50 ppm it declares)
+        let drift = (self.draw() % 41) as i32 - 20;
+        self.central_link = Some(Link::new(Role::Central, params, start + airtime_us(36)).with_drift(drift));
         self.central_connect = false;
         self.connections += 1;
         Some(Heard { pdu: connect, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: usize::MAX })
@@ -404,7 +407,8 @@ impl Ble {
         };
         if self.log { eprintln!("[ble-world] {} us: the device connects to {} on {channel}", start_us, p.name); }
         let server = link::GattServer::new(&p.name, service);
-        self.peer_links.push((i, Link::new(Role::Peripheral, params, start_us + airtime_us(pdu.len())), server));
+        let drift = (self.draw() % 41) as i32 - 20;
+        self.peer_links.push((i, Link::new(Role::Peripheral, params, start_us + airtime_us(pdu.len())).with_drift(drift), server));
         self.connections += 1;
     }
 

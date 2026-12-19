@@ -339,8 +339,8 @@ Known discrepancies:
   5.0 core's registers as RivieraWaves' headers describe them); as a central, that the core
   answers only its target's connectable PDU and moves the CONNECT_IND's WinOffset on by the time
   since the event's start (rounded as software rounds) are inferred too. A PDU that acknowledges
-  nothing is not flagged NESN_ERR on the S3 and C3. The world's central asks for a 30 ms interval and keeps its
-  clock exact (no drift, no window widening of its own). With `--ble` an
+  nothing is not flagged NESN_ERR on the S3 and C3. The world's central asks for a 30 ms interval; its clock and a
+  world peripheral's run a draw of up to ±20 ppm off the device's. With `--ble` an
   extended advertising set goes on the air as the legacy PDU of its kind. With `--ble`, the
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.
 - ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,
