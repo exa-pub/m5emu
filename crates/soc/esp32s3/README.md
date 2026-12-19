@@ -13,11 +13,13 @@ Espressif SoC.
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+Evidence by [level](../../../docs/audit/evidence.md#levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):
 
-- E5 (manual): lockstep on UIFlow2 for the CoreS3; branch and snapshot tests on the S3-LCD-0.85 and the Dial.
+- E5 (manual): lockstep on UIFlow2 for the CoreS3.
+- E5 (manual): every proof of this SoC repeated byte for byte, again, as a branch and from a snapshot saved at a random time and loaded in a new process (`regress.py --twice same+branch+snapshot`, WP3); the exact knobs on its share of 24 proofs on all seven SoCs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/snapshot.rs` at three points on the SenseCAP Watcher.
+- E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32s3`, without the FPU and the PIE), see [xtensa-lx7](../../core/xtensa-lx7/README.md#correctness) and [oracle.md](../../../docs/audit/oracle.md).
 - E4: 309 proofs ran on it (194 with console checks, 266 with a golden picture). Register blocks they reached through a model, with the number of proofs: EFUSE 309, EXTMEM 309, GPIO 309, I2C_MST 309, INTERRUPT 309, IO_MUX 309, RTC 309, SHA 309, SPI0 309, SPI1 309, SYSTEM 309, SYSTIMER 309, TIMG0 309, UART0 309, UART1 309, USB_SERIAL_JTAG 309, WDEV 309, TIMG1 306, GDMA 290, FE 223, WIFI_MAC 223, WIFI_MAC2 220, I2S0 214, I2C0 194, LEDC 161, SPI3 125, SPI2 123, I2C1 112, I2S1 91, RMT 80, LCD_CAM 78, SDMMC 43, 0x60031000 24, USB_WRAP 18, USB_OTG 17, AES 10, RSA 1, UART2 1. Blocks without a model they accessed (register RAM): APB_CTRL 309, APB_SARADC 309, ASSIST_DEBUG 309, BB 309, FE 309, FE2 309, NRX 309, SENSITIVE 309, BT 223, UHCI0 11, 0x60042000 1. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
-- E3: 197 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`, registers cited), cache, machine, pins, timers.
+- E3: 207 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`, registers cited), cache, machine, pins, timers.
 - E1: 10 guesses in the code and 21 entries naming the S3 in the README's known discrepancies.
 - E3 (WP1): the register truth test (`tests/regtruth.rs`): 2436 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals (found the WiFi TX queue address underflow).

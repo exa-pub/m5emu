@@ -17,17 +17,19 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
 - E5 (manual): `scripts/regress.py --twice same+branch+snapshot` runs every proof again, as a
   branch and from a snapshot saved at a random time, byte for byte against the straight run;
   `--twice env:...` with virtual quanta, round batching or lazy device time off
-  ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/branch.rs` and
-  `snapshot.rs` per SoC; lockstep with `M5EMU_LOCKSTEP_EAGER=1` (`devtime.rs`).
+  ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)): 1,440 of 1,440 and 120 of 120 identical
+  (WP3); `crates/m5emu/tests/branch.rs` and `snapshot.rs` per SoC; lockstep with
+  `M5EMU_LOCKSTEP_EAGER=1` (`devtime.rs`).
 - E4: every proof runs on `Machine`.
-- E3: 97 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
+- E3: 88 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
   server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of
   `POST /api/command`, every route), the protocol's message rules (`src/protocol.rs`), paths
-  confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link controller, WS2812, DCS panel.
+  confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link controller, the USB host and UVC.
   `crates/m5emu/src/api_spec.rs` holds `api/openapi.yaml` and the code together both ways.
   Robustness: the USB host enumerates random devices (`tests/usb_host_fuzz.rs`) and the phone's
   GATT client takes any answer (`tests/ble_peer_fuzz.rs`) without a panic.
 - E3: `knobs.rs` names every environment variable and what it may change
   (`crates/m5emu/tests/knobs.rs` holds the source to it).
-- Gaps: the determinism and snapshot comparisons run by hand, not in CI; the web server's queues
+- Gaps: the determinism and snapshot comparisons run by hand, not in CI (the nightly workflow
+  runs the round trips on three images and has not run yet); the web server's queues
   are bounded only by the run loop draining them ([R15](../../../docs/audit/risks.md#r15)).

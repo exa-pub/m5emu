@@ -18,14 +18,14 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
   climbs back ([MediaTek's MAC and firmware](../../docs/world.md#mediateks-mac-and-firmware)).
 - E4: 159 proofs reach WiFi setup, 12 check traffic (uplink, downlink, roaming), 21 BLE, the
   Atom Echo's BR/EDR proofs.
-- E3: 130 tests; BLE channel selection #1 and #2 against the Core specification's sample data;
+- E3: 145 tests; BLE channel selection #1 and #2 against the Core specification's sample data;
   NAT tests over real loopback with wall-clock deadlines (may flake under load).
 - E3: `tests/fuzz.rs`, property tests (proptest) that every frame the device can send into the
   access point, its network, the BLE peers and central and the BR/EDR phone is taken without a
   panic (60,000 cases a property with overflow checks; it found a short L2CAP frame); BLE links
   past the event counter's wrap and through a channel map update (`ble/link.rs` tests).
-- E1: 52 guesses in the code (profiles 13, medium 12, station 9, ...), listed in the README's
-  known discrepancies.
+- E1: 62 lines of the code name a guess (profiles 15, medium 12, station 9, rate 8, ...), listed
+  in the README's known discrepancies.
 - Long runs (manual): five emulated minutes per SoC (`scripts/soak.py`) with the access
   point's queues bounded ([R15](../../docs/audit/risks.md#r15)); flows to the world's own
   servers survive a snapshot (`nat::tests`).

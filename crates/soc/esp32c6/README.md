@@ -41,11 +41,12 @@ the world's advertisers (proofs `bleprph-own`, `ble-scan-own` of the ESP32-C6-LC
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+Evidence by [level](../../../docs/audit/evidence.md#levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):
 
-- E5 (manual): lockstep as a co-processor (P4 + C6); branch and snapshot tests on the C6-Touch-LCD-1.54 and CoreP4X.
+- E5 (manual): lockstep as a co-processor (P4 + C6).
+- E5 (manual): every proof of this SoC repeated byte for byte, again, as a branch and from a snapshot saved at a random time and loaded in a new process (`regress.py --twice same+branch+snapshot`, WP3); the exact knobs on its share of 24 proofs on all seven SoCs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/snapshot.rs` at three points on the C6-Touch-LCD-1.54 and as the P4-WIFI6-Touch-LCD-4B's co-processor.
 - E4: 57 proofs ran on it, 24 of them as a co-processor (45 with console checks, 49 with a golden picture). Register blocks they reached through a model, with the number of proofs: ASSIST_DEBUG 57, CACHE 57, GDMA 57, I2C_ANA_MST 57, INTMTX 57, INTPRI 57, IO_MUX 57, LP_AON/LP_UART/LP_I2C/LP_WDT 57, PCR 57, PMU/LP_CLKRST/EFUSE/LP_TIMER 57, SPI1 57, SYSTIMER 57, TIMG0 57, TIMG1 57, UART0 57, USB_SERIAL_JTAG 57, APB_SARADC 55, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 55, SHA 55, GPIO 54, SPI0 54, MODEM_BB 47, WIFI_MAC 45, I2C0 27, I2S 26, SPI2 26, HINF 24, SLC 24, SLCHOST 24, 0x600a1000 15, 0x600ae000 15, IEEE802154 15, MODEM_SYSCON 15, LEDC 10, AES 4, RMT 2. Blocks without a model they accessed (register RAM): HP_APM 57, HP_SYSTEM 57, I2C_ANA_MST 57, LP_AON/LP_UART/LP_I2C/LP_WDT 57, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 57, LP_TEE/LP_APM/OTP_DEBUG 57, MODEM_SYSCON 57, PMU/LP_CLKRST/EFUSE/LP_TIMER 57, 0x600ad000 48, 0x600a2000 45, 0x600a7000 45, 0x600a8000 45, 0x600a5000 43, 0x600a6000 4. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
-- E3: 57 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net).
+- E3: 69 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net).
 - E1: 9 guesses in the code; the BLE baseband is reverse-engineered (its guesses under Known discrepancies).
 - E3 (WP1): the register truth test (`tests/regtruth.rs`): 1937 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; the GDMA walks of SPI2, AES and I2S are `esp_periph`'s (owner bit and write-back as the TRM says, errors instead of completions, bounded).

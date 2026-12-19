@@ -13,7 +13,8 @@ SHA, AES, RSA, HMAC/DS, RNG, UART. Each SoC crate maps them and walks their DMA 
 
 Evidence by [level](../../../docs/audit/evidence.md#levels):
 
-- E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models.
+- E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models, and every ESP32
+  proof through the register fallback (`mmio`), the watchdogs, SHA, MCPWM and the I2C core.
 - E3 against Espressif's descriptions: every register a model handles, on all seven SoCs, is
   probed after reset and after writing ones and zeros (`regcheck`, the SoC crates'
   `tests/regtruth.rs`) against the SVDs of esp-pacs `dbb9d24c` joined with ESP-IDF `2ef4b3a9`'s
@@ -23,7 +24,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
   watchdogs (`rwdt`, `mwdt`), sub-word accesses (`mmio`), besides the earlier device tests.
 - E2: `timg`, `systimer`, `rwdt`, `mwdt`, `mmio` cite TRM sections and ESP-IDF lines; register
   layouts cite ESP-IDF headers in `dwc2`, `sdmmc`.
-- E1: 12 guesses in the code (DWC2, GPIO level interrupts, ...); what a byte store does on the bus
+- E1: 13 guesses in the code (DWC2 4, SDIO slave 2, SAR ADC 2, ...); what a byte store does on the bus
   (E2: a read-modify-write, mechanism undocumented).
 - E3 (robustness): the shared GDMA walk (`gdma.rs` `walk_tests`: owner bit, write-back,
   descriptor errors, the step budget), the SD host's IDMAC and the SDIO slave against looping,

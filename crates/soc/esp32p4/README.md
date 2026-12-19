@@ -73,12 +73,14 @@ each register nothing models.
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+Evidence by [level](../../../docs/audit/evidence.md#levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):
 
-- E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both co-processor pairs; branch and snapshot tests.
+- E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both co-processor pairs.
+- E5 (manual): every proof of this SoC repeated byte for byte, again, as a branch and from a snapshot saved at a random time and loaded in a new process (`regress.py --twice same+branch+snapshot`, WP3); the exact knobs on its share of 24 proofs on all seven SoCs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/snapshot.rs` at three points on the P4X Function EV and the P4-WIFI6-Touch-LCD-4B with its C6.
+- E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-M esp32p4`, without Zcmp, Zcmt, the PIE and hardware loops), see [riscv-rv32](../../core/riscv-rv32/README.md#correctness) and [oracle.md](../../../docs/audit/oracle.md).
 - E4: 45 proofs ran on it (44 with console checks, 42 with a golden picture). Register blocks they reached through a model, with the number of proofs: ADC 45, CRYPTO 45, DSI 45, EFUSE 45, FLASH_SPI0 45, FLASH_SPI1 45, GPIO 45, HP_SYS 45, HP_SYS_CLKRST 45, INTMTX 45, IO_MUX 45, LP_ADC 45, LP_CLKRST 45, LP_GPIO 45, LP_I2C_ANA_MST 45, LP_SYS 45, LP_TIMER 45, LP_WDT 45, PSRAM_MSPI0 45, PSRAM_MSPI1 45, SDMMC 45, SYSTIMER 45, TIMG0 45, TIMG1 45, UART0 45, USB_SERIAL_JTAG 45, DMAC 43, LP_IOMUX 43, LEDC 40, USB2 40, AHB_DMA 39, I2C1 39, DMA2D 37, UART1 26, I2S0 23, I2S1 16, I2C0 10, AXI_DMA 8, PPA 5, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1. Blocks without a model they accessed (register RAM): KEYMNG 45, LP_ANALOG_PERI 45, LP_PERI 45, LP_UART 45, PMU 45, USB_WRAP 31, UART2 29, UART3 29, UART4 29, 0x50126000 19, REGDMA 15, EMAC 5, AXI_ICM 3, JPEG 1, LP_TSENSOR 1, USB11 1, USBPHY 1. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
-- E3: 17 unit tests; DSI, CSI and 2D-DMA have none; the PPA's output is bounded (`ppa.rs`). `tests/register_fuzz.rs`: random register traffic into the peripherals.
-- E1: 9 guesses in the code; the P4 entry of the README's known discrepancies.
+- E3: 21 tests, few per model: DSI 2, CSI 2, 2D-DMA 3, PPA 4 (its output is bounded), the peripherals 7; `tests/coherence.rs`. `tests/register_fuzz.rs`: random register traffic into the peripherals.
+- E1: 10 guesses in the code; the P4 entry of the README's known discrepancies.
 - E3 (WP1): the register truth test (`tests/regtruth.rs`): 3239 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); PMU and LP registers answer from their descriptions only ([R8](../../../docs/audit/risks.md#r8)); caches are not storage, so missing cache write-backs around DMA go unnoticed (`tests/coherence.rs`, [R17](../../../docs/audit/risks.md#r17)).
 

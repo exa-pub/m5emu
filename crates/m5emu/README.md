@@ -9,14 +9,19 @@ the [README](../../README.md), development in [CONTRIBUTING](../../CONTRIBUTING.
 
 Evidence by [level](../../docs/audit/evidence.md#levels):
 
-- E5 (manual): `scripts/regress.py --twice` (every proof again, branched, and from a snapshot
-  at a random time, byte for byte), `tests/branch.rs` and `tests/snapshot.rs` (branched and
-  restored runs against the uninterrupted one), `src/lockstep.rs` (JIT against interpreter),
-  `tests/stress.rs` (many runs at once, for crashes in unsafe code); all by hand, needing ROMs
-  and firmware.
-- E3: `tests/knobs.rs`: every environment variable read is a documented knob.
-- E4: the proofs run this binary through `scripts/regress.py`.
-- E3: `src/api_spec.rs` checks `api/openapi.yaml` against the server's routes, the protocol's
-  messages, the board commands, and the state and description every device writes, both ways.
-- Gaps: a run that stops early still exits 0 (`regress.py` fails it by its emulated time,
-  [R1](../../docs/audit/risks.md#r1)); the crash handler allocates.
+- E5 (manual): `scripts/regress.py --twice same+branch+snapshot` ran every proof again, branched
+  and from a snapshot saved at a random time: 1,440 of 1,440 comparisons byte-identical over the
+  480 proofs (WP3); `tests/branch.rs` and `tests/snapshot.rs` (branched and restored runs against
+  the uninterrupted one, three points per image on every SoC), `src/lockstep.rs` (JIT against
+  interpreter, six images in WP2), `tests/stress.rs` (many runs at once, for crashes in unsafe
+  code). They need ROMs and firmware; `.github/workflows/nightly.yml` runs them on one image per
+  SoC but has not run yet ([R2](../../docs/audit/risks.md#r2)).
+- E4: the proofs run this binary through `scripts/regress.py`; a headless run that stops before
+  its end exits non-zero; `--coverage` and `--mutate` measure what the proofs notice
+  ([evidence.md](../../docs/audit/evidence.md#proof-strength-wp4)).
+- E3: `tests/knobs.rs` (every environment variable read is a documented knob),
+  `tests/architecture.rs` (the layering rules of CLAUDE.md), `src/api_spec.rs`
+  (`api/openapi.yaml` against the routes, messages, board commands and every device's state and
+  description, both ways).
+- Gaps: the round trips and lockstep are by hand until the nightly workflow runs; the crash
+  handler formats text inside a signal handler (it runs only when the process is lost).
