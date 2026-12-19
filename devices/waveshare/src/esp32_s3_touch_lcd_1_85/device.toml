@@ -1,11 +1,11 @@
-# Waveshare ESP32-S3-Touch-LCD-1.85B (aluminium badge) and 1.85C (bare round board); the plain
-# 1.85 with its I2S microphone and DAC is documented in the README, not built. The schema is
-# described at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# Waveshare ESP32-S3-Touch-LCD-1.85B (aluminium badge), 1.85C and the plain 1.85 with its I2S
+# microphone and DAC (bare round boards). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
 
 [family]
 vendor = "Waveshare"
 name = "ESP32-S3-Touch-LCD-1.85"
-docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85B", "https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C"]
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85B", "https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C", "https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85"]
 
 [common]
 panels = ["ST77916"]
@@ -68,6 +68,34 @@ color = "#0e0f11"
 screen = [4.66, 4.66, 45.68, 45.68]
 keys = [
   { id = "boot", label = "BOOT", kind = "push", at = [-0.6, 22.0, 1.2, 3.5] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [23.0, 54.4, 9.0, 1.0] },
+  { id = "sd", label = "microSD (SDMMC, not modelled)", kind = "microsd", at = [54.6, 21.5, 0.6, 12.0] },
+]
+holes = [
+  { kind = "button", shape = "rect", at = [-0.4, 29.5, 1.0, 3.5], label = "RESET (the SoC's CHIP_PU, not modelled)" },
+]
+
+# The plain 1.85: the 1.85C's round board (55 mm glass, 45.68 mm visible, per the wiki), with a
+# PWR key beside BOOT (positions approximate, as on the 1.85C).
+[[device]]
+id = "esp32-s3-touch-lcd-1.85"
+aliases = ["waveshare-esp32-s3-touch-lcd-1.85", "s3-touch-lcd-1.85"]
+title = "Waveshare ESP32-S3-Touch-LCD-1.85"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), round ST77916 360 × 360 on QSPI, CST816 touch on its own I2C bus, TCA9554, PCM5101A + APA2068 speaker, ICS-43434 I2S microphone, PCF85063A, QMI8658"
+parts = ["battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+components = ["st77916", "cst816", "tca9554", "pcm5101a", "ics_43434", "pcf85063a", "qmi8658", "eta6098"]
+passive = ["APA2068 amplifier"]
+[device.look]
+width = 55.0
+height = 55.0
+corner = 27.5
+color = "#0e0f11"
+screen = [4.66, 4.66, 45.68, 45.68]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [-0.6, 22.0, 1.2, 3.5] },
+  { id = "power", label = "PWR", kind = "push", at = [-0.6, 15.0, 1.2, 3.5] },
 ]
 ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [23.0, 54.4, 9.0, 1.0] },
