@@ -400,6 +400,9 @@ impl Station {
                 self.txq.push_back(Mpdu { seq: None, frame: f, tries: 0, queued_us: now_us });
                 if ap.sta_ampdu_max.is_some() { ap.addba_request(now_us); }
             } else {
+                // a group or non-QoS frame: the same limit (a station that never takes its frames
+                // must not grow the queue for as long as the run goes on)
+                if ap.queue.len() >= ap.cfg.profile.queue_limit { self.stats.queue_drops += 1; continue; }
                 ap.queue.push(AirFrame { at_us: now_us, frame: f });
             }
         }
