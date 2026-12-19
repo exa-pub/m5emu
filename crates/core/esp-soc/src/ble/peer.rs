@@ -382,6 +382,53 @@ impl Peer {
     }
 }
 
+/// The phone's GATT client when the device runs its own controller on the world's air: the
+/// world's central (`world::ble::link`) is its link layer, reached through `BleAir`'s host
+/// methods, and `ble connect|discover|read|write|subscribe` drive it as they drive the peer of
+/// the packet-level controller.
+#[derive(emu_snap::Snap)]
+pub struct AirHost {
+    peer: Peer,
+}
+impl Default for AirHost { fn default() -> Self { AirHost { peer: Peer::new(Link::default()) } } }
+impl AirHost {
+    pub fn command(&mut self, command: &str) -> Result<(), String> { self.peer.command(command) }
+    /// Carry what the host sends to the world's central, and what the central reports, until
+    /// neither has anything left (bounded).
+    pub fn pump(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) {
+        use world::ble::link::HostEvent;
+        for _ in 0..64 {
+            let mut moved = false;
+            loop {
+                let action = self.peer.link.borrow_mut().to_controller.pop_front();
+                let Some(action) = action else { break };
+                moved = true;
+                match action {
+                    LinkAction::Connect => air.ble_host_connect(),
+                    LinkAction::Data(cid, payload) => air.ble_host_send(cid, &payload),
+                    LinkAction::Advertisement(..) => {}
+                }
+            }
+            while let Some(event) = air.ble_host_poll(now_us) {
+                moved = true;
+                let event = match event {
+                    HostEvent::Advertising(data) => LinkEvent::Advertising(data, Vec::new()),
+                    HostEvent::Connected => LinkEvent::Connected(false),
+                    HostEvent::Disconnected(reason) => { self.peer.log.push(format!("link ended: reason=0x{reason:02x}")); LinkEvent::Disconnected }
+                    HostEvent::L2cap(cid, payload) => LinkEvent::Data(cid, payload),
+                };
+                self.peer.link.borrow_mut().to_peer.push_back(event);
+            }
+            self.peer.poll();
+            if !moved { break }
+        }
+    }
+    pub fn pending_commands(&self) -> usize {
+        self.peer.commands.len() + usize::from(self.peer.pending.is_some()) + usize::from(self.peer.connecting)
+    }
+    pub fn drain_log(&mut self) -> Vec<String> { std::mem::take(&mut self.peer.log) }
+}
+
 /// Guest H4 endpoint plus an independently replaceable controller and peer link.
 #[derive(emu_snap::Snap)]
 pub struct Session {

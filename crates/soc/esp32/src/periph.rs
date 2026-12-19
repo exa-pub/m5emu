@@ -24,6 +24,8 @@ pub const DMA_ADDR_BASE: u32 = 0x3FF0_0000;
 
 // interrupt sources (soc/esp32/include/soc/soc.h, ETS_*_INTR_SOURCE)
 pub const SRC_WIFI_MAC: usize = 0;
+pub const SRC_RWBT: usize = 6;
+pub const SRC_RWBLE: usize = 7;
 pub const SRC_TG0_T0: usize = 14;
 pub const SRC_TG1_T0: usize = 18;
 pub const SRC_GPIO: usize = 22;
@@ -82,7 +84,7 @@ impl Default for Dport { fn default() -> Self { Self::new() } }
 impl Dport {
     pub fn new() -> Self {
         let mut d = Dport { ram: RegRam::new(), map: [[16; NUM_SOURCES]; 2], status: [0; 4], from_cpu: [false; 4], appcpu: [1, 0, 0, 0] };
-        for &(off, v) in &[(0x044u32, 0x8ffu32), (0x05c, 0x8ff), (0x0c0, 0xf9c1_e06f), (0x0cc, 0xfffc_e030), (0x0d0, 0), (0x0d4, 255), (0x0d8, 1)] { d.ram.write(off, v); }
+        for &(off, v) in &[(0x044u32, 0x8ffu32), (0x05c, 0x8ff), (0x0c0, 0xf9c1_e06f), (0x0cc, 0xfffc_e030), (0x0d0, 0), (0x0d4, 255), (0x0d8, 0x0200_1001)] { d.ram.write(off, v); }
         d
     }
     pub fn read(&self, off: u32) -> u32 {
@@ -576,6 +578,8 @@ pub struct Peripherals {
     pub wifi: WifiMac,
     pub phya: Regs,
     pub wdev: Wdev,
+    /// the Bluetooth baseband core; it joins the device set at the firmware's first access
+    pub btcore: crate::btdm::BtCore,
     /// register RAM behind unmodelled blocks, first-touch logging, pc attribution
     pub misc: Misc,
     clock: ClockTree<3>,
@@ -615,6 +619,7 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Apb, 3), (Clock
     0x6c "PWM1" (mcpwm[1]) => [SRC_PWM1];
     0x6d "I2S1" (i2s[1]) => [SRC_I2S1];
     0x6e "UART2" (uart[2]) => [SRC_UART2];
+    0x71 "RWBT" optional (btcore) => [SRC_RWBT, SRC_RWBLE];
     0x73 "WIFI_MAC" (wifi) => [SRC_WIFI_MAC];
     0x74 "PHYA" (phya) => [];
     0x75 "WDEV" (wdev) => [];
@@ -630,6 +635,10 @@ impl DeviceSet for Peripherals {
             0x00 if !write && (0xec..=0x100).contains(&off) => self.dport.status = self.source_status(),
             0x73 => self.wifi.now_cycles = self.clock.cycles(),
             0x75 => self.wdev.now_cycles = self.clock.cycles(),
+            // the Bluetooth core costs nothing until the firmware first touches it
+            0x71 if !self.btcore.enabled() => { self.btcore.enable_at(self.clock.cycles()); mmio::Dispatch::refresh_optional(self, 0x71); }
+            // the low-power clock it sleeps on: DPORT_BT_LPCK_DIV_INT / _FRAC; the RTC slow clock is 150 kHz here
+            0x71 if write && off == 0x030 => self.btcore.set_lp_clock(crate::btdm::lp_clock_hz(self.dport.ram.read(0x0d4), self.dport.ram.read(0x0d8), CPU_HZ / 1600)),
             _ => {}
         }
     }
@@ -662,7 +671,7 @@ impl Peripherals {
             ana: Ana::new(),
             i2s: [I2s::new(0), I2s::new(1)], i2c, rmt: Rmt::new(), mcpwm: [0u32, 1].map(|unit| { let mut m = esp_periph::mcpwm::Mcpwm::new(if unit == 0 { 32 } else { 0x1000 }, 9); m.clock_enabled = true; m }), ledc: crate::ledc::Ledc::new(), efuse: Efuse::new(mac), timg: [TimerGroup::new(), TimerGroup::new()],
             // APB_CTRL_DATE: the top bit marks silicon revision 3
-            apb_ctrl: Regs::new(&[(0x7c, 0x9604_2000)]), wifi: WifiMac::new(), phya: Regs::new(&[]), wdev: Wdev::new(),
+            apb_ctrl: Regs::new(&[(0x7c, 0x9604_2000)]), wifi: WifiMac::new(), phya: Regs::new(&[]), wdev: Wdev::new(), btcore: Default::default(),
             misc: Misc::new(), clock: Self::new_clock(), last_status: [0; 4], intmatrix_dirty: false, i2c_used: [false; 2],
         }
     }

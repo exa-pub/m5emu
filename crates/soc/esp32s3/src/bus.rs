@@ -1063,6 +1063,8 @@ impl SocBus {
             // the link controller reads its event and control structures from exchange memory
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
+            let cycles = esp_soc::SocBus::cycles(self);
+            self.ble.air_host_step(&mut self.periph.wifi.air, cycles, crate::periph::CPU_HZ);
         }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); }
         // the S3 runs its network even without an access point (the C3 and C6 only with one); nothing

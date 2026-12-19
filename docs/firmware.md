@@ -22,22 +22,22 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-461 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 401 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 406 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 44 | 42 | 1 | 1 |  |  |
-| esp32c3 | 13 | 11 |  | 2 |  |  |
+| esp32 | 46 | 44 | 1 | 1 |  |  |
+| esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
 | esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 298 | 263 | 12 | 7 | 4 | 12 |
+| esp32s3 | 300 | 265 | 12 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
-| [demo](#demo) | 45 | 41 | 2 |  | 1 | 1 |
+| [demo](#demo) | 50 | 46 | 2 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
 | [factory](#factory) | 117 | 106 | 5 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -70,7 +70,10 @@ Every image of a kind, by SoC; the family links to the image's details below.
 
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
+| esp32 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
+| esp32 | ESP-IDF v5.5 bluetooth/nimble/blehr (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **partial** |
+| esp32c3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [espressif/esp_hi](#espressifesp_hi) | `esp-hi` | **proven** |
 | esp32c3 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
 | esp32c5 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
 | esp32c6 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
@@ -97,6 +100,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Atom EchoS3R USB UAC Demo latest-windows |  | [m5stack/atom_echos3r](#m5stackatom_echos3r) | `atom-echos3r` | **proven** |
 | esp32s3 | Echo Pyramid BT Audio v1.0.0 | 1.0.0 | [m5stack/atoms3r_echo_pyramid](#m5stackatoms3r_echo_pyramid) | `atoms3r-echo-pyramid` | **not run** |
 | esp32s3 | ESP-IDF v5.5 WiFi + BLE scan (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
+| esp32s3 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
+| esp32s3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [m5stack/cores3](#m5stackcores3) | `cores3`, `cores3-se` | **proven** |
 | esp32s3 | Walkie-Talkie Demo v1.0 | 1.0 | [m5stack/sticks3](#m5stacksticks3) | `sticks3` | **proven** |
 | esp32s3 | RYMCU BigSmart ESP-Brookesia demo |  | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | OpenAI realtime example app |  | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
@@ -726,6 +731,8 @@ Bread Compact ESP32 DevKit (DIY breadboard): [firmware.toml](../devices/diy/src/
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-esp32](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32.zip) | xiaozhi | 2.6.0 | esp32 | zip | 1.4 MB | `54bd4acd95fe…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| ESP-IDF v5.5 bluetooth/nimble/blehr (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blehr esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blehr` console, 3 s |
+| ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s |
 
 ##### `bread-compact-esp32-128x32` Bread Compact ESP32 (0.91" OLED) (esp32)
 
@@ -996,6 +1003,7 @@ Espressif ESP-HI: [firmware.toml](../devices/espressif/src/esp_hi/firmware.toml)
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp-hi)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-hi.zip) | xiaozhi | 2.6.0 | esp32c3 | zip | 1.6 MB | `3a19fb2ca7e9…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
 
 #### espressif/esp_mosaico
 
@@ -1778,6 +1786,8 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [ESPHome voice assistant](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 4.5 MB | `006e05c5a64c…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **proven**: `esphome` screen, console, 12 s |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **proven**: `coex` serial, ble, 21 s |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
+| ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 
@@ -1789,6 +1799,8 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [ESPHome voice assistant](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 4.5 MB | `006e05c5a64c…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **not run** |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **not run** |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **not run** |
+| ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **not run** |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **not run** |
 
 #### m5stack/dial
 
@@ -1843,7 +1855,7 @@ M5StickC, M5StickC Plus: [firmware.toml](../devices/m5stack/src/stickc/firmware.
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2 v2.5.5 StickC Plus](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickcplus-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `36f866b3ee9c…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
-| [M5StickC Plus factory test v1.0](https://m5burner-cdn.m5stack.com/firmware/4c032a3757ed3cf2419f4bd7623afd2c.bin) | factory | 1.0 | esp32 | merged-bin | 1.1 MB | `fcbf94c10c4d…` | M5Burner | **proven**: `factory` screen, 8 s |
+| [M5StickC Plus factory test v1.0](https://m5burner-cdn.m5stack.com/firmware/4c032a3757ed3cf2419f4bd7623afd2c.bin) | factory | 1.0 | esp32 | merged-bin | 1.1 MB | `fcbf94c10c4d…` | M5Burner | **proven**: `factory` screen, console, 8 s |
 | [UIFlow2.0 StickC Plus v2.5.5](https://m5burner-cdn.m5stack.com/firmware/48dcd08d6596f7644e33c948a5943f90.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `6b4f0d8d6743…` | M5Burner | **proven**: `uiflow2` screen, 10 s |
 
 ##### `stickc` M5StickC (esp32)
@@ -1851,7 +1863,7 @@ M5StickC, M5StickC Plus: [firmware.toml](../devices/m5stack/src/stickc/firmware.
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2 v2.5.5 StickC](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickc-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `e0f18b88ab5e…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
-| [M5StickC factory test v0.0.1](https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin) | factory | 0.0.1 | esp32 | merged-bin | 1.7 MB | `8bd01902abdc…` | M5Burner | **proven**: `factory` screen, 8 s |
+| [M5StickC factory test v0.0.1](https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin) | factory | 0.0.1 | esp32 | merged-bin | 1.7 MB | `8bd01902abdc…` | M5Burner | **proven**: `factory` screen, console, 8 s; `ble` screen, console, 30 s |
 | [UIFlow_StickC v1.15.5](https://m5burner-cdn.m5stack.com/firmware/9e8d8663e4a4fd46a3aa60fe1453c0df.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 4.0 MB | `e8a30919737f…` | M5Burner | **proven**: `uiflow1` screen, 10 s |
 
 #### m5stack/stickc_plus2

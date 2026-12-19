@@ -291,8 +291,10 @@ and each one is listed in the README's known discrepancies when it ships.
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
   the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
-- **Step 11, BLE on the medium** (built: advertising and scanning on the S3's and C3's own
-  controller, connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`.
+- **Step 11, BLE on the medium** (built: advertising, scanning and connections, as a peripheral
+  and as a central, on the S3's and C3's own controller; advertising and scanning on the classic
+  ESP32's; connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`,
+  `crates/world/src/ble/link.rs`.
   - **Peers.** `world ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ...`
     puts an advertiser on the medium: its events are `advInterval` + a 0-10 ms `advDelay` apart
     (Core v5.4 Vol 6 Part B 4.4.2.2), each on 37, 38 and 39. The RSSI comes from the same path
@@ -363,10 +365,115 @@ and each one is listed in the README's known discrepancies when it ships.
     observer (`scripts/idf-example/ble_scan`) on the C6 board hears the world's beacon 3 m away at
     -38 dBm and its iBeacon 12 m away at -71 dBm. Not yet: the C6's and C5's own controllers (their
     baseband's event scheduler, `crates/soc/esp32c5/src/bt.rs`), which put nothing on the air.
-  - **Not yet.** Connections on the S3's own controller (CONNECT_IND, connection events); the
-    classic ESP32's BLE core (0x3ff71200, RW BLE 4.2): its controller now finds its ROM data
-    (`.data_btdm` placed at the ROM address `_data_start_btdm_rom` names) and stops at its
-    `lld.c` line 289 assertion.
+  - **The link layer in the world** (built, `world::ble::link`). The world's central (`ble
+    central at X,Y [interval=MS]`, the phone) and a world peer the device connects to speak data
+    channel PDUs, so a controller model that runs the firmware's own link layer can be connected
+    to. The central answers the device's connectable ADV_IND T_IFS after it with a CONNECT_IND
+    (Core v5.4 Vol 6 Part B 2.3.3.1): a random access address that keeps the rules of 2.1.2, a
+    random CRC initialisation value and hop increment (5-16), all 37 data channels, WinSize 2,
+    WinOffset 0, a 30 ms interval (**guess**: what phones ask for varies), a 5 s supervision
+    timeout, ChSel when the advertiser set it. It sends the first PDU of each event at its anchor
+    (transmitWindowDelay 1.25 ms + WinOffset after the CONNECT_IND, then every interval: 4.5.3,
+    4.5.1), on the channel of Channel Selection Algorithm #1 or #2 (4.5.8, checked against the
+    spec's sample data of Vol 6 Part C 3), acknowledges with SN/NESN and sends an unacknowledged
+    PDU again (4.5.9), goes on within an event while either side has MD set, and loses the link
+    after six intervals without a PDU before it is established (0x3e) and after the supervision
+    timeout after (0x08). It starts the feature exchange and then the version exchange as phones
+    do, answers feature, version, length and ping requests (LL_UNKNOWN_RSP otherwise), ends the
+    link on LL_TERMINATE_IND once acknowledged, and accepts an L2CAP Connection Parameter Update
+    Request with LL_CONNECTION_UPDATE_IND six events ahead. Every PDU's loss is the medium's
+    (RSSI and SNR, the coexistence arbiter). The sources are the Core specification and Apache
+    NimBLE's controller as ESP-IDF v5.5 ships it (`ble_ll_conn.c`, `ble_ll_utils.c`,
+    `ble_ll_ctrl.h`, esp-nimble cc3ac5416b46). The phone's GATT client (`ble connect|discover|
+    read|write|subscribe`, esp_soc's peer) reaches the central through `BleAir`'s host methods
+    when the device runs its own controller. A world peripheral (a `sensor` or `phone` peer the
+    device connects to with a CONNECT_IND) runs the same link layer with a small GATT server
+    (Generic Access, the sensor's Heart Rate service); no controller model initiates yet.
+  - **Connections on the S3's and C3's own controller** (built). Read off the C3 ROM, the S3
+    ROM and ESP-IDF v5.5's controller library (its replacements of `ip_funcs` slots:
+    `r_lld_adv_pkt_rx_connect_ind_hack`, `r_lld_con_sched_hack`, `r_lld_con_tx_eco`, ...):
+    - an advertising event listens T_IFS after a connectable PDU; a CONNECT_IND for its AdvA
+      (the core filters: `r_lld_adv_pkt_rx_connect_ind`, C3 0x40016012, checks neither the
+      address nor the filter policy) goes into a receive descriptor and ends the event;
+      software takes it at END (`r_lld_adv_frm_cbk` returns at once for RX, C3 0x400175be);
+    - a descriptor's timestamp (+8, +10, +12) is the PDU's sync word: ROM subtracts twice
+      `exp_sync_pos[rate]` half-µs (`r_lld_adv_pkt_rx_connect_post`, `r_lld_con_rx_sync_time_
+      update`), which the library's `r_lld_core_init` sets to ((REG 0x90 >> 8) & 0x7f) + 40 µs
+      on 1M. It had been the last bit's time; scan reports carry the same stamp now;
+    - a slave connection event is control structure format 3 (`r_lld_con_start`: 2 + (role !=
+      0)): the access address at CS+12, the unmapped CSA #1 channel in CS+22 bits 5:0 (bit 14:
+      CSA #2, computed by the core from the event counter CS+80), the channel map in CS+34..38,
+      the TX descriptors from CS+28 (0x1400 + 126 x link, linked in a ring), the receive window
+      as twice CS+26 from the event's start (the scheduler puts the start half a window before
+      the anchor); the core answers T_IFS after the master's PDU, the TX descriptor software
+      handed over (+0 bit 15 clear) or an empty PDU, with its own SN/NESN, and continues while
+      either MD is set; it raises RX for every PDU it takes (software resynchronises the anchor
+      and refreshes supervision only from descriptors), and TX when a descriptor is acknowledged
+      (it sets its done bit; `r_lld_con_tx` frees done descriptors from the TX interrupt);
+    - CS+26 and ET+10 with bit 15 count 312.5 µs units (`r_lld_scan_sched` and `r_sch_prog_push`
+      build them as bit 15 | ceil(half-µs / 625)), not 625 µs: scan windows were twice as long
+      as programmed;
+    - the BT controller's ROM data (`.data_btdm`, 12 bytes: the MISC task's handler table, which
+      frees an ACL buffer released in the link controller's interrupt) is copied by ROM's
+      `btdm_controller_rom_data_init` from where `_data_start_btdm_rom` points, past what the
+      ROM ELFs hold (S3 0x40057d28, C3 0x4005966c); the image is now placed there, as on the
+      ESP32. Without it every ACL response leaked a buffer and the link stalled after ten.
+    The C3's link controller now joins its device set at the firmware's first access, as the
+    S3's does (it had been enabled only through the machine API).
+    **Inferred** (ROM never reads them): where the core keeps SN/NESN, that it follows the TX
+    descriptors' links itself, marks one done on acknowledgement, computes the CSA #2 channel,
+    that CS+26 is half the window, and that status bit 6 marks a repeated PDU. Proofs
+    (`cores3/bleprph`, `esp-hi/bleprph`): ESP-IDF v5.5's NimBLE `bleprph` on the S3 and the C3
+    without `--ble`: the world's central connects ("connection established; status=0"),
+    discovers the four services, their characteristics and descriptors, and reads the device
+    name "nimble-bleprph".
+  - **The S3's and C3's controller as a central** (built). An initiating event is control
+    structure format 14 (`r_lld_init_start`, C3 0x4001f484..4a0: `snez(ext) + 14`): a scan
+    window (CS+22, CS+26 as for scanning) in which the core answers only its target's
+    connectable PDU (CS+44..50 under filter policy 0, the filter accept list at EM 0xc00 under
+    policy 1; ROM takes the first error-free connectable descriptor as the answered one,
+    `r_lld_init_process_pkt_rx`, 0x4001de7a) with the CONNECT_IND software prepared in the TX
+    descriptor at CS+28 (header +2, LLData at +4 from `r_lld_init_connect_req_pack`; InitA from
+    CS+6, AdvA the advertiser's), marks it done and ends the event, with no TX interrupt
+    (`r_lld_init_frm_cbk` asserts on one). Software computed WinOffset (CS+30) for a CONNECT_IND
+    at the event's start and reads the one sent from CS+68: the core moves it on by the 1.25 ms
+    units elapsed, modulo the interval (CS+34) (**guess** at the rounding: the CONNECT_IND's end
+    rounded up to 312.5 µs as `r_lld_init_*` rounds it). Master events (format 2) transmit at
+    the event's start and listen T_IFS after each PDU, with the same descriptors, sequence
+    numbers and interrupts as a slave's. With CSA #1, CS+22 bits 5:0 hold the last event's
+    unmapped channel (0 for event 0) and the core adds the hop increment: read from the master's
+    events, whose world peer follows Vol 6 Part B 4.5.8.2. Proof (`cores3/blecent`): ESP-IDF
+    v5.5's NimBLE `blecent` finds the world's sensor advertising the Alert Notification service,
+    connects ("Connection established"), discovers its GATT (the world peer's server) and ends
+    the link because the service is not there (reason 534, as it does on hardware with such a
+    peer).
+  - **The classic ESP32's own controller** (built: advertising and scanning). Its baseband core
+    at 0x3FF7_1000 is RivieraWaves' dual-mode BT/BLE 4.2 IP (`crates/soc/esp32/src/btdm.rs`),
+    driven by the mask ROM's `r_ld_*` / `r_lld_*` / `r_ea_*` and ESP-IDF's `libbtdm_app`, which
+    patches many of them (IDF v3.3's in the M5StickC factory test, v5.5's in the examples). The
+    controller first asserted on the core's VERSION (`r_ld_reset` 0x4003c724, "ld.c line 343");
+    then it waited in `r_rw_schedule` for DEEPSLCNTL bit 15 (modem sleep). Modelled: identity,
+    resets, the native clock (CLKN in 312.5 µs half slots, a half-microsecond fine counter), the
+    two halves' interrupt controllers (sources 6 and 7), the event arbiter's fine timer (a slot
+    target at +0xb8, `ea_prog_timer` 0x40014f88) and gross timer (+0xb4), the software
+    interrupt, deep sleep timed on the low-power clock DPORT_BT_LPCK_DIV_* select, and the BLE
+    half's event table: 16 four-byte entries at EM 0 indexed by the slot (`r_lld_evt_schedule`
+    0x40047a01), each naming a 90-byte control structure. Format 4/5 advertises: the transmit
+    descriptor chain from CS+0x16 (the PDU, then the scan response), AdvA from BDADDR (+0x224),
+    ADVCHMAP (+0x290) and ADVTIM (+0x2a0, 1500 µs between channels); then END (bit 3,
+    `r_lld_evt_end_isr`). Format 8/9 scans: the window in CS+0x14, the 12-byte receive descriptors
+    from RXDESCPTR (+0x22c, EM 0x948) laid out as `r_lld_pdu_rx_handler` reads them, the RX
+    interrupt every CS+4[15:12] PDUs (`r_lld_evt_rx`), the event's count in CS+0x54. The core
+    joins the device set at its first register access. Guesses: in the README's known
+    discrepancies. Proofs: the M5StickC and StickC Plus factory tests get past their Bluetooth
+    start to the IMU page (`factory`), and the StickC's BLE page advertises "M5-135"
+    (`stickc/ble`); ESP-IDF v5.5's NimBLE blehr advertises on the world's air and the
+    `ble_scan` observer hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away
+    at -71 dBm (`bread-compact-esp32/blehr`, `/ble-scan`). Not yet: connections (any other
+    control structure format ends at once with nothing sent), the advertiser's answer to a
+    SCAN_REQ (the world sends the device none), Bluetooth Classic events.
+  - **Not yet.** Connections on the classic ESP32's own controller, the C6's and C5's own
+    controllers (no baseband event scheduler).
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.
@@ -469,6 +576,7 @@ crates/world            new; knows no SoC, chip or board; replaces esp-soc's wif
                         PS, 11k/v/r, profiles
   net/                  DHCP/DNS/NTP, NAT, virtual endpoints, WAN link model (from net.rs, nat.rs)
   ble.rs                peers on the medium, the controller's link layer (from ble.rs, ble/peer.rs)
+  ble/link.rs           connections: the central's and a peer's link layer, a small GATT server
   ambient.rs            temperature, humidity, pressure, light, sound sources, device pose
   scenario.rs           timeline parser/executor (the --script syntax), live commands
 crates/soc/<chip>       per-chip MAC adapter against the Air trait: descriptor capacity, rx_ctrl
@@ -752,7 +860,9 @@ APs (one sniffer and a test station that withholds BAs).
 
 ## BLE
 
-The controller stays the packet-level replacement in `crates/core/esp-soc/src/ble.rs`. The world adds peers
+The controller is the chip's own on the S3 and C3 (the link controller model, with the world's
+link-layer central of `world::ble::link`) or the packet-level replacement in
+`crates/core/esp-soc/src/ble.rs` (`--ble`). The world adds peers
 with positions, TX power, advertising interval and data, and connection parameters. RSSI in
 advertising reports, losses and the supervision timeout (disconnect reason 0x08) come from the
 same medium at 2402–2480 MHz. Advertising events are generated only while the controller scans.
