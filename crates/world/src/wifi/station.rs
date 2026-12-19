@@ -50,6 +50,13 @@ pub struct Station {
     retry_from: usize,
     /// a BlockAckReq to send: the station's window is to move to this sequence number
     bar: Option<u16>,
+    /// its tries so far; after the single-frame budget (`max_rate_tries`) it is dropped and the
+    /// data goes on (mac80211 v6.12 `status.c`: a BAR that failed is kept as `failed_bar_ssn` and
+    /// sent again once a later frame of the TID is acknowledged, `ieee80211_check_pending_bar`;
+    /// the MT7915 sends BARs itself with a count limit, `MT_AGG_MRCR_BAR_CNT_LIMIT`, its value and
+    /// what follows a failure being the firmware's: the same rule, **guess**)
+    bar_tries: u32,
+    bar_pending: Option<u16>,
     /// the access point's contention window: doubles on a failed exchange, back to CWmin on success
     cw: u64,
     /// what the air did, for the end-of-run report
@@ -296,6 +303,18 @@ impl Station {
     fn lowest_basic(&self) -> Phy { Self::lowest_basic_on(self.channel()) }
     /// A backoff of [0, cw] slots.
     fn backoff_us(rng: &mut SplitMix64, cw: u64) -> u64 { rng.below(cw + 1) * SLOT_US }
+    /// The RTS before a try of `n` MPDUs at entry `entry` of its series, if one goes: before
+    /// every A-MPDU where the profile says so (MediaTek), and before every try at a fallback
+    /// entry where Minstrel asks for it, at the band's first bitrate, which mac80211 leaves for
+    /// MCS data (`rts_cts_rate_idx` 0, rate.c `rate_fixup_ratelist`): 1 Mbit/s in 2.4 GHz, 6 in
+    /// 5 GHz.
+    fn rts(&self, n: usize, entry: usize) -> Option<Phy> {
+        let p = self.profile();
+        match p.rts_ampdu {
+            Some(r) if n > 1 => Some(r),
+            _ => (p.rts_on_fallback && entry > 0).then(|| self.lowest_basic()),
+        }
+    }
     /// The access point's profile.
     fn profile(&self) -> Profile { self.ap.as_ref().map_or_else(Profile::default, |ap| ap.cfg.profile) }
     /// The rate control, made when the first data needs it.
@@ -310,7 +329,7 @@ impl Station {
                     RateCtl::Minstrel(Minstrel::new(StaCaps { he_mcs_max: None, ..caps }, p.max_rate_tries, p.mrr_rates, self.clock.stream(3, "ap-rate"), now_us))
                 }
                 RateControl::Stepper { fail_ppdus, per_down, per_up, up_after_us } =>
-                    RateCtl::Stepper(Stepper::new(rate_set(caps), fail_ppdus, per_down, per_up, up_after_us, p.max_rate_tries, now_us)),
+                    RateCtl::Stepper(Stepper::new(rate_set(caps), fail_ppdus, per_down, per_up, up_after_us, p.mrr_rates, p.max_rate_tries, now_us)),
                 RateControl::Fixed => RateCtl::Fixed(vec![if ht { Phy::Ht { mcs: ap.cfg.mcs, sgi: false, bw40: false } } else { ap.cfg.rate }]),
             }
         });
@@ -447,7 +466,7 @@ impl Station {
         let mut from = 0;
         // a try at a fallback entry of the series goes behind an RTS/CTS exchange where the profile
         // says so
-        let mut rts = false;
+        let mut rts = None;
         let (mpdus, kind, phy) = if let Some((frame, tries)) = self.retry.take() {
             let phy = self.ap_phy_of(&frame, self.retry_from);
             from = self.retry_from;
@@ -466,7 +485,7 @@ impl Station {
             // the hardware's next try of the aggregate on the air: the same subframes, the series'
             // rate for this try
             let stage = s.stage();
-            rts = self.profile().rts_on_fallback && s.entry() > 0;
+            rts = self.rts(s.n, s.entry());
             let phy = self.rc.as_ref().map_or(self.lowest_basic(), |rc| rc.rates()[stage.rate]);
             (self.txq.iter().take(s.n).map(|m| m.frame.clone()).collect(), Kind::Queue { n: s.n, rate: stage.rate }, phy)
         } else if { self.aqm(now_us); !self.txq.is_empty() && !(self.sta_ps && self.ps_polls == 0) && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
@@ -513,14 +532,15 @@ impl Station {
                 self.last_rate = Some(phy);
             }
             self.series = Some(Series { chain, sent: 0, n });
+            rts = self.rts(n, 0);
             (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n, rate }, phy)
         } else { return };
         let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
         let start = now_us.max(self.medium_free_us + aifs_us(self.profile().aifsn) + Self::backoff_us(&mut self.ap_backoff, self.cw));
         let start = start.max(self.busy_until(start));
-        // RTS and CTS at the band's first bitrate, which mac80211 leaves for MCS data
-        // (`rts_cts_rate_idx` 0, rate.c `rate_fixup_ratelist`): 1 Mbit/s in 2.4 GHz, 6 in 5 GHz
-        let rts_us = if rts { let r = self.lowest_basic(); airtime_us(r, RTS_BYTES) + super::phy::SIFS_US + airtime_us(r, ACK_BYTES) + super::phy::SIFS_US } else { 0 };
+        // the RTS, SIFS, the station's CTS at the same rate (the ESP32 answers one while its ring
+        // is full, MicroStation's capture), SIFS
+        let rts_us = rts.map_or(0, |r| airtime_us(r, RTS_BYTES) + super::phy::SIFS_US + airtime_us(r, ACK_BYTES) + super::phy::SIFS_US);
         let end_us = start + rts_us + airtime_us(phy, len);
         let unicast = !matches!(kind, Kind::Single { unicast: false, .. });
         // the medium carries the PPDU and the station's ACK or BlockAck
@@ -545,13 +565,25 @@ impl Station {
                     }
                 }
             }
-            Kind::Bar { .. } => {
-                if accepted & 1 != 0 { self.rx_frames += 1; self.stats.bars += 1; self.bar = None; } else { self.rx_dropped += 1; failed = true; }
+            Kind::Bar { ssn } => {
+                if accepted & 1 != 0 { self.rx_frames += 1; self.stats.bars += 1; self.bar = None; self.bar_tries = 0; } else {
+                    self.rx_dropped += 1; failed = true;
+                    self.bar_tries += 1;
+                    if self.log_air { eprintln!("[air] {end_us} us: no ACK for the BlockAckReq to {ssn} (try {} of {})", self.bar_tries, profile.max_rate_tries); }
+                    if self.bar_tries >= profile.max_rate_tries {
+                        // dropped; sent again once a later frame is acknowledged
+                        self.bar = None; self.bar_tries = 0; self.bar_pending = Some(ssn);
+                    }
+                }
             }
             Kind::Queue { n, .. } => {
                 let acked = (accepted & ((1u64 << n) - 1)).count_ones();
                 self.rx_frames += acked as u64; self.rx_dropped += (n as u32 - acked) as u64;
-                if acked > 0 { *self.ap_rates.entry(super::phy::rate_100kbps(phy)).or_default() += acked as u64; }
+                if acked > 0 {
+                    *self.ap_rates.entry(super::phy::rate_100kbps(phy)).or_default() += acked as u64;
+                    // a BlockAckReq that failed goes again after an acknowledged frame
+                    if self.bar.is_none() { self.bar = self.bar_pending.take(); }
+                }
                 if acked == 0 { failed = true; if n > 1 { self.stats.missing_ba += 1; } }
                 let Some(mut s) = self.series.take() else { return };
                 s.sent += 1;
@@ -594,10 +626,13 @@ impl Station {
         for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
             if i >= n || accepted & (1 << i) != 0 { if i >= n { kept.push_back(m); } continue; }
             // ath9k checks its software retries before it adds the series' tries
-            // (`ath_tx_complete_aggr`). The vendor profiles take the same rule, so a subframe can
-            // go 24 times where the MT7915's MAC stops at 15 (`MT_TXD3_REM_TX_COUNT`): **guess**,
-            // kept because with 15 the guessed rate table never reaches a rate that works after a
-            // sudden fall (docs/world.md, "The stall experiment")
+            // (`ath_tx_complete_aggr`). The vendor profiles take the same rule, so a subframe of
+            // the Keenetic goes 32 times (two series of 4 rates x 4 tries) where MediaTek's MAC
+            // stops at 15 (`MT_TXD3_REM_TX_COUNT` 15 in mt76, `MT_TX_LONG_RETRY` in MediaTek's
+            // own driver): **guess**, kept because counting to 15 along the guessed table of
+            // neighbouring HT rates gives frames up within 20 ms, where the router gives none up
+            // in holds of 20-30 ms; the count and the table belong together (docs/world.md,
+            // "Where the Keenetic's numbers come from")
             if aggregating && m.tries < profile.subframe_tries { m.tries += s.sent; self.stats.retries += 1; kept.push_back(m); }
             else { completed = true; self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
         }
@@ -621,6 +656,7 @@ impl Station {
         }
         if let (Some(seq), true) = (last_given_up, aggregating) {
             self.bar = Some((seq + 1) & 0xfff);
+            self.bar_tries = 0; self.bar_pending = None;
             if self.log_air { eprintln!("[air] {end_us} us: subframes given up after {} tries; BlockAckReq to {}", profile.subframe_tries, (seq + 1) & 0xfff); }
         }
     }
@@ -668,7 +704,7 @@ impl Station {
                 self.others.push(old);
             }
             // the data path starts again with the new access point
-            self.txq.clear(); self.retry = None; self.bar = None; self.series = None; self.rc = None;
+            self.txq.clear(); self.retry = None; self.bar = None; self.bar_tries = 0; self.bar_pending = None; self.series = None; self.rc = None;
             if self.log_air { eprintln!("[air] {end} us: associated with {}", self.ap.as_ref().map_or("?", |ap| ap.name.as_str())); }
             return None;
         }
@@ -1415,6 +1451,37 @@ fn minstrels_fallback_entries_go_behind_rts_and_cts_at_1_mbit() {
 }
 
 #[test]
+fn mediatek_protects_every_a_mpdu_try_with_rts_and_cts() {
+    // the Keenetic's MAC sends an RTS before every PPDU of 2 MPDUs or more, the first try and
+    // the retries alike, and none before a single MPDU
+    let ends = |rts: Option<Phy>, hold: (u64, u64)| {
+        let mut l = aggregating_link(6, 25);
+        let p = &mut l.ap.as_mut().unwrap().cfg.profile;
+        *p = super::super::profile::KEENETIC_KN1011;
+        p.rate_control = RateControl::Fixed;
+        p.rts_ampdu = rts;
+        let seen = run_station(&mut l, hold, 64, 300_000);
+        seen.iter().filter(|s| !s.seqs.is_empty()).map(|s| (s.end_us, s.seqs.len())).take(10).collect::<Vec<_>>()
+    };
+    let ofdm12 = Phy::Ofdm { mbps: 12 };
+    assert_eq!(super::super::profile::KEENETIC_KN1011.rts_ampdu, Some(ofdm12));
+    let exchange = airtime_us(ofdm12, RTS_BYTES) + super::super::phy::SIFS_US + airtime_us(ofdm12, ACK_BYTES) + super::super::phy::SIFS_US;
+    // a clean run (A-MPDUs of 6 and a single frame at the end) and a held ring (tries of the
+    // first A-MPDU): the same backoffs, each A-MPDU try one exchange later
+    for hold in [(0, 0), (0, 1_000_000)] {
+        let (with, without) = (ends(Some(ofdm12), hold), ends(None, hold));
+        assert_eq!(with.len(), without.len());
+        let mut extra = 0;
+        for ((a, n), (b, _)) in with.iter().zip(&without) {
+            if *n > 1 { extra += exchange; }
+            assert_eq!(a - b, extra, "{with:?} {without:?}");
+        }
+        assert!(with.iter().filter(|w| w.1 > 1).count() >= 4, "{with:?}");
+        if hold.1 == 0 { assert_eq!(with.last().map(|w| w.1), Some(1), "a single frame goes without"); }
+    }
+}
+
+#[test]
 fn a_full_ring_takes_part_of_an_a_mpdu_and_the_rest_goes_again_from_the_window_start() {
     let mut l = aggregating_link(6, 12);
     let seen = run_station(&mut l, (0, 0), 2, 1_000_000);
@@ -1454,7 +1521,32 @@ fn a_long_hold_gives_subframes_up_after_30_tries_and_moves_the_window_with_a_blo
     let span = tries_of_first.last().unwrap().end_us - tries_of_first[0].end_us;
     eprintln!("40 tries of the first A-MPDU over {span} µs; BlockAckReq at {} µs", seen[bar].end_us);
     assert!((25_000..80_000).contains(&span), "{span} µs for 40 tries");
-    assert!(l.stats.given_up >= 6 && l.stats.bars >= 1);
+    // the held ring answers no BlockAckReq either: each is dropped after the single-frame budget
+    // and kept for the next acknowledged frame, which never comes here (mac80211's
+    // `failed_bar_ssn`)
+    assert!(l.stats.given_up >= 6 && l.stats.bars == 0);
+    assert_eq!((l.bar, l.bar_pending), (None, Some(12)));
+}
+
+#[test]
+fn a_block_ack_req_that_fails_lets_the_data_go_on_and_goes_again_after_an_acknowledged_frame() {
+    // ath9k through mac80211: a BlockAckReq goes with the single-frame budget (`max_rate_tries`
+    // 10); once that is used up the data goes on, and the BlockAckReq is sent again after the
+    // next acknowledged frame (`ieee80211_check_pending_bar`, status.c)
+    let mut l = aggregating_link(6, 30);
+    let hold_end = 150_000;
+    let seen = run_station(&mut l, (0, hold_end), 64, 2_000_000);
+    let bar6: Vec<&Seen> = seen.iter().filter(|s| s.bar == Some(6)).collect();
+    let in_hold = bar6.iter().filter(|s| s.end_us < hold_end).count();
+    assert_eq!(in_hold, 10, "{seen:?}");
+    let dropped_at = bar6[9].end_us;
+    assert!(seen.iter().any(|s| s.seqs.first() == Some(&6) && (dropped_at..hold_end).contains(&s.end_us)), "the next A-MPDU goes in the hold");
+    // after the hold: data is acknowledged first, then the pending BlockAckReq (the newest one)
+    let first_acked = seen.iter().position(|s| s.end_us >= hold_end && s.accepted != 0 && !s.seqs.is_empty()).expect("data after the hold");
+    let next_bar = seen.iter().position(|s| s.end_us >= hold_end && s.bar.is_some()).expect("a BlockAckReq after the hold");
+    assert!(next_bar > first_acked && seen[next_bar].accepted != 0, "{:?}", &seen[first_acked..=next_bar]);
+    assert_eq!(l.stats.bars, 1);
+    assert!(l.txq.is_empty() && l.bar.is_none() && l.bar_pending.is_none());
 }
 
 #[test]

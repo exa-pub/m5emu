@@ -568,27 +568,36 @@ impl Minstrel {
 }
 
 /// The vendor model: one current rate, stepped by its packet error rate.
+///
+/// It hears one status per aggregate, once the hardware is done with the aggregate's series
+/// (acknowledged, or every try used), so `fail_ppdus` counts aggregates that failed through
+/// their whole series. The packet error rate is counted over windows of `up_after_us`: a window
+/// starts when the rate changes and when one ends without a step up, so that a rate kept for a
+/// long time (the top one, which cannot step up) still steps down on a burst of losses.
 #[derive(emu_snap::Snap)]
 pub struct Stepper {
     pub rates: Vec<Phy>,
     pub current: usize,
-    fail_ppdus: u32, per_down: f64, per_up: f64, up_after_us: u64, max_rate_tries: u32,
-    /// failed PPDUs in a row, MPDUs sent and lost since the rate last changed, and when
+    fail_ppdus: u32, per_down: f64, per_up: f64, up_after_us: u64, mrr_rates: usize, max_rate_tries: u32,
+    /// failed aggregates in a row; MPDUs sent and lost in the window, and when it began
     failed_run: u32, sent: u32, lost: u32, since_us: u64,
 }
 
 impl Stepper {
-    pub fn new(rates: Vec<Phy>, fail_ppdus: u32, per_down: f64, per_up: f64, up_after_us: u64, max_rate_tries: u32, now_us: u64) -> Self {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(rates: Vec<Phy>, fail_ppdus: u32, per_down: f64, per_up: f64, up_after_us: u64, mrr_rates: usize, max_rate_tries: u32, now_us: u64) -> Self {
         let current = rates.len() - 1;
-        Stepper { rates, current, fail_ppdus, per_down, per_up, up_after_us, max_rate_tries, failed_run: 0, sent: 0, lost: 0, since_us: now_us }
+        Stepper { rates, current, fail_ppdus, per_down, per_up, up_after_us, mrr_rates, max_rate_tries, failed_run: 0, sent: 0, lost: 0, since_us: now_us }
     }
+    /// The hardware's series: the profile's `mrr_rates` rates from the current one down, each
+    /// with `max_rate_tries` tries (which rates the firmware puts in its table is a **guess**:
+    /// neighbouring ones)
     pub fn chain(&mut self) -> Vec<Stage> {
-        // the current rate and the two below it (**guess**)
-        (0..3).filter_map(|k| self.current.checked_sub(k)).map(|rate| Stage { rate, tries: self.max_rate_tries }).collect()
+        (0..self.mrr_rates.max(1)).filter_map(|k| self.current.checked_sub(k)).map(|rate| Stage { rate, tries: self.max_rate_tries }).collect()
     }
     fn set(&mut self, i: usize, now_us: u64) { self.current = i; self.failed_run = 0; self.sent = 0; self.lost = 0; self.since_us = now_us; }
-    /// What the PPDU did at the current rate (the chain's first entry): its tries there, and
-    /// whether the MPDUs were acknowledged there.
+    /// What the aggregate did at the current rate (the series' first entry): its tries there,
+    /// and whether the MPDUs were acknowledged there.
     pub fn tx_status(&mut self, used: &[Stage], acked: u32, ampdu_len: u32, now_us: u64) {
         let Some(first) = used.first() else { return };
         if first.rate != self.current { return; }
@@ -599,8 +608,9 @@ impl Stepper {
         let per = self.lost as f64 / self.sent.max(1) as f64;
         if self.current > 0 && (self.failed_run >= self.fail_ppdus || (self.sent >= 10 && per > self.per_down)) {
             self.set(self.current - 1, now_us);
-        } else if self.current + 1 < self.rates.len() && now_us.saturating_sub(self.since_us) >= self.up_after_us && per < self.per_up {
-            self.set(self.current + 1, now_us);
+        } else if now_us.saturating_sub(self.since_us) >= self.up_after_us {
+            if self.current + 1 < self.rates.len() && per < self.per_up { self.set(self.current + 1, now_us); }
+            else { self.sent = 0; self.lost = 0; self.since_us = now_us; }
         }
     }
 }
@@ -793,7 +803,7 @@ mod tests {
     #[test]
     fn the_stepper_leaves_a_sudden_fall_within_a_few_ppdus() {
         // the vendor profiles' firmware sees every PPDU: two failed in a row step one rate down
-        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 7, 0);
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 3, 7, 0);
         let works = |p: Phy| matches!(p, Phy::Ht { mcs: 0..=1, .. } | Phy::Dsss { .. });
         let mut ppdus = 0;
         while !works(s.rates[s.current]) {
@@ -807,8 +817,31 @@ mod tests {
     }
 
     #[test]
+    fn the_stepper_counts_its_error_rate_over_windows_not_since_the_rate_last_changed() {
+        // a second at the top rate without a loss, then every aggregate loses half its MPDUs:
+        // above `per_down` within a window, so the stepper leaves the top rate (counted since the
+        // rate last changed, the clean second kept the error rate under 30 % for over a second)
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 4, 4, 0);
+        let top = s.current;
+        let mut t = 0;
+        while t < 1_000_000 { s.tx_status(&[Stage { rate: top, tries: 1 }], 4, 4, t); t += 1_000; }
+        assert_eq!(s.current, top);
+        let start = t;
+        while s.current == top && t < start + 1_000_000 { s.tx_status(&[Stage { rate: top, tries: 1 }], 2, 4, t); t += 1_000; }
+        assert_eq!(s.current, top - 1);
+        assert!(t - start <= 110_000, "stepped down {} µs into the losses", t - start);
+    }
+
+    #[test]
+    fn the_steppers_series_takes_the_profiles_number_of_rates() {
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 4, 4, 0);
+        let top = s.current;
+        assert_eq!(s.chain(), (0..4).map(|k| Stage { rate: top - k, tries: 4 }).collect::<Vec<_>>());
+    }
+
+    #[test]
     fn the_stepper_steps_down_on_failures_and_probes_up_later() {
-        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 7, 0);
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 3, 7, 0);
         let top = s.current;
         s.tx_status(&[Stage { rate: top, tries: 4 }], 0, 1, 1_000);
         assert_eq!(s.current, top);

@@ -6,6 +6,8 @@
 //! (fq: 8192 packets, CoDel target 20 ms, interval 100 ms), mt76's `mt7915/init.c`
 //! (`HAS_RATE_CONTROL`: the firmware chooses rates).
 
+use crate::air::Phy;
+
 /// How the access point chooses the rate of data to the station.
 #[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
 pub enum RateControl {
@@ -70,6 +72,11 @@ pub struct Profile {
     /// flags every entry after the first `IEEE80211_TX_RC_USE_RTS_CTS` (`minstrel_ht_set_rate`)
     /// and ath9k sets the series' RTS flag from it (`ath_buf_set_rate`)
     pub rts_on_fallback: bool,
+    /// an RTS/CTS exchange at this rate before every try of an A-MPDU: MediaTek's MAC protects
+    /// every PPDU of 2 MPDUs or more (the packet-count threshold 2 of `PROTECT_CTRL` in mt76,
+    /// `mt76_connac_mcu_set_rts_thresh`, and `DEFAULT_RTS_PKT_THLD` 2 in MediaTek's own driver);
+    /// the rate is the firmware's
+    pub rts_ampdu: Option<Phy>,
     /// packets the access point queues for one station and TID; more are dropped
     pub queue_limit: usize,
     pub aqm: Aqm,
@@ -85,13 +92,16 @@ pub struct Profile {
     pub he: bool,
 }
 
+/// OFDM 12 Mbit/s, the Keenetic's RTS rate in MicroStation's capture.
+const RTS_12: Phy = Phy::Ofdm { mbps: 12 };
+
 const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000 };
 
 /// OpenWrt with an ath9k radio: everything in mac80211 and the driver's software.
 pub const OPENWRT_ATH9K: Profile = Profile {
     name: "openwrt-ath9k", beacon_tu: 100, dtim: 2, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30, status_on_completion: true,
-    ampdu_max_us: 4000, ba_window: BaWindow::AmpduExponent, rts_on_fallback: true,
+    ampdu_max_us: 4000, ba_window: BaWindow::AmpduExponent, rts_on_fallback: true, rts_ampdu: None,
     // fq's 8192 packets are shared by all stations; with one station they are its own
     queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false, he: false,
 };
@@ -104,7 +114,10 @@ pub const OPENWRT_MT7915: Profile = Profile {
     status_on_completion: false,
     ampdu_max_us: 5300,         // guess: aPPDUMaxTime
     ba_window: BaWindow::Recipient,
-    rts_on_fallback: false,     // the firmware's: not known
+    rts_on_fallback: false,
+    // the MAC protects every A-MPDU (mt76 sets the packet-count threshold to 2); the rate is the
+    // firmware's: the Keenetic's 12 Mbit/s, **guess**
+    rts_ampdu: Some(RTS_12),
     // the MT7915 is an 802.11ax radio (mt76 `mt7915_init_he_caps`); OpenWrt turns HE on with an
     // HE htmode
     he: true,
@@ -116,7 +129,7 @@ pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, status_on_completion: false, ampdu_max_us: 4000,
-    ba_window: BaWindow::Recipient, rts_on_fallback: false, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
+    ba_window: BaWindow::Recipient, rts_on_fallback: false, rts_ampdu: None, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
 };
 
 /// An enterprise access point: like the consumer one (guesses), with 802.11k/v/r.
@@ -130,10 +143,17 @@ pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fas
 /// drives the same firmware and MAC:
 /// - the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`), so the
 ///   rate control is the vendor stepper, its thresholds **guesses**;
-/// - a data MPDU is sent at most 15 times (`MT_TXD3_REM_TX_COUNT` 15, mt76_connac_mac.c);
+/// - a data MPDU is sent at most 15 times (`MT_TXD3_REM_TX_COUNT` 15, mt76_connac_mac.c; the
+///   same `MT_TX_LONG_RETRY` in MediaTek's own driver, mt_wifi 7.3.0.1 `mac/mt_fmac.c`), here
+///   counted ath9k's way (two series, 32 tries): **guess**, see `complete_series`;
+/// - every A-MPDU goes behind an RTS/CTS (`DEFAULT_RTS_PKT_THLD` 2 in mt_wifi, the packet-count
+///   threshold 2 in mt76, an RTS before each transmission in MicroStation's capture);
 /// - the hardware falls back through a rate table of 4 rates with 2 slots of 2 tries each
 ///   (mt7615's `mt7615_mac_set_rates`, `MT7615_RATE_RETRY` 2; the MT7915's own table is set by
-///   its firmware and taken to be the same: **guess**);
+///   its firmware (MediaTek's AGBS rate adaptation, `RATE_ALG_AGBS` in mt_wifi, its tables in
+///   the firmware) and taken to be the same: **guess**, which MicroStation's capture
+///   contradicts: the router falls through MCS 0 to single frames at 6 and 1 Mbit/s within one
+///   frame's 15 transmissions);
 /// - the hardware sends the BAR itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`), modelled as the others';
 /// - the firmware's block-ack window is the station's Buffer Size (mt76's `ba_winsize`).
 ///
@@ -143,7 +163,13 @@ pub const KEENETIC_KN1011: Profile = Profile {
     name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, status_on_completion: false, ampdu_max_us: 5300,
-    ba_window: BaWindow::Recipient, rts_on_fallback: false, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
+    ba_window: BaWindow::Recipient, rts_on_fallback: false,
+    // RTS/CTS before every A-MPDU try, as MediaTek's own driver configures the MAC
+    // (`DEFAULT_RTS_PKT_THLD` 2) and MicroStation's capture shows (an RTS before each of the
+    // access point's transmissions to the station); at 12 Mbit/s, the rate of 81-83 % of the RTS
+    // frames captured (the others 6 and 24 Mbit/s; the firmware's rule is not known)
+    rts_ampdu: Some(RTS_12),
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
     // an MT7915 and sold as Wi-Fi 6 (AX1800), but whether KeeneticOS turns HE on in 2.4 GHz is
     // not known: off, as the measurements were made with an HT station anyway
     he: false,
@@ -172,6 +198,8 @@ mod tests {
         let k = Profile::by_name("keenetic-kn1011").unwrap();
         assert_eq!((k.mrr_rates, k.max_rate_tries, k.subframe_tries), (4, 4, 15), "mt76's rate table and REM_TX_COUNT");
         assert_eq!(Profile::by_name("bench").unwrap().rate_control, k.rate_control, "the bench is the Keenetic");
+        assert_eq!(k.rts_ampdu, Some(Phy::Ofdm { mbps: 12 }), "MediaTek protects A-MPDUs; the capture's RTS rate");
+        assert_eq!(p.rts_ampdu, None);
         assert!(matches!(Profile::by_name("openwrt-mt7915").unwrap().rate_control, RateControl::Stepper { .. }));
         assert!(Profile::by_name("linksys").is_none());
     }
