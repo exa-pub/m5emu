@@ -1293,6 +1293,7 @@
 600c0018 reset fallback SYSTEM.PERIP_CLK_EN0 bits=063e1f90 got=ffffffff
 600c001c reset fallback SYSTEM.PERIP_CLK_EN1 bits=000001ff got=ffffffff
 600c001c reserved fallback SYSTEM.PERIP_CLK_EN1 bits=fffff800 got=ffffffff
+600c0024 reset fallback SYSTEM.PERIP_RST_EN1 bits=000001fe got=00000000
 600c0060 reset fallback SYSTEM.SYSCLK_CONF bits=000a8000 got=000a8001
 600c0060 ro-written fallback SYSTEM.SYSCLK_CONF bits=000a8000 got=00000fff
 600c0ffc rw-lost fallback SYSTEM.DATE bits=0fffffff got=00000000

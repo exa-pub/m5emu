@@ -485,7 +485,7 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::with_wdt_bit(1), TimerGroup::with_wdt_bit(1)], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
+            timg: [TimerGroup::with_wdt(1, (40, 80)), TimerGroup::with_wdt(1, (40, 80))], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6

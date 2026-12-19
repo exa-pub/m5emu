@@ -622,7 +622,7 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new_c5(CPU_HZ), rmt: esp32c6::periph::RmtC6::new(CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
+            timg: [TimerGroup::with_wdt(2, (48, 80)), TimerGroup::with_wdt(2, (48, 80))], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),

@@ -21,9 +21,11 @@ pub struct TimerGroup {
 #[derive(Default, Clone, Copy, emu_snap::Snap)]
 pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u64, pub load: u64, pub prescale_acc: u64 }
 impl TimerGroup {
-    pub fn new() -> Self { Self::with_wdt_bit(2) }
-    /// A group whose watchdog interrupt is bit `wdt_bit` of INT_RAW (the SVDs' INT_RAW_TIMERS).
-    pub fn with_wdt_bit(wdt_bit: u32) -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::at_reset(); 2], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_bit, wdt_reset: None } }
+    pub fn new() -> Self { Self::with_wdt(2, (1, 1)) }
+    /// A group whose watchdog interrupt is bit `wdt_bit` of INT_RAW (the SVDs' INT_RAW_TIMERS) and
+    /// whose watchdog clock runs `ratio.0 / ratio.1` times as fast as the APB-domain ticks
+    /// (`mwdt::Mwdt::with_ratio`).
+    pub fn with_wdt(wdt_bit: u32, ratio: (u64, u64)) -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::at_reset(); 2], int_raw: 0, int_ena: 0, wdt: crate::mwdt::Mwdt::with_ratio(ratio.0, ratio.1), wdt_bit, wdt_reset: None } }
     fn raw(&self) -> u32 { self.int_raw | (self.wdt.int_raw as u32) << self.wdt_bit }
     pub fn tick(&mut self, apb_ticks: u64) {
         for i in 0..2 {

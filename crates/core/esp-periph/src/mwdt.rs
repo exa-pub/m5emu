@@ -4,8 +4,11 @@
 //! timeouts in prescaled ticks), WDTFEED (0x60, any write) and WDTWPROTECT (0x64: writes take
 //! effect while it holds 0x50D8_3AA1). Layout and reset values from the SVDs
 //! (`crates/soc/*/src/regspec.txt`, TIMG0.WDTCONFIG0..WDTWPROTECT); the actions as ESP-IDF's
-//! `mwdt_ll.h` programs them. The prescaled clock is the APB clock divided by the prescaler, as
-//! ESP-IDF's `wdt_hal_init` sets it up for an 80 MHz APB (`MWDT_LL_DEFAULT_CLK_PRESCALER`).
+//! `mwdt_ll.h` programs them. The prescaled clock is the source ESP-IDF selects by default
+//! divided by the prescaler: the APB clock on the ESP32 and S3, the crystal on the C3, C5, C6,
+//! P4 and S31 (`MWDT_CLK_SRC_DEFAULT` in each chip's `soc/clk_tree_defs.h` at ESP-IDF `2ef4b3a9`;
+//! the clock-select registers are not followed). The group receives APB-domain ticks; `ratio`
+//! turns them into source ticks.
 //!
 //! Not modelled: the flash-boot mode (FLASHBOOT_MOD_EN, which runs TIMG0's watchdog from reset
 //! until the bootloader turns it off), the crystal as clock source (WDT_USE_XTAL, C3 and later:
@@ -29,9 +32,12 @@ pub struct Mwdt {
     /// WDTCONFIG0..5
     pub config: [u32; 6],
     pub wprotect: u32,
-    /// prescaled ticks counted in the current stage, and APB ticks towards the next one
+    /// prescaled ticks counted in the current stage, and source ticks towards the next one
     count: u64,
     prescale_acc: u64,
+    /// source clock ticks per APB-domain tick, as a fraction, and the remainder of the conversion
+    ratio: (u64, u64),
+    frac: u64,
     stage: usize,
     /// a stage with the interrupt action timed out
     pub int_raw: bool,
@@ -41,8 +47,10 @@ impl Default for Mwdt { fn default() -> Self { Self::new() } }
 
 impl Mwdt {
     /// The reset values every chip's SVD gives.
-    pub fn new() -> Self {
-        Mwdt { config: [0x0004_c000, 0x0001_0000, 0x018c_ba80, 0x07ff_ffff, 0x000f_ffff, 0x000f_ffff], wprotect: WDT_KEY, count: 0, prescale_acc: 0, stage: 0, int_raw: false }
+    pub fn new() -> Self { Self::with_ratio(1, 1) }
+    /// A watchdog whose source clock runs `num`/`den` times as fast as the APB-domain ticks it gets.
+    pub fn with_ratio(num: u64, den: u64) -> Self {
+        Mwdt { config: [0x0004_c000, 0x0001_0000, 0x018c_ba80, 0x07ff_ffff, 0x000f_ffff, 0x000f_ffff], wprotect: WDT_KEY, count: 0, prescale_acc: 0, ratio: (num, den), frac: 0, stage: 0, int_raw: false }
     }
     fn unlocked(&self) -> bool { self.wprotect == WDT_KEY }
     fn enabled(&self) -> bool { self.config[0] & (1 << 31) != 0 }
@@ -80,14 +88,19 @@ impl Mwdt {
         let stage = self.stage % 4;
         if self.action(stage) == 0 { return (1..4).any(|k| self.action((stage + k) % 4) != 0).then_some(0); }
         let left = u64::from(self.config[2 + stage]).saturating_sub(self.count);
-        Some(left.saturating_mul(self.prescaler()).saturating_sub(self.prescale_acc))
+        let source = left.saturating_mul(self.prescaler()).saturating_sub(self.prescale_acc);
+        let (num, den) = self.ratio;
+        Some(source.saturating_mul(den).saturating_sub(self.frac).div_ceil(num))
     }
 
     /// Advance by APB ticks: `Some(true)` for a system reset, `Some(false)` for a CPU reset.
     pub fn tick(&mut self, apb: u64) -> Option<bool> {
         if !self.enabled() { return None; }
         let div = self.prescaler();
-        self.prescale_acc += apb;
+        let (num, den) = self.ratio;
+        self.frac += apb * num;
+        self.prescale_acc += self.frac / den;
+        self.frac %= den;
         self.count += self.prescale_acc / div;
         self.prescale_acc %= div;
         let mut skipped = 0;
@@ -147,6 +160,19 @@ mod tests {
         w.write(0x1c, 0);                         // locked: the feed is ignored
         w.write(0x18, 1);
         assert_eq!(w.tick(1), Some(false));
+    }
+
+    #[test]
+    fn a_crystal_clocked_watchdog_counts_at_half_the_apb_rate() {
+        let mut w = Mwdt::with_ratio(40, 80);
+        let actions = 3 << 29;
+        w.write(0x04, 20_000 << 16);              // ESP-IDF's 500 us tick from a 40 MHz crystal
+        w.write(0x08, 10);
+        w.write(0x00, (1 << 31) | actions);
+        assert_eq!(w.apb_ticks_until(), Some(10 * 20_000 * 2));
+        assert_eq!(w.tick(10 * 20_000 * 2 - 1), None);
+        assert_eq!(w.apb_ticks_until(), Some(1));
+        assert_eq!(w.tick(1), Some(true));
     }
 
     #[test]
