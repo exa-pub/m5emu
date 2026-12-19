@@ -60,27 +60,6 @@ struct State {
     rx_dropped: u64,
     /// the channel each scanning control structure listened on last
     scan_channel: std::collections::BTreeMap<u16, u8>,
-    /// what the core keeps of each connection itself, by link (control structure index)
-    links: std::collections::BTreeMap<u16, LinkHw>,
-}
-
-/// The core's own state of a connection (**inferred**: ROM never reads it). Software zeroes no
-/// sequence numbers and writes the TX descriptor pointer (CS+28) only when the connection starts
-/// (`r_lld_con_start`, C3 0x4001bff8), and inserts no SN/NESN bits into the descriptors' headers:
-/// so the core keeps SN and NESN (Core v5.4 Vol 6 Part B 4.5.9), follows the TX descriptors'
-/// links itself, and tells software that one was acknowledged by setting its done bit.
-#[derive(Default, emu_snap::Snap)]
-struct LinkHw {
-    sn: bool,
-    nesn: bool,
-    /// the TX descriptor the core sends next (EM offset)
-    tx_ptr: u32,
-    /// the PDU sent last and not acknowledged: an empty one (None) or a descriptor
-    unacked: Option<Option<u32>>,
-    /// the event counter (CS+80) of the last event
-    counter: u16,
-    /// the MD bit of the PDU the core sent last
-    last_md: bool,
 }
 
 impl<L: Layout> BleLc<L> {
@@ -152,6 +131,10 @@ struct Conn {
     peer_md: bool,
     /// the core is the master (format 2): it transmits first and the slave answers
     master: bool,
+    /// the control structure (SRAM offset)
+    cs: usize,
+    /// the MD bit of the PDU the core sent last
+    own_md: bool,
 }
 #[derive(emu_snap::Snap)]
 enum ConnStage {
@@ -394,74 +377,69 @@ impl<L: Layout> BleLc<L> {
             let aa = half(sram, cs + 12) as u32 | (half(sram, cs + 14) as u32) << 16;
             world::ble::link::csa2_channel(counter, aa, &map)
         } else { world::ble::link::csa1_remap(((hop & 0x3f) + ((hop >> 8) & 0x1f)) as u8 % 37, &map) };
-        // a new connection on this link (its first event) starts the core's own state afresh
-        let tx_ptr = half(sram, cs + 28) as u32;
-        let st = self.state.as_mut().unwrap();
-        let fresh = st.links.get(&label).is_none_or(|l| counter == 0 && l.counter != 0xffff);
-        if fresh { st.links.insert(label, LinkHw { tx_ptr, ..LinkHw::default() }); }
-        st.links.get_mut(&label).unwrap().counter = counter;
+        let conn = |stage, master| Conn { channel, label, stage, peer_md: false, master, cs, own_md: false };
         if half(sram, cs) & 0x1f == 2 {
             // a master transmits at the event's start, the anchor
-            return (Conn { channel, label, stage: ConnStage::Tx, peer_md: false, master: true }, start);
+            return (conn(ConnStage::Tx, true), start);
         }
         let (from_us, to_us) = (start / cycles_us, start / cycles_us + 2 * window_us(half(sram, cs + 26)));
         air.ble_radio(from_us, to_us, false);
         match air.ble_conn_rx(channel, from_us, to_us) {
             Some(h) => {
                 let due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us;
-                (Conn { channel, label, stage: ConnStage::Rx(h), peer_md: false, master: false }, due)
+                (conn(ConnStage::Rx(h), false), due)
             }
-            None => (Conn { channel, label, stage: ConnStage::End, peer_md: false, master: false }, to_us * cycles_us),
+            None => (conn(ConnStage::End, false), to_us * cycles_us),
         }
     }
 
-    /// The master's PDU of a connection event is in: acknowledgement, the receive descriptor, the
-    /// RX interrupt (for every PDU, empty ones too: software resynchronises the anchor and
-    /// refreshes the supervision timer only from descriptors).
-    fn conn_rx(&mut self, sram: &mut [u8], label: u16, h: &world::ble::Heard) {
+    /// The other end's PDU of a connection event is in: acknowledgement, the receive descriptor,
+    /// the RX interrupt (for every PDU, empty ones too: software resynchronises the anchor and
+    /// refreshes the supervision timer only from descriptors). The core keeps its sequence
+    /// numbers in TXRXCNTL (CS+24: SN bit 13, NESN bit 12, LASTEMPTY bit 14, whether the last PDU
+    /// it sent was empty; RivieraWaves' BLE 5.0 core as `reg_em_ble_cs.h` of Atmosic's ATM22xx
+    /// SDK lays it out, whose control structures are the C3's to the byte), which
+    /// `r_lld_con_start` zeroes (C3 0x4001ba6c), and the transmit descriptor it is at in
+    /// TXDESCPTR (CS+28), which software writes only when the connection starts: a PDU whose
+    /// NESN differs from SN acknowledges the last one sent, SN flips, and if that was the
+    /// descriptor at TXDESCPTR, it is marked done (software frees it from the TX interrupt,
+    /// `r_lld_con_tx`) and TXDESCPTR moves to its link. A PDU sent again (SN not NESN) is stored
+    /// with SN_ERR (status bit 6, `reg_em_ble_rx_desc.h`; `r_lld_con_rx` discards the bits in
+    /// 0x66, C3 0x4001a214).
+    fn conn_rx(&mut self, sram: &mut [u8], cs: usize, label: u16, h: &world::ble::Heard) {
         let header = h.pdu[0];
-        let st = self.state.as_mut().unwrap();
-        let hw = st.links.get_mut(&label).unwrap();
-        let mut acked = None;
-        if hw.unacked.is_some() && (header & 4 != 0) != hw.sn {
-            hw.sn = !hw.sn;
-            acked = hw.unacked.take().unwrap();
-        }
-        let new = (header & 8 != 0) == hw.nesn;
-        if new { hw.nesn = !hw.nesn; }
-        if let Some(d) = acked {
-            if let Some(desc) = self.mapped(d, 14, sram) {
-                // done: software frees it (`r_lld_con_tx`, from the TX interrupt)
-                let link = half(sram, desc);
-                sram[desc..desc + 2].copy_from_slice(&(link | 0x8000).to_le_bytes());
-                let st = self.state.as_mut().unwrap();
-                st.links.get_mut(&label).unwrap().tx_ptr = (link & 0x7fff) as u32;
-                st.raise(1 << 1);
+        let txrx = half(sram, cs + 24);
+        let (mut sn, mut nesn) = (txrx >> 13 & 1, txrx >> 12 & 1);
+        if u16::from(header >> 2 & 1) != sn {
+            sn ^= 1;
+            let ptr = half(sram, cs + 28) as u32;
+            if txrx & 1 << 14 == 0 {
+                if let Some(desc) = self.mapped(ptr, 14, sram).filter(|&d| half(sram, d) & 0x8000 == 0) {
+                    let link = half(sram, desc);
+                    sram[desc..desc + 2].copy_from_slice(&(link | 0x8000).to_le_bytes());
+                    sram[cs + 28..cs + 30].copy_from_slice(&(link & 0x7fff).to_le_bytes());
+                    self.state.as_mut().unwrap().raise(1 << 1);
+                }
             }
         }
-        // a PDU sent again (its SN is not the one expected) is marked so that software drops it
-        // and still counts it for supervision: bit 6 of the status (**guess**: one of the bits
-        // in 0x66 that `r_lld_con_rx` discards, C3 0x4001a214)
+        let new = u16::from(header >> 3 & 1) == nesn;
+        if new { nesn ^= 1; }
+        sram[cs + 24..cs + 26].copy_from_slice(&((txrx & !(3 << 12)) | sn << 13 | nesn << 12).to_le_bytes());
         let took = self.receive(sram, label, h, if new { 0 } else { 0x40 });
         let s = self.state.as_mut().unwrap();
         if took { s.raise(1 << 2); }
     }
 
-    /// The core's answer: the unacknowledged PDU again, else the TX descriptor at its pointer if
-    /// software handed it over (+0 bit 15 clear: `r_lld_con_tx_prog_new_packet_hack` +0x24c),
-    /// else an empty PDU. The header is the descriptor's (LLID, MD, length; read now, software
-    /// may set MD later) with the core's SN and NESN.
-    fn conn_tx_pdu(&mut self, sram: &[u8], label: u16) -> Vec<u8> {
-        let hw = self.state.as_ref().unwrap().links.get(&label).unwrap();
-        let (sn, nesn, unacked, ptr) = (hw.sn, hw.nesn, hw.unacked, hw.tx_ptr);
-        let desc = match unacked {
-            Some(None) => None,
-            Some(Some(d)) => Some(d),
-            None => self.mapped(ptr, 14, sram).filter(|&d| half(sram, d) & 0x8000 == 0).map(|_| ptr),
-        };
-        let seq = (nesn as u8) << 2 | (sn as u8) << 3;
-        let pdu = desc.and_then(|d| {
-            let at = self.mapped(d, 14, sram)?;
+    /// The core's answer: the transmit descriptor at TXDESCPTR (CS+28) if software handed it
+    /// over (+0 bit 15 clear: `r_lld_con_tx_prog_new_packet_hack` +0x24c), else an empty PDU; an
+    /// unacknowledged descriptor is still there, so it goes again. The header is the
+    /// descriptor's (LLID, MD, length; read now, software may set MD later) with the core's SN
+    /// and NESN; LASTEMPTY records which it was.
+    fn conn_tx_pdu(&mut self, sram: &mut [u8], cs: usize) -> Vec<u8> {
+        let txrx = half(sram, cs + 24);
+        let seq = ((txrx >> 13 & 1) << 3 | (txrx >> 12 & 1) << 2) as u8;
+        let ptr = half(sram, cs + 28) as u32;
+        let pdu = self.mapped(ptr, 14, sram).filter(|&d| half(sram, d) & 0x8000 == 0).and_then(|at| {
             let header = half(sram, at + 2);
             let len = (header >> 8) as usize;
             let data = if len == 0 { at } else { self.mapped(half(sram, at + 4) as u32, len, sram)? };
@@ -469,11 +447,9 @@ impl<L: Layout> BleLc<L> {
             pdu.extend_from_slice(&sram[data..data + len]);
             Some(pdu)
         });
-        let hw = self.state.as_mut().unwrap().links.get_mut(&label).unwrap();
-        match pdu {
-            Some(pdu) => { hw.unacked = Some(desc); pdu }
-            None => { hw.unacked = Some(None); vec![1 | seq, 0] }
-        }
+        let empty = pdu.is_none();
+        sram[cs + 24..cs + 26].copy_from_slice(&((txrx & !(1 << 14)) | u16::from(empty) << 14).to_le_bytes());
+        pdu.unwrap_or_else(|| vec![1 | seq, 0])
     }
 
     /// Whether an initiating event (control structure format 14: `r_lld_init_start`, C3
@@ -654,19 +630,18 @@ impl<L: Layout> BleLc<L> {
                 }
             }
             Activity::Conn(conn) => {
-                let (channel, label) = (conn.channel, conn.label);
+                let (channel, label, cs) = (conn.channel, conn.label, conn.cs);
                 let cycles_us = L::CPU_HZ / 1_000_000;
                 match std::mem::replace(&mut conn.stage, ConnStage::End) {
                     ConnStage::Rx(h) => {
                         if air.ble_granted(h.start_us, event.due / cycles_us) {
-                            self.conn_rx(sram, label, &h);
+                            self.conn_rx(sram, cs, label, &h);
                             let s = self.state.as_mut().unwrap();
                             s.observe(|| format!("[ble-conn-rx] hus={} channel={channel} {}", event.due / Self::HALF_US_CYCLES, hex(&h.pdu)));
                             let Some(Activity::Conn(conn)) = event.activity.as_mut() else { unreachable!() };
                             conn.peer_md = h.pdu[0] & 0x10 != 0;
                             // a slave always answers; a master goes on if either side has more
-                            let own_md = self.state.as_ref().unwrap().links.get(&label).is_some_and(|l| l.last_md);
-                            if !conn.master || conn.peer_md || own_md {
+                            if !conn.master || conn.peer_md || conn.own_md {
                                 conn.stage = ConnStage::Tx;
                                 event.due += world::ble::T_IFS_US * cycles_us;
                             }
@@ -675,16 +650,16 @@ impl<L: Layout> BleLc<L> {
                     }
                     ConnStage::Tx => {
                         let (peer_md, master) = (conn.peer_md, conn.master);
-                        let pdu = self.conn_tx_pdu(sram, label);
+                        let pdu = self.conn_tx_pdu(sram, cs);
                         let start_us = event.due / cycles_us;
                         air.ble_conn_tx(channel, &pdu, start_us);
                         let end_us = start_us + world::ble::airtime_us(pdu.len());
                         air.ble_radio(start_us, end_us, false);
                         let s = self.state.as_mut().unwrap();
                         s.observe(|| format!("[ble-conn-tx] hus={} channel={channel} {}", event.due / Self::HALF_US_CYCLES, hex(&pdu)));
-                        self.state.as_mut().unwrap().links.get_mut(&label).unwrap().last_md = pdu[0] & 0x10 != 0;
                         let s = self.state.as_mut().unwrap();
                         let Some(Activity::Conn(conn)) = event.activity.as_mut() else { unreachable!() };
+                        conn.own_md = pdu[0] & 0x10 != 0;
                         if master || peer_md || pdu[0] & 0x10 != 0 {
                             // listen T_IFS after it: a master for the slave's answer, a slave for
                             // the master's next PDU
