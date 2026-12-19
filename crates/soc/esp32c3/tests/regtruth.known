@@ -1,20 +1,20 @@
 # Known differences between the models and the register truth (src/regspec.txt), written by
 # REGTRUTH_BLESS=1 cargo test --test regtruth: address kind where name bits got  # reason
-60000004 reset fallback UART0.INT_RAW bits=00004000 got=00004002  # not read by any proof (docs/audit/census.json)
+60000004 reset fallback UART0.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 6000000c reserved-written in-model UART0.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60000020 reserved-written fallback UART0.CONF0 bits=e0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60000024 reserved-written fallback UART0.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000202c reset in-model SPI1.SPI_MEM_RD_STATUS bits=00000200 got=00000200  # reviewed: RD_STATUS holds the status the model's flash returned
 6000202c rw-lost in-model SPI1.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000  # reviewed: RD_STATUS holds the status the model's flash returned
 600020a4 rw-lost fallback SPI1.SPI_MEM_SUS_STATUS bits=000000fe got=00000000
-600023fc reset fallback SPI1.SPI_MEM_DATE bits=00106130 got=02101040  # not read by any proof (docs/audit/census.json)
-600023fc rw-lost fallback SPI1.SPI_MEM_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6000302c reserved in-model SPI0.SPI_MEM_RD_STATUS bits=00000200 got=00000200  # not read by any proof (docs/audit/census.json)
-6000302c rw-lost in-model SPI0.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000  # not read by any proof (docs/audit/census.json)
+600023fc reset fallback SPI1.SPI_MEM_DATE bits=00106130 got=02101040  # not read by any proof (census.json of scripts/census.py)
+600023fc rw-lost fallback SPI1.SPI_MEM_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6000302c reserved in-model SPI0.SPI_MEM_RD_STATUS bits=00000200 got=00000200  # not read by any proof (census.json of scripts/census.py)
+6000302c rw-lost in-model SPI0.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000  # not read by any proof (census.json of scripts/census.py)
 60003054 reset fallback SPI0.SPI_MEM_FSM bits=00000200 got=00000000
 60003054 rw-lost fallback SPI0.SPI_MEM_FSM bits=00000f80 got=00000000
-600033fc reset fallback SPI0.SPI_MEM_DATE bits=00106170 got=02101040  # not read by any proof (docs/audit/census.json)
-600033fc rw-lost fallback SPI0.SPI_MEM_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600033fc reset fallback SPI0.SPI_MEM_DATE bits=00106170 got=02101040  # not read by any proof (census.json of scripts/census.py)
+600033fc rw-lost fallback SPI0.SPI_MEM_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60004004 reserved-written in-model GPIO.OUT bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004020 reserved-written in-model GPIO.ENABLE bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004038 reset fallback GPIO.STRAP bits=0000000f got=0000000f
@@ -51,257 +51,257 @@
 60004154 reserved-written in-model GPIO.FUNC0_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004158 reset in-model GPIO.FUNC1_IN_SEL_CFG bits=0000003c got=0000003c  # reviewed: the model resets the selector to its constant-level input; with the SEL bit 0 the pad bypasses the matrix either way, so only a read-back of the unused field differs
 60004158 reserved-written in-model GPIO.FUNC1_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000415c reset in-model GPIO.FUNC2_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000415c reset in-model GPIO.FUNC2_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000415c reserved-written in-model GPIO.FUNC2_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004160 reset in-model GPIO.FUNC3_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004160 reset in-model GPIO.FUNC3_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004160 reserved-written in-model GPIO.FUNC3_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004164 reset in-model GPIO.FUNC4_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004164 reset in-model GPIO.FUNC4_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004164 reserved-written in-model GPIO.FUNC4_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004168 reset in-model GPIO.FUNC5_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004168 reset in-model GPIO.FUNC5_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004168 reserved-written in-model GPIO.FUNC5_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000416c reset in-model GPIO.FUNC6_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000416c reset in-model GPIO.FUNC6_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000416c reserved-written in-model GPIO.FUNC6_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004170 reset in-model GPIO.FUNC7_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004170 reset in-model GPIO.FUNC7_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004170 reserved-written in-model GPIO.FUNC7_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004174 reset in-model GPIO.FUNC8_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004174 reset in-model GPIO.FUNC8_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004174 reserved-written in-model GPIO.FUNC8_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004178 reset in-model GPIO.FUNC9_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004178 reset in-model GPIO.FUNC9_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004178 reserved-written in-model GPIO.FUNC9_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000417c reset in-model GPIO.FUNC10_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000417c reset in-model GPIO.FUNC10_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000417c reserved-written in-model GPIO.FUNC10_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004180 reset in-model GPIO.FUNC11_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004180 reset in-model GPIO.FUNC11_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004180 reserved-written in-model GPIO.FUNC11_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004184 reset in-model GPIO.FUNC12_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004184 reset in-model GPIO.FUNC12_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004184 reserved-written in-model GPIO.FUNC12_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004188 reset in-model GPIO.FUNC13_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004188 reset in-model GPIO.FUNC13_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004188 reserved-written in-model GPIO.FUNC13_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000418c reset in-model GPIO.FUNC14_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000418c reset in-model GPIO.FUNC14_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000418c reserved-written in-model GPIO.FUNC14_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004190 reset in-model GPIO.FUNC15_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004190 reset in-model GPIO.FUNC15_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004190 reserved-written in-model GPIO.FUNC15_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004194 reset in-model GPIO.FUNC16_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004194 reset in-model GPIO.FUNC16_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004194 reserved-written in-model GPIO.FUNC16_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004198 reset in-model GPIO.FUNC17_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004198 reset in-model GPIO.FUNC17_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004198 reserved-written in-model GPIO.FUNC17_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000419c reset in-model GPIO.FUNC18_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000419c reset in-model GPIO.FUNC18_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000419c reserved-written in-model GPIO.FUNC18_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041a0 reset in-model GPIO.FUNC19_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041a0 reset in-model GPIO.FUNC19_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041a0 reserved-written in-model GPIO.FUNC19_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041a4 reset in-model GPIO.FUNC20_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041a4 reset in-model GPIO.FUNC20_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041a4 reserved-written in-model GPIO.FUNC20_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041a8 reset in-model GPIO.FUNC21_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041a8 reset in-model GPIO.FUNC21_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041a8 reserved-written in-model GPIO.FUNC21_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041ac reset in-model GPIO.FUNC22_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041ac reset in-model GPIO.FUNC22_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041ac reserved-written in-model GPIO.FUNC22_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041b0 reset in-model GPIO.FUNC23_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041b0 reset in-model GPIO.FUNC23_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041b0 reserved-written in-model GPIO.FUNC23_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041b4 reset in-model GPIO.FUNC24_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041b4 reset in-model GPIO.FUNC24_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041b4 reserved-written in-model GPIO.FUNC24_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041b8 reset in-model GPIO.FUNC25_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041b8 reset in-model GPIO.FUNC25_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041b8 reserved-written in-model GPIO.FUNC25_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041bc reset in-model GPIO.FUNC26_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041bc reset in-model GPIO.FUNC26_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041bc reserved-written in-model GPIO.FUNC26_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041c0 reset in-model GPIO.FUNC27_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041c0 reset in-model GPIO.FUNC27_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041c0 reserved-written in-model GPIO.FUNC27_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041c4 reset in-model GPIO.FUNC28_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041c4 reset in-model GPIO.FUNC28_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041c4 reserved-written in-model GPIO.FUNC28_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041c8 reset in-model GPIO.FUNC29_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041c8 reset in-model GPIO.FUNC29_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041c8 reserved-written in-model GPIO.FUNC29_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041cc reset in-model GPIO.FUNC30_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041cc reset in-model GPIO.FUNC30_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041cc reserved-written in-model GPIO.FUNC30_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041d0 reset in-model GPIO.FUNC31_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041d0 reset in-model GPIO.FUNC31_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041d0 reserved-written in-model GPIO.FUNC31_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041d4 reset in-model GPIO.FUNC32_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041d4 reset in-model GPIO.FUNC32_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041d4 reserved-written in-model GPIO.FUNC32_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041d8 reset in-model GPIO.FUNC33_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041d8 reset in-model GPIO.FUNC33_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041d8 reserved-written in-model GPIO.FUNC33_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041dc reset in-model GPIO.FUNC34_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041dc reset in-model GPIO.FUNC34_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041dc reserved-written in-model GPIO.FUNC34_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041e0 reset in-model GPIO.FUNC35_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041e0 reset in-model GPIO.FUNC35_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041e0 reserved-written in-model GPIO.FUNC35_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041e4 reset in-model GPIO.FUNC36_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041e4 reset in-model GPIO.FUNC36_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041e4 reserved-written in-model GPIO.FUNC36_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041e8 reset in-model GPIO.FUNC37_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041e8 reset in-model GPIO.FUNC37_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041e8 reserved-written in-model GPIO.FUNC37_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041ec reset in-model GPIO.FUNC38_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041ec reset in-model GPIO.FUNC38_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041ec reserved-written in-model GPIO.FUNC38_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041f0 reset in-model GPIO.FUNC39_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041f0 reset in-model GPIO.FUNC39_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041f0 reserved-written in-model GPIO.FUNC39_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041f4 reset in-model GPIO.FUNC40_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041f4 reset in-model GPIO.FUNC40_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041f4 reserved-written in-model GPIO.FUNC40_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041f8 reset in-model GPIO.FUNC41_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041f8 reset in-model GPIO.FUNC41_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041f8 reserved-written in-model GPIO.FUNC41_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600041fc reset in-model GPIO.FUNC42_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600041fc reset in-model GPIO.FUNC42_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600041fc reserved-written in-model GPIO.FUNC42_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004200 reset in-model GPIO.FUNC43_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004200 reset in-model GPIO.FUNC43_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004200 reserved-written in-model GPIO.FUNC43_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004204 reset in-model GPIO.FUNC44_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004204 reset in-model GPIO.FUNC44_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004204 reserved-written in-model GPIO.FUNC44_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004208 reset in-model GPIO.FUNC45_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004208 reset in-model GPIO.FUNC45_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004208 reserved-written in-model GPIO.FUNC45_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000420c reset in-model GPIO.FUNC46_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000420c reset in-model GPIO.FUNC46_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000420c reserved-written in-model GPIO.FUNC46_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004210 reset in-model GPIO.FUNC47_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004210 reset in-model GPIO.FUNC47_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004210 reserved-written in-model GPIO.FUNC47_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004214 reset in-model GPIO.FUNC48_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004214 reset in-model GPIO.FUNC48_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004214 reserved-written in-model GPIO.FUNC48_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004218 reset in-model GPIO.FUNC49_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004218 reset in-model GPIO.FUNC49_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004218 reserved-written in-model GPIO.FUNC49_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000421c reset in-model GPIO.FUNC50_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000421c reset in-model GPIO.FUNC50_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000421c reserved-written in-model GPIO.FUNC50_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004220 reset in-model GPIO.FUNC51_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004220 reset in-model GPIO.FUNC51_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004220 reserved-written in-model GPIO.FUNC51_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004224 reset in-model GPIO.FUNC52_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004224 reset in-model GPIO.FUNC52_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004224 reserved-written in-model GPIO.FUNC52_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004228 reset in-model GPIO.FUNC53_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004228 reset in-model GPIO.FUNC53_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004228 reserved-written in-model GPIO.FUNC53_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000422c reset in-model GPIO.FUNC54_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000422c reset in-model GPIO.FUNC54_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000422c reserved-written in-model GPIO.FUNC54_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004230 reset in-model GPIO.FUNC55_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004230 reset in-model GPIO.FUNC55_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004230 reserved-written in-model GPIO.FUNC55_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004234 reset in-model GPIO.FUNC56_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004234 reset in-model GPIO.FUNC56_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004234 reserved-written in-model GPIO.FUNC56_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004238 reset in-model GPIO.FUNC57_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004238 reset in-model GPIO.FUNC57_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004238 reserved-written in-model GPIO.FUNC57_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000423c reset in-model GPIO.FUNC58_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000423c reset in-model GPIO.FUNC58_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000423c reserved-written in-model GPIO.FUNC58_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004240 reset in-model GPIO.FUNC59_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004240 reset in-model GPIO.FUNC59_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004240 reserved-written in-model GPIO.FUNC59_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004244 reset in-model GPIO.FUNC60_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004244 reset in-model GPIO.FUNC60_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004244 reserved-written in-model GPIO.FUNC60_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004248 reset in-model GPIO.FUNC61_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004248 reset in-model GPIO.FUNC61_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004248 reserved-written in-model GPIO.FUNC61_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000424c reset in-model GPIO.FUNC62_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000424c reset in-model GPIO.FUNC62_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000424c reserved-written in-model GPIO.FUNC62_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004250 reset in-model GPIO.FUNC63_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004250 reset in-model GPIO.FUNC63_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004250 reserved-written in-model GPIO.FUNC63_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004254 reset in-model GPIO.FUNC64_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004254 reset in-model GPIO.FUNC64_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004254 reserved-written in-model GPIO.FUNC64_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004258 reset in-model GPIO.FUNC65_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004258 reset in-model GPIO.FUNC65_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004258 reserved-written in-model GPIO.FUNC65_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000425c reset in-model GPIO.FUNC66_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000425c reset in-model GPIO.FUNC66_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000425c reserved-written in-model GPIO.FUNC66_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004260 reset in-model GPIO.FUNC67_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004260 reset in-model GPIO.FUNC67_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004260 reserved-written in-model GPIO.FUNC67_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004264 reset in-model GPIO.FUNC68_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004264 reset in-model GPIO.FUNC68_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004264 reserved-written in-model GPIO.FUNC68_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004268 reset in-model GPIO.FUNC69_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004268 reset in-model GPIO.FUNC69_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004268 reserved-written in-model GPIO.FUNC69_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000426c reset in-model GPIO.FUNC70_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000426c reset in-model GPIO.FUNC70_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000426c reserved-written in-model GPIO.FUNC70_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004270 reset in-model GPIO.FUNC71_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004270 reset in-model GPIO.FUNC71_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004270 reserved-written in-model GPIO.FUNC71_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004274 reset in-model GPIO.FUNC72_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004274 reset in-model GPIO.FUNC72_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004274 reserved-written in-model GPIO.FUNC72_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004278 reset in-model GPIO.FUNC73_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004278 reset in-model GPIO.FUNC73_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004278 reserved-written in-model GPIO.FUNC73_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000427c reset in-model GPIO.FUNC74_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000427c reset in-model GPIO.FUNC74_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000427c reserved-written in-model GPIO.FUNC74_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004280 reset in-model GPIO.FUNC75_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004280 reset in-model GPIO.FUNC75_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004280 reserved-written in-model GPIO.FUNC75_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004284 reset in-model GPIO.FUNC76_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004284 reset in-model GPIO.FUNC76_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004284 reserved-written in-model GPIO.FUNC76_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004288 reset in-model GPIO.FUNC77_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004288 reset in-model GPIO.FUNC77_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004288 reserved-written in-model GPIO.FUNC77_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000428c reset in-model GPIO.FUNC78_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000428c reset in-model GPIO.FUNC78_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000428c reserved-written in-model GPIO.FUNC78_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004290 reset in-model GPIO.FUNC79_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004290 reset in-model GPIO.FUNC79_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004290 reserved-written in-model GPIO.FUNC79_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004294 reset in-model GPIO.FUNC80_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004294 reset in-model GPIO.FUNC80_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004294 reserved-written in-model GPIO.FUNC80_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004298 reset in-model GPIO.FUNC81_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004298 reset in-model GPIO.FUNC81_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004298 reserved-written in-model GPIO.FUNC81_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000429c reset in-model GPIO.FUNC82_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000429c reset in-model GPIO.FUNC82_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000429c reserved-written in-model GPIO.FUNC82_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042a0 reset in-model GPIO.FUNC83_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042a0 reset in-model GPIO.FUNC83_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042a0 reserved-written in-model GPIO.FUNC83_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042a4 reset in-model GPIO.FUNC84_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042a4 reset in-model GPIO.FUNC84_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042a4 reserved-written in-model GPIO.FUNC84_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042a8 reset in-model GPIO.FUNC85_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042a8 reset in-model GPIO.FUNC85_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042a8 reserved-written in-model GPIO.FUNC85_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042ac reset in-model GPIO.FUNC86_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042ac reset in-model GPIO.FUNC86_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042ac reserved-written in-model GPIO.FUNC86_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042b0 reset in-model GPIO.FUNC87_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042b0 reset in-model GPIO.FUNC87_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042b0 reserved-written in-model GPIO.FUNC87_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042b4 reset in-model GPIO.FUNC88_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042b4 reset in-model GPIO.FUNC88_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042b4 reserved-written in-model GPIO.FUNC88_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042b8 reset in-model GPIO.FUNC89_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042b8 reset in-model GPIO.FUNC89_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042b8 reserved-written in-model GPIO.FUNC89_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042bc reset in-model GPIO.FUNC90_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042bc reset in-model GPIO.FUNC90_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042bc reserved-written in-model GPIO.FUNC90_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042c0 reset in-model GPIO.FUNC91_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042c0 reset in-model GPIO.FUNC91_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042c0 reserved-written in-model GPIO.FUNC91_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042c4 reset in-model GPIO.FUNC92_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042c4 reset in-model GPIO.FUNC92_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042c4 reserved-written in-model GPIO.FUNC92_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042c8 reset in-model GPIO.FUNC93_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042c8 reset in-model GPIO.FUNC93_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042c8 reserved-written in-model GPIO.FUNC93_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042cc reset in-model GPIO.FUNC94_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042cc reset in-model GPIO.FUNC94_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042cc reserved-written in-model GPIO.FUNC94_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042d0 reset in-model GPIO.FUNC95_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042d0 reset in-model GPIO.FUNC95_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042d0 reserved-written in-model GPIO.FUNC95_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042d4 reset in-model GPIO.FUNC96_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042d4 reset in-model GPIO.FUNC96_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042d4 reserved-written in-model GPIO.FUNC96_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042d8 reset in-model GPIO.FUNC97_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042d8 reset in-model GPIO.FUNC97_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042d8 reserved-written in-model GPIO.FUNC97_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042dc reset in-model GPIO.FUNC98_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042dc reset in-model GPIO.FUNC98_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042dc reserved-written in-model GPIO.FUNC98_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042e0 reset in-model GPIO.FUNC99_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042e0 reset in-model GPIO.FUNC99_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042e0 reserved-written in-model GPIO.FUNC99_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042e4 reset in-model GPIO.FUNC100_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042e4 reset in-model GPIO.FUNC100_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042e4 reserved-written in-model GPIO.FUNC100_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042e8 reset in-model GPIO.FUNC101_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042e8 reset in-model GPIO.FUNC101_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042e8 reserved-written in-model GPIO.FUNC101_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042ec reset in-model GPIO.FUNC102_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042ec reset in-model GPIO.FUNC102_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042ec reserved-written in-model GPIO.FUNC102_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042f0 reset in-model GPIO.FUNC103_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042f0 reset in-model GPIO.FUNC103_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042f0 reserved-written in-model GPIO.FUNC103_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042f4 reset in-model GPIO.FUNC104_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042f4 reset in-model GPIO.FUNC104_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042f4 reserved-written in-model GPIO.FUNC104_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042f8 reset in-model GPIO.FUNC105_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042f8 reset in-model GPIO.FUNC105_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042f8 reserved-written in-model GPIO.FUNC105_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600042fc reset in-model GPIO.FUNC106_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+600042fc reset in-model GPIO.FUNC106_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 600042fc reserved-written in-model GPIO.FUNC106_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004300 reset in-model GPIO.FUNC107_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004300 reset in-model GPIO.FUNC107_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004300 reserved-written in-model GPIO.FUNC107_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004304 reset in-model GPIO.FUNC108_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004304 reset in-model GPIO.FUNC108_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004304 reserved-written in-model GPIO.FUNC108_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004308 reset in-model GPIO.FUNC109_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004308 reset in-model GPIO.FUNC109_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004308 reserved-written in-model GPIO.FUNC109_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000430c reset in-model GPIO.FUNC110_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000430c reset in-model GPIO.FUNC110_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000430c reserved-written in-model GPIO.FUNC110_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004310 reset in-model GPIO.FUNC111_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004310 reset in-model GPIO.FUNC111_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004310 reserved-written in-model GPIO.FUNC111_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004314 reset in-model GPIO.FUNC112_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004314 reset in-model GPIO.FUNC112_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004314 reserved-written in-model GPIO.FUNC112_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004318 reset in-model GPIO.FUNC113_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004318 reset in-model GPIO.FUNC113_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004318 reserved-written in-model GPIO.FUNC113_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000431c reset in-model GPIO.FUNC114_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000431c reset in-model GPIO.FUNC114_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000431c reserved-written in-model GPIO.FUNC114_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004320 reset in-model GPIO.FUNC115_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004320 reset in-model GPIO.FUNC115_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004320 reserved-written in-model GPIO.FUNC115_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004324 reset in-model GPIO.FUNC116_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004324 reset in-model GPIO.FUNC116_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004324 reserved-written in-model GPIO.FUNC116_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004328 reset in-model GPIO.FUNC117_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004328 reset in-model GPIO.FUNC117_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004328 reserved-written in-model GPIO.FUNC117_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000432c reset in-model GPIO.FUNC118_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000432c reset in-model GPIO.FUNC118_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000432c reserved-written in-model GPIO.FUNC118_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004330 reset in-model GPIO.FUNC119_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004330 reset in-model GPIO.FUNC119_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004330 reserved-written in-model GPIO.FUNC119_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004334 reset in-model GPIO.FUNC120_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004334 reset in-model GPIO.FUNC120_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004334 reserved-written in-model GPIO.FUNC120_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004338 reset in-model GPIO.FUNC121_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004338 reset in-model GPIO.FUNC121_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004338 reserved-written in-model GPIO.FUNC121_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000433c reset in-model GPIO.FUNC122_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000433c reset in-model GPIO.FUNC122_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000433c reserved-written in-model GPIO.FUNC122_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004340 reset in-model GPIO.FUNC123_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004340 reset in-model GPIO.FUNC123_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004340 reserved-written in-model GPIO.FUNC123_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004344 reset in-model GPIO.FUNC124_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004344 reset in-model GPIO.FUNC124_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004344 reserved-written in-model GPIO.FUNC124_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004348 reset in-model GPIO.FUNC125_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004348 reset in-model GPIO.FUNC125_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004348 reserved-written in-model GPIO.FUNC125_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6000434c reset in-model GPIO.FUNC126_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+6000434c reset in-model GPIO.FUNC126_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 6000434c reserved-written in-model GPIO.FUNC126_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60004350 reset in-model GPIO.FUNC127_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (docs/audit/census.json)
+60004350 reset in-model GPIO.FUNC127_IN_SEL_CFG bits=0000003c got=0000003c  # not read by any proof (census.json of scripts/census.py)
 60004350 reserved-written in-model GPIO.FUNC127_IN_SEL_CFG bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004554 reserved-written in-model GPIO.FUNC0_OUT_SEL_CFG bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004558 reserved-written in-model GPIO.FUNC1_OUT_SEL_CFG bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -329,7 +329,7 @@
 600045b0 reserved-written in-model GPIO.FUNC23_OUT_SEL_CFG bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600045b4 reserved-written in-model GPIO.FUNC24_OUT_SEL_CFG bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600045b8 reserved-written in-model GPIO.FUNC25_OUT_SEL_CFG bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600046fc rw-lost fallback GPIO.REG_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600046fc rw-lost fallback GPIO.REG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60008000 reserved-written fallback RTC_CNTL.RTC_OPTIONS0 bits=000c0000 got=7fffffdf  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60008000 wo-echo fallback RTC_CNTL.RTC_OPTIONS0 bits=00000010 got=7fffffdf  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 6000800c reserved in-model RTC_CNTL.RTC_TIME_UPDATE bits=40000000 got=40000000
@@ -338,14 +338,14 @@
 60008038 reset fallback RTC_CNTL.RTC_RESET_STATE bits=00003041 got=00000041
 60008038 ro-written fallback RTC_CNTL.RTC_RESET_STATE bits=00000041 got=030c3000
 60008044 reserved-written fallback RTC_CNTL.INT_RAW_RTC bits=ffe679f4 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60008044 ro-written fallback RTC_CNTL.INT_RAW_RTC bits=0019860b got=ffffffff  # not read by any proof (docs/audit/census.json)
+60008044 ro-written fallback RTC_CNTL.INT_RAW_RTC bits=0019860b got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 60008074 reset fallback RTC_CNTL.RTC_SLOW_CLK_CONF bits=00400000 got=00000000
 60008090 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG0 bits=ffffffff got=00000000
-60008094 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG1 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-60008098 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG2 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6000809c rw-lost in-model RTC_CNTL.RTC_WDTCONFIG3 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-600080a0 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG4 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-600081fc rw-lost fallback RTC_CNTL.DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+60008094 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG1 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+60008098 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG2 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6000809c rw-lost in-model RTC_CNTL.RTC_WDTCONFIG3 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+600080a0 rw-lost in-model RTC_CNTL.RTC_WDTCONFIG4 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+600081fc rw-lost fallback RTC_CNTL.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 6000882c ro-written fallback EFUSE.RD_WR_DIS bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008830 ro-written fallback EFUSE.RD_REPEAT_DATA0 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008834 ro-written fallback EFUSE.RD_REPEAT_DATA1 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
@@ -360,114 +360,114 @@
 6000884c ro-written fallback EFUSE.RD_MAC_SPI_SYS_2 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008850 reset fallback EFUSE.RD_MAC_SPI_SYS_3 bits=03100000 got=03100000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 60008850 ro-written fallback EFUSE.RD_MAC_SPI_SYS_3 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
-60008854 ro-written fallback EFUSE.RD_MAC_SPI_SYS_4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
+60008854 ro-written fallback EFUSE.RD_MAC_SPI_SYS_4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 60008858 ro-written fallback EFUSE.RD_MAC_SPI_SYS_5 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
-6000885c ro-written fallback EFUSE.RD_SYS_PART1_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008860 ro-written fallback EFUSE.RD_SYS_PART1_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008864 ro-written fallback EFUSE.RD_SYS_PART1_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008868 ro-written fallback EFUSE.RD_SYS_PART1_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
+6000885c ro-written fallback EFUSE.RD_SYS_PART1_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008860 ro-written fallback EFUSE.RD_SYS_PART1_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008864 ro-written fallback EFUSE.RD_SYS_PART1_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008868 ro-written fallback EFUSE.RD_SYS_PART1_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 6000886c reset fallback EFUSE.RD_SYS_PART1_DATA4 bits=00000001 got=00000001  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 6000886c ro-written fallback EFUSE.RD_SYS_PART1_DATA4 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008870 ro-written fallback EFUSE.RD_SYS_PART1_DATA5 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008874 ro-written fallback EFUSE.RD_SYS_PART1_DATA6 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008878 ro-written fallback EFUSE.RD_SYS_PART1_DATA7 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
-6000887c ro-written fallback EFUSE.RD_USR_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008880 ro-written fallback EFUSE.RD_USR_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008884 ro-written fallback EFUSE.RD_USR_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008888 ro-written fallback EFUSE.RD_USR_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000888c ro-written fallback EFUSE.RD_USR_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008890 ro-written fallback EFUSE.RD_USR_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008894 ro-written fallback EFUSE.RD_USR_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008898 ro-written fallback EFUSE.RD_USR_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000889c ro-written fallback EFUSE.RD_KEY0_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088a0 ro-written fallback EFUSE.RD_KEY0_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088a4 ro-written fallback EFUSE.RD_KEY0_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088a8 ro-written fallback EFUSE.RD_KEY0_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088ac ro-written fallback EFUSE.RD_KEY0_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088b0 ro-written fallback EFUSE.RD_KEY0_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088b4 ro-written fallback EFUSE.RD_KEY0_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088b8 ro-written fallback EFUSE.RD_KEY0_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088bc ro-written fallback EFUSE.RD_KEY1_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088c0 ro-written fallback EFUSE.RD_KEY1_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088c4 ro-written fallback EFUSE.RD_KEY1_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088c8 ro-written fallback EFUSE.RD_KEY1_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088cc ro-written fallback EFUSE.RD_KEY1_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088d0 ro-written fallback EFUSE.RD_KEY1_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088d4 ro-written fallback EFUSE.RD_KEY1_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088d8 ro-written fallback EFUSE.RD_KEY1_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088dc ro-written fallback EFUSE.RD_KEY2_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088e0 ro-written fallback EFUSE.RD_KEY2_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088e4 ro-written fallback EFUSE.RD_KEY2_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088e8 ro-written fallback EFUSE.RD_KEY2_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088ec ro-written fallback EFUSE.RD_KEY2_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088f0 ro-written fallback EFUSE.RD_KEY2_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088f4 ro-written fallback EFUSE.RD_KEY2_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088f8 ro-written fallback EFUSE.RD_KEY2_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600088fc ro-written fallback EFUSE.RD_KEY3_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008900 ro-written fallback EFUSE.RD_KEY3_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008904 ro-written fallback EFUSE.RD_KEY3_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008908 ro-written fallback EFUSE.RD_KEY3_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000890c ro-written fallback EFUSE.RD_KEY3_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008910 ro-written fallback EFUSE.RD_KEY3_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008914 ro-written fallback EFUSE.RD_KEY3_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008918 ro-written fallback EFUSE.RD_KEY3_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000891c ro-written fallback EFUSE.RD_KEY4_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008920 ro-written fallback EFUSE.RD_KEY4_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008924 ro-written fallback EFUSE.RD_KEY4_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008928 ro-written fallback EFUSE.RD_KEY4_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000892c ro-written fallback EFUSE.RD_KEY4_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008930 ro-written fallback EFUSE.RD_KEY4_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008934 ro-written fallback EFUSE.RD_KEY4_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008938 ro-written fallback EFUSE.RD_KEY4_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000893c ro-written fallback EFUSE.RD_KEY5_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008940 ro-written fallback EFUSE.RD_KEY5_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008944 ro-written fallback EFUSE.RD_KEY5_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008948 ro-written fallback EFUSE.RD_KEY5_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000894c ro-written fallback EFUSE.RD_KEY5_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008950 ro-written fallback EFUSE.RD_KEY5_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008954 ro-written fallback EFUSE.RD_KEY5_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008958 ro-written fallback EFUSE.RD_KEY5_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000895c ro-written fallback EFUSE.RD_SYS_PART2_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008960 ro-written fallback EFUSE.RD_SYS_PART2_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008964 ro-written fallback EFUSE.RD_SYS_PART2_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008968 ro-written fallback EFUSE.RD_SYS_PART2_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-6000896c ro-written fallback EFUSE.RD_SYS_PART2_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008970 ro-written fallback EFUSE.RD_SYS_PART2_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008974 ro-written fallback EFUSE.RD_SYS_PART2_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-60008978 ro-written fallback EFUSE.RD_SYS_PART2_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
+6000887c ro-written fallback EFUSE.RD_USR_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008880 ro-written fallback EFUSE.RD_USR_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008884 ro-written fallback EFUSE.RD_USR_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008888 ro-written fallback EFUSE.RD_USR_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000888c ro-written fallback EFUSE.RD_USR_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008890 ro-written fallback EFUSE.RD_USR_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008894 ro-written fallback EFUSE.RD_USR_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008898 ro-written fallback EFUSE.RD_USR_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000889c ro-written fallback EFUSE.RD_KEY0_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088a0 ro-written fallback EFUSE.RD_KEY0_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088a4 ro-written fallback EFUSE.RD_KEY0_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088a8 ro-written fallback EFUSE.RD_KEY0_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088ac ro-written fallback EFUSE.RD_KEY0_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088b0 ro-written fallback EFUSE.RD_KEY0_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088b4 ro-written fallback EFUSE.RD_KEY0_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088b8 ro-written fallback EFUSE.RD_KEY0_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088bc ro-written fallback EFUSE.RD_KEY1_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088c0 ro-written fallback EFUSE.RD_KEY1_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088c4 ro-written fallback EFUSE.RD_KEY1_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088c8 ro-written fallback EFUSE.RD_KEY1_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088cc ro-written fallback EFUSE.RD_KEY1_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088d0 ro-written fallback EFUSE.RD_KEY1_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088d4 ro-written fallback EFUSE.RD_KEY1_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088d8 ro-written fallback EFUSE.RD_KEY1_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088dc ro-written fallback EFUSE.RD_KEY2_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088e0 ro-written fallback EFUSE.RD_KEY2_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088e4 ro-written fallback EFUSE.RD_KEY2_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088e8 ro-written fallback EFUSE.RD_KEY2_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088ec ro-written fallback EFUSE.RD_KEY2_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088f0 ro-written fallback EFUSE.RD_KEY2_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088f4 ro-written fallback EFUSE.RD_KEY2_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088f8 ro-written fallback EFUSE.RD_KEY2_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600088fc ro-written fallback EFUSE.RD_KEY3_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008900 ro-written fallback EFUSE.RD_KEY3_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008904 ro-written fallback EFUSE.RD_KEY3_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008908 ro-written fallback EFUSE.RD_KEY3_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000890c ro-written fallback EFUSE.RD_KEY3_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008910 ro-written fallback EFUSE.RD_KEY3_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008914 ro-written fallback EFUSE.RD_KEY3_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008918 ro-written fallback EFUSE.RD_KEY3_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000891c ro-written fallback EFUSE.RD_KEY4_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008920 ro-written fallback EFUSE.RD_KEY4_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008924 ro-written fallback EFUSE.RD_KEY4_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008928 ro-written fallback EFUSE.RD_KEY4_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000892c ro-written fallback EFUSE.RD_KEY4_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008930 ro-written fallback EFUSE.RD_KEY4_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008934 ro-written fallback EFUSE.RD_KEY4_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008938 ro-written fallback EFUSE.RD_KEY4_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000893c ro-written fallback EFUSE.RD_KEY5_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008940 ro-written fallback EFUSE.RD_KEY5_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008944 ro-written fallback EFUSE.RD_KEY5_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008948 ro-written fallback EFUSE.RD_KEY5_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000894c ro-written fallback EFUSE.RD_KEY5_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008950 ro-written fallback EFUSE.RD_KEY5_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008954 ro-written fallback EFUSE.RD_KEY5_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008958 ro-written fallback EFUSE.RD_KEY5_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000895c ro-written fallback EFUSE.RD_SYS_PART2_DATA0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008960 ro-written fallback EFUSE.RD_SYS_PART2_DATA1 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008964 ro-written fallback EFUSE.RD_SYS_PART2_DATA2 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008968 ro-written fallback EFUSE.RD_SYS_PART2_DATA3 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+6000896c ro-written fallback EFUSE.RD_SYS_PART2_DATA4 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008970 ro-written fallback EFUSE.RD_SYS_PART2_DATA5 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008974 ro-written fallback EFUSE.RD_SYS_PART2_DATA6 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+60008978 ro-written fallback EFUSE.RD_SYS_PART2_DATA7 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 6000897c ro-written fallback EFUSE.RD_REPEAT_ERR0 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008980 ro-written fallback EFUSE.RD_REPEAT_ERR1 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008984 ro-written fallback EFUSE.RD_REPEAT_ERR2 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008988 ro-written fallback EFUSE.RD_REPEAT_ERR3 bits=ffffffff got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
 60008990 reserved-written fallback EFUSE.RD_REPEAT_ERR4 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60008990 ro-written fallback EFUSE.RD_REPEAT_ERR4 bits=00ffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600089c0 ro-written fallback EFUSE.RD_RS_ERR0 bits=ffffffff got=ffffffff  # not read by any proof (docs/audit/census.json)
+60008990 ro-written fallback EFUSE.RD_REPEAT_ERR4 bits=00ffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600089c0 ro-written fallback EFUSE.RD_RS_ERR0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 600089c4 reserved-written fallback EFUSE.RD_RS_ERR1 bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600089c4 ro-written fallback EFUSE.RD_RS_ERR1 bits=000000ff got=ffffffff  # not read by any proof (docs/audit/census.json)
-600089c8 reset fallback EFUSE.CLK bits=00000002 got=00000000  # not read by any proof (docs/audit/census.json)
+600089c4 ro-written fallback EFUSE.RD_RS_ERR1 bits=000000ff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+600089c8 reset fallback EFUSE.CLK bits=00000002 got=00000000  # not read by any proof (census.json of scripts/census.py)
 600089c8 reserved-written fallback EFUSE.CLK bits=fffefff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089cc reset fallback EFUSE.CONF bits=0000008c got=0000008c  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600089cc reserved-written fallback EFUSE.CONF bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089d0 reserved-written fallback EFUSE.STATUS bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600089d0 ro-written fallback EFUSE.STATUS bits=0003ffff got=ffffffff  # not read by any proof (docs/audit/census.json)
+600089d0 ro-written fallback EFUSE.STATUS bits=0003ffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 600089d4 rw-lost in-model EFUSE.CMD bits=0000003c got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
 600089d8 reserved-written fallback EFUSE.INT_RAW bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089dc reserved-written fallback EFUSE.INT_ST bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600089dc ro-written fallback EFUSE.INT_ST bits=00000003 got=ffffffff  # not read by any proof (docs/audit/census.json)
+600089dc ro-written fallback EFUSE.INT_ST bits=00000003 got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 600089e0 reserved-written fallback EFUSE.INT_ENA bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089e4 reserved-written fallback EFUSE.INT_CLR bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089e4 wo-echo fallback EFUSE.INT_CLR bits=00000003 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 600089e8 reset fallback EFUSE.DAC_CONF bits=0001fe1c got=00000000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600089e8 reserved-written fallback EFUSE.DAC_CONF bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600089ec reset fallback EFUSE.RD_TIM_CONF bits=12000000 got=00000000  # not read by any proof (docs/audit/census.json)
+600089ec reset fallback EFUSE.RD_TIM_CONF bits=12000000 got=00000000  # not read by any proof (census.json of scripts/census.py)
 600089ec reserved-written fallback EFUSE.RD_TIM_CONF bits=00ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089f0 reset fallback EFUSE.WR_TIM_CONF1 bits=00288000 got=00000000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600089f0 reserved-written fallback EFUSE.WR_TIM_CONF1 bits=ff0000ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089f4 reset fallback EFUSE.WR_TIM_CONF2 bits=00000190 got=00000000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600089f4 reserved-written fallback EFUSE.WR_TIM_CONF2 bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600089fc reset fallback EFUSE.DATE bits=02007200 got=00000000  # not read by any proof (docs/audit/census.json)
+600089fc reset fallback EFUSE.DATE bits=02007200 got=00000000  # not read by any proof (census.json of scripts/census.py)
 600089fc reserved-written fallback EFUSE.DATE bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60010004 reset fallback UART1.INT_RAW bits=00004000 got=00004002  # not read by any proof (docs/audit/census.json)
+60010004 reset fallback UART1.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 6001000c reserved-written in-model UART1.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60010020 reserved-written fallback UART1.CONF0 bits=e0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60010024 reserved-written fallback UART1.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -476,7 +476,7 @@
 60013008 reset fallback I2C0.SR bits=0000c000 got=00000000
 60013018 reserved-written fallback I2C0.FIFO_CONF bits=ffff8000 got=ffffcfff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60013018 rw-lost fallback I2C0.FIFO_CONF bits=00003000 got=ffffcfff
-60013020 reset fallback I2C0.INT_RAW bits=00000002 got=00000000  # not read by any proof (docs/audit/census.json)
+60013020 reset fallback I2C0.INT_RAW bits=00000002 got=00000000  # not read by any proof (census.json of scripts/census.py)
 60013028 reserved-written in-model I2C0.INT_ENA bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60013058 reserved-written in-model I2C0.COMD0 bits=7fffc000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001305c reserved-written in-model I2C0.COMD1 bits=7fffc000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -488,15 +488,15 @@
 60013074 reserved-written in-model I2C0.COMD7 bits=7fffc000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60016010 reset in-model RMT.CH0CONF0 bits=00710200 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016010 reserved-written in-model RMT.CH0CONF0 bits=fe080000 got=fe7fff78  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016014 reset in-model RMT.CH1CONF0 bits=00710200 got=00000000  # not read by any proof (docs/audit/census.json)
+60016014 reset in-model RMT.CH1CONF0 bits=00710200 got=00000000  # not read by any proof (census.json of scripts/census.py)
 60016014 reserved-written in-model RMT.CH1CONF0 bits=fe080000 got=fe7fff78  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6001602c reset fallback RMT.CH1STATUS bits=00018000 got=00018000  # not read by any proof (docs/audit/census.json)
+6001602c reset fallback RMT.CH1STATUS bits=00018000 got=00018000  # not read by any proof (census.json of scripts/census.py)
 60016040 reserved-written in-model RMT.INT_ENA bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016048 reset in-model RMT.CH0CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (docs/audit/census.json)
-6001604c reset in-model RMT.CH1CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (docs/audit/census.json)
+60016048 reset in-model RMT.CH0CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (census.json of scripts/census.py)
+6001604c reset in-model RMT.CH1CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (census.json of scripts/census.py)
 60016058 reset in-model RMT.CH0_TX_LIM bits=00000080 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016058 reserved-written in-model RMT.CH0_TX_LIM bits=ffe00000 got=ffefffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6001605c reset in-model RMT.CH1_TX_LIM bits=00000080 got=00000000  # not read by any proof (docs/audit/census.json)
+6001605c reset in-model RMT.CH1_TX_LIM bits=00000080 got=00000000  # not read by any proof (census.json of scripts/census.py)
 6001605c reserved-written in-model RMT.CH1_TX_LIM bits=ffe00000 got=ffefffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60016068 reset in-model RMT.SYS_CONF bits=05000010 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016068 reserved-written in-model RMT.SYS_CONF bits=78000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -526,29 +526,29 @@
 6001f068 reset fallback TIMG0.RTCCALICFG bits=0001b000 got=00008000
 6001f068 reserved-written fallback TIMG0.RTCCALICFG bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001f070 reserved-written in-model TIMG0.INT_ENA_TIMG bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6001f0f8 rw-lost fallback TIMG0.NTIMG_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+6001f0f8 rw-lost fallback TIMG0.NTIMG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60020000 reserved-written in-model TIMG1.T0CONFIG bits=000009ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60020000 wo-echo in-model TIMG1.T0CONFIG bits=00001000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 60020048 reserved-written in-model TIMG1.WDTCONFIG0 bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60020048 wo-echo in-model TIMG1.WDTCONFIG0 bits=00400000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 6002004c reserved-written in-model TIMG1.WDTCONFIG1 bits=0000fffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002004c wo-echo in-model TIMG1.WDTCONFIG1 bits=00000001 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-60020068 reset fallback TIMG1.RTCCALICFG bits=0001b000 got=00008000  # not read by any proof (docs/audit/census.json)
+60020068 reset fallback TIMG1.RTCCALICFG bits=0001b000 got=00008000  # not read by any proof (census.json of scripts/census.py)
 60020068 reserved-written fallback TIMG1.RTCCALICFG bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60020070 reserved-written in-model TIMG1.INT_ENA_TIMG bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600200f8 rw-lost fallback TIMG1.NTIMG_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600200f8 rw-lost fallback TIMG1.NTIMG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60023000 reserved-written in-model SYSTIMER.CONF bits=003ffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60023004 reset in-model SYSTIMER.UNIT0_OP bits=20000000 got=20000000  # reviewed: model choice, VALUE_VALID reads 1 at once because an update latches the counter without delay
 60023008 reset in-model SYSTIMER.UNIT1_OP bits=20000000 got=20000000  # reviewed: model choice, VALUE_VALID reads 1 at once because an update latches the counter without delay
 60023034 reserved-written in-model SYSTIMER.TARGET0_CONF bits=3c000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60023038 reserved-written in-model SYSTIMER.TARGET1_CONF bits=3c000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002303c reserved-written in-model SYSTIMER.TARGET2_CONF bits=3c000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600230fc rw-lost fallback SYSTIMER.DATE bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600230fc rw-lost fallback SYSTIMER.DATE bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60024000 reserved-written in-model SPI2.SPI_CMD bits=fe7c0000 got=ff7fffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60024034 reserved-written in-model SPI2.SPI_DMA_INT_ENA bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-600240f0 reset fallback SPI2.SPI_DATE bits=03017320 got=21010100  # not read by any proof (docs/audit/census.json)
-600240f0 reserved fallback SPI2.SPI_DATE bits=20000000 got=21010100  # not read by any proof (docs/audit/census.json)
-600240f0 rw-lost fallback SPI2.SPI_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600240f0 reset fallback SPI2.SPI_DATE bits=03017320 got=21010100  # not read by any proof (census.json of scripts/census.py)
+600240f0 reserved fallback SPI2.SPI_DATE bits=20000000 got=21010100  # not read by any proof (census.json of scripts/census.py)
+600240f0 rw-lost fallback SPI2.SPI_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 6002d014 reserved-written in-model I2S0.INT_ENA bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002d020 reset in-model I2S0.RX_CONF bits=00009600 got=00000000
 6002d020 reserved-written in-model I2S0.RX_CONF bits=ffe00050 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -565,21 +565,21 @@
 6002d03c reserved-written fallback I2S0.TX_CLKM_DIV_CONF bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002d050 reserved-written in-model I2S0.RX_TDM_CTRL bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002d054 reserved-written in-model I2S0.TX_TDM_CTRL bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6002d080 reset fallback I2S0.DATE bits=00004250 got=02003070  # not read by any proof (docs/audit/census.json)
-6002d080 rw-lost fallback I2S0.DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6003a030 rw-lost fallback AES.TEXT_OUT_0 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6003a034 rw-lost fallback AES.TEXT_OUT_1 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6003a038 rw-lost fallback AES.TEXT_OUT_2 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6003a03c rw-lost fallback AES.TEXT_OUT_3 bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
+6002d080 reset fallback I2S0.DATE bits=00004250 got=02003070  # not read by any proof (census.json of scripts/census.py)
+6002d080 rw-lost fallback I2S0.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6003a030 rw-lost fallback AES.TEXT_OUT_0 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6003a034 rw-lost fallback AES.TEXT_OUT_1 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6003a038 rw-lost fallback AES.TEXT_OUT_2 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6003a03c rw-lost fallback AES.TEXT_OUT_3 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 6003a040 reserved-written in-model AES.MODE bits=fffffff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003a094 reserved-written in-model AES.BLOCK_MODE bits=fffffff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003a0b0 reserved-written in-model AES.INT_ENA bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003b000 reset in-model SHA.MODE bits=00000002 got=00000002  # not read by any proof (docs/audit/census.json)
-6003b02c reset fallback SHA.DATE bits=00390214 got=20190402  # not read by any proof (docs/audit/census.json)
-6003b02c rw-lost fallback SHA.DATE bits=3fffffff got=00000000  # not read by any proof (docs/audit/census.json)
-6003c808 reset fallback RSA.QUERY_CLEAN bits=00000001 got=00000001  # not read by any proof (docs/audit/census.json)
-6003c818 reset fallback RSA.QUERY_IDLE bits=00000001 got=00000001  # not read by any proof (docs/audit/census.json)
-6003c820 reset in-model RSA.CONSTANT_TIME bits=00000001 got=00000000  # not read by any proof (docs/audit/census.json)
+6003b000 reset in-model SHA.MODE bits=00000002 got=00000002  # not read by any proof (census.json of scripts/census.py)
+6003b02c reset fallback SHA.DATE bits=00390214 got=20190402  # not read by any proof (census.json of scripts/census.py)
+6003b02c rw-lost fallback SHA.DATE bits=3fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+6003c808 reset fallback RSA.QUERY_CLEAN bits=00000001 got=00000001  # not read by any proof (census.json of scripts/census.py)
+6003c818 reset fallback RSA.QUERY_IDLE bits=00000001 got=00000001  # not read by any proof (census.json of scripts/census.py)
+6003c820 reset in-model RSA.CONSTANT_TIME bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 6003c820 reserved-written in-model RSA.CONSTANT_TIME bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003c824 reserved-written in-model RSA.SEARCH_ENABLE bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003c828 reserved-written in-model RSA.SEARCH_POS bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -588,40 +588,40 @@
 6003f070 reserved-written in-model DMA.IN_CONF0_CH0 bits=ffffffe0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f070 rw-lost in-model DMA.IN_CONF0_CH0 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f074 reserved-written in-model DMA.IN_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f078 reset fallback DMA.INFIFO_STATUS_CH0 bits=0780001c got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f078 reset fallback DMA.INFIFO_STATUS_CH0 bits=0780001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f09c reserved-written in-model DMA.IN_PRI_CH0 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f0d0 reset in-model DMA.OUT_CONF0_CH0 bits=00000008 got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f0d0 reserved-written in-model DMA.OUT_CONF0_CH0 bits=ffffffc0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f0d0 rw-lost in-model DMA.OUT_CONF0_CH0 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f0d4 reserved-written in-model DMA.OUT_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f0d8 reset fallback DMA.OUTFIFO_STATUS_CH0 bits=0780001d got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f0d8 reset fallback DMA.OUTFIFO_STATUS_CH0 bits=0780001d got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f0fc reserved-written in-model DMA.OUT_PRI_CH0 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f130 reserved-written in-model DMA.IN_CONF0_CH1 bits=ffffffe0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f130 rw-lost in-model DMA.IN_CONF0_CH1 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f134 reserved-written in-model DMA.IN_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f138 reset fallback DMA.INFIFO_STATUS_CH1 bits=0780001c got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f138 reset fallback DMA.INFIFO_STATUS_CH1 bits=0780001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f15c reserved-written in-model DMA.IN_PRI_CH1 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f190 reset in-model DMA.OUT_CONF0_CH1 bits=00000008 got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f190 reserved-written in-model DMA.OUT_CONF0_CH1 bits=ffffffc0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f190 rw-lost in-model DMA.OUT_CONF0_CH1 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 6003f194 reserved-written in-model DMA.OUT_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f198 reset fallback DMA.OUTFIFO_STATUS_CH1 bits=0780001d got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f198 reset fallback DMA.OUTFIFO_STATUS_CH1 bits=0780001d got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f1bc reserved-written in-model DMA.OUT_PRI_CH1 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6003f1f0 reserved-written in-model DMA.IN_CONF0_CH2 bits=ffffffe0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f1f0 rw-lost in-model DMA.IN_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (docs/audit/census.json)
+6003f1f0 rw-lost in-model DMA.IN_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 6003f1f4 reserved-written in-model DMA.IN_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f1f8 reset fallback DMA.INFIFO_STATUS_CH2 bits=0780001c got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f1f8 reset fallback DMA.INFIFO_STATUS_CH2 bits=0780001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f21c reserved-written in-model DMA.IN_PRI_CH2 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f250 reset in-model DMA.OUT_CONF0_CH2 bits=00000008 got=00000000  # not read by any proof (docs/audit/census.json)
+6003f250 reset in-model DMA.OUT_CONF0_CH2 bits=00000008 got=00000000  # not read by any proof (census.json of scripts/census.py)
 6003f250 reserved-written in-model DMA.OUT_CONF0_CH2 bits=ffffffc0 got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f250 rw-lost in-model DMA.OUT_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (docs/audit/census.json)
+6003f250 rw-lost in-model DMA.OUT_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 6003f254 reserved-written in-model DMA.OUT_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003f258 reset fallback DMA.OUTFIFO_STATUS_CH2 bits=0780001d got=0000001f  # not read by any proof (docs/audit/census.json)
+6003f258 reset fallback DMA.OUTFIFO_STATUS_CH2 bits=0780001d got=0000001f  # not read by any proof (census.json of scripts/census.py)
 6003f27c reserved-written in-model DMA.OUT_PRI_CH2 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60040020 reserved-written fallback APB_SARADC.ONETIME_SAMPLE bits=007fffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60040058 reset fallback APB_SARADC.APB_TSENS_CTRL bits=00018068 got=00000068
 60040058 reserved-written fallback APB_SARADC.APB_TSENS_CTRL bits=ff801f00 got=ffffff68  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60043000 rw-lost in-model USB_DEVICE.EP1 bits=000000ff got=00000000  # not read by any proof (docs/audit/census.json)
+60043000 rw-lost in-model USB_DEVICE.EP1 bits=000000ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60043008 reset fallback USB_DEVICE.INT_RAW bits=00000008 got=00000000
 60043010 reserved-written in-model USB_DEVICE.INT_ENA bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60043018 reset in-model USB_DEVICE.CONF0 bits=00004200 got=00000000
@@ -629,11 +629,11 @@
 600c0018 reset fallback SYSTEM.PERIP_RST_EN0 bits=ffffffff got=ffffffff  # reviewed: model choice, every peripheral clocked and out of reset from power-on (esp32s3 periph.rs); drivers enable clocks themselves either way
 600c001c reset fallback SYSTEM.PERIP_RST_EN1 bits=00000600 got=ffffffff  # reviewed: model choice, every peripheral clocked and out of reset from power-on (esp32s3 periph.rs); drivers enable clocks themselves either way
 600c001c reserved fallback SYSTEM.PERIP_RST_EN1 bits=fffff801 got=ffffffff  # reviewed: model choice, every peripheral clocked and out of reset from power-on (esp32s3 periph.rs); drivers enable clocks themselves either way
-600c0060 reset fallback SYSTEM.COMB_PVT_LVT_CONF bits=00000002 got=000a8001  # not read by any proof (docs/audit/census.json)
-600c0060 reserved fallback SYSTEM.COMB_PVT_LVT_CONF bits=000a8000 got=000a8001  # not read by any proof (docs/audit/census.json)
-600c0ffc reset fallback SYSTEM.SYSTEM_REG_DATE bits=00106370 got=02101220  # not read by any proof (docs/audit/census.json)
-600c0ffc rw-lost fallback SYSTEM.SYSTEM_REG_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
-600c210c rw-lost fallback INTERRUPT_CORE0.CPU_INT_CLEAR bits=ffffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600c0060 reset fallback SYSTEM.COMB_PVT_LVT_CONF bits=00000002 got=000a8001  # not read by any proof (census.json of scripts/census.py)
+600c0060 reserved fallback SYSTEM.COMB_PVT_LVT_CONF bits=000a8000 got=000a8001  # not read by any proof (census.json of scripts/census.py)
+600c0ffc reset fallback SYSTEM.SYSTEM_REG_DATE bits=00106370 got=02101220  # not read by any proof (census.json of scripts/census.py)
+600c0ffc rw-lost fallback SYSTEM.SYSTEM_REG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+600c210c rw-lost fallback INTERRUPT_CORE0.CPU_INT_CLEAR bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 600c401c reserved-written in-model EXTMEM.ICACHE_LOCK_CTRL bits=fffffff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600c4028 reset in-model EXTMEM.ICACHE_SYNC_CTRL bits=00000003 got=00000002
 600c4028 reserved-written in-model EXTMEM.ICACHE_SYNC_CTRL bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -641,6 +641,6 @@
 600c4040 reserved-written in-model EXTMEM.ICACHE_AUTOLOAD_CTRL bits=ffffff80 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600c40cc reserved-written in-model EXTMEM.ICACHE_FREEZE bits=fffffff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600c40cc ro-written in-model EXTMEM.ICACHE_FREEZE bits=00000004 got=ffffffff
-600c43fc reset fallback EXTMEM.REG_DATE bits=02077160 got=20070000  # not read by any proof (docs/audit/census.json)
-600c43fc reserved fallback EXTMEM.REG_DATE bits=20000000 got=20070000  # not read by any proof (docs/audit/census.json)
-600c43fc rw-lost fallback EXTMEM.REG_DATE bits=0fffffff got=00000000  # not read by any proof (docs/audit/census.json)
+600c43fc reset fallback EXTMEM.REG_DATE bits=02077160 got=20070000  # not read by any proof (census.json of scripts/census.py)
+600c43fc reserved fallback EXTMEM.REG_DATE bits=20000000 got=20070000  # not read by any proof (census.json of scripts/census.py)
+600c43fc rw-lost fallback EXTMEM.REG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)

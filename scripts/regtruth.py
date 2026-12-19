@@ -29,9 +29,10 @@ Every register becomes one line of the table, with its bits sorted into five cla
 The SoC crates' `tests/regtruth.rs` compare the models with the table (esp_periph::regcheck) and
 keep the differences that stay in `tests/regtruth.known`, rewritten by
 `REGTRUTH_BLESS=1 cargo test -p <soc> --test regtruth`. `--annotate` gives each entry without a
-reason the first that applies: a rule of docs/audit/regtruth-rules.txt (`soc kind name-regex |
-reason`, `*` for any soc or kind), or, for a register no proof reads (docs/audit/census.json from
-scripts/census.py), that it is not read.
+reason the first that applies: a rule of scripts/regtruth-rules.txt (`soc kind name-regex |
+reason`, `*` for any soc or kind), or, for a register no proof reads (target/census/census.json
+from `scripts/census.py report`), that it is not read. It also writes a summary of the reasons by
+SoC and kind to target/regtruth/summary.md.
 
 The SVDs are downloaded into $M5EMU_SVD_DIR (default target/regtruth/) at the pinned commit; the
 IDF headers are read from $M5EMU_IDF_DIR (a checkout of IDF_COMMIT, sparse with components/soc is
@@ -298,14 +299,14 @@ def table(soc):
 
 def annotate(socs):
     rules = []
-    path = ROOT / "docs/audit/regtruth-rules.txt"
+    path = ROOT / "scripts/regtruth-rules.txt"
     for line in path.read_text().splitlines() if path.exists() else []:
         if not line.strip() or line.startswith("#"):
             continue
         head, reason = line.split(" | ", 1)
         soc, kind, where, rx = head.split(None, 3)
         rules.append((soc, kind, where, re.compile(rx.strip() + "$"), reason.strip()))
-    census = ROOT / "docs/audit/census.json"
+    census = ROOT / "target/census/census.json"
     read_by = json.loads(census.read_text()).get("read_by", {}) if census.exists() else None
     summary = {}
     for soc in socs:
@@ -322,7 +323,7 @@ def annotate(socs):
             addr, kind, where, name = line.split()[:4]
             reason = next((r for (sc, k, w, rx, r) in rules if sc in ("*", soc) and k in ("*", kind) and w in ("*", where) and rx.match(name)), None)
             if reason is None and read_by is not None and soc in read_by and addr not in read_by[soc]:
-                reason = "not read by any proof (docs/audit/census.json)"
+                reason = "not read by any proof (census.json of scripts/census.py)"
             counts[reason is not None] = counts.get(reason is not None, 0) + 1
             out.append(f"{line}  # {reason}" if reason else line)
         for line in out:
@@ -340,8 +341,8 @@ def annotate(socs):
                  "per SoC, the differences between the models and their registers' descriptions",
                  "(`crates/soc/<soc>/src/regspec.txt`) that the tests keep, by kind, by where the model answered",
                  "(*in model*: the device's own code; *fallback*: its fallback storage) and by why they stay",
-                 "(*class*: a rule for the whole kind in [regtruth-rules.txt](regtruth-rules.txt); *reviewed*: a rule",
-                 "for the register; *unread*: no proof reads the register, [census.json](census.json); *none*: open).", "",
+                 "(*class*: a rule for the whole kind in scripts/regtruth-rules.txt; *reviewed*: a rule",
+                 "for the register; *unread*: no proof reads the register (census.json of scripts/census.py); *none*: open).", "",
                  "| SoC | Kind | Where | Class | Reviewed | Unread | Open |", "| --- | --- | --- | ---: | ---: | ---: | ---: |"]
         for soc in SOCS:
             rows = {}
@@ -349,7 +350,10 @@ def annotate(socs):
                 rows.setdefault((kind, where), {})[why] = n
             for (kind, where), r in sorted(rows.items()):
                 lines.append(f"| {soc} | {kind} | {where} | {r.get('class', 0)} | {r.get('reviewed', 0)} | {r.get('unread', 0)} | {r.get('none', 0)} |")
-        (ROOT / "docs/audit/regtruth.md").write_text("\n".join(lines) + "\n")
+        out = ROOT / "target/regtruth/summary.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("\n".join(lines) + "\n")
+        print(f"{out.relative_to(ROOT)}: the reasons by SoC and kind")
 
 
 def main():

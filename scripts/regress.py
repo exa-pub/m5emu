@@ -1,48 +1,71 @@
 #!/usr/bin/env python3
 """Run every device's proofs: the firmware runs that show a device works, as its firmware.toml
-lists them (`[[firmware.proof]]`, described in devices/README.md), headless and in parallel,
-and compare each run with its expected result: a small picture of the screen in
-tests/golden/<device>/<name>.png and the console lines it must print.
+lists them (`[[firmware.proof]]`, fields in devices/README.md), headless and in parallel, and
+compare each run with its expected result: a small picture of the screen in
+tests/golden/<device>/<name>.png and the lines it must print.
 
-    python3 scripts/regress.py                     # every proof
-    python3 scripts/regress.py core2 cores3        # proofs of these devices, families or vendors
+    python3 scripts/regress.py                     # every proof, cores / 2 at a time
+    python3 scripts/regress.py core2 'waveshare'   # proofs of these devices, families or vendors
     python3 scripts/regress.py --soc esp32s3 -j 2  # by SoC, two runs at a time
-    python3 scripts/regress.py --update core2-v1.3 # write the goldens of these proofs anew
+    python3 scripts/regress.py --update esp32-s3-box-3/xiaozhi   # write a golden anew
     python3 scripts/regress.py --list              # what would run
 
-The firmware is looked for in $M5EMU_FIRMWARE_DIR (default firmware/) as
-<vendor>/<family>/<file>, where scripts/fetch-firmware.sh puts it; a zip archive is run as the
-.bin unpacked beside it. A proof whose firmware is missing is reported and skipped (--strict
-makes it a failure). The emulator is target/fast/m5emu or target/release/m5emu, whichever is
-newer, unless --bin names one. Every run starts from the same seed and epoch without access to
-the host's network, so that it repeats. Its screenshot and console go to --out (default
-target/regress/<device>/). Exits non-zero when a proof fails.
+Firmware. It is looked for in $M5EMU_FIRMWARE_DIR (default firmware/) as
+<vendor>/<family>/<file>, where `sh scripts/fetch-firmware.sh <family>` puts it; a zip archive
+is run as the .bin unpacked beside it. A proof whose firmware is missing is reported and skipped
+(--strict makes it a failure). The emulator is target/fast/m5emu or target/release/m5emu,
+whichever is newer, unless --bin names one. Every run starts from the same seed and epoch
+without the host's network (`--no-web --fast`), so that it repeats. Its screenshot and log go to
+--out (default target/regress/<device>/; the log is the guest's console, then the emulator's),
+with results.json for tools; a failing proof leaves <name>.thumb.png to put beside its golden.
+Exits non-zero when a proof fails.
 
-Proofs of the same firmware on the same device (and with the same options) boot once: m5emu
-runs them as branches of one run (`--branches`), forked from it just before each proof's first
-scripted input or its end, or at its `boot` time; each branch repeats its own uninterrupted run
-exactly (docs/snapshots.md). --branch never runs every proof on its own, --branch always
-branches even a firmware's only proof (to check the branches against the goldens).
+Verdict. It is strict, so that a proof fails when what it claims breaks:
 
---snapshots DIR keeps each firmware's boot as a snapshot file (`--save-snapshot`), named by the
-m5emu binary, the firmware and the options: a later run of the same binary loads it
-(`--load-snapshot`) and emulates only what comes after. A proof's log is then its run's log
-followed by that of the boot. Another binary never loads it; old files are not removed.
+    - the run must reach its `seconds` (m5emu exits non-zero when a headless run stops early),
+      and its log must have no fault (a panic, a co-processor that stopped);
+    - `console` lines are looked for in the guest's console (m5emu's stdout) only; what the
+      world or a model observed goes in `log`, matched against the emulator's log without the
+      echo of the script, so a console line must not be text the script types;
+    - the screenshot, scaled to 96 pixels on its longer side, may differ from the golden by a
+      mean of `tolerance` per channel (default 8) and in a share `pixels` of its pixels (default
+      0.08) by more than 64 in some channel; unless the proof says `blank`, that share is at most
+      half the share of the golden's pixels that differ from its dominant colour or from black,
+      so a screen of either colour never passes; catalog.py --check refuses a golden with
+      under 0.5 % such pixels unless the proof says `blank` and has console or log lines;
+    - scripted inputs come at or after the proof's `boot`.
 
---twice runs every selected proof again and compares the runs byte for byte: the console
-(stdout), the emulator's log (stderr, with every core's registers at the end from
-`--dump-regs`), the screenshot and the exit code. The other runs go to directories beside --out
-named by their mode. What the other run changes is the mode (several are joined by `+`, as in
-`--twice same+branch+snapshot`, against one first run):
+Branches and snapshots. Proofs of the same firmware on the same device (and with the same
+options) boot once: m5emu runs them as branches of one run (`--branches`), forked just before
+each proof's first scripted input or its end, or at its `boot` time; each branch repeats its own
+uninterrupted run exactly (docs/snapshots.md). --branch never runs every proof on its own,
+--branch always branches even a firmware's only proof. --snapshots DIR keeps each firmware's
+boot as a snapshot file named by the m5emu binary, the firmware and the options; a later run of
+the same binary loads it and emulates only what comes after. Another binary never loads it.
+
+Coverage and mutation. --coverage records into docs/coverage.json what each passing proof's run
+reached (m5emu --coverage): the board parts that moved data (I2C chips that acknowledged,
+SPI devices, panels switched on or drawn to, cards that took commands, UART, USB, audio and
+camera parts) and, per SoC, the register blocks reached through a model and those that fell
+back to register RAM. scripts/catalog.py writes the E4 lines of the Correctness sections from
+it, and its --check fails when a proof has no coverage. --mutate KIND runs the proofs with one
+kind of hardware broken on purpose (m5emu --mutate: i2c-corrupt, i2c-absent, gpio-irq,
+display-blank, touch-dead, keys-dead, wifi-off): the proofs that claim it should fail.
+
+Determinism. --twice runs every selected proof again and compares the runs byte for byte: the
+console, the emulator's log (with every core's registers at the end, `--dump-regs`), the
+screenshot and the exit code. The other runs go to directories beside --out named by their
+mode; several modes are joined by `+` against one first run:
 
     --twice                    the same run again: the emulator repeats itself
-    --twice branch             the first run --branch never, the other --branch always: a branch
-                               repeats the straight run
-    --twice snapshot           the second run saves a snapshot at a random time (--points of them,
-                               seeded by --twice-seed and the proof), a new process loads it and
-                               goes on: its output must be the end of the straight run's
+    --twice branch             --branch never against --branch always: a branch repeats the
+                               straight run
+    --twice snapshot           the second run saves a snapshot at a random time (--points of
+                               them, seeded by --twice-seed and the proof), a new process loads
+                               it and goes on: its output must be the end of the straight run's
     --twice env:NAME=VALUE     the second run with an environment variable set (comma-separated
                                for several): a knob that claims to change no result keeps it
+                               (lines of compiled-code statistics aside)
 
 Needs Python 3.11 or later (tomllib); nothing outside the standard library.
 """
@@ -878,7 +901,7 @@ def tasks_of(chosen, args, v):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", nargs="*", help="device ids, families or vendors (shell patterns; device/name selects one proof)")
     ap.add_argument("--soc", action="append", help="only devices on this SoC (esp32, esp32s3, ...); repeatable")
     ap.add_argument("--name", action="append", help="only proofs of this name (pattern); repeatable")

@@ -1,9 +1,10 @@
-//! Instruments for checking that the firmware proofs prove what they claim (docs/audit): which
-//! register blocks and board parts a run reached (`m5emu --coverage FILE`), and deliberate
-//! faults that break one kind of hardware (`m5emu --mutate KIND`), so that the proofs claiming it
-//! can be seen to fail. Both are off unless the emulator switches them on before it builds the
-//! machine, and both are process-wide, like the options that set them: a co-processor in the same
-//! run is covered and mutated as well (its blocks are kept apart by its SoC's name).
+//! Instruments for checking that the firmware proofs prove what they claim (scripts/regress.py
+//! --coverage, --mutate): which register blocks and board parts a run reached (`m5emu --coverage
+//! FILE`), and deliberate faults that break one kind of hardware (`m5emu --mutate KIND`), so that
+//! the proofs claiming it can be seen to fail. Both are off unless the emulator switches them on
+//! before it builds the machine, and both are process-wide, like the options that set them: a
+//! co-processor in the same run is covered and mutated as well (its blocks are kept apart by its
+//! SoC's name).
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;

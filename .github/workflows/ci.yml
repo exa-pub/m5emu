@@ -93,8 +93,11 @@ jobs:
       - name: Tests of the proof scripts
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
+      - name: Documentation size
+        run: python3 scripts/doclint.py
+
   # The same tests on an arm64 Linux runner: the AArch64 JIT backends and encoder, which the
-  # x86-64 job cannot reach (docs/audit/risks.md R2).
+  # x86-64 job cannot reach (docs/risks.md R2).
   test-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45

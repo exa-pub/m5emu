@@ -1,8 +1,8 @@
-//! Caches are not modelled as storage (README, "Known discrepancies"; docs/audit/risks.md R17): a
-//! store through the cache reaches memory at once, so a DMA engine, which reads memory and not
+//! Caches are not modelled as storage (emu-core README, "Known discrepancies"; docs/risks.md R17):
+//! a store through the cache reaches memory at once, so a DMA engine, which reads memory and not
 //! the cache, sees it without the write-back ESP-IDF's `esp_cache_msync(..., C2M)` performs on
-//! silicon, and the CPU sees what a DMA engine wrote without the invalidation (M2C). This test
-//! pins that behaviour down, so that a cache model that changes it has to say so.
+//! silicon, and the CPU sees what a DMA engine wrote without the invalidation (M2C). This test pins
+//! that behaviour down, so that a cache model that changes it has to say so.
 use esp32p4::bus::{SocBus, PSRAM_LOW, PSRAM_VALID, UNCACHED};
 use riscv_rv32::bus::Bus;
 

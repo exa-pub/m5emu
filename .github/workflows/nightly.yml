@@ -1,9 +1,9 @@
 # Nightly: the oracles that need ROMs, firmware or QEMU and take too long for every push
-# (docs/audit/risks.md R2, R3).
+# (docs/risks.md R2, R3).
 #   lockstep  a compiling and an interpreting machine on real firmware, one image per SoC and a
 #             co-processor pair, with eager device time; the branch and snapshot round trips
 #   oracle    the CPU crates against Espressif's QEMU and their decoders against objdump
-#             (scripts/qemu-oracle.sh, docs/audit/oracle.md)
+#             (scripts/qemu-oracle.sh, crates/core/xtensa-lx7/README.md)
 name: Nightly
 
 on:

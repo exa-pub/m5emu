@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The unmodelled-register census: every proof of scripts/regress.py run with `--log-periph`, and
 the registers no model handles ranked per SoC by how many proofs touch them, written to
-docs/audit/census.md. `--log-periph` reports the first read and the first write of each register
+target/census/census.md (and census.json beside it, which `scripts/regtruth.py --annotate`
+reads). `--log-periph` reports the first read and the first write of each register
 of a block nothing models and of each offset a modelled device sends to its fallback storage
 ("in model"); each register is named and classed from the SoC's register description
 (crates/soc/<soc>/src/regspec.txt, scripts/regtruth.py).
@@ -146,7 +147,7 @@ def report(top):
         "(`crates/soc/<soc>/src/regspec.txt`): fallback storage answers a register with its reset value until",
         "written and keeps read-only bits at reset (`esp_periph::mmio`), which is faithful for *read-write*",
         "registers; *read-only* and *hardware-changed* registers are where firmware can wait for something",
-        "nothing models. The status column is kept by hand in [census-status.md](census-status.md).",
+        "nothing models.",
         "",
     ]
     data = {}
@@ -174,13 +175,13 @@ def report(top):
             # address: proofs, R/W, in model (m) or block (b)
             data[soc][f"{a:08x}"] = f"{len(e['proofs'])} {'R' if e['R'] else ''}{'W' if e['W'] else ''} {'m' if in_model else 'b'}"
         lines.append("")
-    out = ROOT / "docs/audit/census.md"
+    out = WORK / "census.md"
     out.write_text("\n".join(lines))
     # how many proofs read each register a register-truth difference is kept for
     known = {soc: {line.split()[0] for line in (ROOT / "crates/soc" / soc / "tests/regtruth.known").read_text().splitlines() if line and not line.startswith("#")}
              for soc in SOCS if (ROOT / "crates/soc" / soc / "tests/regtruth.known").exists()}
     reads = {soc: {f"{a:08x}": len(p) for (a, rw), p in sorted(t.items()) if rw == "R" and f"{a:08x}" in known.get(soc, ())} for soc, t in touched.items()}
-    (ROOT / "docs/audit/census.json").write_text(json.dumps({"proofs": dict(n_proofs), "unmodelled": data, "read_by": reads}, sort_keys=True, separators=(",", ":")).replace('},"', '},\n"') + "\n")
+    (WORK / "census.json").write_text(json.dumps({"proofs": dict(n_proofs), "unmodelled": data, "read_by": reads}, sort_keys=True, separators=(",", ":")).replace('},"', '},\n"') + "\n")
     print(f"{out.relative_to(ROOT)}: {sum(len(v) for v in data.values())} registers over {sum(n_proofs.values())} proofs")
 
 

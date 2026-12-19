@@ -87,7 +87,12 @@ options:
                         --seconds), then go on; the run before it must not use the host's network (--no-internet)
   --load-snapshot FILE  start from a snapshot instead of booting: the same build, device, ROM, firmware and
                         options as the run that saved it; a --script's actions must come after its time
-  --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
+  --debug AREAS         comma-separated areas that print what they do: a device by name or prefix (spi covers
+                        SPI0..3, i2c, wifi, usb_otg ...), or rom, net, wifi-frames, air, ble, bt (BR/EDR frames
+                        and the phone's packets), aes, cache (S3 cache configuration), clock (each CPU clock
+                        change), camera (each VSYNC), mmio (every register access), rt (real-time pacing),
+                        irq (interrupts per line and source at exit), pcs (the hottest code), coproc (the
+                        co-processor's registers and hot code), all
   --log-periph          report the first access to every register nothing models, in a block without a
                         model or in a modelled device's fallback storage (in model)
   --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
@@ -99,7 +104,42 @@ options:
   --version             print the version and exit
   --dump-regs           print the CPU registers of both cores at exit
   --disasm ADDR[,N]     disassemble N instructions at ADDR when the run ends (with --seconds 0: right after loading)
+  --profile-jit         where the host time goes, by phase of the run loop and by guest op (a build with the
+                        `profile` feature)
+
+script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
+  touch X Y 1|0         press or lift the touch panel
+  serial TEXT           a line typed into the console on the USB connector (UART0 on the ESP32, USB
+                        Serial/JTAG on the S3, C3 and C6, or the OTG CDC-ACM port when firmware switched to it)
+  key TEXT              bytes typed there, with \\r \\n \\t \\\\ and \\xNN escapes (`key \\x03` is Ctrl-C)
+  uart0 TEXT, uart1 TEXT   a line typed into that UART
+  board JSON            a board command as the page sends it: {\"t\":\"key\",\"name\":\"a\",\"down\":true}
+  press GPIO [MS], release GPIO, gpio GPIO 0|1   drive a pin; knob cw|ccw [N]   turn the encoder
+  adc GPIO VOLTS, adcwave GPIO FILE RATE_HZ      a voltage on an analog pad
+  mic HZ SECONDS [AMPLITUDE]                     a tone for the microphones
+  micwav FILE.wav [GAIN]                         a recording (16-bit PCM WAV) for the microphones
+  poke ADDR VALUE                                a word into memory
+  world COMMAND                                  the world around the device: positions, walls,
+                                                 interference, access points, BLE peers
+  ble COMMAND                                    the packet-level BLE peer (needs --ble)
+  waituart0 TIMEOUT TEXT                         wait up to TIMEOUT seconds for TEXT on UART0
+  stop                                           end the run
+  bt inquire [S] | connect [ADDR] | pin DIGITS | spp | send TEXT | a2dp | play tone HZ SECONDS | stop | disconnect
+                                                 the world's Bluetooth phone
+
+console: the guest's console goes to stdout, the emulator's log to stderr.
 ";
+
+/// The environment variables a run reads (`esp_soc::knobs`), for `--help`.
+fn environment() -> String {
+    let mut out = String::from("\nenvironment (results: may change what a run computes; exact: claimed not to, checked by\n\
+                                scripts/regress.py --twice env:NAME=VALUE; output: what is printed or where files are found):\n");
+    for k in esp_soc::knobs::KNOBS {
+        let effect = match k.effect { esp_soc::knobs::Effect::Results => "results", esp_soc::knobs::Effect::Exact => "exact", esp_soc::knobs::Effect::Output => "output" };
+        out.push_str(&format!("  {:<22} {:<8} {}\n", k.name, effect, k.what));
+    }
+    out
+}
 
 #[derive(Default)]
 struct Options {
@@ -194,7 +234,7 @@ fn parse_args() -> Result<Options, String> {
     while let Some(a) = args.next() {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
         match a.as_str() {
-            "-h" | "--help" => { print!("{USAGE}"); std::process::exit(0); }
+            "-h" | "--help" => { print!("{USAGE}{}", environment()); std::process::exit(0); }
             "--version" | "-V" => { println!("m5emu {VERSION}"); std::process::exit(0); }
             "--list-devices" | "--list-boards" => { print!("{}", devices::list()); std::process::exit(0); }
             "--device" | "--board" => o.board = value("--device")?,
