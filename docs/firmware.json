@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 473,
-  "devices": 247,
-  "families": 179,
-  "boards_documented": 3,
+  "devices": 248,
+  "families": 180,
+  "boards_documented": 2,
   "status": {
-   "proven": 432,
+   "proven": 433,
    "partial": 2,
    "firmware-bug": 29,
    "not-run": 4,
-   "not-emulated": 6
+   "not-emulated": 5
   },
   "soc": {
    "esp32": {
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 303,
-    "proven": 282,
+    "proven": 283,
     "partial": 1,
     "firmware-bug": 10,
     "not-run": 4,
-    "not-emulated": 6
+    "not-emulated": 5
    },
    "esp32s31": {
     "images": 7,
@@ -98,11 +98,11 @@
    },
    "factory": {
     "images": 117,
-    "proven": 112,
+    "proven": 113,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 3,
-    "not-emulated": 2
+    "not-emulated": 1
    },
    "sscma": {
     "images": 1,
@@ -960,13 +960,19 @@
   },
   {
    "vendor": "futureproofhomes",
-   "vendor_name": "futureproofhomes",
+   "vendor_name": "FutureProofHomes",
    "family": "satellite1",
    "title": "FutureProofHomes Satellite1 (Core board + HAT)",
    "dir": "devices/futureproofhomes/src/satellite1",
    "readme": "devices/futureproofhomes/src/satellite1/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "satellite1",
+     "title": "FutureProofHomes Satellite1",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -8707,11 +8713,41 @@
    "parts": [],
    "members": [],
    "notes": "ESPHome; XMOS firmware from FutureProofHomes/Satellite1-XMOS",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "satellite1",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "satellite1",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 20,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "XMOS Control Protocol Version: 0x11",
+      "XMOS Firmware Version: v1.1.0",
+      "setup() finished successfully!",
+      "State changed from STARTING to DETECTING_WAKE_WORD",
+      "Creating Improv service"
+     ],
+     "absent": [
+      "aht10.sensor was marked as failed"
+     ],
+     "golden": null,
+     "notes": "The XMOS answers on SPI (status frames, protocol version 0x11, the firmware version the image embeds, so it does not reflash it); the sensors set up, wake-word detection runs on the XMOS's I2S stream and Improv waits on BLE for Wi-Fi credentials. The FUSB302B does not answer and the TAS2780 goes back to shutdown (no supply readback)."
+    }
+   ]
   },
   {
    "id": "generic/aicoders3/esphome-aicoders3.bin",

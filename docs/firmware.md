@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-473 images for 247 devices in 179 families and for 3 boards documented but not emulated yet: 432 proven, 2 partial, 29 firmware bug, 4 not run, 6 not emulated.
+473 images for 248 devices in 180 families and for 2 boards documented but not emulated yet: 433 proven, 2 partial, 29 firmware bug, 4 not run, 5 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 52 | 36 |  | 16 |  |  |
-| esp32s3 | 303 | 282 | 1 | 10 | 4 | 6 |
+| esp32s3 | 303 | 283 | 1 | 10 | 4 | 5 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,7 +39,7 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
 | [demo](#demo) | 52 | 50 | 1 |  | 1 |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
-| [factory](#factory) | 117 | 112 |  |  | 3 | 2 |
+| [factory](#factory) | 117 | 113 |  |  | 3 | 1 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
@@ -202,7 +202,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP-WHO default firmware v0.2.0 (EN, board v2.2) | 0.2.0 | [espressif/esp32_s3_eye](#espressifesp32_s3_eye) | `esp32-s3-eye` | **proven** |
 | esp32s3 | ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0) |  | [espressif/esp32_s3_korvo_1](#espressifesp32_s3_korvo_1) | `esp32-s3-korvo-1` | **proven** |
 | esp32s3 | Factory 1.0.3 | 1.0.3 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **not run** |
-| esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | — | **not emulated** |
+| esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | `satellite1` | **proven** |
 | esp32s3 | Stock firmware (capacitive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543` | **proven** |
 | esp32s3 | Stock firmware (no touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543n` | **proven** |
 | esp32s3 | Stock firmware (resistive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543r` | **proven** |
@@ -1121,15 +1121,17 @@ Freenove Media Kit 3.5": [firmware.toml](../devices/freenove/src/media_kit_3_5/f
 | [LVGL demo app (3.5")](https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/lvgl.bin) | demo |  | esp32s3 | app-bin | 1.9 MB | `655e5e29578a…` | [GitHub Freenove/Freenove_Media_Kit_for_ESP32-S3](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3) | **proven**: `lvgl` screen, keys, 10 s |
 | [OpenAI realtime app (3.5")](https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/openai.bin) | demo |  | esp32s3 | app-bin | 1.4 MB | `69e30cfef431…` | [GitHub Freenove/Freenove_Media_Kit_for_ESP32-S3](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3) | **proven**: `openai` screen, 10 s |
 
-### futureproofhomes (`futureproofhomes`)
+### FutureProofHomes (`futureproofhomes`)
 
 #### futureproofhomes/satellite1
 
-FutureProofHomes Satellite1 (Core board + HAT) (documented, not emulated yet): [firmware.toml](../devices/futureproofhomes/src/satellite1/firmware.toml), [README](../devices/futureproofhomes/src/satellite1/README.md).
+FutureProofHomes Satellite1 (Core board + HAT): [firmware.toml](../devices/futureproofhomes/src/satellite1/firmware.toml), [README](../devices/futureproofhomes/src/satellite1/README.md).
+
+##### `satellite1` FutureProofHomes Satellite1 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Satellite1 ESPHome v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin) | factory | 0.2.2-beta.2 | esp32s3 | merged-bin | 3.2 MB | `dd3ab35c72a4…` | [GitHub FutureProofHomes/Satellite1-ESPHome release v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/tag/v0.2.2-beta.2) | **not emulated** |
+| [Satellite1 ESPHome v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin) | factory | 0.2.2-beta.2 | esp32s3 | merged-bin | 3.2 MB | `dd3ab35c72a4…` | [GitHub FutureProofHomes/Satellite1-ESPHome release v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/tag/v0.2.2-beta.2) | **proven**: `esphome` audio, 20 s |
 
 ### Generic (`generic`)
 

@@ -22,6 +22,20 @@
 //! - Held in reset (its reset line high, as ESPHome pulses it), it answers nothing and passes
 //!   no sound; out of reset it is ready at once (the firmware boots in about a second).
 //!
+//! - SPI control, as FutureProofHomes' Satellite1 XMOS firmware offers it to the ESP32-S3 (the
+//!   host side is Satellite1-ESPHome v0.2.2-beta.2 `satellite1.h`, `satellite1.cpp` `transfer`,
+//!   `check_for_xmos_`, `sat_gpio.cpp`; pinned in the README): every full-duplex frame the host
+//!   sends is `resid, cmd, len, payload…`, padded so that the device can shift out its status
+//!   report at the same time, `1, 0` then ten status bytes (device status 1 = ready, GPIO ports
+//!   in A, in B and out A). A read command (bit 7 set) is answered in the next frame with
+//!   `23, 0, payload…` (`len - 1` bytes): resource 0 command 80h the control protocol version
+//!   (11h), 81h the last command's status (0); resource 240 GET_VERSION (88) the five version
+//!   bytes, GET_FLASH_SERIAL (90) eight serial bytes, GET_IMAGE_STATUS (91) no upgrade image.
+//!   Resource 221 SET_PIN (2) with `pin, value` sets a pin of output port A. Port in A carries the
+//!   Up and Down keys (bits 0 and 2, high when released) and the mute switch (bit 3, set when
+//!   muted), `buttons.yaml` and `satellite1.cpp`. Guesses: the flash serial (zero bytes but the
+//!   last, 1), that the device is never busy (7) and that unknown reads answer zeros.
+//!
 //! Not modelled: firmware updates over DFU (DNLOAD blocks are accepted and dropped, the
 //! version stays), the pipeline stages' effect, the VNR value.
 use crate::audio::{AudioChip, Path, Port, Src};
@@ -46,11 +60,62 @@ pub struct Xu316 {
     resp: Vec<u8>,
     pos: usize,
     mic_muted: bool,
+    /// SPI control (Satellite1): the five version bytes, and what the next frame shifts out
+    spi_version: Option<[u8; 5]>,
+    spi_out: Vec<u8>,
+    /// GPIO ports in A, in B, out A
+    ports: [u8; 3],
 }
+
+/// SPI control: the control resource's id, status bytes, the protocol version
+const SPI_CNTRL_ID: u8 = 1;
+const SPI_PAYLOAD_AVAILABLE: u8 = 23;
+const SPI_PROTOCOL_VERSION: u8 = 0x11;
+const SPI_STATUS_LEN: usize = 10;
+pub const RESID_GPIO_OUT_A: u8 = 221;
+/// Port in A's pins: the Up and Down keys (released high) and the mute switch (set when muted).
+pub const PORT_A_UP: u8 = 1 << 0;
+pub const PORT_A_DOWN: u8 = 1 << 2;
+pub const PORT_A_MUTE: u8 = 1 << 3;
 
 impl Xu316 {
     pub fn new(version: [u8; 3]) -> Self {
-        Xu316 { version, in_reset: false, values: HashMap::new(), req: Vec::new(), resp: Vec::new(), pos: 0, mic_muted: false }
+        Xu316 { version, in_reset: false, values: HashMap::new(), req: Vec::new(), resp: Vec::new(), pos: 0, mic_muted: false,
+                spi_version: None, spi_out: Vec::new(), ports: [PORT_A_UP | PORT_A_DOWN, 0, 0] }
+    }
+    /// The XMOS with the Satellite1 firmware: controlled over SPI, reporting `version`
+    /// (major, minor, patch, pre-release kind, pre-release number).
+    pub fn with_spi_control(version: [u8; 5]) -> Self {
+        Xu316 { spi_version: Some(version), ..Xu316::new([version[0], version[1], version[2]]) }
+    }
+    /// A key on port in A pressed (`mask` one of the `PORT_A_*` keys).
+    pub fn set_port_key(&mut self, mask: u8, down: bool) { if down { self.ports[0] &= !mask } else { self.ports[0] |= mask } }
+    pub fn port_out_a(&self) -> u8 { self.ports[2] }
+    fn spi_status(&self) -> Vec<u8> {
+        let mut v = vec![SPI_CNTRL_ID, 0, 1, self.ports[0] | if self.mic_muted { PORT_A_MUTE } else { 0 }, self.ports[1], self.ports[2]];
+        v.resize(2 + SPI_STATUS_LEN, 0);
+        v
+    }
+    fn spi_frame(&mut self, rx: &[u8]) {
+        if rx.len() < 3 { return; }
+        let (resid, cmd, n) = (rx[0], rx[1], rx[2] as usize);
+        let payload = &rx[3..rx.len().min(3 + n)];
+        if cmd & 0x80 != 0 {
+            let data: Vec<u8> = match (resid, cmd & 0x7f) {
+                (0, 0) => vec![SPI_PROTOCOL_VERSION],
+                (RESID_DFU, DFU_GETVERSION) => self.spi_version.unwrap_or_default().to_vec(),
+                (RESID_DFU, 90) => vec![0, 0, 0, 0, 0, 0, 0, 1],
+                _ => self.values.get(&(resid, cmd & 0x7f)).cloned().unwrap_or_default(),
+            };
+            let mut out = vec![SPI_PAYLOAD_AVAILABLE, 0];
+            out.extend(data);
+            out.resize(2 + n.saturating_sub(1), 0);
+            self.spi_out = out;
+        } else if resid == RESID_GPIO_OUT_A && cmd == 2 && payload.len() >= 2 && payload[0] < 8 {
+            if payload[1] != 0 { self.ports[2] |= 1 << payload[0] } else { self.ports[2] &= !(1 << payload[0]) }
+        } else if resid != 0 || cmd != 0 {
+            self.values.insert((resid, cmd), payload.to_vec());
+        }
     }
     /// The microphones are muted (a mute key or switch the XMOS reads).
     pub fn set_mic_muted(&mut self, muted: bool) { self.mic_muted = muted; }
@@ -90,6 +155,19 @@ impl I2cDevice for Xu316 {
     fn stop(&mut self) { if !self.req.is_empty() { self.request(); } }
 }
 
+/// SPI control (the Satellite1 firmware): a frame shifts out the pending answer or the status
+/// report while the host's request shifts in.
+impl crate::SpiDevice for Xu316 {
+    fn transfer(&mut self, tx: &[u8], rx_len: usize, full_duplex: bool) -> Vec<u8> {
+        if self.in_reset || self.spi_version.is_none() { return vec![0; if full_duplex { tx.len() } else { rx_len }]; }
+        let mut out = if self.spi_out.is_empty() { self.spi_status() } else { std::mem::take(&mut self.spi_out) };
+        let len = if full_duplex { tx.len() } else { rx_len };
+        out.resize(len, 0);
+        self.spi_frame(tx);
+        out
+    }
+}
+
 impl AudioChip for Xu316 {
     fn playback(&self) -> Path {
         if self.in_reset { return Path::OFF; }
@@ -100,7 +178,7 @@ impl AudioChip for Xu316 {
         Path { on: true, muted: self.mic_muted, gain_db: [0.0; 2], route: [Src::Mix, Src::Mix], port: Port { master: true, ..Port::I2S16 } }
     }
     fn set_reset(&mut self, asserted: bool) {
-        if asserted && !self.in_reset { self.values.clear(); self.resp.clear(); }
+        if asserted && !self.in_reset { self.values.clear(); self.resp.clear(); self.spi_out.clear(); self.ports[2] = 0; }
         self.in_reset = asserted;
     }
 }
@@ -146,5 +224,26 @@ mod tests {
         c.set_reset(true);
         assert!(!write(&mut c, &[240, 88 | 0x80, 4]));
         assert_eq!(c.capture(), Path::OFF);
+    }
+
+    /// satellite1.cpp: the status request, check_for_xmos_ (control version, GET_VERSION,
+    /// GET_FLASH_SERIAL), a SET_PIN on port out A and a key on port in A.
+    #[test]
+    fn satellite1_spi_control() {
+        use crate::SpiDevice;
+        let mut c = Xu316::with_spi_control([1, 1, 0, 0, 0]);
+        let frame = |c: &mut Xu316, req: &[u8], len: usize| { let mut tx = req.to_vec(); tx.resize(len, 0); c.transfer(&tx, len, true) };
+        let st = frame(&mut c, &[0, 0, 0], 12);
+        assert_eq!(&st[..4], &[1, 0, 1, PORT_A_UP | PORT_A_DOWN]);
+        frame(&mut c, &[0, 0x80, 2], 12);
+        assert_eq!(frame(&mut c, &[], 4), vec![23, 0, 0x11, 0]);
+        frame(&mut c, &[240, 88 | 0x80, 6], 12);
+        assert_eq!(frame(&mut c, &[], 8), vec![23, 0, 1, 1, 0, 0, 0, 0]);
+        frame(&mut c, &[221, 2, 2, 3, 1], 12);
+        assert_eq!(c.port_out_a(), 1 << 3);
+        c.set_port_key(PORT_A_UP, true);
+        assert_eq!(frame(&mut c, &[0, 0, 0], 12)[3] & PORT_A_UP, 0);
+        c.set_reset(true);
+        assert_eq!(frame(&mut c, &[0, 0, 0], 12), vec![0; 12]);
     }
 }

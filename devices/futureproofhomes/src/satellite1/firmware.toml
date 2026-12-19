@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh satellite1` downloads it into
-# firmware/futureproofhomes/satellite1/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/futureproofhomes/satellite1/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "Satellite1 ESPHome v0.2.2-beta.2"
@@ -11,3 +10,12 @@ url = "https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/
 sha256 = "dd3ab35c72a4ba24aec90a22d322ec0307c912cc15a7941b0a25f13845574cef"
 size = 3308624
 notes = "ESPHome; XMOS firmware from FutureProofHomes/Satellite1-XMOS"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 20
+screen = false
+console = ["XMOS Control Protocol Version: 0x11", "XMOS Firmware Version: v1.1.0", "setup() finished successfully!", "State changed from STARTING to DETECTING_WAKE_WORD", "Creating Improv service"]
+absent = ["aht10.sensor was marked as failed"]
+notes = "The XMOS answers on SPI (status frames, protocol version 0x11, the firmware version the image embeds, so it does not reflash it); the sensors set up, wake-word detection runs on the XMOS's I2S stream and Improv waits on BLE for Wi-Fi credentials. The FUSB302B does not answer and the TAS2780 goes back to shutdown (no supply readback)."
+
