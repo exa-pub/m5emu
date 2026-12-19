@@ -113,7 +113,9 @@ impl WifiMac {
     pub fn new() -> Self { WifiMac { ram: RegRam::new(), ram2: RegRam::new(), ram3: RegRam::new(), log: false, tsf_offset: 0, tsf_latched: 0, now_cycles: 0, pm: MacPmTimers::default(), rx_base: 0, rx_next: 0, rx_last: 0, events: 0, pwr_events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() } }
     pub fn irq(&self) -> bool { self.events != 0 || self.pwr_events != 0 }
     /// TX queue n has its PLCP0 register at 0xd08 - 8n (hal_mac_txq_enable: (0x0c0067a1 - n) << 3).
-    fn txq_of(off: u32) -> Option<u8> { if off <= 0xd08 && (0xd08 - off).is_multiple_of(8) && (0xd08 - off) / 8 < 16 { Some(((0xd08 - off) / 8) as u8) } else { None } }
+    /// Eleven, as on the C3 (`esp32c3::wifi`): a twelfth would be the state and clear registers
+    /// at 0xcb0 and 0xca8, and its PLCP1 and result words would lie outside their block.
+    fn txq_of(off: u32) -> Option<u8> { if off <= 0xd08 && (0xd08 - off).is_multiple_of(8) && (0xd08 - off) / 8 < 11 { Some(((0xd08 - off) / 8) as u8) } else { None } }
     pub fn read(&mut self, block: u32, off: u32) -> u32 {
         let v = match (block, off) {
             (0x33, 0xd14) => self.ram.read(off) | 1,                 // hal_init: writes bit 1, waits for bit 0
