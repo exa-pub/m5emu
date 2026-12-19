@@ -97,7 +97,8 @@ impl Device for TimerGroup {
             let steps = if t.config & (1 << 30) != 0 {
                 if t.count >= t.alarm { continue } else { t.alarm - t.count }
             } else if t.count <= t.alarm { continue } else { t.count - t.alarm };
-            let apb = (steps * div).saturating_sub(t.prescale_acc);
+            // far ahead: a 54-bit count times a 16-bit divider is beyond any run
+            let apb = steps.saturating_mul(div).saturating_sub(t.prescale_acc);
             best = Some(best.map_or(apb, |b| b.min(apb)));
         }
         best
