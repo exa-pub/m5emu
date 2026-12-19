@@ -108,14 +108,30 @@ impl Isp {
         out
     }
 }
+/// `GAMMA_CTRL` (0x074) bit 0 `GAMMA_UPDATE` and `CAM_CNTL` (0x114) bit 1 `CAM_UPDATE_REG`: ESP-IDF
+/// sets each and spins until the ISP clears it (`isp_ll_gamma_set_correction_curve`,
+/// `isp_ll_cam_enable` in v5.5.4's `hal/esp32p4/include/hal/isp_ll.h`). The model takes the new
+/// configuration at once; when silicon clears them is not documented (a guess).
+const GAMMA_CTRL: u32 = 0x074; const CAM_CNTL: u32 = 0x114;
 impl Device for Isp {
     fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        let v = match off { GAMMA_CTRL => v & !1, CAM_CNTL => v & !2, _ => v };
+        self.ram.write(off, v);
+        WriteEffect::NONE
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn update_strobes_clear_once_taken() {
+        let mut isp = Isp::default();
+        isp.write(GAMMA_CTRL, 0b11);
+        isp.write(CAM_CNTL, 0b11);
+        assert_eq!((isp.read(GAMMA_CTRL), isp.read(CAM_CNTL)), (0b10, 0b01));
+    }
     #[test]
     fn raw8_bggr_becomes_rgb565() {
         let mut isp = Isp::default();
