@@ -4318,7 +4318,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box3/xiaozhi.png",
-     "notes": "Wi-Fi setup screen. The audio test starts 2.1 s in without any input, before K0 (BOOT) is clicked at 6 s, and the run with the keys mutated dead is the same: either a key reads pressed at start or the firmware enters the test by itself (open, docs/audit/evidence.md); the click proves nothing yet."
+     "notes": "Wi-Fi setup screen. The audio test starts 2.1 s in without any input, before K0 (BOOT) is clicked at 6 s, and the run with the keys mutated dead is the same: either a key reads pressed at start or the firmware enters the test by itself (open); the click proves nothing yet."
     }
    ]
   },
@@ -6333,7 +6333,7 @@
    "notes": "image: merged-binary.bin (8949709 bytes, sha256 d50f5228c98bf6ff..., merged, bootloader at 0x2000)",
    "status": "firmware-bug",
    "status_notes": "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-function-ev-board",
@@ -15276,7 +15276,7 @@
      ],
      "absent": [],
      "golden": null,
-     "notes": "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (MediaTek's MAC and firmware rate control: each frame falls back on its own, to MCS 0 and then single frames at 6 and 1 Mbit/s), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station through the jump (the first after it at MCS 0 on its fourth transmission) and the upload goes on at about 330 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world.md, Rate control as Linux runs it)."
+     "notes": "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (MediaTek's MAC and firmware rate control: each frame falls back on its own, to MCS 0 and then single frames at 6 and 1 Mbit/s), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station through the jump (the first after it at MCS 0 on its fourth transmission) and the upload goes on at about 330 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world-rate-control.md)."
     }
    ]
   },
@@ -23879,7 +23879,7 @@
    "notes": "Variant shared with the 4B, P4 rev<3. no 86 Panel build in xiaozhi; the 4B build matches the main board; file kept under esp32_p4_wifi6_touch_lcd/; p4x-wifi6-touch-lcd-4b for rev3 silicon",
    "status": "firmware-bug",
    "status_notes": "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-86-panel",
@@ -23914,7 +23914,7 @@
    "notes": "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-nano-10.1-a",
@@ -24919,7 +24919,7 @@
    "notes": "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.4c",
@@ -24989,7 +24989,7 @@
    "notes": "Variant 4B, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4b",
@@ -25082,7 +25082,7 @@
    "notes": "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4c",
@@ -25174,7 +25174,7 @@
    "notes": "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4.3",
@@ -25269,7 +25269,7 @@
    "notes": "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-5",
@@ -25363,7 +25363,7 @@
    "notes": "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-7",
@@ -25455,7 +25455,7 @@
    "notes": "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-7b",
@@ -25546,7 +25546,7 @@
    "notes": "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-8",
@@ -25616,7 +25616,7 @@
    "notes": "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-10.1",
@@ -25860,7 +25860,7 @@
    "notes": "Variant P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
    "status": "firmware-bug",
    "status_notes": "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
-   "status_link": "crates/soc/esp32p4/README.md#state",
+   "status_link": "crates/soc/esp32p4/README.md#known-discrepancies",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.5",

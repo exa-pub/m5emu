@@ -125,8 +125,11 @@ def check_firmware(fw_path, firmware, ids):
             if "status" not in fw:
                 errors.append(f"{where}: a status_link needs a status")
             target = fw["status_link"]
-            if not re.match(r"^https?://", target) and not (ROOT / target.split("#", 1)[0]).exists():
+            path, _, anchor = target.partition("#")
+            if not re.match(r"^https?://", target) and not (ROOT / path).exists():
                 errors.append(f"{where}: status_link {target} is neither a URL nor a path of this repository")
+            elif anchor and path.endswith(".md") and not re.match(r"^https?://", target) and anchor not in anchors(ROOT / path):
+                errors.append(f"{where}: status_link {target}: {path} has no such heading")
 
 
 def readme_links(readme):
@@ -177,6 +180,8 @@ def check_links():
             if not f.endswith(".md"):
                 continue
             md = pathlib.Path(top) / f
+            if md in (OUT, FW_MD):
+                continue    # generated: their links come from files checked here and in check_firmware
             text = re.sub(r"```.*?```", "", md.read_text(), flags=re.S)
             for target in re.findall(r"\]\(([^)\s]+)\)", text):
                 if re.match(r"^[a-zA-Z][a-zA-Z+.-]*:", target) or target.startswith("<"):
