@@ -63,7 +63,15 @@ impl Gdma {
                     0x04 => r.conf1 = v, 0x10 => r.int_ena = v, 0x14 => r.int_raw &= !v,
                     0x20 => {
                         r.link = v & 0xF_FFFF;
-                        if v & (1 << 22) != 0 || v & (1 << 23) != 0 { r.desc = self.addr_base | (v & 0xF_FFFF); r.buf_pos = 0; r.rx_eof_pos = 0; r.running = true; }   // START / RESTART
+                        // START loads the descriptor at INLINK_ADDR. RESTART goes on from the descriptor
+                        // the channel stopped at — after a ring's owner check failed, the one it could not
+                        // fill — and loads INLINK_ADDR only when there is none. ESP-IDF v5.5.2 relies on
+                        // that: `gdma_append` is `gdma_ll_rx_restart`, a read-modify-write that leaves the
+                        // address field at the ring's head (hal/esp32s3/gdma_ll.h L292-295), and drivers
+                        // such as 78/uart-uhci append each buffer they hand back to a circular list
+                        // (dma/gdma_link.c L210) while the channel is past its head.
+                        if v & (1 << 22) != 0 || (v & (1 << 23) != 0 && r.desc == 0) { r.desc = self.addr_base | (v & 0xF_FFFF); r.buf_pos = 0; r.rx_eof_pos = 0; r.running = true; }
+                        else if v & (1 << 23) != 0 { r.running = true; }
                         if v & (1 << 21) != 0 { r.running = false; }                                                                 // STOP
                     }
                     0x44 => r.pri = v, 0x48 => r.peri_sel = v & 0x3f,
