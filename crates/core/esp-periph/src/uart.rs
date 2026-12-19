@@ -135,7 +135,7 @@ impl Uart {
             0xc => self.int_ena,
             0x1c => 0xe000_c000 | (self.rx.len() as u32 & self.layout.rxfifo_cnt_mask) | self.tx_count() << 16,   // STATUS: rxfifo_cnt, txfifo_cnt, TXD/RTSN/DSRN idle levels as on silicon
             0x98 => 0,                              // REG_UPDATE (C6 and later): the driver sets it and spins until hardware clears it
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -149,7 +149,7 @@ impl Uart {
             0x10 => { self.int_raw &= !v | INT_ALWAYS; self.refresh_rx_full(); }
             0x20 => { if v & self.layout.rxfifo_rst != 0 { self.rx.clear(); } self.ram.write(off, v); }   // CONF0 rxfifo_rst
             0x24 => { self.ram.write(off, v); self.refresh_rx_full(); }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     pub fn irq(&self) -> bool { self.raw() & self.int_ena != 0 }

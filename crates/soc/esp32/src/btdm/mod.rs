@@ -833,7 +833,9 @@ impl Device for BtCore {
             BLE_INTRAWSTAT => s.ble_raw,
             BT_INTACK | BLE_INTACK => 0,
             BT_DEEPSLSTAT if s.asleep.is_some() => self.slept(),
-            _ => self.ram.read(off),
+            RWBTCNTL | BT_INTCNTL | BT_SLOTCLK | BT_FINETIMECNT | BT_DEEPSLCNTL | BT_DEEPSLWKUP | BT_DEEPSLSTAT | BT_GROSSTIMTGT | BT_FINETIMTGT
+            | RWBLECNTL | BLE_INTCNTL | BLE_SLOTCLK | BLE_FINETIMECNT | BLE_BDADDRL | BLE_BDADDRU | BLE_RXDESCPTR | BLE_ADVCHMAP | BLE_ADVTIM => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         };
         if self.log { eprintln!("[btdm] rd {off:#05x} -> {v:#010x}"); }
         v
@@ -897,7 +899,8 @@ impl Device for BtCore {
                 self.ram.write(off, v & !(1 << 3));
                 if v & (1 << 4) != 0 && self.state.as_ref().unwrap().asleep.is_some() { self.wake(); }
             }
-            _ => self.ram.write(off, v),
+            BT_INTCNTL | BT_DEEPSLWKUP | BLE_INTCNTL | BLE_BDADDRL | BLE_BDADDRU | BLE_ADVCHMAP | BLE_ADVTIM => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }

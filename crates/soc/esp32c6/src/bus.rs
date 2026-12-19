@@ -276,15 +276,14 @@ impl SocBus {
         } else {
             self.periph.read32(addr & !3)
         };
-        match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
+        esp_periph::mmio::subword_load(w, addr, size)
     }
 
     fn periph_write_now(&mut self, addr: u32, v: u32, size: u32) {
         let a = addr & !3;
         let merge = |old: u32| match size {
             4 => v,
-            1 => { let sh = (addr & 3) * 8; (old & !(0xff << sh)) | ((v & 0xff) << sh) }
-            _ => { let sh = (addr & 2) * 8; (old & !(0xffff << sh)) | ((v & 0xffff) << sh) }
+            _ => esp_periph::mmio::subword_store(old, addr, v, size),
         };
         if (CPU_SUB_BASE..CPU_SUB_END).contains(&a) {
             let old = self.periph.cpu_sub_read(a - CPU_SUB_BASE);

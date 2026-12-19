@@ -26,7 +26,7 @@ impl Aes {
 }
 impl Device for Aes {
     fn read(&mut self, off: u32) -> u32 {
-        match off { 0x04 => self.idle as u32, 0x08 => self.mode, 0x10..=0x2c => self.key[((off - 0x10) / 4) as usize], 0x30..=0x3c => self.text[((off - 0x30) / 4) as usize], 0x40 => self.endian, _ => 0 }
+        match off { 0x04 => self.idle as u32, 0x08 => self.mode, 0x10..=0x2c => self.key[((off - 0x10) / 4) as usize], 0x30..=0x3c => self.text[((off - 0x30) / 4) as usize], 0x40 => self.endian, _ => { esp_periph::mmio::unmodelled(); 0 } }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
@@ -35,7 +35,7 @@ impl Device for Aes {
             0x10..=0x2c => self.key[((off - 0x10) / 4) as usize] = v,
             0x30..=0x3c => self.text[((off - 0x30) / 4) as usize] = v,
             0x40 => self.endian = v,
-            _ => {}
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }
@@ -63,7 +63,13 @@ impl Sha {
     }
 }
 impl Device for Sha {
-    fn read(&mut self, off: u32) -> u32 { match off { 0x00..=0x7c => self.text[(off / 4) as usize], _ => 0 } }
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x00..=0x7c => self.text[(off / 4) as usize],
+            o if (0x80..=0xbc).contains(&o) && o & 0xf == 0xc => 0,      // BUSY: an engine is done at once
+            _ => { esp_periph::mmio::unmodelled(); 0 }
+        }
+    }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x00..=0x7c => self.text[(off / 4) as usize] = v,
@@ -71,9 +77,9 @@ impl Device for Sha {
                 0x0 => self.hash(off, true),
                 0x4 => self.hash(off, false),
                 0x8 => { let (engine, _, _, state) = Self::family(off); self.text[..state].copy_from_slice(&self.engines[engine].h[..state]); }
-                _ => {}
+                _ => esp_periph::mmio::unmodelled(),
             },
-            _ => {}
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }
@@ -147,7 +153,7 @@ impl Rsa {
 }
 impl Device for Rsa {
     fn read(&mut self, off: u32) -> u32 {
-        match off { 0x000..=0x7fc => self.mem[(off / 4) as usize], 0x800 => self.m_prime, 0x804 => self.modexp_mode, 0x80c => self.mult_mode, 0x814 => self.interrupt as u32, 0x818 => 1, _ => 0 }
+        match off { 0x000..=0x7fc => self.mem[(off / 4) as usize], 0x800 => self.m_prime, 0x804 => self.modexp_mode, 0x80c => self.mult_mode, 0x814 => self.interrupt as u32, 0x818 => 1, _ => { esp_periph::mmio::unmodelled(); 0 } }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
@@ -158,7 +164,7 @@ impl Device for Rsa {
             0x80c => self.mult_mode = v & 0xf,
             0x810 => self.mult(),
             0x814 => if v & 1 != 0 { self.interrupt = false; },
-            _ => {}
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }

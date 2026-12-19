@@ -62,7 +62,7 @@ impl Intc {
             0x110 => self.lines.level | self.lines.edge_pending,     // EIP_STATUS: raw source state
             0x114..=0x190 => self.lines.pri[((off - 0x114) / 4) as usize],
             0x194 => self.lines.thresh,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
 
@@ -74,7 +74,7 @@ impl Intc {
             0x10c => self.lines.edge_pending &= !v,            // CPU_INT_CLEAR
             0x114..=0x190 => self.lines.pri[((off - 0x114) / 4) as usize] = v & 0xf,
             0x194 => self.lines.thresh = v & 0xf,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
 }
@@ -100,10 +100,15 @@ impl Extmem {
             0x0b0 => 0x001,                        // CACHE_STATE: icache idle
             0x0cc => if v & 1 != 0 { v | (1 << 2) } else { v & !(1 << 2) },   // ICACHE_FREEZE: DONE follows ENA
             0x3fc => 0x2007_0000,                  // DATE
-            _ => v,
+            _ => self.ram.fallback_read(off),
         }
     }
-    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v); }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off {
+            0x01c | 0x028 | 0x034 | 0x040 | 0x0cc => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
+        }
+    }
 }
 
 
@@ -202,8 +207,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     // the efuse controller shares the RTC block on the C3, at +0x800
     0x08 "EFUSE" (efuse) delta -0x800 @ 0x800..=0xfff => [];
     0x08 "RTCCNTL" (rtc) => [];
-    0x1f "TIMG0" (timg[0]) => [src::TG0_T0];
-    0x20 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x1f "TIMG0" (timg[0]) => [src::TG0_T0, NO_SOURCE, src::TG0_WDT];
+    0x20 "TIMG1" (timg[1]) => [src::TG1_T0, NO_SOURCE, src::TG1_WDT];
     0x23 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x26 "APB_CTRL" (rng) @ 0xb0..=0xb3 => [];
     0x3a "AES" (aes) => [src::AES];
@@ -219,6 +224,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
@@ -261,7 +267,7 @@ impl Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(false, CPU_HZ),
             wifi: Default::default(), fe_iq: Default::default(), i2c_mst: Default::default(),
             uart: [Uart::new(UartLayout::C3), Uart::new(UartLayout::C3)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g.input_select = esp_soc::pins::ChipPins::C3.input_select; g }, rtc: RtcCntl::new_c3(), ledc: Ledc::new(LedcLayout::C3), i2s: esp_periph::I2s::new(CPU_HZ),
+            timg: [TimerGroup::with_wdt(1, (40, 80)), TimerGroup::with_wdt(1, (40, 80))], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g.input_select = esp_soc::pins::ChipPins::C3.input_select; g }, rtc: RtcCntl::new_c3(), ledc: Ledc::new(LedcLayout::C3), i2s: esp_periph::I2s::new(CPU_HZ),
             efuse: efuse_c3(mac, 0, 4, 3), system: {
                 let mut s = SystemRegs::new(0x28);
                 // IDF v5.5.5 soc/esp32c3/register/soc/system_reg.h:
@@ -353,7 +359,15 @@ impl Peripherals {
     /// Advance the fixed clock-tree devices by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB, ~150 kHz
     /// RTC slow clock), with delivered-tick accounting so a slow clock never drifts.
     #[inline(always)]
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
 
     #[inline(always)]
     pub fn cycles_until_timer(&self) -> u32 {

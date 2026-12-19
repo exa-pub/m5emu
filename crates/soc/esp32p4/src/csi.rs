@@ -34,8 +34,8 @@ impl Csi {
     pub fn enabled(&self) -> bool { self.ram.read(BRG_CSI_EN) & 1 != 0 }
 }
 impl Device for Csi {
-    fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 { match off { BRG_CSI_EN => self.ram.read(off), _ => self.ram.fallback_read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { match off { BRG_CSI_EN => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) } WriteEffect::NONE }
     fn debug(&mut self, on: bool) { self.debug = on; }
 }
 
@@ -114,10 +114,9 @@ impl Isp {
 /// configuration at once; when silicon clears them is not documented (a guess).
 const GAMMA_CTRL: u32 = 0x074; const CAM_CNTL: u32 = 0x114;
 impl Device for Isp {
-    fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
+    fn read(&mut self, off: u32) -> u32 { match off { 0x000 | CNTL | FRAME_CFG | GAMMA_CTRL | CAM_CNTL => self.ram.read(off), _ => self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        let v = match off { GAMMA_CTRL => v & !1, CAM_CNTL => v & !2, _ => v };
-        self.ram.write(off, v);
+        match off { GAMMA_CTRL => self.ram.write(off, v & !1), CAM_CNTL => self.ram.write(off, v & !2), CNTL | FRAME_CFG => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }

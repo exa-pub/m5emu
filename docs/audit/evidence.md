@@ -64,14 +64,14 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Scheduler (`esp_soc::Machine`) | E5 (manual) every proof straight against branched (`regress.py --twice branch`) and with virtual quanta, round batching and lazy device time off (`--twice env:...`, 24 proofs); `tests/branch.rs`; E4 every proof | medium | the comparisons are by hand, not in CI |
 | Snapshots (`emu-snap`) | E5 (manual) every proof saved at a seeded random time and loaded in a new process against the straight run (`regress.py --twice snapshot`); `tests/snapshot.rs` at three points per image on every SoC, files byte-identical between processes; E4 regress with `--snapshots`; E3 unit tests | medium | by hand, not in CI |
 | Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot round trips of every co-processor proof (`--twice`) | medium | the 100 µs turn and the partition table are E1; a turn that ends short is counted in the summary, not prevented |
-| `esp-periph` | E3 113 tests (TRM numbers rarely asserted) plus the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test, E4 through every proof, E2 for blocks citing headers | medium-low | no tests for `mmio`, `regram`, `timg`, `systimer`, `rtc_cntl`; no reset value or access type checked against SVDs; timer alarm semantics differ from the ESP32's own; OUT_LINK RESTART reloads the head |
-| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers read 0 |
+| `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E3 the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test (WP5); E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled; OUT_LINK RESTART reloads the head |
+| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
 | ESP32-S3 | E4 309 proofs; E3 197 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only |
 | ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
 | ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 57 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
 | ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 4 tests and the register fuzz test; 8 guesses | low | CLIC nearly untested |
 | ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
-| ESP32-S31 | E4 7 proofs; E3 3 tests; WiFi offsets partly E1 | low | |
+| ESP32-S31 | E4 7 proofs; E3 3 tests and the register truth test; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
 | WiFi MAC adapters + world WiFi | E4 159 proofs reach WiFi setup, 12 check traffic; E3 world tests; E5 the Keenetic capture (partial: the profile does not reproduce it) | medium | rate decode and PHY registers E1; queues partly unbounded |
 | Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines), property tests over any Ethernet frame (`tests/fuzz.rs`); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff (documented); process-global connect permits |
 | BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples, links past the event counter wrap and through a channel map update, property tests over any PDU; E4 21 BLE proofs; E1 many | medium-low | no PHY update or encryption procedures in the world |
@@ -152,5 +152,6 @@ fails when a proof has none.
 2. Run lockstep, branch and snapshot tests in CI on cached images (the strongest oracles exist
    and are manual).
 3. An instruction-semantics oracle (QEMU) for both ISAs.
-4. Register truth from SVDs for `esp-periph` and the SoCs.
+4. ~~Register truth from SVDs for `esp-periph` and the SoCs.~~ Done in WP1
+   ([regtruth.md](regtruth.md), [census.md](census.md)).
 5. Done (WP4): per-proof coverage of chips and register blocks; E4 lines are generated from it.

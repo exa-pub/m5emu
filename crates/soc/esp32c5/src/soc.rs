@@ -133,6 +133,7 @@ impl esp_soc::SocBus for SocBus {
         // a power-on reset (the chip's enable pulled low) resets the LP domain too
         if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
         p.lpsys.0.sw_reset = false;
+        p.lpsys.0.wdt = esp32c6::periph::LpSys::new_wdt();   // the watchdog disarmed by the reset
         p.lpsys.0.reset_cause = cause;
         p.assist_debug.saved_pc = old.misc.cur_pc;
         p.spi0.0.jedec = old.spi0.0.jedec;

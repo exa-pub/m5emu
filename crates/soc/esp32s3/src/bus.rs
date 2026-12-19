@@ -797,13 +797,14 @@ impl CacheResource {
 impl SocBus {
     // Const specialization keeps origin checks and CPU pricing out of DMA/host accessors.
     fn read8_access<const CPU: bool>(&mut self, addr: u32) -> Result<u8, Fault> {
-        if Self::is_periph(addr) { self.last_fault = Some((addr, false)); return Err(Fault::Prohibited); }
+        // a byte or halfword access to a register is a word access (`esp_periph::mmio::subword_load`)
+        if Self::is_periph(addr) { return Ok(esp_periph::mmio::subword_load(self.periph_read(addr & !3), addr, 1) as u8); }
         let Some(e) = self.lookup(addr) else { self.last_fault = Some((addr, false)); return Err(Fault::Unmapped) };
         if CPU { self.price_cached_data(e, addr, 1, false); }
         Ok(self.buf(e.src as u8)[e.off as usize + (addr - e.lo) as usize])
     }
     fn read16_access<const CPU: bool>(&mut self, addr: u32) -> Result<u16, Fault> {
-        if Self::is_periph(addr) { self.last_fault = Some((addr, false)); return Err(Fault::Prohibited); }
+        if Self::is_periph(addr) { return Ok(esp_periph::mmio::subword_load(self.periph_read(addr & !3), addr, 2) as u16); }
         match self.lookup(addr) {
             Some(e) if e.hi - addr >= 2 => { if CPU { self.price_cached_data(e, addr, 2, false); } let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
             Some(_) => Ok(u16::from_le_bytes([self.read8_access::<CPU>(addr)?, self.read8_access::<CPU>(addr + 1)?])),       // straddles a page
@@ -831,10 +832,9 @@ impl SocBus {
     /// `dsps_bit_rev_fc32_ansi`, values the ROM already holds.
     fn is_mask_rom(e: &TlbEntry) -> bool { e.src == SRC_IROM as u32 || e.src == SRC_DROM as u32 }
     fn write8_access<const CPU: bool>(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
-        // S3 register writes are modelled only as aligned words (TRM §15.6.6).
-        // Reject unsupported widths before reading a device or advancing its time.
-        // This is an explicit emulator policy, not a model of optional PMS IRQs.
-        if Self::is_periph(addr) { self.last_fault = Some((addr, true)); return Err(Fault::Prohibited); }
+        // a read-modify-write of the register's word (`esp_periph::mmio::subword_load`); the optional
+        // PMS alignment interrupt (TRM v1.8 §15.6.6) is not modelled
+        if Self::is_periph(addr) { let old = self.periph_read(addr & !3); self.periph_write(addr & !3, esp_periph::mmio::subword_store(old, addr, v as u32, 1)); return Ok(()); }
         match self.lookup(addr) {
             Some(e) if e.writable != 0 => { if CPU { self.price_cached_data(e, addr, 1, true); } let rel = (addr - e.lo) as usize; self.buf_mut(e.src as u8)[e.off as usize + rel] = v; if e.code != 0 { self.bump(e.vbase, rel, 1); } Ok(()) }
             Some(e) if Self::is_mask_rom(&e) => Ok(()),
@@ -842,7 +842,7 @@ impl SocBus {
         }
     }
     fn write16_access<const CPU: bool>(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
-        if Self::is_periph(addr) { self.last_fault = Some((addr, true)); return Err(Fault::Prohibited); }
+        if Self::is_periph(addr) { let old = self.periph_read(addr & !3); self.periph_write(addr & !3, esp_periph::mmio::subword_store(old, addr, v as u32, 2)); return Ok(()); }
         match self.lookup(addr) {
             Some(e) if e.writable != 0 && e.hi - addr >= 2 => { if CPU { self.price_cached_data(e, addr, 2, true); } let rel = (addr - e.lo) as usize; let o = e.off as usize + rel; self.buf_mut(e.src as u8)[o..o + 2].copy_from_slice(&v.to_le_bytes()); if e.code != 0 { self.bump(e.vbase, rel, 2); } Ok(()) }
             Some(e) if e.writable != 0 => { let b = v.to_le_bytes(); self.write8_access::<CPU>(addr, b[0])?; self.write8_access::<CPU>(addr + 1, b[1]) }

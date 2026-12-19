@@ -64,7 +64,10 @@ impl Device for Ledc {
             0x144 | 0x14c | 0x154 | 0x15c | 0x164 | 0x16c | 0x174 | 0x17c => 0,
             0x180 | 0x184 => 0,
             0x1fc => 0x1604_0200,
-            _ => self.regs.read(off),
+            // channel CONF0 / DUTY / CONF1, the timers' CONF, CONF: kept and used
+            o if o < 0x140 && matches!(o % 0x14, 0x00 | 0x08 | 0x0c) => self.regs.read(o),
+            0x140 | 0x148 | 0x150 | 0x158 | 0x160 | 0x168 | 0x170 | 0x178 | 0x190 => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -76,7 +79,9 @@ impl Device for Ledc {
             // low-speed timers: PARA_UP clears itself
             0x160 | 0x168 | 0x170 | 0x178 => self.regs.write(off, v & !(1 << 26)),
             0x180 | 0x184 | 0x18c => {}
-            _ => self.regs.write(off, v),
+            o if o < 0x140 && o % 0x14 == 0x08 => self.regs.write(o, v),
+            0x140 | 0x148 | 0x150 | 0x158 | 0x190 => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
         if self.log { eprintln!("[ledc] {off:#05x} <- {v:#010x}"); }
         WriteEffect::NONE

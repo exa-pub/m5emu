@@ -66,7 +66,7 @@ impl Sha {
             0x2c => 0x20190402,
             0x40..=0x7c => { let i = ((off - 0x40) / 4) as usize; self.h[i].swap_bytes() }   // H regs read back as big-endian bytes in memory order
             0x80..=0xfc => self.m[((off - 0x80) / 4) as usize],
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -79,7 +79,7 @@ impl Sha {
             0x20 => { self.busy = true; self.dma_pending = true; self.dma_first = false; }   // DMA_CONTINUE
             0x40..=0x7c => { let i = ((off - 0x40) / 4) as usize; self.h[i] = v.swap_bytes(); }
             0x80..=0xfc => self.m[((off - 0x80) / 4) as usize] = v,
-            _ => { if self.dbg { eprintln!("[sha] write +0x{:02x} = {} (mode {})", off, v, self.mode); } self.ram.write(off, v) }
+            _ => { if self.dbg { eprintln!("[sha] write +0x{:02x} = {} (mode {})", off, v, self.mode); } self.ram.fallback_write(off, v) }
         }
     }
 }

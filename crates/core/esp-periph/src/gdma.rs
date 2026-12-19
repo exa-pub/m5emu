@@ -33,25 +33,27 @@ pub struct Gdma { pub out: [GdmaOutCh; GDMA_CHANNELS], pub inp: [GdmaInCh; GDMA_
                   /// the high bits of a descriptor address: the LINK registers carry 20 (S3 DRAM at 0x3FC0_0000, C6 SRAM at 0x4080_0000)
                   pub addr_base: u32 }
 impl Gdma {
-    pub fn new() -> Self { Gdma { out: [GdmaOutCh::default(); GDMA_CHANNELS], inp: [GdmaInCh::default(); GDMA_CHANNELS], ram: RegRam::new(), misc: 0, dbg: false, addr_base: DMA_ADDR_BASE } }
+    /// PERI_SEL at reset 0x3f, no peripheral (S3, C3, C6 SVDs).
+    pub fn new() -> Self { Gdma { out: [GdmaOutCh { peri_sel: 0x3f, ..Default::default() }; GDMA_CHANNELS], inp: [GdmaInCh { peri_sel: 0x3f, link: 1 << 20, ..Default::default() }; GDMA_CHANNELS], ram: RegRam::new(), misc: 0, dbg: false, addr_base: DMA_ADDR_BASE } }
     pub fn read(&self, off: u32) -> u32 {
         if off < GDMA_CH_STRIDE * GDMA_CHANNELS as u32 {
             let ch = (off / GDMA_CH_STRIDE) as usize; let o = off % GDMA_CH_STRIDE; let c = &self.out[ch]; let r = &self.inp[ch];
             return match o {
                 0x00 => r.conf0, 0x04 => r.conf1, 0x08 => r.int_raw, 0x0c => r.int_raw & r.int_ena, 0x10 => r.int_ena,
                 0x18 => 1 << 1 | 0x1f,                       // INFIFO_STATUS: empty
-                0x20 => r.link & 0xF_FFFF,
+                // INLINK_ADDR, AUTO_RET (reset 1) and PARK [24], set while the channel is idle (S3/C3/C6 SVDs)
+                0x20 => (r.link & 0x1F_FFFF) | (!r.running as u32) << 24,
                 0x24 => if r.running { (r.desc & 0x3ffff) | (1 << 20) } else { 0 },
                 0x28 => r.eof_desc, 0x2c => r.eof_desc, 0x30 => r.desc, 0x44 => r.pri, 0x48 => r.peri_sel,
                 0x60 => c.conf0, 0x64 => c.conf1, 0x68 => c.int_raw, 0x6c => c.int_raw & c.int_ena, 0x70 => c.int_ena,
                 0x78 => 0x1f | (1 << 1),   // OUTFIFO_STATUS: fifo empty
-                0x80 => c.link & 0xF_FFFF,
+                0x80 => (c.link & 0xF_FFFF) | (!c.running as u32) << 23,     // OUTLINK_ADDR, PARK [23]
                 0x84 => if c.running { (c.desc & 0x3ffff) | (1 << 20) } else { 0 },   // OUT_STATE: dscr addr + state
                 0x88 => c.eof_desc, 0x8c => c.eof_desc, 0x90 => c.desc, 0xa4 => c.pri, 0xa8 => c.peri_sel,
-                _ => self.ram.read(off),
+                _ => self.ram.fallback_read(off),
             };
         }
-        match off { 0x3c8 => self.misc, 0x40c => 0x2008250, _ => self.ram.read(off) }
+        match off { 0x3c8 => self.misc, 0x40c => 0x2008250, _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         if off < GDMA_CH_STRIDE * GDMA_CHANNELS as u32 {
@@ -62,7 +64,7 @@ impl Gdma {
                     0x00 => { r.conf0 = v & !1; if v & 1 != 0 { r.running = false; r.desc = 0; r.buf_pos = 0; r.rx_eof_pos = 0; } }   // IN_RST self-clears
                     0x04 => r.conf1 = v, 0x10 => r.int_ena = v, 0x14 => r.int_raw &= !v,
                     0x20 => {
-                        r.link = v & 0xF_FFFF;
+                        r.link = v & 0x1F_FFFF;
                         // START loads the descriptor at INLINK_ADDR. RESTART goes on from the descriptor
                         // the channel stopped at — after a ring's owner check failed, the one it could not
                         // fill — and loads INLINK_ADDR only when there is none. ESP-IDF v5.5.2 relies on
@@ -75,7 +77,7 @@ impl Gdma {
                         if v & (1 << 21) != 0 { r.running = false; }                                                                 // STOP
                     }
                     0x44 => r.pri = v, 0x48 => r.peri_sel = v & 0x3f,
-                    _ => self.ram.write(off, v),
+                    _ => self.ram.fallback_write(off, v),
                 }
                 return;
             }
@@ -89,11 +91,11 @@ impl Gdma {
                     if v & (1 << 20) != 0 { c.running = false; }                                                                                 // STOP
                 }
                 0xa4 => c.pri = v, 0xa8 => c.peri_sel = v & 0x3f,
-                _ => self.ram.write(off, v),
+                _ => self.ram.fallback_write(off, v),
             }
             return;
         }
-        match off { 0x3c8 => self.misc = v, _ => self.ram.write(off, v) }
+        match off { 0x3c8 => self.misc = v, _ => self.ram.fallback_write(off, v) }
     }
     /// Find the out channel bound to peripheral `peri` (GDMA_TRIG_PERIPH_*).
     pub fn out_channel_for(&self, peri: u32) -> Option<usize> { (0..GDMA_CHANNELS).find(|&i| self.out[i].running && self.out[i].peri_sel == peri) }

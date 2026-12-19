@@ -143,6 +143,15 @@ impl Dma2d {
     fn set(&mut self, off: u32, v: u32) { self.regs[(off / 4) as usize] = v; }
     fn out(ch: usize, off: u32) -> u32 { 0x100 * ch as u32 + off }
     fn inn(ch: usize, off: u32) -> u32 { IN_BASE + 0x100 * ch as u32 + off }
+    /// A channel register the model uses.
+    fn used(&self, off: u32) -> bool {
+        let o = off & 0xff;
+        if off < 0x100 * self.tx as u32 {
+            matches!(o, OUT_CONF0 | OUT_INT_RAW | OUT_INT_ENA | LINK_CONF | LINK_ADDR | OUT_EOF_DES_ADDR | OUT_PERI_SEL | OUT_COLOR_CONVERT | OUT_SCRAMBLE) || (OUT_COLOR_PARAM..OUT_COLOR_PARAM + 24).contains(&o)
+        } else if (IN_BASE..IN_BASE + 0x100 * self.rx as u32).contains(&off) {
+            matches!(o, IN_CONF0 | OUT_INT_RAW | OUT_INT_ENA | LINK_CONF | LINK_ADDR | IN_SUC_EOF_DES_ADDR | IN_PERI_SEL | IN_COLOR_CONVERT | IN_SCRAMBLE) || (IN_COLOR_PARAM..IN_COLOR_PARAM + 24).contains(&o)
+        } else { false }
+    }
     /// Asserted sources, in the order of the interrupt matrix: IN ch0, IN ch1, OUT ch0..2, then
     /// on v3 IN ch2 and OUT ch3 (sources 133 and 134, `soc/interrupts.h`).
     pub fn irq_bits(&self) -> u64 {
@@ -302,10 +311,10 @@ impl Device for Dma2d {
         // Transfers end at once here, so a channel is always idle.
         if off < IN_BASE && off & 0xff == STATE { return self.r(off) | 1 << 24; }
         if (IN_BASE..0xa00).contains(&off) && off & 0xff == STATE { return self.r(off) | 1 << 23; }
-        if off < 0x1000 { self.r(off) } else { 0 }
+        if self.used(off) { self.r(off) } else if off < 0x1000 { esp_periph::mmio::unmodelled(); self.r(off) } else { esp_periph::mmio::unmodelled(); 0 }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        if off >= 0x1000 { return WriteEffect::NONE; }
+        if off >= 0x1000 { esp_periph::mmio::unmodelled(); return WriteEffect::NONE; }
         let is_ch = (off < 0x100 * self.tx as u32) || (IN_BASE..IN_BASE + 0x100 * self.rx as u32).contains(&off);
         if is_ch && off & 0xff == OUT_INT_CLR {
             self.regs[((off - 0xc) / 4) as usize] &= !v;
@@ -317,9 +326,9 @@ impl Device for Dma2d {
             self.set(off, v & !IN_RST);
             self.set(off + LINK_CONF, self.r(off + LINK_CONF) & !INLINK_START);
         } else {
+            if !self.used(off) { esp_periph::mmio::unmodelled(); }
             self.set(off, v);
         }
-        let _ = OUT_INT_ENA;
         WriteEffect::NONE
     }
     fn irq_sources(&self) -> u64 { self.irq_bits() & 0x1f }

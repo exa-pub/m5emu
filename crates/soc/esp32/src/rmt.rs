@@ -138,7 +138,8 @@ impl Rmt {
             0x0a8 => self.int_ena,
             0x0fc => 0x1610_0000,
             0x800..=0xffc => self.mem[((off - 0x800) / 4) as usize],
-            _ => self.regs.read(off),
+            0x020..=0x05c | 0x0d0..=0x0ec => self.regs.read(off),      // CONF0 / CONF1, TX_LIM: kept and used
+            _ => self.regs.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -159,7 +160,8 @@ impl Rmt {
             0x0a8 => self.int_ena = v,
             0x0ac => self.int_raw &= !v,
             0x800..=0xffc => self.mem[((off - 0x800) / 4) as usize] = v,
-            _ => self.regs.write(off, v),
+            0x020..=0x05c | 0x0d0..=0x0ec => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
     }
 }

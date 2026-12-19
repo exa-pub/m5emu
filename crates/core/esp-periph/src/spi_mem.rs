@@ -49,7 +49,7 @@ impl SpiMem {
             0x58..=0x94 => self.w[((off - 0x58) / 4) as usize],
             0xa4 => 0,                                  // SUS_STATUS
             0x3fc => 0x2101040,
-            _ => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
     /// Returns true if a command must be executed against the flash array.
@@ -58,7 +58,7 @@ impl SpiMem {
             0x0 => { self.pending_cmd = v; return v & 0xffff_0003 != 0; }
             0x2c => {}   // RD_STATUS is written by hardware only
             0x58..=0x94 => self.w[((off - 0x58) / 4) as usize] = v,
-            _ => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
         false
     }

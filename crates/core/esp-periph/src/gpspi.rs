@@ -46,7 +46,7 @@ impl GpSpi {
             0x34 => self.int_ena, 0x3c => self.int_raw, 0x40 => self.int_raw & self.int_ena,
             0x98..=0xd4 => self.w[((off - 0x98) / 4) as usize],
             0xf0 => 0x2101_0100,
-            _ => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -57,7 +57,7 @@ impl GpSpi {
             // master's ISR runs for the first queued transaction (spi_ll_set_int_stat)
             0x44 => self.int_raw |= v,
             0x98..=0xd4 => self.w[((off - 0x98) / 4) as usize] = v,
-            _ => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
     }
     fn transfer(&mut self) {

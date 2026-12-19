@@ -49,6 +49,8 @@ impl ModemLpTimer {
     pub fn new(ticks_per_lp: u64, arm: u32) -> Self {
         ModemLpTimer { ram: RegRam::new(), arm, ticks: 0, ticks_per_lp: ticks_per_lp.max(1), count: 0, edge_armed: false, target_armed: false }
     }
+    /// A register the counter, its events or its arm register use.
+    fn modelled(&self, off: u32) -> bool { matches!(off, LP_ENABLE | LP_TARGET_EVENT | LP_EDGE_EVENT | LP_COUNT | LP_TARGET) || off == self.arm }
     fn lp_tick(&mut self) {
         if self.ram.read(LP_ENABLE) & 1 != 0 { self.count = (self.count + 1) & 0xff_ffff; }
         if std::mem::take(&mut self.edge_armed) { self.ram.write(LP_EDGE_EVENT, 1); }
@@ -60,13 +62,13 @@ impl ModemLpTimer {
 }
 
 impl Device for ModemLpTimer {
-    fn read(&mut self, off: u32) -> u32 { if off == LP_COUNT { self.count } else { self.ram.read(off) } }
+    fn read(&mut self, off: u32) -> u32 { if off == LP_COUNT { self.count } else if self.modelled(off) { self.ram.read(off) } else { self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if off == self.arm {
             if v & 1 != 0 { self.edge_armed = true; }
             if v & 1 << 16 != 0 { self.target_armed = true; }
         }
-        self.ram.write(off, v);
+        if self.modelled(off) { self.ram.write(off, v) } else { self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }

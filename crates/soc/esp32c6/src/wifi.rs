@@ -62,7 +62,8 @@ impl Device for ModemBb {
             IQ_EST_STATUS => self.ram.read(off) & !IQ_EST_DONE | if self.ram.read(IQ_EST) & IQ_EST_START != 0 { IQ_EST_DONE } else { 0 },
             MEAS => { let v = self.ram.read(off); v & !MEAS_DONE | if v & MEAS_START != 0 { MEAS_DONE } else { 0 } }
             SEQ_STATUS => self.ram.read(off) & !SEQ_DONE | if self.ram.read(SEQ) & 1 != 0 { SEQ_DONE } else { 0 },
-            _ => self.ram.read(off),
+            FREQ_CHAN | IQ_EST | SEQ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -71,7 +72,7 @@ impl Device for ModemBb {
             self.chan_switches += 1;
             self.chan_done = true;
         }
-        self.ram.write(off, v);
+        match off { FREQ_CHAN | FREQ_STATUS | IQ_EST | IQ_EST_STATUS | MEAS | SEQ | SEQ_STATUS => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -170,7 +171,9 @@ impl Device for WifiMac {
             TXQ_COMPLETE => self.txq_complete,
             ADDR_HIGH => if self.rx_filled_desc != 0 { self.rx_filled_desc } else { self.sram_high },
             TXQ_COMPLETE_CLR => 0,
-            _ => self.ram.read(off),
+            RX_RELOAD => self.ram.read(off),
+            o if Self::txq_of(o).is_some() => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         };
         if self.log { eprintln!("[wifi] rd +{:#05x} -> {:#010x}", off, v); }
         v
@@ -195,7 +198,8 @@ impl Device for WifiMac {
                 self.ram.write(off, v);
                 if v & (1 << 31) != 0 { self.tx_pending.push((Self::txq_of(o).unwrap(), v & 0xf_ffff)); }
             }
-            _ => self.ram.write(off, v),
+            MAC_INIT => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }

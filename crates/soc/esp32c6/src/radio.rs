@@ -549,7 +549,7 @@ impl Device for Ieee802154 {
             // ACK timeout, abort enables, pending, PTI, DMA config, the delay table, security
             0x04 | 0x08..=0x44 | 0x58 | 0x5c | 0x68 | 0x6c | 0x70 | 0x78 | 0x7c | 0x90 | 0xb8 | 0xbc | 0xc0..=0xcc | 0xd4 | 0xd8 | 0xe4 | 0xe8 | 0xf0 | 0xf4 | 0x100..=0x120 | 0x128..=0x140 => self.ram.read(off),
             0x144..=0x180 => 0,                                                                  // debug counters
-            _ => { self.note_unknown(off, false, 0); self.ram.read(off) }
+            _ => { self.note_unknown(off, false, 0); self.ram.fallback_read(off) }
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -561,7 +561,7 @@ impl Device for Ieee802154 {
             0xa8 => self.timer[0].threshold = v, 0xb0 => self.timer[1].threshold = v,
             0xd0 => self.dma_tx_addr = v, 0xe0 => self.dma_rx_addr = v,
             0x04 | 0x08..=0x44 | 0x58 | 0x5c | 0x68 | 0x6c | 0x70 | 0x78 | 0x7c | 0x90 | 0xb8 | 0xbc | 0xc0..=0xcc | 0xd4 | 0xd8 | 0xe4 | 0xe8 | 0xf0 | 0xf4 | 0x100..=0x120 | 0x128..=0x140 | 0x180 => self.ram.write(off, v),
-            _ => { self.note_unknown(off, true, v); self.ram.write(off, v) }
+            _ => { self.note_unknown(off, true, v); self.ram.fallback_write(off, v) }
         }
         WriteEffect::NONE
     }

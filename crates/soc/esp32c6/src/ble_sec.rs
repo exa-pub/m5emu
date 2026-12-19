@@ -38,6 +38,8 @@ pub struct BleSec { ram: RegRam, pub pending: bool, pub blocks: u64 }
 
 impl BleSec {
     pub fn new() -> Self { Self::default() }
+    /// A register the block cipher or the resolving-list search uses.
+    fn modelled(off: u32) -> bool { matches!(off, START | SRC | DST | DONE | RESOLVE_START | RESOLVE_FOUND | RESOLVE_STATUS) || (KEY..KEY + 16).contains(&off) }
     /// Run a started block through memory.
     pub fn run(&mut self, mem: &mut dyn DmaMemory) {
         if !std::mem::take(&mut self.pending) { return; }
@@ -54,7 +56,7 @@ impl BleSec {
 }
 
 impl Device for BleSec {
-    fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
+    fn read(&mut self, off: u32) -> u32 { if Self::modelled(off) { self.ram.read(off) } else { self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if off == START && v & 1 != 0 { self.pending = true; self.ram.write(DONE, 0); }
         if off == RESOLVE_START && v & 1 != 0 {
@@ -62,7 +64,7 @@ impl Device for BleSec {
             let st = self.ram.read(RESOLVE_STATUS);
             self.ram.write(RESOLVE_STATUS, st | RESOLVE_DONE);
         }
-        self.ram.write(off, v);
+        if Self::modelled(off) { self.ram.write(off, v) } else { self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }

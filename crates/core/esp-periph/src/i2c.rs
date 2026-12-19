@@ -119,7 +119,7 @@ impl I2c {
             0x28 => self.int_ena,
             0x2c => self.int_raw & self.int_ena,
             0x58..=0x74 => self.cmd[((off - 0x58) / 4) as usize],
-            _ => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
 
@@ -133,7 +133,7 @@ impl I2c {
             0x24 => self.int_raw &= !v,
             0x28 => self.int_ena = v,
             0x58..=0x74 => self.cmd[((off - 0x58) / 4) as usize] = v & !(1 << 31),
-            _ => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
     }
 

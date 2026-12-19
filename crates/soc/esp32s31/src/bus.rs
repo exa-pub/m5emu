@@ -287,7 +287,7 @@ impl SocBus {
             PSRAM_MMU_POWER_CTRL => self.psram_mmu_ctrl,
             _ => self.periph.read32(a),
         };
-        match size { 1 => (w >> ((addr & 3) * 8)) & 0xff, 2 => (w >> ((addr & 2) * 8)) & 0xffff, _ => w }
+        esp_periph::mmio::subword_load(w, addr, size)
     }
 
     fn periph_write_now(&mut self, addr: u32, v: u32, size: u32) {
@@ -295,8 +295,7 @@ impl SocBus {
         let old = if size == 4 { 0 } else { self.periph_read_now(a, 4) };
         let v = match size {
             4 => v,
-            1 => { let sh = (addr & 3) * 8; (old & !(0xff << sh)) | ((v & 0xff) << sh) }
-            _ => { let sh = (addr & 2) * 8; (old & !(0xffff << sh)) | ((v & 0xffff) << sh) }
+            _ => esp_periph::mmio::subword_store(old, addr, v, size),
         };
         match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),

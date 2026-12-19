@@ -29,7 +29,7 @@ impl Device for Gdma {
             let n = (off / 0x10) as usize;
             let raw = pack(g.inp[n].int_raw, &IN) | pack(g.out[n].int_raw, &OUT);
             let ena = pack(g.inp[n].int_ena, &IN) | pack(g.out[n].int_ena, &OUT);
-            return match off % 0x10 { 0 => raw, 4 => raw & ena, 8 => ena, _ => 0 };
+            return match off % 0x10 { 0 => raw, 4 => raw & ena, 8 => ena, _ => { esp_periph::mmio::unmodelled(); 0 } };
         }
         g.read(map(off))
     }
@@ -41,7 +41,7 @@ impl Device for Gdma {
             match off % 0x10 {
                 8 => { g.inp[n].int_ena = input; g.out[n].int_ena = output; }
                 0 | 12 => { g.inp[n].int_raw &= !input; g.out[n].int_raw &= !output; }
-                _ => {}
+                _ => esp_periph::mmio::unmodelled(),
             }
         } else { g.write(map(off), value); }
         WriteEffect::NONE

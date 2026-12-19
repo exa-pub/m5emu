@@ -105,7 +105,7 @@ impl Device for Mcpwm {
             0x114 => self.raw,
             0x118 => self.raw & self.regs.read(0x110),
             0x11c => 0,
-            _ => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, value: u32) -> WriteEffect {
@@ -126,7 +126,7 @@ impl Device for Mcpwm {
             }
             _ => {
                 let old = self.regs.read(off);
-                self.regs.write(off, value);
+                self.regs.fallback_write(off, value);
                 for timer in 0..3 {
                     if off == 4 + timer as u32 * 16 && value & (3 << 24) == 0 { self.timers[timer] = value; }
                     if off == 8 + timer as u32 * 16 && value & 7 >= 2 && old & 7 < 2 { self.phase[timer] = 0; }

@@ -188,7 +188,7 @@ impl Gpio {
             0x154..=0x550 => self.func_in_sel[((off - 0x154) / 4) as usize],
             0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize],
             0x6fc => 0x2006130,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -221,7 +221,7 @@ impl Gpio {
                 });
             },
             0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize] = v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         // enable changes also change what's visible on pins
         if matches!(off, 0x4 | 0x8 | 0xc | 0x10 | 0x14 | 0x18 | 0x20 | 0x24 | 0x28 | 0x2c | 0x30 | 0x34) { self.note_out(old, old_enable); self.resolve((old ^ self.out) | (old_enable ^ self.enable), self.matrix_input_pins); }

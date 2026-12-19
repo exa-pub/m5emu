@@ -52,10 +52,10 @@ impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
     pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], ram: RegRam::new() } }
     pub fn read(&self, off: u32) -> u32 {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize], _ => self.ram.read(off) }
+        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize], _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f, _ => self.ram.write(off, v) }
+        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f, _ => self.ram.fallback_write(off, v) }
     }
 }
 impl Device for IntMatrix {
@@ -86,7 +86,7 @@ impl Intc {
             0x0c..=0x88 => self.lines.pri[((off - 0x0c) / 4) as usize], 0x8c => self.lines.thresh,
             0x90..=0x9c => (self.sw_int >> ((off - 0x90) / 4)) & 1,
             0xa8 => 0,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn intpri_write(&mut self, off: u32, v: u32) {
@@ -95,7 +95,7 @@ impl Intc {
             0x0c..=0x88 => self.lines.pri[((off - 0x0c) / 4) as usize] = v & 0xf, 0x8c => self.lines.thresh = v & 0xf,
             0x90..=0x9c => { let b = (off - 0x90) / 4; if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
             0xa8 => self.lines.edge_pending &= !v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// PLIC register order: enable, type, clear, EIP status, 32 priorities, then the threshold at
@@ -139,10 +139,12 @@ impl Cache {
             0x0d8 => v | (1 << 1),                 // PRELOAD_CTRL: PRELOAD_DONE
             0x134 => v | (1 << 1),                 // AUTOLOAD_CTRL: AUTOLOAD_DONE
             0x3fc => 0x2207_0400,                  // DATE
-            _ => v,
+            _ => self.ram.fallback_read(off),
         }
     }
-    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v); }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off { 0x02c | 0x088 | 0x098 | 0x0d8 | 0x134 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+    }
 }
 impl Device for Cache {
     fn read(&mut self, off: u32) -> u32 { Cache::read(self, off) }
@@ -160,11 +162,20 @@ pub struct LpSys {
     /// LP_TIMER: RTC slow-clock ticks since power-on and the value latched by an UPDATE
     pub slow_ticks: u64,
     pub time_latch: u64,
+    /// LP_WDT: the RTC watchdog (`esp_periph::rwdt`), CONFIG0..WPROTECT at 0x800..0x818
+    pub wdt: esp_periph::rwdt::Rwdt,
 }
 impl Default for LpSys { fn default() -> Self { Self::new() } }
 impl LpSys {
     pub const CLKRST: u32 = 0x000; pub const AON: u32 = 0x400; pub const WDT: u32 = 0x800; pub const TIMER: u32 = 0xc00;
-    pub fn new() -> Self { LpSys { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0 } }
+    pub fn new() -> Self { LpSys { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: Self::new_wdt() } }
+    /// LP_WDT_CONFIG0..4 and LP_WDT_WPROTECT at reset (C6 and C5 SVDs; the P4's and S31's too)
+    pub fn new_wdt() -> esp_periph::rwdt::Rwdt { esp_periph::rwdt::Rwdt::new([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], 0) }
+    /// Advance the RTC timer and the watchdog by slow-clock ticks.
+    pub fn tick_slow(&mut self, ticks: u64) {
+        self.slow_ticks += ticks;
+        if let Some(cause) = self.wdt.tick(ticks) { if !self.sw_reset { self.request_reset(cause); } }
+    }
     fn request_reset(&mut self, cause: u32) { self.reset_cause = cause; self.sw_reset = true; }
     pub fn read(&self, off: u32) -> u32 {
         match off {
@@ -172,7 +183,10 @@ impl LpSys {
             0xc14 => self.time_latch as u32, 0xc18 => (self.time_latch >> 32) as u32,   // LP_TIMER_MAIN_BUF0
             0xc10 => self.ram.read(off) & !(1 << 28),                                   // MAIN_TIMER_UPDATE self-clears
             0x3fc | 0x7fc | 0xbfc | 0xffc => 0x2207_0400,
-            _ => self.ram.read(off),
+            0x400..=0x424 => self.ram.read(off),                                        // LP_AON_STORE0..9: kept over a reset
+            0x800..=0x818 => self.wdt.read(off - 0x800).unwrap_or(0),
+            0x824 | 0x828 => (self.wdt.int_raw as u32) << 31 & if off == 0x828 { self.ram.read(0x82c) } else { !0 },   // INT_RAW / INT_ST .LP_WDT
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -180,7 +194,10 @@ impl LpSys {
             0x434 => { if v & (1 << 31) != 0 { self.request_reset(RST_SW_SYS); } self.ram.write(off, v & !(1 << 31)); }   // LP_AON_SYS_CFG.HPSYS_SW_RESET
             0x438 => { if v & (1 << 28) != 0 { self.request_reset(RST_SW_CPU); } self.ram.write(off, v & !(1 << 28)); }   // LP_AON_CPUCORE0_CFG.CPU_CORE0_SW_RESET
             0xc10 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v); }
-            _ => self.ram.write(off, v),
+            0x010 | 0x400..=0x424 | 0x82c => self.ram.write(off, v),
+            0x800..=0x818 => { self.wdt.write(off - 0x800, v); }
+            0x830 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },                // INT_CLR.LP_WDT
+            _ => self.ram.fallback_write(off, v),
         }
     }
 }
@@ -188,7 +205,9 @@ impl Device for LpSys {
     fn read(&mut self, off: u32) -> u32 { LpSys::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { LpSys::write(self, off, v); WriteEffect::NONE }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
-    fn tick(&mut self, ticks: u64) { self.slow_ticks += ticks; }
+    fn tick(&mut self, ticks: u64) { self.tick_slow(ticks); }
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until() }
 }
 
 /// The C6's SPI flash controller is the shared `SpiMem` plus a few status registers of its own:
@@ -233,12 +252,12 @@ impl Device for AnaMst {
         match off {
             0x00 | 0x04 => self.ctrl_read(off),
             0x18 => self.ram.read(off) | (1 << 24),
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if (off == 0x00 || off == 0x04) && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
-        self.ram.write(off, v);
+        match off { 0x00 | 0x04 | 0x18 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -252,8 +271,8 @@ impl AssistDebug {
     pub fn new() -> Self { AssistDebug { saved_pc: 0, ram: RegRam::new() } }
 }
 impl Device for AssistDebug {
-    fn read(&mut self, off: u32) -> u32 { match off { 0x48 => self.saved_pc, _ => self.ram.read(off) } }   // CORE_0_RCD_PDEBUGPC
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 { match off { 0x48 => self.saved_pc, _ => self.ram.fallback_read(off) } }   // CORE_0_RCD_PDEBUGPC
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.fallback_write(off, v); WriteEffect::NONE }
 }
 
 pub use esp_periph::rmt_compact::RmtCompact as RmtC6;
@@ -283,8 +302,8 @@ impl GdmaC6 {
     }
 }
 impl Device for GdmaC6 {
-    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => self.gdma.read(o), None => self.ram.read(off) } }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { match Self::map(off) { Some(o) => self.gdma.write(o, v), None => self.ram.write(off, v) } WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => self.gdma.read(o), None => self.ram.fallback_read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { match Self::map(off) { Some(o) => self.gdma.write(o, v), None => self.ram.fallback_write(off, v) } WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { Device::irq_sources(&self.gdma) }
     fn debug(&mut self, on: bool) { self.gdma.dbg = on; }
 }
@@ -311,13 +330,20 @@ impl Pcr {
             0x114 => v | 0x5,                                  // CPU_WAITI_CONF: CPUPERIOD_SEL 1, PLL_FREQ_SEL 1 (HRO)
             0x124 => 480 << 8 | 20,                            // SYSCLK_FREQ_QUERY_0: PLL 480 MHz, FOSC 20 MHz
             0xffc => 0x2207_0400,
-            _ => v,
+            o if Self::used(o) => v,
+            _ => self.ram.fallback_read(off),
         }
     }
+    /// The configuration words the models take their clocks from (UART0/1, LEDC, I2S, MCPWM:
+    /// `Peripherals`) and the reset values set in `new`.
+    fn used(off: u32) -> bool { matches!(off, 0x004 | 0x010 | 0x01c | 0x034 | 0x038 | 0x070..=0x07c | 0x09c | 0x0a0 | 0x11c | 0x128) }
 }
 impl Device for Pcr {
     fn read(&mut self, off: u32) -> u32 { Pcr::read(self, off) }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off { 0x110 | 0x114 => self.ram.write(off, v), o if Self::used(o) => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        WriteEffect::NONE
+    }
 }
 
 /// LPPERI + 0x8 is the hardware RNG (`WDEV_RND_REG` on this chip). The model is the shared
@@ -403,8 +429,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x06 "RMT" (rmt) => [src::RMT];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
     0x0c "I2S0" (i2s) => [src::I2S];
-    0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
-    0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x08 "TIMG0" (timg[0]) => [src::TG0_T0, NO_SOURCE, src::TG0_WDT];
+    0x09 "TIMG1" (timg[1]) => [src::TG1_T0, NO_SOURCE, src::TG1_WDT];
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
     0x10 "INTMTX" (intmtx) => [];
@@ -442,6 +468,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
@@ -458,7 +485,7 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
+            timg: [TimerGroup::with_wdt(1, (40, 80)), TimerGroup::with_wdt(1, (40, 80))], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
@@ -548,7 +575,15 @@ impl Peripherals {
 
     /// Advance every clocked device by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB-domain
     /// timers, the RTC slow clock), with delivered-tick accounting so a slow clock never drifts.
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.lpsys.sw_reset { self.lpsys.sw_reset = true; self.lpsys.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
 
     /// CPU cycles until the earliest device deadline (systimer, TIMG, the radio's air-time and
     /// timer countdowns, a running RMT channel), conservative by one device tick;
