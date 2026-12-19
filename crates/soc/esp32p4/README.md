@@ -227,7 +227,19 @@ and the ROM's own variables (`heap_tlsf_table_ptr`, `coexist_funcs`: ESP-IDF fil
 only while it reads NULL) kept the values the last boot's app left in them; every reset now puts
 the ROM's variable span back as the ROM boots with it.
 
+A co-processor's enable may also be a line the board drives rather than a P4 pin (the
+T-Display-P4's C6 on the XL9535's IO14): its wiring names `coproc::BOARD_ENABLE`, and the bus
+asks the board (`BoardModel::coprocessor_enable`) each time its parts catch up.
+
+LEDC (0x500D_3000, source 52) is the shared model in the P4's layout: eight channels with the
+C6's 20-bit timers and 25-bit duty, its clock from HP_SYS_CLKRST_PERI_CLK_CTRL22 (XTAL, RC_FAST,
+PLL_F80M), and the gamma fades (`LEDC_CHn_GAMMA_CONF`, the gamma RAM at 0x400) stepped at the
+timer's overflows, ending with DUTY_CHNG_END: LilygoBox fades the T-Display-P4's backlight in
+with `LEDC_FADE_WAIT_DONE` and waited for ever without it. Its PWM does not reach the board yet.
+
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);
 the strapping register reads 0x08 (SPI boot) and `PSRAM_CAP` codes are guesses; the cache
-controller completes everything at once and keeps no contents.
+controller completes everything at once and keeps no contents; an LEDC fade loads its start
+duty at the first overflow after DUTY_START and counts its steps from there (when the hardware
+loads it is not documented).

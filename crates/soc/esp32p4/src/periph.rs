@@ -4,7 +4,7 @@
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
+use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
@@ -35,6 +35,8 @@ pub mod src {
     pub const TG0_T0: usize = 46; pub const TG1_T0: usize = 49;
     pub const SYSTIMER_T0: usize = 53; pub const SYSTIMER_T1: usize = 54; pub const SYSTIMER_T2: usize = 55;
     pub const GPIO: usize = 74;
+    /// `INTERRUPT_CORE0_LEDC_INT_MAP_REG` at 0xD0 (`interrupt_core0_reg.h`)
+    pub const LEDC: usize = 52;
     /// `HP_SYSTEM_CPU_INT_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 79;
     /// sources 128..132 do not exist; v3's 133..135 have their map registers after the status words
@@ -281,6 +283,8 @@ pub struct Peripherals {
     pub intmtx: IntMatrix,
     pub hp_sys: HpSys,
     pub clkrst: ClkRst,
+    /// LEDC (0x500D_3000) with its gamma RAM at 0x400; its clock is HP_SYS_CLKRST's
+    pub ledc: Ledc,
     pub lp: LpAon,
     pub rng: Rng,
     /// the analog I2C master (`LP_I2C_ANA_MST`, 0x5012_4000): the C6's register layout
@@ -346,6 +350,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xcb "UART1" (uart[1]) => [src::UART1];
     0xd0 "SPI2" (spi2) => [src::SPI2];
     0xd2 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
+    0xd3 "LEDC" (ledc) => [src::LEDC];
     0xd6 "INTMTX" (intmtx) => [];
     0xde "ADC" (adc) => [];
     0xe0 "GPIO" (gpio) => [src::GPIO];
@@ -387,7 +392,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -461,6 +466,17 @@ impl Peripherals {
         // The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
         // PLL_F160M) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at 0x38/0x3C.
         // The P4's source 0 is XTAL, 1 APLL (not modelled), 3 PLL_F160M (`i2s_ll_get_clk_src`).
+        // HP_SYS_CLKRST_PERI_CLK_CTRL22 (0x9C): LEDC_CLK_SRC_SEL [1:0] (0 XTAL, 1 RC_FAST, 2
+        // PLL_F80M, `ledc_ll_set_slow_clk_sel`), LEDC_CLK_EN 2; HP_RST_EN1 (0xC4) bit 29 resets it
+        if addr == 0x500E_609C {
+            let c = self.clkrst.read(0x9c);
+            self.ledc.external_clock_hz = if c & 4 == 0 { 0 } else { match c & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+        }
+        if addr == 0x500E_60C4 && v & (1 << 29) != 0 {
+            let hz = self.ledc.external_clock_hz;
+            self.ledc = Self::ledc();
+            self.ledc.external_clock_hz = hz;
+        }
         if (0x500E_6050..=0x500E_605C).contains(&addr) {
             let r = |p: &mut Self, o: u32| p.clkrst.read(o);
             let (c14, c15, c16, c17) = (r(self, 0x50), r(self, 0x54), r(self, 0x58), r(self, 0x5c));
@@ -474,6 +490,9 @@ impl Peripherals {
     }
 
     pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+
+    /// The LEDC at reset: it counts in the bus's APB ticks (a quarter of the CPU clock).
+    fn ledc() -> Ledc { let mut l = Ledc::new(LedcLayout::P4); l.tick_hz = CPU_HZ / 4; l }
     pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
 
     /// Re-derive both CLICs' external lines from the sources.
