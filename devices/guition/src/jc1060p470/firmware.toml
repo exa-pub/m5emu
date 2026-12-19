@@ -59,4 +59,5 @@ name = "xiaozhi"
 seconds = 5
 coprocessor = "JC1060P470_C6.bin"
 console = ["Application: STATE: configuring", "rpc_wrap: Received Slave ESP Init", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-"]
-notes = "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt."
+blank = true
+notes = "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt. The golden is blank (white): the configuration page's text is too small for the 96-pixel picture, so the console lines carry the proof."

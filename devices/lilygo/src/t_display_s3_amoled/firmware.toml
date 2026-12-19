@@ -56,4 +56,5 @@ script = """
 7.15 board {"t":"key","name":"boot","down":false}
 """
 console = ["T-DISPLAY-S3-AMOLED FACTORY TEST", "scan done", "Connecting to xinyuandianzi"]
-notes = "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in."
+blank = true
+notes = "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in. The run ends on the black step with the Wi-Fi test's few lines: a blank golden; the console lines carry the proof."

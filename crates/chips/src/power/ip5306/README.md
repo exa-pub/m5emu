@@ -11,7 +11,7 @@ Injoinic power-bank SoC, I2C or none. The I2C variant answers at 0x75 ([M5Unifie
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 20 firmware proofs (11 with console checks, 19 with a golden picture) on 7 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 10 firmware proofs reached it (1 with console checks, 9 with a golden picture) on 5 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

@@ -10,7 +10,7 @@
 //!
 //! `seconds` is the branch's end and `stdout` / `stderr` the files its output goes to, starting
 //! with everything the trunk printed before the branch point, so that each holds what an
-//! uninterrupted run would print. `script`, `screenshot`, `name` and `at` are optional. `at` is
+//! uninterrupted run would print. `script`, `screenshot`, `coverage`, `name` and `at` are optional. `at` is
 //! where the branch leaves the trunk, in emulated seconds; by default 1 ms before the script's
 //! first action, or before the end. Lines are read one at a time, so the trunk only ever runs
 //! forward: a branch whose point is behind the trunk is refused when an action of its script
@@ -36,6 +36,7 @@ pub struct Spec {
     pub screenshot: Option<String>,
     pub stdout: String,
     pub stderr: String,
+    pub coverage: Option<String>,
 }
 
 impl Spec {
@@ -51,6 +52,7 @@ impl Spec {
             screenshot: text("screenshot"),
             stdout: text("stdout").ok_or("no stdout file")?,
             stderr: text("stderr").ok_or("no stderr file")?,
+            coverage: text("coverage"),
         })
     }
 }

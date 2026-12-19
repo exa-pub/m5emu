@@ -97,13 +97,13 @@ name = "coex"
 seconds = 21
 boot = 6
 script = """
-0.0 world ble B1 beacon at 3,0 name=Lamp
+6.0 world ble B1 beacon at 3,0 name=Lamp
 6.0 key \\x03
 6.5 serial import network, time, socket, bluetooth
 7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
 11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
 11.5 serial n=[0]; ble = bluetooth.BLE(); ble.active(True)
-12.5 serial exec("def cb(e, d):\\n n[0] += 1"); ble.irq(cb); ble.gap_scan(0, 100000, 50000); print('SCANNING')
+12.5 serial exec("def cb(e, d):\\n n[0] += 1"); ble.irq(cb); ble.gap_scan(0, 100000, 50000); print('SCAN' + 'NING')
 13.0 serial t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.103', 80)); s.send(b'GET /200000 HTTP/1.0\\r\\n\\r\\n'); m=0
 13.5 serial exec("while 1:\\n b=s.recv(4096)\\n if not b: break\\n m+=len(b)\\nprint('GOT', m)")
 20.0 serial print('ADV', n[0] > 0)
@@ -155,7 +155,8 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 absent = ["BLE assert"]
 notes = "The chip's own controller (ROM and library link layer on the link controller model) and the world's link-layer central: CONNECT_IND, connection events on hopping channels, acknowledgements; the central discovers the services and reads the device name."
 

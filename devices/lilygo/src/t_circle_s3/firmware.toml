@@ -56,7 +56,7 @@ device = "t-circle-s3"
 name = "music-loop"
 seconds = 6
 screen = false
-console = ["audio out on GPIO6", "dBFS"]
+log = ["audio out on GPIO6", "dBFS"]
 notes = "It only plays music: the amplifier's I2S data is heard (the display stays off)."
 
 [[firmware]]

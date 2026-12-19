@@ -3,6 +3,7 @@
 //! chips' RNG), one file each, plus the plumbing that mounts them: the `Device` trait every model
 //! implements and the `DeviceSet` table a chip fills in once — dispatch, interrupt sources, clock
 //! ticks and timer deadlines all come from that one table.
+pub mod audit;
 pub mod device;
 pub mod mmio;
 pub mod regram;

@@ -31,6 +31,7 @@ SOCS = ROOT / "crates/soc"
 OUT = ROOT / "docs/catalog.md"
 FW_MD = ROOT / "docs/firmware.md"
 FW_JSON = ROOT / "docs/firmware.json"
+COVERAGE = ROOT / "docs/coverage.json"
 FW_SCHEMA = 1
 FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "size", "notes", "proof",
           "parts", "members", "version", "chip", "source", "status", "status_notes", "status_link"}
@@ -183,6 +184,129 @@ def check_correctness():
             errors.append(f"{where}: its ## Correctness section needs evidence lines (- E0..E5) and a link to docs/audit/evidence.md")
 
 
+# --- what the proofs reached (docs/coverage.json, written by scripts/regress.py --coverage) ----
+
+def load_coverage(path=COVERAGE):
+    """{"device/name": {"parts": [...], "blocks": {soc: [...]}, "unmodelled": {soc: [...]}}}."""
+    return json.loads(path.read_text())["proofs"] if path.exists() else {}
+
+
+@functools.cache
+def chip_source(dir):
+    return "".join(f.read_text() for f in sorted(pathlib.Path(dir).glob("*.rs")))
+
+
+def chips_of(part, components, chips):
+    """The chip directories a coverage entry stands for. A model is named by its type
+    (`chips::<function>::<module>::Type`, inside whatever wrapper carries it), a panel by its spec's
+    name (`panel:NAME`, defined as a string in one display directory). A chip directory that only
+    re-exports a shared model (`super::<module>::`) stands for the model where the device carries
+    it rather than the model's own directory."""
+    if part.startswith("panel:"):
+        # the spec's name is defined in the chip's directory, or is the controller's name with the
+        # module's after it (`ILI9341V-ES3C28P`, a spec a device derives); else the device's only display
+        name = part[6:]
+        token = re.sub(r"[^a-z0-9]", "", re.split(r"[-_ ]", name.lower())[0])
+        shown = [c for c in components if c in chips and chips[c][0] == "display" and chips[c][2]]
+        found = {c for c, (function, dir, model) in chips.items() if function == "display" and model and f'"{name}"' in chip_source(dir)}
+        found |= {c for c in shown if token.startswith(c)}
+        if not found & set(components) and len(shown) == 1:
+            found = set(shown)
+    else:
+        found = set()
+        for function, module in re.findall(r"chips::(\w+)::(\w+)::", part):
+            if module in chips and chips[module][0] == function and chips[module][2]:
+                found.add(module)
+            found |= {c for c in components if c in chips and chips[c][2] and c != module
+                      and re.search(rf"\b{module}::", chip_source(chips[c][1]))}
+    carried = found & set(components)
+    return carried or found
+
+
+def proof_reach(coverage, devices, chips):
+    """{(device, proof): set of chip directories its run reached} from the coverage record."""
+    out = {}
+    for key, entry in coverage.items():
+        device, name = key.split("/", 1)
+        components = devices.get(device, {}).get("components", [])
+        out[(device, name)] = set().union(*[chips_of(part, components, chips) for part in entry.get("parts", [])])
+    return out
+
+
+def plural(n, word, words=None):
+    return f"{n} {word if n == 1 else words or word + 's'}"
+
+
+def correctness_e4(fams, chips, socs, coverage=None):
+    """The `- E4:` lines of the chip and SoC READMEs, from what each proof's run reached:
+    {README path: its text with the line replaced}."""
+    coverage = load_coverage() if coverage is None else coverage
+    devices = {d["id"]: d for f in fams for d in f[3]}
+    every = {(p["device"], p["name"]): p for p in regress.proofs()}
+    for key in sorted(set(every) - {tuple(k.split("/", 1)) for k in coverage}):
+        errors.append(f"{COVERAGE.relative_to(ROOT)}: no coverage of {key[0]}/{key[1]} (python3 scripts/regress.py --coverage {key[0]}/{key[1]})")
+    for key in sorted(k for k in coverage if tuple(k.split("/", 1)) not in every):
+        errors.append(f"{COVERAGE.relative_to(ROOT)}: {key} is no proof (python3 scripts/regress.py --coverage drops it)")
+    reach = proof_reach(coverage, devices, chips)
+    def kinds(keys):
+        ps = [every[k] for k in keys if k in every]
+        return sum(1 for p in ps if p.get("console") or p.get("log")), sum(1 for p in ps if p.get("screen", True))
+    link = "docs/coverage.json"
+    out = {}
+    def replace(readme, up, line):
+        text = readme.read_text()
+        m = re.search(r"^## Correctness\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if not m:
+            return
+        body = m.group(1)
+        new = re.sub(r"^- E4:.*$", lambda _: line.replace("UP/", up), body, count=1, flags=re.M) if re.search(r"^- E4:", body, re.M) else \
+            re.sub(r"^(- E[0-5])", lambda g: line.replace("UP/", up) + "\n" + g.group(1), body, count=1, flags=re.M)
+        if new != body:
+            out[readme] = text[:m.start(1)] + new + text[m.end(1):]
+    for c, (function, dir, model) in chips.items():
+        readme = dir / "README.md"
+        if not model or not readme.exists():
+            continue
+        carriers = {k for k in every if c in devices.get(k[0], {}).get("components", []) + devices.get(k[0], {}).get("passive", [])}
+        reached = {k for k, cs in reach.items() if c in cs and k in every}
+        if reached:
+            con, gold = kinds(reached)
+            line = (f"- E4: {plural(len(reached), 'firmware proof')} reached it ({con} with console checks, {gold} with a golden picture) on "
+                    f"{plural(len({k[0] for k in reached}), 'device')}, of {len(carriers | reached)} on devices that carry it ([coverage](UP/{link})): "
+                    "transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.")
+        else:
+            line = (f"- E4: none: {'no proof runs on a device that carries it' if not carriers else plural(len(carriers), 'proof') + ' on devices that carry it, and none reached it'} "
+                    f"([coverage](UP/{link})).")
+        out_up = "../" * len(readme.parent.relative_to(ROOT).parts)
+        replace(readme, out_up, line)
+    for soc, (dir, modelled) in socs.items():
+        readme = dir / "README.md"
+        if not modelled or not readme.exists():
+            continue
+        runs = {tuple(k.split("/", 1)): e for k, e in coverage.items() if soc in e.get("blocks", {}) and tuple(k.split("/", 1)) in every}
+        if not runs:
+            line = f"- E4: none: no proof runs on the {soc} ([coverage](UP/{link}))."
+        else:
+            con, gold = kinds(runs)
+            main = sum(1 for k in runs if devices.get(k[0], {}).get("chip", {}).get("soc") == soc)
+            count = {}
+            for e in runs.values():
+                for b in e["blocks"][soc]:
+                    count[b] = count.get(b, 0) + 1
+            ram = {}
+            for e in runs.values():
+                for b in e.get("unmodelled", {}).get(soc, []):
+                    ram[b] = ram.get(b, 0) + 1
+            ranked = lambda d: ", ".join(f"{b} {n}" for b, n in sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
+            role = f", {len(runs) - main} of them as a co-processor" if len(runs) > main else ""
+            line = (f"- E4: {plural(len(runs), 'proof')} ran on it{role} ({con} with console checks, {gold} with a golden picture). "
+                    f"Register blocks they reached through a model, with the number of proofs: {ranked(count)}. "
+                    + (f"Blocks without a model they accessed (register RAM): {ranked(ram)}. " if ram else "")
+                    + f"From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](UP/{link})).")
+        replace(readme, "../" * len(readme.parent.relative_to(ROOT).parts), line)
+    return out
+
+
 def documented():
     """Families with a README.md and firmware.toml but no device.toml: boards not emulated yet."""
     for readme in sorted(ROOT.glob("devices/*/src/*/README.md")):
@@ -288,7 +412,7 @@ def proof_checks(p):
     wifi-setup (it reaches its Wi-Fi setup or soft-AP mode), cellular (a modem on the board joins
     its network), camera, ble, sensors (the world's values), coprocessor (a second SoC runs beside
     it), console (other console lines)."""
-    console = " ".join(p.get("console", []))
+    console = " ".join(p.get("console", []) + p.get("log", []))
     verbs = {}
     for line in p.get("script", "").splitlines():
         words = line.split()
@@ -409,7 +533,7 @@ def firmware_entries(fams, docs):
                     "device": p["device"], "name": p.get("name"), "role": p["role"],
                     **({"firmware": p["firmware"]} if p["role"] == "coprocessor" else {}),
                     "seconds": p.get("seconds"), "checks": proof_checks(p),
-                    "console": p.get("console", []), "absent": p.get("absent", []),
+                    "console": p.get("console", []), "log": p.get("log", []), "absent": p.get("absent", []),
                     "golden": f"tests/golden/{p['device']}/{p.get('name')}.png" if p.get("screen", True) else None,
                     "notes": p.get("notes"),
                 } for p in proofs],
@@ -665,7 +789,10 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
     fw_md, fw_json = firmware_docs(*entries)
-    outputs = [(OUT, text), (FW_MD, fw_md), (FW_JSON, fw_json)]
+    outputs = [(OUT, text), (FW_MD, fw_md), (FW_JSON, fw_json)] + sorted(correctness_e4(fams, chips, socs).items())
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        sys.exit(1)
     if "--check" in sys.argv:
         stale = [path for path, content in outputs if not path.exists() or path.read_text() != content]
         for path in stale:

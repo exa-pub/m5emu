@@ -8,27 +8,29 @@ linking the test that now covers it.
 
 ### R1
 
-**Proof verdicts can pass vacuously.** Every E4 claim rests on `regress.py`'s verdict.
-- A run that stops early passes: m5emu ends the run with exit 0 after an unimplemented
-  instruction or any other stop when there is no page (`crates/m5emu/src/main.rs:373-374,409`),
-  and `regress.py` parses the emulated seconds but never compares them with the proof's
-  (`scripts/regress.py:286`).
-- Console checks are substrings of stdout **and** stderr (`regress.py:292`), which carry the
-  emulator's `[script]` echo of every input (`esp-soc/src/machine.rs:1150`): `cores3/coex`
-  expects `SCANNING`, which its own script line prints (`devices/m5stack/src/cores3/firmware.toml:106,111`).
-- Goldens are compared as 96-pixel thumbnails with a mean ≤ 8 and ≤ 8 % pixels off by > 64.
-  Verified: 139 of the 391 goldens accept a flat screen of their own dominant colour (45 of
-  those proofs check nothing else) and 22 accept an all-black screen, among them the
-  golden-only `core-basic/factory`, `core-gray/factory`, `stickc-plus2/userdemo`,
-  `esp32-c6-touch-amoled-1.32/factory`, `-1.43/factory` and `esp32-s3-touch-amoled-1.32/factory`.
-  `esp32-s3-lcd-0.85/factory.png` is solid red while its note claims the network page.
-- `catalog.py --check` does not check that `boot` precedes the first input (`cores3/coex` has
-  `boot = 6` and an input at 0.0).
+**Closed (WP4).** Proof verdicts could pass vacuously; they are strict now
+(`scripts/regress.py`, tested by `scripts/test_scripts.py` in CI; rules in
+[CONTRIBUTING](../../CONTRIBUTING.md#regression-suite)):
+- m5emu exits non-zero when a headless run stops before its `--seconds`, and `regress.py`
+  fails a run whose end-of-run line falls short of the proof's seconds or is missing, whose log
+  has an emulator fault (unimplemented instruction, stopped core or co-processor, panic), whose
+  firmware crashed (Guru Meditation, abort, assert, stack overflow) or reset more often than the
+  proof's `resets`.
+- `console` lines are matched against the guest's console (stdout) only; world and model
+  observations moved to a separate `log` field (26 proofs), matched against the emulator's log
+  without the script's echo. `cores3/coex` prints `SCANNING` computed now.
+- A screenshot may differ from its golden in at most half of the pixels in which the golden
+  differs from its dominant colour or from black, so neither a flat screen of that colour nor a
+  black one passes any golden; `catalog.py --check` refuses a golden that is blank itself unless
+  the proof declares `blank = true` with console lines (5 do), and an input scripted before a
+  proof's `boot` (`cores3/coex` had one).
+- Model mutation (`m5emu --mutate`, `regress.py --mutate`) shows which proofs notice a broken
+  part, and per-proof coverage (`--coverage`, [docs/coverage.json](../coverage.json)) which
+  chips and register blocks each proof reached; the chip and SoC READMEs' E4 lines are
+  generated from it. Results in [evidence.md](evidence.md#proof-strength-wp4).
 
-Test: make `regress.py` fail a run whose emulated time falls short or whose log has a stop
-line; match `console` against the guest's streams only; in `catalog.py --check`, reject a
-golden that a flat screen of its dominant colour passes unless the proof has console checks;
-then mutate models (stub a chip) and confirm the proofs that claim them fail.
+What the strict verdicts caught on the 480 proofs, and how each was settled, is in
+[evidence.md](evidence.md#proof-strength-wp4).
 
 ### R2
 
@@ -173,13 +175,15 @@ Test: the JIT edge cases of [plan WP2](plan.md#wp2-cpu-and-jit-against-an-indepe
 
 ### R11
 
-**Snapshot completeness is assumed, and its test can pass on nothing.** `tests/snapshot.rs:63-67`
-passes when the loaded run prints nothing (`ends_with` of an empty string) or the marker line is
-missing. 25 fields are `#[snap(skip)]` (18 in `esp_soc::Machine`), none audited for guest-visible
+**Snapshot completeness is assumed.** The snapshot test's two vacuous checks are fixed (WP4):
+the loaded run's console must equal the uninterrupted run's after exactly the bytes the saving
+run printed before its snapshot (m5emu now reports that count), and a loaded run whose log
+lacks the line saying where it starts is a difference (`crates/m5emu/tests/snapshot.rs`).
+Open: 25 fields are `#[snap(skip)]` (18 in `esp_soc::Machine`), none audited for guest-visible
 state; `DeviceTime.lazy` is saved, so a snapshot overrides `M5EMU_EAGER_DEVICES`; the skipped
 block cache also holds configuration (`jit_enabled`, `code_priced`) the machine must re-apply.
-Test: assert non-empty outputs; snapshot round trips at random times on every SoC; for each
-skipped field, a test or a comment saying why it is not state.
+Test: snapshot round trips at random times on every SoC; for each skipped field, a test or a
+comment saying why it is not state.
 
 ### R12
 

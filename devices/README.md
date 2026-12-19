@@ -77,14 +77,25 @@ src/<family>/
   `board` keys, `knob`, `serial`, `mic`, `micwav`, `adc`, …), `args` (more m5emu options, e.g.
   `["--lcd", "ILI9342E"]`), `coprocessor` (the `file` of another entry, passed as
   `--coprocessor`), `elf` (the application's ELF in the same directory, passed as `--elf`: its
-  symbols, which `--ble` hooks the controller through), `console` (text the console must print), `absent` (text it must not), `screen`
-  (`false` where there is no picture to check, without a display or before a panel shows
-  anything: then `console` is what is checked), `tolerance` and `pixels` (how far the screen may
-  stray from the golden: mean difference per channel, default 8, and share of pixels differing by
-  more than 64, default 0.08; a scrolling text moves a few), `notes`. The expected screen is
+  symbols, which `--ble` hooks the controller through), `console` (text the firmware must print:
+  looked for in the guest's console only, m5emu's stdout, never in the emulator's log), `log`
+  (text the emulator's log must have: what the world or a model observed, such as a peer's GATT
+  discovery or the access point's rate statistics; the echo of the script does not count),
+  `absent` (text neither may have), `screen` (`false` where there is no picture to check,
+  without a display or before a panel shows anything: then `console` or `log` is what is
+  checked), `blank` (`true` when the expected screen is one colour, which needs `console` or
+  `log` lines besides), `tolerance` and `pixels` (how far the screen may stray from the golden:
+  mean difference per channel, default 8, and share of pixels differing by more than 64, default
+  0.08; a scrolling text moves a few), `notes`. The expected screen is
   `tests/golden/<device>/<name>.png`, the screenshot at the end of the run scaled down to 96
   pixels on its longer side; `scripts/regress.py --update <device>` writes it — look at it before
-  committing it.
+  committing it. A golden must tell a working screen from a dead one: unless the proof says
+  `blank`, the screen may differ from the golden in at most half of the pixels in which the
+  golden differs from its own dominant colour or from black, so that neither a screen of that
+  colour nor a black one passes, and `catalog.py --check` refuses a golden that is itself blank.
+  A proof fails, whatever it checks, when the run stops before its `seconds` (an unimplemented
+  instruction, an exception, no firmware), when the emulator logs a fault (a co-processor that
+  stopped, a panic), or when an input of its `script` comes before its `boot`.
 
 A family directory with only `README.md` and `firmware.toml` documents a board m5emu does not
 emulate yet: its parts (linked to the chip directories), looks and firmware, the starting point
@@ -111,7 +122,7 @@ change that removes or renames a member raises it, members may be added without.
   `not-emulated` for a board or variant that is not emulated), `status_notes`, `status_link`,
   `devices[]` (`id`, `status` on that device, `proofs` by name) and `proofs[]` (`device`, `name`,
   `role`: `main`, or `coprocessor` with the `firmware` it runs beside, `seconds`, `checks`,
-  `console`, `absent`, `golden` (picture or null), `notes`). `checks` are read from the proof:
+  `console`, `log`, `absent`, `golden` (picture or null), `notes`). `checks` are read from the proof:
   `screen`, `touch`, `keys`, `serial`, `audio`, `wifi`, `wifi-setup`, `cellular`, `camera`, `ble`, `sensors`,
   `coprocessor`, `console` (explained at the top of docs/firmware.md).
 

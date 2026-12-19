@@ -30,6 +30,10 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
 /// The stop conditions that are not observers.
 pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u64 }
 
+/// The bytes every machine of the process has written to stdout so far: where the console of a
+/// run that loads a snapshot taken now begins in the console of the uninterrupted run.
+pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Guest console output: what was printed (`all`, at least the last `CONSOLE_KEPT / 2` bytes), the
 /// per-source backlogs the web UI replays to a late client, and what goes to stdout.
 /// `Console::all` grows to this many bytes, then drops all but its last half.
@@ -456,7 +460,9 @@ impl<S: Soc> Machine<S> {
             let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
             if cut == 0 { return; }
             let text: Vec<u8> = pending.drain(..cut).collect();
-            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); } } else { let _ = o.write_all(&text); }
+            let mut n = text.len();
+            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); n += tag.len(); } } else { let _ = o.write_all(&text); }
+            CONSOLE_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
             let _ = o.flush();
         };
         for (i, d) in streams.into_iter().enumerate() {
@@ -1308,7 +1314,10 @@ impl<S: Soc> Machine<S> {
             let board = self.bus.board_ref();
             let pin = |s: &str| -> Result<u8, String> { board.named_pin(s).map(Ok).unwrap_or_else(|| s.parse().map_err(|_| format!("line {}: bad pin {}", ln + 1, s))) };
             let c = (t * hz) as u64;
+            // `--mutate keys-dead`: the board's keys and knob never move (esp_periph::audit)
+            let dead = matches!(cmd, "press" | "release" | "knob") && esp_periph::audit::mutated(esp_periph::audit::Mutation::KeysDead);
             match cmd {
+                _ if dead => {}
                 "press" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?; let ms: f64 = p.next().map(|x| x.parse().unwrap_or(100.0)).unwrap_or(100.0);
                              ev.push((c, ScriptAction::Gpio(pn, false))); ev.push((c + (ms / 1000.0 * hz) as u64, ScriptAction::Gpio(pn, true))); }
                 "release" => ev.push((c, ScriptAction::Gpio(pin(rest)?, true))),

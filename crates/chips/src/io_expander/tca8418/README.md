@@ -12,6 +12,6 @@ Texas Instruments I2C keypad scan controller with 18 GPIOs, address 0x34.
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 3 firmware proofs (2 with console checks, 3 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 3 firmware proofs reached it (2 with console checks, 3 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.
