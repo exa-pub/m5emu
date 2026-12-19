@@ -93,6 +93,22 @@ jobs:
       - name: Tests of the proof scripts
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
+  # The same tests on an arm64 Linux runner: the AArch64 JIT backends and encoder, which the
+  # x86-64 job cannot reach (docs/audit/risks.md R2).
+  test-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Test
+        run: cargo test --release --workspace --locked
+
   # Release binaries with the mask ROM built in: statically linked on Linux, native on macOS.
   dist:
     needs: version

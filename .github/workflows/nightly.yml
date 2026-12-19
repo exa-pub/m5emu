@@ -1,0 +1,108 @@
+# Nightly: the oracles that need ROMs, firmware or QEMU and take too long for every push
+# (docs/audit/risks.md R2, R3).
+#   lockstep  a compiling and an interpreting machine on real firmware, one image per SoC and a
+#             co-processor pair, with eager device time; the branch and snapshot round trips
+#   oracle    the CPU crates against Espressif's QEMU and their decoders against objdump
+#             (scripts/qemu-oracle.sh, docs/audit/oracle.md)
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lockstep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      M5EMU_ROM: ${{ github.workspace }}/rom
+      M5EMU_FIRMWARE_DIR: ${{ github.workspace }}/firmware
+      FW: ${{ github.workspace }}/firmware
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Mask ROMs
+        run: sh scripts/fetch-rom.sh rom
+
+      - name: Firmware cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware
+          key: nightly-firmware-${{ hashFiles('devices/*/src/*/firmware.toml') }}
+          restore-keys: nightly-firmware-
+
+      - name: Firmware
+        # one image per SoC and a co-processor pair: what the lockstep, branch and snapshot tests run
+        run: sh scripts/fetch-firmware.sh core2 cores3 kevin-c3 esp32-c5-touch-lcd-1.69 esp32-p4-function-ev-board esp32-p4-wifi6-touch-lcd-4b
+
+      - name: Build
+        run: cargo build --release --locked -p m5emu
+
+      - name: Lockstep, eager device time
+        env:
+          M5EMU_LOCKSTEP_EAGER: "1"
+          M5EMU_LOCKSTEP: >-
+            core2-v1.3:${{ env.FW }}/m5stack/core2/core2-factory-test-v2.2.bin,
+            cores3:${{ env.FW }}/m5stack/cores3/uiflow-a61a294-esp32s3-spiram-16mb-cores3-v2.5.5-20261118.bin,
+            kevin-c3:${{ env.FW }}/kevin/kevin_c3/v2.6.0_kevin-c3.bin,
+            esp32-c5-touch-lcd-1.69:${{ env.FW }}/waveshare/esp32_c5_touch_lcd_1_69/ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626.bin,
+            esp32-p4-function-ev-board:${{ env.FW }}/espressif/esp32_p4_function_ev_board/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin,
+            esp32-p4-wifi6-touch-lcd-4b:${{ env.FW }}/waveshare/esp32_p4_wifi6_touch_lcd/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin:${{ env.FW }}/waveshare/esp32_p4_wifi6_touch_lcd/esp_hosted-3.0.10.bin
+        run: |
+          export M5EMU_LOCKSTEP="$(echo "$M5EMU_LOCKSTEP" | tr -d ' ')"
+          cargo test --release --locked -p m5emu --bin m5emu lockstep -- --ignored --nocapture
+
+      - name: Branch and snapshot round trips
+        env:
+          M5EMU_BRANCH: core2-v1.3:${{ env.FW }}/m5stack/core2/core2-factory-test-v2.2.bin;esp32-p4-wifi6-touch-lcd-4b:${{ env.FW }}/waveshare/esp32_p4_wifi6_touch_lcd/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin+${{ env.FW }}/waveshare/esp32_p4_wifi6_touch_lcd/esp_hosted-3.0.10.bin
+          M5EMU_SNAPSHOT: core2-v1.3:${{ env.FW }}/m5stack/core2/core2-factory-test-v2.2.bin;esp32-c5-touch-lcd-1.69:${{ env.FW }}/waveshare/esp32_c5_touch_lcd_1_69/ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626.bin
+        run: |
+          cargo test --release --locked -p m5emu --test branch -- --ignored --nocapture
+          cargo test --release --locked -p m5emu --test snapshot -- --ignored --nocapture
+
+      - name: Many runs at once, the JIT's code cache rewritten over and over
+        env:
+          M5EMU_STRESS: core2-v1.3:${{ env.FW }}/m5stack/core2/core2-factory-test-v2.2.bin;esp32-p4-function-ev-board:${{ env.FW }}/espressif/esp32_p4_function_ev_board/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin
+          M5EMU_STRESS_RUNS: "16"
+          M5EMU_STRESS_JOBS: "4"
+          M5EMU_STRESS_SECONDS: "10"
+          M5EMU_STRESS_BRANCHES: "1"
+          M5EMU_JIT_FLUSH_EVERY: "200"
+        run: cargo test --release --locked -p m5emu --test stress -- --ignored --nocapture
+
+      - name: Proofs of these devices, strict
+        run: python3 scripts/regress.py --strict -j 4 --bin target/release/m5emu core2-v1.3 cores3 kevin-c3 esp32-c5-touch-lcd-1.69 esp32-p4-function-ev-board esp32-p4-wifi6-touch-lcd-4b
+
+  oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: QEMU's libraries
+        # with them QEMU runs natively; otherwise scripts/qemu-oracle.sh runs it in the ESP-IDF image
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpixman-1-0 libsdl2-2.0-0 libslirp0
+
+      - name: QEMU against the interpreters and the JIT, objdump against the decoders
+        env:
+          QEMU_DIFF_INSNS: "300000"
+          QEMU_DIFF_JOBS: "4"
+          DECODER_FUZZ_WORDS: "2000000"
+        run: sh scripts/qemu-oracle.sh test "$RUNNER_TEMP/qemu-oracle"
