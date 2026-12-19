@@ -53,5 +53,10 @@ build = "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_
 version = "1.1.2"
 source = "Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786)"
 notes = "Guition's own xiaozhi build for the board"
-status = "partial"
-status_notes = "boots, shows its screen and sets up the ES8311 (PA on GPIO 20), then logs nothing more within 10 s; not investigated"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 5
+coprocessor = "JC1060P470_C6.bin"
+console = ["Application: STATE: configuring", "rpc_wrap: Received Slave ESP Init", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-"]
+notes = "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt."

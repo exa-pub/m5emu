@@ -31,6 +31,8 @@ pub mod src {
     /// `DMA2D_IN_CH0`, then IN_CH1, OUT_CH0..2 (map registers 0x1A0..0x1B0); on v3 also
     /// `DMA2D_IN_CH2` and `DMA2D_OUT_CH3`, numbered after their map registers (0x214, 0x218)
     pub const DMA2D_IN0: usize = 104; pub const DMA2D_IN2: usize = 133;
+    /// `INTERRUPT_CORE0_RMT_INT_MAP_REG` at 0xAC
+    pub const RMT: usize = 43;
     pub const SPI2: usize = 25; pub const UART0: usize = 31; pub const UART1: usize = 32; pub const I2C0: usize = 44;
     pub const TG0_T0: usize = 46; pub const TG1_T0: usize = 49;
     pub const SYSTIMER_T0: usize = 53; pub const SYSTIMER_T1: usize = 54; pub const SYSTIMER_T2: usize = 55;
@@ -246,6 +248,27 @@ impl Device for P4Gpio {
     fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
 }
 
+/// RMT (0x500A_2000): the S3's register map (`register/soc/rmt_reg.h`, IDF v5.5: CHnDATA at 0,
+/// TX CONF0 of channels 0..3 at 0x20, STATUS at 0x50, INT_RAW/ST/ENA/CLR at 0x70..0x7C, TX_LIM at
+/// 0xA0, SYS_CONF at 0xC0, the same fields and interrupt bits) and 48 words of symbol memory per
+/// channel at 0x800 (`RMTMEM`), so the S3's transmitter model. Its clock is taken as 80 MHz
+/// (PLL_F80M, ESP-IDF's default RMT source), before the channel's divider; SYS_CONF's own
+/// divider is not modelled.
+#[derive(emu_snap::Snap)]
+pub struct P4Rmt(pub esp_periph::Rmt);
+impl Device for P4Rmt {
+    fn read(&mut self, off: u32) -> u32 { self.0.read(off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.0.write(off, v); WriteEffect::NONE }
+    fn irq_sources(&self) -> u64 { self.0.irq() as u64 }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
+    fn tick(&mut self, cycles: u64) { self.0.tick(cycles) }
+    /// A channel mid-transmission raises TX_END and TX_THR from its own symbol clock: while one
+    /// runs, time may be skipped only a little at a time (32 CPU cycles is under the shortest
+    /// WS2812 symbol, 0.4 µs).
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { Some(if self.0.is_running() { 32 } else { u64::MAX }) }
+}
+
 #[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub uart: [Uart; 2],
@@ -275,6 +298,7 @@ pub struct Peripherals {
     pub psram0: SpiMemC5,
     pub psram1: SpiMemC5,
     pub spi2: GpSpi,
+    pub rmt: P4Rmt,
     pub aes: Aes,
     pub sha: Sha,
     pub rsa: Rsa,
@@ -345,6 +369,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xca "UART0" (uart[0]) => [src::UART0];
     0xcb "UART1" (uart[1]) => [src::UART1];
     0xd0 "SPI2" (spi2) => [src::SPI2];
+    0xa2 "RMT" (rmt) => [src::RMT];
     0xd2 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0xd6 "INTMTX" (intmtx) => [];
     0xde "ADC" (adc) => [];
@@ -387,7 +412,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -521,6 +546,22 @@ mod tests {
         p.refresh_lines();
         assert_eq!(p.clic[0].pending(), None);
         assert_eq!(p.clic[1].pending().map(|i| i & 0xfff), Some(20));
+    }
+
+    /// A WS2812 frame as the led_strip driver sends it: symbols in channel 0's memory, TX_END
+    /// enabled, TX_START; the frame ends, its interrupt reaches source 43 and the bits are kept.
+    #[test]
+    fn the_rmt_ends_a_frame_and_raises_its_source() {
+        let mut p = Peripherals::new([0; 6], (1, 0));
+        let rmt = PERIPH_BASE + 0xa2000;
+        for (i, sym) in [0x0008_8018u32, 0x0018_8008, 0].iter().enumerate() { p.write32(rmt + 0x800 + 4 * i as u32, *sym); }
+        p.write32(rmt + 0x78, 1);                              // INT_ENA: CH0_TX_END
+        p.write32(rmt + 0x20, 1 << 16 | 1 << 8 | 1);           // one memory block, divider 1, TX_START
+        p.tick(10_000);
+        assert_eq!(p.read32(rmt + 0x74) & 1, 1, "INT_ST: TX_END of channel 0");
+        p.refresh_lines();
+        assert_ne!(p.intmtx.status[src::RMT / 32] & 1 << (src::RMT % 32), 0);
+        assert_eq!(p.rmt.0.done.pop(), Some((0, vec![true, false])), "a long high is a one, a short high a zero");
     }
 
     #[test]

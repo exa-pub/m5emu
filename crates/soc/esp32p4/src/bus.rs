@@ -13,6 +13,8 @@ use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
 
+/// GPIO matrix output signal of RMT TX channel 0 (`RMT_SIG_PAD_OUT0_IDX`, soc/gpio_sig_map.h); channel n is this + n.
+pub const RMT_SIG_OUT0: u32 = 246;
 pub const ROM_LOW: u32 = 0x4FC0_0000;
 pub const ROM_HIGH: u32 = 0x4FC2_0000;
 pub const L2MEM_LOW: u32 = 0x4FF0_0000;
@@ -284,7 +286,8 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer() { return 0; }
+        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
+            || !p.rmt.0.done.is_empty() { return 0; }
         let mut b = p.cycles_until_timer() as u64;
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
         at(p.usb.cycles_until_sof());
@@ -346,6 +349,15 @@ impl SocBus {
             }
         }
         self.irq_dirty = true;
+    }
+
+    /// Frames the RMT's channels finished, to the pins the GPIO matrix routes their outputs to
+    /// (`RMT_SIG_PAD_OUT0_IDX` = 246 and on, `soc/gpio_sig_map.h`).
+    fn deliver_rmt_frames(&mut self) {
+        for (ch, bits) in std::mem::take(&mut self.periph.rmt.0.done) {
+            let pin = self.periph.gpio.pin_for_signal(RMT_SIG_OUT0 + ch as u32).unwrap_or(u8::MAX);
+            self.board.rmt_frame(pin, &bits);
+        }
     }
 
     fn deliver_gpio_output(&mut self) {
@@ -497,6 +509,7 @@ impl SocBus {
         self.advance_coprocessor();
         self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
+        self.deliver_rmt_frames();
         self.periph.gpio.input_changes.clear();
         // the board's parts act when one of them is due and at least every BOARD_STEP (what a
         // chip drives after the firmware talked to it, a touch scan); reads of GPIO_IN catch up
