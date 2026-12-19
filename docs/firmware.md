@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 406 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 240 devices in 176 families and for 6 boards documented but not emulated yet: 410 proven, 13 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,8 +30,8 @@ What an image does in the emulator, on a device:
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
-| esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 300 | 265 | 12 | 7 | 4 | 12 |
+| esp32p4 | 51 | 31 | 3 | 16 | 1 |  |
+| esp32s3 | 300 | 268 | 9 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
 | [demo](#demo) | 50 | 46 | 2 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 106 | 5 |  | 3 | 3 |
+| [factory](#factory) | 117 | 108 | 3 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 187 | 10 | 24 |  | 6 |
+| [xiaozhi](#xiaozhi) | 227 | 189 | 8 | 24 |  | 6 |
 
 ## By kind
 
@@ -87,8 +87,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Brookesia chatbot |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | LVGL demos |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | Brookesia chatbot (Korvo-2 v3) |  | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
-| esp32s3 | 86box smart panel |  | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
-| esp32s3 | LVGL demos |  | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
+| esp32s3 | 86box smart panel |  | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **proven** |
+| esp32s3 | LVGL demos |  | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **proven** |
 | esp32s3 | Brookesia chatbot (board v1.0) |  | [espressif/esp_vocat](#espressifesp_vocat) | `esp-vocat-v1.0` | **proven** |
 | esp32s3 | Brookesia chatbot (board v1.2) |  | [espressif/esp_vocat](#espressifesp_vocat) | `esp-vocat` | **proven** |
 | esp32s3 | LVGL demo app (1.14") |  | [freenove/media_kit_1_14](#freenovemedia_kit_1_14) | `freenove-media-kit-1.14` | **proven** |
@@ -197,7 +197,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP-WHO default firmware v0.2.0 (EN, board v2.1) | 0.2.0 | [espressif/esp32_s3_eye](#espressifesp32_s3_eye) | `esp32-s3-eye` | **proven** |
 | esp32s3 | ESP-WHO default firmware v0.2.0 (EN, board v2.2) | 0.2.0 | [espressif/esp32_s3_eye](#espressifesp32_s3_eye) | `esp32-s3-eye` | **proven** |
 | esp32s3 | ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0) |  | [espressif/esp32_s3_korvo_1](#espressifesp32_s3_korvo_1) | `esp32-s3-korvo-1` | **proven** |
-| esp32s3 | Factory 1.0.3 | 1.0.3 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **not run** |
+| esp32s3 | Factory 1.0.3 | 1.0.3 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **not run** |
 | esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | — | **not emulated** |
 | esp32s3 | Stock firmware (capacitive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543` | **proven** |
 | esp32s3 | Stock firmware (no touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543n` | **proven** |
@@ -232,7 +232,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | NullLab xiaozhi fork v2.0.0 | 2.0.0 | [nulllab/ai_vox_v3](#nulllabai_vox_v3) | `nulllab-ai-vox-v3` | **proven** |
 | esp32s3 | RYMCU BigSmart V2.3.28 | 2.3.28 | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | Official firmware v1.2.0 | 1.2.0 | [seeed/reterminal_sticky](#seeedreterminal_sticky) | `reterminal-sticky` | **proven** |
-| esp32s3 | Factory firmware V1.1.7 | 1.1.7 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **partial** |
+| esp32s3 | Factory firmware V1.1.7 | 1.1.7 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
 | esp32s3 | Ball v1 xiaozhi V5 1.6.2 | 1.6.2 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **proven** |
 | esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
 | esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
@@ -263,7 +263,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-Touch-LCD-1.83_FactoryOnly_20251024 | 20251024 | [waveshare/esp32_s3_touch_lcd_1_83](#waveshareesp32_s3_touch_lcd_1_83) | `esp32-s3-touch-lcd-1.83` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109 | 20261109 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022 | 20261022 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85c` | **proven** |
-| esp32s3 | ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119 | 20261119 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b`, `esp32-s3-touch-lcd-1.85c` | **partial** |
+| esp32s3 | ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119 | 20261119 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b`, `esp32-s3-touch-lcd-1.85c`, `esp32-s3-touch-lcd-1.85` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-3.49-FactoryProgram |  | [waveshare/esp32_s3_touch_lcd_3_49](#waveshareesp32_s3_touch_lcd_3_49) | `esp32-s3-touch-lcd-3.49`, `esp32-s3-touch-lcd-3.49-v2` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-3.5B_FactoryOnly_20261021 | 20261021 | [waveshare/esp32_s3_touch_lcd_3_5](#waveshareesp32_s3_touch_lcd_3_5) | `esp32-s3-touch-lcd-3.5b` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-3.5_FactoryOnly_20261021 | 20261021 | [waveshare/esp32_s3_touch_lcd_3_5](#waveshareesp32_s3_touch_lcd_3_5) | `esp32-s3-touch-lcd-3.5` | **proven** |
@@ -373,7 +373,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | xiaozhi v2.6.0 c6-touch-lcd-1.83 | 2.6.0 | [waveshare/esp32_c6_touch_lcd_1_83](#waveshareesp32_c6_touch_lcd_1_83) | `esp32-c6-touch-lcd-1.83` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **firmware bug** |
 | esp32p4 | xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board) | 2.6.0 | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
-| esp32p4 | Guition xiaozhi v1.1.2 for the JC1060P470 | 1.1.2 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **partial** |
+| esp32p4 | Guition xiaozhi v1.1.2 for the JC1060P470 | 1.1.2 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32p4 | Guition xiaozhi 2.0.4 for the JC4880P443 | 2.0.4 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-corep4x) | 2.6.0 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
@@ -436,7 +436,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **partial** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-vocat) | 2.6.0 | [espressif/esp_vocat](#espressifesp_vocat) | `esp-vocat`, `esp-vocat-v1.0` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-sparkbot) | 2.6.0 | [espressif/sparkbot](#espressifsparkbot) | `esp-sparkbot` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 hu-087 | 2.6.0 | [generic/hu_087](#generichu_087) | `hu-087` | **proven** |
@@ -535,7 +535,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.54 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.83 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_83](#waveshareesp32_s3_touch_lcd_1_83) | `esp32-s3-touch-lcd-1.83` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6 | 2.2.6 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85c` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.85 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b`, `esp32-s3-touch-lcd-1.85c` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.85 | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b`, `esp32-s3-touch-lcd-1.85c`, `esp32-s3-touch-lcd-1.85` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.85b | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85b` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-lcd-1.85c | 2.6.0 | [waveshare/esp32_s3_touch_lcd_1_85](#waveshareesp32_s3_touch_lcd_1_85) | `esp32-s3-touch-lcd-1.85c` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-3.49-xiaozhi-v1.9.1 | 1.9.1 | [waveshare/esp32_s3_touch_lcd_3_49](#waveshareesp32_s3_touch_lcd_3_49) | `esp32-s3-touch-lcd-3.49`, `esp32-s3-touch-lcd-3.49-v2` | **proven** |
@@ -981,7 +981,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **proven**: `86box` screen, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 12 s |
-| [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: built for the LCD EV Board 2: its TCA9554 and GT1151 do not answer where this build looks for them on the v1.4 and v1.5 sub-boards, and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
+| [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
 
 ##### `esp32-s3-lcd-ev-board-v1.4` Espressif ESP32-S3-LCD-EV-Board (MB v1.4, sub board 2) (esp32s3)
 
@@ -992,7 +992,16 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
-| [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: built for the LCD EV Board 2: its TCA9554 and GT1151 do not answer where this build looks for them on the v1.4 and v1.5 sub-boards, and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
+| [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
+
+##### `esp32-s3-lcd-ev-board-2` Espressif ESP32-S3-LCD-EV-Board-2 (MB v1.5, sub board 3) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **not run**: the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo ("ESP32-S3-USB-OTG All-in-One factory demo", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have ([note](https://dl.espressif.com/AE/esp-dev-kits/config.toml)) |
+| [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 955 KB | `f36d87340957…` | dl.espressif.com | **proven**: `lvgl-demos` screen, console, 10 s |
+| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
+| [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
 
 #### espressif/esp_hi
 
@@ -1184,8 +1193,8 @@ Guition JC1060P470 (7" ESP32-P4): [firmware.toml](../devices/guition/src/jc1060p
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | factory | V1.5 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_P4-V1.5.bin`: Guition's package JC1060P470C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip, 200194110 bytes in 4 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC1060P470_P4-V1.5.bin (13697024 bytes, sha256 d370577a16415db87e7dada646168de253250f3d157b5b7910849733940320c5) | **proven**: `home` screen, coprocessor, console, 7 s; `settings` screen, touch, coprocessor, 10 s |
-| Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) | coprocessor |  | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_C6.bin`: Guition's package JC1060P470C_I_W.zip, member 8-Burn operation/Burn files/JC1060P470_C6.bin (1146768 bytes, sha256 8b16a042713bca67d64a1d7af6a296432c1c5f8116fe015ae24acfca3a66fec0) | **proven**: `home` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, console, 7 s; `settings` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, touch, 10 s |
-| Guition xiaozhi v1.1.2 for the JC1060P470 | xiaozhi | 1.1.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin`: Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786) | **partial**: boots, shows its screen and sets up the ES8311 (PA on GPIO 20), then logs nothing more within 10 s; not investigated ([note](../devices/guition/src/jc1060p470/README.md)) |
+| Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) | coprocessor |  | esp32c6 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_C6.bin`: Guition's package JC1060P470C_I_W.zip, member 8-Burn operation/Burn files/JC1060P470_C6.bin (1146768 bytes, sha256 8b16a042713bca67d64a1d7af6a296432c1c5f8116fe015ae24acfca3a66fec0) | **proven**: `home` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, console, 7 s; `settings` (as co-processor of Guition factory demo V1.5 (ESP-Brookesia phone UI)) screen, touch, 10 s; `xiaozhi` (as co-processor of Guition xiaozhi v1.1.2 for the JC1060P470) screen, wifi-setup, 5 s |
+| Guition xiaozhi v1.1.2 for the JC1060P470 | xiaozhi | 1.1.2 | esp32p4 | merged-bin |  |  | built by [scripts/guition/fetch.sh](../scripts/guition/fetch.sh) `HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin`: Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786) | **proven**: `xiaozhi` screen, wifi-setup, coprocessor, 5 s |
 
 #### guition/jc3636k718c
 
@@ -2257,7 +2266,7 @@ Seeed Studio SenseCAP Watcher: [firmware.toml](../devices/seeed/src/sensecap_wat
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Factory firmware V1.1.7](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/download/fw-v1.1.7/V1.1.7.zip) | factory | 1.1.7 | esp32s3 | zip | 3.4 MB | `a34f1d381b29…` | [GitHub Seeed-Studio/SenseCAP-Watcher-Firmware release fw-v1.1.7](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/tag/fw-v1.1.7) | **partial**: keeps data above 16 MB, which ESP-IDF reaches only through a flash chip driver with 32-bit addresses, chosen by the JEDEC ID; which 32 MB part the board carries is not known (its schematic says only "Nor Flash"), so the model answers with a generic ID and IDF refuses ("access beyond 16 MB is not supported for this flash model") ([note](../devices/seeed/src/sensecap_watcher/README.md)) |
+| [Factory firmware V1.1.7](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/download/fw-v1.1.7/V1.1.7.zip) | factory | 1.1.7 | esp32s3 | zip | 3.4 MB | `a34f1d381b29…` | [GitHub Seeed-Studio/SenseCAP-Watcher-Firmware release fw-v1.1.7](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/tag/fw-v1.1.7) | **proven**: `factory` screen, console, 43 s |
 | [OpenAI realtime example app](https://raw.githubusercontent.com/Seeed-Studio/SenseCAP-Watcher-Firmware/main/examples/openai-realtime/firmware/openai-realtime.bin) | demo |  | esp32s3 | app-bin | 6.3 MB | `4cc15d192aee…` | [GitHub Seeed-Studio/SenseCAP-Watcher-Firmware](https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware) | **proven**: `openai-realtime` screen, console, 12 s |
 | [xiaozhi v2.6.0 (sensecap-watcher)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_sensecap-watcher.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.2 MB | `e7655b59b4c2…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, camera, 12 s |
 
@@ -2903,7 +2912,7 @@ Waveshare ESP32-S3-Touch-LCD-1.85 / 1.85B / 1.85C: [firmware.toml](../devices/wa
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin) | factory | 20261119 | esp32s3 | merged-bin | 5.9 MB | `e9b87dc42f0f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85) | **partial**: reads its CST816 on a second I2C bus on GPIO 1 and 3, the first ESP32-S3-Touch-LCD-1.85's wiring; on the 1.85B and 1.85C as modelled nothing answers there, the touch set-up fails and it restarts ([note](../devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md)) |
+| [ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin) | factory | 20261119 | esp32s3 | merged-bin | 5.9 MB | `e9b87dc42f0f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85) | **firmware bug**: built for the plain 1.85: it reads its CST816 on a second I2C bus on GPIO 1 and 3, where the 1.85B and 1.85C have nothing (their CST816 shares the bus on GPIO 10 and 11), the touch set-up fails and it restarts ([note](../devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md)) |
 | [ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B/raw/main/firmware/ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109.bin) | factory | 20261109 | esp32s3 | merged-bin | 10.0 MB | `10dbcd2655fe…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85B](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B) | **proven**: `factory` screen, console, 10 s |
 | [xiaozhi v2.6.0 s3-touch-lcd-1.85](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `1a149442bed9…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: on the 1.85B it finds no IO expander ("Invalid handle") and restarts: the build drives the resets through the 1.85C's TCA9554 ([note](../devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md)) |
 | [xiaozhi v2.6.0 s3-touch-lcd-1.85b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85b.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `ff7d878601e0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
@@ -2912,11 +2921,18 @@ Waveshare ESP32-S3-Touch-LCD-1.85 / 1.85B / 1.85C: [firmware.toml](../devices/wa
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin) | factory | 20261119 | esp32s3 | merged-bin | 5.9 MB | `e9b87dc42f0f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85) | **partial**: reads its CST816 on a second I2C bus on GPIO 1 and 3, the first ESP32-S3-Touch-LCD-1.85's wiring; on the 1.85B and 1.85C as modelled nothing answers there, the touch set-up fails and it restarts ([note](../devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md)) |
+| [ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin) | factory | 20261119 | esp32s3 | merged-bin | 5.9 MB | `e9b87dc42f0f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85) | **firmware bug**: built for the plain 1.85: it reads its CST816 on a second I2C bus on GPIO 1 and 3, where the 1.85B and 1.85C have nothing (their CST816 shares the bus on GPIO 10 and 11), the touch set-up fails and it restarts ([note](../devices/waveshare/src/esp32_s3_touch_lcd_1_85/README.md)) |
 | [ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/raw/main/firmware/ESP32-S3-Touch-LCD-1.85C_FactoryOnly_20261022.bin) | factory | 20261022 | esp32s3 | merged-bin | 5.9 MB | `441d34526d7f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85C](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C) | **proven**: `factory` screen, 10 s |
 | [ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/raw/main/firmware/ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6.bin) | xiaozhi | 2.2.6 | esp32s3 | merged-bin | 9.2 MB | `8b98476face3…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85C](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C) | **proven**: `xiaozhi-2.2.6` screen, 10 s |
 | [xiaozhi v2.6.0 s3-touch-lcd-1.85](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `1a149442bed9…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi-1.85` screen, wifi-setup, 10 s |
 | [xiaozhi v2.6.0 s3-touch-lcd-1.85c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85c.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `d4351c6b2511…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
+
+##### `esp32-s3-touch-lcd-1.85` Waveshare ESP32-S3-Touch-LCD-1.85 (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin) | factory | 20261119 | esp32s3 | merged-bin | 5.9 MB | `e9b87dc42f0f…` | [GitHub waveshareteam/ESP32-S3-Touch-LCD-1.85](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85) | **proven**: `factory` screen, console, 10 s; `music` screen, touch, 10 s |
+| [xiaozhi v2.6.0 s3-touch-lcd-1.85](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.85.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `1a149442bed9…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
 
 #### waveshare/esp32_s3_touch_lcd_3_49
 
