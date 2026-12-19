@@ -10,10 +10,11 @@ Sitronix display controller with integrated touch, MIPI-DSI.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 2 firmware proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: no unit tests.
+- E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 
 ## Datasheets

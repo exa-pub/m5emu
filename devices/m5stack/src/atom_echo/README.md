@@ -50,3 +50,11 @@ Other parts: SK6812 (1 RGB status LED (G27))
 ## Confidence
 
 high - SoC, flash, SPM1423 PDM mic, NS4168 amp and pin sharing from the official product page and its block schematic (no full schematic published). Speaker impedance unknown. Half duplex is derived from the shared LRCK/PDM-clock wiring plus ESPHome behaviour, not from an explicit vendor statement. Product renamed 'Atom Voice' (C008-C); same hardware.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not ns4168 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

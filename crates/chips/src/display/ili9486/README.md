@@ -10,7 +10,7 @@ Ilitek display controller, SPI or 8080.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E0: not modelled; this directory documents the part for a future model.
 

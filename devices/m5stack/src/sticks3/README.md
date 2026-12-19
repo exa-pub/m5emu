@@ -50,3 +50,11 @@ Other parts: AW32901 (USB input OVP)
 ## Confidence
 
 high - All key parts on the V0.6 schematic. The xiaozhi README names CO5300 as display driver but its code initialises ST7789 and M5 docs say ST7789P3: README is wrong. 'M5PM1' is a PY32L020 MCU running M5Stack PMIC firmware (datasheet + schematic block).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 4 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

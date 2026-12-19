@@ -46,3 +46,11 @@ Other parts: ECJ23001-4FCBD6 (push-button power on/off controller); TF-07F (micr
 ## Confidence
 
 high - Schematic read (U9 ES8311, U10 ES7210, U12 NS4150B). Controller ST7305 (Sitronix) per Waveshare spec and linked datasheet; the datasheet title says 264x320 while the panel is 400x300, so how the panel maps to the controller is unverified. LCD FPC (FH35C-21S) carries TP_* lines and a QMI8658C label appears in the GPIO table, but neither a touch IC nor an IMU is on this schematic (they belong to the Touch-RLCD-4.2B variant): treated as absent. ECJ23001 maker unknown. Mic part unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 7 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

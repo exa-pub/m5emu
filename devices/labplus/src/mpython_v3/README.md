@@ -58,3 +58,11 @@ Other parts: GD25Q128ES1G (16 MB flash); RGB LED x3 (status LEDs); buzzer (IO21 
 ## Confidence
 
 medium - Vendor tech-parameter page names 16 MB GD25Q128, 8 MB PSRAM, ES8388, NS4150, dual CDX4013 mics, 1 W speaker, ST7789 1.47" 320x172. Display controller conflicts (README: JD9853). Quad PSRAM from README + MicroPython sdkconfig, not a datasheet. Module/package, mic maker, speaker impedance and schematic not verified (OSHWA-certified, schematic not located).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not qmi8658 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

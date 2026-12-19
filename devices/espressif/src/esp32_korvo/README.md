@@ -61,3 +61,11 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (storage); PJ-393-A (earpho
 ## Confidence
 
 high - Parts from user guide and schematics. Mic sub-board has 5 MSM381A3729H9BPC footprints (3 populated by default per guide; a 2-mic 55 mm option) and an MSM261D4030H1AP PDM footprint (not populated). PSRAM type 'quad' follows from WROVER-E. Charger maker not identified. No price found.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

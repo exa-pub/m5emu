@@ -44,3 +44,11 @@ Other parts: RGB LED (status)
 ## Confidence
 
 medium - The vendor product is "Muse MnCast" (Manganese Cast); matched to the "MangaCast" YAML by the SH1106 128x64 OLED, encoder and pins (name match not stated by the vendor). WROVER-B, 8 MB PSRAM, 4 MB flash and PCM5102A come from a 2022 third-party review; vendor page states none of them.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 1 of 3 modelled parts, not i2s_mic, pcm5102a ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

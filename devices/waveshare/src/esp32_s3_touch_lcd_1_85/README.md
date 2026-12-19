@@ -75,3 +75,11 @@ Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's
 ## Confidence
 
 1.85B (ES7210+ES8311): high - Rev1.1 schematic read (viewed). Mic part unlabeled; speaker is in the case on pads, spec not given; ECJ23001 maker and exact function unverified. No IO expander on ...
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 5 with console checks, 9 with a golden recorded from the emulator; they reached 10 of 13 modelled parts, not eta6098, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

@@ -58,3 +58,11 @@ Other parts: W25Q128JVSI (16 MB SPI flash)
 ## Confidence
 
 high - Schematic Rev1.3 read: U10 ES8311, ES7210 (designator not extracted), U11 NS4150B, U6 ETA6098, U4 PCF85063ATL, U7 QMI8658, U5 W25Q128JVSI, 16-pin IO expander U1 (TCA9554PWR per wiki). Touch FT6146 per wiki/product page. Panel IC on FPC, so CO5300 from wiki; xiaozhi uses the SH8601 driver.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

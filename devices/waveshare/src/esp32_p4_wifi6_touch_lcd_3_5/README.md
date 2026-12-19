@@ -47,3 +47,10 @@ Other parts: XM25QH128DHIQT (16 MB QSPI NOR flash); CH343P (USB-UART bridge)
 ## Confidence
 
 high - Schematic read as text: ES8311 (U10), single MIC1, NS4150B, AXP2101, ESP32-C6FH8, XM25QH128DHIQT; no ES7210. Display/touch parts from Waveshare spec table. Mic part unlabelled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

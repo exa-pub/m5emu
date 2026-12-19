@@ -52,3 +52,11 @@ Other parts: ECJ23001-4FCBD6 (single-button power on/off controller (BAT/OUT/KEY
 ## Confidence
 
 high - Schematic read: U1 ESP32-S3-PICO-1-N8R8, U2 ES8311, U9 ES7210, U3 NS4150B, U5 ETA6098, U6 TPS63020DSJR, U4 RT9193-33PB, U8 ECJ23001-4FCBD6 (maker unknown), MIC1+MIC2. CO5300/CST820 from wiki (census hint SH8601 is xiaozhi's driver name). PSRAM type octal from the ordering code. No IMU, RTC or SD. Speaker spec not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

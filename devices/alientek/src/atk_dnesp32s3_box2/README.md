@@ -52,3 +52,11 @@ amplifier behind the expander's P1.1 is not named; the SC7A20 and the battery ar
 ## Confidence
 
 medium - Codec, expander, display bus and pins from xiaozhi; 16 MB/8 MB octal PSRAM and SC7A20 from a hands-on port; 2.0-inch screen and 3 W speaker from the vendor blog. Module, amp, mic, charger and battery capacity unverified. 4G modem part not confirmed by vendor: xiaozhi's DualNetworkBoard auto-detects ML307/EC801E/NT26.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

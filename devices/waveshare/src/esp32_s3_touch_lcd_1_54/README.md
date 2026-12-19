@@ -43,3 +43,11 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD 4-bit (SD_D0-D3, C
 ## Confidence
 
 high - Schematic read (U1 ESP32-S3R8, U3 W25Q128JVSIQ, U4 QMI8658, U5 TMI3112H, U6 ETA6098, U7 ES8311, U8 ES7210, U9 NS4150B). Sold as ESP32-S3-LCD-1.54 with touch / no-touch options (one schematic). No PMIC, no RTC, no IO expander. Touch IC CST816 per docs (xiaozhi cst816s driver; exact suffix unverified). Speaker plugs into an MX1.25 header; spec not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 1 guess marked in the code.

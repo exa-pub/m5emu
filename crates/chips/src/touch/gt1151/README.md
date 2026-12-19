@@ -11,10 +11,11 @@ Goodix touch controller, I2C. Modelled by the [GT911 model](../gt911/mod.rs) wit
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 3 firmware proofs reached it (3 with console checks, 3 with a golden picture) on 2 devices, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 6 unit tests of the shared model ([gt911](../gt911)); none for this variant.
+- E3 (robustness): `tests/fuzz.rs` sends the shared model ([gt911](../gt911)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 
 ## Datasheets

@@ -46,3 +46,11 @@ Other parts: microSD (TF) (SD on GPIO1-6 per moononournation pin header)
 ## Confidence
 
 low - No schematic found. Memory from a reseller manual seen only as a search snippet. Mic part numbers (both batches), output DAC/amp part, battery/charger, USB bridge, panel maker unknown. The related JC3636K718 knob uses PCM5100A + NS4150B with a GPIO named 'mute', but that is a different board and was not assumed here.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

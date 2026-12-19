@@ -48,3 +48,11 @@ Other parts: WS2812B (RGB LED GPIO41)
 ## Confidence
 
 medium - Vendor README lists ESP32-S3R8, 16 MB flash, ES8311, NS4150B 3 W, analog mics, WS2812B, SD; pins from code. Mic part, charger part, battery capacity, price not found. Hardware doc is on Feishu (not read).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 2 of 4 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

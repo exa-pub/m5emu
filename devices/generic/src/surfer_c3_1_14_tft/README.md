@@ -39,3 +39,11 @@ looks are estimates.
 ## Confidence
 
 low - Code and README only. README: derived from the LCKFB 立创实战派 C3 board with a changed backlight pin and battery ADC; 16 MB flash. Maker and product page unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

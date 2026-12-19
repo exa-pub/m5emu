@@ -67,3 +67,11 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card);
 ## Confidence
 
 high - Vendor schematic (2025-06-11) confirms ESP32-S3R8 + 25VQ128 flash, ES8311 (0x18), SC8002B amp, LMA2718B381-OA7 mic, FT6336G (0x38), TP4054. Census display hint 'ILI9341' is right (ILI9341V). Speaker spec and amp maker unverified; spec page names FM8002E.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

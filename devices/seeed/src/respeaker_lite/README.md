@@ -63,3 +63,11 @@ Other parts: SPI flash (Winbond in photo; firmware 1.0.8 adds ZB25VQ32D support)
 ## Confidence
 
 ReSpeaker Lite kit (XIAO ESP32-S3): medium - Only the XIAO page of the schematic is published. Unknown: mic part and maker (Seeed says 2 digital mics, XU316 PDM input), amplifier part, speaker impedance, XMOS-to-DAC routing (inferred from Voice PE net names). PDM type follows from the XU316 mic input but is not stated by Seeed.; Koala Satellite (formatBCE case + LED ring + dial on ReSpeaker Lite): medium - Build-guide parts are recommendations; ESP32-S3 board is any DevKitC N16R8 clone (PSRAM/flash follow N16R8). ReSpeaker Lite unknowns as in the kit variant (mic part, amp part).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

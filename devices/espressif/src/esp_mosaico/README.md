@@ -52,3 +52,11 @@ Other parts: GD25Q128EWIGR (16 MB SPI NOR flash); GD5F1GM7UEYIGR (1 Gbit SPI NAN
 ## Confidence
 
 high - Parts from the official V1.2 user guide component table and confirmed in the CoreBoard schematic text. Revisions: V1.0 (Early Makers) vs V1.2 differ in LCD_RST/LCD_SCL swap, I2C bus pins (V1.0 GPIO0/1, V1.2 GPIO56/3 + separate external bus), codec power switch and status LED only on V1.0, charge-LED colours. Speaker spec and HUSB320/SAM8108/TP4057 makers not verified. Price varies by source.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 6 modelled parts, not bmi270, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

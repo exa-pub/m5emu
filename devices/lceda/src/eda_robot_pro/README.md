@@ -41,3 +41,11 @@ battery; the touch key's chip is taken to pull low while touched; the looks are 
 ## Confidence
 
 medium - Pins from code; parts from the LCEDA hardware page (INMP441, MAX98357, SSD1306/SSD1315, AMS1117, 14500 cells, WROOM-1-N16R8 link). The census product_page points at the ESP8266 EDA-Robot page, not the Pro. The module could be swapped by builders (README mentions 8 MB modules).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

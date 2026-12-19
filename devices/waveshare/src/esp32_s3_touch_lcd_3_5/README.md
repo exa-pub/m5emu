@@ -77,3 +77,11 @@ Other parts: W25Q128JVSIQ (V1) / XM25QH128DHIQT (V2) (16 MB SPI flash); DVP came
 ## Confidence
 
 3.5 (ST7789): high - V1 and Rev2.0 schematics read. Real controller is ST7796 (Waveshare spec table and product page); xiaozhi drives it with the esp_lcd ST7789 driver plus ST7796 init commands, hence the census ST7789 hint. Touch FT6336 (FocalTech) on the panel FPC; xiaozhi uses the ft5x06 driver. V1 and V2 differ in protection, RF and power details only; same firmware. Mic part unlabeled.; 3.5B (AXS15231B): high - V1 and V2.0 schematics read. 3.5B is a different product from 3.5: QSPI AXS15231B with integrated touch instead of SPI ST7796 + FT6336; same audio, PMIC and camera. Old and new versions differ in filtering, RF and power details only; same firmware. Mic part unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

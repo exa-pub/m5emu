@@ -45,3 +45,11 @@ where they are guessed to be; the case is drawn from the course's photo, its siz
 ## Confidence
 
 high - Pins from code; BOM from the LCEDA hardware page (LCKFB-ESP32S3R8N8, INMP441, MAX98357, 1.3" ST7789, 8 ohm 1 W). Flash 8 MB from README and module name; PSRAM 8 MB from the 'R8' in the module name.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

@@ -61,3 +61,11 @@ Other parts: NS4150 (class-D amp); MAX485 (RS-485)
 ## Confidence
 
 medium - Schematic sheets (codec, mic, amp, power) come from the vendor zip via a community repo; I viewed sheets 01, 02, 05. CNX names it JC4880P433 (naming conflict). Chip rev v1.3 on tested units is an engineering sample per ultramcu. Amp watts, speaker spec, panel maker unknown; ST7701S maker from part-family knowledge.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 5 of 7 modelled parts, not ip5306, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

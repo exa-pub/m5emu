@@ -54,3 +54,11 @@ Other parts: microSD slot (storage)
 ## Confidence
 
 high - Memory, camera, accelerometer, charger from the getting-started guide; mic part from schematic. Display controller ST7789 from esp-bsp (guide says only '1.3-inch LCD'). Backlight control not checked. Duplex set to 'half' only because there is no output path.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

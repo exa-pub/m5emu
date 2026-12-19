@@ -58,3 +58,11 @@ top.
 - The board runs as with USB connected, whatever the hold pin says; the cell is taken as 3.9 V.
 - The e-paper's timing and its refresh look are the model's guesses (see the
   [JD79653A](../../../../crates/chips/src/display/jd79653a/README.md)).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

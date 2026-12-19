@@ -59,3 +59,11 @@ levels); powering down from the battery (the board runs as on USB).
 - The IT8951's timing, its boot time after the supply comes and how a refresh looks are the
   model's guesses (see the [IT8951](../../../../crates/chips/src/display/it8951/README.md)).
 - The page shows the glass turned a quarter (portrait), as the factory firmware and UIFlow draw.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

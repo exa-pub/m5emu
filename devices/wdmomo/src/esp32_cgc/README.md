@@ -60,3 +60,11 @@ Other parts: ASR-PRO (optional offline wake-word module (maker not checked))
 ## Confidence
 
 ESP32-CGC: medium - Pins from code; INMP441, MAX98357, ASR-PRO, 18650 and ML307R footprint from the oshwhub V1 page (BOM empty). It is a carrier for a plug-in ESP32 dev board, so module, flash and PSRAM depend on the builder. ASR-PRO maker not verified.; ESP32-CGC-144 (1.44" plug-in): low - Code only: the wdmomo.fun doc pages render with JavaScript and could not be read. Two builds in one folder (plug-in vs battery, via ESP32_CGC_144_lite). Mic/amp parts, module, flash/PSRAM unknown (4 MB / no PSRAM only firmware-implied).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not max98357a ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

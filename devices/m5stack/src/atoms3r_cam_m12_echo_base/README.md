@@ -66,3 +66,11 @@ Other parts: PMS150G-U6 (small helper MCU (mainboard U7))
 ## Confidence
 
 high - Controller parts from schematics (ESP32-S3-PICO-1-N8R8, BMI270, BMM150) and spec pages (GC0308 / OV3660). One census variant covers two controllers that differ only in camera. Camera enable is GPIO18 low (also lights an LED). Amp wattage unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

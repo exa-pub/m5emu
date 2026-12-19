@@ -68,3 +68,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 ## Confidence
 
 high - Rev1.1 schematic read as text: ESP32-S3R8, ES8311, ES7210 with OUTP/OUTN -> MIC3 loopback, two mics, NS4150B, CH32V003F4U6, ETA6098. V1 vs V1.1 differ only in RF/camera/charging details per docs. Display parts are add-on LCDs, not part of this board.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 5 of 5 devices ([firmware.toml](firmware.toml)), 5 with console checks, 8 with a golden recorded from the emulator; they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

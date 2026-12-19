@@ -67,3 +67,11 @@ model; the charge status line is not modelled; the battery stays at 4.1 V.
 ## Confidence
 
 C3 4G (ML307): high - Pins from code; ES8311, NS4150B, ZTS6216, 8 MB flash (matches the config.json 8 MB override), modem options from the oshwhub page. Charger IC and exact C3 package not named. Wi-Fi antenna is not brought out.; C3 V3: high - Pins from code; ES8311, NS4150B, ZTS6216 MEMS, 16 MB NOR flash, battery from the oshwhub page (Wi-Fi V3.0/V3.2). Charger and LDO parts not named.; C3: medium - Original (pre-V3) Xmini-C3: ES8311 at 0x18 and OLED verified from code. The oshwhub page now describes V3.x, so mic/amp parts, flash size and battery circuit of this revision are not confirmed (16 MB is only the C3 firmware default). No battery monitor in this board code.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 2 of 4 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

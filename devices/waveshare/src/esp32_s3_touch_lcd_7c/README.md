@@ -59,3 +59,11 @@ Other parts: SN74LVC1G08DBVR (AND gate: PA enable vs headphone detect); TF card 
 ## Confidence
 
 high - Schematic read (text). Product page found: ESP32-S3-Touch-LCD-7C-BOX. SoC chip inside the WROOM-2-N32R16V module inferred from the module name (32 MB octal flash, 16 MB octal PSRAM, 1.8 V). ST7262/GT911 from Waveshare spec table and resources. ES8389 ADC use and headset-mic routing unverified; mic part unlabeled; speaker spec not given; no IMU.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

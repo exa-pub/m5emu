@@ -63,3 +63,11 @@ Other parts: WS2812B (RGB status LED (IO40)); microSD slot (SDIO 4-bit TF card)
 ## Confidence
 
 high - Vendor schematic (dated 2026-01-30) confirms ESP32-S3R8, ES8311, SC8002B, LMA2718B381 mic, TP4054. Speaker impedance/power and amp maker unverified; the vendor spec page names FM8002E instead of SC8002B (same 8002-class mono AB amp). Same hardware as the other ES3C35P folder. Firmware differences vs quandong/esp32-s3-qspi-3.5: DISPLAY_INVERT_COLOR false (other: true), slightly different ST77922 vendor init values (VCOM/gamma), drives WS2812 LED on IO40 and adds an MCP reconfigure-WiFi tool. Pins, codec, touch identical.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

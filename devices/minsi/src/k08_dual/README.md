@@ -43,3 +43,11 @@ microphone's data line in the board code) are not modelled; the looks are estima
 ## Confidence
 
 medium - Module, amp and mic named in the vendor README; pins from code. It is a retrofitted K08 'transparent mecha' speaker. Battery capacity, speaker and price unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 4 modelled parts, not inmp441, ml307 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

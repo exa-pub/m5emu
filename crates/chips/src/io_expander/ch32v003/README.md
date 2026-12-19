@@ -17,10 +17,11 @@ Guesses of the model:
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 17 firmware proofs reached it (8 with console checks, 16 with a golden picture) on 9 devices, of 17 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
 

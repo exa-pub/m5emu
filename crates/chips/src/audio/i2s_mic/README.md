@@ -15,7 +15,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 16 firmware proofs reached it (12 with console checks, 14 with a golden picture) on 13 devices, of 21 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.

@@ -361,7 +361,7 @@ READMEs that link to it.
 | [sc101iot](../crates/chips/src/camera/sc101iot/README.md) | camera | [yes](../crates/chips/src/camera/sc101iot/mod.rs) | — | 2 |
 | [sc2336](../crates/chips/src/camera/sc2336/README.md) | camera | [yes](../crates/chips/src/camera/sc2336/mod.rs) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | 1 |
 | [sc2356](../crates/chips/src/camera/sc2356/README.md) | camera | — | — | 1 |
-| si5351 | clock | [stub](../crates/chips/src/clock/si5351/mod.rs) | `atoms3r-echo-pyramid` | 0 |
+| [si5351](../crates/chips/src/clock/si5351/README.md) | clock | [stub](../crates/chips/src/clock/si5351/mod.rs) | `atoms3r-echo-pyramid` | 0 |
 | [axs15231b](../crates/chips/src/display/axs15231b/README.md) | display | [yes](../crates/chips/src/display/axs15231b/mod.rs) | `esp32-s3-touch-lcd-3.49`, `esp32-s3-touch-lcd-3.49-v2`, `esp32-s3-touch-lcd-3.5b` | 2 |
 | [co5300](../crates/chips/src/display/co5300/README.md) | display | [yes](../crates/chips/src/display/co5300/mod.rs) | `esp-mosaico`, `stopwatch`, `esp32-c6-touch-amoled-1.32`, `esp32-c6-touch-amoled-1.43`, `esp32-c6-touch-amoled-1.8-v2`, `esp32-c6-touch-amoled-2.06`, `esp32-c6-touch-amoled-2.16`, `esp32-s3-touch-amoled-1.32`, `esp32-s3-touch-amoled-1.43c`, `esp32-s3-touch-amoled-1.75`, `esp32-s3-touch-amoled-1.75c`, `esp32-s3-touch-amoled-1.8-v2`, `esp32-s3-touch-amoled-2.06`, `esp32-s3-touch-amoled-2.16` | 13 |
 | [ek79007](../crates/chips/src/display/ek79007/README.md) | display | [yes](../crates/chips/src/display/ek79007/mod.rs) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board`, `esp32-p4-wifi6-touch-lcd-7b`, `wtp4c5mp07s` | 3 |

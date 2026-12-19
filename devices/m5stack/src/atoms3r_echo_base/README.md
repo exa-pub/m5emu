@@ -58,3 +58,10 @@ Other parts: LP5562 (4-channel LED driver: RGB LED + LCD backlight (W)); NH-B202
 ## Confidence
 
 high - All key parts on official schematics. Display controller varies by revision: docs/kit spec say ST7735 (V1B), M5GFX and xiaozhi auto-detect ST7735S vs GC9107. BMM150 not listed for the display AtomS3R V1B (only on CAM/M12). Panel maker and amp wattage unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 7 modelled parts, not gc9107, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

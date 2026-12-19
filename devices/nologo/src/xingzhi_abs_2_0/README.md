@@ -46,3 +46,11 @@ Other parts: microSD slot (TF card on SPI2 (CS46, CLK38, MOSI/CMD40, MISO/D0 39)
 ## Confidence
 
 low - Board code and the upstream README only (README: 1.54" 240x240 LCD, ML307R 4G, SD slot, physical keys, ABS case). No schematic or listing found; Nologo's site has an 'ESP32S3 星智CUBE 2.0' page with no specs (may or may not be this product). SoC module, memory sizes, mic, amp, charger unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

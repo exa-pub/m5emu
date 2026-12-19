@@ -64,3 +64,11 @@ Other parts: WS2812B (RGB LED GPIO43 (shared with UART0 TX))
 ## Confidence
 
 high - Open schematic (mainboard V4.0) and vendor hardware doc match the code. Mic part (on the mics-keys board, not read), speaker rating and price unknown. Pinout is the same as the LCKFB SZPI (立创实战派) ESP32-S3 layout.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 4 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

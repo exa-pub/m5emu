@@ -46,3 +46,11 @@ Other parts: WS2812 (RGB status LED)
 ## Confidence
 
 medium - Census variant name 'Spot-S3' is a mislabel: config.json builds only esp-spot-c5 (legacy name esp-spot); this entry describes the C5 build. Hardware exists in both S3 (ESP32-S3-WROOM-1-N16R8) and C5 versions; V1.3 merges both on one board. C5 module code from the xiaozhi README (C5-WROOM-1-N8R8), flash 8 MB from config.json. Parts from oshwhub text/BOM; schematic not read. Charger/power ICs, magnetometer part unknown. 'Dual ES8311' in the board-manager doc is one ES8311 declared as ADC and DAC devices.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

@@ -54,3 +54,11 @@ Other parts: 1x addressable LED (status LED GPIO0)
 ## Confidence
 
 C3 (NV3023): low - Board code only; no vendor page, BOM or schematic for a C3 MagiClick found (MakerM0's public repos cover S3 2.0-2.5 and the CH582F original). Flash size only implied (>=16 MB) by the xiaozhi C3 default partition table 16m_c3.csv; chip variant, mic, amp, battery unverified.; C3 V2 (GC9A01): low - Board code only; no vendor page, BOM or schematic for a C3 MagiClick found (MakerM0's public repos cover S3 2.0-2.5 and the CH582F original). Flash size only implied (>=16 MB) by the xiaozhi C3 default partition table 16m_c3.csv; chip variant, mic, amp, battery unverified. Census display hint GC9A01 is the driver name: the panel controller is GC9107.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

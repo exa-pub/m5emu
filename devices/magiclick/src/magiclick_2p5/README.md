@@ -57,3 +57,11 @@ Other parts: 2x addressable RGB LED (data GPIO38, power switch GPIO39); W25Q128J
 ## Confidence
 
 medium - 2.5A schematic (2025-02-12) confirms ESP32-S3R8, W25Q128JVPIQ, ES8311 (0x30 8-bit), NS4150B, TP4054, LIS2DH12, FPC for 4G; display controllers from code only; mic part, screen size, speaker and 2.5A1 schematic not seen. Census display hints GC9A01/ST7789 are the driver names: the real panels are GC9107 (via the gc9a01 driver with custom init) and ST7735 (via the st7789 driver).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 5 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

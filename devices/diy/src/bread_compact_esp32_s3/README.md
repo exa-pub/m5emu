@@ -75,3 +75,11 @@ the breadboard layout is an estimate.
 ## Confidence
 
 Wi-Fi + LCD + camera: medium - Reference wiring on a generic ESP32-S3-CAM board, not a product. Pins from code; N16R8 from the camera guide; camera DVP D0-D7 GPIO11,9,8,10,12,18,17,16, XCLK 15 (20 MHz), PCLK 13, VSYNC 6, HREF 7, SCCB 5/4. Mic and amp parts unnamed.; Wi-Fi + SPI LCD: medium - Reference wiring, not a product. Pins and drivers verified from board code; parts (DevKitC-1 N16R8, INMP441, MAX98357A, 8 ohm 3 W speaker, SSD1306 0.91") from the official xiaozhi breadboard guide; actual builds vary by what the maker bought. The LCD module (size, panel maker, IPS or not) is whatever the builder picks.; OLED (Wi-Fi, ML307/EC801E or NT26 4G): high - Reference wiring, not a product. This is the canonical xiaozhi breadboard: pins from code match the official guide's BOM and wiring ...
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 7 proofs on 5 of 5 devices ([firmware.toml](firmware.toml)), 7 with console checks, 7 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

@@ -15,10 +15,11 @@ Modelled in m5emu: [mod.rs](mod.rs) (register file, reset, the I2C-controlled PW
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 8 firmware proofs reached it (3 with console checks, 8 with a golden picture) on 3 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

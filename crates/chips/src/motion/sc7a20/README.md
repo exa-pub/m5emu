@@ -16,10 +16,11 @@ Modelled in m5emu by the [LIS2DH12 model](../lis2dh12/mod.rs) ([mod.rs](mod.rs) 
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: none: 1 proof on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
 - E3: 2 unit tests of the shared model ([lis2dh12](../lis2dh12)); none for this variant.
+- E3 (robustness): `tests/fuzz.rs` sends the shared model ([lis2dh12](../lis2dh12)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

@@ -11,10 +11,11 @@ XMOS voice DSP / co-processor, I2S + I2C.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 2 firmware proofs reached it (2 with console checks, 0 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
 - The model is a stub: it answers enough for firmware to go on, nothing more.

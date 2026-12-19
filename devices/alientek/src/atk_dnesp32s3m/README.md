@@ -54,3 +54,11 @@ Alientek's photos; the 4G build's ML307 is not modelled.
 ## Confidence
 
 low - The DNESP32S3M itself is a mini system board (ATK-MWS3S N16R8, 160x80 LCD, TF, 2x USB-C) with no audio. The ES8388, speaker, mic, headphone jack and volume keys in the xiaozhi board must sit on a carrier; Alientek's 'ESP32 AI CHAT ROBOT' (DNESP32S3M on a base with speaker, MIC, jack, VOL_UP/VOL_DN and an LTE antenna on the 4G photo) matches, but no document ties the xiaozhi config to it. LCD controller/size, amp, mic part and modem part unverified. No xiaozhi release build. 4G part: Ml307Board class (ML307 AT modem) on UART TX GPIO45 / RX GPIO21.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

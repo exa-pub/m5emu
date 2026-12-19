@@ -51,3 +51,11 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 ## Confidence
 
 high - Schematic read (U8 ES8311, U7 NS4150B, U3 ETA6098, U6 W25Q128JVSIQ). Display and touch ICs sit on the panel FPC, so CO5300/CST820 come from the wiki; xiaozhi drives the panel with its SH8601 driver and does not init touch. Mic part unlabeled. No IMU, RTC or SD on the schematic.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 5 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

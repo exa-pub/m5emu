@@ -46,3 +46,11 @@ Other parts: LMV321IDBVR (mic preamp); WS2812B-4020 (RGB LEDs (x4)); SG92R servo
 ## Confidence
 
 medium - Module, amp, mic, LDO, charger from PCBWay mirror BOM and oshwhub text; schematic only as PNG (not read). Display controller is inferred from the xiaozhi init table (named st7735 but driven via esp_lcd_ili9341; config.h says LCD_TYPE_ST7789_SERIAL) - census hint ILI9341 is the driver name, not the chip. Mic maker unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 1 with a golden recorded from the emulator; they reached 1 of 2 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

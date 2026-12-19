@@ -51,3 +51,11 @@ Other parts: ESP32-C2 (tank chassis controller (optional accessory), 2x N20 moto
 ## Confidence
 
 medium - Module, ES8311, OV2640, mic, speaker, BMI270 from the oshwhub page/BOM text and the Espressif blog; schematic not read. Amp, charger, DC-DC parts and battery capacity unconfirmed (blog 2000 mAh vs oshwhub 'small'). esp_friends_boards definition lists audio as internal ADC / codec 'none', contradicting ES8311 in xiaozhi and the README (maybe a different revision). Census hint camera=false is wrong: xiaozhi enables OV2640.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not bmi270 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

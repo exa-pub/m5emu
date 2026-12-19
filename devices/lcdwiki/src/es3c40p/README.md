@@ -61,3 +61,11 @@ Other parts: WS2812B (RGB status LED (IO42)); microSD slot (SDIO 4-bit TF card)
 ## Confidence
 
 high - Vendor schematic confirms ESP32-S3R8, ES8311, SC8002B, LMA2718B381-OA7, TP4054; flash symbol is a generic 'W25X40' placeholder, the 16 MB size is from the spec page. Speaker spec and amp maker unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

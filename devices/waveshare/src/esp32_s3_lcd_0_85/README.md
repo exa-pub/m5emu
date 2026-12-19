@@ -51,3 +51,11 @@ Other parts: XL-0807RGBC-WS2812B (8 addressable RGB LEDs (ring), GPIO48); TF-07F
 ## Confidence
 
 high - Schematic read. Controller GC9107 per Waveshare docs/spec; xiaozhi drives it with the esp_lcd ST7789 driver (command-compatible), so the census hint ST7789 is the driver, not the chip. LCD1 is a 12-pin module without touch lines and no touch IC is on the schematic, although the docs say 'capacitive LCD' and xiaozhi config.h defines TOUCH pins (unused): touch treated as none. IMU nets appear in the GPIO table but no IMU part is on the schematic. Docs say 'external 8MB flash'; the PICO-1-N8R8 has it in-package. Mic part and speaker spec not given; no speaker listed in the package.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

@@ -69,3 +69,11 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (1-bit) (storage)
 ## Confidence
 
 medium - Audio parts, mics, AEC path, IO expander from guide and schematic (high). PSRAM size unconfirmed (board-manager sdkconfig: 16 MB flash, octal PSRAM). Display and touch are on the optional Korvo-2-LCD board (ILI9341 per ADF guide; touch IC per BSP only). Camera sensor not fixed. Fuel-gauge entry is a plain ADC, function inferred from placement. Guide covers V3.0; V3.1 is the current revision. Merge check: the esp-adf V3.0 and V3.1 user guides (docs/en/multimedia-boards/dev-boards/) name only "ESP32-S3-WROOM-1" without an ordering code, so PSRAM size stays null.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 3 guesses marked in the code.

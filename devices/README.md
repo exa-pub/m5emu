@@ -23,7 +23,8 @@ src/<family>/
   mod.rs          the parts on pins and the wiring
   device.toml     the description: ids, names, SoC with flash and PSRAM, the looks
   firmware.toml   the official firmware for it
-  README.md       links: product page, the files here, the chips it uses
+  README.md       links: product page, the files here, the chips it uses; its ## Correctness
+                  section is written by scripts/catalog.py (proofs, coverage, tests, guesses)
 ```
 
 - **`mod.rs`** — the chips from `crates/chips` put on buses (`I2cBus::new(sda, scl).chip(0x34,

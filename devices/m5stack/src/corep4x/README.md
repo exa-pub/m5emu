@@ -53,3 +53,10 @@ Other parts: IP101GRI (Ethernet PHY); XM25UH128DHIQT (16 MB flash (Stamp-P4X)); 
 ## Confidence
 
 high - ES8311, ES7210, 2x MSM381A3729H9BPC, AW8737A, LSM6DS3TR-C, IP101GRI, RX8130CE and the AEC_P/N loop on the schematic. PSRAM type 'hex' from ESP-IDF (P4 supports only hex mode). The ST7102 'datasheet' M5 links is the Huaxia panel module spec. Wi-Fi add-on contents not verified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 1 with a golden recorded from the emulator; they reached 8 of 10 modelled parts, not aw8737a, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

@@ -60,3 +60,11 @@ Other parts: W25Q128 (16 MB SPI flash); SAM8108 (power on/off controller (power 
 ## Confidence
 
 high - Product identified: Spotpear 'ESP32-S3 3.5inch LCD TV Display' (ESP32S3-MAX35-TV), a mini TV-box enclosure. Chips read from Spotpear's schematic; every pin in RealDeco's YAML matches it. GT911 and ST7796S only from the wiki's datasheet links (not printed on the schematic). Mic maker, speaker spec and battery capacity unknown. Not in upstream xiaozhi at the census commit (Spotpear ships its own xiaozhi build).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 1 guess marked in the code.

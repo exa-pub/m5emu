@@ -16,10 +16,11 @@ Modelled in m5emu by the [SHTC3 model](../shtc3/mod.rs) ([mod.rs](mod.rs) select
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: none: no proof runs on a device that carries it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests of the shared model ([shtc3](../shtc3)); none for this variant.
+- E3 (robustness): `tests/fuzz.rs` sends the shared model ([shtc3](../shtc3)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

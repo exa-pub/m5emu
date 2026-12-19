@@ -47,3 +47,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); EC190708-4-A427 (power-key latch 
 ## Confidence
 
 high - Schematic read: U5 ESP32-C5HR8 (8 MB in-package PSRAM, product page confirms 8 MB PSRAM), U9 XM25QH128D 16 MB flash, U13 ES8311, U11 NS4150B, U12 TCA9554PWR, U4 BQ27220, U1 ETA6098. Touch IC sits on the LCD FPC: CST816T from product page (xiaozhi drives it as CST816S). Mic part unlabeled; speaker spec not given. Docs mention an RGB LED not identified on the schematic.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 8 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 7 with console checks, 2 with a golden recorded from the emulator; they reached 5 of 9 modelled parts, not eta6098, ns4150b, pcf85063a, qmi8658 ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 1 guess marked in the code.

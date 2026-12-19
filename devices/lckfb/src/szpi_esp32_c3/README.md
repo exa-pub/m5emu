@@ -45,3 +45,11 @@ use them); the glass's mounting is the S3 board's; the looks are taken from the 
 ## Confidence
 
 medium - Vendor wiki tutorials name ES8311, NS4150B, ST7789, FT6336, QMI8658C, QMC5883L, GXHTC3 and 8 MB flash; the OSHWHub page has no BOM/preview, so mic part, speaker, exact C3 variant and power ICs are unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 5 modelled parts, not ft6336u, ns4150b, qmi8658 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

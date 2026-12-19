@@ -57,3 +57,10 @@ Other parts: WS2812 (RGB LED (schematic U3))
 ## Confidence
 
 high - Controller confirmed on schematic + spec (ESP32-S3FN8, GC9107, MPU6886). M5GFX and xiaozhi also probe for an ST7735S panel on AtomS3, so some units may carry ST7735S instead of GC9107. Panel maker unknown. Product is EOL.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

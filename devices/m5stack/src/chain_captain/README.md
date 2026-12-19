@@ -58,3 +58,10 @@ Other parts: W25Q128JVPIQ (16 MB SPI flash); TPS2116DRLR (power mux (x2)); AW351
 ## Confidence
 
 high - Parts confirmed on the V0.6 schematic and the spec table. xiaozhi README names the panel HSD015BPN2-A0 (panel maker not confirmed) and drives the JD9853A through the gc9a01 driver with vendor init commands (Y gap 80). Display type given only as 'LCD'. JD9853A maker Jadard per the esp_lcd_jd9853 component page (links jadard.com); the JD9853 datasheet text does not name the maker. Amp wattage unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 6 of 7 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

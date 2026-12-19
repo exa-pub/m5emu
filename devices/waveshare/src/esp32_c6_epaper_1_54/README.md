@@ -54,3 +54,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI (s
 ## Confidence
 
 high - Schematic read: U10 ES8311, U11 NS4150B, U5 XM25QH128D, U4 ETA6098, U7 EA3036CQBR, U8 PCF85063ATL, U1 SHTC3. The IO expander (U3) has no part number on the schematic: TCA9554 from docs and xiaozhi. Controller SSD1681 inferred from the 1.54inch e-Paper V2 panel and its SSD1681 command set in the board code; not named in the schematic. The FPC also routes EPD touch nets, but no touch is sold.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

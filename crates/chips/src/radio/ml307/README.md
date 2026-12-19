@@ -11,12 +11,13 @@ China Mobile IoT 4G modem, UART (AT).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 8 firmware proofs reached it (8 with console checks, 8 with a golden picture) on 7 devices, of 25 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
-- E3: 6 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3: 7 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3 (robustness): `tests/fuzz.rs` sends it any AT command line without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
 
 ## Datasheets
 

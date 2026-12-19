@@ -52,3 +52,11 @@ Other parts: WS2812-type addressable LED (status LED on GPIO48 (xiaozhi SingleLe
 ## Confidence
 
 medium - Board code plus the vendor's listing title (ESP32S3N16R8, camera, dual mic). Census hint lists only ES8311; the code also uses an ES7210 and a PCA9557. The pin map (PCA9557 0x19, ES7210 0x82, DVP pins, LCD on 40/41/39) closely follows the LCSC/Lichuang ESP32-S3 'Shizhanpai' board design; unverified: display size, camera sensor, mic parts, amp, battery, charger.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 5 of 7 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

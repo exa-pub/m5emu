@@ -8,17 +8,25 @@ offer controls without per-device code. A chip never knows which board it is on.
 
 ## Correctness
 
-Evidence by [level](../../docs/audit/evidence.md#levels): each chip's README has its own section.
-In sum (phase 1, 2026-12-19):
+Evidence by [level](../../docs/audit/evidence.md#levels): each chip's README has its own section,
+written by `scripts/catalog.py` from the tests, [docs/coverage.json](../../docs/coverage.json) and
+the README (`--check` fails when one is stale). In sum (after the audit, December 2026):
 
-- E4: 148 of the 160 models (7 of them stubs) sit on devices with proofs, but proofs are not instrumented, so whether
-  a proof talks to a chip is unknown; 12 models are on no proven device.
-- E3: 256 tests in 115 chip directories, mostly replaying a reference driver's sequence and
-  asserting the model's answers; datasheet vectors are rare. 45 models have no test.
-- E2: 139 READMEs cite pinned drivers or datasheets for the facts the model uses.
-- E1: 171 guesses in the code.
-- E3 (robustness): `tests/fuzz.rs`, property tests that any I2C transaction to the 75 I2C
+- E4: of the 160 models (7 of them stubs), 148 sit on devices with proofs and 138 of those are
+  reached by at least one proof's run (`regress.py --coverage`); 1702 of the 2621 pairs of a proof
+  and a modelled chip its device carries reach the chip. The 10 carried but never reached and the
+  12 on no proven device are in [evidence.md](../../docs/audit/evidence.md#proof-strength-wp4).
+  Mutation: with I2C chips absent 66 of 84 proofs fail, with I2C reads corrupted only 27: firmware
+  rarely reads back what it configures, so read paths are weakly proven.
+- E3: 259 tests in 115 chip directories, mostly replaying a reference driver's sequence and
+  asserting the model's answers (circular for the answers); datasheet vectors are rare. 45 models
+  have no test of their own, 9 not even through a shared model.
+- E3 (robustness): `tests/fuzz.rs`, property tests that any I2C transaction to the 76 I2C
   models, any command stream to every display spec, any SPI transfer and any AT line is taken
-  without a panic (60,000 cases with overflow checks; found a DCS read underflow).
+  without a panic (60,000 cases with overflow checks; found a DCS read underflow). `catalog.py`
+  fails a model that takes I2C, SPI or UART input and is not in it.
+- E2: 140 READMEs cite pinned drivers or datasheets for the facts the model uses.
+- E1: 245 entries under the READMEs' Known discrepancies; 180 lines of the code call something a
+  guess.
 - Determinism: no chip reads the host's clock; a clock chip starts at 2000-01-01 until the board
   sets it to the world's epoch ([R9](../../docs/audit/risks.md#r9), closed).

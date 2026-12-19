@@ -35,3 +35,10 @@ Other parts: FSUSB42 (USB switch), CP2102N (USB-UART), charger
 - BSP: https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_usb_otg
 - factory firmware: [ESP Launchpad config](https://dl.espressif.com/AE/esp-dev-kits/config.toml), source in [esp-dev-kits](https://github.com/espressif/esp-dev-kits/tree/master/esp32-s3-usb-otg)
 - runnable images: [firmware.toml](firmware.toml)
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

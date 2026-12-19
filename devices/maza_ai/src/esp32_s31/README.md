@@ -34,3 +34,11 @@ Research records: `maza-ai-esp32-s31` (fit partial). Emulated as `--device maza-
 ## Confidence
 
 medium - Same vendor sources as the S3 board. xiaozhi marks the target esp32s31 as preview, needing ESP-IDF >= 6.1. Cores, clock, PSRAM, flash and BLE of the S31 module not stated by any source read.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

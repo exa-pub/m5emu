@@ -50,3 +50,11 @@ Other parts: W25Q128JVPIQ (16 MB flash); DRV2605L (haptic driver, I2C 0x5A); WS2
 ## Confidence
 
 high - M0LTE checked every net against the manufacturer schematics (JC3636K718.pdf main board, JC3636K718_P.pdf base board) and hardware; I did not open the vendor PDFs myself. Mic maker, panel maker, amp watts, speaker spec and price unknown. Whether units ship with a speaker is doubtful (leeyj: none fitted).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 5 modelled parts, not msm261d4030h1cpm, ns4150b, pcm5100a ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

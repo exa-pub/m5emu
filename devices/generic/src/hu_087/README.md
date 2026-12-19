@@ -41,3 +41,11 @@ xiaozhi's defaults.
 ## Confidence
 
 low - Code and README only; the AliExpress page did not render and no other source names the HU-087. Flashing needs a UART dongle on a header under the battery. Mic/amp parts, flash, PSRAM unknown (16 MB / octal only firmware-implied).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not i2s_mic ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

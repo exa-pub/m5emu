@@ -33,3 +33,10 @@ Not in the device research (which covers voice-capable boards).
 
 Key A is the large M5 key on the front (G37); key B on the side (G39); power key on the other side (AXP192 PEK).
 AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 = microphone supply, EXTEN = 5 V out.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 7 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.

@@ -55,3 +55,10 @@ Other parts: SN74LVC2G74 (mute latch); SN74LVC1G126 / SN74LVC1G17 (buffers (mute
 ## Confidence
 
 high - Module, codecs, amp, mics (MEMSensing analog MEMS on sub-board), IMU from BOM and schematic. Touch controller TT21100 from esp-bsp only (touch IC sits on the LCD module, not in BOM). Speaker rating not stated. Display: spec says ILI9342C; esp-bsp drives it with st7789 driver and xiaozhi with ili9341 driver plus vendor init. Product discontinued.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

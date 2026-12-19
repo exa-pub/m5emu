@@ -39,3 +39,11 @@ Other parts: 8x addressable RGB LED ring (data GPIO5, controllable over MCP tool
 ## Confidence
 
 low - Board code only; no vendor page found. Flash only implied (>=16 MB) by the xiaozhi C3 default partition table; mic, amp, power unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 1 modelled part ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

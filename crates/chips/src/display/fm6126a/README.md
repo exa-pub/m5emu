@@ -11,7 +11,7 @@ HUB75 LED matrix shift driver.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 4 firmware proofs reached it (3 with console checks, 4 with a golden picture) on 1 device, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 4 unit tests of the shared model ([hub75](../hub75.rs)); none for this variant.

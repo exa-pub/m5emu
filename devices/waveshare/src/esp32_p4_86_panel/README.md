@@ -48,3 +48,10 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash); IP101 (IP101GRI pinout) (10/1
 ## Confidence
 
 high - Real product is ESP32-P4-86-Panel-ETH-2RO (ESPHome model comment links its wiki; the wiki redirects from the 4B page). Main-board + bottom-board schematics read as text (no page render): parts confirmed; the exact ES7210 channel used for the DAC loopback (MIC3 vs MIC4) not pinned down. Display controller ST7703 from ESPHome/xiaozhi, not from the schematic. Mic part unlabelled. Waveshare says the 86 Panel uses a different main-PCB assembly than the 4B (no CSI connector); the shared schematic is the 4B one.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

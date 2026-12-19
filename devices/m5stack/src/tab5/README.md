@@ -60,3 +60,11 @@ Other parts: SIT3088 (RS-485 transceiver); CH9102F (USB-UART); PMS150G-U06 (IMU 
 ## Confidence
 
 high - ES8388 + ES7210 (no ES8311: census hint came from a leftover define), 2x MSM381A3729H9BPC, NS4150B, IP2326, INA226, RX8130CE, PI4IOE5V6408, ESP32-C6-MINI-1U and the HPOUT_L -> ES7210 AEC loop on the schematic. M5 docs call the PSRAM 'Octal'; ESP-IDF supports only hex mode on P4. M5GFX has a separate board_M5Tab5X id (likely the P4 rev v3 hardware), not verified. Panel maker unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 8 with console checks, 9 with a golden recorded from the emulator; they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

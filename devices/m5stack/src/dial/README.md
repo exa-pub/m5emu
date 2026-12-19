@@ -35,3 +35,11 @@ Other parts: the encoder (A G41, B G40; 16 detents, 64 pulses a turn), the key u
 
 51.0 × 51.0 × 32.3 mm, 46.3 g (docs); a white round body, a light grey knurled ring that turns,
 the round glass in its middle.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

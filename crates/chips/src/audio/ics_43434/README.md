@@ -15,10 +15,10 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 2 firmware proofs reached it (1 with console checks, 2 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
-- E3: 1 unit tests of the shared model ([i2s_mic](../i2s_mic)); none for this variant.
+- E3: 1 unit test of the shared model ([i2s_mic](../i2s_mic)); none for this variant.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets

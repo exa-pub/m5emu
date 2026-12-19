@@ -73,3 +73,11 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD over SPI)
 ## Confidence
 
 V2 (CO5300): high - Board parts from the single 1.8 schematic (U2 ESP32-S3R8, U3 W25Q128JVSIQ, U5 QMI8658C, U6 PCF85063ATL, U7 TCA9554PWR, U9 ES8311, U10 NS4150B; U4 AXE534124 is a Panasonic FPC connector); no separate V2 schematic published. V2 = CO5300 + CST820 per Waveshare docs and repo README (version told apart by the label on the back); only the panel module changes, pins identical, V2 needs a 16 px column offset (xiaozhi DISPLAY_OFFSET_X 16, Arduino_CO5300 col offset 16). xiaozhi drives CST820 with the cst816s driver. Mic and speaker parts unlabeled.; V1 (SH8601): high - Schematic read (same board as V2). SH8601 + FT3168 per the old wiki and the docs version note. xiaozhi V1 config drives touch with the ft5x06 driver (FT3168 compatible), no column offset. Mic and speaker parts unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 3 guesses marked in the code.

@@ -57,3 +57,11 @@ Other parts: SAM8108 (power on/off); microSD slot (storage (SPI))
 ## Confidence
 
 high - All key parts from official v1.2 guide and schematic (ES8311+ES7210+NS4150B, 2x LinkMems mics, ST77916/CST816T, BQ27220, TP4057). Module discrepancy: guide N16R16VA (16 MB flash) vs schematic symbol N32R16V. v1.0 -> v1.2: UART1, I2S_DI, PA_CTRL and LCD_RST pins moved, touch pads 1 -> 2. Battery capacity and speaker impedance unknown. ESP-VoCat = EchoEar.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

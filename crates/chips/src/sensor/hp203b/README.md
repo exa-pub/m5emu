@@ -10,7 +10,7 @@ maker unknown environment / light sensor, I2C, I2C address 0x76 or 0x77.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E0: not modelled; this directory documents the part for a future model.
 

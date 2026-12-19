@@ -61,3 +61,10 @@ Other parts: microSD slot (SD card (shared SPI))
 ## Confidence
 
 medium - Backplate parts from the MVSRLora README; mainboard parts from the T-Display-S3-Pro README. The retail product name ('T-Display S3 Pro LR1121') matching MVSRLora is inferred from its description (LoRa + speaker + mic + RTC + motor). PSRAM octal vs README Arduino setting 'QSPI PSRAM' conflict. Camera presence and speaker rating unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 6 of 7 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

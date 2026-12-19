@@ -52,3 +52,10 @@ Other parts: WS2812 x12 (LED ring driven by the XVF3800 (power on X0D33)); ampli
 ## Confidence
 
 medium - No schematic published. Unknown: mic part/maker (Seeed: 4 PDM MEMS), amplifier part, speaker impedance. DAC fed by the XVF3800 is from the generic XMOS INT-Device description, not a board schematic. Census variant also covers the reSpeaker Flex Circular (48 kHz profile), whose hardware differs (split boards).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 3 modelled parts, not pdm_mic, tlv320aic3104 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

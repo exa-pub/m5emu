@@ -44,3 +44,10 @@ Other parts: GD25Q128ESIG (16 MB QSPI NOR flash); IP101GRI (10/100 Ethernet PHY,
 ## Confidence
 
 high - Schematic read as text: ES8311 (U10), one mic, NS4150B, IP101GRI, ESP32-C6-MINI-1-N4, GD25Q128ESIG confirmed. Silicon revision on current stock not verified (docs say P4NRW32X). Mic part unlabelled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

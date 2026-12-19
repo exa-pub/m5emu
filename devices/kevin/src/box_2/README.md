@@ -47,3 +47,11 @@ drawing).
 ## Confidence
 
 low - Board code only; no vendor listing or schematic found. Module, PSRAM/flash sizes, mic count and amp unverified (empty sdkconfig_append implies octal PSRAM and >=16 MB flash). 'tudouzi' is the same hardware under its legacy name.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

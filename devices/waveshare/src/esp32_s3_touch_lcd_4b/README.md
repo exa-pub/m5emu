@@ -46,3 +46,11 @@ Other parts: CH343P (USB-UART bridge); EMH4T2R (dual transistor for DTR/RTS auto
 ## Confidence
 
 high - Schematic read. ST7701 is initialised over 3-wire SPI bit-banged on TCA9554 pins (xiaozhi). Mic part unlabeled. Smart '86 box' wall-panel form factor.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 7 of 9 modelled parts, not ns4150b, pcf85063a ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

@@ -16,10 +16,11 @@ Modelled in m5emu: [mod.rs](mod.rs) (stub: registers, power configuration, the f
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 11 firmware proofs reached it (5 with console checks, 10 with a golden picture) on 4 devices, of 11 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 - The model is a stub: it answers enough for firmware to go on, nothing more.

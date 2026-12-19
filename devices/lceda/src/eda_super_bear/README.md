@@ -41,3 +41,11 @@ the looks are estimated.
 ## Confidence
 
 medium - Pins from code; BOM from the LCEDA wiki (module listed as both 'ESP32S3R8N16' and 'ESP32S3-N16R8' C2913202, INMP441, MAX98357, AMS1117, 18650 holders, 6 servos). Speaker spec not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

@@ -52,3 +52,11 @@ high - Schematic read: U1 ESP32-C6FH8 (8 MB in-package flash), U5 ES8311, U6 ES7
 - The ST7735 is taken as strapped for 132 x 132 with the glass at (2, 3), mounted half a turn
   round (both firmware images draw upright and whole that way).
 - The board runs as on USB: the PWR key (the cell's latch) changes nothing; the cell reads 3.9 V.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

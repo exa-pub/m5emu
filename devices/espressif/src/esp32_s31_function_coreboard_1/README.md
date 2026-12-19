@@ -39,3 +39,10 @@ Other parts: YT8531DC (Gigabit Ethernet PHY); CP2102N-A02-GQFN28 (USB-UART bridg
 ## Confidence
 
 high - Parts from official guide and schematic. Exact module ordering code inferred from guide (16 MB flash / 16 MB PSRAM) + WROOM-3 datasheet table (only N16R16V matches). Mic capsule part and price unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 1 modelled part ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

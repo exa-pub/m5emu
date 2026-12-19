@@ -53,3 +53,11 @@ Other parts: LMV321IDBVR (mic preamp); WS2812B (RGB LED); SAM8108 (power on/off)
 ## Confidence
 
 high - Module, LCD/touch ICs, sensors, amp, charger from the official guide and schematic. Mic and speaker are external and unspecified. Census hint 'ILI9341' is the driver used for the ST7789P3. Census lists no touch; xiaozhi drives CST816 touch.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 4 modelled parts, not bmi270, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

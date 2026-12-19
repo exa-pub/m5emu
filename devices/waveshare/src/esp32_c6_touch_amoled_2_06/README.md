@@ -54,3 +54,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 ## Confidence
 
 high - Schematic V1.0 read: U1 ES8311, U8 ES7210, U4 NS4150B, AXP2101, U6 PCF85063ATL, U5 QMI8658C, U3 XM25QH128DHIQT, MIC1+MIC2. Wiki: CO5300 + FT3168 (census hint said SH8601: that is xiaozhi's driver name). No SD slot, no IO expander. Speaker spec not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 8 modelled parts, not ns4150b, pcf85063a, qmi8658 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 3 guesses marked in the code.

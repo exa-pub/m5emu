@@ -49,3 +49,11 @@ Other parts: CH343P (USB-UART bridge)
 ## Confidence
 
 medium - Module, PSRAM/flash and ES8311 confirmed by vendor blog, the board photo and a hands-on port (muse V1.1). Two hardware revisions exist (ES8311 vs NS4168 + I2S mic); amp part, mic parts, touch controller and speaker rating are unverified. Zephyr calls NS4168 a codec, but it is an amp.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

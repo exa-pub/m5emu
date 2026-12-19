@@ -60,3 +60,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (SD over SPI)
 ## Confidence
 
 high - Schematic read (U1 ESP32-S3R8, U2 XM25QH128DHIQT, U4 PCF85063ATL, U5 QMI8658A, U6 ES8311, U7 ES7210, U8 NS4150B). Touch CST9220 per docs/product page; xiaozhi uses the cst9217 driver. No TCA9554 on the schematic although xiaozhi code initialises one. Display 480x480 with rounded corners (xiaozhi DISPLAY_CORNER_INSET 48). Mic and speaker parts unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

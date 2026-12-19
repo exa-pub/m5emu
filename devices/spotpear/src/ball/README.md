@@ -62,3 +62,11 @@ Other parts: WS2812B (RGB LED GPIO48); TF slot (v2/v3; SPI on v3) (storage); XC6
 ## Confidence
 
 medium - 'Ball' is RealDeco's name for three Spotpear 1.28-inch round hardware revisions. v1 = Spotpear's original no-legs ESP32-S3-1.28inch-AI (display pins DC10/CS13/SCLK14/MOSI17/RST18/BL3 match Spotpear's wiki); v2 = the 'legs' version, whose pinout matches xiaozhi spotpear/sp-esp32-s3-1.28-box exactly (so the census guess 'same hardware as the 1.28 Box' holds for v2); v3 = ESP32-S3-1.28inch-AI-legs-Bat CAM, read from Spotpear's schematic (ESP32-S3R8, W25Q256 = 32 MB flash, ES8311+ES7210, NS4150B, MP2636). RealDeco 'v3-low' (no ES7210, no camera in YAML) appears to match the 0.3 MP SKU, whose page says 'no voice barge-in': unverified. Flash: v1/v2 16 MB per title, v3 32 MB per schematic, so null at the device level. v1 mic/amp parts unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

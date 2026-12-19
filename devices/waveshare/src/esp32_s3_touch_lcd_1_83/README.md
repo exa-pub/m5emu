@@ -46,3 +46,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (SD over SPI)
 ## Confidence
 
 high - Schematic read (U1 ESP32-S3R8, U3 XM25QH128DHIQT, U5 QMI8658, U6 PCF85063ATL, U9 ES8311, U12 ES7210, U13 NS4150B, UP1 AXP2101). Display 240x284 IPS, 65K colours, 300 cd/m2. Speaker on an MX1.25 header; spec not given. Mic part unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 6 of 9 modelled parts, not ns4150b, pcf85063a, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 5 unit tests.
+- E1: 2 guesses marked in the code.

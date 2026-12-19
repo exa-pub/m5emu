@@ -52,3 +52,11 @@ Other parts: ZB25VQ32 (XMOS boot flash (4 MB)); ZB25VQ128 / W25Q256JV (alternati
 ## Confidence
 
 high - Parts and I2S topology read from the published KiCad schematic and PCB (CERN-OHL-P). Unverified: speaker impedance/power, amplifier output power at the fitted speaker, which flash footprint is populated (firmware says 16 MB; an 8 MB build also exists for other boards).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not tpa6211a1 ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

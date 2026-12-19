@@ -51,3 +51,11 @@ Other parts: CH343 (USB-UART bridge (second USB-C; first USB-C is native USB OTG
 ## Confidence
 
 low - Topology from the schematic, but every audio, display and power chip is an unlabelled generic symbol; parts are unknown (pinout resemblance only noted). xiaozhi fork drives the 480x320 panel with the ST7789 driver, which cannot natively do 320x480, so the controller is unverified. Flash size conflicts as for the 1.14-inch kit. Camera sensor unconfirmed. Freenove's ReadMe for this board is a copy of the 1.14-inch one.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not sk6812 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

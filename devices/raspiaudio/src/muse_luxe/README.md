@@ -49,3 +49,11 @@ Other parts: WS2812 (RGB LED)
 ## Confidence
 
 medium - Flash: vendor ESPHome image is 4 MB; product page says "8Mb" (ambiguous, v2 may have more). Battery manager named IP5306 in firmware, IP5603 on the page. Amp part and mic part unknown. No schematic published.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

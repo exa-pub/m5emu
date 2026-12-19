@@ -32,3 +32,11 @@ enable) lights while high and does not switch the AMOLED's supply.
 
 About 62 × 26 mm (the T-Display layout), black; the AMOLED over nearly the whole face, held in
 landscape with the USB-C at the right end, BOOT on the top edge and IO21 on the bottom edge.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

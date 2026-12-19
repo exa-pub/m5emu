@@ -55,3 +55,10 @@ the MicroPython REPL on its USB CDC port, lights the WS2812C and reads the key.
 24.0 × 24.0 × 12.9 mm (AtomS3, AtomS3R), 24.0 × 24.0 × 9.5 mm (Lite); a dark grey body with the
 glass on top (AtomS3, AtomS3R), a white body with a large key cap (Lite); USB-C on one side, the
 Grove port on the bottom edge, the reset key on the other side.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 1 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 7 modelled parts, not bmm150 ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.

@@ -57,3 +57,11 @@ Other parts: ICM20948 (9-axis IMU); AW86224AFCR (haptic driver); SD slot (SD car
 ## Confidence
 
 high - Parts from the LilyGO V1.0 module table and shop listing. Panel module maker, TFT touch controller, speaker rating unknown. PSRAM 32 MB only from the shop listing.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 6 with console checks, 6 with a golden recorded from the emulator; they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

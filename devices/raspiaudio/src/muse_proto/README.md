@@ -50,3 +50,11 @@ Other parts: WS2812 (RGB LED (GPIO22))
 ## Confidence
 
 medium - PSRAM size not stated (WROVER modules carry 4 or 8 MB); flash 4 MB from the vendor ESPHome YAML. Mic part unknown. Product page conflicts on Micro-USB vs USB-C.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden recorded from the emulator; they reached 0 of 0 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

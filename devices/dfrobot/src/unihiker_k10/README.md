@@ -58,3 +58,11 @@ Other parts: WS2812 x3 (RGB LEDs); TF card slot (SD card)
 ## Confidence
 
 medium - SoC, display, camera, sensors from the DFRobot wiki; ADC from xiaozhi code. Amp NS4168 and expander XL9535 from third-party ports (Meta muse SDK, MicroPythonOS), not DFRobot. Mic part and reference wiring unknown; schematic PDF text not parseable. Update: raw text fragments of the DFRobot schematic V1.0 (saved in src/group-3/dfrobot-df-k10/) confirm ES7243E (U8), NS4168 (U11), XL9535QF24 and the GC2145 camera; mic part and what feeds AINR (2nd mic or speaker loopback) still unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 8 modelled parts, not aht20, ltr_303als, sc7a20, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 4 unit tests.
+- E1: 1 guess marked in the code.

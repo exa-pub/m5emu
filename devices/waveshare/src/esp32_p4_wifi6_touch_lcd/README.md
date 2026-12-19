@@ -58,3 +58,10 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash (4B)); IP101 (IP101GRI pinout) 
 ## Confidence
 
 high - 4B: schematic read as text, docs pinout table matches. Other sizes: medium (docs feature lists + xiaozhi drivers; schematics not read). Controller makers: Jadard (JD9365), Fitipower (EK79007) from vendor knowledge, not from Waveshare pages. ES7210 loopback channel (MIC3 vs MIC4) not pinned down.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 14 proofs on 9 of 9 devices ([firmware.toml](firmware.toml)), 14 with console checks, 13 with a golden recorded from the emulator; they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

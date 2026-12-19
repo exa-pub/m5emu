@@ -58,3 +58,11 @@ Other parts: W25Q128JVSI (16 MB SPI flash); WS2812B-0807 (7 addressable RGB LEDs
 ## Confidence
 
 high - Schematic v1.1 read. No display and no camera on board: 18-pin FPC for an external SPI/QSPI LCD (+touch) and a 24-pin DVP camera connector; xiaozhi offers JD9853 320x172 or ST7789 240x320 LCD options (Kconfig) and OV2640/OV5640 camera autodetect, none of these ship with the board. Waveshare calls the mics a 'dual digital microphone array', but the schematic shows them biased from ES7210 MICBIAS12 and AC-coupled into MIC1/MIC2 inputs: analog MEMS. Mic part, speaker spec not given; no speaker in the package. NS4150B watts = datasheet class-D rating, not a board figure.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 0 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

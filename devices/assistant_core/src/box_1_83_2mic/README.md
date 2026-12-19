@@ -57,3 +57,11 @@ dimensions).
 ## Confidence
 
 medium - From the vendor's own board code (config.h comments name N16R8, ES8311 + ES7210 + NS4150, NV3030B). The same pin map (audio, display, buttons, 284x240 offset 36) appears in RealDeco's 'Xingzhi Cube 1.83 2-mic' ESPHome YAML and the Vietnam fork's 'xiaozhi-ai-iot-vietnam-1st', so it is one OEM box sold under several names; the OEM is not confirmed. No schematic, BOM, price or listing found; mic part, amp wattage, speaker and charger unknown. NV3030B maker not verified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

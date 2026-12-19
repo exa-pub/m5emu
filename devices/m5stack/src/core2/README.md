@@ -49,3 +49,10 @@ Other parts: CH9102F (USB-UART)
 ## Confidence
 
 high - Not in the census (xiaozhi has no Core2 board). Parts from the m5emu hardware notes and MicroStation board code; price not collected.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 4 with console checks, 5 with a golden recorded from the emulator; they reached 9 of 11 modelled parts, not ns4168, spm1423 ([coverage](../../../../docs/coverage.json)).
+- E3: 4 unit tests.

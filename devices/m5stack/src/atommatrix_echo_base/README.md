@@ -54,3 +54,10 @@ Other parts: WS2812C-2020 (5x5 RGB LED matrix (25 LEDs, G27); not a display)
 ## Confidence
 
 high - Controller parts from the official page (no Atom Matrix schematic published); Echo Base parts from its schematic and spec. v1.1 swaps MPU6886 for BMI270. USB-UART bridge part unknown. Amp wattage unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

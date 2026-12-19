@@ -45,3 +45,11 @@ Other parts: status LED (GPIO10 behind light guide)
 ## Confidence
 
 medium - OSHWHub page confirms ESP32-C5, 1.5in 360x360 QSPI IPS, ES8311, battery, switch; controller ST77916 from code; quad PSRAM from CONFIG_SPIRAM_MODE_QUAD but module, PSRAM and flash sizes not stated (no flash override, so the xiaozhi 16 MB default applies); mic and amp parts not named.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

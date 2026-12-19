@@ -51,3 +51,11 @@ Other parts: buzzer (IO21); RGB LED (IO16)
 ## Confidence
 
 low - Board code + README + Labplus MicroPython port only; no vendor product page found. Pinout matches mPython V3 (same I2S/I2C pins, ES8388), so it is likely a V3-derived robot/'pro' board with an STM8 motor/battery coprocessor, but mics, amp, speaker, screen size and sensor parts are unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

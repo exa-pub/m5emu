@@ -50,3 +50,10 @@ Other parts: CP2102N (USB-UART bridge); SLG4R44067 (programmable mixed-signal IC
 ## Confidence
 
 high - Parts from user guide and schematics; sub-board identical to ESP32-Korvo v1.1 (PDM mic footprint MSM261D4030H1AP not populated). SLG4R44067 maker/function inferred from net names only. Charger maker not identified. Not to be confused with ESP32-S31-Korvo-1.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 3 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

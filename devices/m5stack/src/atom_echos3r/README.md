@@ -50,3 +50,10 @@ Other parts: PMS150G-U6 (small MCU on the shared AtomS3R mainboard design (LED/b
 ## Confidence
 
 high - All key parts confirmed on the two official schematics (ESP32-S3-PICO-1-N8R8, ES8311, MSM381A3729H9BPC, NS4150B). Atom EchoS3R and Atom VoiceS3R are the same product (SKU C126-ECHO, renamed; shop handle and docs tutorials still say echos3r; xiaozhi pins equal the docs pin map: I2C 45/0, MCLK 11, BCLK 17, WS 3, DIN 4, DOUT 48, PA 18). Amp wattage unknown. Duplicate of m5stack-atom-voices3r.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 2 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

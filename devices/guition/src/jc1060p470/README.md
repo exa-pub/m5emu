@@ -61,3 +61,11 @@ Other parts: W25Q128 (16 MB SPI NOR flash); CH340C (USB-UART); WS2812 (1 RGB LED
 ## Confidence
 
 medium - Audio, power, RTC, flash and C6 from the schematic Spotpear distributes for JC1060P470C (sheet watermark 'Kevincoooool'); not cross-checked against Guition's own zip (served as HTML, not fetched). PSRAM 32 MB from Spotpear/Electronics-Lab and ESPHome hex mode. Mic DIN pin conflict between schematic (GPIO11) and RealDeco YAML (GPIO48). NS4150 watts, speaker spec, panel maker and C6 module part not confirmed from primary source. Controller maker (Jadard for JD9165) from part-family knowledge, not a fetched datasheet.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 6 modelled parts, not ip5306, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

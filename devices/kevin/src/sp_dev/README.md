@@ -62,3 +62,10 @@ Other parts: WS2812 (RGB status LED GPIO38); TF card slot (SPI/SDMMC storage); C
 ## Confidence
 
 SP V4 (ES8311): high - Vendor doc confirms WROOM-1-N16R8 (top config), 1.69in ST7789 240x280 with CST816S, ES8311, NS4150 3 W, WS2812, TF, battery, OV2640 camera; schematic image is low-res, so charger/USB-UART/LDO part numbers are approximate. Census hint 'cellular 4G' is wrong: WifiBoard only, and ML307 pins 12/13 collide with camera pins.; SP V3 (no-codec I2S): low - Code only. SoC ESP32-S3 verified from code: it uses GPIO41/42/46/47/48 (absent on ESP32/C3) and the esp_camera comment says ESP32-S3; PSRAM present (camera frame buffers in PSRAM), sizes unknown. Camera SCCB uses I2C port 1 that this board never initialises. Census hint 'cellular 4G' is wrong: WifiBoard only (Ml307Board commented out), and the ML307 pins 12/13 collide with camera D4/PCLK.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 5 modelled parts, not cst816, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

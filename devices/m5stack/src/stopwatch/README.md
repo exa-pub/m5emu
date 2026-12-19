@@ -62,3 +62,11 @@ Other parts: CH442E (analog switch for ext GPIO); W25Q128JVPIQ (16 MB flash)
 ## Confidence
 
 high - ES8311, AW8737A, LMA3729T381-0Y3S mic, BMI270, RX8130CE, W25Q128JVPIQ, LGS4056 on the schematic; schematic block label reads 'ESP32-S3-R8N8' while docs say ESP32-S3R8 + 16 MB (W25Q128 confirms 16 MB external flash). Mic maker unknown. Which chip implements M5PM1 is not stated (only one PY32L020 labelled, for M5IOE1). v1.0 units: pin labelled BAT is actually 5V IN. Merge fix-up: the schematic writes the mic as LMA3729T381-0Y3S; LCSC lists LMA3729T381-OY3S as LinkMems (same reading as Echo Pyramid/Chain Captain), so maker set to LinkMems.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

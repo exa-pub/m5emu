@@ -53,3 +53,11 @@ Other parts: GT23SC6699 (NFC tag, I2C 0x55, power GPIO21, field-detect GPIO7)
 ## Confidence
 
 medium - Product is the ZecTrix NOTE4 (97x97x8.75 mm). Memory, battery, display from the vendor wiki; controller SSD2683 and GPIO map from the vendor-licensed demo; RTC/NFC parts from code. Amp, mic, charger parts and module name not stated.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

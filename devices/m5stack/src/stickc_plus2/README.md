@@ -38,3 +38,11 @@ Other parts: a passive buzzer on G2, the red LED and IR emitter on G19.
 48.0 × 24.0 × 13.5 mm, 16.7 g (docs); the orange body of the StickC Plus, the glass above the
 large M5 key, B on the right side, C (power) on the left side, the HAT header on the top edge,
 the Grove port on the bottom.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

@@ -79,3 +79,11 @@ Other parts: CP2102N (USB-UART bridge); PCA9306DCUR (I2C level translator); WS28
 ## Confidence
 
 LCD-EV-Board (sub-board 1.4/1.5): high - Module, codecs, amp, mics, display/touch ICs from dev-kit guide (v1.5 and v1.4) and MB schematic. Speaker not included/rated in docs. Panel makers unknown (only spec-sheet part numbers). Census hint 'GC9503' is correct for this kit; xiaozhi supports only the 480x480 SUB2.; LCD-EV-Board-2: high - Module, codecs, amp, mics, display/touch ICs from dev-kit guide (v1.5 and v1.4) and MB schematic. Speaker not included/rated in docs. Panel makers unknown (only spec-sheet part numbers). Price only from a reseller.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 6 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 6 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

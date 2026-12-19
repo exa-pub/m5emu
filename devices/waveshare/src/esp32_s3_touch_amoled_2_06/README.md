@@ -48,3 +48,11 @@ Other parts: GD25Q256EYIGR (32 MB SPI flash); TF card slot (SD over SPI)
 ## Confidence
 
 high - Schematic read (U1 ES8311, U2 ESP32-S3R8, U3 GD25Q256EYIGR, U4 NS4150B, U5 QMI8658C, U6 PCF85063ATL, U8 ES7210); same PDF in the GitHub repo (V1.0). Census hint SH8601 is only the xiaozhi driver choice (esp_lcd_sh8601, command-compatible); Waveshare docs, wiki and product page all name CO5300 + FT3168. No IO expander on this board. Product page says 'dual digital microphones', but the schematic shows two 4-pin MEMS mics biased from MICBIAS12 into ES7210 MIC1/MIC2 differential inputs (analog). Speaker spec not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 3 with a golden recorded from the emulator; they reached 7 of 9 modelled parts, not ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

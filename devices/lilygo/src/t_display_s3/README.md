@@ -43,3 +43,11 @@ brightness is not modelled), and the panel's supply does not follow POWER_ON (IO
 ## Looks
 
 About 62 × 26 mm (the T-Display layout), the glass over most of the face, held in landscape.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 4 unit tests.
+- E1: 1 guess marked in the code.

@@ -81,3 +81,11 @@ the keys' places are estimated (no dimensions published).
 ## Confidence
 
 1.54" TFT (Wi-Fi / 4G builds): high - Vendor schematic (Xingzhi AI base board, 2025-02-08) and pinout table match the cube config.h pin for pin (mic 4/5/6, amp 7/15/16, TFT 8/9/10/13/14/18, OLED I2C 41/42, vol 39/40, 4G UART 11/12, BAT ADC 17, RGB 48); they confirm ESP32-S3R8, 16 MB flash, INMP441, MAX98357A, ME4055. Unverified: speaker rating, battery capacity, LCD/OLED panel makers, the exact power-switch IC. RealDeco ESPHome YAML names the panel ST7789V (240x240, inverted colours). DualNetworkBoard (Wi-Fi or ML307).; 0.85" TFT (Wi-Fi / 4G builds): ...
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 7 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 7 with a golden recorded from the emulator; they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

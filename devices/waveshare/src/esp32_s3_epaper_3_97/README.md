@@ -59,3 +59,11 @@ Other parts: TF-07F (microSD (TF) slot)
 ## Confidence
 
 high - Schematic read: PMIC is UP1 = TG28 (X-Powers), not an AXP2101 part number; xiaozhi drives it with its Axp2101 class (net names AXP_SCL/SDA/IRQ), so it is register-compatible. Panel datasheet: Driver IC SSD1677, 800x480, 4 grey levels per Waveshare; panel maker not stated. One mic (MIC2 footprint) into ES8311; mic part unlabeled. Waveshare's product page swaps flash/PSRAM ('8MB Flash and 16MB PSRAM'); the N16R8 module and docs say 16 MB flash, 8 MB PSRAM.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

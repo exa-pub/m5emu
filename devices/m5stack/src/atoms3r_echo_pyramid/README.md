@@ -62,3 +62,10 @@ Other parts: Si5351A-B-GTR (clock generator @0x60, audio MCLK); WS2812C-2020 (RG
 ## Confidence
 
 high - Audio chain confirmed on schematic (ES8311, ES7210, AW87559, Si5351A, STM32G030, loopback DAC_P/N to AEC_P/N to ES7210 MIC3). Mic count: the schematic has AMIC1 and AMIC2 nets but M5's ESPHome YAML says only MIC1 (acoustic) and MIC3 (reference) are populated, so count=1 from that comment. Mic part from the product page (written 0Y3S there; LCSC lists LinkMems LMA3729T381-OY3S). The M5 ESPHome Pyramid YAML also declares a PI4IOE5V6408 at 0x43 commented 'Echo Base GPIO expander': not on the Pyramid schematic, likely a copy-over. PT2042AD4 maker unknown. Amp wattage unknown (speaker 5 W @ 3 ohm per README).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not gc9107 ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

@@ -51,3 +51,11 @@ size and the places on it are estimates.
 ## Confidence
 
 high - Vendor blog confirms ATK-MWS3S (ESP32-S3R8, 8 MB PSRAM) + 16 MB flash; vendor guide schematic shows ES8388, electret mic and MD8002A amp; display and camera are plug-in modules (ATK-MD0240 / OV2640), not on the PCB. Speaker rating and amp maker unverified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

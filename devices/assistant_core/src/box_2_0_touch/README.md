@@ -52,3 +52,11 @@ box's size and the places on it are estimates (no drawing or photo with dimensio
 ## Confidence
 
 medium - config.h says 'OEM SKU: ostb-xiaozhi-3st' and the Assistant Core site confirms it; the OEM pinout (D-Solution 'Box D-Solution 2.0" 2-Mic') states WROOM-1 N16R8, ES8311 + ES7210 + NS4150, NV3030B/NV3023 and CST816S. No schematic, price or listing; dsolution.vn did not resolve. Mic part, speaker, charger unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

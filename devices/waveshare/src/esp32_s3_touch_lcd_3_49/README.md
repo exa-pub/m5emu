@@ -59,3 +59,11 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SPI storage)
 ## Confidence
 
 V1: high - V1 (discontinued): backlight PWM GPIO8, LCD reset GPIO21, no TP_INT. One published schematic with 0R options for both pinouts (which revision it shows is not marked). Waveshare calls the mics 'digital'; the schematic shows 4-pin mics (VDD/GND/GND/DAT) AC-coupled into ES7210 MIC1/MIC2 differential inputs, so analog MEMS; part unlabeled. Waveshare text says 'power management chip' but the schematic has no PMIC (ETA6098 + MP1605). Speaker not specified.; V2: high - V2 (silkscreen Rev1.1, all units shipped since 2026-06-08): TP_INT exposed, battery charge current optimized, LCD_TE/LCD_RESET swapped, LCD_BL/EXIO_INT swapped (backlight GPIO8 -> GPIO42, GPIO8 = TCA9554 INT, LCD reset via EXIO5). One published schematic with 0R options for both pinouts (which revision it shows is not marked). Waveshare calls the mics 'digital'; the schematic shows 4-pin mics (VDD/GND/GND/DAT) AC-coupled into ES7210 MIC1/MIC2 differential inputs, so analog MEMS; part unlabeled. Waveshare text says 'power management chip' but the schematic has no PMIC (ETA6098 + MP1605). Speaker not specified.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 9 modelled parts, not eta6098, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 1 guess marked in the code.

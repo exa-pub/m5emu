@@ -46,3 +46,11 @@ the 4G edition (an ML307) and the battery are not modelled.
 ## Confidence
 
 medium - Board code plus the vendor-written upstream README (WROOM-1 16 MB/8 MB, 2.8" 320x240 ST7789, ES8311 + ES7210 dual mic, device AEC, battery, ML307). No product page, schematic or listing found. Unverified: amp, speaker, mics, charger, camera sensor, battery ADC pin, the 3.5" panel. Despite the name it is not Espressif's ESP32-S3-BOX-3 pinout.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

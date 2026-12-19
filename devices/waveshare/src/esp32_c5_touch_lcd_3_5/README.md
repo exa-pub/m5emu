@@ -59,3 +59,11 @@ Other parts: TF card slot (microSD over SPI (shared with LCD bus))
 ## Confidence
 
 high - Schematic read: U1 ESP32-C5-WROOM-1U-N32R8, U2 ES8311, U3 NS4150B, U6 CH32V006K8U7, AXP2101, LCD panel part JHD0350A007V1 (panel maker not stated). The LCD connector also routes QSPI nets; product, docs and xiaozhi use 4-wire SPI. Camera resolution from the xiaozhi README only. Mic and speaker parts not given.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

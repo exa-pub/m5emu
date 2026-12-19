@@ -80,3 +80,11 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 ## Confidence
 
 V2 (CO5300): high - Wiki hardware-version table: V1 = SH8601 + FT3168/FT6146, V2 = CO5300 + CST820, V3 = CO5300 + CST820. V1 and V2 share the same board (Rev1.1 schematic, same pins); only the panel module (display + touch IC) differs. Tell them apart in software by the touch address (V2 0x15, V1 0x38); no physical marking documented. V3 (PCB silkscreen V1.2) has a reworked AXP2101 and button circuit and changed pins (V3 schematic: SD shares GPIO0-2 with QSPI, SD CS GPIO6, IMU INT GPIO10/11, TP_INT GPIO15, LCD_TE GPIO18, PA_CTRL on EXIO7); xiaozhi has no separate V3 config. Schematic read: U9 ES8311, U10 NS4150B, AXP2101, U1 TCA9554PWR, U6 PCF85063ATL, U5 QMI8658, U3 XM25QH128DHIQT. Mic part unlabeled.; V1 (SH8601): high - Same board as V2 (Rev1.1 schematic read, U5 QMI8658A); V1 differs only in the panel module: SH8601 display IC and FT3168/FT6146 touch (wiki, README). Panel ICs are on the FPC, not on the schematic. Mic part unlabeled.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 3 guesses marked in the code.

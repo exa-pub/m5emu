@@ -47,3 +47,11 @@ board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: 
 ## Confidence
 
 low - Despite the name, the board class is a WifiBoard with no ML307 code, so the 4G modem is not verified. The README is a copy of the zhengchen-cam README. Audio section copied from LCKFB 立创实战派 S3 but display pins differ, so it is a different, unidentified board. 16 MB from the 16m partition table.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

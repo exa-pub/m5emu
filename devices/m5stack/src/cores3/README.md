@@ -61,3 +61,11 @@ Other parts: W25Q128 (16 MB flash)
 ## Confidence
 
 high - All key parts on the v1.0 schematic (ES7210, AW88298, 2x MSM381A3729H9BPC, AXP2101, AW9523B, BM8563, BMM150, W25Q128) and the AEC loop (AW88298 out -> ES7210 MIC3). Speaker impedance not stated; display panel maker unknown. Census hint ILI9341 is wrong: ILI9342C/E.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 5 with a golden recorded from the emulator; they reached 11 of 12 modelled parts, not bmm150 ([coverage](../../../../docs/coverage.json)).
+- E3: 5 unit tests.
+- E1: 1 guess marked in the code.

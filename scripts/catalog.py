@@ -168,10 +168,15 @@ def check_links():
 
 
 def check_correctness():
-    """Every crate, SoC and chip README says how its model is known to work: a `## Correctness`
-    section linking the evidence levels of docs/audit/evidence.md (format in CONTRIBUTING.md)."""
+    """Every crate and SoC README says how its model is known to work: a `## Correctness` section
+    linking the evidence levels of docs/audit/evidence.md (format in CONTRIBUTING.md). The sections
+    of the chip and device family READMEs are written by `correctness_sections`; every chip model
+    needs a README to hold it."""
     readmes = {d / "README.md" for d in (p.parent for p in ROOT.glob("crates/**/Cargo.toml") if "target" not in p.parts)}
-    readmes |= set(SOCS.glob("*/README.md")) | set(CHIPS.glob("*/*/README.md"))
+    readmes = {r for r in readmes if CHIPS not in r.parents} | set(SOCS.glob("*/README.md"))
+    for mod in sorted(CHIPS.glob("*/*/mod.rs")):
+        if not (mod.parent / "README.md").exists():
+            errors.append(f"{mod.parent.relative_to(ROOT)}: a chip model without a README.md (its sources and its ## Correctness section)")
     for readme in sorted(readmes):
         where = readme.relative_to(ROOT)
         if not readme.exists():
@@ -237,9 +242,151 @@ def plural(n, word, words=None):
     return f"{n} {word if n == 1 else words or word + 's'}"
 
 
-def correctness_e4(fams, chips, socs, coverage=None):
-    """The `- E4:` lines of the chip and SoC READMEs, from what each proof's run reached:
-    {README path: its text with the line replaced}."""
+def section(text, name):
+    """The body of a README's `## name` section, or None."""
+    m = re.search(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else None
+
+
+def count_tests(path):
+    files = [path] if path.is_file() else sorted(path.rglob("*.rs"))
+    return sum(f.read_text().count("#[test]") for f in files)
+
+
+def count_guesses(dir):
+    """Lines of the code that call something a guess (CONTRIBUTING: a guess says so in a comment)."""
+    return sum(1 for f in sorted(dir.rglob("*.rs")) for l in f.read_text().splitlines() if re.search(r"guess", l, re.I))
+
+
+@functools.cache
+def fuzzed():
+    """{chip module: what crates/chips/tests/fuzz.rs feeds it}, and the panel spec constants it
+    feeds as display command streams."""
+    text = (ROOT / "crates/chips/tests/fuzz.rs").read_text()
+    out = {}
+    for fn, what in (("i2c_chip", "any I2C transaction"), ("spi_part", "any SPI transfer"), ("modem", "any AT command line")):
+        body = re.search(rf"^fn {fn}\(.*?^}}", text, re.M | re.S)
+        if not body:
+            errors.append(f"crates/chips/tests/fuzz.rs: no fn {fn} (scripts/catalog.py reads which chips it feeds)")
+            continue
+        for module in re.findall(r"chips::\w+::(\w+)::", body.group(0)):
+            out.setdefault(module, what)
+    specs = re.search(r"^pub fn specs\(\).*?^}", (CHIPS / "display/mod.rs").read_text(), re.M | re.S)
+    specs = specs.group(0) if specs else ""
+    stream = "any command and data stream"
+    for module in re.findall(r"(\w+)::SPECS", specs):
+        out.setdefault(module, stream)
+    return out, set(re.findall(r"\b([A-Z][A-Z0-9_]+)\b", specs)), stream
+
+
+# Bullets of a chip's Correctness section that scripts/catalog.py writes; any other bullet is kept.
+GENERATED_CHIP_LINE = re.compile(r"^- (E4:|E3: (no unit tests\.|\d+ unit tests? (in this directory|of the shared model))|"
+                                 r"E3 \(robustness\): `tests/fuzz\.rs` (feeds|sends)|E2: the facts under \*For the model\*|"
+                                 r"E1: \d+ (entr|guess)|E0: not modelled|The model is a stub|\d+ proofs? runs? on devices)")
+
+
+def chip_correctness(c, function, dir, model, carriers, reached, kinds, up):
+    """The body of a chip README's `## Correctness` section: E4 from the proofs' coverage, E3 from
+    the tests in its directory (or of the shared model it re-exports) and crates/chips/tests/fuzz.rs,
+    E2 from the links under *For the model*, E1 from Known discrepancies or the guesses in the code.
+    Bullets written by hand that are none of these are kept after them."""
+    text = (dir / "README.md").read_text()
+    old = section(text, "Correctness") or ""
+    kept, keep = [], False
+    for line in old.splitlines():
+        if line.startswith("- "):
+            keep = not GENERATED_CHIP_LINE.match(line)
+        elif not line.startswith("  "):
+            keep = False
+        if keep:
+            kept.append(line)
+    lines = []
+    if not model:
+        lines.append("- E0: not modelled; this directory documents the part for a future model.")
+        if carriers:
+            n = len(carriers)
+            lines.append(f"- {n} {'proof runs' if n == 1 else 'proofs run'} on devices that carry it without a model "
+                         f"([catalog]({up}docs/catalog.md#chips)): they show only that firmware gets by without it.")
+    else:
+        if reached:
+            con, gold = kinds(reached)
+            lines.append(f"- E4: {plural(len(reached), 'firmware proof')} reached it ({con} with console checks, {gold} with a golden picture) on "
+                         f"{plural(len({k[0] for k in reached}), 'device')}, of {len(carriers | reached)} on devices that carry it "
+                         f"([coverage]({up}docs/coverage.json)): transfers of each proof's run that reached the model, recorded by "
+                         "`scripts/regress.py --coverage`.")
+        else:
+            lines.append(f"- E4: none: {'no proof runs on a device that carries it' if not carriers else plural(len(carriers), 'proof') + ' on devices that carry it, and none reached it'} "
+                         f"([coverage]({up}docs/coverage.json)).")
+        source = chip_source(dir)
+        # a variant re-exports a model of another directory, or of a file beside the directories
+        shared = []
+        for module in dict.fromkeys(re.findall(r"(?:super|crate::\w+)::(\w+)::", source)):
+            path = CHIPS / function / module
+            path = path if path.is_dir() else path.with_suffix(".rs")
+            if module != c and path.exists() and module not in ("mod",):
+                shared.append((module, path))
+        tests = count_tests(dir)
+        if tests:
+            lines.append(f"- E3: {plural(tests, 'unit test')} in this directory; whether their expected values come from the datasheet "
+                         "or from the model is not reviewed yet.")
+        else:
+            of = next(((m, p, n) for m, p in shared if (n := count_tests(p))), None)
+            lines.append(f"- E3: {plural(of[2], 'unit test')} of the shared model ([{of[0]}](../{of[1].name})); none for this variant."
+                         if of else "- E3: no unit tests.")
+        feeds, consts, stream = fuzzed()
+        if re.search(r"impl (\w+::)*(I2cDevice|SpiDevice|UartPart) for", source) and c not in feeds:
+            errors.append(f"crates/chips/tests/fuzz.rs: {c} takes input from the guest (I2C, SPI or UART) but no property test feeds it")
+        what = feeds.get(c) or (stream if function == "display" and set(re.findall(r"pub const (\w+)", source)) & consts else None)
+        if what:
+            lines.append(f"- E3 (robustness): `tests/fuzz.rs` sends it {what} without a panic.")
+        else:
+            via = next(((m, p) for m, p in shared if m in feeds), None)
+            if via:
+                lines.append(f"- E3 (robustness): `tests/fuzz.rs` sends the shared model ([{via[0]}](../{via[1].name})) "
+                             f"{feeds[via[0]]} without a panic.")
+        model_facts = section(text, "For the model") or ""
+        if "](http" in model_facts or "<http" in model_facts:
+            lines.append("- E2: the facts under *For the model* cite pinned drivers or datasheets.")
+        known = section(text, "Known discrepancies")
+        n = len(re.findall(r"^- ", known, re.M)) if known else 0
+        g = count_guesses(dir)
+        if n:
+            lines.append(f"- E1: {plural(n, 'entry', 'entries')} under [Known discrepancies](#known-discrepancies).")
+        elif g:
+            lines.append(f"- E1: {plural(g, 'guess', 'guesses')} marked in the code; none listed under Known discrepancies yet.")
+        if model == "stub":
+            lines.append("- The model is a stub: it answers enough for firmware to go on, nothing more.")
+    head = (f"Evidence by [level]({up}docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets "
+            "are kept):")
+    return "\n" + head + "\n\n" + "\n".join(lines + kept) + "\n\n"
+
+
+def family_correctness(dir, devs, proofs, reach, chips, kinds, up):
+    """The body of a device family README's `## Correctness` section: its proofs, the modelled
+    parts their runs reached, the tests and guesses in its code."""
+    ids = {d["id"] for d in devs}
+    mine = {k for k in proofs if k[0] in ids}
+    con, gold = kinds(mine)
+    parts = {c for d in devs for c in d.get("components", []) + d.get("passive", []) if c in chips and chips[c][2]}
+    reached = set().union(*[reach.get(k, set()) for k in mine]) & parts
+    missed = sorted(parts - reached)
+    lines = [f"- E4: {plural(len(mine), 'proof')} on {len({k[0] for k in mine})} of {plural(len(devs), 'device')} "
+             f"([firmware.toml](firmware.toml)), {con} with console checks, {gold} with a golden recorded from the emulator; "
+             f"they reached {len(reached)} of {plural(len(parts), 'modelled part')}" + (f", not {', '.join(missed)}" if missed else "")
+             + f" ([coverage]({up}docs/coverage.json))."]
+    tests = count_tests(dir)
+    lines.append(f"- E3: {plural(tests, 'unit test')}." if tests else "- E3: no unit tests.")
+    g = count_guesses(dir)
+    if g:
+        lines.append(f"- E1: {plural(g, 'guess', 'guesses')} marked in the code.")
+    head = f"Evidence by [level]({up}docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):"
+    return "\n" + head + "\n\n" + "\n".join(lines) + "\n"
+
+
+def correctness_sections(fams, chips, socs, coverage=None):
+    """The generated parts of the `## Correctness` sections: the whole section of every chip and
+    device family README, the `- E4:` line of every SoC README, from what each proof's run reached
+    and the code: {README path: its new text}."""
     coverage = load_coverage() if coverage is None else coverage
     devices = {d["id"]: d for f in fams for d in f[3]}
     every = {(p["device"], p["name"]): p for p in regress.proofs()}
@@ -253,6 +400,15 @@ def correctness_e4(fams, chips, socs, coverage=None):
         return sum(1 for p in ps if p.get("console") or p.get("log")), sum(1 for p in ps if p.get("screen", True))
     link = "docs/coverage.json"
     out = {}
+    def put(readme, body):
+        """Replace the section's body, or add the section at the end."""
+        text = out.get(readme) or readme.read_text()
+        m = re.search(r"^## Correctness\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if m and m.end(1) == len(text):
+            body = body.rstrip("\n") + "\n"
+        new = text[:m.start(1)] + body + text[m.end(1):] if m else text.rstrip("\n") + "\n\n## Correctness\n" + body
+        if new != readme.read_text():
+            out[readme] = new
     def replace(readme, up, line):
         text = readme.read_text()
         m = re.search(r"^## Correctness\n(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -265,20 +421,16 @@ def correctness_e4(fams, chips, socs, coverage=None):
             out[readme] = text[:m.start(1)] + new + text[m.end(1):]
     for c, (function, dir, model) in chips.items():
         readme = dir / "README.md"
-        if not model or not readme.exists():
+        if not readme.exists():
             continue
         carriers = {k for k in every if c in devices.get(k[0], {}).get("components", []) + devices.get(k[0], {}).get("passive", [])}
         reached = {k for k, cs in reach.items() if c in cs and k in every}
-        if reached:
-            con, gold = kinds(reached)
-            line = (f"- E4: {plural(len(reached), 'firmware proof')} reached it ({con} with console checks, {gold} with a golden picture) on "
-                    f"{plural(len({k[0] for k in reached}), 'device')}, of {len(carriers | reached)} on devices that carry it ([coverage](UP/{link})): "
-                    "transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.")
-        else:
-            line = (f"- E4: none: {'no proof runs on a device that carries it' if not carriers else plural(len(carriers), 'proof') + ' on devices that carry it, and none reached it'} "
-                    f"([coverage](UP/{link})).")
-        out_up = "../" * len(readme.parent.relative_to(ROOT).parts)
-        replace(readme, out_up, line)
+        up = "../" * len(readme.parent.relative_to(ROOT).parts)
+        put(readme, chip_correctness(c, function, dir, model, carriers, reached, kinds, up))
+    for vendor, family, info, devs, firmware, dir in fams:
+        readme = dir / "README.md"
+        if readme.exists():
+            put(readme, family_correctness(dir, devs, every, reach, chips, kinds, "../" * len(dir.relative_to(ROOT).parts)))
     for soc, (dir, modelled) in socs.items():
         readme = dir / "README.md"
         if not modelled or not readme.exists():
@@ -789,7 +941,7 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
     fw_md, fw_json = firmware_docs(*entries)
-    outputs = [(OUT, text), (FW_MD, fw_md), (FW_JSON, fw_json)] + sorted(correctness_e4(fams, chips, socs).items())
+    outputs = [(OUT, text), (FW_MD, fw_md), (FW_JSON, fw_json)] + sorted(correctness_sections(fams, chips, socs).items())
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)

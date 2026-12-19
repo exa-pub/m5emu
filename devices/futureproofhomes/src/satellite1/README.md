@@ -57,3 +57,10 @@ Other parts: W25Q64JV (XMOS flash (8 MB)); WS2812E-1313 (LED ring, 24 LEDs per v
 ## Confidence
 
 high - HAT parts from the rev6.1 KiCad PDF text layer; I2S roles/rates from ESPHome and XMOS sources. Unverified: exact ESP32-S3 module part on the Core (core PDFs have no text layer; N16R8 from press and ESPHome 16 MB/octal PSRAM), LED count (docs: 24), speaker (user-supplied), current price.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.

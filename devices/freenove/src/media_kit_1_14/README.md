@@ -55,3 +55,11 @@ Other parts: CH343 (USB-UART bridge (second USB-C; first USB-C is native USB OTG
 ## Confidence
 
 medium - Topology from Freenove schematics and board code. Mic, amp and PMIC are unlabelled generic symbols in the schematic: parts unknown. Flash size conflicts (schematic N8R8 = 8 MB vs store 16 MB); PSRAM 8 MB agreed. Camera sensor not confirmed. Speaker 4 ohm 1 W from Freenove's board ReadMe.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

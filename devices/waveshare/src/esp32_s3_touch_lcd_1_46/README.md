@@ -53,3 +53,11 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SD over SPI)
 ## Confidence
 
 high - Schematic with BOM read (U1 ETA6098, U2 PCF85063ATL, U3 W25Q128JVSI, U4 MP1605GTF-Z, U5 ESP32-S3R8, U6 MSM261S4030H0R, U7 NS8002 2.4 W, U9 PCM5101APWR, U10 QMI8658C, U11 TCA9554PWR). Census hint confirmed (no codec, I2S mic + I2S DAC/amp). Battery voltage sensing not verified. Speaker spec not given. Old product URL (waveshare.net) moved to esp32-s3-touch-lcd-1.46b.htm.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

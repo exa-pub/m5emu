@@ -33,3 +33,10 @@ Not in the device research (which covers voice-capable boards).
 - 3D models: [Core STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001/Structures), [Basic v2.7 shell parts STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001-V27_Basic_v2.7/Structures), [M5GO STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K006-V27_M5GO_IoT_Kit_v2.7/Structures), [Fire STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K007-V27_Fire_v2.7/Structures); [size drawing](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/BASIC%20v2.6/module%20size.jpg)
 
 Keys A, B, C under the screen (G39, G38, G37); red power key on the left side, handled by the IP5306 (click on, double click off).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 0 with console checks, 9 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 4 unit tests.

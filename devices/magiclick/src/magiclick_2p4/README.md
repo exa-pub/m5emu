@@ -65,3 +65,11 @@ Other parts: SK6805-EC15 x2 (addressable RGB LEDs, data GPIO38, power switch GPI
 ## Confidence
 
 high - Vendor BOM (2.4A) confirms ESP32-S3R8, W25Q128, ES8311, NS4150B, ZTS6216, TP4054, LIS2DH12; vendor README gives 0.85in 128x128 NV3023, 16 MB/8 MB. Speaker spec and panel size per BOM not stated; PCB 2.4 vs 2.4A differ in PA control.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 1 of 3 modelled parts, not es8311, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

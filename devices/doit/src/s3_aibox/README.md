@@ -37,3 +37,11 @@ high at start) switches is unknown; the looks are guesses (no photo or drawing).
 ## Confidence
 
 low - Board code and PR #309 only (PR says PDM mic, common-anode LED). Mic part, amp part, flash/PSRAM size, battery unknown; no product page found.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

@@ -55,3 +55,10 @@ Other parts: APA102 (2020) (RGB LED)
 ## Confidence
 
 V1.0 (I2S MSM261 mic): high - Mic from the LilyGO README (V1.0 2024-08). Speaker rating unknown. The 'reference' claim in xiaozhi is not a real loopback (inferred from code: stereo I2S RX of a single mic).; V1.1 (PDM mic): high - Mic and pins from the LilyGO README and xiaozhi V1.1 README. Speaker rating unknown.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

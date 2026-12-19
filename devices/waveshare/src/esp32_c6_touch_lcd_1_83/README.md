@@ -56,3 +56,11 @@ high - Schematic Rev1.2 read: U1 ESP32-C6, U2 W25Q128JVSIQ, U9 ES8311, U12 ES721
 - The AXP2101 starts ALDO1 as on the S3 version (a guess carried over); the PWR key on GPIO18 is
   taken as active low (xiaozhi treats it as an ordinary button); the I2C addresses are the S3
   version's.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

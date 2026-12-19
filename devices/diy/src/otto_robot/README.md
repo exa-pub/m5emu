@@ -49,3 +49,11 @@ are estimated from xiaozhi's render.
 ## Confidence
 
 low - One census variant covers two PCBs (camera / no-camera) with different pins. Pins from code; mic/amp/module/PSRAM unknown, oshwhub page has no BOM. 16 MB flash / octal PSRAM only firmware-implied (the camera needs PSRAM).
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 2 guesses marked in the code.

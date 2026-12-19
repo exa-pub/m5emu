@@ -48,3 +48,11 @@ Other parts: CP2102N (USB-UART bridge); WS2812B (RGB LED GPIO37); TPS2051C (USB 
 ## Confidence
 
 high - Codec, mics, amps, module from official V1.1 guide and schematic text. Fitted camera sensor not named (guide/schematic show a 24-pin DVP FPC; xiaozhi probes OV3660/SC101IOT). LCD parts from xiaozhi README (ST7262E43, GT1151); panel maker not checked. Census hint display=[] is wrong: xiaozhi drives the RGB LCD subboard. Module ordering code inferred from guide (16 MB/16 MB) and WROOM-3 table.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

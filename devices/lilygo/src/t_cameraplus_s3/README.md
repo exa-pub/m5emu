@@ -63,3 +63,11 @@ Other parts: AP1511B (IR-cut filter driver); microSD slot (SD card)
 ## Confidence
 
 high - Parts from the LilyGO README and xiaozhi code. PSRAM mode conflicts (shop: S3R8, xiaozhi: quad). Battery capacity, speaker spec in kit, panel maker unknown. V1.2 (2025-04) swaps the mic to MP34DT05-A PDM and has its own xiaozhi build; not a separate census variant.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden recorded from the emulator; they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 5 unit tests.
+- E1: 1 guess marked in the code.

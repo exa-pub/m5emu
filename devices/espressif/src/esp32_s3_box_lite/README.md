@@ -50,3 +50,11 @@ way the portrait ST7789V is turned in the case is taken from the picture the fac
 ## Confidence
 
 high - All key parts from BOM + spec. The MB schematic has an ICM-42607-P footprint, but it is not in the BOM and esp-bsp lists no IMU: treated as not fitted. Census hint 'ES7243' vs BOM 'ES7243E': BOM is authoritative (spec table says ES7243). xiaozhi drives the ST7789V with its ili9341 driver plus custom init. Speaker rating unknown. Discontinued.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 1 guess marked in the code.

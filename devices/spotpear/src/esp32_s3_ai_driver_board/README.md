@@ -60,3 +60,11 @@ Other parts: WS2812 RGB LED (status LED GPIO48); SD card slot (storage (no card 
 ## Confidence
 
 medium - Chips from xiaozhi board code (ES8311, GC9A01, CST816D probe) and Spotpear shop titles (N16R8). No schematic published: mic, amp, charger parts and speaker spec unknown. The xiaozhi README links both the BOX and the round 'legs' 1.28-inch product, so this board definition covers both enclosures (the latter is RealDeco's 'Ball v2').
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 7 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 2 guesses marked in the code.

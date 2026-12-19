@@ -58,3 +58,11 @@ Other parts: microSD (TF) (SPI-mode SD)
 ## Confidence
 
 high - Vendor spec (Shenzhen Jingcai Intelligent) gives N4R8, 4 MB flash, 8 MB PSRAM, 480x272 IPS; it names the driver 'ST3401A', which conflicts with NV3041A used by all code and the bundled datasheet (likely a typo). IP5306 inferred from the vendor docs bundle, not from a schematic I read. Panel maker and price unknown. Census variant is the capacitive C SKU; N/R are resistive/no-touch SKUs.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 2 with console checks, 5 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 2 guesses marked in the code.

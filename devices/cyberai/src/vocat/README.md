@@ -63,3 +63,11 @@ Other parts: fuel gauge (BQ27220-compatible register map) (battery SoC/voltage/c
 ## Confidence
 
 V2.0: low - Board code plus the contributor's README/PR (ES8311 + ES7210, ST77916 360x360 QSPI, CST816S, IMU, 16 MB flash). No product page, listing or schematic. PSRAM size, display size, mic count/part, amp, speaker, charger and fuel-gauge part unverified. v2.0 vs v2.1: v2.0 has QMI8658A IMU, a BOOT button, power key GPIO16 active-low / hold GPIO7, I2S on MCLK42/WS39/BCLK40/DIN38/DOUT41, LCD CLK14/D0 13/D2 12/RST21/TE17, SD D0 GPIO47, ML307 on 5/6 (EN15), head touch GPIO8, LED GPIO18, and optional USB UVC camera support (EspVideo, off by default).; V2.1: low - Board code plus the contributor's README/PR (ES8311 + ES7210, ST77916 360x360 QSPI, CST816S, IMU, 16 MB flash). No product page, listing or schematic. PSRAM size, display size, mic count/part, amp, speaker, charger and fuel-gauge part unverified. v2.1 vs v2.0: QMA6100P accelerometer replaces QMI8658A; no BOOT button (GPIO0 goes to the CH340 auto-download circuit); power key GPIO40 active-high, hold GPIO38 with a 200 ms power-off pulse; I2S moved to MCLK5/WS7/BCLK15/DIN16/DOUT6; LCD CLK21/D0 14/D2 13/RST47/TE12; SD D0 GPIO39; ML307 on 18/8 (EN17); head touch GPIO20; LED GPIO19; no UVC camera code.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

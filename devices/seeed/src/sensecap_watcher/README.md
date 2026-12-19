@@ -67,3 +67,11 @@ Other parts: WS2813-Mini (RGB LED); microSD slot (SD card (shares SPI with Himax
 ## Confidence
 
 medium - SoC, codecs, display controller, expander, RTC verified in code/BSP. Amp part, mic part, charger and panel maker unknown (schematic text unreadable without a PDF renderer). The ES7243 (0x13) is also defined as an alternative ADC in the BSP. Update: raw text of schematic sheets 8 (MIC ADC & Codec) and power saved in src/group-3/sensecap-watcher/ confirms ES7243E 0x14, ES8311 0x18, one analog mic, an NS4150-pinout amp; part values of amp, mic and charger are not in the text.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

@@ -47,3 +47,11 @@ Other parts: W25Q128JVSIQ (16 MB flash); SK6812MINI-E x4 + SK6812D-EC3210R x2 (6
 ## Confidence
 
 high - Parts from the schematic PDF text layer and ESPHome pins. Unverified: speaker (reused Nest Mini part; impedance/power not documented), MAX98357A gain setting.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 0 with a golden recorded from the emulator; they reached 0 of 2 modelled parts, not max98357a, sph0645lm4h_b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

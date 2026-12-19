@@ -70,3 +70,10 @@ Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI)); PY32L020 (base
 ## Confidence
 
 medium - Host = CoreS3-class 'StackChan Core' (C156, 16 MB/8 MB per shop); docs say the StackChan app rejects plain CoreS3, so the Core may differ in firmware or a detail not documented. Base parts from the M5 docs page; TPS61088, INA226, ST25R3916, IRM-56384 seen in base schematic text; PY32L020 and Si12T from docs only (Ring board schematic has no text layer). Host battery capacity not stated for StackChan.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 11 of 14 modelled parts, not bmm150, ina226, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

@@ -50,3 +50,10 @@ Other parts: IP101GRI (Ethernet PHY); TPS2051C (USB power switch)
 ## Confidence
 
 high - Audio, Wi-Fi co-processor, Ethernet, display and touch ICs confirmed from schematic, guide and datasheets. 32 MB PSRAM: P4X ordering table says 32 MB; for the v1.5.2 P4 board the guide only says 'supports up to 32 MB' (unverified for that board). PSRAM bus type and flash part not checked. Camera sensor inside the module is not named in its datasheet. P4 (chip rev v1.x, HW v1.0-v1.5.2, EOL) and P4X (chip rev v3.x, HW v1.6) are separate xiaozhi builds; IDF option CONFIG_ESP32P4_SELECTS_REV_LESS_V3 selects. Census hint camera=false is wrong: xiaozhi inits the MIPI-CSI camera.
+
+## Correctness
+
+Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
