@@ -40,7 +40,7 @@ itself.
 - **Determinism** (WP3): `regress.py --twice same+branch+snapshot` ran every proof four times
   (straight, straight again, as a branch, and saved at a seeded random time and loaded in a new
   process) and compared console, log with every core's registers, screenshot and exit byte for
-  byte: 1,440 of 1,440 comparisons identical over the 480 proofs, all of which passed (December 2026, 66 min at `-j 4`). Knobs that claim exactness were compared the same way (`ESP32SIM_VQ=1`, `ESP32SIM_BB=1`, `M5EMU_EAGER_DEVICES=1`, `M5EMU_JIT_FLUSH_EVERY=200` and `M5EMU_INTERPRET_BLOCKS=1` each on 24 proofs, three per SoC and the P4 with its C6 co-processor: 120 of 120 identical (the last after a misleading log line was fixed)).
+  byte: 1,440 of 1,440 comparisons identical over the 480 proofs, all of which passed (December 2026, 66 min at `-j 4`). Knobs that claim exactness were compared the same way (`ESP32SIM_VQ=1`, `ESP32SIM_BB=1`, `M5EMU_EAGER_DEVICES=1`, `M5EMU_JIT_FLUSH_EVERY=200` and `M5EMU_INTERPRET_BLOCKS=1` each on 24 proofs on all seven SoCs, the P4 with its C6 co-processor among them: 120 of 120 identical (the last after a misleading log line was fixed)).
   By hand, not in CI. 13 proofs on all seven SoCs passed with overflow checks and debug
   assertions on (phase 1).
 
