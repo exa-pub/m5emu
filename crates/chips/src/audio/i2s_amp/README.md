@@ -14,6 +14,14 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - The voltage thresholds by which the enable pin selects the slot are not modelled: the board names the slot when it puts the part on.
 - The gain is taken as 0 dB (a full-scale sample is a full-scale output) and any word length is accepted.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 16 firmware proofs (13 with console checks, 15 with a golden picture) on 14 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

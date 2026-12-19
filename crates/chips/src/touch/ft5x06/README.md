@@ -10,6 +10,14 @@ FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.
 - Chip ID values SensorLib accepts at 0xA3: FT5336 0x14, FT6206 0x06, FT6236 0x36, FT6336U 0x64, FT3267 0x33; vendor ID 0x11 ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvFT6X36.hpp#L210)).
 - m5emu: modelled as a variant of the FT6336U model.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 7 firmware proofs (3 with console checks, 7 with a golden picture) on 5 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests of the shared model ([ft6336u](../ft6336u)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [FT5x06 datasheet (displayfuture copy, linked by esp-bsp)](https://www.displayfuture.com/Display/datasheet/controller/FT5x06.pdf)

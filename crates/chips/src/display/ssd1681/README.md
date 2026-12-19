@@ -17,6 +17,15 @@ Guesses of the model:
 - Driver Output Control's TB reverses the gate scan (needed for the Waveshare 1.54" factory firmware to be upright); GD and SM are not modelled.
 - The red RAM is not shown (tri-colour glasses are not modelled); the LUT is not interpreted.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 6 firmware proofs (2 with console checks, 6 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [1.54inch_e-paper_V2_Datasheet.pdf](https://files.waveshare.com/wiki/common/1.54inch_e-paper_V2_Datasheet.pdf) (files.waveshare.com copy, from the research)

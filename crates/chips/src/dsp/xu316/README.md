@@ -9,6 +9,15 @@ XMOS voice DSP / co-processor, I2S + I2C/SPI.
 - Read: write [resid, cmd, n+1], then read n+1 bytes, the first being a status byte ([ReSpeaker Lite](https://github.com/respeaker/ReSpeaker_Lite/blob/2ad81e22e773d1680793acdb3e14bb108d7566cb/xiao_esp32s3_arduino_examples/xiao_i2c_get_register_value/xiao_i2c_get_register_value.ino#L10-L24)); read commands set bit 7. Resource 240 = DFU controller (GETVERSION cmd 88), 241 = configuration ([voice_kit.h](https://github.com/esphome/home-assistant-voice-pe/blob/a0e98ab0359a3c788ee96d0fff6289c5c095547c/esphome/components/voice_kit/voice_kit.h#L12-L22), [L112](https://github.com/esphome/home-assistant-voice-pe/blob/a0e98ab0359a3c788ee96d0fff6289c5c095547c/esphome/components/voice_kit/voice_kit.h#L112)).
 - Home Assistant Voice PE resets it from GPIO4 and updates its firmware over I2C DFU ([home-assistant-voice.yaml](https://github.com/esphome/home-assistant-voice-pe/blob/a0e98ab0359a3c788ee96d0fff6289c5c095547c/home-assistant-voice.yaml#L1739-L1745)) in blocks of up to 128 bytes ([voice_kit.h](https://github.com/esphome/home-assistant-voice-pe/blob/a0e98ab0359a3c788ee96d0fff6289c5c095547c/esphome/components/voice_kit/voice_kit.h#L22)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 0 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [xcore.ai product page (XMOS)](https://www.xmos.com/xcore-ai)

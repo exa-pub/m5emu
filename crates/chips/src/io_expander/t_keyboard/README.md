@@ -12,3 +12,10 @@ The T-Deck's keyboard: an ESP32-C3 running LILYGO's `Keyboard_ESP32C3` firmware,
 ## Known discrepancies
 
 The firmware's I2C update commands, scan timing and debounce are not modelled.
+
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.

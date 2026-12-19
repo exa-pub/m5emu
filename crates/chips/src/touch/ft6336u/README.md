@@ -18,6 +18,15 @@ FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
   chip ID 0x14 (the FT5336's).
 - The gesture register (0x01) reads 0.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 37 firmware proofs (24 with console checks, 29 with a golden picture) on 15 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [FT6336U application note (register map, Core Electronics copy)](https://core-electronics.com.au/attachments/localcontent/FT6336UAppNote_192908d4091.pdf)

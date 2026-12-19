@@ -8,6 +8,14 @@ Modelled in m5emu: [mod.rs](mod.rs) (the enable pin, as the NS4150B's; the pulse
 
 - Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 12 firmware proofs (6 with console checks, 10 with a golden picture) on 4 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit tests of the shared model ([ns4150b](../ns4150b)); none for this variant.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

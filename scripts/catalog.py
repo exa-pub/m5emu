@@ -166,6 +166,23 @@ def check_links():
                     errors.append(f"{md.relative_to(ROOT)}: link to {target}, which does not exist")
 
 
+def check_correctness():
+    """Every crate, SoC and chip README says how its model is known to work: a `## Correctness`
+    section linking the evidence levels of docs/audit/evidence.md (format in CONTRIBUTING.md)."""
+    readmes = {d / "README.md" for d in (p.parent for p in ROOT.glob("crates/**/Cargo.toml") if "target" not in p.parts)}
+    readmes |= set(SOCS.glob("*/README.md")) | set(CHIPS.glob("*/*/README.md"))
+    for readme in sorted(readmes):
+        where = readme.relative_to(ROOT)
+        if not readme.exists():
+            errors.append(f"{where.parent}: a crate without a README.md (it needs at least its ## Correctness section)")
+            continue
+        m = re.search(r"^## Correctness\n(.*?)(?=^## |\Z)", readme.read_text(), re.M | re.S)
+        if not m:
+            errors.append(f"{where}: no ## Correctness section (see CONTRIBUTING.md, How we know a model works)")
+        elif "docs/audit/evidence.md" not in m.group(1) or not re.search(r"^- E[0-5]", m.group(1), re.M):
+            errors.append(f"{where}: its ## Correctness section needs evidence lines (- E0..E5) and a link to docs/audit/evidence.md")
+
+
 def documented():
     """Families with a README.md and firmware.toml but no device.toml: boards not emulated yet."""
     for readme in sorted(ROOT.glob("devices/*/src/*/README.md")):
@@ -551,6 +568,7 @@ def firmware_docs(families, images):
 
 def main():
     check_links()
+    check_correctness()
     chips = chip_dirs()
     socs = soc_dirs()
     fams = list(families())

@@ -6,6 +6,13 @@ maker unknown amplifier, analog (GPIO enable).
 
 - Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+- 4 proofs run on devices that carry it without a model ([catalog](../../../../../docs/catalog.md#chips)): they show only that firmware gets by without it.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

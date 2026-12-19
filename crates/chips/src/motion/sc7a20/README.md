@@ -14,6 +14,15 @@ Modelled in m5emu by the [LIS2DH12 model](../lis2dh12/mod.rs) ([mod.rs](mod.rs) 
 
 - ±16 g scales at 128 steps per g as Mixly reads it; the rest as the LIS2DH12 model, guesses included.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 1 firmware proof (0 with console checks, 1 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests of the shared model ([lis2dh12](../lis2dh12)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

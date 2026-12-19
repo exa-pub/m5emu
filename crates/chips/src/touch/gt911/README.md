@@ -10,6 +10,15 @@ Goodix touch controller, I2C. Modelled in [mod.rs](mod.rs), with the GT1151 as a
 - Config: 186 bytes from 0x8047 with an 8-bit checksum ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L39)), so it ends at 0x8100 (checksum 0x80FF, "config fresh" 0x8100).
 - m5emu: modelled — identity, configuration with checksum and "fresh", report and clear, the INT trigger modes, the address strap.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 79 firmware proofs (64 with console checks, 77 with a golden picture) on 28 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 6 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 6 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [GT911_Datasheet.pdf](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/GT911_Datasheet.pdf) (cdn.static.spotpear.com copy, from the research)

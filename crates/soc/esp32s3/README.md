@@ -11,6 +11,16 @@ Espressif SoC.
 - UHCI0 (0x6001_4000), receive side only: attached to a UART (`UHCI_CONF0` UARTn_CE) it takes what that UART receives into the GDMA IN channel of peripheral 2 and ends a packet (SUC_EOF) once the line has been idle for `UART_RX_IDLE_THRHD` bit times (reset value 256) ([uhci_struct.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uhci_struct.h), [uart_reg.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uart_reg.h#L1132-L1143), [gdma_channel.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/include/soc/gdma_channel.h)); its own TX path, separators and packet header are not modelled. This is how 78/uart-uhci (the ML307's driver in xiaozhi) receives.
 - WiFi MAC timers (block 0x6003_5000): the µs counter `hal_now` reads, the TSF, the TBTT interrupt and the four TSF timers (`MacPmTimers`, read off libpp's `hal_set_sta_tbtt` and `tsf_hal_*`). ESP-IDF's BLE/WiFi coexistence starts its WiFi slices on the TBTT interrupt. Guesses: the interrupt comes its early time (0x6003_5030 bits 31:16) before the TBTT; one TSF serves every TSF index; a timer fires once per arming.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep on UIFlow2 for the CoreS3; branch and snapshot tests on the S3-LCD-0.85 and the Dial.
+- E4: 309 proofs on S3 devices (193 with console checks, 116 with only a golden picture).
+- E3: 218 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`, registers cited), cache, machine, pins, timers.
+- E1: 10 guesses in the code and 21 entries naming the S3 in the README's known discrepancies.
+- Gaps: board models in `src/board/` break the SoC-crate rule ([R16](../../../docs/audit/risks.md#r16)); caches are timing only ([R17](../../../docs/audit/risks.md#r17)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf)

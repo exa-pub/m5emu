@@ -14,6 +14,15 @@ Modelled in m5emu by the [AHT20 model](../aht20/mod.rs) ([mod.rs](mod.rs) select
 
 - Behaves exactly like the AHT20 (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 2 unit tests of the shared model ([aht20](../aht20)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

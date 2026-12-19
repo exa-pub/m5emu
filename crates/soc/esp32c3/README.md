@@ -15,6 +15,15 @@ Espressif SoC.
   ROM data image (`.data_btdm`, the MISC task's handler table) is placed where
   `_data_start_btdm_rom` points, beyond what the ROM ELF holds.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep with eager device time on three Xmini C3 boards, Kevin, Surfer and LCKFB ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)); branch test on the Xmini-C3.
+- E4: 12 proofs (all with console checks).
+- E3: 41 tests (pin transport, WiFi, PWM, RTC watchdog, BLE).
+- Gaps: GDMA walker without owner checks ([R5](../../../docs/audit/risks.md#r5)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf)

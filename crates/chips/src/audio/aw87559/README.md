@@ -7,6 +7,15 @@ Awinic class-K amplifier, I2C control + analog input. I2C address 0x5B on the Ec
 - Reg 0x00 reads ID 0x5A; 0x01 system control; 0x06 PA gain (low 5 bits) ([xiaozhi atoms3r_echo_pyramid.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/atoms3r-echo-pyramid/atoms3r_echo_pyramid.cc#L42)).
 - m5emu: modelled ([mod.rs](mod.rs)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (2 with console checks, 3 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [DS_AW87559_EN_V1.4.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1214/DS_AW87559_EN_V1.4.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)

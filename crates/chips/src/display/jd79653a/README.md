@@ -22,6 +22,15 @@ Guesses of the model:
 - The glass changes at the end of a refresh, without the flashing of a full one; the border (VBD) and the LUTs other than VCOM are not interpreted.
 - BUSY_N stays high in deep sleep.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 3 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests of the shared model ([uc81xx](../uc81xx.rs)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet (Good Display publishes the GDEW0154M09 sheet with the panel).

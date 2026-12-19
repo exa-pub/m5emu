@@ -8,6 +8,15 @@ Parade touch controller, I2C. Modelled in [mod.rs](mod.rs): length-prefixed repo
 - No register pointer on reads: the host reads a 2-byte little-endian length, then that many bytes; length 14 is a button report, otherwise a 7-byte header plus 10 bytes per touch ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_tt21100/esp_lcd_touch_tt21100.c#L207)). Power save is a write to 16-bit register 0x0500.
 - m5emu: modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 8 firmware proofs (3 with console checks, 8 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

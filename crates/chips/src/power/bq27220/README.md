@@ -16,6 +16,15 @@ Modelled in m5emu: [mod.rs](mod.rs) (standard commands, subcommands through the 
 - Data memory writes are accepted and ignored; cycle count 0, state of health 100 %.
 - 0x14 (average current) reads the present current.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 27 firmware proofs (25 with console checks, 21 with a golden picture) on 10 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/bq27220.pdf)

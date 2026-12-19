@@ -9,6 +9,13 @@ QST IMU / motion, I2C, I2C address 0x0D.
 - CHIP_ID register 0x0D reads 0xFF ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/magnetometer/qmc/SensorQMC5883L.hpp#L418-L419)).
 - Data 0x00-0x05, status 0x06, temperature 0x07, control 0x09/0x0A (0x0A bit 7 = soft reset), SET/RESET period 0x0B ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/magnetometer/qmc/SensorQMC5883L.hpp#L415-L417), [Mixly](https://github.com/mixly/Mixly_Arduino/blob/af671a5c115076833956c56b04acbfd58424205c/boards/default/micropython/build/lib/qmc5883l.py#L19-L26)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+- 1 proofs run on devices that carry it without a model ([catalog](../../../../../docs/catalog.md#chips)): they show only that firmware gets by without it.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

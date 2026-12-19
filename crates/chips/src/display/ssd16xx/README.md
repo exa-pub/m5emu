@@ -14,6 +14,15 @@ Guesses of the model:
 - Which IC this is stays unverified; the model is the SSD16xx command set.
 - Refresh times and look as for the SSD1681.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (2 with console checks, 2 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests of the shared model ([ssd1681](../ssd1681)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

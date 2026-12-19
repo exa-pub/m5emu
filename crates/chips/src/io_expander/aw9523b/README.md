@@ -9,6 +9,15 @@ Awinic IO expander, I2C, I2C address 0x58-0x5B.
 - Input 0x00/0x01, output 0x02/0x03, config 0x04/0x05 (1 = input), interrupt disable 0x06/0x07, ID 0x10 reads 0x23, GCR 0x11 (bit 4 = P0 push-pull), LED/GPIO mode 0x12/0x13, soft reset 0x7F ([linux pinctrl-aw9523.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/pinctrl/pinctrl-aw9523.c#L42-L54), [direction](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/pinctrl/pinctrl-aw9523.c#L376)).
 - esp-bsp init: write 0x00 to 0x7F, 0x10 to GCR, then direction and output ([esp_io_expander_aw9523.c](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/io_expander/esp_io_expander_aw9523/esp_io_expander_aw9523.c#L155-L170)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 13 firmware proofs (9 with console checks, 9 with a golden picture) on 4 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

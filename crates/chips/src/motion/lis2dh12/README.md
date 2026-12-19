@@ -16,6 +16,15 @@ Modelled in m5emu: [mod.rs](mod.rs), with the LIS3DH (same WHO_AM_I 0x33) and th
 - ZYXDA sets at the ODR and clears when OUT_X_L is read; the temperature is the host's motion temperature (guess).
 - FIFO, interrupts, click and activity detection are not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (ST)](https://www.st.com/resource/en/datasheet/lis2dh12.pdf)

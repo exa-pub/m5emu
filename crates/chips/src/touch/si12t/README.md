@@ -7,6 +7,13 @@ Capacitive touch key IC (maker unknown), I2C (unverified).
 - No driver found in the libraries checked (SensorLib, M5GFX, xiaozhi); address and registers unverified.
 - m5emu: not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+- 3 proofs run on devices that carry it without a model ([catalog](../../../../../docs/catalog.md#chips)): they show only that firmware gets by without it.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

@@ -17,6 +17,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - Power-on values: direction 0x00 (inputs), output 0x00, high-Z 0xFF, pull enable 0xFF, pull select 0x00, interrupt mask 0x00 with 0 = enabled (guess; esp-bsp's reset writes the same except direction 0xFF).
 - An interrupt-status bit is set when an enabled input changes level and the status clears when 0x13 is read; the input default state is stored but not used (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 21 firmware proofs (15 with console checks, 15 with a golden picture) on 9 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (Diodes)](https://www.diodes.com/assets/Datasheets/PI4IOE5V6408.pdf)

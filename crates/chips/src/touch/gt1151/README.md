@@ -9,6 +9,14 @@ Goodix touch controller, I2C. Modelled by the [GT911 model](../gt911/mod.rs) wit
 - GT911-like: product ID at 0x8140, status/points at 0x814E, 8-byte points, up to 10 ([esp-bsp](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd_touch/esp_lcd_touch_gt1151/esp_lcd_touch_gt1151.c#L23)). Differs in config: 240 bytes at 0x8050 with a 16-bit checksum ([linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/input/touchscreen/goodix.c#L70)).
 - m5emu: modelled as a GT911 variant.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 3 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 6 unit tests of the shared model ([gt911](../gt911)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [GT1151 datasheet (datasheetspdf copy, linked by esp-bsp)](https://datasheetspdf.com/pdf-file/954783/GOODIX/GT1151/1)

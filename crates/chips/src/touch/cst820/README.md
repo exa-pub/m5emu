@@ -9,6 +9,14 @@ Hynitron touch controller, I2C. Modelled by the [CST816 model](../cst816/mod.rs)
 - xiaozhi drives the CST820B with the esp-bsp CST816S driver and resets it before probing because a sleeping CST820B may not acknowledge its address ([amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L18)).
 - m5emu: modelled as a CST816 variant.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 15 firmware proofs (7 with console checks, 15 with a golden picture) on 6 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 7 unit tests of the shared model ([cst816](../cst816)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [CST820B_datasheet.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1242/CST820B_datasheet.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)

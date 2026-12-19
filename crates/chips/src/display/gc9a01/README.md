@@ -15,6 +15,15 @@ Guesses of the model:
 
 - The vendor registers behind FEh / EFh are kept, not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 11 firmware proofs (7 with console checks, 11 with a golden picture) on 8 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [GC9A01A datasheet (BuyDisplay copy)](https://www.buydisplay.com/download/ic/GC9A01A.pdf)

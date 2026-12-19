@@ -11,3 +11,12 @@ Semtech sub-GHz LoRa transceiver on SPI with BUSY and DIO1 lines.
 ## Known discrepancies
 
 BUSY is never high; TX and RX never complete; nothing is sent or received.
+
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- The model is a stub: it answers enough for firmware to go on, nothing more.

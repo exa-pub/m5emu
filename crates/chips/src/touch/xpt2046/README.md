@@ -10,6 +10,15 @@ slave kind for it yet, so devices cannot wire it.
 - LovyanGFX sends 0x91 (Y), 0xB1 (Z1), 0xD1 (X), 0xC1 (Z2) and ends with 0x80 to power down; it skips reading while PENIRQ is high ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/touch/Touch_XPT2046.inl#L68)).
 - m5emu: modelled — 12/8-bit conversions, overlapped 16-clock reads, PENIRQ per PD0.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 1 firmware proof (1 with console checks, 1 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 3 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (BuyDisplay copy)](https://www.buydisplay.com/download/ic/XPT2046.pdf)

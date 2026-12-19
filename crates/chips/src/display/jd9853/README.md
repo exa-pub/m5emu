@@ -8,6 +8,14 @@ Jadard display controller, SPI.
 - 240x240 panel (HSD015BPN2-A0) on the M5 Chain Captain; LovyanGFX drives it as a GC9xxx-style panel with its own init list ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_JD9853.hpp#L22)).
 - m5emu: a DCS stub ([mod.rs](mod.rs)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 3 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

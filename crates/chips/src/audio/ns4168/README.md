@@ -14,6 +14,14 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - The voltage thresholds by which the enable pin selects the slot are not modelled: the board names the slot when it puts the part on.
 - The gain is taken as 0 dB (a full-scale sample is a full-scale output) and any word length is accepted.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 6 firmware proofs (3 with console checks, 3 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit tests of the shared model ([i2s_amp](../i2s_amp)); none for this variant.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Nsiway-NS4168.pdf](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/blob/089cad41d664e3a814077a779fd1bbe7e2fada4e/Docs/Nsiway-NS4168.pdf) (github.com copy, from the research)

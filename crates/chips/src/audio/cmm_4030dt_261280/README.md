@@ -6,6 +6,12 @@ CUI Devices microphone, PDM.
 
 - PDM microphone: clock in, 1-bit data out; the ESP32 I2S peripheral decimates it in PDM RX mode (m5emu does this for the SPM1423).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

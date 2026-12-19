@@ -15,6 +15,15 @@ OmniVision 5 MP camera sensor, DVP or MIPI-CSI, SCCB address 0x3C ([esp32-camera
 - The JPEG compressor is a software encoder (4:2:2) whose quality follows QS by a guessed formula.
 - Exposure, gain, white balance and the colour pipeline registers are stored but do not change the picture; SCCB answers without XCLK.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 12 firmware proofs (7 with console checks, 10 with a golden picture) on 8 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 3 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 5 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (SparkFun copy)](https://cdn.sparkfun.com/datasheets/Sensors/LightImaging/OV5640_datasheet.pdf)

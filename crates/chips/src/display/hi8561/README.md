@@ -11,6 +11,15 @@ Himax TDDI controller (display and touch), MIPI-DSI.
 - TCH_RESET_N resets the touch block, TCH_ATTN (active low) says coordinates are ready (datasheet section 9.8).
 - m5emu: the display half is a DCS panel on MIPI-DSI ([mod.rs](mod.rs)); the touch half is [touch.rs](touch.rs) (`chips::touch::hi8561`). Guesses: where the DSRAM sections lie and how long the sections are, the section counts (5, 2), the channel counts (18 × 36), zeros for the firmware's own data, ready as soon as reset ends, a report per 10 ms scan while touched and one at the lift, contacts packed from slot 0 with unused slots FFh, pressure 40h, no gestures, a 1 ms ATTN pulse per report.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 7 firmware proofs (7 with console checks, 7 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 guesses marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [HI8561 preliminary datasheet V0.00 (LILYGO's T-Display-P4 repository)](https://github.com/Xinyuan-LilyGO/T-Display-P4/blob/56d80c2912f7a09ce6f8398aaabe3a5db46d5d7c/docs/HI8561_Preliminary%20_DS_V0.00_20230511.pdf)

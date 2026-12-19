@@ -9,6 +9,14 @@ Hynitron touch controller, I2C. Modelled by the [HYN-series model](../cst9220/mo
 - Register layout: read it from the SensorLib driver (not summarised here).
 - m5emu: modelled as a variant of the CST9220 model.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (1 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

@@ -10,6 +10,14 @@ SD Association (standard), SPI or SD (CMD and DAT0..3).
 - CRC: off by default in SPI mode, but both ESP-IDF and Arduino turn it on with CMD59 (retrying once), so the card then checks CRC7 on commands and CRC16 on data ([sdmmc_sd.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/sdmmc/sdmmc_sd.c#L642-L660), [sd_diskio.cpp](https://github.com/espressif/arduino-esp32/blob/be0049511f7f67be1066225726345b70769339ad/libraries/SD/src/sd_diskio.cpp#L569-L579)).
 - Data tokens: 0xFE starts a block (reads, single write), 0xFC starts a multi-block write block, 0xFD stops it; CMD12 stops a multi-block read ([sdspi_private.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_driver_sdspi/src/sdspi_private.h#L18-L23)). SDHC cards take block addresses, SDSC byte addresses ([sd_diskio.cpp](https://github.com/espressif/arduino-esp32/blob/be0049511f7f67be1066225726345b70769339ad/libraries/SD/src/sd_diskio.cpp#L283)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 166 firmware proofs (111 with console checks, 146 with a golden picture) on 67 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 6 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets / specifications
 
 - [SD Physical Layer Simplified Specification](https://www.sdcard.org/downloads/pls/)

@@ -8,6 +8,15 @@ Sitronix display controller, SPI, QSPI, RGB or MIPI-DSI.
 - Integrated touch: not seen in esp-iot-solution (unverified).
 - m5emu: modelled in [mod.rs](mod.rs) (the QSPI DCS side) and [touch.rs](touch.rs) (the touch side at I2C 0x55, from xiaozhi's LCDWIKI board code).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (2 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 guesses marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [ST77922_SPEC_V1.2.pdf](https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/main/Datasheet/ST77922_SPEC_V1.2.pdf) (github.com copy, from the research)

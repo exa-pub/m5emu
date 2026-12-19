@@ -10,6 +10,13 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x14-0x15.
 - Every register read returns 2 dummy bytes before the data ([BMM350_DUMMY_BYTES](https://github.com/boschsensortec/BMM350_SensorAPI/blob/3daf377ccaf589319c0d41af192105e9275987a2/bmm350_defs.h#L313), [bmm350.c](https://github.com/boschsensortec/BMM350_SensorAPI/blob/3daf377ccaf589319c0d41af192105e9275987a2/bmm350.c#L353-L375)).
 - Init reads trim data from OTP via OTP_CMD 0x50, then powers OTP off (0x80); PMU_CMD 0x06, CMD 0x7E (soft reset 0xB6) ([bmm350_defs.h](https://github.com/boschsensortec/BMM350_SensorAPI/blob/3daf377ccaf589319c0d41af192105e9275987a2/bmm350_defs.h#L281-L352)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+- 1 proofs run on devices that carry it without a model ([catalog](../../../../../docs/catalog.md#chips)): they show only that firmware gets by without it.
+
 ## Datasheets
 
 - [Datasheet (Bosch)](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmm350-ds001.pdf)

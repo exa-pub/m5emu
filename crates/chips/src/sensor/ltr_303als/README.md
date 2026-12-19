@@ -16,6 +16,15 @@ Modelled in m5emu by the [LTR-553 model](../ltr553/mod.rs) ([mod.rs](mod.rs) sel
 - Counts: CH0 = lux × gain × integration / 100 ms, CH1 = CH0 × the infrared share (guess).
 - INT, thresholds and persistence are stored but not acted on.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 1 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests of the shared model ([ltr553](../ltr553)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs), with the BMP280 as a variant. No board in t
 - The calibration words are the datasheet's example values (as remembered, a guess) and typical humidity trims; raw values are found by inverting the driver's integer compensation, so drivers read back what the host set to within a step.
 - A forced measurement takes 10 ms; normal mode has fresh data whenever it is read; IIR filter and standby time do not change the data (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Product page (Bosch)](https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/)

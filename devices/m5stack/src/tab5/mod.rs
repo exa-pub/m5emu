@@ -70,12 +70,13 @@ pub fn board_st7121() -> Board { build("tab5-st7121", Glass::Tddi(ST7121_720X128
 fn build(id: &str, glass: Glass) -> Board {
     let panel = shared(Panel::new(match glass { Glass::Ili9881c => ILI9881C_720X1280, Glass::Tddi(spec, _) => spec }));
     let io1 = shared(Pi4ioe5v6408::new());
-    let (codec, adc) = (shared(Es8388::new(es8388::Output::Out1)), shared(Es7210::new()));
+    let (codec, adc, rtc) = (shared(Es8388::new(es8388::Output::Out1)), shared(Es7210::new()), shared(Rx8130ce::new()));
     let mut i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL)
         .chip(0x43, &io1).chip(0x44, &shared(Pi4ioe5v6408::new()))
         .chip(es8388::address(false), &codec).chip(0x40, &adc)
-        .chip(0x68, &shared(Bmi270::new())).chip(0x32, &shared(Rx8130ce::new())).chip(0x41, &shared(Ina226::new()));
-    let b = Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel);
+        .chip(0x68, &shared(Bmi270::new())).chip(0x32, &rtc).chip(0x41, &shared(Ina226::new()));
+    // the board's clock: `--epoch` and the page set it, instead of the host's wall clock
+    let b = Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel).with_rtc(&rtc);
     let b = if let Glass::Tddi(_, variant) = glass {
         // the TDDI's touch half on the same bus (xiaozhi `m5stack_tab5.cc`: probed at 0x55 first)
         let touch = shared(St7123::new(variant, 720, 1280));
@@ -113,4 +114,8 @@ mod tests {
     use super::*;
     #[test]
     fn describes_itself() { board_kit::check_family(family(), &devices()); }
+
+    /// The RX8130CE is the board's clock, so `--epoch` sets it (else it starts at the host's time).
+    #[test]
+    fn the_clock_is_the_boards() { for d in devices() { assert!((d.build)().rtc.is_some(), "{}", d.info.id); } }
 }

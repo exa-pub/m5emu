@@ -11,6 +11,15 @@ CST816D, CST820 and CST716, told apart by the chip ID (`Variant`).
 - Auto-sleep is real: SensorLib notes some CST816T return all 0xFF after auto-sleep is turned off ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCST816.cpp#L45)). Asleep it can stop acknowledging its address: xiaozhi resets a CST820B before probing for that reason ([xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L18)); that a touch wakes it is unverified.
 - m5emu: modelled — report, identity, gestures (swipes, click, double click, long press), INT pulses per IrqCtl, reset and deep sleep.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 67 firmware proofs (42 with console checks, 54 with a golden picture) on 29 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 7 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 6 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [CST816S register declaration (Waveshare copy)](https://www.waveshare.com/w/upload/c/c2/CST816S_register_declaration.pdf), linked by LovyanGFX ([Touch_CSTxxx.inl](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/touch/Touch_CSTxxx.inl#L23))

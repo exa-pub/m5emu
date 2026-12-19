@@ -11,6 +11,15 @@ Sitronix TDDI controller (display and touch), MIPI-DSI.
 - Touch protocol: §6 of the TDDI interface protocol below (status 0001h, resolution 0005h..0009h, reporting table from 0010h, INT cleared when the last point is read).
 - Guesses: the firmware revision bytes (0.0.0.1), a fresh table every 10 ms while touched and one at the lift, a touch's area and intensity (8, 64), ready as soon as reset ends; the panel's RDDID (04h) reads zero.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (2 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [ST7123_SPEC_Preliminary_V0.5.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1132/ST7123_SPEC_Preliminary_V0.5.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)

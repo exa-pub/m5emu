@@ -14,6 +14,15 @@ GalaxyCore 2 MP camera sensor, DVP, SCCB address 0x3C ([esp32-camera sensor.h](h
 - OUTPUT_FMT values other than 0, 1, 2, 3, 6 and 0x17 give YUYV; the colour-pattern test mode is drawn as eight bars.
 - Exposure, gain, white balance and the colour pipeline registers are stored but do not change the picture; SCCB answers without XCLK.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 2 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

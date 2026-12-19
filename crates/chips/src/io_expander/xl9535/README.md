@@ -14,6 +14,15 @@ Modelled in m5emu by the PCA953x model in [tca9554](../tca9554/mod.rs) ([mod.rs]
 - The register pointer stays on the register written on the 8-pin parts and alternates within the register pair on the 16-pin parts (guess).
 - Undriven pins read high, as with the internal pull-ups (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 8 firmware proofs (7 with console checks, 8 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests of the shared model ([tca9554](../tca9554)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

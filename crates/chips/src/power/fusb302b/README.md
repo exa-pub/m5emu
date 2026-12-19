@@ -7,6 +7,12 @@ onsemi USB-C PD controller, I2C. Default address 0x22 ([ESPHome](https://github.
 - Reg 0x01 is DEVICE_ID: version in bits 7:4 (0x80 = A, 0x90 = B), product variant (the I2C address) in bits 3:2, revision in bits 1:0 ([ESPHome fusb302b_registers.h](https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/fusb302b/fusb302b_registers.h#L25)).
 - m5emu: not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - [Datasheet (onsemi)](https://www.onsemi.com/pdf/datasheet/fusb302b-d.pdf)

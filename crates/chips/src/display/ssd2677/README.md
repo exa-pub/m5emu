@@ -19,6 +19,15 @@ Guesses of the model:
 - The waveforms: at a forced temperature with bit 7 set (below 0 °C, the slots Seeed's driver picks for full and four-level refreshes) a 2-bit code is a grey level; otherwise it is the old and the new pixel and the new one shows.
 - Busy times: power on 100 ms, off 50 ms, a refresh 1.5 s with a four-level waveform, 0.4 s otherwise. The temperature sensor reads 25 °C.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 5 unit tests of the shared model ([uc81xx](../uc81xx.rs)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

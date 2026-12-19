@@ -160,6 +160,31 @@ field is saved unless it is marked `#[snap(skip)]` (a cache, a host handle), and
 board trait object must derive it too; a change to the models or the scheduler is checked with
 `crates/m5emu/tests/snapshot.rs` ([docs/snapshots.md](docs/snapshots.md#serialized-snapshots)).
 
+## How we know a model works
+
+Every crate, SoC and chip README has a `## Correctness` section: a few lines, one per evidence
+level that applies, each naming what proves it, with the levels of
+[docs/audit/evidence.md](docs/audit/evidence.md#levels) (E5 a differential test against an
+independent oracle, E4 firmware proofs, E3 unit tests, E2 behaviour cited to a datasheet, TRM or
+driver, E1 a guess, E0 nothing). Name the tests, proofs or oracle; link the known discrepancies
+instead of repeating them; say where the evidence is circular (a golden recorded from the
+emulator) or manual (an oracle test that is `#[ignore]`d and not run in CI). For example:
+
+```markdown
+## Correctness
+
+Evidence by [level](../../docs/audit/evidence.md#levels):
+
+- E5: `objdump_diff` decodes the checked-in corpus like binutils; JIT and interpreter in lockstep (manual).
+- E4: every proof of the ESP32 and S3 (docs/firmware.md).
+- E1: the FFT instructions' rounding: [README](../../README.md#known-discrepancies).
+```
+
+A new crate, SoC or chip comes with the section, and a change that adds or removes evidence (a
+new oracle test, a proof, a guess resolved) updates it. `scripts/catalog.py --check` fails when
+a README lacks it. [docs/audit/](docs/audit/map.md) is the aggregate: the module map, the
+evidence per module, the risk register and the audit plan.
+
 ## Where things go
 
 The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described

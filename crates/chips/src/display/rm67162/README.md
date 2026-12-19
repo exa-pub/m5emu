@@ -11,3 +11,11 @@ Raydium AMOLED display driver, 240 × 536, MIPI DCS over quad SPI (or SPI with D
 ## Known discrepancies
 
 Guesses: WRDISBV resets to 00h; RDDID reads 00h.
+
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 3 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.

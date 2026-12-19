@@ -14,6 +14,15 @@ Guesses of the model:
 
 - Glass offsets of boards not listed are left to the devices; whether a glass is BGR or IPS is per module (the spec defaults: RGB, IPS).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 120 firmware proofs (73 with console checks, 102 with a golden picture) on 63 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [ST7789V datasheet v1.3, copy hosted by Espressif](https://dl.espressif.com/dl/schematics/LCD_ST7789.pdf)

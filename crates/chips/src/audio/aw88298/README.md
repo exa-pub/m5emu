@@ -9,6 +9,15 @@ Awinic smart amplifier, I2C + I2S, I2C address 0x36 ([M5Unified.inl](https://git
 - CoreS3 bring-up writes 0x61 (boost off), 0x04 = 0x4040 (I2S on, not powered down), 0x05 (mute off) ([M5Unified.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L648)).
 - m5emu: modelled in [mod.rs](mod.rs); what it does and what is a guess is at its top.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 12 firmware proofs (8 with console checks, 8 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [AW88298.PDF](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/K128%20CoreS3/AW88298.PDF) (m5stack.oss-cn-shenzhen.aliyuncs.com copy, from the research)

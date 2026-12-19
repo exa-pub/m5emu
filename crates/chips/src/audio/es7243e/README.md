@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - Without a datasheet, every register resets to 0 except the ID; the bit layout of 0x00, 0x01, 0x0B and 0x0E is taken from the ES8311 of the same family (state machine on, clock enables, mutes/LRP/word length/format, 0.5 dB volume steps at 0 dB = 0xBF).
 - A path is on when 0x16 has no power-down bit set and VMIDSEL is not 0; 0xFA bit 0 restores the defaults; register access auto-increments.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 6 firmware proofs (4 with console checks, 6 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

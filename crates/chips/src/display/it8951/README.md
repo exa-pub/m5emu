@@ -24,6 +24,15 @@ Guesses of the model:
 - Little-endian 4-bit words carry the leftmost pixel in bits 3..0; the 3-bit mode is taken as 4-bit.
 - GET_DEV_INFO's firmware and LUT version strings are empty; the memory burst commands are accepted and ignored; the image memory is lost with the supply (the glass keeps its picture).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (3 with console checks, 3 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

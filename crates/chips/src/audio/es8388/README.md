@@ -16,6 +16,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - SCPReset (reg 0 bit 7) leaves the register at its default; reads and writes auto-increment.
 - ALC, noise gate, line-in bypass to the mixers, 3D and shelving filters, master-mode clock dividers and power-up timing are not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 17 firmware proofs (14 with console checks, 16 with a golden picture) on 11 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [ES8388.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1141/ES8388.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)

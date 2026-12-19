@@ -7,6 +7,15 @@ Jadard display controller, MIPI-DSI.
 - 1024x600 timing in esp-iot-solution ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_jd9165/include/esp_lcd_jd9165.h#L102)), driven as a DPI (video-mode) panel.
 - m5emu: `dcs::Panel` in video mode with the 30h page select (`mod.rs`); the vendor registers are kept without effect.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 6 firmware proofs (6 with console checks, 6 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [JD9165A datasheet (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/JD9165A-A_DS_V0.0.1-0621.pdf)

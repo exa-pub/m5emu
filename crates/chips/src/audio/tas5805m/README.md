@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - State changes take effect at once: no deep-sleep exit sequence and no clock checks; PBTL plays the left path.
 - The DSP is a pass-through: the coefficient books (mixer, equaliser, limiter) are stored but do not shape the sound; faults never set; register access auto-increments within a page.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/tas5805m.pdf)

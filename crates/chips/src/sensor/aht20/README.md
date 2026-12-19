@@ -16,6 +16,15 @@ Modelled in m5emu: [mod.rs](mod.rs), with the AHT30 as a variant.
 - A fresh chip reads status 0x18 (calibrated, bit 4 set as esp-iot-solution expects) (guess).
 - Initialise takes 10 ms and soft reset 20 ms, reading busy meanwhile; values are taken when the 80 ms conversion ends (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 1 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

@@ -8,6 +8,14 @@ Novatek display controller, SPI.
 - Arduino_GFX defaults to 128x128 ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_NV3023.h#L9)); xiaozhi uses the `78/esp_lcd_nv3023` component ([idf_component.yml](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/idf_component.yml#L26)).
 - m5emu: [mod.rs](mod.rs), a stub on the DCS panel model (RAM size from drivers, RDDID unknown).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 4 firmware proofs (3 with console checks, 4 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

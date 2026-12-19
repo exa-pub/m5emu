@@ -11,6 +11,15 @@ FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.
 - xiaozhi drives it with the generic FT5x06 driver at 0x38 ([amoled-1.8 board](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-touch-amoled-1.8/esp32-s3-touch-amoled-1.8.cc#L345)). Conflict: for the 2.06" boards xiaozhi probes an FT6146 (0x38) or a CST820B (0x15), not an FT3168 ([amoled_2_06_touch.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/amoled_2_06_touch.h#L29)).
 - m5emu: modelled as a variant of the FT6336U model.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 9 firmware proofs (3 with console checks, 9 with a golden picture) on 4 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests of the shared model ([ft6336u](../ft6336u)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [FT3168.pdf](https://files.waveshare.com/wiki/common/FT3168.pdf) (files.waveshare.com copy, from the research)

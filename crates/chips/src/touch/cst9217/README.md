@@ -9,6 +9,14 @@ Hynitron touch controller, I2C. Modelled by the [HYN-series model](../cst9220/mo
 - xiaozhi uses the Waveshare `esp_lcd_touch_cst9217` component ([board](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-touch-amoled-1.75/esp32-s3-touch-amoled-1.75.cc#L288)).
 - m5emu: modelled as a variant of the CST9220 model.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (2 with console checks, 5 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

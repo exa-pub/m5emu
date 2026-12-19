@@ -15,6 +15,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - A path is on while reg 0x00 bit 7 is set: the driver's disable writes 0x7F and its enable does not write 0x80 again, so a second enable stays silent here.
 - The mono line out (0x1A), the PLL, the ALC and the D2SE PGA are stored, not modelled; register access auto-increments.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 1 firmware proof (1 with console checks, 1 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

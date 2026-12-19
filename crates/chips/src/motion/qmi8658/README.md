@@ -19,6 +19,15 @@ Modelled in m5emu: [mod.rs](mod.rs) (accelerometer, gyroscope, temperature, samp
 - The data-ready bits clear when the data registers are read (guess).
 - REVISION reads 0x7C, and the firmware version and USID after COPY_USID are made up (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 94 firmware proofs (58 with console checks, 76 with a golden picture) on 37 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 3 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [QMI8658A datasheet rev A (Waveshare copy)](https://files.waveshare.com/upload/5/5f/QMI8658A_Datasheet_Rev_A.pdf)

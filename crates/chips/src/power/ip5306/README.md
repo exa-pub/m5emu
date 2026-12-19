@@ -7,6 +7,14 @@ Injoinic power-bank SoC, I2C or none. The I2C variant answers at 0x75 ([M5Unifie
 - Registers used by M5Unified: 0x00-0x02 system control, 0x20-0x24 charger control, 0x70-0x72 and 0x77-0x78 status ([M5Unified IP5306_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/IP5306_Class.inl#L17)). The I2C variant (M5Stack Core) exposes charge state and the power-key behaviour.
 - Modelled in m5emu.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 20 firmware proofs (11 with console checks, 19 with a golden picture) on 7 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.
