@@ -10,3 +10,6 @@ emu-snap.workspace = true
 esp-periph.workspace = true
 jpeg-encoder.workspace = true
 world.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
