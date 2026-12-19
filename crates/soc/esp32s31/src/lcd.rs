@@ -6,7 +6,6 @@
 //! panel has taken goes to the board and raises VSYNC_END. The panel takes `CHUNK` bytes at a time
 //! (at most a few µs of pixels), at the deadline `S31LcdCam::cycles_until_chunk` names.
 use crate::bus::SocBus;
-use esp_periph::sdmmc::DmaMemory;
 
 /// The LCD's async FIFO (16 words of 32 bits, as on the S3).
 const FIFO_BYTES: usize = 64;
