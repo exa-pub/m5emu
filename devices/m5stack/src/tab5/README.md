@@ -61,6 +61,11 @@ Other parts: SIT3088 (RS-485 transceiver); CH9102F (USB-UART); PMS150G-U06 (IMU 
 
 high - ES8388 + ES7210 (no ES8311: census hint came from a leftover define), 2x MSM381A3729H9BPC, NS4150B, IP2326, INA226, RX8130CE, PI4IOE5V6408, ESP32-C6-MINI-1U and the HPOUT_L -> ES7210 AEC loop on the schematic. M5 docs call the PSRAM 'Octal'; ESP-IDF supports only hex mode on P4. M5GFX has a separate board_M5Tab5X id (likely the P4 rev v3 hardware), not verified. Panel maker unknown.
 
+## Known discrepancies
+
+- The microSD's supply switch (an expander line) is taken as on.
+- The touch controller's address pull-up on INT is a guess.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

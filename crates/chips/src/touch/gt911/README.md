@@ -18,7 +18,7 @@ Goodix touch controller, I2C. Modelled in [mod.rs](mod.rs), with the GT1151 as a
 - E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 6 entries under [Known discrepancies](#known-discrepancies).
+- E1: 8 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 
@@ -43,6 +43,9 @@ Guesses of the model:
 - GT1151: patch ID 01 00 00, mask ID 53 51 00, sensor ID 0; the report's footer is 0 and a
   checksum byte. Its 16-bit configuration checksum follows linux's loop, which includes the
   checksum's own high byte.
+- The touch keys are read where esp-bsp reads them (0x8093), their value 1 while held.
+- The controller latches its address from the board's pull on INT when the firmware releases its
+  reset without driving the line.
 
 ## Reference drivers
 

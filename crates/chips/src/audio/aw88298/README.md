@@ -9,6 +9,10 @@ Awinic smart amplifier, I2C + I2S, I2C address 0x36 ([M5Unified.inl](https://git
 - CoreS3 bring-up writes 0x61 (boost off), 0x04 = 0x4040 (I2S on, not powered down), 0x05 (mute off) ([M5Unified.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L648)).
 - m5emu: modelled in [mod.rs](mod.rs); what it does and what is a guess is at its top.
 
+## Known discrepancies
+
+- The chip plays the left channel. The reset values are guesses.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -17,7 +21,7 @@ Awinic smart amplifier, I2C + I2S, I2C address 0x36 ([M5Unified.inl](https://git
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

@@ -26,6 +26,44 @@ Espressif SoC.
   link as a slave, against the world's phone (docs/world.md, step 14). The ESP32 as a BR/EDR
   master (inquiry, page) is not modelled yet.
 
+## Known discrepancies
+
+- ESP32 analog bus (ANA, the ROM's `rom_i2c_*`): registers keep what is written; unwritten ones read
+  0, on host 1 FFh (what the block answered before); the APLL ends its calibration at once and its
+  frequency follows the coefficients with a 40 MHz crystal, whether or not it is powered.
+- ESP32 I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
+  descriptor's OUT_EOF leads its last frame on the line by that much; when the DMA fetches is not
+  documented.
+- ESP32 RMT: TX_START and MEM_RD_RST act when written and read back 0 (inferred from ESP-IDF's
+  driver, which sets TX_START and never clears it).
+- I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a time, the
+  earlier in the upper half, right channel first in memory — derived from the ESP32-Korvo's
+  firmware, not from the TRM.
+- Bluetooth core (0x3FF71000), read off the mask ROM's link layers and ESP-IDF's controller library,
+  with these guesses: a register clock sample (SLOTCLK bit 31) and the resets complete at once; the
+  BLE half counts the same clock as the BR/EDR half; the gross timer counts 16-slot units; in deep
+  sleep the native clock keeps counting and the software's correction on waking is not applied; the
+  low-power clock ignores the divider's fractional part; an event table entry runs at the start of
+  its slot (a connection event FCNTOFFSET µs into it) and is marked done (status 2) after it;
+  advertising PDUs follow each other ADVTIM µs apart and the event ends 150 µs after the last one's
+  receive window; a scan hops 37, 38, 39 from window to window; the RX interrupt comes every
+  CS+4[15:12] PDUs and CS+0x54 counts the event's PDUs; a receive descriptor's RSSI is in dBm. In a
+  connection the core takes a PDU's time 40 µs after its first bit, opens a slave's window 33 µs
+  after the event's start, sets MD when the transmit descriptor links to another one not yet done,
+  and as an initiator moves WINOFFSET on by the 1.25 ms units from the event's start to the
+  CONNECT_IND's end, rounded up; an initiator under filter policy 1 (the accept list) answers
+  nobody. The world sends the device no SCAN_REQ, so it does not answer scans. BR/EDR: the clock
+  interrupt comes once a slot; a frame ends (its interrupt) on the slot boundary after its last
+  packet; a slave listens BITOFF µs into its native slot, the receive window centred there; the core
+  fills the native clock into the inquiry response's FHS; an event table entry is taken when its
+  frame starts and marked skipped (SKET) when the radio is busy; the RX interrupt follows TXRXCNTL's
+  RXTHR as on RivieraWaves' 10.x core; the link's ARQ state is kept by the model.
+- Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
+  and read mode the firmware programs, and both CPUs share one cache model and wait for each other's
+  misses. Instruction fetch from flash is treated as always cached. `--timing ideal` switches it off
+  (one cycle per instruction, all memory equally fast).
+- Not modelled: Bluetooth Classic with the ESP32 as the master (inquiry, page, SSP, sniff, SCO).
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):

@@ -59,6 +59,10 @@ Other parts: GD25Q256EYIGR (32 MB QSPI NOR flash (4B)); IP101 (IP101GRI pinout) 
 
 high - 4B: schematic read as text, docs pinout table matches. Other sizes: medium (docs feature lists + xiaozhi drivers; schematics not read). Controller makers: Jadard (JD9365), Fitipower (EK79007) from vendor knowledge, not from Waveshare pages. ES7210 loopback channel (MIC3 vs MIC4) not pinned down.
 
+## Known discrepancies
+
+- The microSD's supply switch (GPIO 45) is taken as on.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

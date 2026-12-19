@@ -17,6 +17,8 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - Register 0x01 resets to 0x00 as the datasheet's header says, although its bit table marks ANACLKADC_ON and ANACLKDAC_ON on by default.
 - Register reads and writes auto-increment the address (the datasheet shows only single-byte transfers).
 - The state-machine flag 0xFC reads S0; ALC, DRC, the equalisers, the ADC-to-DAC loopback and the power-up sequencing delays are not modelled: a path is on as soon as its bits say so.
+- Playing and recording at once, the chip hears its own playback through its internal loopback,
+  frame for frame, through the input's gain.
 
 ## Correctness
 
@@ -26,7 +28,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

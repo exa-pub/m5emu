@@ -61,6 +61,11 @@ Other parts: WS2812 RGB LED (status LED GPIO48); SD card slot (storage (no card 
 
 medium - Chips from xiaozhi board code (ES8311, GC9A01, CST816D probe) and Spotpear shop titles (N16R8). No schematic published: mic, amp, charger parts and speaker spec unknown. The xiaozhi README links both the BOX and the round 'legs' 1.28-inch product, so this board definition covers both enclosures (the latter is RealDeco's 'Ball v2').
 
+## Known discrepancies
+
+- The microSD socket's pins (CLK 17, CMD 18, DAT0 21, one data line) are taken from Spotpear's SD
+  video demo, as no pinout is published.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

@@ -56,6 +56,10 @@ Other parts: SN74LVC2G74 (mute latch); SN74LVC1G126 / SN74LVC1G17 (buffers (mute
 
 high - Module, codecs, amp, mics (MEMSensing analog MEMS on sub-board), IMU from BOM and schematic. Touch controller TT21100 from esp-bsp only (touch IC sits on the LCD module, not in BOM). Speaker rating not stated. Display: spec says ILI9342C; esp-bsp drives it with st7789 driver and xiaozhi with ili9341 driver plus vendor init. Product discontinued.
 
+## Known discrepancies
+
+- The mute flip-flop is taken to start unmuted.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

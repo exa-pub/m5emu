@@ -16,7 +16,7 @@ Parade touch controller, I2C. Modelled in [mod.rs](mod.rs): length-prefixed repo
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+- E1: 5 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 
@@ -31,6 +31,7 @@ Guesses of the model:
   the next scan (10 ms) makes a new one; a lift is one report with no records.
 - INT is held low while a report waits to be read.
 - Power save (0x0500 = 0x01 0x08) stops reports; button reports (length 14) are never made.
+- A held button reads a signal of 0x0190.
 
 ## Reference drivers
 

@@ -11,6 +11,45 @@ Espressif SoC.
 - UHCI0 (0x6001_4000), receive side only: attached to a UART (`UHCI_CONF0` UARTn_CE) it takes what that UART receives into the GDMA IN channel of peripheral 2 and ends a packet (SUC_EOF) once the line has been idle for `UART_RX_IDLE_THRHD` bit times (reset value 256) ([uhci_struct.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uhci_struct.h), [uart_reg.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uart_reg.h#L1132-L1143), [gdma_channel.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/include/soc/gdma_channel.h)); its own TX path, separators and packet header are not modelled. This is how 78/uart-uhci (the ML307's driver in xiaozhi) receives.
 - WiFi MAC timers (block 0x6003_5000): the µs counter `hal_now` reads, the TSF, the TBTT interrupt and the four TSF timers (`MacPmTimers`, read off libpp's `hal_set_sta_tbtt` and `tsf_hal_*`). ESP-IDF's BLE/WiFi coexistence starts its WiFi slices on the TBTT interrupt. Guesses: the interrupt comes its early time (0x6003_5030 bits 31:16) before the TBTT; one TSF serves every TSF index; a timer fires once per arming.
 
+## Known discrepancies
+
+- ESP32-S3: LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the
+  board.
+- ESP32-S3: reserved addresses of the peripheral bus (between the last register block and RTC FAST
+  memory, and up to 0x6100_0000) read 0 and drop writes instead of raising an exception: the mask
+  ROM polls a UART there when firmware set its console to none, and that firmware runs on the chip
+  (a guess at what the bus does).
+- ESP32-S3 LCD_CAM in i80 (8080) mode: the cycles of a transaction's dummy phase are taken to strobe
+  nothing a panel latches; a board's i80 bus has 8 data lines (16-bit panels are not modelled). The
+  transaction's words reach the panel when it starts; TRANS_DONE follows after its cycles at the
+  pixel clock.
+- ESP32-S3 PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal
+  mode-register read) when the part number in the device's description says which it is (R2: quad;
+  R8, R8V, R16V: octal) or its `chip.psram` does; the other probe reads all ones (a guess at
+  floating lines). A description that names neither answers both.
+- ESP32-S3: a store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp,
+  which rewrites the ROM's FFT table in place on every S3; the TRM does not say).
+- LCD_CAM: an always-out i80 data phase on a GDMA descriptor ring (the HUB75 drivers) streams at the
+  pixel clock in steps of at least 512 words, so its descriptor interrupts come up to a step late,
+  and with the channel stopped the lines are taken to hold.
+- The octal flash of `flash = "octal"` devices answers MXIC's OPI commands.
+- Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
+  and read mode the firmware programs, and both CPUs share one cache model and wait for each other's
+  misses. The ICache is modelled, the DCache is taken to have 8 ways, cache maintenance (invalidate,
+  write-back) leaves the models' contents alone, and misses do not queue behind each other or behind
+  DMA. `--timing ideal` switches it off.
+- The MAC's TBTT interrupt comes its early time before the TBTT (a guess), and its TSF timers
+  compare with the low 32 bits of the one TSF the model keeps.
+- BLE on the chip's own controller (the C3's too): that the core hops 37, 38, 39 from one scan
+  window to the next and the active-scan flag are inferred, not read from the ROM; in a connection,
+  that the core listens for twice the window field is inferred from what the ROM does not do (its
+  sequence numbers in TXRXCNTL, TXDESCPTR moving on acknowledgement, the done bit, the CSA #2 select
+  bit and SN_ERR for a repeated PDU are the BLE 5.0 core's registers as RivieraWaves' headers
+  describe them); as a central, that the core answers only its target's connectable PDU and moves
+  the CONNECT_IND's WinOffset on by the time since the event's start (rounded as software rounds)
+  are inferred too. A PDU that acknowledges nothing is not flagged NESN_ERR on the S3 and C3.
+- BLE encryption (pairing) on the chip's own controller is not modelled.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):

@@ -17,6 +17,8 @@ FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
   chip IDs (0x03, 0x46) and their two point records are guesses; the FT5x06 variant reads
   chip ID 0x14 (the FT5336's).
 - The gesture register (0x01) reads 0.
+- FocalTech touch controllers (FT6336U, FT3168, FT5x06 …): after a lift-up the INT line rises once
+  the host has read the report or found TD_STATUS empty (a guess).
 
 ## Correctness
 
@@ -26,7 +28,7 @@ FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

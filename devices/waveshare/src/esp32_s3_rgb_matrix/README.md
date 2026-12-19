@@ -52,6 +52,10 @@ Other parts: TF-07F (microSD (TF) slot)
 
 high - Schematic read. A driver board for external panels (64x64, 64x32, 80x40, 96x48).
 
+## Known discrepancies
+
+- The octal flash's part (C2 80 39) is a guess.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

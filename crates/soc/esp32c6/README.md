@@ -38,6 +38,13 @@ the world's advertisers (proofs `bleprph-own`, `ble-scan-own` of the ESP32-C6-LC
   cursor's buffer, link state +24 as the time of the event's first PDU from the central, and
   receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
   the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
+- The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`) are
+  answered as done at once and their results read zero; what they measure is not documented.
+- BLE on the chip's own controller (the C5's too): it runs on a reverse-engineered baseband model;
+  active scanning, the central role, encryption, LE Coded and per-packet interrupts are not
+  modelled, and several of its write-backs are guesses (listed above).
+- The LP timer is taken to be the C5's block with its arm register one word further, as its
+  controller writes it.
 
 ## Correctness
 

@@ -126,6 +126,13 @@ Missing, in the order the firmware needs it: BLE and 802.15.4, the camera (LCD_C
 the Korvo's DVP sensor), LCD_CAM's i80 mode, ADC pad voltages, timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
 takes it from the channel the station's probe requests name, as on the C5 and C6.
 
+## Known discrepancies
+
+- Counted at 320 MHz; its ADC reads 0 (no pad voltage), the APLL as the LCD clock is taken at 160
+  MHz; its Wi-Fi MAC is the C5's with the register offsets of the S31's library, where one shift
+  (from +0xCA0) is a guess, and inserts the HT Control field of a +HTC frame as the C5's does (not
+  checked on the S31); BLE and 802.15.4 are not modelled.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):

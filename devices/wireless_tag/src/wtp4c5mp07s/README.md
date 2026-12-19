@@ -43,6 +43,11 @@ Other parts: IP101GRI (Ethernet PHY); CP2102N (USB-UART); SIT3088 (RS-485 transc
 
 high - Vendor schematic (WT99P4C5-S1 v1.1, 2025-03-27) read directly; board code from the fork. Unverified: mic maker, NS4150B watts (speaker 3 W from README), panel type (IPS?) and glass maker, P4 clock, price. Module PSRAM: schematic symbol says N16R16 but README/boot log say 32 MB variants.
 
+## Known discrepancies
+
+- The touch panel is taken to report both axes reversed against the glass, which the vendor image
+  corrects.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

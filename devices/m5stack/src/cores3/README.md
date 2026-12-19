@@ -62,6 +62,11 @@ Other parts: W25Q128 (16 MB flash)
 
 high - All key parts on the v1.0 schematic (ES7210, AW88298, 2x MSM381A3729H9BPC, AXP2101, AW9523B, BM8563, BMM150, W25Q128) and the AEC loop (AW88298 out -> ES7210 MIC3). Speaker impedance not stated; display panel maker unknown. Census hint ILI9341 is wrong: ILI9342C/E.
 
+## Known discrepancies
+
+- CoreS3: that the AW9523B's outputs leave reset low, and that the backlight follows DLDO1's voltage
+  as on the Core2, are guesses; the display is taken to be powered whenever the board is.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

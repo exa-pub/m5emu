@@ -9,6 +9,11 @@ HUB75 LED matrix shift driver.
 - xiaozhi's RGB-matrix board selects the FM6126A shift driver for 64x64 panels ([config.h](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-rgb-matrix/config.h#L32)).
 - m5emu: modelled in [mod.rs](mod.rs) as a [HUB75 panel](../hub75.rs) with this driver: columns shifted on CLK, latched on LAT, the addressed rows lit while OE is low, the light of a refresh shown in sRGB; LAT held over 11 or 12 clocks writes REG1 or REG2 ([esp-hub75 fm6126a.cpp](https://github.com/esphome-libs/esp-hub75/blob/a087930a2d1d4b45f43dd8a0118a8804432ed11c/components/hub75/src/drivers/fm6126a.cpp)), kept but without effect on the picture (guess).
 
+## Known discrepancies
+
+- A HUB75 panel is shown as one refresh's light per LED against its row's time, in sRGB; the
+  FM6126A's registers do not change it.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -16,7 +21,7 @@ HUB75 LED matrix shift driver.
 - E4: 4 proofs reached it (3 with console checks, 4 with a golden picture) on 1 device, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests of the shared model ([hub75](../hub75.rs)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

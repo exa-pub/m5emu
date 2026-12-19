@@ -71,6 +71,16 @@ model (device mode and register read-back), so that drivers find the core.
 The quick reference of what the board firmware touches is `--log-periph`: the first access to
 each register nothing models.
 
+## Known discrepancies
+
+- P4 LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
+  from there; when the hardware loads it is not documented.
+- Core 1 runs the ROM from reset instead of being held; the strapping value and the eFuse PSRAM
+  capacity codes, the LP ADC's voltage-to-code curve (the C6's) and that the ISP takes a gamma or
+  camera update at once are guesses; only its UARTs (of all chips) take their time on the line.
+- The board's parts catch up with device time when one is due, at least every 100 µs and at every
+  read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):

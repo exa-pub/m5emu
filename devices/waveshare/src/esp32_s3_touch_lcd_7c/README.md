@@ -60,6 +60,11 @@ Other parts: SN74LVC1G08DBVR (AND gate: PA enable vs headphone detect); TF card 
 
 high - Schematic read (text). Product page found: ESP32-S3-Touch-LCD-7C-BOX. SoC chip inside the WROOM-2-N32R16V module inferred from the module name (32 MB octal flash, 16 MB octal PSRAM, 1.8 V). ST7262/GT911 from Waveshare spec table and resources. ES8389 ADC use and headset-mic routing unverified; mic part unlabeled; speaker spec not given; no IMU.
 
+## Known discrepancies
+
+- The board sums both channels into the echo reference; the model takes the left one to stand for
+  the sum.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

@@ -49,6 +49,11 @@ Other parts: CP2102N (USB-UART bridge); WS2812B (RGB LED GPIO37); TPS2051C (USB 
 
 high - Codec, mics, amps, module from official V1.1 guide and schematic text. Fitted camera sensor not named (guide/schematic show a 24-pin DVP FPC; xiaozhi probes OV3660/SC101IOT). LCD parts from xiaozhi README (ST7262E43, GT1151); panel maker not checked. Census hint display=[] is wrong: xiaozhi drives the RGB LCD subboard. Module ordering code inferred from guide (16 MB/16 MB) and WROOM-3 table.
 
+## Known discrepancies
+
+- The GT1151 answers at 0x14 from power-on (its address strap is a guess: no reset or interrupt line
+  reaches it).
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

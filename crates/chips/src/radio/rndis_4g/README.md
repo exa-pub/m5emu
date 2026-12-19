@@ -30,6 +30,12 @@ to RNDIS by an AT command), USB 2.0 full speed.
 - [espressif/iot_usbh_rndis 0.3.1](https://components.espressif.com/components/espressif/iot_usbh_rndis/versions/0.3.1) (xiaozhi's RNDIS boards)
 - [Linux rndis_host.c](https://github.com/torvalds/linux/blob/v6.12/drivers/net/usb/rndis_host.c)
 
+## Known discrepancies
+
+- Answers and registration are immediate, the signal and operator fixed, the identities made up. The
+  VID:PID is from Espressif's example log; the data connection's MTU (1400 bytes, to which it clamps
+  the MSS of TCP SYNs) and link speed are guesses.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -37,7 +43,7 @@ to RNDIS by an AT command), USB 2.0 full speed.
 - E4: 1 proof reached it (1 with console checks, 1 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Devices using it (1 family, 1 variant)
 

@@ -7,6 +7,13 @@ block linking; `jit_a64.rs` for AArch64). The contracts are in [docs/jit.md](../
 a block is valid while the versions of its pages hold, so every write that can change code must
 move them (CPU stores `bump`, DMA and loaders `written`, MMU changes `remapped`).
 
+## Known discrepancies
+
+- Caches are not modelled as storage: a store reaches memory at once, so DMA sees CPU writes without
+  a cache write-back and the CPU sees DMA writes without an invalidation. Firmware that forgets
+  `esp_cache_msync` around DMA on PSRAM (S3, C5, P4, S31) or on the P4's internal memory works here
+  and shows stale data on silicon.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):

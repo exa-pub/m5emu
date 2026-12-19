@@ -5,6 +5,12 @@ Zcmp, atomics, Espressif's hardware loops and PIE v2/v3 (`pie_table.rs` generate
 Espressif's LLVM by `scripts/piegen.py`), the CLIC, the block cache (`block.rs`) and the x86-64
 JIT (`jit/x64.rs`). Contract and checks: [docs/jit.md](../../../docs/jit.md#risc-v-c5-c6-p4).
 
+## Known discrepancies
+
+- RISC-V: a CSR this model does not know reads back what was written instead of raising an
+  illegal-instruction exception. On the C5 and P4, `mstatus` keeps every bit written but SD (on the
+  C3 and C6 only those ESP-IDF's QEMU names); `mie` keeps every bit on every core.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):

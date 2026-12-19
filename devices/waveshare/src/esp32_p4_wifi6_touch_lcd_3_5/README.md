@@ -48,6 +48,10 @@ Other parts: XM25QH128DHIQT (16 MB QSPI NOR flash); CH343P (USB-UART bridge)
 
 high - Schematic read as text: ES8311 (U10), single MIC1, NS4150B, AXP2101, ESP32-C6FH8, XM25QH128DHIQT; no ES7210. Display/touch parts from Waveshare spec table. Mic part unlabelled.
 
+## Known discrepancies
+
+- The microSD's supply switch (GPIO 45) is taken as on.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

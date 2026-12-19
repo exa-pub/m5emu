@@ -66,6 +66,14 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   still puts the packet-level controller (the C6's, `esp32c6::ble`) at its native transport.
   No 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
+- ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports, that an
+  edge-triggered CLIC interrupt stays pending until software clears it, and that the PHY's channel
+  switch reports done at once are guesses; see [crates/soc/esp32c5/README.md](README.md).
+- BLE: the controller's microsecond clock and the modem LP timer it sleeps by are read off the
+  controller's polling loops; their units (1 µs, 100 kHz) and how the LP timer reports an edge or a
+  target are guesses.
+- Not modelled: 802.15.4 and the timing model (the C5 has WiFi and BLE, its own controller as the
+  C6's).
 
 ## Correctness
 

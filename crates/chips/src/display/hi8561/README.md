@@ -11,6 +11,13 @@ Himax TDDI controller (display and touch), MIPI-DSI.
 - TCH_RESET_N resets the touch block, TCH_ATTN (active low) says coordinates are ready (datasheet section 9.8).
 - m5emu: the display half is a DCS panel on MIPI-DSI ([mod.rs](mod.rs)); the touch half is [touch.rs](touch.rs) (`chips::touch::hi8561`). Guesses: where the DSRAM sections lie and how long the sections are, the section counts (5, 2), the channel counts (18 × 36), zeros for the firmware's own data, ready as soon as reset ends, a report per 10 ms scan while touched and one at the lift, contacts packed from slot 0 with unused slots FFh, pressure 40h, no gestures, a 1 ms ATTN pulse per report.
 
+## Known discrepancies
+
+- Touch half: LILYGO's drivers check only the ready word, the section counts' bounds and the
+  coordinate report's address (0x20011120); where the other sections lie, their lengths, the channel
+  counts, the scan rate (10 ms), the pressure byte and the ATTN pulse are guesses, and gestures are
+  not reported.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -19,7 +26,7 @@ Himax TDDI controller (display and touch), MIPI-DSI.
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 4 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

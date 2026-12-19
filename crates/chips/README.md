@@ -6,6 +6,15 @@ The host-facing traits per function (`PowerChip`, `MotionSensor`, `RealTimeClock
 `TouchPanel`, `Display`, `AudioChip`, `CameraSensor`, `IoExpander`, ...) let the generic board
 offer controls without per-device code. A chip never knows which board it is on.
 
+## Known discrepancies
+
+- A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the start
+  of every 60 Hz frame; the frame rate and pulse width are guesses.
+- Codecs follow the SoC's I2S clocks whatever their own dividers say. A codec put on a data line
+  through its `AudioChip` path hears the same sound on both microphone inputs, and its echo
+  reference (the chip's own playback fed back) carries silence.
+- Not modelled: the MPU9250 and SH200Q IMUs.
+
 ## Correctness
 
 Evidence by [level](../../CONTRIBUTING.md#evidence-levels): each chip's README has its own section,

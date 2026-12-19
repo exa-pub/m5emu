@@ -59,6 +59,10 @@ Other parts: ATECC608A-TNGTLSU-B (secure element (on MB schematic))
 
 high - Memory, display IC, codecs, amp, speaker, IMU from official spec table; mics (MSM381A3729H9BPC analog MEMS) and AEC loopback from schematics. The overview text calls the mics 'digital', but the AMIC board schematic shows analog MEMS into ES7210. Touch IC differs by batch (esp-bsp probes TT21100 and GT911). No BOM published for BOX-3, so module ordering code is not confirmed.
 
+## Known discrepancies
+
+- The mute flip-flop is taken to start unmuted.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

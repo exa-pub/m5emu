@@ -56,6 +56,11 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); LC76GABMD (GNSS module, GPS version
 
 high - 1.75 schematic read (U1 ESP32-S3R8, U2 W25Q128JVSIQ, U3 QMI8658, U4 PCF85063ATL, U5 TCA9554PWR, U6 ES8311, U7 NS4150B, U8 ES7210, Q1 LC76GABMD with NC/0R straps). GPS is a separate SKU (-G); the one schematic covers all 1.75 versions. 1.75C is a different board (own schematic): ES8311+ES7210+NS4150B+AXP2101+QMI8658 but no TCA9554, RTC, TF slot or GPS, flash XM25QH128DHIQT (16 MB) on the schematic while docs/product page say 32 MB (unresolved), built-in speaker in the case; xiaozhi has separate pin sets (MCLK, LCD/touch reset). Mic part unlabeled. Speaker spec 8 ohm 2 W is the bundled speaker of the 1.75 (from package list).
 
+## Known discrepancies
+
+- Which AXP2101 outputs its factory programming starts is a guess made from the official firmware
+  (ALDO1, the audio supply); an amplifier's enable is taken to be pulled low while its GPIO floats.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

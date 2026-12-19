@@ -5,6 +5,14 @@ branches (`branch.rs`, `--branches`), snapshot files (`snapshot.rs`), the co-pro
 (`coproc.rs`), the lockstep test (`lockstep.rs`) and the crash report (`crash.rs`). Usage is in
 the [README](../../README.md), development in [CONTRIBUTING](../../CONTRIBUTING.md).
 
+## Known discrepancies
+
+- A co-processor's flash gets ESP-Hosted's `partitions_eh_cp_ota_4m.csv` table in front of an
+  application image and starts it without a bootloader; its MAC is the main chip's with the top bit
+  of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its answers on
+  SDIO come up to that late. All guesses.
+- Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
+
 ## Correctness
 
 Evidence by [level](../../CONTRIBUTING.md#evidence-levels):

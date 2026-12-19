@@ -9,6 +9,12 @@ China Mobile IoT 4G modem, UART (AT).
 - Data path uses China Mobile's own commands: AT+MIPCALL (PDP), AT+MIPOPEN / AT+MIPSEND / AT+MIPCLOSE (TCP/UDP), AT+MSSLCFG, AT+MQTT*, AT+MHTTP* ([ml307_tcp.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_tcp.cc#L119-L183), [ml307_http.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_http.cc), [ml307_at_modem.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_at_modem.cc#L81)).
 - Guesses (the AT manual is not public): no echo; answers 1 ms after the command; registered at once with CSQ 25 on "CHINA MOBILE"; made-up IMEI and ICCID; the HTTP request's form and 1024-byte body pieces; the error codes of a failed socket open and a disconnect. Not modelled: TLS (a request or socket that asks for it fails its handshake once TCP is up), MQTT, UDP sockets, sleep, the DTR and RI lines.
 
+## Known discrepancies
+
+- Answers and registration are immediate, the signal and operator fixed, the identities made up. The
+  module's own TLS is not modelled, so an HTTPS request or TLS socket through it fails its
+  handshake.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -17,7 +23,7 @@ China Mobile IoT 4G modem, UART (AT).
 - E3: 7 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any AT command line without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

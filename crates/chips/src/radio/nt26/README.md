@@ -8,6 +8,11 @@ maker unknown 4G modem, UART (AT).
 - esp-ml307 treats it as an EC801E: an AT+CGMR reply starting with "NT26K" selects the Quectel-style driver ([at_modem.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/at_modem.cc#L33-L34)), so it speaks the [EC801E](../ec801e/README.md) command set (AT+QIOPEN etc.); that path is not modelled. Its maker is (unverified).
 - Guesses (no AT manual or log of the module found): it is already set up as the driver leaves it (NAT mode, 3 Mbit/s); answers 1 ms after a command; registered at once; made-up revision, IMEI, IMSI and ICCID; `+ECNETDEVCTL: 2,1,1,<state>`; it sends only while MRDY is low and holds SRDY low while it has frames; the network is the world's 10.0.2.x.
 
+## Known discrepancies
+
+- Answers and registration are immediate, the signal and operator fixed, the identities made up; TLS
+  is the SoC's own, carried through the module.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -16,7 +21,7 @@ maker unknown 4G modem, UART (AT).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any AT command line without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

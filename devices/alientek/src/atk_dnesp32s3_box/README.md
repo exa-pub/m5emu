@@ -50,6 +50,11 @@ Other parts: CH343P (USB-UART bridge)
 
 medium - Module, PSRAM/flash and ES8311 confirmed by vendor blog, the board photo and a hands-on port (muse V1.1). Two hardware revisions exist (ES8311 vs NS4168 + I2S mic); amp part, mic parts, touch controller and speaker rating are unverified. Zephyr calls NS4168 a codec, but it is an amp.
 
+## Known discrepancies
+
+- Alientek ATK-DNESP32S3-BOX: the XL9555's P0.5 is taken to read high at reset on the ES8311 version
+  (xiaozhi tells the versions apart by it) and to enable the amplifier while high.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

@@ -34,6 +34,10 @@ Not in the device research (which covers voice-capable boards).
 
 Keys A, B, C under the screen (G39, G38, G37); red power key on the left side, handled by the IP5306 (click on, double click off).
 
+## Known discrepancies
+
+- The analog microphone of M5GO and Fire is not modelled.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

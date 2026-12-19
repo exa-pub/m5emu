@@ -70,6 +70,12 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (1-bit) (storage)
 
 medium - Audio parts, mics, AEC path, IO expander from guide and schematic (high). PSRAM size unconfirmed (board-manager sdkconfig: 16 MB flash, octal PSRAM). Display and touch are on the optional Korvo-2-LCD board (ILI9341 per ADF guide; touch IC per BSP only). Camera sensor not fixed. Fuel-gauge entry is a plain ADC, function inferred from placement. Guide covers V3.0; V3.1 is the current revision. Merge check: the esp-adf V3.0 and V3.1 user guides (docs/en/multimedia-boards/dev-boards/) name only "ESP32-S3-WROOM-1" without an ordering code, so PSRAM size stays null.
 
+## Known discrepancies
+
+- ESP32-S3-Korvo-2: its LCD board's panel is modelled as an ILI9342C (the guide says ILI9341; the
+  drivers use it 320 columns wide); xiaozhi's release image is built for the ST7789 LCD board.
+- Where the RNDIS 4G dongle's VBUS comes from is not documented.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

@@ -10,6 +10,11 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 - Chip-ID registers: none of the drivers checked reads one (unverified).
 - m5emu: modelled in [mod.rs](mod.rs); what it does and what is a guess is at its top.
 
+## Known discrepancies
+
+- On the CoreS3 the microphones come through the chip at the gain firmware programs, taken to be
+  unchanged at 30 dB (the level the reference driver sets). The reset values are guesses.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -18,7 +23,7 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

@@ -15,6 +15,11 @@ Espressif SoC.
   ROM data image (`.data_btdm`, the MISC task's handler table) is placed where
   `_data_start_btdm_rom` points, beyond what the ROM ELF holds.
 
+## Known discrepancies
+
+- BLE: the controller is the S3's, with [its
+  discrepancies](../esp32s3/README.md#known-discrepancies).
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels), after the audit (December 2026); risks in [risks.md](../../../docs/audit/risks.md):

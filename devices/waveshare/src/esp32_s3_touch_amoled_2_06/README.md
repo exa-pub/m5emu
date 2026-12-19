@@ -49,6 +49,12 @@ Other parts: GD25Q256EYIGR (32 MB SPI flash); TF card slot (SD over SPI)
 
 high - Schematic read (U1 ES8311, U2 ESP32-S3R8, U3 GD25Q256EYIGR, U4 NS4150B, U5 QMI8658C, U6 PCF85063ATL, U8 ES7210); same PDF in the GitHub repo (V1.0). Census hint SH8601 is only the xiaozhi driver choice (esp_lcd_sh8601, command-compatible); Waveshare docs, wiki and product page all name CO5300 + FT3168. No IO expander on this board. Product page says 'dual digital microphones', but the schematic shows two 4-pin MEMS mics biased from MICBIAS12 into ES7210 MIC1/MIC2 differential inputs (analog). Speaker spec not given.
 
+## Known discrepancies
+
+- Which AXP2101 outputs its factory programming starts is a guess made from the official firmware
+  (ALDO1, ALDO2, the AMOLED's power enable, and ALDO3, the vibration motor's supply); an amplifier's
+  enable is taken to be pulled low while its GPIO floats.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

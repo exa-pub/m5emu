@@ -58,6 +58,12 @@ Other parts: ICM20948 (9-axis IMU); AW86224AFCR (haptic driver); SD slot (SD car
 
 high - Parts from the LilyGO V1.0 module table and shop listing. Panel module maker, TFT touch controller, speaker rating unknown. PSRAM 32 MB only from the shop listing.
 
+## Known discrepancies
+
+- The C6's enable reads high while the XL9535's IO14 is an input (the schematic's R26/C59 taken as a
+  pull-up).
+- The microSD's supply switch (an expander line) is taken as on.
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
