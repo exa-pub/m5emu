@@ -1204,4 +1204,112 @@ mod tests {
         assert_eq!(c.read(BLE_INTSTAT), BLE_RX | BLE_EVENT);
         assert_eq!(half(&em, 0x954) & 0x8000, 0, "the second descriptor is still free");
     }
+
+    /// A BR/EDR world for the tests: a page that reaches the device, the master's packets, and
+    /// what the device sends.
+    #[derive(Default)]
+    struct BtTestAir { page: Option<world::bt::PageHit>, master: Vec<(u64, world::bt::Packet)>, sent: Vec<(u64, world::bt::Packet)> }
+    impl world::ble::BleAir for BtTestAir {
+        fn ble_heard(&mut self, _: u8, _: u64, _: u64) -> Vec<world::ble::Heard> { Vec::new() }
+        fn ble_scan_request(&mut self, _: usize, _: u8, _: u64) -> Option<world::ble::Heard> { None }
+        fn ble_device_tx(&mut self, _: u8, _: &[u8], _: u64) {}
+    }
+    impl world::bt::BtAir for BtTestAir {
+        fn bt_page_scan(&mut self, _: &[u8; 6], from_us: u64, to_us: u64) -> Option<world::bt::PageHit> {
+            self.page.take_if(|h| h.id_us >= from_us && h.id_us < to_us)
+        }
+        fn bt_acl_rx(&mut self, from_us: u64, to_us: u64) -> Option<(u64, world::bt::Packet, i8)> {
+            let i = self.master.iter().position(|(t, _)| *t >= from_us && *t <= to_us)?;
+            let (t, p) = self.master.remove(i);
+            Some((t, p, -40))
+        }
+        fn bt_acl_tx(&mut self, p: &world::bt::Packet, at_us: u64) { self.sent.push((at_us, p.clone())); }
+    }
+    fn run_bt(c: &mut BtCore, em: &mut [u8], air: &mut BtTestAir, until: u64) {
+        loop {
+            let now = c.state.as_ref().unwrap().cycles;
+            if c.wants_service() { c.service(em, air); continue; }
+            let Some(d) = c.next_deadline() else { c.tick(until - now); break };
+            if now + d > until { c.tick(until - now); break; }
+            c.tick(d);
+        }
+        if c.wants_service() { c.service(em, air); }
+    }
+    /// The receive descriptor ring of `r_ld_reset`: four 14-byte descriptors from EM 0x2382,
+    /// each with an ACL and an LMP buffer.
+    fn bt_rx_ring(c: &mut BtCore, em: &mut [u8]) {
+        for i in 0..4 {
+            let d = 0x2382 + 14 * i;
+            put(em, d, (0x2382 + 14 * ((i + 1) % 4)) as u16);
+            put(em, d + 10, (0x3000 + 0x100 * i) as u16);
+            put(em, d + 12, (0x3800 + 0x20 * i) as u16);
+        }
+        c.write(bredr::BT_RXDESCPTR, 0x2382);
+    }
+
+    /// A page scan frame (format 5) as `ld_pscan_em_init` lays it out: the master's FHS lands
+    /// in a receive descriptor, its sync time in RXCLKN/RXBIT, and the frame ends on a slot boundary.
+    #[test]
+    fn a_page_scan_frame_takes_the_masters_fhs_and_its_sync_time() {
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        c.write(BT_INTCNTL, BT_FRAME);
+        c.write(RWBTCNTL, 1 << 8);
+        bt_rx_ring(&mut c, &mut em);
+        let cs = 0x1dee;
+        put(&mut em, 3 * 4, 1); put(&mut em, 3 * 4 + 2, cs as u16);
+        put(&mut em, cs, 0x5e05); put(&mut em, cs + 0x1a, 0x8012);
+        em[cs + 0xa..cs + 0x10].copy_from_slice(&[3, 0x35, 0x4d, 0xc4, 0x0a, 0x24]);
+        let id_us = 3 * 625 + 1250;
+        let fhs = world::bt::Fhs { addr: [0x13, 0x71, 0xda, 0x7d, 0x1a, 0], class: 0x5a020c, lt_addr: 1, clk27_2: 0x1234, eir: false }.pack();
+        let mut air = BtTestAir { page: Some(world::bt::PageHit { id_us, fhs, fhs_us: id_us + 1250, rssi_dbm: -40 }), ..Default::default() };
+        run_bt(&mut c, &mut em, &mut air, 20 * SLOT);
+        assert_eq!(half(&em, 0x2382) & 0x8000, 0x8000, "the FHS is in the first descriptor");
+        assert_eq!(half(&em, 0x2386) >> 3 & 15, 2, "type FHS");
+        assert_eq!(half(&em, 0x2388) >> 3, 18, "18 bytes");
+        assert_eq!(&em[0x3800..0x3812], &fhs);
+        let sync = id_us + 1250 + 68;
+        assert_eq!(half(&em, cs + 0x52), (sync / 625) as u16, "RXCLKN: the native slot of the sync word");
+        assert_eq!(half(&em, cs + 0x56), (sync % 625) as u16 | 0x8000, "RXBIT and FRRXOK");
+        assert_eq!(c.read(BT_INTSTAT), BT_FRAME);
+        assert_eq!(c.read(bredr::BT_RXDESCPTR), 0x2390, "the next descriptor");
+    }
+
+    /// A slave's frames (format 3): the device listens BITOFF µs into its slot, answers the
+    /// master's POLL a slot later with its DM1, and marks it done when the next master packet
+    /// acknowledges it.
+    #[test]
+    fn a_slave_frame_answers_the_master_and_takes_its_acknowledgement() {
+        use world::bt::{Packet, DM1, POLL};
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        c.write(BT_INTCNTL, BT_FRAME);
+        c.write(RWBTCNTL, 1 << 8);
+        bt_rx_ring(&mut c, &mut em);
+        let cs = 0x1dee;
+        put(&mut em, cs, 0xae03); put(&mut em, cs + 2, 100); put(&mut em, cs + 8, 0x0100); put(&mut em, cs + 0x1a, 0x0030);
+        // the transmit descriptor: DM1, LLID 3 (LMP), 2 bytes from 0x2618
+        put(&mut em, cs + 0x1c, 0x23ba);
+        put(&mut em, 0x23ba, 0); put(&mut em, 0x23bc, (DM1 as u16) << 3 | 1); put(&mut em, 0x23be, 2 << 3 | 3); put(&mut em, 0x23c2, 0x2618);
+        em[0x2618..0x261a].copy_from_slice(&[0x4e, 0x1f]);
+        put(&mut em, 4 * 4, 1); put(&mut em, 4 * 4 + 2, cs as u16);
+        let poll = |arqn| Packet { lt_addr: 1, ptype: POLL, flow: true, arqn, seqn: false, llid: 0, pflow: false, payload: Vec::new() };
+        let mut air = BtTestAir { master: vec![(4 * 625 + 100, poll(false))], ..Default::default() };
+        run_bt(&mut c, &mut em, &mut air, 10 * SLOT);
+        assert_eq!(air.sent.len(), 1);
+        let (at, p) = &air.sent[0];
+        assert_eq!(*at, 4 * 625 + 100 + 625, "a slot after the master's packet");
+        assert_eq!((p.ptype, p.seqn, p.llid, p.payload.as_slice()), (DM1, true, 3, &[0x4e, 0x1f][..]), "the first data packet has SEQN 1");
+        assert_eq!(half(&em, 0x2386) >> 3 & 15, POLL as u16, "the POLL went into a descriptor");
+        assert_eq!(half(&em, 0x23ba) & 0x8000, 0, "not acknowledged yet");
+        assert_eq!(c.read(BT_INTSTAT), BT_FRAME);
+        // a later frame: the master acknowledges
+        c.write(BT_INTACK, u32::MAX);
+        put(&mut em, 12 * 4, 1); put(&mut em, 12 * 4 + 2, cs as u16);
+        air.master.push((12 * 625 + 100, poll(true)));
+        run_bt(&mut c, &mut em, &mut air, 16 * SLOT);
+        assert_eq!(half(&em, 0x23ba) & 0x8000, 0x8000, "TXDONE");
+        assert_eq!(air.sent[1].1.ptype, world::bt::NULL, "nothing more to send: a NULL");
+        assert!(air.sent[1].1.arqn == false, "a POLL asks no acknowledgement of data");
+    }
 }

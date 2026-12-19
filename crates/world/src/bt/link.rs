@@ -386,3 +386,86 @@ impl Link {
     /// the phone's either way.
     fn peer_e22_address(&self) -> [u8; 6] { self.own }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DEVICE: [u8; 6] = [3, 0x35, 0x4d, 0xc4, 0x0a, 0x24];
+    const PHONE: [u8; 6] = [0x13, 0x71, 0xda, 0x7d, 0x1a, 0];
+
+    fn device_packet(seqn: bool, llid: u8, payload: &[u8]) -> Packet {
+        Packet { lt_addr: 1, ptype: DM1, flow: true, arqn: true, seqn, llid, pflow: true, payload: payload.to_vec() }
+    }
+    /// The phone's next LMP PDU, the device acknowledging each.
+    fn next_lmp(l: &mut Link, t: &mut u64) -> Vec<u8> {
+        for _ in 0..100 {
+            *t += 2 * SLOT_US;
+            if let Some(p) = l.master_tx(*t) {
+                l.slave_rx(&Packet { ptype: NULL, payload: Vec::new(), ..device_packet(false, 0, &[]) }, *t + SLOT_US);
+                if p.llid == LLID_LMP { return p.payload; }
+            }
+        }
+        panic!("no LMP PDU");
+    }
+
+    #[test]
+    fn the_first_poll_then_features_version_and_host_connection() {
+        let mut l = Link::new(DEVICE, PHONE, 1, 10_000, b"1234".to_vec(), None, false);
+        let p = l.master_tx(10_000).unwrap();
+        assert_eq!(p.ptype, POLL);
+        let mut t = 10_000;
+        l.slave_rx(&Packet { ptype: NULL, payload: Vec::new(), ..device_packet(false, 0, &[]) }, t + SLOT_US);
+        assert!(l.established);
+        t += 2 * SLOT_US;
+        let first = l.master_tx(t).unwrap();
+        assert_eq!((first.ptype, first.seqn, first.llid), (DM1, true, LLID_LMP), "the first data packet has SEQN 1 (BB:7.6.2)");
+        assert_eq!(first.payload[0], FEATS_REQ << 1);
+        l.slave_rx(&device_packet(true, LLID_LMP, &[FEATS_RES << 1, 0xff, 0xff, 0x8f, 0xfe, 0xdb, 0xff, 0x7b, 0x87]), t + SLOT_US);
+        assert_eq!(next_lmp(&mut l, &mut t)[0], VER_REQ << 1);
+        assert_eq!(next_lmp(&mut l, &mut t)[0], HOST_CON_REQ << 1);
+        l.slave_rx(&device_packet(false, LLID_LMP, &[ACCEPTED << 1, HOST_CON_REQ]), t + SLOT_US);
+        l.slave_rx(&device_packet(true, LLID_LMP, &[SETUP_CMP << 1 | 1]), t + 3 * SLOT_US);
+        let mut sent = Vec::new();
+        for _ in 0..3 { sent.push(next_lmp(&mut l, &mut t)[0] >> 1); }
+        assert_eq!(sent, [MAX_SLOT_REQ, NAME_REQ, SETUP_CMP]);
+        assert!(sent.contains(&SETUP_CMP), "{sent:?}");
+        assert!(l.ready());
+    }
+
+    /// Legacy pairing begun by the device (Vol 2 Part C 4.2.2.1): both ends reach the same
+    /// combination key, and the device's SRES for the phone's AU_RAND checks.
+    #[test]
+    fn legacy_pairing_agrees_on_the_link_key() {
+        let mut l = Link::new(DEVICE, PHONE, 1, 0, b"1234".to_vec(), None, false);
+        l.established = true;
+        let in_rand = [7u8; 16];
+        l.lmp_rx(&[IN_RAND << 1 | 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]);
+        assert_eq!(l.lmp_out.pop_back().unwrap(), vec![ACCEPTED << 1 | 1, IN_RAND]);
+        // the device: Kinit with the address of the one that received IN_RAND, its LK_RAND
+        let kinit = safer::e22(&in_rand, b"1234", &PHONE);
+        let dev_rand = [0x5a; 16];
+        let mut comb = vec![COMB_KEY << 1 | 1];
+        comb.extend((0..16).map(|i| dev_rand[i] ^ kinit[i]));
+        l.lmp_rx(&comb);
+        let ours = l.lmp_out.pop_back().unwrap();
+        let phone_rand: [u8; 16] = std::array::from_fn(|i| ours[1 + i] ^ kinit[i]);
+        let (a, b) = (safer::e21(&dev_rand, &DEVICE), safer::e21(&phone_rand, &PHONE));
+        let key: [u8; 16] = std::array::from_fn(|i| a[i] ^ b[i]);
+        assert_eq!(l.key, Some(key));
+        // the device verifies the phone, then the phone the device
+        let au = [9u8; 16];
+        let mut pdu = vec![AU_RAND << 1 | 1];
+        pdu.extend_from_slice(&au);
+        l.lmp_rx(&pdu);
+        let mut out: Vec<_> = l.lmp_out.drain(..).collect();
+        let phone_au = out.pop().unwrap();
+        let sres = out.pop().unwrap();
+        assert_eq!(&sres[1..], &safer::e1(&key, &au, &PHONE).0);
+        let r: [u8; 16] = phone_au[1..].try_into().unwrap();
+        let mut reply = vec![SRES << 1];
+        reply.extend_from_slice(&safer::e1(&key, &r, &DEVICE).0);
+        l.lmp_rx(&reply);
+        assert!(l.log.iter().any(|m| m.contains("matches: paired")), "{:?}", l.log);
+    }
+}
