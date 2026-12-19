@@ -217,8 +217,13 @@ fn blocks_and_compiled_code_match_the_interpreter() {
         compiled += c; all += n;
     }
     eprintln!("{compiled} of {all} instructions in compiled code");
-    // the trials must reach the backend
-    assert!(trials - first < 100 || compiled * 4 > all, "too little compiled code: {compiled} of {all}");
+    // the trials must reach the backend, where there is one (x86-64 Linux); elsewhere blocks are
+    // interpreted and the trials compare the block interpreter with the plain one
+    if riscv_rv32::jit::AVAILABLE {
+        assert!(trials - first < 100 || compiled * 4 > all, "too little compiled code: {compiled} of {all}");
+    } else {
+        assert_eq!(compiled, 0, "compiled code without a backend");
+    }
 }
 
 /// A store into the next instructions of its own block takes effect at once, as in the
