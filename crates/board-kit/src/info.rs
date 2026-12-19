@@ -187,8 +187,9 @@ pub struct Look {
     pub cover: Option<Rect>,
     #[serde(default)]
     pub cover_corner: f32,
-    /// `backlit` (the default), `emissive` (OLED), `reflective` (memory LCD) or `epaper`: whether
-    /// the backlight dims the picture and whether it stays without power
+    /// `backlit` (the default), `emissive` (OLED), `led` (an LED matrix: emissive, each pixel drawn
+    /// as a round LED), `reflective` (memory LCD) or `epaper`: whether the backlight dims the
+    /// picture and whether it stays without power
     #[serde(default = "backlit")]
     pub screen_kind: String,
     /// a monochrome glass's colours of an unlit and a lit pixel, `[dark, light]`

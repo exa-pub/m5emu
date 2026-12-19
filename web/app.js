@@ -173,6 +173,9 @@ function setDevice(d) {
   glass.style.borderRadius = corner ? `${corner}px` : '';
   $('bezel').style.borderRadius = look.cover ? `${(look.cover_corner || 0) * scale}px` : corner ? `${corner + 1.1 * scale}px` : '';
   glass.dataset.kind = look.screen_kind || 'backlit';
+  // an LED matrix draws each pixel as a round LED: the mask's cells are the glass's pixels
+  glass.style.setProperty('--px-w', quarter ? look.pixels[1] : look.pixels[0]);
+  glass.style.setProperty('--px-h', quarter ? look.pixels[0] : look.pixels[1]);
   palette = look.palette ? look.palette.map(cssRgb) : null;
   for (const k of look.keys) {
     if (k.kind === 'touch') {
@@ -383,7 +386,7 @@ function onState(s) {
   }
   // a device without a display has no backlight or frames to speak of
   const glassless = !(dev && dev.look.pixels[0]);
-  $('stage-info').innerHTML = [...(glassless ? [] : [`backlight ${Math.round(backlight * 100)} %`]), ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), ...(glassless ? [] : [`${s.frames} frames`])].map((t) => `<span>${t}</span>`).join('');
+  $('stage-info').innerHTML = [...(glassless || kind !== 'backlit' ? [] : [`backlight ${Math.round(backlight * 100)} %`]), ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), ...(glassless ? [] : [`${s.frames} frames`])].map((t) => `<span>${t}</span>`).join('');
 
   if (b.imu) table('imu-table', [['Acceleration', b.imu.accel.map((v) => `${v.toFixed(2)} g`).join('&emsp;')], ['Rotation', b.imu.gyro.map((v) => `${v.toFixed(0)} °/s`).join('&emsp;')]]);
   if (b.camera) {

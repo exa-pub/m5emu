@@ -42,6 +42,10 @@ main { flex: 1; display: grid; grid-template-columns: minmax(360px, 46%) 1fr; mi
 .glass.touch { cursor: crosshair; }
 .glass.round, #bezel.round { border-radius: 50%; }
 .glass[data-kind="reflective"], .glass[data-kind="epaper"] { background: #d9d7cf; }
+/* an LED matrix: every pixel a round LED, dark between them (app.js sets the cell counts) */
+.glass[data-kind="led"]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at center, transparent 55%, #050505 70%);
+  background-size: calc(100% / var(--px-w, 64)) calc(100% / var(--px-h, 64)); }
 #lcd { display: block; width: 100%; image-rendering: pixelated; background: #000; }
 .off-label { position: absolute; inset: 0; display: none; place-items: center; color: #555; font-size: 12px; pointer-events: none; }
 .device.off .off-label { display: grid; }

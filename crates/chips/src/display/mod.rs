@@ -10,8 +10,12 @@
 //! - `ssd1681::Epaper` — the SSD16xx e-paper drivers with their BUSY pin and refresh cycle;
 //! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD;
 //! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677) with BUSY_N;
-//! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory.
+//! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory;
+//! - `hub75::Hub75Panel` — HUB75 LED matrices: shift-register column drivers (FM6126A) fed a
+//!   parallel bit stream.
 pub mod dcs;
+pub mod fm6126a;
+pub mod hub75;
 pub mod ek79007;
 pub mod hx8394;
 pub mod ili9881c;
@@ -78,6 +82,8 @@ pub enum Controller {
     Uc81xx,
     /// IT8951 e-paper timing controller: preamble words, image memory, LUT engines (`it8951::It8951`)
     It8951,
+    /// HUB75 LED matrix: column shift registers, row address, latch and output enable (`hub75::Hub75Panel`)
+    Hub75,
 }
 
 /// How the controller hears the SoC.
@@ -96,6 +102,8 @@ pub enum Interface {
     I2c,
     /// MIPI-DSI: DCS commands as packets from the SoC's DSI host, pixels as its video stream.
     Dsi,
+    /// HUB75: six colour lines, a row address, CLK, LAT and OE, a bit stream with no commands.
+    Hub75,
 }
 
 /// What distinguishes one controller-and-glass combination from another.
@@ -276,6 +284,7 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
         Controller::St7305 => Box::new(st7305::Rlcd::new(spec)),
         Controller::Uc81xx => Box::new(uc81xx::Epaper::new(spec)),
         Controller::It8951 => Box::new(it8951::It8951::new(spec)),
+        Controller::Hub75 => Box::new(hub75::Hub75Panel::single(spec.name, hub75::ShiftDriver::Generic, spec.width, spec.height)),
     }
 }
 

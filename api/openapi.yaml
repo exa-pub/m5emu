@@ -817,10 +817,11 @@ components:
               description: The cover glass's corner radius, mm.
             screen_kind:
               type: string
-              enum: [backlit, emissive, reflective, epaper]
+              enum: [backlit, emissive, led, reflective, epaper]
               description: >
                 How the glass makes its picture: lit from behind (the board's backlight dims it),
-                emitting (OLED: the picture carries its own brightness), reflecting room light
+                emitting (OLED: the picture carries its own brightness), an LED matrix (emitting,
+                each pixel drawn as a round LED), reflecting room light
                 (memory LCD), or e-paper (reflective and keeping its picture without power).
             palette:
               type: array
