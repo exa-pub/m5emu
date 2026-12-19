@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Tests of the verdicts of scripts/regress.py and the generated parts of scripts/catalog.py:
+what makes a proof fail, which golden pictures cannot tell a dead screen, and how coverage
+names the chips a proof reached.
+
+    python3 -m unittest discover -s scripts -p 'test_*.py'
+"""
+import json
+import pathlib
+import sys
+import tempfile
+import types
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import catalog  # noqa: E402
+import regress  # noqa: E402
+
+BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
+
+
+def picture(w, h, background, marks=()):
+    """A thumbnail of `background` with `marks`: (x0, y0, x1, y1, colour) rectangles."""
+    rows = [bytearray(bytes(background) * w) for _ in range(h)]
+    for x0, y0, x1, y1, colour in marks:
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                rows[y][x * 3:x * 3 + 3] = bytes(colour)
+    return w, h, [bytes(r) for r in rows]
+
+
+# a white screen with a black block of 20 x 10 of 96 x 54 pixels (3.9 % of them)
+TEXT = picture(96, 54, WHITE, [(10, 10, 30, 20, BLACK)])
+END = "[emu] 10.000 s emulated, 123 instructions, 0 resets\n"
+
+
+class Pictures(unittest.TestCase):
+    def test_png_round_trip_and_thumbnail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "p.png"
+            regress.write_png(path, *picture(320, 240, RED, [(0, 0, 160, 240, WHITE)]))
+            w, h, rows = regress.read_png(path)
+            self.assertEqual((w, h), (320, 240))
+            tw, th, thumb = regress.thumbnail(w, h, rows)
+            self.assertEqual((tw, th), (96, 72))
+            self.assertEqual(thumb[0][:3], bytes(WHITE))
+            self.assertEqual(thumb[0][-3:], bytes(RED))
+
+    def test_content_is_what_a_flat_or_black_screen_gets_wrong(self):
+        self.assertEqual(regress.dominant(TEXT), WHITE)
+        self.assertAlmostEqual(regress.content(TEXT), 200 / (96 * 54))
+        self.assertEqual(regress.content(picture(96, 54, RED)), 0)
+        # mostly black: the black screen and the dominant colour are the same
+        self.assertAlmostEqual(regress.content(picture(96, 54, BLACK, [(0, 0, 96, 2, WHITE)])), 192 / (96 * 54))
+
+    def test_a_flat_or_black_screen_never_passes_a_golden_with_content(self):
+        p = {"name": "x"}
+        self.assertEqual(regress.verdict(TEXT, TEXT, p)[0], [])
+        for dead in (picture(96, 54, WHITE), picture(96, 54, BLACK)):
+            problems, _ = regress.verdict(dead, TEXT, p)
+            self.assertTrue(any("blank" in s for s in problems), problems)
+            self.assertTrue(any("differs" in s for s in problems), problems)
+        # the default share of 8 % would let the white screen through: half the content is the limit
+        self.assertEqual(regress.limits(TEXT, p), (regress.TOLERANCE, regress.content(TEXT) / 2))
+        self.assertEqual(regress.golden_problems(TEXT, p), [])
+
+    def test_a_blank_golden_needs_the_proof_to_say_so(self):
+        blank = picture(96, 54, RED)
+        self.assertIn("golden is blank", regress.golden_problems(blank, {})[0])
+        self.assertEqual(regress.golden_problems(blank, {"blank": True}), [])
+        self.assertEqual(regress.verdict(blank, blank, {"blank": True})[0], [])
+        self.assertTrue(regress.verdict(blank, blank, {})[0])
+
+    def test_sizes_that_differ_fail(self):
+        problems, diff = regress.verdict(picture(96, 72, WHITE), TEXT, {})
+        self.assertIsNone(diff)
+        self.assertIn("96x72", problems[0])
+
+
+class Verdicts(unittest.TestCase):
+    def judge(self, p, out="", err=END, code=0, end=None):
+        args = types.SimpleNamespace(update=False)
+        r = dict(p, status="pass", why="", wall=1.0, emulated=0.0, mips=0.0, resets=0)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = {"out": out, "err": err, **({"end": end} if end is not None else {})}
+            return regress.check(dict(p, screen=False), args, run, code, pathlib.Path(tmp), r)
+
+    def test_a_complete_run_with_its_lines_passes(self):
+        r = self.judge({"name": "x", "seconds": 10, "console": ["ready"]}, out="boot\nready\n")
+        self.assertEqual((r["status"], r["why"]), ("pass", ""))
+        self.assertEqual(r["emulated"], 10.0)
+
+    def test_a_run_that_stops_early_fails(self):
+        r = self.judge({"name": "x", "seconds": 10}, err="[emu] 3.250 s emulated, 9 instructions, 0 resets\n")
+        self.assertEqual(r["status"], "FAIL")
+        self.assertIn("stopped at 3.250 s of 10 s", r["why"])
+        self.assertEqual(self.judge({"name": "x", "seconds": 10}, err="")["status"], "FAIL")
+
+    def test_the_end_line_of_the_boot_is_not_the_runs(self):
+        # a run loaded from a snapshot: its own log ended early, the boot's says 10 s
+        r = self.judge({"name": "x", "seconds": 10}, err="[emu] 2.000 s emulated, 9 instructions, 0 resets\n" + END,
+                       end="[emu] 2.000 s emulated, 9 instructions, 0 resets\n")
+        self.assertEqual(r["status"], "FAIL")
+
+    def test_an_emulator_fault_fails_whatever_was_printed(self):
+        for line in ("[emu] instruction 0x00f0 at 0x40080000 (main) is not implemented: stopped; reset to restart",
+                     "[emu] stopped: Ebreak(1074266112)", "[emu] co-processor ESP32-C6 stopped: Unimplemented(1, 2)",
+                     "thread 'main' panicked at src/x.rs:1:1:"):
+            r = self.judge({"name": "x", "seconds": 10, "console": ["ready"]}, out="ready\n", err=line + "\n" + END)
+            self.assertEqual(r["status"], "FAIL", line)
+            self.assertIn("emulator fault", r["why"])
+        self.assertIn("exit 1", self.judge({"name": "x", "seconds": 10}, code=1)["why"])
+
+    def test_a_firmware_crash_or_an_unexpected_reset_fails(self):
+        p = {"name": "x", "seconds": 10, "console": ["ready"]}
+        r = self.judge(p, out="ready\nGuru Meditation Error: Core  0 panic'ed (LoadProhibited)\n")
+        self.assertIn("the firmware crashed", r["why"])
+        self.assertIn("assert failed", self.judge(p, out="ready\nassert failed: xQueueSemaphoreTake queue.c:1709\n")["why"])
+        reset = "[emu] 10.000 s emulated, 123 instructions, 1 resets\n"
+        self.assertIn("1 chip resets, 0 expected", self.judge(p, out="ready\n", err=reset)["why"])
+        self.assertEqual(self.judge(dict(p, resets=1), out="ready\n", err=reset)["status"], "pass")
+
+    def test_console_lines_come_from_the_guest_only(self):
+        # the emulator's echo of the script is not the firmware's output
+        p = {"name": "x", "seconds": 10, "console": ["SCANNING"]}
+        self.assertEqual(self.judge(p, err='[script] t=1.000s Serial("SCANNING")\n' + END)["status"], "FAIL")
+        self.assertEqual(self.judge(p, out="SCANNING\n")["status"], "pass")
+
+    def test_log_lines_come_from_the_emulator_but_not_the_script_echo(self):
+        p = {"name": "x", "seconds": 10, "log": ["discovery complete"]}
+        self.assertEqual(self.judge(p, err="[ble] peer: discovery complete\n" + END)["status"], "pass")
+        self.assertEqual(self.judge(p, out="discovery complete\n")["status"], "FAIL")
+        self.assertEqual(self.judge(p, err="[script] t=1.000s discovery complete\n" + END)["status"], "FAIL")
+
+    def test_absent_lines_are_looked_for_everywhere(self):
+        p = {"name": "x", "seconds": 10, "absent": ["Guru Meditation", "not a whole JPEG"]}
+        self.assertEqual(self.judge(p)["status"], "pass")
+        self.assertEqual(self.judge(p, out="Guru Meditation Error\n")["status"], "FAIL")
+        self.assertEqual(self.judge(p, err="[usb] uvc: frame 3, 9 bytes, not a whole JPEG image\n" + END)["status"], "FAIL")
+
+
+class ProofFields(unittest.TestCase):
+    def errors(self, proof):
+        devices = {"dev": {"id": "dev"}}
+        return regress.check_proofs("f.toml", [{"name": "fw", "proof": [dict({"name": "p", "seconds": 5, "screen": False, "console": ["x"]}, **proof)]}], devices)
+
+    def test_fields(self):
+        self.assertEqual(self.errors({}), [])
+        self.assertIn("not a proof field", self.errors({"colour": 1})[0])
+        self.assertIn("log must be a list of strings", self.errors({"log": [1]})[0])
+        self.assertIn("checks nothing", self.errors({"console": []})[0])
+        self.assertEqual(self.errors({"console": [], "log": ["seen"]}), [])
+        self.assertIn("checks no screen", self.errors({"blank": True})[0])
+        self.assertIn("resets must be", self.errors({"resets": -1})[0])
+
+    def test_a_blank_screen_needs_lines_besides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, regress.GOLDEN = regress.GOLDEN, pathlib.Path(tmp)
+            try:
+                regress.write_png(pathlib.Path(tmp) / "dev" / "p.png", *picture(96, 54, BLACK))
+                self.assertIn("golden is blank", self.errors({"screen": True})[0])
+                self.assertEqual(self.errors({"screen": True, "blank": True}), [])
+                self.assertIn("blank needs console", self.errors({"screen": True, "blank": True, "console": []})[0])
+            finally:
+                regress.GOLDEN = old
+
+
+class Coverage(unittest.TestCase):
+    def test_a_run_file_becomes_an_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = pathlib.Path(tmp) / "c.json"
+            f.write_text(json.dumps({"device": "d", "soc": "esp32", "parts": {"chips::power::axp192::Axp192": 4},
+                                     "blocks": {"esp32": {"UART0": "model", "RTC": "both", "0x3ff4f000": "ram"}}}))
+            self.assertEqual(regress.coverage_entry(f), {"parts": ["chips::power::axp192::Axp192"], "blocks": {"esp32": ["RTC", "UART0"]},
+                                                         "unmodelled": {"esp32": ["0x3ff4f000", "RTC"]}})
+
+    def test_written_coverage_keeps_what_did_not_pass_and_drops_what_is_gone(self):
+        some = next(regress.proofs())
+        key = f"{some['device']}/{some['name']}"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            path = tmp / "coverage.json"
+            path.write_text(json.dumps({"proofs": {key: {"parts": ["old"]}, "gone/proof": {"parts": []}}}))
+            kept = regress.write_coverage([dict(some, status="FAIL")], tmp, path)
+            self.assertEqual(kept, [key])
+            self.assertEqual(json.loads(path.read_text())["proofs"], {key: {"parts": ["old"]}})
+            (tmp / some["device"]).mkdir()
+            (tmp / some["device"] / f"{some['name']}.coverage.json").write_text(json.dumps({"parts": {"p": 1}, "blocks": {}}))
+            self.assertEqual(regress.write_coverage([dict(some, status="pass")], tmp, path), [])
+            self.assertEqual(json.loads(path.read_text())["proofs"][key]["parts"], ["p"])
+
+    def test_parts_name_their_chip_directories(self):
+        chips = catalog.chip_dirs()
+        self.assertEqual(catalog.chips_of("chips::power::axp192::Axp192", ["axp192"], chips), {"axp192"})
+        self.assertEqual(catalog.chips_of("chips::audio::ChipOut<chips::audio::es8311::Es8311, chips::audio::ns4168::Ns4168>", [], chips) & {"es8311"}, {"es8311"})
+        self.assertEqual(catalog.chips_of("panel:ST7789V2", ["st7789"], chips), {"st7789"})
+        self.assertEqual(catalog.chips_of("chips::nowhere::thing::Thing", [], chips), set())
+
+
+if __name__ == "__main__":
+    unittest.main()

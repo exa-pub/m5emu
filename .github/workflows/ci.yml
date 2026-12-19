@@ -90,6 +90,9 @@ jobs:
       - name: Catalog up to date
         run: python3 scripts/catalog.py --check
 
+      - name: Tests of the proof scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
   # Release binaries with the mask ROM built in: statically linked on Linux, native on macOS.
   dist:
     needs: version
