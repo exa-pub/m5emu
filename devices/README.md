@@ -50,7 +50,9 @@ src/<family>/
   `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, `esphome`, …), `format`
   (`merged-bin`, `app-bin`, `elf`, or `zip` for a release archive with one such image inside),
   `offset`, `url`, `file` (the name to save it as), `sha256`, `notes`, and `parts` for a split
-  image: the other images flashed with it, `{ offset, url, file, sha256 }` each; optionally `size`
+  image: the other images flashed with it, `{ offset, url, file, sha256 }` each; `members` for a
+  zip archive of several images: `{ offset, file }` each, a file in the archive, which
+  `fetch-firmware.sh` lays at its offset into one merged image beside it; optionally `size`
   (bytes of the download), `version` (where the name does not tell it), `chip` (the SoC the image
   runs on where it is not the device's, as for a `coprocessor` image, which needs it), `source`
   (the vendor page, or for a `build` what the build is pinned to; a build needs it), and
@@ -104,7 +106,7 @@ change that removes or renames a member raises it, members may be added without.
   release tag; may be empty), `chips` (SoCs it runs on), `format`, `offset`, `file`, `url` or
   `build` and `source`, `origin` (e.g. `GitHub 78/xiaozhi-esp32 release v2.6.0`, `M5Burner`),
   `page` (a release or vendor page, or null), `sha256`, `size` (bytes, or null), `parts[]`,
-  `notes`; `status` (`proven` when a proof runs it, else its `status`, else `not-run`, or
+  `members[]` (`offset`, `file`), `notes`; `status` (`proven` when a proof runs it, else its `status`, else `not-run`, or
   `not-emulated` for a board or variant that is not emulated), `status_notes`, `status_link`,
   `devices[]` (`id`, `status` on that device, `proofs` by name) and `proofs[]` (`device`, `name`,
   `role`: `main`, or `coprocessor` with the `firmware` it runs beside, `seconds`, `checks`,
