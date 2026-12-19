@@ -220,6 +220,51 @@ impl Device for Adc {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
+/// The LP SAR ADC controller (LP_ADC, 0x5012_7000, `register/hw_ver1/soc/lp_adc_reg.h`), whose
+/// one-shot path ESP-IDF's `adc_oneshot` drives on the P4: in `MEAS1_CTRL2` (0x0C) for ADC1 and
+/// `MEAS2_CTRL2` (0x30) for ADC2, `SAR*_EN_PAD` [30:19] picks the channel, `MEAS*_START_SAR` [17]
+/// rising runs one conversion, `MEAS*_DONE_SAR` [16] and `MEAS*_DATA_SAR` [15:0] carry the result;
+/// the channel's attenuation is `ATTEN1` (0x14) / `ATTEN2` (0x38) bits [2n+1:2n]. ADC1 channel n is
+/// GPIO 16 + n, ADC2 channel n GPIO 49 + n (`soc/esp32p4/include/soc/adc_channel.h`). Conversions
+/// take no time. Guess (the SoC README): the code for a voltage follows the C6's calibration
+/// curve, as no curve for the P4 is at hand; a raw code set from the host is exact.
+#[derive(emu_snap::Snap)]
+pub struct LpAdc { ram: RegRam, pub analog: esp_periph::AnalogInputs, ticks: u64 }
+impl Default for LpAdc { fn default() -> Self { LpAdc { ram: RegRam::new(), analog: esp_periph::AnalogInputs::new(CPU_HZ), ticks: 0 } } }
+impl LpAdc {
+    /// The GPIO of ADC `unit` (1 or 2) channel `ch`, if it has one.
+    pub fn pin(unit: u32, ch: u32) -> Option<u8> { match unit { 1 if ch < 8 => Some(16 + ch as u8), 2 if ch < 6 => Some(49 + ch as u8), _ => None } }
+    pub fn is_adc_pin(pin: u8) -> bool { (16..=23).contains(&pin) || (49..=54).contains(&pin) }
+    fn meas(&mut self, off: u32, v: u32) {
+        let prev = self.ram.read(off);
+        let mut out = v & !0x1_ffff;
+        if v & (1 << 17) == 0 { self.ram.write(off, out); return; }
+        if prev & (1 << 17) == 0 {
+            let unit = if off == 0x30 { 2 } else { 1 };
+            let pads = (v >> 19) & 0xfff;
+            let ch = pads.trailing_zeros();
+            let atten = (self.ram.read(if unit == 2 { 0x38 } else { 0x14 }) >> (2 * ch.min(15))) & 3;
+            let code = match (pads != 0).then(|| Self::pin(unit, ch)).flatten() {
+                Some(pin) => self.analog.convert(pin, self.ticks * 22, |volts| esp_periph::sar_adc::voltage_code(volts, atten, esp_periph::sar_adc::Calibration::C6)),
+                None => 0,
+            };
+            out |= (1 << 16) | code;
+        } else {
+            out |= prev & 0x1_ffff;
+        }
+        self.ram.write(off, out);
+    }
+}
+impl Device for LpAdc {
+    fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        if off == 0x0c || off == 0x30 { self.meas(off, v); } else { self.ram.write(off, v); }
+        WriteEffect::NONE
+    }
+    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }
+    fn tick(&mut self, ticks: u64) { self.ticks += ticks; }
+}
+
 /// The P4's GPIO matrix (`register/hw_ver1/soc/gpio_struct.h`): the S3's words up to 0x70, then
 /// 57 pin registers from 0x74, the input selections from 0x158 and the output selections from
 /// 0x558 (the S3 has 49 pins, its selections from 0x154 and 0x554). 55 pads (GPIO 0-54) on the
@@ -312,6 +357,7 @@ pub struct Peripherals {
     pub csi: crate::csi::Csi,
     pub isp: crate::csi::Isp,
     pub adc: Adc,
+    pub lp_adc: LpAdc,
     /// USB OTG HS (0x5000_0000): the shared DWC2 model (device mode and register read-back; host
     /// mode is not modelled), so that drivers find the core and its soft reset completes
     pub usb2: esp_periph::Dwc2,
@@ -350,6 +396,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc4 "I2C0" (i2c) => [src::I2C0];
     0xc5 "I2C1" (i2c1) => [src::I2C0 + 1];
     0x122 "LP_I2C" (lp_i2c) => [src::LP_I2C];
+    0x127 "LP_ADC" (lp_adc) => [];
     0x12a "LP_GPIO" (lp_gpio) => [];
     0x12b "LP_IOMUX" (lp_iomux) => [];
     0xc6 "I2S0" (i2s[0]) => [src::I2S0];
@@ -401,7 +448,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -511,6 +558,23 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `adc_oneshot_read` on ADC2 channel 3 (GPIO 52): EN_PAD and START in MEAS2_CTRL2, then DONE
+    /// and DATA; a host-set raw code comes back as it is, START low drops DONE.
+    #[test]
+    fn lp_adc_one_shot_conversions_finish_at_once() {
+        let mut a = LpAdc::default();
+        assert!(a.analog.set_raw(52, 1234));
+        Device::write(&mut a, 0x30, 1 << (19 + 3));
+        Device::write(&mut a, 0x30, 1 << (19 + 3) | 1 << 17);
+        assert_eq!(Device::read(&mut a, 0x30) & 0x1_ffff, 1 << 16 | 1234);
+        assert_eq!(a.analog.observation(52).generation, 1);
+        Device::write(&mut a, 0x30, 0);
+        assert_eq!(Device::read(&mut a, 0x30) & (1 << 16), 0);
+        // ADC1 channel 0 is GPIO 16, at 0 V
+        Device::write(&mut a, 0x0c, 1 << 19 | 1 << 17);
+        assert_eq!(Device::read(&mut a, 0x0c) & 0x1_ffff, 1 << 16);
+        assert_eq!((LpAdc::pin(1, 7), LpAdc::pin(2, 6)), (Some(23), None));
+    }
     /// The UARTs' source clocks follow HP_SYS_CLKRST: XTAL undivided at reset.
     #[test]
     fn uart_source_clock_follows_hp_sys_clkrst() {

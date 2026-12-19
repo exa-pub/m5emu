@@ -137,7 +137,11 @@ by the ISP from the sensor's RAW Bayer pixels as `CNTL` and `FRAME_CFG` say (RAW
 The D-PHY and the CSI-2 host are configured open loop and are not modelled beyond their
 registers. On the Function EV board the SC2336 answers on the board's I2C bus (0x30); ESP-IDF
 v5.5's `mipi_isp_dsi` example shows its picture on the EK79007. The SAR ADC reports finished conversions while its timer runs (ESP-IDF v5.5's
-bootloader waits for one before it seeds the RNG); conversions themselves are not modelled.
+bootloader waits for one before it seeds the RNG); its conversions are not modelled. The LP SAR
+ADC's one-shot path (LP_ADC, which ESP-IDF's `adc_oneshot` drives) converts at once the voltage
+the host puts on the pad (ADC1 on GPIO 16-23, ADC2 on GPIO 49-54). UART0/1 send each byte in its
+frame's time at their baud, their source clocks read from HP_SYS_CLKRST, so a console that logs
+a lot slows the firmware as on silicon (Guition's JC4880P443 factory demo needs that pace).
 
 The panels of the Function EV boards show the Brookesia chatbot's picture on both silicon
 revisions: its LVGL flushes go through ESP-IDF's DPI draw hook, which copies each area into the
@@ -230,4 +234,5 @@ the ROM's variable span back as the ROM boots with it.
 Known discrepancies: core 1 runs the ROM from reset and waits for its boot address, where silicon
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);
 the strapping register reads 0x08 (SPI boot) and `PSRAM_CAP` codes are guesses; the cache
-controller completes everything at once and keeps no contents.
+controller completes everything at once and keeps no contents; the LP ADC turns a voltage into
+a code by the C6's calibration curve, as none for the P4 is at hand.
