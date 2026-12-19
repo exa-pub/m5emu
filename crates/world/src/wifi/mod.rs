@@ -493,6 +493,21 @@ impl VirtualAp {
     }
     /// The station is an HT station with a block-ack agreement the access point aggregates into.
     pub fn aggregating(&self) -> Option<u16> { match self.ba { BaState::Active(w) if self.sta_ampdu_max.is_some() => Some(w), _ => None } }
+    /// The transmit window of the agreement and the most subframes of one A-MPDU, by the
+    /// profile's rule (`profile::BaWindow`): the station's Buffer Size, or ath9k's 8 << its A-MPDU
+    /// length exponent with half of it per A-MPDU.
+    pub fn tx_window(&self) -> Option<(u16, usize)> {
+        let w = self.aggregating()?;
+        Some(match self.cfg.profile.ba_window {
+            profile::BaWindow::Recipient => (w, w as usize),
+            profile::BaWindow::AmpduExponent => {
+                // sta_ampdu_max is 2^(13 + exponent) - 1
+                let exp = self.sta_ampdu_max.map_or(0, |m| (m + 1).trailing_zeros().saturating_sub(13));
+                let baw = (8u16 << exp.min(3)).min(BA_WINDOW_REQUEST);
+                (baw, baw as usize / 2)
+            }
+        })
+    }
     /// The ADDBA request for TID 0 starting at the next QoS sequence number (IEEE 802.11-2020
     /// 9.6.4.2): immediate block ack, the window mac80211 asks for, no timeout.
     pub fn addba_request(&mut self, now_us: u64) {

@@ -1,6 +1,6 @@
 //! The station's link to the access point, behind the [`Air`] seam.
 
-use super::phy::{ack_us, aifs_us, airtime_us, ampdu_length, block_ack_us, SLOT_US};
+use super::phy::{ack_us, aifs_us, airtime_us, ampdu_length, block_ack_us, ACK_BYTES, SLOT_US};
 use super::profile::{Aqm, Profile, RateControl};
 use super::rate::{rate_set, Minstrel, RateCtl, Stage, StaCaps, Stepper};
 use std::collections::VecDeque;
@@ -111,6 +111,8 @@ const PS_BUFFER: usize = 64;
 
 /// The lowest basic rate this access point advertises: 1 Mbit/s DSSS, long preamble.
 const LOWEST_BASIC: Phy = Phy::Dsss { rate_100kbps: 10, short_preamble: false };
+/// RTS: frame control, duration, RA, TA, FCS (IEEE 802.11-2020 9.3.1.2); the CTS is as long as an ACK.
+const RTS_BYTES: usize = 20;
 
 /// One `key=value` of the access point configuration (`ApConfig::parse`).
 fn apply_option(cfg: &mut ApConfig, kv: &str) -> Result<(), String> {
@@ -164,10 +166,11 @@ struct Series { chain: Vec<Stage>, sent: u32, n: usize }
 
 impl Series {
     fn total(&self) -> u32 { self.chain.iter().map(|s| s.tries).sum() }
-    /// The series entry the next try goes at.
-    fn stage(&self) -> Stage {
+    /// The series entry the next try goes at, and its place in the series.
+    fn stage(&self) -> Stage { self.chain[self.entry()] }
+    fn entry(&self) -> usize {
         let mut k = self.sent;
-        *self.chain.iter().find(|s| { if k < s.tries { true } else { k -= s.tries; false } }).unwrap_or(&self.chain[self.chain.len() - 1])
+        self.chain.iter().position(|s| { if k < s.tries { true } else { k -= s.tries; false } }).unwrap_or(self.chain.len() - 1)
     }
 }
 
@@ -442,6 +445,9 @@ impl Station {
         if rx.paced && rx.free_descriptors == 0 && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return; }
         self.ingest(now_us);
         let mut from = 0;
+        // a try at a fallback entry of the series goes behind an RTS/CTS exchange where the profile
+        // says so
+        let mut rts = false;
         let (mpdus, kind, phy) = if let Some((frame, tries)) = self.retry.take() {
             let phy = self.ap_phy_of(&frame, self.retry_from);
             from = self.retry_from;
@@ -460,6 +466,7 @@ impl Station {
             // the hardware's next try of the aggregate on the air: the same subframes, the series'
             // rate for this try
             let stage = s.stage();
+            rts = self.profile().rts_on_fallback && s.entry() > 0;
             let phy = self.rc.as_ref().map_or(self.lowest_basic(), |rc| rc.rates()[stage.rate]);
             (self.txq.iter().take(s.n).map(|m| m.frame.clone()).collect(), Kind::Queue { n: s.n, rate: stage.rate }, phy)
         } else if { self.aqm(now_us); !self.txq.is_empty() && !(self.sta_ps && self.ps_polls == 0) && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
@@ -476,7 +483,7 @@ impl Station {
             let all_ht = rates.iter().all(|r| matches!(r, Phy::Ht { .. } | Phy::He { .. }));
             let slowest = *rates.iter().max_by_key(|&&r| airtime_us(r, 1538)).unwrap_or(&phy);
             // a PS-Poll releases one frame (11.2.3.5)
-            let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && all_ht && !probe && !polled);
+            let window = self.ap.as_ref().and_then(|ap| ap.tx_window()).filter(|_| !rx.paced && all_ht && !probe && !polled);
             let ampdu_max_us = self.profile().ampdu_max_us;
             let ap = self.ap.as_mut().expect("a queue needs an access point");
             let number = |m: &mut Mpdu, ap: &mut VirtualAp| {
@@ -486,11 +493,11 @@ impl Station {
             // More Data (bit 13, outside CCMP's AAD): more waits for the dozing station
             if polled { if self.txq.len() > 1 { self.txq[0].frame[1] |= 0x20; } else { self.txq[0].frame[1] &= !0x20; } }
             let n = match window {
-                Some(w) => {
+                Some((w, most)) => {
                     let first = self.txq[0].seq.unwrap_or(0);
                     let max_len = ap.sta_ampdu_max.unwrap_or(8191);
                     let mut n = 1;
-                    while n < self.txq.len() && (self.txq[n].seq.unwrap_or(ap.seq_tid0).wrapping_sub(first) & 0xfff) < w {
+                    while n < self.txq.len() && n < most && (self.txq[n].seq.unwrap_or(ap.seq_tid0).wrapping_sub(first) & 0xfff) < w {
                         let len = ampdu_length(self.txq.iter().take(n + 1).map(|m| m.frame.len() + 4));
                         if len > max_len || airtime_us(slowest, len) > ampdu_max_us { break; }
                         number(&mut self.txq[n], ap);
@@ -511,7 +518,10 @@ impl Station {
         let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
         let start = now_us.max(self.medium_free_us + aifs_us(self.profile().aifsn) + Self::backoff_us(&mut self.ap_backoff, self.cw));
         let start = start.max(self.busy_until(start));
-        let end_us = start + airtime_us(phy, len);
+        // RTS and CTS at the band's first bitrate, which mac80211 leaves for MCS data
+        // (`rts_cts_rate_idx` 0, rate.c `rate_fixup_ratelist`): 1 Mbit/s in 2.4 GHz, 6 in 5 GHz
+        let rts_us = if rts { let r = self.lowest_basic(); airtime_us(r, RTS_BYTES) + super::phy::SIFS_US + airtime_us(r, ACK_BYTES) + super::phy::SIFS_US } else { 0 };
+        let end_us = start + rts_us + airtime_us(phy, len);
         let unicast = !matches!(kind, Kind::Single { unicast: false, .. });
         // the medium carries the PPDU and the station's ACK or BlockAck
         self.medium_free_us = end_us + if !unicast { 0 } else if mpdus.len() > 1 { block_ack_us(phy) } else { ack_us(phy) };
@@ -583,6 +593,11 @@ impl Station {
         let mut completed = acked > 0;
         for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
             if i >= n || accepted & (1 << i) != 0 { if i >= n { kept.push_back(m); } continue; }
+            // ath9k checks its software retries before it adds the series' tries
+            // (`ath_tx_complete_aggr`). The vendor profiles take the same rule, so a subframe can
+            // go 24 times where the MT7915's MAC stops at 15 (`MT_TXD3_REM_TX_COUNT`): **guess**,
+            // kept because with 15 the guessed rate table never reaches a rate that works after a
+            // sudden fall (docs/world.md, "The stall experiment")
             if aggregating && m.tries < profile.subframe_tries { m.tries += s.sent; self.stats.retries += 1; kept.push_back(m); }
             else { completed = true; self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
         }
@@ -945,7 +960,11 @@ impl Station {
         if !self.sta_rates.is_empty() { lines.push(format!("[emu] air: the station's data frames by rate (Mbit/s): {}", self.sta_rates.iter().rev().map(|(r, n)| format!("{:.1}: {n}", *r as f64 / 10.0)).collect::<Vec<_>>().join(", "))); }
         if !self.ap_rates.is_empty() { lines.push(format!("[emu] air: the access point's data MPDUs delivered by rate (Mbit/s): {}", self.ap_rates.iter().rev().map(|(r, n)| format!("{:.1}: {n}", *r as f64 / 10.0)).collect::<Vec<_>>().join(", "))); }
         if a.ampdus + a.retries + a.bars + a.queue_drops + a.aqm_drops > 0 {
-            let window = self.ap.as_ref().map_or(String::new(), |ap| match ap.ba { super::BaState::Active(w) => format!("; block-ack window {w}"), _ => String::new() });
+            let window = self.ap.as_ref().map_or(String::new(), |ap| match (ap.ba, ap.tx_window()) {
+                (super::BaState::Active(w), Some((t, _))) if t != w => format!("; block-ack window {t} (the station's {w})"),
+                (super::BaState::Active(w), _) => format!("; block-ack window {w}"),
+                _ => String::new(),
+            });
             let rate = self.data_rate_now().map_or(String::new(), |p| format!("; data at {:.1} Mbit/s", super::phy::rate_100kbps(p) as f64 / 10.0));
             lines.push(format!("[emu] air ({}): {} A-MPDUs carrying {} MPDUs, {} frames sent again, {} given up, {} without a block-ack, {} BlockAckReqs, {} dropped in a full queue, {} by its AQM{}{}",
                                self.profile().name, a.ampdus, a.ampdu_mpdus, a.retries, a.given_up, a.missing_ba, a.bars, a.queue_drops, a.aqm_drops, window, rate));
@@ -1141,6 +1160,7 @@ impl Air for Station {
 #[cfg(test)]
 mod tests {
 use super::*;
+use super::super::profile::BaWindow;
 use crate::wifi::config_for_tests as config;
 use crate::wifi::phy::{ack_us, aifs_us, airtime_us, SLOT_US};
 
@@ -1289,8 +1309,8 @@ fn a_reboot_keeps_the_host_side_only() {
     assert_eq!((l.tx_frames(), l.rx_frames(), l.rx_dropped(), l.tx_dropped()), (0, 0, 0, 0), "counts start again");
 }
 
-/// A link to an HT station with a block-ack agreement of `window`, and `n` full-size frames from
-/// the network for it.
+/// A link to an HT station with a block-ack agreement of `window`, which bounds the access
+/// point's A-MPDUs, and `n` full-size frames from the network for it.
 fn aggregating_link(window: u16, n: usize) -> Station {
     let mut l = Station::default();
     let mut ap = VirtualAp::new(config(), false);
@@ -1302,6 +1322,7 @@ fn aggregating_link(window: u16, n: usize) -> Station {
     ap.sta_caps = StaCaps::HT;
     ap.ba = super::super::BaState::Active(window);
     ap.cfg.profile.rate_control = RateControl::Fixed;
+    ap.cfg.profile.ba_window = BaWindow::Recipient;
     l.attach(Some(ap), None);
     for i in 0..n {
         let mut e = vec![2, 3, 4, 5, 6, 7, 2, 0x53, 0x49, 0x4d, 0, 2, 0x08, 0x00];
@@ -1348,6 +1369,49 @@ fn the_access_point_aggregates_up_to_the_window_and_the_station_takes_it_all() {
     // an A-MPDU of six 1538-byte MPDUs at MCS 7: 36 + 4 × ceil((16 + 8 × 9238 + 6) / 260) + 6 µs
     let first = &seen[0];
     assert!(first.end_us >= airtime_us(Phy::Ht { mcs: 7, sgi: false, bw40: false }, 9238));
+}
+
+#[test]
+fn ath9k_sizes_its_window_from_the_a_mpdu_exponent_not_the_buffer_size() {
+    // the station answered the ADDBA request with 6 and takes A-MPDUs of 64 kB (exponent 3):
+    // ath9k's window is 8 << 3 = 64 and an A-MPDU at most half of it, within 4 ms at the rate
+    let mut l = aggregating_link(6, 200);
+    l.ap.as_mut().unwrap().cfg.profile.ba_window = BaWindow::AmpduExponent;
+    assert_eq!(l.ap().unwrap().tx_window(), Some((64, 32)));
+    l.ap.as_mut().unwrap().sta_ampdu_max = Some(8191);
+    assert_eq!(l.ap().unwrap().tx_window(), Some((8, 4)), "exponent 0: 8 and 4");
+    l.ap.as_mut().unwrap().sta_ampdu_max = Some(65_535);
+    let seen = run_station(&mut l, (0, 0), 64, 1_000_000);
+    let longest = seen.iter().map(|s| s.seqs.len()).max().unwrap();
+    assert!(longest > 6 && longest <= 32, "{longest} subframes");
+    assert!(seen.iter().all(|s| s.seqs.len() == longest || s.seqs.len() < longest), "{seen:?}");
+    assert_eq!(seen.iter().flat_map(|s| s.seqs.clone()).collect::<Vec<_>>(), (0..200).collect::<Vec<u16>>());
+    // and a partly taken A-MPDU goes on from its oldest unacknowledged subframe, within 64
+    let mut l = aggregating_link(6, 100);
+    l.ap.as_mut().unwrap().cfg.profile.ba_window = BaWindow::AmpduExponent;
+    let seen = run_station(&mut l, (0, 0), 2, 1_000_000);
+    assert_eq!(seen[0].accepted, 0b11);
+    assert_eq!(seen[1].seqs[0], 2);
+    // (CoDel drops what waited too long: 2 a PPDU drain the queue slowly)
+    assert!(l.txq.is_empty() && l.rx_frames() + l.stats.aqm_drops == 100 && l.stats.given_up == 0, "{} left, {} taken, {} given up", l.txq.len(), l.rx_frames(), l.stats.given_up);
+}
+
+#[test]
+fn minstrels_fallback_entries_go_behind_rts_and_cts_at_1_mbit() {
+    // the same run with and without the RTS flag of the fallback entries: the same backoffs, and
+    // every try after the first entry's 676 µs later (RTS 352 µs, SIFS, CTS 304 µs, SIFS)
+    let ends = |rts: bool| {
+        let mut l = aggregating_link(6, 12);
+        l.ap.as_mut().unwrap().cfg.profile = super::super::profile::OPENWRT_ATH9K;
+        l.ap.as_mut().unwrap().cfg.profile.rts_on_fallback = rts;
+        let seen = run_station(&mut l, (0, 1_000_000), 64, 300_000);
+        seen.iter().filter(|s| s.seqs.first() == Some(&0)).map(|s| s.end_us).take(8).collect::<Vec<u64>>()
+    };
+    let (with, without) = (ends(true), ends(false));
+    assert_eq!(with.len(), 8);
+    let extra: Vec<u64> = with.iter().zip(&without).map(|(a, b)| a - b).collect();
+    assert!(extra.windows(2).all(|w| w[1] == w[0] || w[1] == w[0] + 676), "{extra:?}");
+    assert!(extra[7] >= 5 * 676, "{extra:?}");
 }
 
 #[test]
@@ -1425,7 +1489,7 @@ fn rates_seen(l: &mut Station, hold: (u64, u64), until: u64) -> Vec<(u64, u32, b
 
 #[test]
 fn minstrel_lets_a_held_ring_collapse_the_rate_and_climbs_back_after() {
-    // the ESP32 library's window of 6
+    // the ESP32 library's Buffer Size of 6, which ath9k does not read (its window is 64)
     let mut l = aggregating_link(6, 3000);
     l.ap.as_mut().unwrap().cfg.profile = super::super::profile::OPENWRT_ATH9K;
     // Minstrel starts at MCS 0 and samples its way up: the hold comes once it is at the top
