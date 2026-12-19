@@ -2,16 +2,16 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 469,
-  "devices": 241,
-  "families": 176,
-  "boards_documented": 6,
+  "images": 471,
+  "devices": 243,
+  "families": 177,
+  "boards_documented": 5,
   "status": {
-   "proven": 424,
+   "proven": 427,
    "partial": 2,
-   "firmware-bug": 26,
+   "firmware-bug": 28,
    "not-run": 5,
-   "not-emulated": 12
+   "not-emulated": 9
   },
   "soc": {
    "esp32": {
@@ -55,12 +55,12 @@
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 300,
-    "proven": 276,
+    "images": 302,
+    "proven": 279,
     "partial": 1,
-    "firmware-bug": 7,
+    "firmware-bug": 9,
     "not-run": 4,
-    "not-emulated": 12
+    "not-emulated": 9
    },
    "esp32s31": {
     "images": 7,
@@ -98,11 +98,11 @@
    },
    "factory": {
     "images": 117,
-    "proven": 111,
+    "proven": 112,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 3,
-    "not-emulated": 3
+    "not-emulated": 2
    },
    "sscma": {
     "images": 1,
@@ -137,12 +137,12 @@
     "not-emulated": 2
    },
    "xiaozhi": {
-    "images": 227,
-    "proven": 196,
+    "images": 229,
+    "proven": 198,
     "partial": 1,
-    "firmware-bug": 24,
+    "firmware-bug": 26,
     "not-run": 0,
-    "not-emulated": 6
+    "not-emulated": 4
    }
   }
  },
@@ -1135,6 +1135,11 @@
     {
      "id": "jc4827w543",
      "title": "Guition JC4827W543 (capacitive touch)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "jc4827w543r",
+     "title": "Guition JC4827W543 (resistive touch)",
      "soc": "esp32s3"
     },
     {
@@ -3889,8 +3894,14 @@
    "title": "Zhengchen 1.54\" TFT (征辰科技)",
    "dir": "devices/zhengchen/src/tft_1_54",
    "readme": "devices/zhengchen/src/tft_1_54/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "title": "Zhengchen 1.54\" TFT",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -9356,11 +9367,37 @@
    "parts": [],
    "members": [],
    "notes": "Variant R (resistive).",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "jc4827w543r",
+     "status": "proven",
+     "proofs": [
+      "stock"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "jc4827w543r",
+     "name": "stock",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "x:185",
+      "y:70"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc4827w543r/stock.png",
+     "notes": "The XPT2046 on the microSD's bus: a touch on the launcher's second icon reaches the firmware at the same point (it prints it) and opens that demo."
+    }
+   ]
   },
   {
    "id": "guition/jc4827w543/JC4827W543N_I.bin",
@@ -30019,6 +30056,118 @@
    ]
   },
   {
+   "id": "zhengchen/tft_1_54/v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "vendor": "zhengchen",
+   "family": "tft_1_54",
+   "name": "xiaozhi v2.2.6 zhengchen-1.54tft-wifi",
+   "kind": "xiaozhi",
+   "version": "2.2.6",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "zip",
+   "offset": 0,
+   "file": "v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "url": "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "build": null,
+   "source": null,
+   "origin": "GitHub 78/xiaozhi-esp32 release v2.2.6",
+   "page": "https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6",
+   "sha256": "dc1fce47d06b03927f17350d3974f18c079255b73e833c68349f36e9bcd81cdc",
+   "size": 2673691,
+   "parts": [],
+   "members": [],
+   "notes": "zip holds merged-binary.bin (9981049 B, sha256 12ab098e89b56443c0bf32d031c8b36183733102a6529b2942d784750626cf0e), flash from 0x0, bootloader at 0x0, 16 MB flash",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zhengchen-1.54tft",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zhengchen-1.54tft/xiaozhi.png",
+     "notes": "The Wi-Fi setup screen (in Chinese, the release's default language)."
+    }
+   ]
+  },
+  {
+   "id": "zhengchen/tft_1_54/v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "vendor": "zhengchen",
+   "family": "tft_1_54",
+   "name": "xiaozhi v2.2.6 zhengchen-1.54tft-ml307",
+   "kind": "xiaozhi",
+   "version": "2.2.6",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "zip",
+   "offset": 0,
+   "file": "v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "url": "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "build": null,
+   "source": null,
+   "origin": "GitHub 78/xiaozhi-esp32 release v2.2.6",
+   "page": "https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6",
+   "sha256": "752b9fcacb1dd632d0af1338bf6b2dc50609b1985fd395777e7a3d7c736a1db4",
+   "size": 2714965,
+   "parts": [],
+   "members": [],
+   "notes": "zip holds merged-binary.bin (9981049 B, sha256 30f69a6da029816ae5e836d40bea3eb33015ab1c45310b897a6645d2a567ce73), flash from 0x0, bootloader at 0x0, 16 MB flash",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zhengchen-1.54tft",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zhengchen-1.54tft/4g.png",
+     "notes": "The ML307 answers on the UART: it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
+  },
+  {
    "id": "zhengchen/tft_1_54/v2.6.0_zhengchen-1.54tft-ml307.zip",
    "vendor": "zhengchen",
    "family": "tft_1_54",
@@ -30041,10 +30190,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (10052877 B, sha256 72a6444fcda7fd98ef9d543074e71a7eb1ed33ed3399baf18568a8bbdb1ff1c1), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)",
+   "status_link": "devices/zhengchen/src/tft_1_54/README.md",
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -30070,10 +30225,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (10052877 B, sha256 277fe2cda1e4fb321bc57224499732eb9593a926dbcdd3f9ced1cd9c47a91c90), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)",
+   "status_link": "devices/zhengchen/src/tft_1_54/README.md",
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   }
  ]

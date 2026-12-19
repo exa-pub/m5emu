@@ -1,0 +1,44 @@
+# Zhengchen 1.54" TFT (the Wi-Fi and 4G builds share the board). The schema is described at the
+# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Zhengchen"
+name = "1.54\" TFT (征辰科技)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-wifi",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zhengchen/1.54tft-ml307"]
+
+[[device]]
+id = "zhengchen-1.54tft"
+aliases = ["zhengchen-1.54tft-wifi", "zhengchen-1.54tft-ml307"]
+title = "Zhengchen 1.54\" TFT"
+summary = "ESP32-S3, ST7789 240x240, I2S microphone and amplifier, BOOT and volume keys, battery, ML307 4G option"
+parts = ["speaker", "mic", "power", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "i2s_mic", "i2s_amp", "ml307"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# Nothing about the case is published (the product page needs a login): drawn as a plain board
+# around the 1.54" glass with the three keys below it and USB-C at the bottom edge. Sizes and
+# places are estimates.
+[device.look]
+width = 40.0
+height = 52.0
+corner = 3.0
+color = "#24262b"
+screen = [5.5, 5.0, 29.0, 29.0]
+cover = [4.0, 3.5, 32.0, 32.0]
+cover_corner = 1.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "VOL-", kind = "push", at = [5.0, 40.0, 6.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [17.0, 40.0, 6.0, 4.0] },
+  { id = "vol+", label = "VOL+", kind = "push", at = [29.0, 40.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 52.0, 9.0, 0.6] },
+]

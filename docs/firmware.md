@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-469 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 424 proven, 2 partial, 26 firmware bug, 5 not run, 12 not emulated.
+471 images for 243 devices in 177 families and for 5 boards documented but not emulated yet: 427 proven, 2 partial, 28 firmware bug, 5 not run, 9 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 51 | 34 |  | 16 | 1 |  |
-| esp32s3 | 300 | 276 | 1 | 7 | 4 | 12 |
+| esp32s3 | 302 | 279 | 1 | 9 | 4 | 9 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,12 +39,12 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
 | [demo](#demo) | 52 | 49 | 1 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 111 |  |  | 3 | 3 |
+| [factory](#factory) | 117 | 112 |  |  | 3 | 2 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 196 | 1 | 24 |  | 6 |
+| [xiaozhi](#xiaozhi) | 229 | 198 | 1 | 26 |  | 4 |
 
 ## By kind
 
@@ -204,7 +204,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | — | **not emulated** |
 | esp32s3 | Stock firmware (capacitive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543` | **proven** |
 | esp32s3 | Stock firmware (no touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543n` | **proven** |
-| esp32s3 | Stock firmware (resistive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | — | **not emulated** |
+| esp32s3 | Stock firmware (resistive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543r` | **proven** |
 | esp32s3 | Lvgl_UI factory (V1.0-V1.1) |  | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3` | **proven** |
 | esp32s3 | Lvgl_UI factory (V1.2) |  | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3-v1.2` | **proven** |
 | esp32s3 | Original_Test (V1.0) |  | [lilygo/t_circle_s3](#lilygot_circle_s3) | `t-circle-s3` | **proven** |
@@ -557,8 +557,10 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 yunliao-s3 | 2.6.0 | [yunliao/yunliao_s3](#yunliaoyunliao_s3) | `yunliao-s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
 | esp32s3 | xiaozhi v2.6.0 zhengchen-cam | 2.6.0 | [zhengchen/ai_camera](#zhengchenai_camera) | `zhengchen-cam` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-ml307 | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-wifi | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-ml307 | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
+| esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-wifi | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-ml307 | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-wifi | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **firmware bug** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1) | 2.6.0 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1) | 2.6.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | `esp32-s31-korvo-1` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp-mosaico) | 2.6.0 | [espressif/esp_mosaico](#espressifesp_mosaico) | `esp-mosaico` | **proven** |
@@ -1227,17 +1229,17 @@ Guition JC4827W543 4.3-inch ESP32-S3: [firmware.toml](../devices/guition/src/jc4
 | [xiaozhi v2.6.0 (guition-jc4827w543)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.2 MB | `36488c551415…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 | [xiaozhi v2.6.0 (guition-jc4827w543-ext-amp)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543-ext-amp.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.2 MB | `e70894aa72ff…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi-ext-amp` screen, wifi-setup, 10 s |
 
+##### `jc4827w543r` Guition JC4827W543 (resistive touch) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Stock firmware (resistive touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543R_I.bin) | factory |  | esp32s3 | merged-bin | 2.0 MB | `08cd16198fea…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **proven**: `stock` screen, touch, 8 s |
+
 ##### `jc4827w543n` Guition JC4827W543 (no touch) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Stock firmware (no touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543N_I.bin) | factory |  | esp32s3 | merged-bin | 1.9 MB | `f421774ba3be…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **proven**: `stock` screen, 10 s |
-
-##### For a variant that is not emulated
-
-| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Stock firmware (resistive touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543R_I.bin) | factory |  | esp32s3 | merged-bin | 2.0 MB | `08cd16198fea…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **not emulated** |
 
 #### guition/jc4880p443
 
@@ -3175,10 +3177,14 @@ Zhengchen AI Camera (征辰科技): [firmware.toml](../devices/zhengchen/src/ai_
 
 #### zhengchen/tft_1_54
 
-Zhengchen 1.54" TFT (征辰科技) (documented, not emulated yet): [firmware.toml](../devices/zhengchen/src/tft_1_54/firmware.toml), [README](../devices/zhengchen/src/tft_1_54/README.md).
+Zhengchen 1.54" TFT (征辰科技): [firmware.toml](../devices/zhengchen/src/tft_1_54/firmware.toml), [README](../devices/zhengchen/src/tft_1_54/README.md).
+
+##### `zhengchen-1.54tft` Zhengchen 1.54" TFT (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `4cb8088ae182…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `bb2f0db1476e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.2.6 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.2.6 | esp32s3 | zip | 2.5 MB | `dc1fce47d06b…` | [GitHub 78/xiaozhi-esp32 release v2.2.6](https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
+| [xiaozhi v2.2.6 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.2.6 | esp32s3 | zip | 2.6 MB | `752b9fcacb1d…` | [GitHub 78/xiaozhi-esp32 release v2.2.6](https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6) | **proven**: `4g` screen, cellular, 4 s |
+| [xiaozhi v2.6.0 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `4cb8088ae182…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too) ([note](../devices/zhengchen/src/tft_1_54/README.md)) |
+| [xiaozhi v2.6.0 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `bb2f0db1476e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too) ([note](../devices/zhengchen/src/tft_1_54/README.md)) |
 
