@@ -154,6 +154,18 @@ proofs, ranked by proofs touching each register and whether its value steers a b
 Verified: 12 proofs run twice were identical. Test: every proof twice (`--twice`), byte compare
 of console and screen; an RTC constructor that takes the epoch instead of reading the host.
 
+**Status (WP3): closed, two items remaining.** No model reads the host's clock: a clock chip's
+`new()` starts at 2000-01-01 and the board sets it to the epoch (`chips::rtc::START_UNIX`).
+Every environment variable the emulator reads is in `esp_soc::knobs` with what it may change;
+a run logs those that may change results (`[emu] environment: ...`), a snapshot's header holds
+them, and `crates/m5emu/tests/knobs.rs` fails on a variable the list does not name (table in
+[CONTRIBUTING](../../CONTRIBUTING.md#determinism)). The BLE hook list left a hash map's order in
+snapshots, and the board kit a host address; both are gone. Verified: `regress.py --twice`
+over the whole suite: 480 of 480 proofs identical to a second run (December 2026, with the fixes of WP3). Remaining: std floating point (`world/src/radio.rs`) is unchecked
+across platforms (no arm64 run here); the NAT's permits and threads act only with the host's
+network, which `--record`/`--replay` cover. A world part without `set_clock` uses seed 0: fixed,
+not host-dependent.
+
 ### R10
 
 **JIT and block-cache edge cases.**
@@ -185,6 +197,19 @@ block cache also holds configuration (`jit_enabled`, `code_priced`) the machine 
 Test: snapshot round trips at random times on every SoC; for each skipped field, a test or a
 comment saying why it is not state.
 
+**Status (WP3): closed.** `regress.py --twice snapshot` saves every proof at a seeded random
+time in one process, loads it in another and compares the rest with the straight run (console,
+log with every core's registers, screenshot, exit): 480 of 480 identical after the fixes below. It found three gaps, all fixed: an
+Xtensa block cut short by a round lost its place in the emptied block cache, so the cut
+instruction lost its dependency cycle (`xtensa-lx7` `BlockCache::rebuild`, also after a flush);
+a NAT flow to the world's own servers could not be made on load (`Transport::fresh`); the board
+kit saved a host address (`chip_sides`, now skipped). `tests/snapshot.rs` now also saves at a
+seeded random time (after inputs too), requires the loaded run's end-of-run line, and checks that
+two processes saving at the same time write the same file: identical on the ESP32 (Core2, UIFlow 1), the S3 (SenseCAP Watcher), the C3 (Xmini-C3), the C6 (ESP32-C6-Touch-LCD-1.54), the C5 (ESP32-C5-Touch-LCD-1.69), the P4 v3 (P4X Function EV), the S31 (Function CoreBoard) and the P4 with a C6 co-processor (ESP32-P4-WIFI6-Touch-LCD-4B), three points each. The
+skipped fields of `esp_soc::Machine` are named with why they are not state in its doc comment;
+`DeviceTime.lazy`, `vq_max` and `bb_max` stay saved, and the environment that sets them is in
+the snapshot's header, so a run with other values refuses the file instead of being overridden.
+
 ### R12
 
 **Exactness claims of the scheduler are checked by hand only.** Lazy device time requires every
@@ -193,6 +218,11 @@ quanta and round batching are "bit-exact by construction" (`machine.rs:185-201`)
 lockstep with `M5EMU_LOCKSTEP_EAGER=1` checks the first, nothing the second.
 Test: a property test per device model (deliver a + b vs a then b under random register
 traffic); a run with `ESP32SIM_VQ=1` / `ESP32SIM_BB=0` compared byte for byte with the default.
+
+**Status (WP3): closed by end-to-end comparison.** `regress.py --twice env:NAME=VALUE` runs a
+proof again with a knob set and compares console, log, registers and screen byte for byte (lines
+of compiled-code statistics aside): `ESP32SIM_VQ=1`, `ESP32SIM_BB=1`, `M5EMU_EAGER_DEVICES=1`, `M5EMU_JIT_FLUSH_EVERY=200` and `M5EMU_INTERPRET_BLOCKS=1` each on 24 proofs on all seven SoCs, the P4 with its C6 co-processor among them: 120 of 120 identical (the last after a misleading log line was fixed). Not done: a per-device property test of additive
+time; the suite comparison covers the devices the proofs use.
 
 ### R13
 
@@ -243,6 +273,17 @@ cumulative audio capture (`esp-soc/src/soc.rs:208-211`); the AP's non-QoS queue 
 The co-processor's catch-up stops silently after 1000 yields (`esp-soc/src/coproc.rs:70`).
 Test: hour-long soak runs (WiFi streaming, BLE link, P4 + C6) sampling RSS and queue lengths;
 caps where the hardware has them.
+
+**Status (WP3): closed, two items remaining.** Bounded now: `Console::all` (keeps the last
+half MiB or more), the ESP32's and the S3's I2S capture (the ESP32 finds its loudest tone from a
+running maximum, as before), the access point's non-QoS queue (the profile's `queue_limit`);
+`eth_tx` is drained every `advance_to` and the BR/EDR channels were already capped at 16. The
+co-processor's short turns are counted in its end-of-run summary. `scripts/soak.py`, five
+emulated minutes per SoC (December 2026): RSS at the end (growth per emulated minute over the second half) was 308 MiB (+0.0) for the ESP32's A2DP sink, 402 MiB (+32) for the Core2's WiFi uplink, 344 MiB (+53) for the StickC's BLE advertising, 412 MiB (+3.2) for the CoreS3's WiFi and BLE, 68 MiB (+1.3) for the C3's uplink, 80 MiB (+0.8) for the C6's, 76 MiB (+0.9) for the C5's at 5 GHz, 199 MiB (+0.1) for the P4 with its C6 co-processor and 77 MiB (+0.2) for the S31's uplink. What grows is the JIT's native code, held
+in a code cache of 256 MiB per Xtensa core and 128 MiB per RISC-V core that is flushed when full
+(the Core2's uplink filled one: 226 MiB compiled over both cores, one flush, RSS 402 MiB). Remaining: the web
+server's text queue and its thread per connection are bounded only by the run loop draining them
+at every display push (web runs, not soaked); a flushed code cache keeps its pages.
 
 ### R16
 

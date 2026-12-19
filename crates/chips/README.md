@@ -20,4 +20,5 @@ In sum (phase 1, 2026-12-19):
 - E3 (robustness): `tests/fuzz.rs`, property tests that any I2C transaction to the 75 I2C
   models, any command stream to every display spec, any SPI transfer and any AT line is taken
   without a panic (60,000 cases with overflow checks; found a DCS read underflow).
-- Gaps: RTC chips read the host's clock when built ([R9](../../docs/audit/risks.md#r9)).
+- Determinism: no chip reads the host's clock; a clock chip starts at 2000-01-01 until the board
+  sets it to the world's epoch ([R9](../../docs/audit/risks.md#r9), closed).

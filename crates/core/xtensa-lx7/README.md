@@ -17,6 +17,9 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
 - E4: the 368 ESP32 and S3 proofs.
 - E3: `semantics`, `isa_regressions`, `pricing`, `pricing_parity`, `jit_memory`, PIE tests;
   expected values hand-written from the ISA reference.
+- E5 (manual): timing does not depend on the block cache: a block cut short keeps its place
+  through a flush and a snapshot (`BlockCache::rebuild`); every ESP32 and S3 proof loaded from a
+  snapshot at a random time ends as the straight run (`regress.py --twice snapshot`).
 - E1: the PIE FFT instructions' rounding ([README](../../../README.md#what-is-emulated)).
 - Gaps: no oracle for instruction semantics besides this interpreter
   ([R3](../../../docs/audit/risks.md#r3)); parity is x86-only and misses L32R literals,

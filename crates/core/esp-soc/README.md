@@ -14,9 +14,11 @@ protocol and HTTP API. It is ours to change now; see `THIRD_PARTY.md`.
 
 Evidence by [level](../../../docs/audit/evidence.md#levels):
 
-- E5 (manual): `crates/m5emu/tests/branch.rs` and `snapshot.rs` compare branched and restored
-  runs with uninterrupted ones on ten configurations (every SoC, both co-processor pairs);
-  lockstep with `M5EMU_LOCKSTEP_EAGER=1` checks lazy device time (`devtime.rs`).
+- E5 (manual): `scripts/regress.py --twice same+branch+snapshot` runs every proof again, as a
+  branch and from a snapshot saved at a random time, byte for byte against the straight run;
+  `--twice env:...` with virtual quanta, round batching or lazy device time off
+  ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/branch.rs` and
+  `snapshot.rs` per SoC; lockstep with `M5EMU_LOCKSTEP_EAGER=1` (`devtime.rs`).
 - E4: every proof runs on `Machine`.
 - E3: 97 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
   server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of
@@ -25,6 +27,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
   `crates/m5emu/src/api_spec.rs` holds `api/openapi.yaml` and the code together both ways.
   Robustness: the USB host enumerates random devices (`tests/usb_host_fuzz.rs`) and the phone's
   GATT client takes any answer (`tests/ble_peer_fuzz.rs`) without a panic.
-- Gaps: virtual quanta and round batching are claimed bit-exact but never compared with plain
-  rounds; environment knobs change scheduling unlogged ([R9](../../../docs/audit/risks.md#r9),
-  [R12](../../../docs/audit/risks.md#r12)); unbounded queues ([R15](../../../docs/audit/risks.md#r15)).
+- E3: `knobs.rs` names every environment variable and what it may change
+  (`crates/m5emu/tests/knobs.rs` holds the source to it).
+- Gaps: the determinism and snapshot comparisons run by hand, not in CI; the web server's queues
+  are bounded only by the run loop draining them ([R15](../../../docs/audit/risks.md#r15)).

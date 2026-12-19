@@ -15,6 +15,6 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
   command handled); every device crate's `describes_itself` checks its description with
   `check_family`; `crates/m5emu/src/api_spec.rs` checks every device's state and description
   and `BOARD_COMMANDS` against `api/openapi.yaml`.
-- Gaps: a part's clock that is not the board's RTC keeps the host's time
+- Gaps: a clock chip that is not the board's RTC starts at 2000-01-01, not at the epoch
   ([R9](../../docs/audit/risks.md#r9)). Host paths in board commands from the page and the API
   are confined by the machine (`--files`, [R14](../../docs/audit/risks.md#r14)), not here.

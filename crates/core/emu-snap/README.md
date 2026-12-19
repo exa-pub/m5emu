@@ -14,10 +14,12 @@ not depend on hash order.
 
 Evidence by [level](../../../docs/audit/evidence.md#levels):
 
-- E5 (manual): `crates/m5emu/tests/snapshot.rs` and `tests/branch.rs` compare a loaded or
-  branched run with the uninterrupted one byte for byte (console, air trace, registers, screen);
-  `#[ignore]`d, they need ROMs and firmware and do not run in CI.
+- E5 (manual): `scripts/regress.py --twice snapshot` saves every proof at a seeded random time,
+  loads it in a new process and compares the rest with the straight run byte for byte;
+  `crates/m5emu/tests/snapshot.rs` saves each image at three points and checks that two
+  processes write the same file. Neither runs in CI (ROMs and firmware).
 - E4: every `regress.py` run with `--snapshots` or branching starts proofs from snapshots.
 - E3: 3 unit tests in `src/lib.rs` (containers grow on load, shared parts once, shape mismatch refused).
-- Gaps: no check that a `#[snap(skip)]` field is not guest-visible (25 of them, mostly in
-  `esp_soc::Machine`); no round trip at random points. See [risks](../../../docs/audit/risks.md).
+- Gaps: a skipped field that is guest-visible shows only when a proof reaches it after a
+  snapshot ([R11](../../../docs/audit/risks.md#r11)); `M5EMU_SNAPSHOT_MAP` names the structure
+  where two snapshots differ.
