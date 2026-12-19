@@ -11,6 +11,7 @@
 pub mod boundary;
 pub mod endpoint;
 pub mod nat;
+pub mod stack;
 pub(crate) mod packet;
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
