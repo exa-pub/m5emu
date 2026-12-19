@@ -108,23 +108,12 @@ impl Cpu {
         let before = self.ccount;
         self.ccount = self.ccount.wrapping_add(cycles);
         // event-s1: no comparator matches unless the nearest one does
-        #[cfg(target_arch = "wasm32")]
-        if self.event_at.wrapping_sub(before) >= cycles { return; }
         for (&c, &irq) in self.ccompare.iter().zip(&TIMER_INTERRUPT) {
             // matched if c in (before, ccount]
             if c.wrapping_sub(before).wrapping_sub(1) < cycles { self.interrupt |= 1 << irq; }
         }
-        #[cfg(target_arch = "wasm32")]
-        self.refresh_event();
     }
 
-    /// event-s1: recompute `event_at` from `ccount` and `ccompare`. The order of the comparators'
-    /// distances only changes when one of them matches (in `advance_ccount`) or on a direct write.
-    #[cfg(target_arch = "wasm32")]
-    pub fn refresh_event(&mut self) {
-        let now = self.ccount;
-        self.event_at = now.wrapping_add(self.ccompare.iter().map(|c| c.wrapping_sub(now).wrapping_sub(1)).min().unwrap_or(u32::MAX));
-    }
 
     pub fn read_sr(&mut self, n: u32) -> Option<u32> {
         Some(match n {
@@ -165,8 +154,6 @@ impl Cpu {
             sr::CONFIGID0 | sr::CONFIGID1 => {}
             _ => return None,
         }
-        #[cfg(target_arch = "wasm32")]
-        if n == sr::CCOUNT || (240..=242).contains(&n) { self.refresh_event(); }
         Some(())
     }
 
@@ -530,13 +517,13 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Simcall => { cpu.pc = next; return Err(Trap::Simcall); }
         Waiti => { cpu.ps = (cpu.ps & !ps::INTLEVEL_MASK) | (immu & 0xf); cpu.waiting = true; }
         Rsil => { let old = cpu.ps; cpu.ps = (cpu.ps & !ps::INTLEVEL_MASK) | (immu & 0xf); set!(t, old); }
-        Rfe => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; cpu.blocks.alias_pc = new_pc; }
-        Rfue => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; cpu.blocks.alias_pc = new_pc; }
-        Rfde => { new_pc = if cpu.excm() { cpu.depc } else { cpu.epc[1] }; taken = true; cpu.blocks.alias_pc = new_pc; }
-        Rfi => { let l = (immu & 0xf) as usize; if !(2..=7).contains(&l) { return Err(cpu.raise(exc::ILLEGAL)); } cpu.ps = cpu.eps[l]; new_pc = cpu.epc[l]; taken = true; cpu.blocks.alias_pc = new_pc; }
+        Rfe => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
+        Rfue => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
+        Rfde => { new_pc = if cpu.excm() { cpu.depc } else { cpu.epc[1] }; taken = true; }
+        Rfi => { let l = (immu & 0xf) as usize; if !(2..=7).contains(&l) { return Err(cpu.raise(exc::ILLEGAL)); } cpu.ps = cpu.eps[l]; new_pc = cpu.epc[l]; taken = true; }
         Rfme => return Err(Trap::Unimplemented(pc, i.raw)),
-        Rfwo => { cpu.windowstart &= !bit(cpu.windowbase); cpu.windowbase = (cpu.ps & ps::OWB_MASK) >> ps::OWB_SHIFT; cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; cpu.blocks.alias_pc = new_pc; }
-        Rfwu => { cpu.windowstart |= bit(cpu.windowbase); cpu.windowbase = (cpu.ps & ps::OWB_MASK) >> ps::OWB_SHIFT; cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; cpu.blocks.alias_pc = new_pc; }
+        Rfwo => { cpu.windowstart &= !bit(cpu.windowbase); cpu.windowbase = (cpu.ps & ps::OWB_MASK) >> ps::OWB_SHIFT; cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
+        Rfwu => { cpu.windowstart |= bit(cpu.windowbase); cpu.windowbase = (cpu.ps & ps::OWB_MASK) >> ps::OWB_SHIFT; cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
 
         // ------------------------------------------------------------ jumps / calls
         J => { new_pc = immu; taken = true; }

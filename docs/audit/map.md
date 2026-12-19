@@ -29,7 +29,7 @@ epoch, the NAT, the page's input; [world.md](../world.md#determinism-and-the-rea
 | `emu-core` bus, clock, core traits | 1.9k | `Bus` (loads, stores, `Fault`s, `cycles`, `fast_mem`, `page_versions`), `Core` (`run` with a budget) | the SoC bus owns memory; cycles u64 |
 | `emu-core::pagemap` | 161 | a software TLB and a u32 write version per 256-byte page of every backing buffer: CPU stores `bump`, DMA and loaders `written`, MMU changes `remapped`, buffers `resize`. A block cache trusts compiled code while the versions of its pages hold | owned by the RISC-V buses; versions wrap (`wrapping_add`) |
 | `emu-core::jit_x64`, `jit_a64`, `blocks` | 1.1k | x86-64 encoder (checked against GNU `as`), executable `CodeCache` (RWX, `sync_core` after writes), inline TLB probe, `bump_version`, block table with exit codes END/LEFT/TRAP/CUT/TRAP_PRE and the cycle contract between block cache and generated code ([jit.md](../jit.md)) | code cache per core, flushed when full |
-| `xtensa-lx7` | 17k | LX6/LX7 decoder, interpreter (`exec_insn`), windows, loops, exceptions, FPU, MAC16, S3 PIE (tables generated from Espressif LLVM); block cache (`block.rs`); JIT backends: x86-64 (`jit/x64.rs`), AArch64 (`jit/mod.rs`), WASM (`jit/wasm*.rs`, about 9k lines with its tests, compiled only for `wasm32`, which nothing builds). A dispatch of linked blocks retires exactly what single-block dispatches would | `Cpu` registers, CCOUNT/CCOMPARE (u32, wrap by design), instruction counts u64 |
+| `xtensa-lx7` | 6.7k | LX6/LX7 decoder, interpreter (`exec_insn`), windows, loops, exceptions, FPU, MAC16, S3 PIE (tables generated from Espressif LLVM); block cache (`block.rs`); JIT backends: x86-64 (`jit/x64.rs`), AArch64 (`jit/mod.rs`) (the unbuilt WASM backend was removed in WP5). A dispatch of linked blocks retires exactly what single-block dispatches would | `Cpu` registers, CCOUNT/CCOMPARE (u32, wrap by design), instruction counts u64 |
 | `riscv-rv32` | 5.5k | RV32IMAFC + Zicsr + Espressif extensions and PIE v2/v3 decoder and interpreter; block cache; x86-64 JIT with inline TLB probe and version bumps | `Cpu`, `csr_other: HashMap` (snapshotted sorted), mcycle u64 |
 | `esp-soc::devtime` | 73 | lazy device time: a bus collects round cycles and delivers them only at a deadline, before a register access, or after a touch. Requires every device's time to be additive and every deadline to be early, never late | `pending`, `budget`; `M5EMU_EAGER_DEVICES` turns it off |
 | `esp-soc::cpu_clock` | 70 | cycles to time and back at the CPU clock | |
@@ -48,9 +48,9 @@ S3's reserved peripheral gaps (read 0, a documented guess).
 | SoC | Size, tests | Cores, timing | Notable own models |
 | --- | --- | --- | --- |
 | `esp32` | 6.4k, 60 | 2 × LX6, ESP32 cache model | DPORT matrix, own TIMG (64-bit) and FRC, I2S with PDM and the legacy lldesc DMA, SPI, RMT, LEDC, crypto, WiFi MAC (`periph.rs`), BT/BLE core (`btdm/`, 1.7k: BLE and BR/EDR read off the ROM's link layers) |
-| `esp32s3` | 11.3k, 218 | 2 × LX7 + PIE, S3 cache model with ICache, approximate timing | GDMA walker with owner checks and a step budget (`bus/dma.rs`), LCD_CAM, I2C, USB OTG and Serial/JTAG, WiFi MAC and PM timers, BLE core; board models in `src/board/` (see [risks](risks.md#r16)) |
+| `esp32s3` | 10.2k, 197 | 2 × LX7 + PIE, S3 cache model with ICache, approximate timing | GDMA walker with owner checks and a step budget (`bus/dma.rs`), LCD_CAM, I2C, USB OTG and Serial/JTAG, WiFi MAC and PM timers, BLE core |
 | `esp32c3` | 3.1k, 41 | RV32IMC | WiFi MAC, BLE core, GDMA walker, I2S |
-| `esp32c6` | 5.9k, 61 | RV32IMAC, LP core not run | WiFi 6 MAC, BLE baseband (`ble_bb.rs`, reverse-engineered), 802.15.4 radio, modem LP timer; a board model (`board.rs`) |
+| `esp32c6` | 5.8k, 57 | RV32IMAC, LP core not run | WiFi 6 MAC, BLE baseband (`ble_bb.rs`, reverse-engineered), 802.15.4 radio, modem LP timer |
 | `esp32c5` | 2.0k, 3 | RV32 + CLIC | CLIC (reused by P4, S31), AHB/AXI DMA (reused by P4, S31), WiFi 6 5 GHz MAC; BLE from the C6 crate |
 | `esp32p4` | 2.9k, 16 | 2 × RV32 + PIE v2, CLIC | DSI, CSI, PPA, 2D-DMA, SDMMC, the co-processor slice (100 µs) |
 | `esp32s31` | 1.9k, 3 | 2 × RV32 + PIE v3, 320 MHz | LCD, WiFi (the C5's MAC with S31 offsets), AHB DMA |
@@ -116,7 +116,7 @@ are `Vec`/`BTreeMap`.
 | --- | --- | --- |
 | `m5emu` main, `chip.rs` | 0.9k | options, the run loop per SoC (`run` generic over `Chip`), resets, early stop ends the run with exit 0 |
 | `m5emu` branch, snapshot, lockstep, coproc, crash | 0.8k | `--branches` forks the booted machine (refuses more than one thread, record/replay, files); `--save/--load-snapshot` with an identity header and the binary's digest; lockstep compares a JIT and an interpreting machine (core registers, counts, the screen) every 10^6 instructions; the crash report on SIGSEGV/SIGBUS/SIGILL |
-| HTTP API, WebSocket (`esp_soc::web`) | 0.6k | hand-written HTTP/1.1 and WebSocket, one thread per connection, 64 MiB caps, same-origin check, `POST /api/command` always answers ok; described in [api/openapi.yaml](../../api/openapi.yaml) |
+| HTTP API, WebSocket (`esp_soc::web`) | 0.6k | hand-written HTTP/1.1 and WebSocket, one thread per connection, 64 MiB caps, Host check (IP, `localhost`, `--allow-host`) and same-origin check, `POST /api/command` checks the message and answers what the machine made of it; described in [api/openapi.yaml](../../api/openapi.yaml) |
 | `web/` | 1k (JS, HTML, CSS) | draws whatever the device description says |
 | `scripts/regress.py` | 0.6k | runs the proofs headless (seed, epoch, no internet), branches proofs of one firmware from a shared boot, judges by exit code, console substrings over stdout+stderr, and a 96-pixel thumbnail against the golden (mean ≤ 8, ≤ 8 % pixels off by > 64) |
 | `scripts/catalog.py` | 0.7k | generates the catalogs; `--check` validates schemas, proofs' fields, goldens, links and the `## Correctness` sections |
@@ -126,8 +126,8 @@ are `Vec`/`BTreeMap`.
 
 | Rule (CLAUDE.md) | Status |
 | --- | --- |
-| The SoC crate models hardware only | broken by `esp32s3/src/board/` (four board models, one with its own CO5300) and `esp32c6/src/board.rs`; the S3 bus defaults to `Atech14` |
+| The SoC crate models hardware only | holds since WP5 (the S3 and C6 board models were removed; `crates/m5emu/tests/architecture.rs` checks it); `esp32p4`/`esp32s31` still depend on `esp32c5`/`esp32c6` for shared IP |
 | A chip never knows its board | holds; board-specific co-processor firmware (`waveshare_dsi_mcu`, `stm32g030`, `ch32v003`, `t_keyboard`, `hx6538`, `m5ioe1`, `m5pm1`) is modelled as a chip named after its MCU |
 | A device has no protocol code | holds (largest logic: the Cardputer's key matrix scan, 44 lines) |
-| Board kit and page are device-neutral | holds (only comments name devices) |
+| Board kit and page are device-neutral | holds (only comments name devices; checked by `architecture.rs`) |
 | The world knows no chip | holds for chips; it depends on `esp-periph` for crypto |

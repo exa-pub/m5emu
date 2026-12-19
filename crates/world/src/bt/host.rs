@@ -11,6 +11,9 @@
 use super::sbc::{Allocation, ChannelMode, SbcConfig, SbcEncoder};
 use std::collections::VecDeque;
 
+/// The channels the phone keeps open with the device at most (**guess**: phones refuse a
+/// connection with "no resources" at some count; the device needs about five).
+const MAX_CHANNELS: usize = 16;
 // L2CAP (l2cdefs.h)
 const SIG_CID: u16 = 1;
 const CMD_REJECT: u8 = 0x01;
@@ -174,12 +177,19 @@ impl Host {
         p.extend_from_slice(data);
         self.l2cap(SIG_CID, &p);
     }
+    /// A channel ID of the dynamic range (0x0040-0xFFFF, Vol 3 Part A 2.1) no open channel uses.
+    fn new_cid(&mut self) -> u16 {
+        loop {
+            let cid = self.next_cid;
+            self.next_cid = if cid == 0xffff { 0x40 } else { cid + 1 };
+            if !self.chans.iter().any(|c| c.lcid == cid) { return cid; }
+        }
+    }
     fn chan(&self, psm: u16) -> Option<&Chan> { self.chans.iter().find(|c| c.psm == psm && c.rcid != 0 || c.psm == psm && c.initiated) }
     fn open_chan(&self, psm: u16) -> Option<Chan> { self.chans.iter().find(|c| c.psm == psm && c.open()).cloned() }
     /// Connect an L2CAP channel to `psm` (Vol 3 Part A 4.2).
     fn connect(&mut self, psm: u16) {
-        let lcid = self.next_cid;
-        self.next_cid += 1;
+        let lcid = self.new_cid();
         self.chans.push(Chan { psm, lcid, rcid: 0, our_cfg: false, their_cfg: false, mtu: 672, initiated: true });
         let mut d = psm.to_le_bytes().to_vec();
         d.extend_from_slice(&lcid.to_le_bytes());
@@ -202,6 +212,8 @@ impl Host {
 
     /// An L2CAP frame from the device; returns what the phone sends back.
     pub fn l2cap_rx(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
+        // shorter than the basic header (length, channel ID; Vol 3 Part A 3.1): not a frame
+        if frame.len() < 4 { return Vec::new(); }
         let cid = u16::from_le_bytes([frame[2], frame[3]]);
         let payload = &frame[4..];
         if cid == SIG_CID {
@@ -232,8 +244,15 @@ impl Host {
             CONN_REQ => {
                 // the device connects to the phone (AVRCP's control channel, SDP): accepted
                 let (psm, scid) = (u16_at(0), u16_at(2));
-                let lcid = self.next_cid;
-                self.next_cid += 1;
+                if self.chans.len() >= MAX_CHANNELS {
+                    // Connection refused - no resources available (Vol 3 Part A 4.3)
+                    let mut r = 0u16.to_le_bytes().to_vec();
+                    r.extend_from_slice(&scid.to_le_bytes());
+                    r.extend_from_slice(&[4, 0, 0, 0]);
+                    self.signal(CONN_RSP, Some(id), &r);
+                    return;
+                }
+                let lcid = self.new_cid();
                 self.chans.push(Chan { psm, lcid, rcid: scid, our_cfg: false, their_cfg: false, mtu: 672, initiated: false });
                 let mut r = lcid.to_le_bytes().to_vec();
                 r.extend_from_slice(&scid.to_le_bytes());

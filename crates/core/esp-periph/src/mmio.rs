@@ -260,7 +260,7 @@ macro_rules! device_set {
                 $( if !(false $(|| stringify!($alias) == "alias")?) && $crate::Device::has_deadline(&self.$($f)+) {
                     if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
-                        best = best.min(t.saturating_sub(1) * div);
+                        best = best.min(t.saturating_sub(1).saturating_mul(div));
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32
@@ -272,7 +272,7 @@ macro_rules! device_set {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
                         let total = self.$clk.cycles();
                         let gone = (total + pending) / div - total / div;
-                        best = best.min(t.saturating_sub(gone).saturating_sub(1) * div);
+                        best = best.min(t.saturating_sub(gone).saturating_sub(1).saturating_mul(div));
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32

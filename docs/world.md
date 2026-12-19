@@ -1490,6 +1490,12 @@ AP or a mechanism is wrong; the capture says which. The test is not to be tuned 
 - **Approximated:** contention from foreign BSSs as busy-time processes (no frame-level
   simulation), the PER of a whole MPDU from one SNR per PPDU, a PPDU delivered at its end rather
   than per MPDU, the station's tuned channel taken from its frames.
+- **Simplified:** the NAT's TCP relay to the host (`net/nat.rs`): segments that do not start
+  at the next expected byte are dropped whole (no reassembly of overlaps or out-of-order
+  data), a fixed 300 ms retransmission timer without backoff or give-up, SYNs dropped silently
+  when its 64 flows are busy, no window scaling, SACK or congestion control. The closed
+  world's servers are behind the same relay, so this shapes throughput proofs too (R19 of
+  [the risk register](audit/risks.md#r19)).
 - **Faked, flagged as guesses:** vendor rate control and queue sizes, wall materials,
   microwave and coexistence patterns, partial BA and the RX FIFO, receiver on/off in power save,
   enterprise kick thresholds, OFDMA/TWT (absent).

@@ -17,7 +17,11 @@ Evidence by [level](../../../docs/audit/evidence.md#levels):
 - E2: register layouts cite ESP-IDF headers in some modules (`dwc2`, `sdmmc`); `timg`,
   `systimer`, `intmtx`, `mmio`, `crypto`, `mcpwm`, `usb` cite none.
 - E1: 12 guesses in the code (DWC2, GPIO level interrupts, ...).
-- Gaps: no tests for `mmio`, `regram`, `gdma`, `timg`, `systimer`, `rtc_cntl`, `rng`; reset values
+- E3 (robustness): the shared GDMA walk (`gdma.rs` `walk_tests`: owner bit, write-back,
+  descriptor errors, the step budget), the SD host's IDMAC and the SDIO slave against looping,
+  unwritable and huge lists (`sdmmc.rs`, `sdio_slave.rs` tests); every SoC's
+  `tests/register_fuzz.rs` drives these models with random register traffic.
+- Gaps: no tests for `mmio`, `regram`, `timg`, `systimer`, `rtc_cntl`, `rng`; reset values
   and access types never checked against SVDs; timer alarms differ from the ESP32's own
-  ([R7](../../../docs/audit/risks.md#r7)); SD/MMC and SDIO descriptor loops are unbounded
+  ([R7](../../../docs/audit/risks.md#r7)); OUT_LINK RESTART reloads the list's head
   ([R5](../../../docs/audit/risks.md#r5)).

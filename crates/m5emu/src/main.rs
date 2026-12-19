@@ -30,6 +30,8 @@ mod lockstep;
 mod coproc;
 mod snapshot;
 mod crash;
+#[cfg(test)]
+mod api_spec;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -48,6 +50,10 @@ options:
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
+  --allow-host NAME     a host name the page and the API may be reached by, besides localhost and IP addresses
+                        (repeatable; requests addressed to any other name are refused, against DNS rebinding)
+  --files DIR           the directory files named by the page or the API (a card image, a camera picture) may
+                        come from; without it they name none
   --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,profile=NAME][,rate=MBIT|mcs=N]
                         (default ssid=M5EMU,psk=m5emu-wifi, rssi=-40, profile=openwrt-ath9k with Minstrel-HT;
                         rate or mcs fixes the rate; profiles: openwrt-ath9k openwrt-mt7915 consumer-broadcom enterprise keenetic-kn1011 bench)
@@ -99,6 +105,8 @@ struct Options {
     rom: Option<String>,
     port: u16,
     listen: String,
+    allow_hosts: Vec<String>,
+    files: Option<String>,
     web: bool,
     wifi: Option<String>,
     internet: bool,
@@ -191,6 +199,8 @@ fn parse_args() -> Result<Options, String> {
             "--rom" => o.rom = Some(value("--rom")?),
             "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,
             "--listen" => o.listen = value("--listen")?,
+            "--allow-host" => o.allow_hosts.push(value("--allow-host")?),
+            "--files" => o.files = Some(value("--files")?),
             "--no-web" => o.web = false,
             "--wifi" => o.wifi = Some(value("--wifi")?),
             "--no-wifi" => o.wifi = None,
@@ -461,6 +471,10 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
     m.host.version = VERSION;
     if !o.mutations.is_empty() { m.host_log(format!("mutated on purpose: {}", o.mutations.iter().map(|m| m.name()).collect::<Vec<_>>().join(", "))); }
+    if let Some(dir) = &o.files {
+        if !std::path::Path::new(dir).is_dir() { return Err(format!("--files {dir}: not a directory")); }
+        m.host.files = Some(dir.into());
+    }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
     if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() {
@@ -574,6 +588,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if o.web {
         let server = esp_soc::web::WebServer::start_on(&o.listen, o.port, o.web_dir.clone(), ASSETS).map_err(|e| format!("cannot listen on {}:{}: {e}", o.listen, o.port))?;
         eprintln!("[emu] web UI: http://{}:{}/", if o.listen == "0.0.0.0" { "localhost" } else { &o.listen }, server.port);
+        server.allow_hosts(&o.allow_hosts);
         m.web = Some(server);
         m.web_restart = true;
     }

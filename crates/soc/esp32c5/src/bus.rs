@@ -9,7 +9,6 @@
 use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
-use esp_periph::read_desc;
 use riscv_rv32::bus::{Bus, Fault};
 
 /// GPIO matrix output signal of RMT TX channel 0 on the C5 (`soc/gpio_sig_map.h`, RMT_SIG_OUT0_IDX); channel n is this + n.
@@ -367,21 +366,9 @@ impl SocBus {
         let Some(bits) = self.periph.spi2.dma_tx_pending else { return };
         let want = (bits as usize).div_ceil(8);
         let Some(ch) = self.periph.gdma.inner.gdma.out_channel_for(GDMA_SPI2) else { return };   // not started yet: the round's end retries
-        let mut data = Vec::with_capacity(want);
-        let (mut desc, mut last) = (self.periph.gdma.inner.gdma.out[ch].desc, self.periph.gdma.inner.gdma.out[ch].desc);
-        let mut guard = 0;
-        while desc != 0 && data.len() < want && guard < 4096 {
-            guard += 1;
-            let d = read_desc(&|a| self.peek32(a), desc);
-            let n = (d.length as usize).min(want - data.len());
-            match self.peek_bytes(d.buf, n) { Some(b) => data.extend_from_slice(&b), None => break }
-            last = desc;
-            if d.eof { break; }
-            desc = d.next;
-        }
-        let c = &mut self.periph.gdma.inner.gdma.out[ch];
-        c.running = false; c.desc = 0; c.eof_desc = last;
-        c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
+        let mut c = self.periph.gdma.inner.gdma.out[ch];
+        let data = c.pull(self, want, false);
+        self.periph.gdma.inner.gdma.out[ch] = c;
         self.periph.spi2.complete_dma_tx(&data);
     }
 
@@ -532,36 +519,13 @@ impl SocBus {
         self.periph.aes.dma_pending = false;
         let (out_ch, in_ch) = { let g = &self.periph.gdma.inner.gdma; (g.out_channel_for(GDMA_AES), g.in_channel_for(GDMA_AES)) };
         if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
-            let mut input = Vec::new();
-            let (mut desc, mut last) = (self.periph.gdma.inner.gdma.out[out_ch].desc, 0);
-            for _ in 0..4096 {
-                if desc == 0 { break; }
-                let d = read_desc(&|a| self.peek32(a), desc);
-                match self.peek_bytes(d.buf, d.length as usize) { Some(b) => input.extend_from_slice(&b), None => break }
-                last = desc;
-                if d.eof { break; }
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.inner.gdma.out[out_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1) | (1 << 3);                 // OUT_DONE, OUT_EOF, OUT_TOTAL_EOF
+            let mut c = self.periph.gdma.inner.gdma.out[out_ch];
+            let input = c.pull(self, usize::MAX, true);
+            self.periph.gdma.inner.gdma.out[out_ch] = c;
             let output = self.periph.aes.transform_blocks(&input);
-            let (mut desc, mut pos, mut last) = (self.periph.gdma.inner.gdma.inp[in_ch].desc, 0usize, 0);
-            for _ in 0..4096 {
-                if desc == 0 || pos >= output.len() { break; }
-                let d = read_desc(&|a| self.peek32(a), desc);
-                let n = (d.size as usize).min(output.len() - pos);
-                if n == 0 || !output[pos..pos + n].iter().enumerate().all(|(i, &b)| self.write8(d.buf.wrapping_add(i as u32), b).is_ok()) { break; }
-                pos += n;
-                let eof = pos == output.len();
-                let dw0 = (self.peek32(desc) & !(0xfff << 12) & !(3 << 30)) | (n as u32) << 12 | if eof { 1 << 30 } else { 0 };
-                let _ = self.write32(desc, dw0);
-                last = desc;
-                desc = d.next;
-            }
-            let c = &mut self.periph.gdma.inner.gdma.inp[in_ch];
-            c.running = false; c.desc = 0; c.eof_desc = last;
-            c.int_raw |= (1 << 0) | (1 << 1);                            // IN_DONE, IN_SUC_EOF
+            let mut r = self.periph.gdma.inner.gdma.inp[in_ch];
+            r.push(self, &output, 0, true);
+            self.periph.gdma.inner.gdma.inp[in_ch] = r;
         }
         self.periph.aes.state = 2;                                       // DONE
         self.periph.aes.int_raw |= 1;

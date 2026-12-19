@@ -187,22 +187,29 @@ impl Epaper {
                 let v = |i: usize| ((a[i] as usize & 0x01) << 8 | a[i + 1] as usize).min(self.spec.mem_height - 1);
                 let (hs, he) = (h(0) & !7, h(hb) | 7);
                 let (vs, ve) = (v(2 * hb), v(2 * hb + 2));
-                let bpp = self.variant.bpp;
-                let last = self.bytes_per_row() - 1;
-                self.window = (vs.min(ve), ve.max(vs), (hs * bpp / 8).min(last), ((he + 1) * bpp / 8 - 1).min(last));
+                self.window = self.window_of(hs, he, vs, ve);
             }
             (0xe6, 1) => self.pending_temp = b,
             // SSD2683: X start, X end, Y start, Y end (10 bits, high byte first), then 01h (zectrix_epd.cc SetPartialWindow)
             (0x83, 9) if self.variant.window_83 => {
                 let v = |i: usize| (a[i] as usize & 0x03) << 8 | a[i + 1] as usize;
                 let (hs, he, vs, ve) = (v(0) & !7, v(2) | 7, v(4).min(self.spec.mem_height - 1), v(6).min(self.spec.mem_height - 1));
-                let bpp = self.variant.bpp;
-                let last = self.bytes_per_row() - 1;
-                self.window = (vs.min(ve), ve.max(vs), (hs * bpp / 8).min(last), ((he + 1) * bpp / 8 - 1).min(last));
+                self.window = self.window_of(hs, he, vs, ve);
                 self.partial = b & 0x01 != 0;
             }
             _ => {}
         }
+    }
+    /// The rows and byte columns of a partial window from its first and last pixel column and
+    /// row. A window given end before start covers the same pixels as the other way round
+    /// (**guess**: the UC8151/UC8179 datasheets only say the end shall not be below the start;
+    /// rows were already taken that way), so a firmware's swapped window cannot make an empty
+    /// or negative width.
+    fn window_of(&self, hs: usize, he: usize, vs: usize, ve: usize) -> (usize, usize, usize, usize) {
+        let bpp = self.variant.bpp;
+        let last = self.bytes_per_row() - 1;
+        let (c0, c1) = ((hs * bpp / 8).min(last), ((he + 1) * bpp / 8 - 1).min(last));
+        (vs.min(ve), ve.max(vs), c0.min(c1), c1.max(c0))
     }
     /// The rows and byte columns the data and a refresh cover: the window inside Partial In.
     fn area(&self) -> (usize, usize, usize, usize) {
@@ -394,6 +401,18 @@ mod tests {
         wait_busy(&mut e);
         assert_eq!(e.frame()[10 * 200 + 12], 0);
         assert_eq!(e.frame()[0], 0xffff, "outside the window nothing changed");
+    }
+
+    #[test]
+    fn a_window_given_end_before_start_is_taken_the_other_way_round() {
+        let mut e = Epaper::new(GDEW0154M09);
+        m5gfx_init(&mut e);
+        cmd(&mut e, 0x91, &[]);
+        // HRST 16 > HRED 8, VRST 11 > VRED 10: once a width underflow
+        cmd(&mut e, 0x90, &[16, 8, 0, 11, 0, 10, 1]);
+        cmd(&mut e, 0x13, &[0x0f, 0xf0, 0x55, 0xaa, 0x01]);
+        assert_eq!((e.dtm2[10 * 25 + 1], e.dtm2[10 * 25 + 2], e.dtm2[11 * 25 + 1], e.dtm2[11 * 25 + 2]), (0x0f, 0xf0, 0x55, 0xaa));
+        assert_eq!(e.dtm2[12 * 25 + 1], 0xff, "the byte past the window's end goes nowhere");
     }
 
     #[test]

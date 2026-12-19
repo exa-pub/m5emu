@@ -35,6 +35,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E3: 60 unit tests (`src/btdm` 10, the rest in the peripheral modules); integration tests: none.
 - E1: 25 guesses in the code, most in the Bluetooth core (`src/btdm`, listed in the README's known discrepancies); unmodelled registers read 0.
 - Gaps: own TIMG differs from the shared one ([R7](../../../docs/audit/risks.md#r7)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)); lldesc DMA without owner checks ([R5](../../../docs/audit/risks.md#r5)).
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; descriptor addresses wrap at 32 bits.
 
 ## Datasheets
 

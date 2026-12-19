@@ -77,7 +77,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 
 - E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both co-processor pairs; branch and snapshot tests.
 - E4: 45 proofs ran on it (44 with console checks, 42 with a golden picture). Register blocks they reached through a model, with the number of proofs: ADC 45, CRYPTO 45, DSI 45, EFUSE 45, FLASH_SPI0 45, FLASH_SPI1 45, GPIO 45, HP_SYS 45, HP_SYS_CLKRST 45, INTMTX 45, IO_MUX 45, LP_ADC 45, LP_CLKRST 45, LP_GPIO 45, LP_I2C_ANA_MST 45, LP_SYS 45, LP_TIMER 45, LP_WDT 45, PSRAM_MSPI0 45, PSRAM_MSPI1 45, SDMMC 45, SYSTIMER 45, TIMG0 45, TIMG1 45, UART0 45, USB_SERIAL_JTAG 45, DMAC 43, LP_IOMUX 43, LEDC 40, USB2 40, AHB_DMA 39, I2C1 39, DMA2D 37, UART1 26, I2S0 23, I2S1 16, I2C0 10, AXI_DMA 8, PPA 5, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1. Blocks without a model they accessed (register RAM): KEYMNG 45, LP_ANALOG_PERI 45, LP_PERI 45, LP_UART 45, PMU 45, USB_WRAP 31, UART2 29, UART3 29, UART4 29, 0x50126000 19, REGDMA 15, EMAC 5, AXI_ICM 3, JPEG 1, LP_TSENSOR 1, USB11 1, USBPHY 1. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
-- E3: 16 unit tests; DSI, CSI, PPA and 2D-DMA have none.
+- E3: 17 unit tests; DSI, CSI and 2D-DMA have none; the PPA's output is bounded (`ppa.rs`). `tests/register_fuzz.rs`: random register traffic into the peripherals.
 - E1: 9 guesses in the code; the P4 entry of the README's known discrepancies.
 - Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); unmodelled PMU and LP registers ([R8](../../../docs/audit/risks.md#r8)).
 

@@ -116,6 +116,8 @@ pub struct Output {
     /// the part of the pixel array read out, as fractions of it: [left, top, right, bottom]
     pub window: [f32; 4],
 }
+/// The largest side of a frame any sensor model streams (the OV5640's array is 2592 × 1944).
+pub const MAX_SIDE: u32 = 4096;
 /// The whole pixel array.
 pub const FULL: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
@@ -200,7 +202,9 @@ const BARS: [[u8; 3]; 8] = [[255, 255, 255], [255, 255, 0], [0, 255, 255], [0, 2
 /// The picture the sensor reads out, before formatting: the window of the scene (the scene is
 /// stretched over the pixel array), mirrored and flipped as asked, or the test pattern.
 pub fn render(out: &Output, scene: &Image, seq: u64) -> Image {
-    let (w, h) = (out.width.max(1), out.height.max(1));
+    // no sensor here has an array wider or taller than MAX_SIDE: a size beyond it is a model's
+    // error, not a frame to allocate
+    let (w, h) = (out.width.clamp(1, MAX_SIDE), out.height.clamp(1, MAX_SIDE));
     let mut rgb = Vec::with_capacity((w * h * 3) as usize);
     let [x0, y0, x1, y1] = out.window;
     let mut noise = 0x2545_f491_4f6c_dd1du64 ^ seq.wrapping_mul(0x9e37_79b9_7f4a_7c15);

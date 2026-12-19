@@ -301,8 +301,9 @@ impl Panel {
         if self.reading() { Some(self.peek_out_bit()) } else { None }
     }
     fn peek_out_bit(&mut self) -> bool {
-        if self.out_pos >= self.out.len() * 8 && self.cmd == 0x2e {
-            // refill without consuming
+        if self.out_pos >= self.out.len() * 8 && self.cmd == 0x2e && !self.out.is_empty() {
+            // refill without consuming (with nothing read out yet there is nothing to refill:
+            // `next_out_bit` takes no bit then)
             let bit = self.next_out_bit();
             self.out_pos -= 1;
             return bit;
@@ -431,6 +432,17 @@ mod tests {
         for _ in 0..bits { v = (v << 1) | level as u32; if let Some(l) = p.clock(false) { level = l; } }
         p.deselect();
         v
+    }
+
+    /// A read phase right after RAMRD's command byte, before any pixel was fetched: the line
+    /// reads low (once the position underflowed).
+    #[test]
+    fn reading_before_ramrd_fetched_a_pixel() {
+        let mut p = Panel::new(ILI9342C);
+        p.dc = false;
+        p.write_bits(&[0x2e], 8);
+        p.dc = true;
+        assert!(p.read_bits(24).iter().all(|&b| b == 0) || p.reading());
     }
 
     #[test]

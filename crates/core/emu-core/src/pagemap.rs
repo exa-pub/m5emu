@@ -113,7 +113,9 @@ impl PageMap {
     pub fn written(&mut self, src: u32, off: usize, len: usize) {
         if len == 0 || src as usize >= MAX_SOURCES { return; }
         let (base, pages) = (self.base[src as usize] as usize, self.pages[src as usize] as usize);
-        let (first, last) = (off >> VPAGE_SHIFT, ((off + len - 1) >> VPAGE_SHIFT).min(pages.saturating_sub(1)));
+        // bytes past the end of the source hold no code: only the pages inside it move
+        if off >= pages << VPAGE_SHIFT { return; }
+        let (first, last) = (off >> VPAGE_SHIFT, (off.saturating_add(len - 1) >> VPAGE_SHIFT).min(pages.saturating_sub(1)));
         for p in first..=last { if let Some(v) = self.ver.get_mut(base + p) { *v = v.wrapping_add(1); } }
         if off & VPAGE_MASK < PREV_PAGE_BYTES as usize && first > 0 { let i = base + first - 1; self.ver[i] = self.ver[i].wrapping_add(1); }
     }
@@ -157,5 +159,20 @@ mod tests {
         let old = m.versions().to_vec();
         m.resize(&[0x1000]);
         assert!(m.versions().iter().all(|v| !old.contains(v)));
+    }
+
+    /// A DMA write past a source's end (a guest address beyond its RAM) moves nothing, and never
+    /// another source's pages.
+    #[test]
+    fn writes_past_a_sources_end_move_nothing() {
+        let mut m = PageMap::new(&[0x1000, 0x800]);
+        let v0 = m.versions().to_vec();
+        m.written(0, 0x1000, 16);
+        m.written(0, 0xff_ffff, 1);
+        m.written(0, usize::MAX - 2, 8);
+        assert_eq!(m.versions(), &v0[..]);
+        m.written(0, 0xffc, 16);
+        assert_eq!(m.versions()[15], v0[15] + 1);
+        assert_eq!(m.versions()[16], v0[16], "the second source's first page");
     }
 }

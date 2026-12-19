@@ -227,7 +227,6 @@ impl I2cDevice for Reg8Device {
     fn read(&mut self) -> u8 { let v = self.regs[self.ptr as usize]; self.ptr = self.ptr.wrapping_add(1); v }
 }
 
-/// Waveshare's CH32V003 IO expander: regs 0x02 direction, 0x03 output, 0x04 input, 0x05 PWM, 0x06 ADC, 0x07 RTC.
 impl Device for I2c {
     fn read(&mut self, off: u32) -> u32 { I2c::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { I2c::write(self, off, v); WriteEffect::NONE }

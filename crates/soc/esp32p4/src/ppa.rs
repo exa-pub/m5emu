@@ -23,6 +23,9 @@
 use crate::dma2d::{Engines, Picture};
 use esp_periph::{Device, WriteEffect};
 
+/// The most output pixels one PPA operation produces in the model (4096 × 4096).
+const MAX_OUT_PIXELS: usize = 1 << 24;
+
 const INT_RAW: u32 = 0x10; const INT_ST: u32 = 0x14; const INT_ENA: u32 = 0x18; const INT_CLR: u32 = 0x1c;
 const SR_COLOR_MODE: u32 = 0x20; const BLEND_COLOR_MODE: u32 = 0x24; const SR_BYTE_ORDER: u32 = 0x28; const BLEND_BYTE_ORDER: u32 = 0x2c;
 const BLEND_TRANS_MODE: u32 = 0x34; const SR_FIX_ALPHA: u32 = 0x38; const BLEND_TX_SIZE: u32 = 0x3c; const BLEND_FIX_ALPHA: u32 = 0x40;
@@ -114,7 +117,12 @@ impl Ppa {
         let (w, h) = if w * h > px.len() { (px.len() / h.max(1), h) } else { (w, h) };
         let scale = |int: u32, frag: u32| (int as f64 + frag as f64 / 16.0).max(1.0 / 16.0);
         let (sx, sy) = (scale(sr & 0xff, (sr >> 8) & 0xf), scale((sr >> 12) & 0xff, (sr >> 20) & 0xf));
-        let (ow, oh) = (((w as f64) * sx) as usize, ((h as f64) * sy) as usize);
+        // the output goes to a 2D-DMA descriptor, whose picture fields are 14 bits
+        // (`DMA2D_LL_DESC_2D_FIELD_MAX`, which ESP-IDF's `ppa_do_scale_rotate_mirror` checks the
+        // output against); and the model holds at most MAX_OUT_PIXELS of it (**guess**: the
+        // hardware streams it, so a firmware's 256-fold upscale must not become one allocation)
+        let ow = (((w as f64) * sx) as usize).min(0x3fff);
+        let oh = (((h as f64) * sy) as usize).min(0x3fff).min(MAX_OUT_PIXELS / ow.max(1));
         let (mx, my, rot) = (sr & 1 << 28 != 0, sr & 1 << 29 != 0, (sr >> 24) & 3);
         let src = |x: usize, y: usize| -> Px {
             let (x, y) = (if mx { ow - 1 - x } else { x }, if my { oh - 1 - y } else { y });
@@ -240,6 +248,16 @@ mod tests {
         p.write(SR_SCAL_ROTATE, 2 | 1 << 12 | SR_START); // x 2.0, y 1.0
         let out = p.process(1, &[pic(vec![1, 2, 3, 4, 5, 6], 2, 1, 6)]);
         assert_eq!(out.data, vec![1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6]);
+    }
+
+    /// The largest scale both ways (255 + 15/16) of a 300 × 300 picture: bounded output.
+    #[test]
+    fn srm_output_is_bounded() {
+        let mut p = Ppa::default();
+        p.write(SR_COLOR_MODE, 1 | 1 << 4);
+        p.write(SR_SCAL_ROTATE, 0xff | 0xf << 8 | 0xff << 12 | 0xf << 20 | SR_START);
+        let out = p.process(1, &[pic(vec![7; 300 * 300 * 3], 300, 300, 6)]);
+        assert!(out.w <= 0x3fff && out.h <= 0x3fff && out.w * out.h <= MAX_OUT_PIXELS, "{} x {}", out.w, out.h);
     }
 
     #[test]

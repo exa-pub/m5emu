@@ -70,6 +70,19 @@ zero and slice length mismatches panic in release too.
 Test: one unit test per case with the malformed input, expecting refusal; then fuzz the world's
 frame parsers (802.11, IP, DHCP, DNS, LL, LMP, L2CAP) and the chips' command decoders.
 
+**Status (WP5): closed.** Each case has its test: `ble::link` `an_empty_channel_map_hops_without_dividing_by_zero`
+(and the world's peripheral refuses a CONNECT_IND under two channels, as NimBLE does),
+`bt::link` `a_short_random_number_is_refused`, ML307 `a_chunk_size_beyond_any_buffer_ends_the_body`,
+UC81xx `a_window_given_end_before_start_is_taken_the_other_way_round`, SC2336/OV02C10
+`an_output_size_beyond_the_array_reads_out_the_array`. Property tests found and fixed more:
+an L2CAP frame under 4 bytes and unbounded channel IDs in the BR/EDR phone, a DCS read underflow,
+deadline overflows in `mmio`/`timg`, an unbounded PPA upscale, sample indexing past an I2S frame
+on the P4, a page-version index past a source's end (`emu-core::pagemap`, C5 and C6), the S3's
+sixteen WiFi TX queues whose PLCP1 address underflowed. Coverage: `crates/world/tests/fuzz.rs`, `crates/chips/tests/fuzz.rs`,
+`crates/soc/tests/register_fuzz.rs` (every SoC), `crates/core/esp-soc/tests/usb_host_fuzz.rs`,
+`ble_peer_fuzz.rs`; campaigns of 60,000 cases a property (world, chips) and 300 seeds × 10,000
+register operations a SoC, with overflow checks, end clean.
+
 ### R5
 
 **DMA engines: hangs, huge allocations, ownership ignored.**
@@ -81,6 +94,16 @@ frame parsers (802.11, IP, DHCP, DNS, LL, LMP, L2CAP) and the chips' command dec
 Test: random descriptor graphs (self-loops, size 0, length > size, CPU-owned, top of memory)
 for every engine with a step bound and an error bit expected; port `esp32s3/src/bus/dma_tests.rs`
 to the RISC-V SoCs; settle RESTART against the TRMs.
+
+**Status (WP5): closed, one item remaining.** SDMMC: a descriptor that cannot be written back is
+FBE, end of ring returns to DBADDR, 65,536 descriptors a run, BYTCNT held 4 MiB at a time
+(`sdmmc.rs` tests). SDIO slave: bounded and stops at an unwritable descriptor. The RISC-V SoCs
+share one walk (`esp_periph::gdma` `GdmaOutCh::pull`, `GdmaInCh::push`, `walk_tests`): owner
+checked under CHECK_OWNER, transmit write-back only under OUT_AUTO_WRBACK, DSCR_ERR instead of a
+faked completion, 4,096 descriptors a call. AHB/AXI IN RESTART goes on where the channel stopped,
+as the GDMA's. ESP32 lldesc addresses wrap. Remaining: the shared model's OUT_LINK RESTART reloads
+the head where the TRM says "restart a new outlink from the last address"; changing it touches
+every S3 LCD and I2S path, left for a TRM-backed test with the S3 proofs.
 
 ### R6
 
@@ -180,6 +203,13 @@ lie in the past and the link times out. No LL_CHANNEL_MAP_IND, PHY or encryption
 (`:50-62,544-575`): a device that updates its channel map hops apart from the world.
 Test: a central link of 70,000 answered events; a CHANNEL_MAP_IND with an instant.
 
+**Status (WP5): closed.** Events are counted without wrapping beside connEventCounter
+(`a_link_outlives_the_event_counter_wrap`: 70,000 events at 7.5 ms with drift); LL_CHANNEL_MAP_IND
+in both directions with NimBLE's instant rule and Instant Passed (0x28) for an instant behind
+(`a_channel_map_update_takes_effect_at_its_instant`); a connection update's passed instant ends
+the link too. PHY update and encryption remain absent (the world answers UNKNOWN_RSP, which a
+device accepts).
+
 ### R14
 
 **The API trusts its callers with host files.** In Docker the server listens on 0.0.0.0
@@ -189,6 +219,19 @@ path as an SD card read-write or a camera picture (`board-kit/src/lib.rs:1089-10
 `POST /api/command` answers ok to anything; `api/openapi.yaml` lacks `get` and limits GPIOs to 39.
 Test: a request with a foreign Host and matching Origin must be refused; `path` from the page or
 API confined to a directory or refused; a schema test of every documented message.
+
+Status: **closed** (WP5). Every request must name the server by an IP address, `localhost` or a
+name given with `--allow-host` (one valid Host, else 400; RFC 9112 3.2), before the origin check
+(`web::tests::requests_must_name_this_server_by_ip_localhost_or_an_allowed_name`,
+`a_rebound_page_is_refused_even_with_a_matching_origin`). Paths in board commands from the page
+or the API resolve inside `--files DIR` or are refused; `--sd` and `--script` stay the user's own
+(`host::tests::confined_paths_stay_inside_their_directory`). `POST /api/command` checks the
+message (`protocol::check_message`, 400) and answers what the machine made of it (200, 422, or
+202 while queued; `web::tests::commands_are_answered_with_what_became_of_them`). The OpenAPI file
+gained `get`, `/api/openapi.yaml`, pins to 63, `flash` and the new answers, and
+`crates/m5emu/src/api_spec.rs` holds it against the routes, messages, board commands, state and
+descriptions both ways. Remaining: no authentication (by design, documented); GET endpoints
+answer requests without Origin, which no-cors page loads (an `<img>`) can send but not read.
 
 ### R15
 
@@ -211,6 +254,22 @@ its own CO5300 panel) and the S3 bus starts with `Atech14` (`esp32s3/src/bus.rs:
 Test: CI checks that `crates/soc/*/src` names no board and `board-kit`/`web` no device; move the
 board models to `devices/` and the shared IP to `esp-periph`.
 
+Status (WP5): board models closed, shared IP remaining. The four S3 boards, the C6 one, the
+chip models they used (`esp32s3::i2c`: CH32V003, OV5640, TCA9554, GT911, CST820, QMI8658) and
+`esp_soc::devices` (DCS panel, WS2812 chain, bit-banged SPI) are gone: nothing in m5emu used
+them. The three Waveshare boards are `devices/waveshare` devices with proofs (built from
+`crates/chips`, CO5300 included); the Atech 14-port motherboard and the ESP32-C6-LCD-1.47 had
+no firmware to prove them and no `device.toml`, so they were not moved (they are in git history
+at `fb11efbc`). A SoC's machine starts with `NoBoard`; `esp32c6::net::Network::add` takes the
+node's board. The SoC tests drive generic stand-in boards (`esp32s3/tests/support/boards.rs`).
+`crates/m5emu/tests/architecture.rs` checks the layering on every `cargo test`: dependencies of
+every layer, no `impl BoardModel` in a core or SoC crate, no device id or vendor in their code
+or in the board kit's and the page's. Remaining, allowlisted or out of the check: the world's
+dependency on `esp-periph` for WPA crypto; `esp32p4`/`esp32s31` on `esp32c5`/`esp32c6` (CLIC,
+AHB/AXI DMA, BLE), which belong in `esp-periph`. The descriptor walk of the five I2S DMA pumps
+(and the RISC-V SPI2, AES, SHA and LCD paths) is one now (`esp_periph::gdma`, see [R5](#r5)); the
+pacing around it is still per SoC.
+
 ### R17
 
 **Caches are timing models only.** Memory is always coherent (`esp32s3/src/approximate_cache.rs:1-5`),
@@ -225,6 +284,15 @@ run with it on, the proofs without. Verified: 13 proofs on all seven SoCs pass w
 and debug assertions on. Known spots: R4, R5, R7.
 Test: a `[profile.audit]` and the whole suite on it.
 
+**Status (WP5): closed.** `[profile.regress-checked]` (the `fast` profile with overflow checks and
+debug assertions); all 480 proofs passed on it (34 min at `-j 4`), and the fuzz campaigns run
+on it or on the test profile, which checks overflow too: they found the overflows fixed under
+[R4](#r4) (deadlines, a DCS read position, the S3 TX queue address, pagemap). Release keeps
+overflow checks off: on a loaded host the CPU time of 10 emulated seconds on the Core2 and
+CoreS3 did not differ beyond the run-to-run noise (±30 %), but a check left in release turns a
+wrong value into a dead emulator, which the robustness rule forbids; the checked profile, the
+property tests in `cargo test` and a checked suite run before delivery are the guard.
+
 ### R19
 
 **NAT TCP fidelity.** Partial overlaps and out-of-order segments are dropped whole, the 300 ms
@@ -233,8 +301,18 @@ retransmit never backs off or gives up, a full table drops SYNs silently
 network, not the closed-mode world servers.
 Test: a segment overlapping 10 bytes with 10 new ones is taken; retransmits back off.
 
+**Status (WP5): documented, not changed.** The README's known discrepancies and
+[world.md](../world.md#modelled-faithfully-approximated-faked) state the relay's simplifications;
+the closed world's servers sit behind the same relay, so they shape throughput proofs as well.
+
 ### R20
 
 **Code that nothing builds.** The WASM block backend (`xtensa-lx7/src/jit/wasm*.rs` and
 `wasm_tests/`, about 9k lines) compiles only for `wasm32`, which no script or CI job builds; it
 cannot be trusted and costs review time. Build it in CI or remove it.
+
+Status (WP5): closed. Nothing used it (no feature, script, CI job or page glue); the backend, its
+tests, the census and its hooks in the block cache (the interior-alias lookup, the region
+memo, the chain bridge, the event deadline) were removed, the last tree with them is `fb11efbc`
+([jit.md](../jit.md#where-the-code-is)). The other `wasm32` branches (the quantum and host
+time in `esp-soc`, `TlbEntry::span` in `emu-core`) remain; nothing builds them either.

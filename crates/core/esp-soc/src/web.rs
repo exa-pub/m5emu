@@ -23,7 +23,8 @@ pub struct Shared {
     pub queue: bool,
     pub outbox: VecDeque<(u8, Vec<u8>)>,
     pub clients: Vec<Client>,
-    pub incoming: VecDeque<String>,
+    /// text messages from pages and the API; an API message carries where its outcome goes
+    pub incoming: VecDeque<(String, Option<Reply>)>,
     pub incoming_bin: VecDeque<Vec<u8>>,
     pub web_dir: String,
     pub hello: Vec<Vec<u8>>,     // frames sent to every new client (board description etc.)
@@ -31,6 +32,9 @@ pub struct Shared {
     pub assets: &'static [(&'static str, &'static [u8])],
     /// accept pages from other hosts (the listener is not on loopback): same-origin only
     pub allow_remote: bool,
+    /// host names, besides `localhost` and IP addresses, that requests may be addressed to
+    /// (`--allow-host`): the defence against DNS rebinding
+    pub allowed_hosts: Vec<String>,
     /// the latest state message, for `GET /api/state`
     pub state: String,
     /// what the machine is (the hello message), for `GET /api/device`
@@ -38,6 +42,21 @@ pub struct Shared {
     /// the latest display message (type 1), for `GET /api/screenshot.bmp`
     pub frame: Vec<u8>,
 }
+
+/// Where the outcome of a message sent through `POST /api/command` goes: `Ok` once the machine
+/// applied it, or why it did not.
+pub type Reply = std::sync::mpsc::SyncSender<Result<(), String>>;
+
+/// How long `POST /api/command` waits for the machine to apply a message before it answers that
+/// the message is queued (wall time: a machine busy elsewhere polls its input later).
+const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The HTTP API: method and path of every endpoint (`api/openapi.yaml` describes each; a test
+/// holds the two together). `/api/openapi.yaml` is served from the embedded assets.
+pub const ROUTES: &[(&str, &str)] = &[
+    ("GET", "/api/state"), ("GET", "/api/device"), ("GET", "/api/screenshot.bmp"), ("GET", "/api/openapi.yaml"),
+    ("POST", "/api/command"), ("POST", "/api/firmware"), ("POST", "/api/camera"), ("POST", "/api/sd"),
+];
 
 /// Pages served when nothing else is configured: none.
 const NO_ASSETS: &[(&str, &[u8])] = &[];
@@ -97,7 +116,7 @@ impl WebServer {
         let port = listener.local_addr()?.port();
         let allow_remote = !listener.local_addr()?.ip().is_loopback();
         let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new(),
-                                                  assets, allow_remote, state: String::new(), info: String::new(), frame: Vec::new() }));
+                                                  assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new() }));
         let s2 = shared.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
@@ -111,7 +130,7 @@ impl WebServer {
     /// (the wasm glue), and input arrives through `push_incoming*`. Same protocol, no transport.
     pub fn queued() -> WebServer {
         WebServer { shared: Arc::new(Mutex::new(Shared { queue: true, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir: String::new(), hello: Vec::new(),
-                                                         assets: NO_ASSETS, allow_remote: false, state: String::new(), info: String::new(), frame: Vec::new() })), port: 0 }
+                                                         assets: NO_ASSETS, allow_remote: false, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new() })), port: 0 }
     }
     pub fn send_text(&self, s: &str) { self.emit(1, s.as_bytes()); }
     pub fn send_binary(&self, d: &[u8]) { self.emit(2, d); }
@@ -126,7 +145,7 @@ impl WebServer {
     }
     /// Queue mode: take everything sent since the last call, as (1 = text, 2 = binary) messages.
     pub fn take_outbox(&self) -> Vec<(u8, Vec<u8>)> { self.shared.lock().unwrap().outbox.drain(..).collect() }
-    pub fn push_incoming(&self, s: String) { self.shared.lock().unwrap().incoming.push_back(s); }
+    pub fn push_incoming(&self, s: String) { self.shared.lock().unwrap().incoming.push_back((s, None)); }
     pub fn push_incoming_bin(&self, d: Vec<u8>) { queue_binary(&mut self.shared.lock().unwrap(), d); }
     pub fn set_hello(&self, frames: Vec<Vec<u8>>) { self.shared.lock().unwrap().hello = frames; }
     pub fn set_state(&self, state: String) { self.shared.lock().unwrap().state = state; }
@@ -134,7 +153,13 @@ impl WebServer {
     pub fn set_frame(&self, frame: Vec<u8>) { self.shared.lock().unwrap().frame = frame; }
     /// Only socket clients replay a late-join snapshot; queued consumers use the live outbox.
     pub fn needs_hello(&self) -> bool { !self.shared.lock().unwrap().queue }
-    pub fn poll_incoming(&self) -> Vec<String> { let mut sh = self.shared.lock().unwrap(); sh.incoming.drain(..).collect() }
+    pub fn poll_incoming(&self) -> Vec<String> { self.poll_incoming_replies().into_iter().map(|(m, _)| m).collect() }
+    /// The messages that arrived, each with where its outcome goes when it came through the API.
+    pub fn poll_incoming_replies(&self) -> Vec<(String, Option<Reply>)> { let mut sh = self.shared.lock().unwrap(); sh.incoming.drain(..).collect() }
+    /// Host names requests may be addressed to besides `localhost` and IP addresses.
+    pub fn allow_hosts(&self, hosts: &[String]) {
+        self.shared.lock().unwrap().allowed_hosts = hosts.iter().map(|h| h.trim().trim_end_matches('.').to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
+    }
     pub fn poll_incoming_bin(&self) -> Vec<Vec<u8>> { let mut sh = self.shared.lock().unwrap(); sh.incoming_bin.drain(..).collect() }
     pub fn clients(&self) -> usize { self.shared.lock().unwrap().clients.len() }
 }
@@ -152,6 +177,34 @@ fn queue_binary(sh: &mut Shared, d: Vec<u8>) {
     } else if sh.incoming_bin.iter().filter(|m| m.first() != Some(&3)).count() < 8 {
         sh.incoming_bin.push_back(d);
     }
+}
+
+/// Whether a request is addressed to this server by a name no one else controls. A page that
+/// DNS rebinding moved onto this server's address still addresses its requests to its own
+/// domain, and as far as its browser knows it is same-origin with them, so the Origin check
+/// alone lets it through. Accepted: an IPv4 or IPv6 literal (rebinding needs a name), the name
+/// `localhost` (it always resolves to loopback: RFC 6761, section 6.3), and the names the user
+/// allows (`--allow-host`). One Host field with a valid value is required (RFC 9112, section 3.2:
+/// a request without one, with two, or with an invalid value is answered 400).
+fn host_check(head: &str, allowed: &[String]) -> Result<(), (&'static str, &'static str)> {
+    const BAD: (&str, &str) = ("400 Bad Request", "one valid Host header is required");
+    let mut hosts = head.lines().skip(1).take_while(|l| !l.is_empty())
+        .filter_map(|l| l.split_once(':').filter(|(n, _)| n.trim().eq_ignore_ascii_case("Host")).map(|(_, v)| v.trim()));
+    let (Some(host), None) = (hosts.next(), hosts.next()) else { return Err(BAD) };
+    let port_ok = |p: &str| p.is_empty() || (p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok());
+    if let Some(rest) = host.strip_prefix('[') {
+        // an IP-literal (RFC 3986, section 3.2.2): only IPv6 here
+        let (ip, port) = rest.split_once(']').ok_or(BAD)?;
+        if ip.parse::<std::net::Ipv6Addr>().is_err() || !port.strip_prefix(':').map_or(port.is_empty(), port_ok) { return Err(BAD) }
+        return Ok(());
+    }
+    let (name, port) = host.rsplit_once(':').unwrap_or((host, ""));
+    if !port_ok(port) || name.is_empty() { return Err(BAD) }
+    if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_') { return Err(BAD) }
+    if name.parse::<std::net::Ipv4Addr>().is_ok() { return Ok(()) }
+    let name = name.trim_end_matches('.').to_ascii_lowercase();
+    if name == "localhost" || allowed.iter().any(|a| *a == name) { return Ok(()) }
+    Err(("403 Forbidden", "this server is not known by that name: address it as localhost or by IP address, or start m5emu with --allow-host NAME"))
 }
 
 /// A page from another host may connect when it was served by this server: its Origin names
@@ -242,6 +295,8 @@ fn content_type(path: &str) -> &'static str {
     }
 }
 
+fn error_json(why: &str) -> String { format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(why)) }
+
 fn http_response(stream: &mut TcpStream, status: &str, ctype: &str, body: &[u8]) -> std::io::Result<()> {
     write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", body.len())?;
     stream.write_all(body)
@@ -257,7 +312,8 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
     let head_end = req.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
     let text = String::from_utf8_lossy(&req[..head_end]);
     let key = header(&text, "Sec-WebSocket-Key").map(str::to_string);
-    let allow_remote = shared.lock().unwrap().allow_remote;
+    let (allow_remote, allowed) = { let sh = shared.lock().unwrap(); (sh.allow_remote, sh.allowed_hosts.clone()) };
+    if let Err((status, why)) = host_check(&text, &allowed) { let _ = http_response(&mut stream, status, "text/plain", why.as_bytes()); return; }
     let trusted = if allow_remote { same_origin(&text) } else { stream.local_addr().is_ok_and(|addr| local_origin(&text, addr.port())) };
     let Some(key) = key else {
         let method = text.split_whitespace().next().unwrap_or("GET").to_string();
@@ -266,6 +322,7 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
         if let Some(api) = path.strip_prefix("/api/") {
             // the HTTP face of the protocol: the same messages a page sends over its socket
             if !trusted { let _ = http_response(&mut stream, "403 Forbidden", "text/plain", b"foreign Origin denied"); return; }
+            if !ROUTES.contains(&(method.as_str(), path)) { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"no such endpoint"); return; }
             let length = header(&text, "Content-Length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
             if length > 64 << 20 { let _ = http_response(&mut stream, "413 Content Too Large", "text/plain", b"too large"); return; }
             let mut body = req[head_end..].to_vec();
@@ -281,7 +338,23 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                     Some(bmp) => { let _ = http_response(&mut stream, "200 OK", "image/bmp", &bmp); }
                     None => { let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"no frame yet"); }
                 },
-                ("POST", "command") => { shared.lock().unwrap().incoming.push_back(String::from_utf8_lossy(&body).to_string()); ok(&mut stream); }
+                // the message is checked against the protocol here and applied by the machine,
+                // which answers whether it could (a part the device lacks, a key it does not have)
+                ("POST", "command") => {
+                    let text = String::from_utf8_lossy(&body).to_string();
+                    if let Err(e) = crate::protocol::check_message(&text) {
+                        let _ = http_response(&mut stream, "400 Bad Request", "application/json", error_json(&e).as_bytes());
+                        return;
+                    }
+                    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+                    shared.lock().unwrap().incoming.push_back((text, Some(tx)));
+                    match rx.recv_timeout(REPLY_WAIT) {
+                        Ok(Ok(())) => ok(&mut stream),
+                        Ok(Err(e)) => { let _ = http_response(&mut stream, "422 Unprocessable Content", "application/json", error_json(&e).as_bytes()); }
+                        // still queued: the machine applies it when it next polls its input
+                        Err(_) => { let _ = http_response(&mut stream, "202 Accepted", "application/json", b"{\"ok\":true,\"queued\":true}"); }
+                    }
+                }
                 // POST /api/firmware[?offset=0x10000]: the body is the image
                 ("POST", "firmware") => {
                     let offset = query(&target, "offset").and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), if v.starts_with("0x") { 16 } else { 10 }).ok()).unwrap_or(u32::MAX);
@@ -297,11 +370,11 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                     queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
                 }
                 ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream); }
-                // documents that describe the API (its OpenAPI file) are served from the embedded assets
-                ("GET", _) if shared.lock().unwrap().assets.iter().any(|(name, _)| *name == path) => {
-                    let body = shared.lock().unwrap().assets.iter().find(|(name, _)| *name == path).map(|(_, bytes)| bytes.to_vec()).unwrap_or_default();
-                    let _ = http_response(&mut stream, "200 OK", content_type(path), &body);
-                }
+                // the document that describes the API is served from the embedded assets
+                ("GET", "openapi.yaml") => match shared.lock().unwrap().assets.iter().find(|(name, _)| *name == path).map(|(_, bytes)| bytes.to_vec()) {
+                    Some(body) => { let _ = http_response(&mut stream, "200 OK", content_type(path), &body); }
+                    None => { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"not built in"); }
+                },
                 _ => { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"no such endpoint"); }
             }
             return;
@@ -352,7 +425,7 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
         match op {
             8 => break,
             9 => { if tx.send(frame(10, &data)).is_err() { break; } }
-            1 => { shared.lock().unwrap().incoming.push_back(String::from_utf8_lossy(&data).to_string()); }
+            1 => { shared.lock().unwrap().incoming.push_back((String::from_utf8_lossy(&data).to_string(), None)); }
             2 => queue_binary(&mut shared.lock().unwrap(), data),
             _ => {}
         }

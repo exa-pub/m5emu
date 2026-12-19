@@ -70,6 +70,9 @@ const RSSI: u8 = 25;
 const POLL_US: u64 = 1_000;
 const HTTP_INSTANCES: usize = 4;
 const SOCKETS: usize = 6;
+/// The largest chunk of a chunked HTTP body the model waits for whole (**guess**: the modem's
+/// buffer is not documented; it streams far smaller pieces).
+const MAX_CHUNK: usize = 16 << 20;
 const CONTENT_PIECE: usize = 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
@@ -387,7 +390,10 @@ impl Ml307 {
                 let Some(eol) = h.response.windows(2).position(|w| w == b"\r\n") else { break };
                 let size = usize::from_str_radix(String::from_utf8_lossy(&h.response[..eol]).split(';').next().unwrap_or("").trim(), 16).unwrap_or(0);
                 if size == 0 { done = true; h.response.clear(); break; }
-                if h.response.len() < eol + 2 + size + 2 { break; }
+                // a chunk size from the network that no buffer could hold ends the body (RFC 9112
+                // 7.1: recipients must anticipate large numerals and prevent overflows)
+                let Some(need) = size.checked_add(eol + 4).filter(|&n| n <= MAX_CHUNK) else { done = true; h.response.clear(); break };
+                if h.response.len() < need { break; }
                 pieces.push(h.response[eol + 2..eol + 2 + size].to_vec());
                 h.response.drain(..eol + 2 + size + 2);
             }
@@ -657,6 +663,17 @@ mod tests {
         assert_eq!(body.len(), 3000);
         assert_eq!(body[1000], (1000 % 256) as u8);
         assert!(at(&mut m, &mut t, "AT+MHTTPDEL=0", 5).contains("OK"));
+    }
+
+    #[test]
+    fn a_chunk_size_beyond_any_buffer_ends_the_body() {
+        let mut m = Ml307::new();
+        let mut t = 0;
+        at(&mut m, &mut t, "AT+MHTTPCREATE=\"http://10.0.2.103\"", 5);
+        // once `eol + 2 + size + 2` overflowed before the slice
+        m.http_data(0, b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\nffffffffffffffff\r\nxyz", false);
+        assert!(matches!(m.http[0].as_ref().unwrap().state, HttpState::Done));
+        m.http_data(0, b"more", true);
     }
 
     #[test]

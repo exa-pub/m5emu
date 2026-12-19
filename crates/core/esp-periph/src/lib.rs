@@ -58,6 +58,7 @@ pub use sha::Sha;
 pub use aes::Aes;
 pub use rsa::Rsa;
 pub use gdma::{read_desc, DmaDesc, Gdma, GdmaInCh, GdmaOutCh, DMA_ADDR_BASE, GDMA_CHANNELS, GDMA_CH_STRIDE};
+pub use sdmmc::DmaMemory;
 pub use i2s::I2s;
 pub use rmt::{Rmt, RmtTxCh, RMT_MEM_WORDS};
 pub use gpspi::{GpSpi, GpSpiTransfer};

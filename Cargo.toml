@@ -96,6 +96,8 @@ serde      = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml       = "0.8"
 jpeg-encoder = "0.7"
+# property tests and fuzzing of parsers (dev only)
+proptest   = { version = "1", default-features = false, features = ["std"] }
 # ours: the board side
 chips      = { path = "crates/chips" }
 board-kit  = { path = "crates/board-kit" }
@@ -168,3 +170,11 @@ lto = "thin"
 codegen-units = 16
 incremental = true
 debug = "line-tables-only"
+
+# The `fast` build with Rust's overflow checks and debug assertions on: an integer that wraps
+# where the code does not say `wrapping_*` panics instead of going on with a wrong value. The
+# regression suite runs on it to find such places (`--bin target/regress-checked/m5emu`).
+[profile.regress-checked]
+inherits = "fast"
+overflow-checks = true
+debug-assertions = true
