@@ -93,7 +93,9 @@ fn external_decoder_matches_objdump() {
 /// instruction (`.byte`) must be illegal here too. The words are assembled as `.byte` data into an
 /// ELF object by `xtensa-esp32s3-elf-as` and listed by `xtensa-esp32s3-elf-objdump -d` (esp-14.2.0,
 /// the S3's configuration, which decodes every LX7 core instruction and the PIE), from the
-/// launchers `scripts/qemu-oracle.sh` writes. `DECODER_FUZZ_WORDS` (default 1,000,000),
+/// launchers `scripts/qemu-oracle.sh` writes. The ESP32's objdump gives no usable listing (it
+/// decodes the words in the wrong byte order), so the ESP32's own extras (DFP accelerator,
+/// EXPSTATE) are left to the corpus test. `DECODER_FUZZ_WORDS` (default 1,000,000),
 /// `DECODER_FUZZ_SEED`.
 #[test]
 #[ignore = "needs objdump: sh scripts/qemu-oracle.sh setup, then M5EMU_QEMU=<dir>"]

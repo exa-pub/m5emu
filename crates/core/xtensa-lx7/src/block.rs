@@ -18,9 +18,9 @@
 //! - **Control flow**: after each instruction the actual `pc` is compared with the fall-through
 //!   address, so taken branches and exceptions leave the block immediately.
 //! - **Self-modifying code**: a block remembers the write-version of the (at most two) pages
-//!   it was decoded from and is rebuilt when either changes. Stores from within a block
-//!   into its own remaining instructions take effect at the next block entry — on silicon
-//!   that case needs `isync` anyway, and `isync` ends a block.
+//!   it was decoded from and is rebuilt when either changes. A store into the block's own code
+//!   ends the block after it, so what follows is fetched again as the interpreter fetches every
+//!   instruction.
 //! - **Window overflow** checks stay per instruction; they are the one check that matters.
 use crate::bus::Bus;
 use crate::decode::{Insn, Op};

@@ -25,8 +25,9 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
   across two version pages) and (manual) lockstep.
 - E5 (manual): `crates/m5emu/tests/stress.rs` for cross-modifying code in the code cache.
 - E3: the clock, the bus, the page map (stores move their pages; a write past a source's end
-  moves none, found by WP5's property tests), the x86 code cache (code written over code that ran).
+  moves none, by property tests), the x86 code cache (code written over code that ran).
   `oracle.rs` (feature `oracle`) is test support: the GDB remote-protocol client of the CPU
   crates' QEMU tests.
 - Gaps: the AArch64 encoder test compiles only on aarch64 (the arm64 CI job runs it); page
-  versions are u32 and wrap; pc 1 is the empty-slot marker ([R10](../../../docs/audit/risks.md#r10)).
+  versions are u32 and wrap; pc 1 is the empty-slot marker, so a jump to address 1 runs a
+  phantom block instead of faulting (R10 in [docs/risks.md](../../../docs/risks.md)).

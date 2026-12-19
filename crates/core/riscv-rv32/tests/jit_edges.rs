@@ -1,4 +1,4 @@
-//! Edges of the block cache and the JIT (risk R10 of docs/audit/risks.md) that the random parity
+//! Edges of the block cache and the JIT (risk R10 of docs/risks.md) that the random parity
 //! test does not reach, each run through `Core::run` with blocks (compiled where the host has the
 //! JIT) and with the single-step interpreter, which must leave identical cores and memories after
 //! every dispatch: an interrupt line raised between dispatches of a loop of linked blocks, code

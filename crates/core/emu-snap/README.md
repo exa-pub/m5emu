@@ -16,13 +16,14 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual): `scripts/regress.py --twice snapshot` saves every proof at a seeded random time,
   loads it in a new process and compares the rest with the straight run byte for byte;
-  480 of 480 identical (WP3, after fixing the three gaps it found); `crates/m5emu/tests/snapshot.rs`
-  saves each image at three points and checks that two processes write the same file, identical
-  on eight images covering every SoC and the P4 with its C6 co-processor. Neither runs in CI
-  (ROMs and firmware); the nightly workflow runs the test on two images and has not run yet.
-- E4: `regress.py --snapshots DIR` starts proofs from each firmware's saved boot (branches fork the process instead and do not use this crate).
-- E3: 3 unit tests in `src/lib.rs` (containers grow on load, shared parts once, shape mismatch refused).
+  `crates/m5emu/tests/snapshot.rs` saves each image at three points and checks that two
+  processes write the same file, on images covering every SoC and the P4 with its C6
+  co-processor. Neither runs in CI (ROMs and firmware); the nightly workflow runs the test on two
+  images.
+- E4: `regress.py --snapshots DIR` starts proofs from each firmware's saved boot (branches fork
+  the process instead and do not use this crate).
+- E3: unit tests in `src/lib.rs` (containers grow on load, shared parts once, shape mismatch
+  refused).
 - Gaps: a skipped field that is guest-visible shows only when a proof reaches it after a
-  snapshot; `esp_soc::Machine` names why each of its skipped fields is not state
-  ([R11](../../../docs/audit/risks.md#r11), closed); `M5EMU_SNAPSHOT_MAP` names the structure
-  where two snapshots differ.
+  snapshot; `esp_soc::Machine` names why each of its skipped fields is not state;
+  `M5EMU_SNAPSHOT_MAP` names the structure where two snapshots differ.

@@ -1,17 +1,24 @@
 #!/bin/sh
 # Fetch the pinned release of Espressif's QEMU, and write the launchers the CPU crates'
-# differential tests use: QEMU, and objdump/as from the pinned ESP-IDF image. How the tests use
-# them: docs/audit/oracle.md.
+# differential tests use: QEMU, and objdump/as from the pinned ESP-IDF image. How the tests
+# work and how to triage a difference: crates/core/xtensa-lx7/README.md#qemu-oracle.
 #
 #   sh scripts/qemu-oracle.sh setup [DIR]      fetch, verify and write launchers into DIR
-#   sh scripts/qemu-oracle.sh test [DIR]       setup, then run the differential tests
+#   sh scripts/qemu-oracle.sh test [DIR]       setup, then run the QEMU and objdump tests of
+#                                              xtensa-lx7 and riscv-rv32
 #
-# DIR defaults to $M5EMU_QEMU or ~/.cache/m5emu/qemu-oracle; the tests read M5EMU_QEMU=DIR.
+# DIR defaults to $M5EMU_QEMU or ~/.cache/m5emu/qemu-oracle; the tests read M5EMU_QEMU=DIR, so
+# after a setup one test runs alone as
+#   M5EMU_QEMU=DIR QEMU_DIFF_INSNS=100000 cargo test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture
+#
 # QEMU runs natively when the host has its libraries (pixman, SDL2, slirp, ...), otherwise in the
 # ESP-IDF v5.5 image (pinned by digest, which has them) on the host's network so that the tests
 # reach its GDB stub. objdump and as (esp-14.2.0_20241119) always come from that image.
 set -eu
 
+# The release's source is tag commit d671194196679aed9aa97a7bc1f4aa99ba01dd7c of espressif/qemu. Its
+# Xtensa cores are Tensilica's configuration overlays of the ESP32 and S3 (target/xtensa/core-esp32*,
+# also the source of binutils' tables); its RISC-V machines esp32c3 and esp32p4 are Espressif's.
 TAG=esp-develop-9.2.2-20261109
 VER=esp_develop_9.2.2_20261109
 BASE=https://github.com/espressif/qemu/releases/download/$TAG
@@ -87,5 +94,5 @@ case $cmd in
         cargo test --release -p xtensa-lx7 --test objdump_diff fuzz -- --ignored --nocapture
         cargo test --release -p riscv-rv32 --test objdump_diff fuzz -- --ignored --nocapture
         ;;
-    *) echo "usage: $0 setup|test [DIR]" >&2; exit 2 ;;
+    *) echo "usage: $0 setup|test [DIR]  (see crates/core/xtensa-lx7/README.md#qemu-oracle)" >&2; exit 2 ;;
 esac

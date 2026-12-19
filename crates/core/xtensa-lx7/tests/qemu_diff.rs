@@ -8,8 +8,8 @@
 //! Ignored: it needs QEMU (`sh scripts/qemu-oracle.sh setup`, then `M5EMU_QEMU=<dir>`).
 //! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32,esp32s3`),
 //! `QEMU_DIFF_JOBS` (QEMU instances, default 4), `QEMU_DIFF_SEED`. Every difference is either
-//! triaged in `triage` below (with its source) or fails the test. Method and results:
-//! docs/audit/oracle.md.
+//! triaged in `triage` below (with its source) or fails the test. How to run it and triage:
+//! crates/core/xtensa-lx7/README.md#qemu-oracle.
 use emu_core::bus::{tlb_index, FastMem, TlbEntry, TLB_ENTRIES, VPAGE_SHIFT};
 use emu_core::oracle::Qemu;
 use std::collections::BTreeMap;
@@ -244,8 +244,8 @@ fn excluded(i: &Insn, cfg: Cfg) -> bool {
         // tests/semantics.rs and pie.rs's tests only
         Pie => cfg == Cfg::Esp32s3,
         _ if cfg == Cfg::Esp32s3 && touches_fp(i) => true,
-        // QEMU aborts on an RFI of a level outside 2..=7 (an assertion in its exception dispatch;
-        // reported in docs/audit/oracle.md); both cores raise illegal instruction
+        // QEMU aborts on an RFI of a level outside 2..=7 (an assertion in its exception
+        // dispatch); both cores raise illegal instruction
         Rfi => !(2..=7).contains(&i.imm),
         _ => false,
     }

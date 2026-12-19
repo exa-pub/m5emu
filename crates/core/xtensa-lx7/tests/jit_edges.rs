@@ -1,4 +1,4 @@
-//! The edges of the block cache and the JIT (risk R10 of docs/audit/risks.md), each run three
+//! The edges of the block cache and the JIT (risk R10 of docs/risks.md), each run three
 //! ways, one instruction at a time (`step`), through blocks interpreted and through compiled
 //! blocks, which must leave identical cores and memories after every dispatch: a store into the
 //! running block, code changed between dispatches (another core, DMA), an instruction straddling

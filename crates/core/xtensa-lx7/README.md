@@ -32,30 +32,48 @@ checked: [docs/jit.md](../../../docs/jit.md).
   of LEND whose own next address is the old or the new LEND loops by the new one (the ISA asks for
   an ISYNC there).
 
+## QEMU oracle
+
+After a change to an instruction's semantics or to a decoder, run the CPU crates against
+Espressif's QEMU and binutils (the nightly workflow does the same; `riscv-rv32` alike):
+
+```sh
+sh scripts/qemu-oracle.sh test [DIR]    # fetch and check the pinned QEMU, write launchers, run all
+M5EMU_QEMU=DIR QEMU_DIFF_INSNS=100000 cargo test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture
+M5EMU_QEMU=DIR cargo test --release -p xtensa-lx7 --test objdump_diff fuzz -- --ignored --nocapture
+```
+
+The script pins QEMU and the ESP-IDF image whose `objdump` and `as` the tests use; QEMU runs
+natively when the host has its libraries, else in that image.
+
+- `qemu_diff` steps random streams from random state through this interpreter and QEMU's GDB
+  stub (`emu_core::oracle`), compares the registers after every instruction and the memory
+  written at the end, then runs each stream through blocks and the JIT, which must end where
+  the interpreter did. What it leaves out is in `excluded`, with the reason.
+- `fuzz` of `objdump_diff` lists random words with objdump: an instruction it decodes must
+  decode here to the same mnemonic, operands and length, a word it refuses must be illegal here.
+- Triage: a difference, keyed by mnemonic and kind (which side trapped and why, or which fields
+  differ), fails the test unless a rule in `triage` matches it. A rule's text says whose it is
+  (`ours:`, `QEMU:`, `undocumented:`, `harness:`) and its source (QEMU's file and function, the
+  ISA, ESP-IDF). A crash of QEMU is a difference too.
+
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
-- E5 (manual, nightly): `tests/qemu_diff.rs` steps random instruction streams through this
-  interpreter and Espressif's QEMU (`-cpu esp32`, `-cpu esp32s3`), 10^6 instructions per core, comparing
-  every register after every instruction and the memory written; the same streams through the
-  block interpreter and the JIT. On the ESP32: the base ISA, windows and their exceptions,
-  zero-overhead loops, MAC16, the FPU (round to nearest); on the S3 the same without the FPU and
-  the PIE, which QEMU's GDB stub cannot reach. Each difference triaged
-  ([docs/audit/oracle.md](../../../docs/audit/oracle.md)).
+- E5 (manual, nightly): the [QEMU oracle](#qemu-oracle). On the ESP32: the base ISA, windows
+  and their exceptions, zero-overhead loops, MAC16, the FPU (round to nearest); on the S3 the
+  same without the FPU and the PIE, which QEMU's GDB stub cannot reach.
 - E5: `tests/objdump_diff.rs` decodes the checked-in corpus (an app and the mask ROM) as binutils
-  does, and (manual, nightly) 10^6 random words as `xtensa-esp32s3-elf-objdump`; `tests/operands.rs`
-  against GNU as; `tests/jit_parity.rs` runs 20,000 random programs through the x86-64 JIT and
-  the block interpreter, and `tests/jit_edges.rs` the cache's edge cases three ways, each CI run.
-- E5 (manual): lockstep of a JIT and an interpreting machine on nine ESP32 and S3 images.
-- E4: the 368 ESP32 and S3 proofs.
+  does; `tests/operands.rs` against GNU as;
+  `tests/jit_parity.rs` runs 20,000 random programs through the x86-64 JIT and the block
+  interpreter, and `tests/jit_edges.rs` the cache's edge cases three ways, each CI run.
+- E5 (manual): lockstep of a JIT and an interpreting machine on nine ESP32 and S3 images;
+  every ESP32 and S3 proof loaded from a snapshot at a random time ends as the straight run.
+- E4: the ESP32 and S3 proofs.
 - E3: `semantics`, `isa_regressions`, `pricing`, `pricing_parity`, `jit_memory`, PIE tests;
   expected values hand-written from the ISA reference.
-- E5 (manual): timing does not depend on the block cache: a block cut short keeps its place
-  through a flush and a snapshot (`BlockCache::rebuild`); every ESP32 and S3 proof loaded from a
-  snapshot at a random time ends as the straight run (`regress.py --twice snapshot`).
-- E1: the PIE FFT instructions' rounding; the FPU's rounding modes, flags and NaNs; no region
-  protection ([README](../../../README.md#what-is-emulated)).
+- E1: the [known discrepancies](#known-discrepancies).
 - Gaps: the S3's FPU and PIE and interrupts have no oracle beyond this interpreter; the AArch64
-  backend is only type-checked on x86-64 and runs in the arm64 CI job, whose parity test is still
-  x86-only ([R2](../../../docs/audit/risks.md#r2)).
+  backend runs only in the arm64 CI job, whose parity test is still x86-only (R2 in
+  [docs/risks.md](../../../docs/risks.md)).

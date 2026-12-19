@@ -23,6 +23,10 @@
 //! - **Self-modifying code**: a block is valid while the versions of the (at most two) pages it
 //!   was decoded from hold. A store into the block's own pages ends it after the store, so the
 //!   next instruction is fetched again, as the interpreter would.
+//! - **The pc the bus sees** (`Bus::note_pc`; the C5 and C6 keep the last one as the "saved PC"
+//!   a reset reports): helpers show it as the interpreter would, and compiled code records the
+//!   last instruction it ran at each exit (`Cpu::last_pc`), which the core shows the bus when the
+//!   code returns. Only `--debug pcs`, which counts every pc, needs `--no-jit`.
 use crate::bus::Bus;
 use crate::decode::{Insn, Op};
 use crate::exec::{exec_insn, Trap};
