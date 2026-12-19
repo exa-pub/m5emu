@@ -27,6 +27,13 @@
 //! ILI9342C is modelled (a guess). Both mirror its axes (esp-bsp `bsp_display.c` L140): it sits
 //! half a turn round. The TT21100's x runs against the picture (esp-bsp mirror_x, L229).
 //!
+//! USB: GPIO19 and 20 are the S3's own USB D- and D+ (the ADF guide's pin table: "ESP_USB_DM/DP
+//! (Reserve)"); xiaozhi's RNDIS build uses them as a USB host port for a 4G dongle ("this
+//! development board has its own USB HOST interface", 78/xiaozhi-esp32 PR #1655). A dongle in
+//! RNDIS mode (`chips::radio::rndis_4g`) sits there, supplied with the board (where its VBUS
+//! comes from is not documented: a guess). Firmware that does not run the OTG controller as a
+//! host never sees it.
+//!
 //! Not modelled: the camera connector (no sensor is part of the kit), the microSD slot (SDMMC),
 //! the battery's ADC; the LEDs sit under the LCD board and are not drawn.
 //! Guesses (in the README): the ladder rests at 3.3 V; the PSRAM is 8 MB.
@@ -36,6 +43,7 @@ use chips::audio::ns4150b::Ns4150b;
 use chips::display::{PanelSpec, ILI9342C};
 use chips::io_expander::tca9554::{Pca953x, Variant};
 use chips::io_expander::IoExpander;
+use chips::radio::rndis_4g::Rndis4g;
 use chips::touch::tt21100::{self, Tt21100};
 use std::sync::OnceLock;
 
@@ -101,7 +109,9 @@ pub fn board() -> Board {
         // echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P
         // (SCH_ESP32-S3-KORVO-2_V3_0 sheet "AEC")
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
-        .with_i2c(i2c).with_spi(spi).ready()
+        .with_i2c(i2c).with_spi(spi)
+        .with_usb(&shared(Rndis4g::new()))
+        .ready()
 }
 
 pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-korvo-2"), build: board }] }

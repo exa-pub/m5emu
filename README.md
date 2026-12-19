@@ -121,7 +121,7 @@ downloads a device's into `firmware/`.
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
 | Timing | the CPU clock the firmware selects (the crystal at boot, then 80, 160 or 240 MHz), followed by CCOUNT, the CPU timers and the log timestamps; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
-| USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL), or its USB video class camera, whose MJPEG frames it checks and counts on the console |
+| USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL), or its USB video class camera, whose MJPEG frames it checks and counts on the console. As a host (ESP-IDF's USB host stack): a device the board has on the USB pins, the RNDIS 4G dongle of the Korvo-2 |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
@@ -182,8 +182,11 @@ Known discrepancies:
   library, where one shift (from +0xCA0) is a guess; BLE and 802.15.4 are not modelled.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.
-- Cellular modems (the ML307R, the NT26K): answers and registration are immediate, the signal
-  and operator fixed, the identities made up; the ML307R's own TLS is not modelled, so an HTTPS
+- Cellular modems (the ML307R, the NT26K, the RNDIS 4G dongle): answers and registration are
+  immediate, the signal and operator fixed, the identities made up; the dongle's VID:PID is from
+  Espressif's example log, its data connection's MTU (1400 bytes, to which it clamps the MSS of
+  TCP SYNs) and link speed are guesses, and where its VBUS comes from on the Korvo-2 is not
+  documented; the ML307R's own TLS is not modelled, so an HTTPS
   request or TLS socket through it fails its handshake (the NT26K carries the SoC's own TLS); a
   modem network's NAT to the host is not recorded by `--record`.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a
@@ -265,8 +268,9 @@ Known discrepancies:
   SenseCAP Watcher).
 - The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as
   LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
-- ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no
-  host mode); the computer on the cable binds CDC-ACM and the video class (MJPEG only) and
+- ESP32-S3 USB OTG: device mode in slave and buffer-DMA mode, host mode in scatter/gather DMA
+  mode (as ESP-IDF's host stack uses it; no isochronous, split or low-speed transactions; a
+  NAKed transaction waits for the next frame, HFNUM.FrRem reads 0); the computer on the cable binds CDC-ACM and the video class (MJPEG only) and
   nothing else yet (no HID, no mass storage). The incomplete-isochronous interrupts are never
   raised. The eFuse that selects the transceiver is taken as not burnt. While the connector
   belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather than

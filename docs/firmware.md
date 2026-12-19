@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-469 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 424 proven, 2 partial, 26 firmware bug, 5 not run, 12 not emulated.
+469 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 425 proven, 1 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 51 | 34 |  | 16 | 1 |  |
-| esp32s3 | 300 | 276 | 1 | 7 | 4 | 12 |
+| esp32s3 | 300 | 277 |  | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 196 | 1 | 24 |  | 6 |
+| [xiaozhi](#xiaozhi) | 227 | 197 |  | 24 |  | 6 |
 
 ## By kind
 
@@ -436,7 +436,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-box-3) | 2.6.0 | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-box-lite) | 2.6.0 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **proven** |
@@ -975,7 +975,7 @@ Espressif ESP32-S3-Korvo-2 V3.0: [firmware.toml](../devices/espressif/src/esp32_
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Brookesia chatbot (Korvo-2 v3)](https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin) | demo |  | esp32s3 | merged-bin | 15.3 MB | `06a0833cc16e…` | GitHub Pages espressif.github.io | **proven**: `chatbot` screen, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `28431bd97de0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
-| [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3-rndis.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `bcf154b2264a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: shows "Initializing..." and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model ([note](../devices/espressif/src/esp32_s3_korvo_2/README.md)) |
+| [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3-rndis.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `bcf154b2264a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `rndis` screen, cellular, 5 s |
 
 #### espressif/esp32_s3_lcd_ev_board
 
