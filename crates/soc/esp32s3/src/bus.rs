@@ -324,15 +324,6 @@ impl SocBus {
         self.approximate_cache_yield_miss = enabled;
     }
 
-    pub fn set_approximate_cache_inline(&mut self) -> bool {
-        if !cfg!(all(target_arch = "wasm32", feature = "cache-inline")) { return false; }
-        if self.approximate_cache.as_mut().and_then(|c| c.inline_view()).is_none() { return false; }
-        self.approximate_cache_inline = true;
-        self.approximate_cache_fast_internal = true;
-        self.invalidate_tlb();
-        true
-    }
-
     pub fn take_approximate_cache_penalty(&mut self) -> u32 {
         std::mem::take(&mut self.approximate_cache_pending)
     }

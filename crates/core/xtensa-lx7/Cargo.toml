@@ -12,7 +12,3 @@ emu-core.workspace = true
 [features]
 # phase marks and the layout of compiled blocks for the run-loop profiler (emu_core::prof)
 profile = ["emu-core/profile"]
-wasm-jit-tests = []
-wasm-jit-profile = []
-wasm-cpu-profile = []
-wasm-cache-inline = []

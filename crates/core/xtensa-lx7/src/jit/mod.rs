@@ -1,4 +1,4 @@
-//! Code generation for scheduled blocks (AArch64 and WASM). A compiled block is the same straight-line
+//! Code generation for scheduled blocks (AArch64 here, x86-64 in `x64.rs`). A compiled block is the same straight-line
 //! run `block.rs` interprets, with the same exit rules — cut by budget, timer bound handled by the
 //! caller, `lend` checked after every fall-through instruction, exceptions and interrupt-line
 //! changes leaving immediately — so the interpreter is the oracle and the two must produce
@@ -592,7 +592,7 @@ mod native {
 #[path = "x64.rs"]
 mod native;
 
-#[cfg(not(any(target_arch = "wasm32", all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")), all(target_arch = "x86_64", target_os = "linux"))))]
+#[cfg(not(any(all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")), all(target_arch = "x86_64", target_os = "linux"))))]
 mod native {
     use crate::block::BlockInsn;
     use crate::bus::Bus;
@@ -615,10 +615,6 @@ mod native {
     pub const CODE_END: u32 = 0; pub const CODE_LEFT: u32 = 1; pub const CODE_TRAP: u32 = 2; pub const CODE_CUT: u32 = 3; pub const CODE_TRAP_PRE: u32 = 4;
 }
 
-#[cfg(target_arch = "wasm32")]
-#[path = "wasm.rs"]
-mod native;
-
 pub use native::*;
 
 /// Whether compiled blocks go on into the next one (block linking) instead of returning.
@@ -628,5 +624,4 @@ pub const LINKS: bool = cfg!(all(target_arch = "x86_64", target_os = "linux"));
 /// `--no-jit`, makes the interpreter run instead, the oracle the backends are tested against).
 pub const DEFAULT_ON: bool = AVAILABLE;
 
-#[cfg(not(target_arch = "wasm32"))]
 pub fn ready(_: &CodeCache, _: u32, _: u32) -> bool { true }
