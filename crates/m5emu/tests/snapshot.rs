@@ -6,7 +6,9 @@
 //! image is saved at half the time before its first input (or its end), at 1 ms before it, and
 //! at a random time of the run (seeded by `M5EMU_SNAPSHOT_SEED`, default 1), which may be after
 //! inputs: the script is in the snapshot, so that load runs without `--script`. A loaded run must
-//! print its log (the end-of-run lines at least): an empty one is a failure, not a match.
+//! print its log (the end-of-run lines at least): an empty one is a failure, not a match. Two
+//! processes saving at the same time write the same file, byte for byte (no host address or
+//! hash order in it).
 //!
 //! Needs the mask ROMs and firmware images, so it is ignored by default:
 //!
@@ -31,14 +33,22 @@ fn parse(spec: &str) -> Case {
 }
 
 /// A run of the case to `seconds`, with its script (unless a loaded snapshot holds it), a
-/// screenshot and its output in `dir/name.*`.
+/// screenshot (an empty file for a board without a display) and its output in `dir/name.*`.
 fn run(case: &Case, seconds: f64, dir: &Path, name: &str, extra: &[String], script: bool) -> (Vec<u8>, Vec<u8>) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_m5emu"));
-    c.args(["--device", &case.device, "--no-web", "--fast", "--seed", "1", "--epoch", "1767225600", "--no-internet", "--dump-regs", "--debug", "air"]);
-    if let Some(co) = &case.coprocessor { c.args(["--coprocessor", co]); }
-    if let (Some(s), true) = (&case.script, script) { c.args(["--script", s]); }
-    c.args(["--seconds", &seconds.to_string(), "--screenshot"]).arg(dir.join(format!("{name}.png"))).args(extra);
-    let out = c.arg(&case.image).output().unwrap();
+    let command = |screen: bool| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_m5emu"));
+        c.args(["--device", &case.device, "--no-web", "--fast", "--seed", "1", "--epoch", "1767225600", "--no-internet", "--dump-regs", "--debug", "air"]);
+        if let Some(co) = &case.coprocessor { c.args(["--coprocessor", co]); }
+        if let (Some(s), true) = (&case.script, script) { c.args(["--script", s]); }
+        c.args(["--seconds", &seconds.to_string()]);
+        if screen { c.arg("--screenshot").arg(dir.join(format!("{name}.png"))); }
+        c.args(extra).arg(&case.image).output().unwrap()
+    };
+    let mut out = command(true);
+    if !out.status.success() && String::from_utf8_lossy(&out.stderr).contains("has no display") {
+        out = command(false);
+        std::fs::write(dir.join(format!("{name}.png")), b"").unwrap();
+    }
     std::fs::write(dir.join(format!("{name}.out")), &out.stdout).unwrap();
     std::fs::write(dir.join(format!("{name}.err")), &out.stderr).unwrap();
     assert!(out.status.success(), "{}: run {name} failed:\n{}", case.device, String::from_utf8_lossy(&out.stderr));
@@ -78,6 +88,12 @@ fn snapshot_case(case: &Case, seconds: f64, seed: u64, dir: &Path) -> Vec<String
         let (save_out, _) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")], true);
         differ(&mut diffs, format!("the console of the run saving at {at} s"), &out, &save_out);
         differ(&mut diffs, format!("the screen of the run saving at {at} s"), &png, &std::fs::read(dir.join(format!("save{i}.png"))).unwrap());
+        if i == 0 {
+            // the file is the machine's state only: another process saving there writes the same bytes
+            let again = dir.join("s0-again.snap").display().to_string();
+            run(case, at, dir, "save0-again", &["--save-snapshot".into(), format!("{at}:{again}")], true);
+            differ(&mut diffs, format!("the snapshot file saved again at {at} s"), &std::fs::read(&file).unwrap(), &std::fs::read(&again).unwrap());
+        }
         // loading: the rest of the uninterrupted run; the script of a time after its first action
         // is the one in the snapshot
         let (load_out, load_err) = run(case, seconds, dir, &format!("load{i}"), &["--load-snapshot".into(), file], at < first);
