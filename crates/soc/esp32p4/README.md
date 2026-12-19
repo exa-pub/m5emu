@@ -235,4 +235,6 @@ Known discrepancies: core 1 runs the ROM from reset and waits for its boot addre
 holds it until HP_SYS_CLKRST releases it (the same software-visible effect, more host time);
 the strapping register reads 0x08 (SPI boot) and `PSRAM_CAP` codes are guesses; the cache
 controller completes everything at once and keeps no contents; the LP ADC turns a voltage into
-a code by the C6's calibration curve, as none for the P4 is at hand.
+a code by the C6's calibration curve, as none for the P4 is at hand; the ISP takes a new gamma
+curve or camera configuration (`GAMMA_UPDATE`, `CAM_UPDATE_REG`) at once, where silicon's moment
+is undocumented.
