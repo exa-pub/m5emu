@@ -42,14 +42,21 @@ pub struct Snapper {
     pos: usize,
     error: Option<String>,
     seen: HashSet<usize>,
+    /// where each structure begins in a save, and its type (`traced_saver`)
+    trace: Option<Vec<(usize, &'static str)>>,
 }
 
 /// Run-length coding of byte runs: chunks of this many bytes that are all one value take two.
 const CHUNK: usize = 4096;
 
 impl Snapper {
-    pub fn saver() -> Snapper { Snapper { loading: false, buf: Vec::new(), pos: 0, error: None, seen: HashSet::new() } }
-    pub fn loader(data: Vec<u8>) -> Snapper { Snapper { loading: true, buf: data, pos: 0, error: None, seen: HashSet::new() } }
+    pub fn saver() -> Snapper { Snapper { loading: false, buf: Vec::new(), pos: 0, error: None, seen: HashSet::new(), trace: None } }
+    pub fn loader(data: Vec<u8>) -> Snapper { Snapper { loading: true, buf: data, pos: 0, error: None, seen: HashSet::new(), trace: None } }
+    /// A saver that also notes where each structure begins and its type: to tell which part of
+    /// two snapshots that should be equal differs (`map`).
+    pub fn traced_saver() -> Snapper { Snapper { trace: Some(Vec::new()), ..Snapper::saver() } }
+    /// The structures a traced save visited: (offset in the saved bytes, type name), in order.
+    pub fn map(&self) -> &[(usize, &'static str)] { self.trace.as_deref().unwrap_or(&[]) }
     pub fn loading(&self) -> bool { self.loading }
     pub fn failed(&self) -> bool { self.error.is_some() }
     /// The first error, if any.
@@ -78,6 +85,7 @@ impl Snapper {
 
     /// A structure's tag: saved, or checked against the saved one.
     pub fn tag(&mut self, tag: u32, name: &'static str) {
+        if let Some(t) = &mut self.trace { t.push((self.buf.len(), name)); }
         let mut b = tag.to_le_bytes();
         self.raw(&mut b);
         if self.loading && self.error.is_none() && u32::from_le_bytes(b) != tag {

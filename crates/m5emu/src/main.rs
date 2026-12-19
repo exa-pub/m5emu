@@ -640,8 +640,15 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         drive(&mut m, &o, &mut boot, u64::MAX, &mut saved_at)?;
         m.pause_at = u64::MAX;
         if m.bus.cycles() < at { return Err(format!("the run stopped at {:.6} s, before the snapshot's time", m.seconds())); }
-        let mut saver = emu_snap::Snapper::saver();
+        // M5EMU_SNAPSHOT_MAP: where each structure begins, beside the file (to find what differs
+        // between two snapshots that should be equal)
+        let traced = std::env::var_os("M5EMU_SNAPSHOT_MAP").is_some();
+        let mut saver = if traced { emu_snap::Snapper::traced_saver() } else { emu_snap::Snapper::saver() };
         emu_snap::Snap::snap(&mut m, &mut saver);
+        if traced {
+            let map: String = saver.map().iter().map(|(at, name)| format!("{at} {name}\n")).collect();
+            std::fs::write(format!("{path}.map"), map).map_err(|e| format!("{path}.map: {e}"))?;
+        }
         let state = saver.finish().map_err(|e| format!("snapshot: {e}"))?;
         id.add("time", format!("{:.6}", m.seconds()));
         snapshot::write(&path, &id, &state)?;

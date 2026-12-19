@@ -34,6 +34,7 @@ pub const KNOBS: &[Knob] = &[
     Knob { name: "M5EMU_TRACE", effect: Effect::Output, what: "every instruction from the Nth on, to stderr" },
     Knob { name: "M5EMU_TRACE_FN", effect: Effect::Output, what: "every call of the named functions (needs --elf)" },
     Knob { name: "M5EMU_DUMP", effect: Effect::Output, what: "ADDR:LEN:FILE,...: memory into files when the run ends" },
+    Knob { name: "M5EMU_SNAPSHOT_MAP", effect: Effect::Output, what: "beside a saved snapshot, FILE.map: where each structure of the state begins" },
     Knob { name: "MINSTREL_TRACE", effect: Effect::Output, what: "the access point's rate control decisions" },
     Knob { name: "M5EMU_ROM", effect: Effect::Output, what: "the directory of the mask ROMs (the ROM's digest is in a snapshot's header)" },
     Knob { name: "HOME", effect: Effect::Output, what: "where ESP-IDF's tools keep the mask ROMs, searched last" },
