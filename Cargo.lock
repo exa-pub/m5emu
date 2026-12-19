@@ -283,6 +283,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "futureproofhomes"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
 name = "generic"
 version = "0.1.0"
 dependencies = [
@@ -453,6 +464,7 @@ dependencies = [
  "espressif",
  "folotoy",
  "freenove",
+ "futureproofhomes",
  "generic",
  "genjutech",
  "guition",
@@ -490,6 +502,7 @@ dependencies = [
  "xorigin",
  "xtensa-lx7",
  "yunliao",
+ "zectrix",
  "zhengchen",
 ]
 
@@ -904,6 +917,17 @@ dependencies = [
 
 [[package]]
 name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zectrix"
 version = "0.1.0"
 dependencies = [
  "board-kit",

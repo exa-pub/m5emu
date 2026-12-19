@@ -4,14 +4,16 @@ Solomon Systech e-paper controller, SPI.
 
 ## For the model
 
-- The Zectrix 4.2" board drives a 400x300 panel; its init uses UC81xx-style commands (0x00 panel setting, 0x04 power on, 0x10 data, 0x12 refresh) while partial updates use SSD16xx-style 0x44/0x45/0x4E windows ([xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/zectrix/zectrix-s3-epaper-4.2/custom_lcd_display.cc#L754)). Which set the SSD2683 implements natively is unverified.
-- m5emu: not modelled.
+- The Zectrix 4.2" board drives a 400x300 panel with UC81xx-style commands (00h, E9h, 40h read back over the 3-wire data line, E0h/E6h/A5h temperature, 10h with 2 bits a pixel, 04h, 12h 00h, 02h 00h) and an 83h partial window ([Zectrix demo `zectrix_epd.cc`](https://github.com/itopinion/zectrix-note4-epd-demo/blob/ca285c98ed0641f86780edb1f5ec77b0335fe649/components/zectrix_epd/zectrix_epd.cc)); xiaozhi sends the same plus SSD16xx-style 44h/45h/4Eh/4Fh full-glass windows ([xiaozhi](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/zectrix/zectrix-s3-epaper-4.2/custom_lcd_display.cc#L754)).
+- m5emu: [mod.rs](mod.rs), a variant of [uc81xx.rs](../uc81xx.rs). Guesses: PON 100 ms, POF 50 ms, a refresh 400 ms; the 44h..4Fh windows ignored; the external-waveform and 16-grey modes shown by the new bit; 70h answers nothing.
 
 ## Datasheets
 
 - No official datasheet from the maker linked yet.
 
 ## Reference drivers
+
+- [Zectrix: zectrix_epd (MIT)](https://github.com/itopinion/zectrix-note4-epd-demo/tree/ca285c98ed0641f86780edb1f5ec77b0335fe649/components/zectrix_epd)
 
 - [xiaozhi: zectrix-s3-epaper-4.2/custom_lcd_display.cc](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/zectrix/zectrix-s3-epaper-4.2/custom_lcd_display.cc)
 

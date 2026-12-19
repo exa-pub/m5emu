@@ -59,6 +59,8 @@ members = [
     "devices/chd",
     "devices/wk",
     "devices/zhengchen",
+    "devices/zectrix",
+    "devices/futureproofhomes",
     "devices/onju",
     "devices/qebabe",
     "devices/xiaozhi_vietnam",
@@ -137,6 +139,8 @@ jiuchuan   = { path = "devices/jiuchuan" }
 chd        = { path = "devices/chd" }
 wk         = { path = "devices/wk" }
 zhengchen  = { path = "devices/zhengchen" }
+zectrix    = { path = "devices/zectrix" }
+futureproofhomes = { path = "devices/futureproofhomes" }
 onju       = { path = "devices/onju" }
 qebabe     = { path = "devices/qebabe" }
 xiaozhi_vietnam = { path = "devices/xiaozhi_vietnam" }

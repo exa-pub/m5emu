@@ -1,0 +1,56 @@
+# Espressif ESP32-S3-USB-OTG. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-USB-OTG"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-usb-otg/user_guide.html",
+        "https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_usb_otg"]
+
+[[device]]
+id = "esp32-s3-usb-otg"
+aliases = ["espressif-esp32-s3-usb-otg"]
+title = "Espressif ESP32-S3-USB-OTG"
+summary = "ESP32-S3-MINI-1-N8, ST7789 240x240, microSD, OK / UP / DW / MENU keys, two LEDs, USB-A device plug and host socket"
+parts = ["power", "sd", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "sdcard"]
+passive = ["FSUSB42 (USB switch)", "CP2102N"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3FN8"
+module = "ESP32-S3-MINI-1-N8"
+flash_mb = 8
+psram_mb = 0
+
+# The stick as Espressif's photo shows it assembled (esp-bsp doc/esp32_s3_usb_otg.webp): the
+# USB-A device plug on the left, the host socket on the right, the 1.3" LCD board in the middle;
+# RST, MENU and the microSD slot on the top edge, the power switch, BOOT/OK, DW-, UP+ and the
+# USB-UART socket on the bottom edge. Sizes and places are scaled from the labelled top photo
+# (doc/pic_board_top_lable.png) with the USB-A plug's 12 mm as the scale: estimates.
+[device.look]
+width = 57.0
+height = 28.0
+corner = 2.0
+color = "#1c1f26"
+screen = [16.8, 2.3, 23.4, 23.4]
+cover = [15.5, 1.0, 26.0, 26.0]
+cover_corner = 0.5
+pixels = [240, 240]
+keys = [
+  { id = "menu", label = "MENU", kind = "push", at = [30.5, -1.2, 3.0, 1.2] },
+  { id = "ok", label = "BOOT/OK", kind = "push", at = [16.5, 28.0, 3.0, 1.2] },
+  { id = "down", label = "DW-", kind = "push", at = [27.0, 28.0, 3.0, 1.2] },
+  { id = "up", label = "UP+", kind = "push", at = [38.0, 28.0, 3.0, 1.2] },
+]
+ports = [
+  { id = "usb-dev", label = "USB DEV", kind = "usb-a", at = [-14.0, 8.5, 14.0, 11.5] },
+  { id = "usb-host", label = "USB HOST", kind = "usb-a", at = [57.0, 8.0, 14.0, 12.0] },
+  { id = "uart", label = "USB-UART", kind = "micro-usb", at = [45.0, 28.0, 7.5, 0.8] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [15.0, -0.8, 12.0, 0.8] },
+]
+lamps = [
+  { source = "green", at = [50.0, 3.0, 1.5, 1.5], color = "#22c55e" },
+  { source = "yellow", at = [50.0, 6.0, 1.5, 1.5], color = "#eab308" },
+]

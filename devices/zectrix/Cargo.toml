@@ -1,0 +1,13 @@
+[package]
+name = "zectrix"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zectrix devices: the Note 4 (S3 ePaper 4.2) e-paper board"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

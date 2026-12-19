@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 5.0" 720x1280 IPS LCD (ILI9881C (to 2025-10) / ST7123 TDDI (2025-10 to 2026-04) / ST7121 TDDI (from 2026-04-28), MIPI-DSI) display; audio: ES8388 + ES7210 + NS4150B; camera: SC2356 (xiaozhi selects the SC202CS driver).
 
-Research records: `m5stack-tab5` (fit good). Emulated as `--device tab5` (v1.x chip) and `tab5-p4x` (v3) ([mod.rs](mod.rs), [device.toml](device.toml)): the panel revision with the ILI9881C and GT911, the two PI4IOE5V6408 (the panel's and touch's resets follow expander 0x43), ES8388, ES7210, BMI270, RX8130CE, INA226, and the ESP32-C6 on SDIO slot 1 (`--coprocessor`; M5Stack publishes no slave image). The UserDemo reaches its board diagram and xiaozhi its Wi-Fi configuration screen; the ST7123/ST7121 panels, the SC2356 camera, the IP2326 charger and the C6's power switch are not modelled.
+Research records: `m5stack-tab5` (fit good). Emulated as `--device tab5` (v1.x chip) and `tab5-p4x` (v3) with the ILI9881C panel and GT911, `tab5-st7123` and `tab5-st7121` (v1.x chip) with the ST7123 or ST7121 TDDI and its touch half at 0x55 ([mod.rs](mod.rs), [device.toml](device.toml)): the two PI4IOE5V6408 (the panel's and touch's resets follow expander 0x43), ES8388, ES7210, BMI270, RX8130CE, INA226, and the ESP32-C6 on SDIO slot 1 (`--coprocessor`; M5Stack publishes no slave image). The UserDemo reaches its board diagram, xiaozhi its Wi-Fi configuration screen on every panel (it tells them apart by the touch firmware version), and M5Stack's ESPHome HMI builds for each panel their home page (touch proven on the TDDIs); the ST7121 Tab5's silicon is taken to be v1.x because M5Stack's ESPHome image for it is built for it; the SC2356 camera, the IP2326 charger and the C6's power switch are not modelled.
 
 ## Summary
 

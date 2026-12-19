@@ -2,13 +2,16 @@
 
 ESP32-S3 board with a 1.3" 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357AETE+T module.
 
-Research records: `lceda-course-examples-eda-tv-pro` (fit good). Not emulated: the only image of firmware for it, xiaozhi
-v2.6.0's `lceda-course-examples-eda-tv-pro` build ([firmware.toml](firmware.toml)), is an 8.9 MB
-merged image for a 16 MB layout (its `assets` partition at 0x800000..0xFFFFFF), while the board's
-LCKFB-ESP32S3R8N8 has 8 MB of flash: it cannot be written to the board, and on an 8 MB flash it
-does not start. Its pins are known (xiaozhi's config.h: the INMP441 on WS 4, SCK 5, data 6; the
-MAX98357 on data 7, BCLK 15, LRCK 16; the ST7789 240 × 240 in SPI mode 2 on MOSI 11, CLK 12, D/C
-47, reset 48, CS tied low, backlight 38; a WS2812 on 2; BOOT 0).
+Research records: `lceda-course-examples-eda-tv-pro` (fit good). Emulated as `--device eda-tv-pro`
+([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789 (CS tied low), the INMP441 and
+MAX98357 modules, the WS2812, BOOT and two more keys, on 8 MB of flash. Proven with xiaozhi
+v2.6.0 built as the board's own README in the source asks (8 MB, `partitions/v2/8m.csv`): Wi-Fi
+setup screen, BOOT starts the audio test. The release image is laid out for 16 MB (its assets at
+0x800000..0xFFFFFF) and cannot be written to the board (status `firmware-bug`). Pins from
+config.h.
+
+Known discrepancies: the touch and ASR keys (GPIO 40, 21; the firmware reads neither) are drawn
+where they are guessed to be; the case is drawn from the course's photo, its sizes estimated.
 
 ## Summary
 
@@ -27,7 +30,7 @@ MAX98357 on data 7, BCLK 15, LRCK 16; the ST7789 240 × 240 in SPI mode 2 on MOS
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
+- runnable images: [firmware.toml](firmware.toml)
 - product: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-introduce.html
 - product: https://oshwhub.com/course-examples/esp32ai
 - schematic: https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-hardware.html

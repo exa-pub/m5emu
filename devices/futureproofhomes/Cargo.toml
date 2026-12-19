@@ -1,0 +1,13 @@
+[package]
+name = "futureproofhomes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "FutureProofHomes devices: the Satellite1 voice satellite"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

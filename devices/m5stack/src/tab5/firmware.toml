@@ -23,7 +23,7 @@ notes = "The UserDemo's board diagram (in landscape on the portrait panel). With
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-tab5)"
 kind = "xiaozhi"
-devices = ["tab5"]
+devices = ["tab5", "tab5-st7123", "tab5-st7121"]
 format = "zip"
 offset = 0x0
 url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip"
@@ -32,10 +32,25 @@ size = 3399917
 notes = "image: merged-binary.bin (11374509 bytes, sha256 c59983ef61710eef..., merged, bootloader at 0x2000)"
 
 [[firmware.proof]]
+device = "tab5"
 name = "xiaozhi"
 seconds = 8
 console = ["ST712x not found at 0x55", "StateMachine: State: unknown -> starting"]
 notes = "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
+
+[[firmware.proof]]
+device = "tab5-st7123"
+name = "xiaozhi"
+seconds = 8
+console = ["Detected ST7123 panel (touch firmware version 3)", "ST7123 display initialized with resolution 720x1280", "Max.X: 720, Max.Y: 1280, Max.Touchs: 10"]
+notes = "The same build on the ST7123 revision: it finds the TDDI's touch half at 0x55, drives the panel with its ST7123 init table and reaches Wi-Fi configuration mode."
+
+[[firmware.proof]]
+device = "tab5-st7121"
+name = "xiaozhi"
+seconds = 8
+console = ["Detected ST7121 panel (touch firmware version 1)", "ST7121 display initialized with resolution 720x1280"]
+notes = "The same build on the ST7121 revision, told apart by the touch half's firmware version."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-tab5-p4x)"
@@ -75,15 +90,44 @@ notes = "ESPHome's Home Assistant panel: LVGL's home page on the ILI9881C. Its s
 [[firmware]]
 name = "ESPHome HMI (ST7123 panel)"
 kind = "esphome"
-devices = ["tab5"]
+devices = ["tab5-st7123"]
 format = "merged-bin"
 offset = 0x0
 url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin"
 sha256 = "852e853570ee454f51d38dd711213772d2cbcd964f91a0d07c213ee3ca5caaad"
 size = 5705392
 notes = "M5Stack esphome-yaml 2026.11.0"
-status = "not-run"
-status_notes = "for the ST7123 panel revision, which is not modelled (the device has the ILI9881C)"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+script = """
+8.0 touch 220 1215 1
+8.2 touch 220 1215 0
+"""
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+
+[[firmware]]
+name = "ESPHome HMI (ST7121 panel)"
+kind = "esphome"
+devices = ["tab5-st7121"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7121.factory.bin"
+sha256 = "6824c22c5fe491177d2e50d8717a9d4243aa111aeb81c931473ea47fd7e1417d"
+size = 5705408
+notes = "M5Stack esphome-yaml 2026.11.0; built for the v1.x chip (on v3 silicon it faults at start), as are the other panels' builds"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+script = """
+8.0 touch 220 1215 1
+8.2 touch 220 1215 0
+"""
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel on the ST7121: a tap on Rooms opens that page."
 
 [[firmware]]
 name = "UIFlow2.0 v2.5.5"

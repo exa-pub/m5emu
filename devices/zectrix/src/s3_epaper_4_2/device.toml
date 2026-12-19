@@ -1,0 +1,48 @@
+# Zectrix Note 4 (S3 ePaper 4.2). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Zectrix"
+name = "Note 4 (S3 ePaper 4.2)"
+docs = ["https://wiki.zectrix.com/en/hardware/note/spec",
+        "https://github.com/itopinion/zectrix-note4-epd-demo"]
+
+[[device]]
+id = "zectrix-note4"
+aliases = ["zectrix-s3-epaper-4.2", "zectrix-s3-epaper-4-2"]
+title = "Zectrix Note 4 (S3 ePaper 4.2)"
+summary = "ESP32-S3, SSD2683 4.2\" 400x300 e-paper, ES8311, PCF8563, NFC tag (not modelled), OK / UP / DOWN keys"
+parts = ["power", "speaker", "mic", "rtc", "wifi"]
+panels = ["SSD2683"]
+components = ["ssd2683", "es8311", "pcf8563"]
+passive = ["GT23SC6699"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# The square 97 x 97 mm body (vendor spec; CNX's photos): the 4.2" glass (84.8 x 63.6 mm active)
+# above the centre with a white frame, the voice/OK key below it; UP and DOWN on the right side,
+# USB-C at the bottom edge. Positions of the keys are not published: estimates.
+[device.look]
+width = 97.0
+height = 97.0
+corner = 8.0
+color = "#f2f2ef"
+screen = [6.1, 8.0, 84.8, 63.6]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+pixels = [400, 300]
+keys = [
+  { id = "ok", label = "OK", kind = "push", at = [43.5, 80.0, 10.0, 6.0] },
+  { id = "up", label = "UP", kind = "push", at = [97.0, 30.0, 1.2, 8.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [97.0, 45.0, 1.2, 8.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [44.0, 97.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "led", at = [85.0, 84.0, 2.0, 2.0], color = "#40ff40" },
+]

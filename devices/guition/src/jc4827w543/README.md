@@ -3,9 +3,10 @@
 ESP32-S3 board with a 4.3" 480x272 IPS LCD (NV3041A, QSPI) display; audio: NS4168.
 
 Research records: `guition-jc4827w543` (fit poor). Emulated as `--device jc4827w543` (C,
-capacitive) and `--device jc4827w543n` (N, no touch) ([mod.rs](mod.rs), [device.toml](device.toml)):
-NV3041A on QSPI, GT911, NS4168, microSD and BOOT. Proven with the vendor's stock firmware (boots
-to its LVGL demo launcher, swipes page it) and xiaozhi v2.6.0 (`guition-jc4827w543`, to its WiFi
+capacitive), `--device jc4827w543r` (R, resistive) and `--device jc4827w543n` (N, no touch)
+([mod.rs](mod.rs), [device.toml](device.toml)): NV3041A on QSPI, GT911 or XPT2046, NS4168,
+microSD and BOOT. Proven with the vendor's stock firmware of each variant (boots to its LVGL demo
+launcher; on the R a touch opens a demo) and xiaozhi v2.6.0 (`guition-jc4827w543`, to its WiFi
 configuration screen).
 
 Known discrepancies: the board is drawn as in the vendor's photo (profi-max's mirror of the
@@ -15,8 +16,8 @@ held that way. Neither firmware is wrong: Arduino_GFX (`Arduino_NV3041A.cpp` L41
 LovyanGFX (`Panel_NV3041A.inl` L112-113) call C0h rotation 0 and 00h rotation 2, and the vendor's
 own Arduino LVGL demo (`LvglWidgets.ino` L63) and xiaozhi's driver use rotation 0, i.e. the board
 held with the flex cable on top; the stock image is built for the other way up. The battery divider on GPIO 5 reads the cell of the board's power model (80 % at start, set
-from the page's power tab); the panel's TE on GPIO 0, the resistive-touch R variant (XPT2046),
-the charger and the optional INMP441 are not modelled; the microSD's MOSI/MISO are taken from the resistive-touch example, the vendor table
+from the page's power tab); the R variant's resistive panel reads as the vendor's stock R image maps it (both axes falling
+left to right and top to bottom; each panel has its own range); the panel's TE on GPIO 0, the charger and the optional INMP441 are not modelled; the microSD's MOSI/MISO are taken from the resistive-touch example, the vendor table
 labels them the other way round; the NS4168 is taken to play the left slot.
 
 ## Summary
@@ -33,6 +34,7 @@ labels them the other way round; the NS4168 is taken to play the left slot.
 | amp | [NS4168](../../../../crates/chips/src/audio/ns4168) | I2S |
 | display | [NV3041A](../../../../crates/chips/src/display/nv3041a) | QSPI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| touch (R) | [XPT2046](../../../../crates/chips/src/touch/xpt2046) | SPI |
 | power | [IP5306](../../../../crates/chips/src/power/ip5306) | I2C or none |
 
 Other parts: microSD (TF) (SPI-mode SD)

@@ -29,6 +29,9 @@ pub mod mpr121;
 /// The touch part of the SPD2010 display controller (the chip's directory is the display's).
 #[path = "../display/spd2010/touch.rs"]
 pub mod spd2010;
+/// The touch half of the ST7123 TDDI (the chip's directory is the display's).
+#[path = "../display/st7123/touch.rs"]
+pub mod st7123;
 #[path = "../display/st77922/touch.rs"]
 pub mod st77922;
 pub mod tt21100;

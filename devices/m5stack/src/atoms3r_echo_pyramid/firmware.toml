@@ -29,7 +29,7 @@ sha256 = "d418e74cc85199388e15f037844ef353290b3ffb62816135f9688f691897dde7"
 size = 1185408
 notes = "Variant ESP32 Atom controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 status = "not-run"
-status_notes = "built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models"
+status_notes = "built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models; tried on the ESP32 Atom Echo, it restarts while it starts the classic Bluetooth controller (BTDM_INIT), which the ESP32 model does not have, as the Atom Echo's own BT Audio image does"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3r-echo-pyramid)"

@@ -34,9 +34,13 @@ pub struct SpiMem {
     pub psram_mr: [u8; 9],
     /// which commands the PSRAM die answers
     pub psram_mode: PsramMode,
+    /// An octal (MXIC OPI) flash's configuration register 2 at address 0: bits 1..0 are 00 for
+    /// SPI, 01 for STR OPI, 10 for DTR OPI (written with WRCR2, 72h, which ESP-IDF's
+    /// `s_set_flash_dtr_str_opi_mode` sends, IDF v5.5.2 spi_flash/esp32s3/spi_flash_oct_flash_init.c).
+    pub flash_cr2: u8,
 }
 impl SpiMem {
-    pub fn new(is_spi1: bool) -> Self { SpiMem { has_psram: true, regs: RegRam::new(), dirty: Vec::new(), w: [0; 16], pending_cmd: 0, status: 0x200, jedec: [0x20, 0x40, 0x17], is_spi1, log: false , psram_mr: [0x09, 0x0d, 0x8b, 0x00, 0x20, 0, 0, 0, 0x03], psram_mode: PsramMode::Any } }
+    pub fn new(is_spi1: bool) -> Self { SpiMem { has_psram: true, regs: RegRam::new(), dirty: Vec::new(), w: [0; 16], pending_cmd: 0, status: 0x200, jedec: [0x20, 0x40, 0x17], is_spi1, log: false , psram_mr: [0x09, 0x0d, 0x8b, 0x00, 0x20, 0, 0, 0, 0x03], psram_mode: PsramMode::Any, flash_cr2: 0 } }
     pub fn read(&self, off: u32) -> u32 {
         match off {
             0x0 => 0,                                   // CMD: always idle after execution
@@ -126,12 +130,21 @@ impl SpiMem {
             let has_miso = user & (1 << 28) != 0;
             let has_mosi = user & (1 << 27) != 0;
             if self.log { eprintln!("[spi1] usr cmd {:#04x} addr {:#x}{} miso {} mosi {}", c, addr, if has_addr { "" } else { " (no addr)" }, if has_miso { miso_bytes } else { 0 }, if has_mosi { mosi_bytes } else { 0 }); }
+            // In DTR OPI mode the flash sends its registers at the single rate, each byte over a
+            // whole clock: the controller, sampling both edges, sees every byte twice (IDF v5.5.2
+            // spi_flash_chip_mxic_opi.c `spi_flash_chip_mxic_opi_read_id`). The command's second
+            // byte (its inverse, `MXIC_CMD16`) is in USER2's high byte, which the match ignores.
+            let regs = |bytes: &[u8]| -> Vec<u8> { if self.flash_cr2 & 3 == 2 { bytes.iter().flat_map(|&b| [b, b]).collect() } else { bytes.to_vec() } };
             match c {
-                // with their 32-bit-address forms for chips above 16 MB (ESP-IDF `spi_flash_defs.h`: 13h 0Ch 3Ch 6Ch BCh ECh)
-                0x03 | 0x0b | 0x3b | 0x6b | 0xbb | 0xeb | 0x13 | 0x0c | 0x3c | 0x6c | 0xbc | 0xec => { let d = rd(addr, miso_bytes); self.set_w_bytes(&d); }
-                0x9f => { let j = self.jedec; self.set_w_bytes(&j); }
-                0x05 => { let s = self.status; self.set_w_bytes(&[s as u8]); }
+                // with their 32-bit-address forms for chips above 16 MB (ESP-IDF `spi_flash_defs.h`: 13h 0Ch 3Ch 6Ch BCh ECh),
+                // and the MXIC octal reads 8READ (ECh) and 8DTRD (EEh)
+                0x03 | 0x0b | 0x3b | 0x6b | 0xbb | 0xeb | 0x13 | 0x0c | 0x3c | 0x6c | 0xbc | 0xec | 0xee => { let d = rd(addr, miso_bytes); self.set_w_bytes(&d); }
+                0x9f => { let j = regs(&self.jedec); self.set_w_bytes(&j); }
+                0x05 => { let s = regs(&[self.status as u8]); self.set_w_bytes(&s); }
                 0x35 => { let s = self.status; self.set_w_bytes(&[(s >> 8) as u8]); }
+                0x71 => { let v = regs(&[self.flash_cr2]); self.set_w_bytes(&v); }                      // RDCR2
+                0x99 => self.flash_cr2 = 0,                                                              // RST: back to SPI
+                0x72 => { if self.status & 0x02 != 0 && addr == 0 { self.flash_cr2 = self.w_bytes(1)[0]; } self.status &= !0x02; }   // WRCR2
                 0x06 => self.status |= 0x02,                       // WREN: set WEL
                 0x04 => self.status &= !0x02,                      // WRDI
                 0x01 | 0x31 | 0x11 => self.status &= !0x02,        // WRSR*: latch consumed (keep QE set)

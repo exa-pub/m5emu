@@ -14,8 +14,8 @@ to its WiFi configuration screen and plays its prompt. With sub board 3 (LCD-EV-
 LVGL demos find it by its GT1151 and run on the 800 x 480 glass, and xiaozhi's
 `esp-s3-lcd-ev-board-2` build boots to its WiFi configuration screen; that build fails on sub
 board 2, where no GT1151 answers. The looks are approximate (no dimension drawing read). The
-"Factory 1.0.3" image is the ESP32-S3-USB-OTG's factory demo (the launchpad lists it as such): it
-looks for an ST7789 on SPI and an SD card on GPIO 33-38, and is not run.
+launchpad's "Factory 1.0.3" image is the ESP32-S3-USB-OTG's factory demo; it is listed and proven
+there ([esp32_s3_usb_otg](../esp32_s3_usb_otg)).
 
 Known discrepancies: sub board 3's GT1151 has no reset or interrupt line from the SoC; that it
 answers at 0x14 because of how the sub board straps INT is a guess (the BSP looks for it there).

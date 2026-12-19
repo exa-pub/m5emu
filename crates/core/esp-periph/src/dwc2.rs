@@ -18,11 +18,15 @@
 //! FIFO contents to and from memory: the SoC asks `dma_next` for the next memory operation and
 //! carries it out. An isochronous IN endpoint sends in the frames of the parity it was armed for;
 //! the incomplete-isochronous interrupts (GINTSTS.IISOIXFR, INCOMPISOOUT) are never raised.
-//! Scatter/gather DMA and host mode are not modelled; their registers read back what was written.
+//! Device-mode scatter/gather DMA is not modelled. Host mode, with the scatter/gather DMA it
+//! uses, is in `host.rs`.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use crate::usb::{Handshake, UsbPort};
 use std::collections::VecDeque;
+
+mod host;
+pub use host::{DmaMem, HostPort};
 
 /// Endpoints including EP0 (GHWCFG2.NumDevEps + 1; usb_dwc_cfg.h OTG_NUM_EPS = 6).
 pub const ENDPOINTS: usize = 7;
@@ -52,6 +56,10 @@ const ENUMDNE: u32 = 1 << 13;
 const IEPINT: u32 = 1 << 18;
 const OEPINT: u32 = 1 << 19;
 const WKUINT: u32 = 1 << 31;
+// host mode (usb_dwc_ll.h USB_DWC_LL_INTR_CORE_*): PrtInt and HChInt mirror HPRT and HAINT
+const PRTINT: u32 = 1 << 24;
+const HCHINT: u32 = 1 << 25;
+const DISCONNINT: u32 = 1 << 29;
 /// The GINTSTS bits that latch an event and are cleared by writing 1: MMIS, SOF, ESUSP, USBSUSP,
 /// USBRST, ENUMDNE, ISOODRP, EOPF, IISOIXFR, INCOMPISOOUT, RSTDET, CIDSCHG, DISCINT, SRQINT, WKUINT.
 /// The others (RXFLVL, the NAK-effective bits, IEPINT, OEPINT, OTGINT) mirror state.
@@ -154,6 +162,8 @@ pub struct Dwc2 {
     enumerated: bool,
     /// the OTG inputs from the PHY or the GPIO matrix (TRM table 32.4-1)
     pub iddig: bool, pub avalid: bool, pub bvalid: bool,
+    /// the root port and the channels in host mode
+    pub host: HostPort,
     regs: RegRam,
     pub log: bool,
 }
@@ -174,7 +184,7 @@ impl Dwc2 {
             ep_in: Default::default(), ep_out: Default::default(),
             rx: VecDeque::new(), rx_data: VecDeque::new(), setup_stage_open: false,
             frame: 0, address: 0, address_pending: None, idle_frames: 0, suspended: false, enumerated: false,
-            iddig: true, avalid: false, bvalid: false, regs: RegRam::new(), log: false,
+            iddig: true, avalid: false, bvalid: false, host: HostPort::default(), regs: RegRam::new(), log: false,
         }
     }
 
@@ -188,7 +198,7 @@ impl Dwc2 {
         self.gusbcfg = gusbcfg; self.iddig = iddig; self.avalid = avalid; self.bvalid = bvalid; self.log = log;
     }
 
-    fn host_mode(&self) -> bool {
+    pub fn host_mode(&self) -> bool {
         // GUSBCFG.ForceHstMode / ForceDevMode, otherwise the ID pin: an A-plug (0) makes a host
         if self.gusbcfg & (1 << 29) != 0 { true } else if self.gusbcfg & (1 << 30) != 0 { false } else { !self.iddig }
     }
@@ -241,6 +251,11 @@ impl Dwc2 {
         if !self.rx.is_empty() { v |= RXFLVL; }
         if self.global_in_nak { v |= GINAKEFF; }
         if self.global_out_nak { v |= GOUTNAKEFF; }
+        if self.host_mode() {
+            if self.host.hprt & host::HPRT_INTS != 0 { v |= PRTINT; }
+            if self.host.haint() & self.host.haintmsk != 0 { v |= HCHINT; }
+        }
+        if self.host.disconnected { v |= DISCONNINT; }
         let daint = self.daint() & self.daintmsk;
         if daint & 0xffff != 0 { v |= IEPINT; }
         if daint >> 16 != 0 { v |= OEPINT; }
@@ -271,6 +286,7 @@ impl Dwc2 {
             0x05c => self.gdfifocfg,
             0x100 => self.hptxfsiz,
             0x104..=0x110 => self.dieptxf[((off - 0x104) / 4) as usize],
+            0x400..=0x5ff => self.host.read(off).unwrap_or_else(|| self.regs.read(off)),
             0x800 => self.dcfg,
             0x804 => (self.dctl & !(3 << 2)) | (u32::from(self.global_in_nak) << 2) | (u32::from(self.global_out_nak) << 3),
             0x808 => u32::from(self.suspended) | if self.enumerated { SPEED_FS_48MHZ << 1 } else { 0 } | (u32::from(self.frame) << 8),
@@ -321,13 +337,14 @@ impl Dwc2 {
                     }
                 }
             }
-            0x014 => self.gintsts &= !(v & GINTSTS_W1C),
+            0x014 => { self.gintsts &= !(v & GINTSTS_W1C); if v & DISCONNINT != 0 { self.host.disconnected = false; } }
             0x018 => self.gintmsk = v,
             0x024 => self.grxfsiz = v & 0xffff,
             0x028 => self.gnptxfsiz = v,
             0x05c => self.gdfifocfg = v,
             0x100 => self.hptxfsiz = v,
             0x104..=0x110 => self.dieptxf[((off - 0x104) / 4) as usize] = v,
+            0x400..=0x5ff => if !self.host.write(off, v) { self.regs.write(off, v) },
             0x800 => {
                 self.dcfg = v;
                 let a = ((v >> 4) & 0x7f) as u8;
@@ -502,6 +519,16 @@ impl Dwc2 {
             DmaOp::Fetch { ep, .. } => { let e = &mut self.ep_in[ep]; e.int |= AHBERR; e.dma_left = 0; e.ctl &= !EPENA; }
             DmaOp::Store { ep, .. } => { let e = &mut self.ep_out[ep]; e.int |= AHBERR; e.ctl &= !EPENA; }
         }
+    }
+
+    /// Host mode with the root port powered: frames run, a device may attach.
+    pub fn host_powered(&self) -> bool { self.host_mode() && self.host.powered() }
+
+    /// One frame of host mode against the device on the port's wires (`dev`, none when nothing
+    /// is there), with the core's DMA reaching memory through `mem`.
+    pub fn host_frame(&mut self, mem: &mut dyn DmaMem, dev: Option<&mut (dyn UsbPort + Send)>, now_us: u64) {
+        if !self.host_mode() { return; }
+        if self.host.frame(mem, dev, now_us, self.log) { self.gintsts |= SOF; }
     }
 
     /// Drivers write DCFG.DevAddr when SET_ADDRESS arrives, before its status stage (TinyUSB

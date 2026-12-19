@@ -1,6 +1,37 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh tft_1_54` downloads it into
-# firmware/zhengchen/tft_1_54/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/zhengchen/tft_1_54/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.2.6 zhengchen-1.54tft-wifi"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-wifi.zip"
+sha256 = "dc1fce47d06b03927f17350d3974f18c079255b73e833c68349f36e9bcd81cdc"
+size = 2673691
+notes = "zip holds merged-binary.bin (9981049 B, sha256 12ab098e89b56443c0bf32d031c8b36183733102a6529b2942d784750626cf0e), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "The Wi-Fi setup screen (in Chinese, the release's default language)."
+
+[[firmware]]
+name = "xiaozhi v2.2.6 zhengchen-1.54tft-ml307"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-ml307.zip"
+sha256 = "752b9fcacb1dd632d0af1338bf6b2dc50609b1985fd395777e7a3d7c736a1db4"
+size = 2714965
+notes = "zip holds merged-binary.bin (9981049 B, sha256 30f69a6da029816ae5e836d40bea3eb33015ab1c45310b897a6645d2a567ce73), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307 answers on the UART: it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zhengchen-1.54tft-ml307"
@@ -11,6 +42,8 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zheng
 sha256 = "4cb8088ae18250e9cb39fad00266f85d4889c89f275c130fffd8ede64ac73329"
 size = 2693447
 notes = "zip holds merged-binary.bin (10052877 B, sha256 72a6444fcda7fd98ef9d543074e71a7eb1ed33ed3399baf18568a8bbdb1ff1c1), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "firmware-bug"
+status_notes = "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zhengchen-1.54tft-wifi"
@@ -21,3 +54,5 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zheng
 sha256 = "bb2f0db1476e2e39995f844b390ac70c9308723490d1b02e8e0b4967b346f615"
 size = 2654671
 notes = "zip holds merged-binary.bin (10052877 B, sha256 277fe2cda1e4fb321bc57224499732eb9593a926dbcdd3f9ced1cd9c47a91c90), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "firmware-bug"
+status_notes = "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)"
