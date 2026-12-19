@@ -164,6 +164,13 @@ Known discrepancies:
   said in their READMEs).
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
+- HI8561 touch half: LILYGO's drivers check only the ready word, the section counts' bounds and
+  the coordinate report's address (0x20011120); where the other sections lie, their lengths, the
+  channel counts, the scan rate (10 ms), the pressure byte and the ATTN pulse are guesses, and
+  gestures are not reported. On the T-Display-P4 the C6's enable reads high while the XL9535's
+  IO14 is an input (the schematic's R26/C59 taken as a pull-up).
+- P4 LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and
+  steps from there; when the hardware loads it is not documented.
 - ESP32-S31: counted at 320 MHz; its ADC reads 0 (no pad voltage), the APLL as the LCD clock is
   taken at 160 MHz; the Korvo-1's GT1151 answers at 0x14 from power-on (its address strap is a
   guess: no reset or interrupt line reaches it); its Wi-Fi MAC is the C5's with the register offsets of the S31's
