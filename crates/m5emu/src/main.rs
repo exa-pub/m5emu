@@ -521,7 +521,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
             mac[5] ^= 0x80;
             let (cp, card) = coproc::build(&w, &fw, o.rom.as_deref(), mac, &clock, wifi.take(), !o.no_jit)?;
             C::attach_coprocessor(&mut m, cp, card, &w)?;
-            m.host_log(format!("co-processor {} on SD slot {} (enable on GPIO {}): {path}", w.soc, w.sdio_slot, w.enable_pin));
+            let enable = if w.enable_pin == esp_soc::coproc::BOARD_ENABLE { "from the board".to_string() } else { format!("on GPIO {}", w.enable_pin) };
+            m.host_log(format!("co-processor {} on SD slot {} (enable {enable}): {path}", w.soc, w.sdio_slot));
         }
         (Some(w), None) => m.host_log(format!("the board's {} co-processor has no firmware (--coprocessor FILE): nothing answers in its slot", w.soc)),
         (None, Some(_)) => return Err(format!("{} has no co-processor", device.id())),

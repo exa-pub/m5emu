@@ -64,6 +64,8 @@ pub struct SocBus {
     /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
     pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
     coproc_next_ns: u64,
+    /// the level of its enable last seen, where the board drives it (`coproc::BOARD_ENABLE`)
+    coproc_board_enable: bool,
     /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
     board_edges: bool,
     /// when the board's parts last caught up
@@ -119,7 +121,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, board_edges: false, board_at: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(),
         }.with_pages()
     }
@@ -367,10 +369,26 @@ impl SocBus {
     /// The flash chip's JEDEC ID (RDID), as the board says which part it carries.
     pub fn set_flash_id(&mut self, id: [u8; 3]) { self.periph.flash0.0.jedec = id; self.periph.flash1.0.jedec = id; }
 
-    /// A co-processor whose SDIO slave answers in `slot` and whose enable follows `enable_pin`.
+    /// A co-processor whose SDIO slave answers in `slot` and whose enable follows `enable_pin`
+    /// (or the board, `coproc::BOARD_ENABLE`).
     pub fn attach_coprocessor(&mut self, cp: Box<dyn esp_soc::coproc::Coprocessor>, card: Box<dyn esp_periph::sdmmc::SdCard + Send>, slot: u8, enable_pin: u8) {
         if let Some(s) = self.periph.sdmmc.cards.get_mut(slot as usize) { *s = Some(card); }
         self.coproc = Some((cp, enable_pin));
+        // the chip starts enabled; a board that holds it off from power-on says so now
+        self.coproc_board_enable = true;
+        self.follow_board_enable();
+    }
+
+    /// A co-processor whose enable the board drives (an IO expander's output): the level the
+    /// board reports now, as soon as its parts caught up with what the firmware told them.
+    fn follow_board_enable(&mut self) {
+        let Some((cp, esp_soc::coproc::BOARD_ENABLE)) = &mut self.coproc else { return };
+        let Some(level) = self.board.coprocessor_enable() else { return };
+        if level == self.coproc_board_enable { return; }
+        self.coproc_board_enable = level;
+        let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
+        cp.run_until_ns(ns);
+        cp.set_enable(level);
     }
 
     /// The co-processor runs in turns with this chip, `COPROC_SLICE_NS` at a time.
@@ -503,6 +521,7 @@ impl SocBus {
         if self.board_edges && (self.board.next_deadline().is_some_and(|at| at <= self.cycles) || self.cycles >= self.board_at + BOARD_STEP) {
             self.board_at = self.cycles;
             self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles);
+            self.follow_board_enable();
         }
         if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
         self.spi2_step();

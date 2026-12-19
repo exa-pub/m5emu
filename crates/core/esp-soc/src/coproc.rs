@@ -9,12 +9,17 @@ use crate::{Machine, RunUntil, Soc, SocBus as _, Stop};
 pub struct CoprocessorWiring {
     /// its SoC, as device descriptions name them (`esp32c6`, `esp32c5`)
     pub soc: &'static str,
-    /// the main chip's GPIO that drives its enable (reset) input
+    /// the main chip's GPIO that drives its enable (reset) input, or `BOARD_ENABLE` where
+    /// something else on the board drives it
     pub enable_pin: u8,
     /// the main chip's SD host slot its SDIO slave is wired to
     pub sdio_slot: u8,
     pub flash_mb: u32,
 }
+
+/// An `enable_pin` that is no pin of the main chip: the board drives the enable (an IO
+/// expander's output), and the main chip's bus follows `BoardModel::coprocessor_enable`.
+pub const BOARD_ENABLE: u8 = u8::MAX;
 
 /// The co-processor as the main chip's bus drives it.
 pub trait Coprocessor: emu_snap::Snap {
