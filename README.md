@@ -188,15 +188,18 @@ Known discrepancies:
   - `openwrt-ath9k` runs Minstrel-HT, ath9k's retries and its block-ack window as Linux v6.12
     has them, but leaves out the short-preamble CCK rates, draws Minstrel's sample table from the
     seed, and takes the station to answer every RTS (the ESP32 does, even with a full ring).
-  - The vendor ones (`openwrt-mt7915`, `consumer-broadcom`, `enterprise`) are guesses
-    throughout: rate stepping, retries, queue size, packet lifetime.
-  - `keenetic-kn1011` (also `bench`) takes the tries, the rate table and the RTS before every
-    A-MPDU from what mt76 and MediaTek's own driver show of the MT7915. Its firmware's rate
-    stepping, queue and lifetime are guesses, and its rate table is not what MicroStation's
-    capture of the real router shows: in a stalled receive ring the router fell through MCS 0 to
-    single frames at 6 and 1 Mbit/s and sent a frame at most about 15 times, the profile falls to
-    13-39 Mbit/s and sends a subframe up to 32 times (see docs/world.md, "Where the Keenetic's
-    numbers come from").
+  - The Broadcom ones (`consumer-broadcom`, `enterprise`) are guesses throughout: rate
+    stepping, retries, queue size, packet lifetime.
+  - The MediaTek ones (`openwrt-mt7915`, `keenetic-kn1011`, also `bench`) take the 15
+    transmissions per frame, the RTS before every A-MPDU and the firmware's rate intervals
+    (500 ms, 100 ms after a change) from mt76 and MediaTek's own driver, and the fallback per
+    frame (MCS 0, then single frames at 6 and 1 Mbit/s) from MicroStation's capture of the real
+    router. Guesses: the tries at the chosen rate before MCS 0 (3), the error thresholds of the
+    rate steps, that the next frames start at the rate one was delivered at, the HE rates, the
+    BlockAckReq's tries, queue and lifetime. Against the capture the model stays at legacy rates
+    longer after a stalled ring (about 215 ms against 57-149) and gives the first frame up later
+    (80-118 ms of unanswered tries against 24-46): see docs/world.md, "MediaTek's MAC and
+    firmware".
 - WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
   or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
   sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for

@@ -12,11 +12,13 @@ everything is derived from (`clock.rs`). A SoC sees only the `Air`, `BleAir` and
 Evidence by [level](../../docs/audit/evidence.md#levels):
 
 - E5 (partial): the access point profiles against MicroStation's capture of a real Keenetic
-  router ([world.md](../../docs/world.md#validation-case-microstations-full-ring)); the profile
-  does not reproduce all of it.
+  router ([world.md](../../docs/world.md#validation-case-microstations-full-ring)). The MediaTek
+  profiles reproduce its fall per frame (MCS 0, then single frames at 6 and 1 Mbit/s) and its
+  give-ups one frame at a time, not when the first frame is given up or how fast the rate
+  climbs back ([MediaTek's MAC and firmware](../../docs/world.md#mediateks-mac-and-firmware)).
 - E4: 159 proofs reach WiFi setup, 12 check traffic (uplink, downlink, roaming), 21 BLE, the
   Atom Echo's BR/EDR proofs.
-- E3: 127 tests; BLE channel selection #1 and #2 against the Core specification's sample data;
+- E3: 130 tests; BLE channel selection #1 and #2 against the Core specification's sample data;
   NAT tests over real loopback with wall-clock deadlines (may flake under load).
 - E3: `tests/fuzz.rs`, property tests (proptest) that every frame the device can send into the
   access point, its network, the BLE peers and central and the BR/EDR phone is taken without a

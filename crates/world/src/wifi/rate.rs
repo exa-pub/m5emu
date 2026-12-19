@@ -39,8 +39,9 @@
 //!   group with no more streams (`minstrel_downgrade_rate`); the group's own slower rates are
 //!   not considered. With one stream that is a step from short GI to long GI, or nothing.
 //!
-//! The **vendor stepper** stands for rate control in firmware (Broadcom, mt7915), whose rules are
-//! not published: see [`super::profile::RateControl::Stepper`].
+//! The **vendor stepper** stands for rate control in firmware (the Broadcom guesses), whose rules
+//! are not published: see [`super::profile::RateControl::Stepper`]. MediaTek's firmware and MAC
+//! (the MT7915) are [`Agbs`]: a fallback per MPDU and a rate judged per interval.
 
 use crate::air::Phy;
 use crate::clock::SplitMix64;
@@ -615,25 +616,135 @@ impl Stepper {
     }
 }
 
+/// The rates MediaTek's firmware climbs and falls along for a station, slowest first: CCK 1 Mbit/s
+/// (in 2.4 GHz), OFDM 6 Mbit/s, then HE MCS 0 up to what an HE station receives (0.8 µs guard
+/// interval), else HT MCS 0-7 (one stream, 20 MHz, the short guard interval where the station
+/// offers it: mt76 hands the firmware the station's short GI, `mt7915_mcu_sta_rate_ctrl_tlv`),
+/// else the other OFDM rates. MicroStation's capture of the Keenetic saw data from it at 1, 6,
+/// 6.5, 7.2, 13 and 14.4 Mbit/s and never at 2, 5.5, 11 or the other OFDM rates, in falls and
+/// in climbs alike; the firmware's own table (`RateSwitchTableAGBS*` in mt_wifi, declared only)
+/// is not public, so the HE rates and everything above MCS 1 are a **guess**.
+pub fn mediatek_rate_set(caps: StaCaps) -> Vec<Phy> {
+    let mut v: Vec<Phy> = if caps.band5 { Vec::new() } else { vec![Phy::Dsss { rate_100kbps: 10, short_preamble: false }] };
+    v.push(Phy::Ofdm { mbps: 6 });
+    if let Some(max) = caps.he_mcs_max { v.extend((0..=max).map(|mcs| Phy::He { mcs, gi_ns: 800 })); }
+    else if caps.ht { v.extend((0..8).map(|mcs| Phy::Ht { mcs, sgi: caps.sgi20, bw40: false })); }
+    else { v.extend([9u8, 12, 18, 24, 36, 48, 54].iter().map(|&mbps| Phy::Ofdm { mbps })); }
+    v
+}
+
+/// MediaTek's MAC and firmware (the MT7915 of `openwrt-mt7915` and the Keenetic): the rate the
+/// firmware has chosen for the station, and the fallback the hardware takes per MPDU from it.
+///
+/// **The hardware's fallback.** Every MPDU carries its own count of transmissions, 15 for a
+/// frame that wants an ACK (`MT_TXD3_REM_TX_COUNT` 15 in mt76's `mt76_connac2_mac_write_txwi`,
+/// `MT_TX_LONG_RETRY` 0x0f in MediaTek's own driver), counted alike in an A-MPDU and alone. Its
+/// n-th transmission goes at the n-th entry of the station's rate table, which the firmware
+/// writes from the chosen rate (mt_wifi's `MtAsicMcsLutUpdateCoreAGBS` writes eight rates, the
+/// first the chosen one and the rest a row of a fallback table, `HwFallbackTableBGN1SS` for one
+/// stream in 2.4 GHz, whose values are not public). The entries here are what MicroStation's
+/// capture of the Keenetic shows a held frame go through: MCS 0 within the first 2-4 unanswered
+/// A-MPDU attempts (the first entries, at rates the sniffer could not decode: the chosen rate for
+/// [`MTK_START_TRIES`] tries is a **guess**), three A-MPDU attempts at MCS 0 (short GI), then the
+/// frame alone at OFDM 6 Mbit/s twice and at CCK 1 Mbit/s for the rest. No entry is faster than
+/// the chosen rate.
+///
+/// **The firmware's rate** (MediaTek's AGBS rate adaptation, `RATE_ALG_AGBS` 4, which mt76 selects
+/// with `algo` 4 in `mt7915_mcu_bss_ra_tlv`; the algorithm runs in the firmware, mt76 and mt_wifi
+/// only configure it) is judged per interval: 500 ms, and 100 ms after a change (the quick
+/// interval: `interval` 500 and `fast_interval` 100 in the same function, `DEF_RA_TIME_INTRVAL`
+/// and `DEF_QUICK_RA_TIME_INTERVAL` in mt_wifi's `ra_ctrl.h`): one rate down when more than `per_down` of the MPDU transmissions of the
+/// interval failed, one up when fewer than `per_up` did (both **guesses**: the thresholds are the
+/// firmware table's `TrainDown`/`TrainUp`). And when the hardware delivers a frame at an entry
+/// below the chosen rate, the next frames start there: in the capture a frame delivered at
+/// 1 Mbit/s after a held ring is followed by the next ones at 1 Mbit/s at once, and the access
+/// point stays at legacy rates tens to hundreds of ms after the release (inferred from the
+/// capture; AGBS's quick response is not public). So after a fall the rate climbs back one step
+/// per quick interval.
+#[derive(emu_snap::Snap)]
+pub struct Agbs {
+    pub rates: Vec<Phy>,
+    pub current: usize,
+    /// the fallback entries in `rates`: MCS 0, OFDM 6 and the lowest rate
+    mcs0: usize, ofdm6: usize, lowest: usize,
+    per_down: f64, per_up: f64, interval_us: u64, quick_us: u64,
+    /// MPDU transmissions and failures in the interval, when it began, and whether the rate
+    /// changed then (a quick interval)
+    sent: u32, lost: u32, since_us: u64, quick: bool,
+}
+
+/// Transmissions of an MPDU at the firmware's chosen rate before its table falls to MCS 0:
+/// **guess** within the capture's 2-4.
+pub const MTK_START_TRIES: u32 = 3;
+/// Then MCS 0 (three A-MPDU attempts in the capture) and OFDM 6 Mbit/s (two single frames); the
+/// lowest rate takes the rest of the frame's count.
+pub const MTK_MCS0_TRIES: u32 = 3;
+pub const MTK_OFDM6_TRIES: u32 = 2;
+
+impl Agbs {
+    pub fn new(rates: Vec<Phy>, per_down: f64, per_up: f64, interval_us: u64, quick_us: u64, now_us: u64) -> Self {
+        let ofdm6 = rates.iter().position(|&p| p == Phy::Ofdm { mbps: 6 }).unwrap_or(0);
+        // the slowest rate of the top family (HT or HE MCS 0; OFDM 6 for a station without HT)
+        let mcs0 = rates.iter().position(|p| matches!(p, Phy::Ht { .. } | Phy::He { .. })).unwrap_or(ofdm6);
+        Agbs { current: rates.len() - 1, rates, mcs0, ofdm6, lowest: 0, per_down, per_up, interval_us, quick_us, sent: 0, lost: 0, since_us: now_us, quick: false }
+    }
+    /// The rate of an MPDU's transmission after `tries` earlier ones: its entry of the table.
+    pub fn entry(&self, tries: u32) -> usize {
+        let table = if tries < MTK_START_TRIES { self.current }
+            else if tries < MTK_START_TRIES + MTK_MCS0_TRIES { self.mcs0 }
+            else if tries < MTK_START_TRIES + MTK_MCS0_TRIES + MTK_OFDM6_TRIES { self.ofdm6 }
+            else { self.lowest };
+        table.min(self.current)
+    }
+    fn set(&mut self, i: usize, now_us: u64) { self.current = i; self.sent = 0; self.lost = 0; self.since_us = now_us; self.quick = true; }
+    /// A PPDU of `mpdus` MPDUs went at `rate` and `acked` of them were acknowledged.
+    pub fn tx_status(&mut self, rate: usize, mpdus: u32, acked: u32, now_us: u64) {
+        self.sent += mpdus; self.lost += mpdus - acked;
+        if acked > 0 && rate < self.current { self.set(rate, now_us); return; }
+        let interval = if self.quick { self.quick_us } else { self.interval_us };
+        if now_us.saturating_sub(self.since_us) < interval { return; }
+        let per = self.lost as f64 / self.sent.max(1) as f64;
+        if per > self.per_down && self.current > 0 { self.set(self.current - 1, now_us); }
+        else if per < self.per_up && self.current + 1 < self.rates.len() { self.set(self.current + 1, now_us); }
+        else { self.sent = 0; self.lost = 0; self.since_us = now_us; self.quick = false; }
+    }
+}
+
 /// The access point's rate control for one station.
 #[derive(emu_snap::Snap)]
-pub enum RateCtl { Minstrel(Minstrel), Stepper(Stepper), Fixed(Vec<Phy>) }
+pub enum RateCtl { Minstrel(Minstrel), Stepper(Stepper), Agbs(Agbs), Fixed(Vec<Phy>) }
 
 impl RateCtl {
     pub fn rates(&self) -> &[Phy] {
-        match self { RateCtl::Minstrel(m) => &m.rates, RateCtl::Stepper(s) => &s.rates, RateCtl::Fixed(r) => r }
+        match self { RateCtl::Minstrel(m) => &m.rates, RateCtl::Stepper(s) => &s.rates, RateCtl::Agbs(a) => &a.rates, RateCtl::Fixed(r) => r }
     }
     pub fn chain(&mut self, now_us: u64, max_rate_tries: u32) -> Vec<Stage> {
-        match self { RateCtl::Minstrel(m) => m.chain(now_us), RateCtl::Stepper(s) => s.chain(), RateCtl::Fixed(_) => vec![Stage { rate: 0, tries: max_rate_tries }] }
+        match self {
+            RateCtl::Minstrel(m) => m.chain(now_us),
+            RateCtl::Stepper(s) => s.chain(),
+            RateCtl::Agbs(a) => vec![Stage { rate: a.entry(0), tries: 1 }],
+            RateCtl::Fixed(_) => vec![Stage { rate: 0, tries: max_rate_tries }],
+        }
     }
     /// A PPDU's status: the entries of its chain tried and how often, the MPDUs acknowledged at
     /// the last, of `ampdu_len`.
     pub fn tx_status(&mut self, used: &[Stage], acked: u32, ampdu_len: u32, now_us: u64) {
-        match self { RateCtl::Minstrel(m) => m.tx_status(used, acked, ampdu_len, now_us), RateCtl::Stepper(s) => s.tx_status(used, acked, ampdu_len, now_us), RateCtl::Fixed(_) => {} }
+        match self {
+            RateCtl::Minstrel(m) => m.tx_status(used, acked, ampdu_len, now_us),
+            RateCtl::Stepper(s) => s.tx_status(used, acked, ampdu_len, now_us),
+            RateCtl::Agbs(a) => if let Some(last) = used.last() { a.tx_status(last.rate, ampdu_len, acked, now_us) },
+            RateCtl::Fixed(_) => {}
+        }
     }
     /// The rate data goes at now (the chain's first stage), for the report.
     pub fn current(&self) -> Phy {
-        match self { RateCtl::Minstrel(m) => m.rates[m.max_tp[0]], RateCtl::Stepper(s) => s.rates[s.current], RateCtl::Fixed(r) => r[0] }
+        match self { RateCtl::Minstrel(m) => m.rates[m.max_tp[0]], RateCtl::Stepper(s) => s.rates[s.current], RateCtl::Agbs(a) => a.rates[a.current], RateCtl::Fixed(r) => r[0] }
+    }
+    /// Where a MAC with a series per MPDU (MediaTek's) sends an MPDU's transmission after `tries`
+    /// earlier ones: its entry of the firmware's table, or the fixed rate. None for the rate
+    /// controls that hand the hardware a series per aggregate.
+    pub fn mpdu_rate(&self, tries: u32) -> Option<usize> {
+        match self { RateCtl::Agbs(a) => Some(a.entry(tries)), RateCtl::Fixed(_) => Some(0), _ => None }
     }
 }
 
@@ -830,6 +941,56 @@ mod tests {
         while s.current == top && t < start + 1_000_000 { s.tx_status(&[Stage { rate: top, tries: 1 }], 2, 4, t); t += 1_000; }
         assert_eq!(s.current, top - 1);
         assert!(t - start <= 110_000, "stepped down {} µs into the losses", t - start);
+    }
+
+    #[test]
+    fn mediateks_table_falls_per_mpdu_through_mcs0_to_single_legacy_frames() {
+        // an ESP32 in 2.4 GHz: the chosen rate for 3 transmissions (a guess), MCS 0 with the short
+        // GI for 3, OFDM 6 Mbit/s for 2, CCK 1 Mbit/s for the rest of the 15
+        let a = Agbs::new(mediatek_rate_set(ESP32), 0.30, 0.10, 500_000, 100_000, 0);
+        assert_eq!(a.rates[a.current], ht(7, true), "it starts at the top");
+        let by_try: Vec<Phy> = (0..15).map(|k| a.rates[a.entry(k)]).collect();
+        let mut want = vec![ht(7, true); 3];
+        want.extend([ht(0, true); 3]);
+        want.extend([Phy::Ofdm { mbps: 6 }; 2]);
+        want.extend([Phy::Dsss { rate_100kbps: 10, short_preamble: false }; 7]);
+        assert_eq!(by_try, want);
+        // no entry is faster than the chosen rate, and 5 GHz ends at OFDM 6
+        let mut low = Agbs::new(mediatek_rate_set(ESP32), 0.30, 0.10, 500_000, 100_000, 0);
+        low.current = 1;
+        assert!((0..15).all(|k| low.entry(k) <= 1));
+        let a5 = Agbs::new(mediatek_rate_set(StaCaps { band5: true, ..ESP32 }), 0.30, 0.10, 500_000, 100_000, 0);
+        assert_eq!(a5.rates[a5.entry(14)], Phy::Ofdm { mbps: 6 });
+        // the rates are those the capture saw: no CCK 2-11, no OFDM above 6 for an HT station
+        assert_eq!(mediatek_rate_set(ESP32).len(), 10);
+    }
+
+    #[test]
+    fn mediateks_firmware_starts_where_a_frame_was_delivered_and_climbs_per_quick_interval() {
+        let mut a = Agbs::new(mediatek_rate_set(ESP32), 0.30, 0.10, 500_000, 100_000, 0);
+        let top = a.current;
+        // a frame delivered at its 1 Mbit/s entry: the next frames start there at once
+        a.tx_status(0, 1, 1, 1_000_000);
+        assert_eq!(a.current, 0);
+        // then one rate up per quick interval (100 ms) while under 10 % fail
+        let mut t = 1_000_000;
+        let mut ups = Vec::new();
+        while a.current < top {
+            t += 1_000;
+            let before = a.current;
+            a.tx_status(a.entry(0), 1, 1, t);
+            if a.current != before { ups.push(t - 1_000_000); }
+        }
+        assert_eq!(ups.len(), top);
+        assert!(ups.windows(2).all(|w| (100_000..=101_000).contains(&(w[1] - w[0]))), "{ups:?}");
+        // at the top it is judged every 500 ms: a burst of losses after the quick interval steps
+        // down only once 500 ms have passed since the last judgement
+        let at_top = t;
+        let mut t = at_top + 101_000;
+        a.tx_status(a.entry(0), 4, 4, t); // the quick judgement: nothing to climb to
+        while a.current == top { t += 1_000; a.tx_status(a.entry(0), 4, 0, t); }
+        assert!(t - (at_top + 101_000) >= 500_000, "{} µs", t - at_top);
+        assert_eq!(a.current, top - 1);
     }
 
     #[test]
