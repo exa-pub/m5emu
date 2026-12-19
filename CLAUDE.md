@@ -10,6 +10,8 @@
 ## Modelling
 
 - Model what the hardware does; never special-case a firmware.
+- A model is done when real firmware runs on it (a proof in the device's firmware.toml passes),
+  not when its unit tests pass. Firmware comes from `sh scripts/fetch-firmware.sh <device>`.
 - Mark a guess in a comment and in its module's Known discrepancies.
 - Take chip facts from real sources (datasheets, vendor drivers) with pinned links, not from
   memory.
