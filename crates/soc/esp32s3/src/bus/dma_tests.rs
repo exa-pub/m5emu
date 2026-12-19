@@ -574,3 +574,53 @@ fn i80_swizzle_and_a_counted_data_phase() {
     let got = seen.0.lock().unwrap().clone();
     assert_eq!(got[0].1, vec![(false, vec![0x22, 0x11])]);
 }
+
+/// What reaches the board of an endless LCD stream.
+#[derive(Clone, Default, emu_snap::Snap)]
+struct StreamBoard(Arc<std::sync::Mutex<Vec<u16>>>);
+impl crate::board::BoardModel for StreamBoard {
+    fn name(&self) -> &'static str { "stream-test" }
+    fn lcd_stream(&mut self, _cycle: u64, _pins: &esp_soc::board::I80Pins, words: &[u16]) { self.0.lock().unwrap().extend_from_slice(words); }
+    fn lcd_stream_wanted(&mut self, _cycle: u64) -> bool { true }
+}
+
+/// A HUB75 driver's set-up (esp-hub75 v0.3.6 `gdma_dma.cpp`): i80 mode, 16-bit, LCD_ALWAYS_OUT_EN,
+/// two dummy cycles, a 20 MHz clock (PLL_F160M / 8, CLK_EQU_SYSCLK), and a ring of two descriptors
+/// with EOF on the second. The words leave at the clock's pace, over and over; each pass raises
+/// OUT_EOF; LCD_START stays set until the firmware clears it, which ends the phase.
+#[test]
+fn an_always_out_phase_on_a_descriptor_ring_streams_until_lcd_start_is_cleared() {
+    const DESC_B: u32 = DESC + 0x40;
+    let mut bus = bus_with_out(5, 128, DESC_B);
+    bus.write32(DESC_B, (1 << 31) | (1 << 30) | (128 << 12) | 128).unwrap();
+    bus.write32(DESC_B + 4, INPUT + 128).unwrap();
+    bus.write32(DESC_B + 8, DESC).unwrap();
+    for i in 0..128u32 { bus.write16(INPUT + 2 * i, i as u16).unwrap(); }
+    let seen = StreamBoard::default();
+    bus.board = Box::new(seen.clone());
+    let lcd = 0x6004_1000;
+    bus.periph_write(lcd, (3 << 29) | (8 << 9) | (1 << 6) | 1);            // PLL_F160M / 8, CLK_EQU_SYSCLK: 20 MHz
+    bus.periph_write(lcd + 0x64, 1 << 1);                                   // TRANS_DONE enabled
+    let user = (1 << 13) | (1 << 23) | (1 << 24) | (1 << 25) | (1 << 29);   // ALWAYS_OUT, 2BYTE, DOUT, DUMMY (2 cycles)
+    bus.periph_write(lcd + 0x14, user | (1 << 27));
+    assert!(bus.periph.lcd_cam.i80_stream);
+    // the front blank and the dummy cycles, then 1024 words at 12 CPU cycles each: four passes
+    bus.cycles += 3 * 12 + 1024 * 12;
+    bus.lcd_i80_step();
+    let words = seen.0.lock().unwrap().clone();
+    assert_eq!(words.len(), 1024);
+    assert!(words.chunks(128).all(|pass| pass.iter().copied().eq(0..128u16)), "the ring, pass after pass");
+    let ch = bus.periph.gdma.out[0];
+    assert!(ch.running);
+    assert_eq!((ch.desc, ch.eof_desc), (DESC, DESC_B));
+    assert_eq!(ch.int_raw & 0b1011, 0b0011, "OUT_DONE and OUT_EOF, no OUT_TOTAL_EOF");
+    assert_eq!(bus.periph.lcd_cam.read(0x6c), 0, "no TRANS_DONE while it streams");
+    assert_ne!(bus.periph.lcd_cam.read(0x14) & (1 << 27), 0, "LCD_START stays set");
+    // less than a batch later nothing moves; the firmware clears LCD_START: the phase ends
+    bus.cycles += 100 * 12;
+    bus.lcd_i80_step();
+    assert_eq!(seen.0.lock().unwrap().len(), 1024);
+    bus.periph_write(lcd + 0x14, user);
+    assert!(!bus.periph.lcd_cam.i80_busy());
+    assert_eq!(bus.periph.lcd_cam.read(0x6c), 1 << 1);
+}

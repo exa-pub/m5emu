@@ -126,6 +126,13 @@ pub trait BoardModel: emu_snap::Snap {
     }
     /// A transaction of the SoC's parallel (i80) LCD controller.
     fn i80_transfer(&mut self, _t: &I80Transfer) {}
+    /// Words the parallel LCD controller streams without end (its data phase on a circular DMA
+    /// chain, a HUB75 panel's bit planes): `words` on the data signals, one per WR cycle, in the
+    /// order sent, the last one at `cycle`. Delivered only while `lcd_stream_wanted` says so.
+    fn lcd_stream(&mut self, _cycle: VirtualCycle, _pins: &I80Pins, _words: &[u16]) {}
+    /// Whether something on the board samples the stream at `cycle`; when not, the SoC moves its
+    /// DMA on without reading the words.
+    fn lcd_stream_wanted(&mut self, _cycle: VirtualCycle) -> bool { false }
     /// A control message from the host (web UI, API) for what only this board has: its power
     /// supply, sensors, storage. The message is an object with a `t` member naming the action.
     fn host_command(&mut self, _cmd: &crate::json::Json) -> Result<(), String> { Err("this board takes no commands".into()) }
