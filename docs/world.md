@@ -81,49 +81,93 @@ and each one is listed in the README's known discrepancies when it ships.
   4 ms at the slowest series rate (`ath_lookup_rate`). Frames outside an agreement get no
   software retry.
 
-  **Validation case run** (MicroStation's Core2 `bringup` image built from its tree, joined
-  through its console, `nget` of 8 MB from a host server, profile `bench`, its TCP window raised
-  to the 128 kB it reaches on a 110 ms path with `tcpcfg 131072`; with its own 24 kB at the
-  emulator's short round trip the holds hardly reach the access point). With the ath9k retry
-  split above:
+  **Validation case** (re-run December 2026 after the rewrite of Minstrel-HT, the block-ack
+  window and the RTS/CTS of fallback entries below; [the MicroStation bench](#validation-case-microstations-full-ring)).
+  MicroStation's Core2 `bringup` image, built from its tree, joins through its console and
+  downloads 8 MB over HTTP with its TCP window raised to the 128 kB it reaches on a 110 ms path
+  (`tcpcfg 131072`; with its own 24 kB at the emulator's short round trip the holds hardly reach
+  the access point) and `rxpace 8 LIMIT`: the WiFi library's thread is held while the network
+  task's queue is nearly full, up to LIMIT.
 
-  | Hold limit | Lowest data rate | Subframes given up (BARs) | Missing block-acks | Download |
-  |---|---|---|---|---|
-  | 15 ms (production) | 39 Mbit/s | 21 (15) | 231 | 2.8 MB/s |
-  | 20 ms | 26 Mbit/s | 26 (18) | 265 | 3.0 MB/s |
-  | 30 ms | 39 Mbit/s | 27 (16) | 226 | 3.0 MB/s |
+  *The earlier rows cannot be repeated.* They were run against a web server on the host
+  (`--fast`, the NAT to the host's network), and how the host's sockets deliver in wall time
+  decides how bursty the download is. Run again with the very binary that made them, the
+  Keenetic row at 20 ms gave 1, 26 and 19.5 Mbit/s as the lowest rate with 34, 4 and 16 holds;
+  the host runs fall into two regimes, a few holds and almost no fall, or 30-40 holds that drive
+  the rate down to 1-2 Mbit/s. Against the world's HTTP server (`--no-internet`, the same seed)
+  the runs repeat exactly, but there the firmware's queue fills only 1-8 times and no hold reaches
+  its limit, before and after these changes. So the table below gives the host runs of now for
+  continuity, and the comparison with the hardware moved to the experiment the hardware numbers
+  came from ([below](#the-stall-experiment)).
 
-  With the `keenetic-kn1011` profile, the router the measurements were made on (same setup,
-  this time with the TX outcome reaching the firmware, so the ath9k numbers are re-run beside
-  it):
+  | Profile, hold limit | Lowest data rate | Subframes given up (BARs) | Back to the top rate after | Download | Holds | Before (December 14) |
+  |---|---|---|---|---|---|---|
+  | `keenetic-kn1011`, 15 ms | 26 Mbit/s | 9 (5) | 0.57 s | 4.3 MB/s | 7 | 2 Mbit/s, 8 (3), 1.76 s, 2.4 MB/s |
+  | `keenetic-kn1011`, 20 ms | 1 Mbit/s | 21 (9) | 1.99 s | 2.3 MB/s | 36 | 1 Mbit/s, 18 (7), 1.83 s, 2.4 MB/s |
+  | `keenetic-kn1011`, 30 ms | 2 Mbit/s | 20 (11) | 1.52 s | 2.6 MB/s | 38 | 1 Mbit/s, 14 (5), 1.96 s, 2.4 MB/s |
+  | `openwrt-ath9k`, 15 ms | 21.6 Mbit/s | 0 | 0.66 s | 3.0 MB/s | 71 | 39 Mbit/s, 21 (15), -, 2.8 MB/s |
+  | `openwrt-ath9k`, 20 ms | 19.5 Mbit/s | 2 (2) | 0.86 s | 2.9 MB/s | 48 | 39 / 26 Mbit/s, 24-26 (18), 1.0 s, 3.0 MB/s |
+  | `openwrt-ath9k`, 30 ms | 21.6 Mbit/s | 3 (3) | 0.77 s | 3.4 MB/s | 23 | 19.5 / 39 Mbit/s, 27-28 (14-16), 0.59 s, 2.9 MB/s |
 
-  | Profile, hold limit | Lowest data rate | Subframes given up (BARs) | Back to MCS 7 after | Download |
-  |---|---|---|---|---|
-  | keenetic-kn1011, 15 ms | 2 Mbit/s | 8 (3) | up to 1.76 s | 2.4 MB/s |
-  | keenetic-kn1011, 20 ms | 1 Mbit/s | 18 (7) | 1.83 s | 2.4 MB/s |
-  | keenetic-kn1011, 30 ms | 1 Mbit/s | 14 (5) | up to 1.96 s | 2.4 MB/s |
-  | openwrt-ath9k, 20 ms | 39 Mbit/s | 24 (18) | up to 1.0 s | 3.0 MB/s |
-  | openwrt-ath9k, 30 ms | 19.5 Mbit/s | 28 (14) | up to 0.59 s | 2.9 MB/s |
+  (The first table of December 14 was `bench` when it stood for ath9k; both its rows and the
+  later `openwrt-ath9k` ones are under "Before".) What changed, row by row:
+  - **Keenetic.** Its stepper did not change, and the Keenetic rows are in the regime of many
+    holds, as on December 14, except at 15 ms (7 holds: a host run of the other regime). It now
+    gives up more subframes (20-21 against 14-18): it had been given the ath9k rule of checking
+    the retries before adding a series' tries, which let a subframe go 24 times instead of 15;
+    a MAC that counts every transmission (`MT_TXD3_REM_TX_COUNT`) now stops at 15. In the
+    world's HTTP runs, where the stepper never steps, these rows are byte for byte what they were
+    before this change.
+  - **ath9k.** It gives almost nothing up now (0-3 against 21-28) and falls to about 20 Mbit/s
+    whatever the limit. Three changes add up: ath9k hears of an aggregate only once a subframe
+    completes, and gives one up only after 40 tries (series of 10, the check before the add); every
+    try at a fallback entry costs 676 µs more behind RTS/CTS at 1 Mbit/s; and its A-MPDUs carry at
+    most 4 subframes (the window of 8 from the ESP32's A-MPDU exponent 0) instead of 5. In the stall
+    experiment below the first give-up moved from 57 to 96 ms of unanswered tries, past holds
+    of 30 ms. The many holds at 15 ms (71) come from the smaller aggregates: more PPDUs per byte.
 
-  Against the hardware (6 Mbit/s within a 20 ms hold, 1 Mbit/s from 30 ms, back within 150 ms,
-  frames given up from about 24 ms), the Keenetic profile collapses about as far:
-  - it falls lower, and over several holds (39 to 1 Mbit/s in about 300 ms) rather than
-    within one;
-  - it gives frames up from the 15 ms holds already;
-  - its climb back is an order of magnitude too slow: one step per 100 ms through every rate
-    from 1 Mbit/s.
+  How far the real access point falls is the hardware's, MicroStation's capture
+  (`ai.tmp/artifacts/hardware-sniff.md` and `sniff/data/` in its working tree, 2026-12-11; an
+  ESP32 on channel 7 sniffing the access point it measured on):
 
-  Not tuned: the stepper's thresholds are guesses, and the measurement says the firmware drops
-  faster and climbs back in a few steps. The firmware is not public. A capture of the router's
-  rates around a hold would give its stepping.
+  <a id="the-stall-experiment"></a>**The stall experiment.** The capture held the receive ring by
+  stalling the WiFi library's thread at scheduled times (esp-radio `wifi::rxhold`, six stalls 1.5 s
+  apart during a download) and recorded RTS, CTS, block-acks and the frames it could decode. The
+  same image with a console command that arms that schedule (`rxhold LEN`, added for this run
+  only; the module is in MicroStation's tree) runs in the emulator against the world's HTTP
+  server, deterministically, with the 128 kB window, so that every stall meets a full ring (on
+  hardware 23 of 102 did, with an internet download at 0.7-0.85 MB/s). Per stall that met the
+  ring, median/maximum over the six:
 
-  (The `openwrt-ath9k` rows were run with the Minstrel-HT of the documented rules, before the
-  reading of Linux's source below; not re-run.) With `openwrt-ath9k` the rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
-  falling to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from 30 ms, climbing back over up to
-  150 ms, and giving frames up from about 24 ms. The model gives frames up in that range but its
-  collapse stays far milder and its recovery faster. Not tuned: either `bench` is not ath9k, or
-  Minstrel's sampling and statistics (its groups, the per-group downgrade, the probe pacing) need
-  a closer reading than the documented rules give; a capture of the real access point decides.
+  | Stall | Hardware (`bench`): lowest rate; given up (ms after the first unanswered try); legacy rates after the release | `keenetic-kn1011` | `openwrt-ath9k` |
+  |---|---|---|---|
+  | 20 ms | 6 Mbit/s; none; 11 / 12 ms | 52 Mbit/s; 1 (18 ms); none | 52 Mbit/s; none; none |
+  | 30 ms | 1 Mbit/s; none; 103 / 496 ms | 52 Mbit/s; 6 (16-20 ms); none, 65 again after 187 / 269 ms | 57.7 Mbit/s; none; none |
+  | 50 ms | 1 Mbit/s; 2 (24, 30 ms); 57 / 439 ms | 52 Mbit/s; 6 (16-20 ms); none, 249 ms | 58.5 Mbit/s; none; none |
+  | 100 ms | 1 Mbit/s; 1 (46 ms); 102 / 132 ms | 52 Mbit/s; 6 (16-20 ms); none, 199 ms | 57.7 Mbit/s; 2 (96-99 ms); none |
+  | 200 ms | 1 Mbit/s; 5 (36-201 ms); 149 / 181 ms | 52 Mbit/s; 8 (16-18 ms); none | 57.7 Mbit/s; 6 (97-102 ms); none |
+
+  The hardware made 4-8 unanswered A-MPDU attempts in a row (median 6) over 4-26 ms, each behind
+  an RTS at 12, 6 or 24 Mbit/s, fell to MCS 0 within the first 2-4, then sent the frames singly
+  at 6 and then 1 Mbit/s, up to 10 visible transmissions of one frame. The Keenetic profile makes
+  12-14 attempts 1.3 ms apart at 65, 58.5 and 52 Mbit/s and gives up after 15; ath9k 12-60 at
+  its table's rates (52-72.2 Mbit/s), its Minstrel hearing nothing until a subframe completes.
+  - **The new Minstrel cannot close the Keenetic gap:** the Keenetic runs the vendor stepper,
+    which the rewrite did not touch. ath9k with the new Minstrel is further from the hardware
+    than the Keenetic profile in a held ring: it reports nothing while a hold lasts.
+  - **What the capture settles.** The retry budget is per frame and counts transmissions: 4-9
+    A-MPDU attempts plus up to 10 single ones, about the 15 of `MT_TXD3_REM_TX_COUNT`, and the
+    time to a give-up grows as the rate falls (24-201 ms), which is what the profile's 15 now does
+    (in less time, at its higher rates). It contradicts the guessed rate table (mt7615's 4 HT
+    rates with 2 slots of 2 tries): the MT7915's firmware falls through MCS 0 (short GI) to
+    legacy single frames at 6 and 1 Mbit/s within one frame's budget, sends RTS before every
+    A-MPDU attempt, and keeps legacy rates for tens to hundreds of ms after the release. Taking
+    that table over is the next step for the profile, from the capture rather than tuned.
+  - **What it does not settle.** The sniffing ESP32 decoded data only at MCS 0-1 and legacy
+    rates (at -64 to -69 dBm), so the table's upper entries and the steps by which the firmware
+    climbs back above MCS 1 are not in it. A monitor-mode capture with radiotap rates for every
+    MCS (a Linux card next to the station) during the same stalls would give the full fallback
+    table and the climb.
 
 - **Step 4** (built, one access point): `crates/world/src/radio.rs`. The first world command
   (`world <cmd>` in `--script`, `{"t":"world","cmd":...}` on the page and the API) puts the access
@@ -323,6 +367,9 @@ and each one is listed in the README's known discrepancies when it ships.
   | upload to the world's sink, `openwrt-ath9k` | nothing more in 25 s | resumes after 94 s |
   | upload, `openwrt-mt7915`, `consumer-broadcom`, `keenetic-kn1011` | (same stepper) | resumes after 1.2 s, 305 kB/s |
 
+  (Measured before the block-ack window, the RTS/CTS of fallback entries and the transmission
+  count of firmware MACs changed, below; the proofs still pass.)
+
   - **Download.** The source retransmits every 0.3 s; each retransmission's frames complete
     (given up) and the access point walks from 72.2 to 21.6 Mbit/s (MCS 2, short GI), the rate
     it settles on when the device is at 90 m from the start. The transfer stays slow (22 kB/s)
@@ -335,11 +382,34 @@ and each one is listed in the README's known discrepancies when it ships.
     samples below its table, so the sixth retransmission, 94 s after the jump, is the first to
     arrive (at 28.8 Mbit/s, MCS 3 with short GI). This is what Linux does with this traffic;
     a walk (`uplink-walk`) never stalls.
-  - **Not changed, found on the way.** ath9k sizes its block-ack window from the station's
-    A-MPDU length exponent (`IEEE80211_MIN_AMPDU_BUF << ampdu_factor`, 64 for the ESP32, in
-    `ath9k_ampdu_action`) and aggregates up to half of it, whatever buffer size the station's
-    ADDBA response gave (6 for the ESP32); the model keeps to the station's window. How the
-    ESP32's MAC answers subframes beyond its window decides what that would do (not known).
+  - **The block-ack window** (built since: [The transmit window of a block-ack
+    agreement](#the-transmit-window-of-a-block-ack-agreement)).
+
+- <a id="the-transmit-window-of-a-block-ack-agreement"></a>**The transmit window of a block-ack
+  agreement** (built). 802.11 bounds the originator by the Buffer Size the recipient gives in
+  its ADDBA response (9.4.1.14). mac80211 keeps that size, capped at the hardware's
+  `max_tx_aggregation_subframes`, and hands it to the driver as `params.buf_size` when the
+  session becomes operational ([agg-tx.c][agg-tx-612], `ieee80211_process_addba_resp`,
+  `ieee80211_agg_tx_operational`); it enforces nothing itself, because the driver forms the
+  aggregates. What the drivers do with it:
+  - **ath9k** does not read it. On `IEEE80211_AMPDU_TX_OPERATIONAL` it sets the window to
+    `IEEE80211_MIN_AMPDU_BUF << ampdu_factor`, 8 shifted by the station's A-MPDU length
+    exponent ([main.c][ath9k-main-612], `ath9k_ampdu_action`). `ath_tx_form_aggr` stops an
+    aggregate at half of that (`h_baw`), and `BAW_WITHIN` keeps every subframe inside it
+    ([xmit.c][ath9k-xmit-612]). The previous note here took the ESP32's exponent to be 3 (a
+    window of 64); the ESP32's association request says 0, in both ESP-IDF's library (UIFlow2)
+    and esp-radio's (MicroStation): A-MPDUs of at most 8191 bytes. So ath9k's window with an
+    ESP32 is 8, and its A-MPDUs take at most 4 subframes; the model had taken 6 and the 8191
+    bytes, which allow 5. `[emu] air` now prints "block-ack window 8 (the station's 6)".
+  - **mt76** hands the size to the MT7915's firmware as the session's `ba_winsize`
+    ([mt76_connac_mcu.c][mt76-connac-612]), so `openwrt-mt7915` keeps the station's 6;
+    `keenetic-kn1011` (MediaTek's own driver) and the Broadcom guesses keep it too
+    (`profile::BaWindow`).
+  - **The ESP32's MAC** answers with a 64-frame scoreboard whatever its Buffer Size: its
+    BlockAck starts at the last frame received minus 63, every received frame set (MicroStation's
+    capture below). The station never sees more than ath9k's 8 here, so nothing depends on it.
+  Proof: a world unit test (`ath9k_sizes_its_window_from_the_a_mpdu_exponent_not_the_buffer_size`)
+  and the bench rows below.
 
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
@@ -685,7 +755,10 @@ and each one is listed in the README's known discrepancies when it ships.
     and HE Operation with hostapd's defaults (PE 0, no TXOP RTS threshold, BSS color disabled,
     basic HE-MCS 0-7), takes the station's highest HE MCS from its Rx HE-MCS map, and its
     firmware rate control (the stepper) runs over HE MCS 0 up to it with the 0.8 µs GI (**guess**
-    at the GI). Minstrel-HT has no HE groups, so `openwrt-ath9k` stays HT. A channel above 14 puts
+    at the GI: mt76 leaves the guard interval to the firmware's rate control unless one is
+    fixed, and only tells it whether the station takes one HE-LTF with 0.8 µs,
+    `STA_REC_HE_CAP_SU_PPDU_1LTF_8US_GI`, [mcu.c][mt7915-mcu-612] `mt7915_mcu_add_rate_ctrl`,
+    `mt7915_mcu_sta_he_tlv`; what the firmware then picks is not public). Minstrel-HT has no HE groups, so `openwrt-ath9k` stays HT. A channel above 14 puts
     the access point in 5 GHz: OFDM rates with 6, 12 and 24 Mbit/s basic, management at 6 Mbit/s,
     no DS Parameter Set (hostapd's), no CCK in either rate control.
   - **The C5's radio.** In 5 GHz the C5's probe requests carry no DS Parameter Set, and channels
@@ -946,6 +1019,8 @@ firmware, which matters to firmware that reorders itself, as MicroStation does.
 | Rates per chain / tries | 4 rates, `max_rate_tries` 10 ([ath9k init.c][ath9k-init]) | n/a | **guess** 4 / 7 | **guess** |
 | Subframe retries | software, 30 per subframe, then drop + BAR ([ath9k.h][ath9k-h], [xmit.c][ath9k-xmit]) | **guess** 15 | **guess** 7–15 | **guess** |
 | Max A-MPDU duration | 4 ms ([xmit.c][ath9k-xmit]) | **guess** 5.3 ms (`aPPDUMaxTime`) | **guess** 4 ms | **guess** |
+| Block-ack window | 8 << the station's A-MPDU exponent, half of it per A-MPDU ([main.c][ath9k-main-612]) | the station's Buffer Size ([mt76_connac_mcu.c][mt76-connac-612]) | the station's **guess** | **guess** |
+| RTS/CTS | before each try at a fallback entry, 1 Mbit/s ([rc80211_minstrel_ht.c][minstrel-612], [xmit.c][ath9k-xmit-612]) | none **guess** | none **guess** | none **guess** |
 | Queue (all stations) | fq: 4096 flows, 8192 packets, 16 MB (4 MB without VHT), quantum 300 ([fq_impl.h][fq], [tx.c][tx]) | same | **guess** 512–1024 packets per station | **guess** |
 | AQM / lifetime | CoDel target 20 ms, interval 100 ms, ECN ([tx.c][tx]); no MSDU lifetime | same | lifetime **guess** 200–500 ms, no AQM | **guess** |
 | Airtime limits | AQL 5 ms / 12 ms per station per AC, 24 ms threshold ([cfg80211.h][cfg80211]) | same | ATF **guess** | **guess** |
@@ -964,7 +1039,8 @@ public, so the profile takes what mainline mt76 shows of the same firmware and M
 - the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`);
 - a data MPDU goes at most 15 times (`MT_TXD3_REM_TX_COUNT`);
 - the hardware falls back through 4 rates with 2 slots of 2 tries (mt7615's
-  `mt7615_mac_set_rates`; the MT7915's table is the firmware's own, taken to be the same: **guess**);
+  `mt7615_mac_set_rates`; the MT7915's table is the firmware's own, taken to be the same: **guess**,
+  which MicroStation's capture contradicts: [the stall experiment](#the-stall-experiment));
 - the hardware sends BARs itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`).
 
 The stepper's thresholds, the queue of 1024 packets, the 300 ms lifetime, DTIM 1 and the
@@ -992,7 +1068,13 @@ from a reading of the source, because the Linux file is GPL-2.0-only and this re
   while max_tp[0] is HT, never a rate faster and less probable than max_tp[0]. Each entry gets
   the tries that fit a 6 ms segment with Minstrel's contention estimate (CW 15 doubling to 1023),
   at most `max_rate_tries` (10 for ath9k), 2 under 20 %; entries after the first use RTS/CTS and
-  their count with it (the RTS/CTS exchange itself is not sent in the model).
+  their count with it. Minstrel flags them `IEEE80211_TX_RC_USE_RTS_CTS` (`minstrel_ht_set_rate`)
+  and ath9k sets the series' RTS flag from it (`ath_buf_set_rate`), so every try at a fallback
+  entry goes behind an RTS and the station's CTS. Their rate is the band's first bitrate:
+  mac80211 picks an RTS rate only for legacy data and leaves `rts_cts_rate_idx` 0 for MCS data
+  ([rate.c][rate-612], `rate_fixup_ratelist`), which is 1 Mbit/s in 2.4 GHz (676 µs for RTS,
+  CTS and two SIFS) and 6 Mbit/s in 5 GHz. The ESP32 answers an RTS while its ring is full
+  (MicroStation's capture), so the exchange only costs time (`profile.rts_on_fallback`).
 - **Sampling.** Every 20 ms (`MINSTREL_SAMPLE_INTERVAL`), and at once after each update, one
   frame goes at a sample rate with one try, in front of the table's entries 1-3, and is sent
   alone (ath9k does not aggregate a probe). Sample rates come in kinds taken in turn INC, JUMP,
@@ -1152,11 +1234,15 @@ shows it.
 
 MicroStation (`docs/decisions/receive-window.md`) held its ESP32 ring for 20 and 30 ms during
 downlink bulk traffic. Its bench AP fell to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from
-30 ms. It took up to 150 ms to climb back and gave frames up from about 24 ms. The emulator
-runs the same firmware with `rxpace::HOLD_LIMIT_US` raised to 20 and 30 ms, behind the `bench`
-profile, with a virtual bulk source. The firmware reads the rates from `rx_ctrl`, as it did on
-hardware, and the result should land in that ballpark. If it does not, either the profile is the
-wrong AP or a mechanism is wrong. The pcap tells which. The test is not to be tuned to pass.
+30 ms, took up to 150 ms to climb back and gave frames up from about 24 ms. Those numbers come
+from its capture (`ai.tmp/artifacts/hardware-sniff.md` in MicroStation's working tree): six
+scheduled stalls of the WiFi library's thread per download, 20 to 200 ms long; the 150 ms is the
+median time at legacy rates after the longest stalls, the longest was about 0.5 s. The emulator
+runs the same experiment with the same firmware ([the stall experiment](#the-stall-experiment)),
+deterministically against the world's HTTP server, and the earlier `rxpace` runs (holds while
+the network task's queue is full, up to 15, 20 or 30 ms) beside it. The firmware reads the rates
+from `rx_ctrl`, as it did on hardware. Where the result is off, either the profile is the wrong
+AP or a mechanism is wrong; the capture says which. The test is not to be tuned to pass.
 
 ## Modelled faithfully, approximated, faked
 
@@ -1189,6 +1275,9 @@ The sources are linked where they are used; the targets are listed here.
 [minstrel]: https://github.com/torvalds/linux/blob/master/net/mac80211/rc80211_minstrel_ht.c
 [minstrel-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c "Linux v6.12"
 [rate-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rate.c
+[agg-tx-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/agg-tx.c
+[mt76-connac-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
+[mt7915-mcu-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c
 [ath9k-xmit-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/xmit.c
 [ath9k-main-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/main.c
 [tx]: https://github.com/torvalds/linux/blob/master/net/mac80211/tx.c

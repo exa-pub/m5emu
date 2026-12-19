@@ -198,16 +198,16 @@ Known discrepancies:
   has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
   agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
 - WiFi access point profiles:
-  - `openwrt-ath9k` runs Minstrel-HT and ath9k's retries as Linux v6.12 has them, but sends the
-    fallback entries without the RTS/CTS Minstrel asks for, leaves out the short-preamble CCK
-    rates, draws Minstrel's sample table from the seed, and aggregates within the station's
-    block-ack window where ath9k takes 64 frames from its A-MPDU length.
+  - `openwrt-ath9k` runs Minstrel-HT, ath9k's retries and its block-ack window as Linux v6.12
+    has them, but leaves out the short-preamble CCK rates, draws Minstrel's sample table from the
+    seed, and takes the station to answer every RTS (the ESP32 does, even with a full ring).
   - The vendor ones (`openwrt-mt7915`, `consumer-broadcom`, `enterprise`) are guesses
     throughout: rate stepping, retries, queue size, packet lifetime.
   - `keenetic-kn1011` (also `bench`) takes the tries and the rate table from what mt76 shows of
-    the MT7915. Its firmware's rate stepping, queue and lifetime are guesses. Behind a held
-    receive ring it falls to 1 Mbit/s and needs about 1.8 s to climb back, where the real router
-    took up to 150 ms.
+    the MT7915. Its firmware's rate stepping, queue and lifetime are guesses, and its rate table
+    is not what MicroStation's capture of the real router shows: in a stalled receive ring the
+    router fell through MCS 0 to single frames at 6 and 1 Mbit/s, the profile stays at 52 Mbit/s
+    and gives up within 20 ms (see docs/world.md, "The stall experiment").
 - WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
   or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
   sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for
