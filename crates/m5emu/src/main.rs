@@ -630,6 +630,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
             std::fs::write(file, bytes).map_err(|e| format!("{file}: {e}"))?;
         }
     }
+    m.drain_console();   // nothing new: the partial lines still held back
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
     if !o.no_jit && m.cores[0].jit_active() {
