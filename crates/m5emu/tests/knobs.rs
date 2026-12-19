@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 
 /// Read at build time: they pin a constant of the build.
 const BUILD: &[&str] = &["M5EMU_VERSION", "ESP32SIM_VQ_BUILD", "ESP32SIM_BB_BUILD", "ESP32SIM_DEFER_BUILD", "ESP32SIM_VQ_STRICT"];
-/// Read only by test helpers that live in `src` (a run never calls them).
-const TESTS: &[&str] = &["REGTRUTH_BLESS"];
+/// Read only by test helpers that live in `src` (a run never calls them): `M5EMU_QEMU` by the
+/// QEMU oracle of the CPU crates' differential tests (emu-core `oracle.rs`, feature `oracle`).
+const TESTS: &[&str] = &["REGTRUTH_BLESS", "M5EMU_QEMU"];
 
 fn sources(p: &Path, out: &mut Vec<PathBuf>) {
     let Ok(d) = std::fs::read_dir(p) else { return };
