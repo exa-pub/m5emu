@@ -169,6 +169,9 @@ pub trait BoardModel: emu_snap::Snap {
     /// Completed device-to-chip bytes to deliver at the next device tick. Pin numbers name
     /// chip GPIOs. The callback receives the current bus cycle for pacing. Unrouted input is dropped; a baud mismatch raises UART FRM_ERR.
     fn uart_rx(&mut self, _cycle: VirtualCycle) -> Vec<crate::uart::UartInput> { Vec::new() }
+    /// The networks the board's own parts reach (a cellular modem's operator network), for the
+    /// emulator to give a way out to the host's network.
+    fn networks(&mut self, _f: &mut dyn FnMut(&mut world::net::VirtualNet)) {}
     fn gpio_events(&self) -> u64 { 0 }
     /// Devices on the I2C buses: (bus, 7-bit address, device).
     fn i2c_devices(&mut self) -> Vec<(u8, u8, Box<dyn I2cDevice>)> { Vec::new() }

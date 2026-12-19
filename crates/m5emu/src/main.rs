@@ -502,6 +502,22 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if (o.record.is_some() || o.replay.is_some()) && (o.wifi.is_none() || !o.internet) { return Err("--record and --replay need the access point and its way to the host's network".into()); }
     let mut boundary = Some(boundary);
 
+    // the networks the board's own parts reach (a cellular modem's operator): the world's clock,
+    // and a NAT of their own to the host's network, live only: what goes through it is not
+    // recorded, so a recording or replaying run keeps them closed
+    {
+        let net_log = esp_soc::DebugFlags::from_env().has("net");
+        let open = o.internet && o.record.is_none() && o.replay.is_none();
+        let mut parts = 0;
+        m.bus.board().networks(&mut |n| {
+            n.clock = clock.clone();
+            n.log = net_log;
+            if open { n.nat = Some(world::net::nat::Nat::new(net_log)); }
+            parts += 1;
+        });
+        if parts > 0 { m.host_log(format!("{parts} part(s) on the board reach a network of their own{}", if open { ", with access to the host's network" } else { ", isolated" })); }
+    }
+
     let mut wifi = None;
     if let Some(spec) = &o.wifi {
         let cfg = world::wifi::ApConfig::parse(spec)?;

@@ -29,7 +29,7 @@ use chips::audio::{Air, AudioIn, AudioOut};
 use chips::motion::Magnetometer;
 use chips::{CameraSensor, Environment, EnvironmentSensor, Light, LightSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
-use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer};
+use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer, VirtualCycle};
 use esp_soc::json::Json;
 use std::sync::{Arc, Mutex};
 
@@ -128,6 +128,9 @@ pub trait Wiring: emu_snap::Snap {
     /// SoC pins drives them — an IO expander's output, a power chip's rail: `(power_down, reset)`,
     /// or'ed with what the pins given to `Board::with_camera` say.
     fn camera_lines(&self, _rails: &Rails) -> Option<(bool, bool)> { None }
+    /// The parts on the SoC's UARTs (`Board::with_uart`: a cellular modem) are supplied, while
+    /// the board is.
+    fn uart_power(&self, _rails: &Rails) -> bool { true }
     /// A key of the look that is not between a pin and ground but goes into the board's own
     /// logic (a flip-flop a mute key toggles): the wiring takes it and returns true. What it
     /// changes reaches the parts through `rails` and `inputs`, which are asked again.
@@ -276,6 +279,20 @@ pub struct Board {
     sd_host: Vec<(SdPins, CardSlot)>,
     /// the sockets are supplied (`Rails::card_power`)
     card_power: Arc<std::sync::atomic::AtomicBool>,
+    /// parts on the SoC's UARTs, and whether they are supplied (`Wiring::uart_power`)
+    pub uarts: Vec<UartLink>,
+    uart_powered: bool,
+}
+
+/// A part on a UART of the SoC: the SoC's TX pin it hears, the SoC's RX pin it answers on.
+#[derive(emu_snap::Snap)]
+pub struct UartLink {
+    pub soc_tx: u8,
+    pub soc_rx: u8,
+    pub part: Shared<dyn chips::radio::UartPart>,
+    /// what the part sent, in bytes
+    pub sent: u64,
+    pub heard: u64,
 }
 
 /// A `w` × `h` picture turned `n` quarter turns clockwise.
@@ -309,7 +326,7 @@ impl Board {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
-                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)) }
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -427,6 +444,14 @@ impl Board {
         for (pin, level) in edges { self.edge(pin, level); }
     }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
+    /// A part on a UART: it hears the SoC's TX pin `soc_tx` and drives its RX pin `soc_rx`
+    /// (`Wiring::uart_power` supplies it). `--debug modem` makes it say what it does.
+    pub fn with_uart<T: chips::radio::UartPart + 'static>(mut self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
+        let p: Shared<dyn chips::radio::UartPart> = part.clone();
+        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.uarts.push(UartLink { soc_tx, soc_rx, part: p, sent: 0, heard: 0 });
+        self
+    }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
     pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
@@ -556,6 +581,12 @@ impl Board {
             let (audio_in, audio_out) = (rails.powered && rails.audio_in_power, rails.powered && rails.audio_out_power);
             if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
+        }
+        let uart = self.rails.powered && self.wiring.uart_power(&self.rails);
+        if uart != self.uart_powered {
+            self.uart_powered = uart;
+            let now = ns(self.cycle) / 1000;
+            for u in &self.uarts { u.part.lock().unwrap().set_powered(uart, now); }
         }
         self.follow_expander_lines();
         self.follow_led_chips();
@@ -1091,7 +1122,30 @@ impl BoardModel for Board {
         let pwm: Vec<String> = self.lines.pwm.iter().enumerate().filter_map(|(pin, p)| p.map(|(hz, duty)| format!("GPIO{pin} {hz:.0} Hz {:.1}%", duty * 100.0))).collect();
         if !pwm.is_empty() { s += &format!("\n[emu] pwm: {}", pwm.join(", ")); }
         if let Some(c) = &self.camera { s += &format!("\n[emu] camera {}: {} frames", c.chip.lock().unwrap().chip(), c.frames); }
+        for u in &self.uarts { s += &format!("\n[emu] uart on GPIO{}/{}: {}; {} bytes heard, {} sent", u.soc_tx, u.soc_rx, u.part.lock().unwrap().summary(), u.heard, u.sent); }
         s
+    }
+    fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
+    fn uart_tx(&mut self, cycle: VirtualCycle, route: esp_soc::uart::UartRoute, byte: u8) {
+        self.cycle = self.cycle.max(cycle);
+        let now = ns(cycle) / 1000;
+        for u in &mut self.uarts {
+            if route.transmits_on(u.soc_tx) { u.heard += 1; u.part.lock().unwrap().receive(byte, route.baud, now); }
+        }
+    }
+    fn uart_rx(&mut self, cycle: VirtualCycle) -> Vec<esp_soc::uart::UartInput> {
+        let now = ns(cycle) / 1000;
+        let mut out = Vec::new();
+        for u in &mut self.uarts {
+            if let Some((baud, data)) = u.part.lock().unwrap().transmit(now) {
+                u.sent += data.len() as u64;
+                out.push(esp_soc::uart::UartInput::new(u.soc_rx, baud, data));
+            }
+        }
+        out
+    }
+    fn networks(&mut self, f: &mut dyn FnMut(&mut world::net::VirtualNet)) {
+        for u in &self.uarts { if let Some(n) = u.part.lock().unwrap().network() { f(n); } }
     }
 }
 

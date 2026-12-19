@@ -9,3 +9,4 @@ description = "Models of the chips found on ESP32 development boards: power mana
 emu-snap.workspace = true
 esp-periph.workspace = true
 jpeg-encoder.workspace = true
+world.workspace = true
