@@ -62,6 +62,19 @@ script = """
 console = ["GAP procedure initiated: extended advertise", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 notes = "The packet-level controller (`--ble`) in place of the C6's own, on the world's air: the world's central connects to the extended advertiser, discovers its services and reads the device name."
 
+[[firmware.proof]]
+name = "bleprph-own"
+seconds = 6
+screen = false
+script = """
+0.0 world ble central at 4,0
+3.0 ble connect
+3.5 ble discover
+5.0 ble read 0x0003
+"""
+console = ["GAP procedure initiated: extended advertise", "advertising service=cdab service=1118", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+notes = "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: it advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary channel at 2M), the world's central answers with an AUX_CONNECT_REQ, connects, discovers the services and reads the device name."
+
 # A project of this repository (scripts/idf-example/ble_scan): a NimBLE observer that prints each
 # advertiser it hears; no published firmware for the board scans and reports it.
 [[firmware]]
@@ -86,3 +99,13 @@ script = """
 console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01 rssi -38 name 'Lamp'", "heard c0:4d:e5:b1:00:02 rssi -71", "reports from 3 advertisers"]
 notes = "The packet-level controller (`--ble`) scans the world's air for the C6: NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm (and the world's central)."
 
+[[firmware.proof]]
+name = "ble-scan-own"
+seconds = 6
+screen = false
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+0.0 world ble B2 ibeacon at 12,0
+"""
+console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01", "name 'Lamp'", "heard c0:4d:e5:b1:00:02", "reports from 2 advertisers"]
+notes = "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."

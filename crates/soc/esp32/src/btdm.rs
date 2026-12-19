@@ -46,6 +46,13 @@ pub const EM_BASE: u32 = 0x3FFB_0000;
 pub const HUS_CYCLES: u64 = crate::periph::CPU_HZ / 2_000_000;
 /// One half slot (312.5 µs) in half microseconds.
 const HALF_SLOT_HUS: u64 = 625;
+/// A receiver opens this long after an event's start: the margin software keeps before a slave's
+/// receive window (`lld_evt_slave_time_compute` 0x40046818 subtracts 33 µs from the window's start).
+const RX_SETUP_US: u64 = 33;
+/// The core takes a PDU's time when its access address is in: preamble and access address
+/// after its first bit on the 1M PHY (**guess**: where in the PDU the core samples its clock;
+/// only consistency matters to software, which aims the next window at the same point).
+const SYNC_US: u64 = 40;
 /// The native clock counts 28 bits of half slots.
 const CLKN_MASK: u64 = (1 << 28) - 1;
 
@@ -150,6 +157,10 @@ struct Scan {
     rx: std::collections::VecDeque<(u64, world::ble::Heard)>,
     received: u16,
     end: u64,
+    /// an initiating event (format 15): the core answers its target with a CONNECT_IND
+    initiating: bool,
+    /// when the event started, cycles
+    start: u64,
 }
 
 /// A BLE event the core runs from an event table entry.
@@ -169,7 +180,30 @@ enum Activity {
     Adv { pdu: Vec<u8>, channels: Vec<u8>, gap: u64 },
     /// a scan window: what arrives in it in time order (the cycle its last bit is in), its end
     Scan(Scan),
+    /// a connection event
+    Conn(Conn),
     /// the event is over at `due`
+    End,
+}
+
+/// A connection event (control structure format 2 for a master, 3 for a slave).
+#[derive(emu_snap::Snap)]
+struct Conn {
+    channel: u8,
+    master: bool,
+    stage: ConnStage,
+    /// the other end's last PDU had MD set
+    peer_md: bool,
+    /// PDUs received in the event
+    received: u16,
+}
+#[derive(emu_snap::Snap)]
+enum ConnStage {
+    /// a PDU of the other end is in by the event's due time
+    Rx(world::ble::Heard),
+    /// the core transmits at the event's due time
+    Tx,
+    /// nothing more: the event ends at its due time
     End,
 }
 
@@ -277,6 +311,24 @@ impl BtCore {
                     s.adv_sent += 1;
                     let air_us = world::ble::airtime_us(pdu.len());
                     air.ble_device_tx(channel, pdu, at_us);
+                    if pdu[0] & 15 == world::ble::ADV_IND {
+                        let end_us = at_us + air_us;
+                        if let Some(h) = air.ble_adv_response(channel, pdu, end_us).filter(|h| h.pdu.len() == 36 && h.pdu[0] & 15 == world::ble::CONNECT_IND && h.pdu[8..14] == pdu[2..8]) {
+                            let label = half(em, event.cs + 4);
+                            sync_time(em, event.cs, h.start_us);
+                            let took = Self::receive(s, em, label & 0x1f, &h);
+                            if s.air_log { eprintln!("[ble-rx] hus={} channel={channel} rssi={} CONNECT_IND {}{}", event.due / HUS_CYCLES, h.rssi_dbm, esp_soc::ble::peer::hex(&h.pdu[2..]), if took { "" } else { " (no descriptor)" }); }
+                            if took {
+                                let c = half(em, event.cs + 0x54);
+                                em[event.cs + 0x54..event.cs + 0x56].copy_from_slice(&((c & 0xff) | (1 << 8)).to_le_bytes());
+                                if label >> 12 == 1 { s.ble_raw |= BLE_RX; }
+                            }
+                            event.activity = Activity::End;
+                            event.due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * (crate::periph::CPU_HZ / 1_000_000);
+                            s.event = Some(event);
+                            continue;
+                        }
+                    }
                     // the receiver stays on for a SCAN_REQ or CONNECT_IND after T_IFS (**guess**: the
                     // world sends neither to the device; its central connects through `--ble`)
                     air.ble_radio(at_us, at_us + air_us + world::ble::T_IFS_US + 150, false);
@@ -291,6 +343,8 @@ impl BtCore {
                         let (at, h) = scan.rx.pop_front().unwrap();
                         let cycles_us = crate::periph::CPU_HZ / 1_000_000;
                         if !air.ble_granted(h.start_us, at / cycles_us) { continue; }
+                        // an initiator reports and answers only its target's connectable PDU
+                        if scan.initiating && !Self::init_target(&self.ram, event.cs, &h.pdu, em) { continue; }
                         let took = Self::receive(s, em, scan.label, &h);
                         if s.air_log {
                             eprintln!("[ble-rx] hus={} channel={} rssi={} {}{}", at / HUS_CYCLES, scan.channel, h.rssi_dbm, world::ble::describe(&h.pdu), if took { "" } else { " (no descriptor)" });
@@ -306,6 +360,13 @@ impl BtCore {
                         let c = half(em, event.cs + 0x54);
                         em[event.cs + 0x54..event.cs + 0x56].copy_from_slice(&((c & 0xff) | (scan.received.min(255) << 8)).to_le_bytes());
                         if scan.threshold != 0 && scan.received % scan.threshold == 0 { s.ble_raw |= BLE_RX; }
+                        if scan.initiating {
+                            sync_time(em, event.cs, h.start_us);
+                            let end_us = Self::connect(&self.ram, s, event.cs, &h, scan.start, em, air);
+                            event.activity = Activity::End;
+                            event.due = end_us * cycles_us;
+                            break;
+                        }
                         if scan.active && matches!(h.pdu[0] & 15, world::ble::ADV_IND | world::ble::ADV_SCAN_IND) {
                             // the core answers a scannable PDU with a SCAN_REQ after T_IFS; the response follows it
                             let req_end = at / cycles_us + world::ble::T_IFS_US + world::ble::airtime_us(14);
@@ -315,9 +376,54 @@ impl BtCore {
                             }
                         }
                     }
-                    event.due = scan.rx.front().map_or(scan.end, |&(t, _)| t.min(scan.end));
-                    if scan.end <= s.cycles { event.activity = Activity::End; event.due = s.cycles; }
+                    if let Activity::Scan(scan) = &event.activity {
+                        event.due = scan.rx.front().map_or(scan.end, |&(t, _)| t.min(scan.end));
+                        if scan.end <= s.cycles { event.activity = Activity::End; event.due = s.cycles; }
+                    }
                     s.event = Some(event);
+                }
+                Activity::Conn(conn) => {
+                    let (channel, master) = (conn.channel, conn.master);
+                    let cycles_us = crate::periph::CPU_HZ / 1_000_000;
+                    match std::mem::replace(&mut conn.stage, ConnStage::End) {
+                        ConnStage::Rx(h) => {
+                            if air.ble_granted(h.start_us, event.due / cycles_us) {
+                                conn.received += 1;
+                                let (first, received) = (conn.received == 1, conn.received);
+                                let own_md = Self::conn_rx(s, em, event.cs, &h, first, received);
+                                if s.air_log { eprintln!("[ble-conn-rx] hus={} channel={channel} {}", event.due / HUS_CYCLES, esp_soc::ble::peer::hex(&h.pdu)); }
+                                let Activity::Conn(conn) = &mut event.activity else { unreachable!() };
+                                conn.peer_md = h.pdu[0] & 0x10 != 0;
+                                // a slave always answers; a master goes on while either side has more
+                                if !master || conn.peer_md || own_md {
+                                    conn.stage = ConnStage::Tx;
+                                    event.due += world::ble::T_IFS_US * cycles_us;
+                                }
+                            }
+                            s.event = Some(event);
+                        }
+                        ConnStage::Tx => {
+                            let peer_md = conn.peer_md;
+                            let pdu = Self::conn_tx_pdu(em, event.cs);
+                            let start_us = event.due / cycles_us;
+                            air.ble_conn_tx(channel, &pdu, start_us);
+                            let end_us = start_us + world::ble::airtime_us(pdu.len());
+                            air.ble_radio(start_us, end_us, false);
+                            if s.air_log { eprintln!("[ble-conn-tx] hus={} channel={channel} {}", event.due / HUS_CYCLES, esp_soc::ble::peer::hex(&pdu)); }
+                            let Activity::Conn(conn) = &mut event.activity else { unreachable!() };
+                            if master || peer_md || pdu[0] & 0x10 != 0 {
+                                // listen T_IFS after it: a master for the slave's answer, a slave
+                                // for the master's next PDU
+                                let at = end_us + world::ble::T_IFS_US;
+                                match air.ble_conn_rx(channel, at.saturating_sub(2), at + 32) {
+                                    Some(h) => { event.due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us; conn.stage = ConnStage::Rx(h); }
+                                    None => event.due = (at + 32) * cycles_us,
+                                }
+                            } else { event.due = end_us * cycles_us; }
+                            s.event = Some(event);
+                        }
+                        ConnStage::End => { event.activity = Activity::End; s.event = Some(event); }
+                    }
                 }
                 Activity::End => {
                     // the event is over: its entry says so (status 2 in bits 5..4, **guess**: the
@@ -368,25 +474,207 @@ impl BtCore {
                 }
                 Err(why) => { if log { eprintln!("[ble-error] {why}"); } Activity::End }
             },
-            // scanning: 8 passive, 9 active (`r_lld_scan_start`, ESP-IDF v5.5 0x40109224)
-            8 | 9 => {
-                let scan = self.scan(cs, format == 9, now, em, air);
+            // scanning: 8 passive, 9 active; 15 initiating (`r_lld_scan_start` for a connection)
+            8 | 9 | 15 => {
+                let mut scan = self.scan(cs, format == 9, now, em, air);
+                scan.initiating = format == 15;
                 if log {
                     eprintln!("[ble-scan] hus={} channel={} window={} us{} heard={}", now / HUS_CYCLES, scan.channel,
                         (scan.end - now) / (crate::periph::CPU_HZ / 1_000_000), if scan.active { " active" } else { "" }, scan.rx.len());
                 }
                 Activity::Scan(scan)
             }
-            // the seam for connections: a connection event's format would start its own
-            // `Activity` here, with the same entry, structure and END; until then the event ends
-            // at once and nothing goes on the air
+            // a connection event: 2 a master's, 3 a slave's (`r_lld_con_start`, `r_lld_evt_move_to_slave`)
+            2 | 3 => {
+                // the event begins FCNTOFFSET (CS+2, bits 9..0) µs into its slot
+                // (`lld_evt_slave_time_compute` 0x40046818 writes the remainder of the window's
+                // start modulo 625 µs there)
+                let start = slot * 2 * HALF_SLOT_HUS * HUS_CYCLES + u64::from(half(em, cs + 2) & 0x3ff) * (crate::periph::CPU_HZ / 1_000_000);
+                let (conn, due) = self.conn(cs, format == 2, start.max(now), em, air);
+                if log {
+                    let window = if format == 2 { String::new() } else { format!(" window={} us", RX_SETUP_US + Self::rx_window_us(half(em, cs + 0x14))) };
+                    eprintln!("[ble-conn] hus={} {} channel={}{window}", start / HUS_CYCLES, if format == 2 { "master" } else { "slave" }, conn.channel);
+                }
+                self.state.as_mut().unwrap().event = Some(Event { et, cs, due, activity: Activity::Conn(conn) });
+                return;
+            }
             _ => {
-                if log { eprintln!("[ble-error] control structure format {format} not modelled"); }
+                if log {
+                    let bytes: Vec<String> = em[cs..cs + 90].chunks(2).map(|c| format!("{:04x}", u16::from_le_bytes([c[0], c[1]]))).collect();
+                    eprintln!("[ble-error] control structure format {format} not modelled: slot {slot} ET {ctl:#06x} CS {cs:#x}: {}", bytes.join(" "));
+                }
                 Activity::End
             }
         };
         self.state.as_mut().unwrap().event = Some(Event { et, cs, due: now, activity });
     }
+    /// RXWINCNTL (CS+0x14): the receive window, µs, or with bit 15 (RXWIDE) 625 µs slots
+    /// (`lld_evt_slave_time_compute` 0x40046818 takes half of it from the window's centre either way).
+    fn rx_window_us(w: u16) -> u64 { if w & 0x8000 != 0 { u64::from(w & 0x7fff) * 625 } else { u64::from(w) } }
+
+    /// A connection event from its control structure (laid out as RivieraWaves' BLE core keeps
+    /// it, `reg_ble_em_cs.h` of the BK3435 SDK, with the receive threshold in LINK and the
+    /// fields from SYNCWL on two bytes lower; read off the structure `r_lld_con_start` and
+    /// `r_lld_evt_move_to_slave` build from a CONNECT_IND: the access address in CS+6..9, the
+    /// CRC initialisation value in CS+0xa..0xc, the channel map in CS+0x1c..0x20, the event
+    /// counter in CS+0x4a):
+    /// - HOPCNTL (CS+0x10): FH_EN (bit 15), the hop increment (12..8) and a channel index
+    ///   (5..0). With FH_EN the core adds the increment to the index at the event's start and
+    ///   uses the sum, remapped through the channel map, as the event's channel (Core v5.4 Vol 6
+    ///   Part B 4.5.8.2): software puts event 0's predecessor there (`r_lld_evt_move_to_slave`
+    ///   steps it once more when it skips event 0) and steps it by `r_lld_evt_channel_next`
+    ///   (0x40046aac: index + n x increment, modulo 37) for each event that did not take place
+    ///   (`r_lld_evt_restart`, `r_lld_evt_schedule_next` for slave latency), so the core steps it
+    ///   once per event it runs;
+    /// - a slave listens from the event's start for the receive window (RXWINCNTL) and the 33 µs
+    ///   software keeps before it (`lld_evt_slave_time_compute`); a master transmits at the start.
+    fn conn(&mut self, cs: usize, master: bool, start: u64, em: &mut [u8], air: &mut dyn world::ble::BleAir) -> (Conn, u64) {
+        let cycles_us = crate::periph::CPU_HZ / 1_000_000;
+        let hop = half(em, cs + 0x10);
+        let (m0, m1, m2) = (half(em, cs + 0x1c), half(em, cs + 0x1e), half(em, cs + 0x20));
+        let map = [m0 as u8, (m0 >> 8) as u8, m1 as u8, (m1 >> 8) as u8, m2 as u8 & 0x1f];
+        let channel = if hop & 0x8000 != 0 {
+            let unmapped = ((hop & 0x3f) + ((hop >> 8) & 0x1f)) % 37;
+            put16(em, cs + 0x10, (hop & !0x3f) | unmapped);
+            world::ble::link::csa1_remap(unmapped as u8, &map)
+        } else { (hop & 0x3f) as u8 };
+        // the event's counts (TXRXDESCCNT) and its sync flag (FCNTSYNC bit 15) start afresh
+        put16(em, cs + 0x54, 0);
+        let sync = half(em, cs + 0x52);
+        put16(em, cs + 0x52, sync & !0x8000);
+        let conn = |stage| Conn { channel, master, stage, peer_md: false, received: 0 };
+        if master { return (conn(ConnStage::Tx), start) }
+        let from_us = start / cycles_us;
+        let to_us = from_us + RX_SETUP_US + Self::rx_window_us(half(em, cs + 0x14));
+        air.ble_radio(from_us, to_us, false);
+        match air.ble_conn_rx(channel, from_us, to_us) {
+            Some(h) => { let due = (h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us; (conn(ConnStage::Rx(h)), due) }
+            None => (conn(ConnStage::End), to_us * cycles_us),
+        }
+    }
+
+    /// A PDU of the other end is in: the acknowledgement, the receive descriptor, the sync time
+    /// of the event's first PDU, the RX interrupt. The core keeps its sequence numbers in
+    /// TXRXCNTL (CS+0x12: SN bit 13, NESN bit 12, LASTEMPTY bit 14, whether the last PDU it sent
+    /// was an empty one; `reg_ble_em_cs.h`). A PDU whose NESN differs from SN acknowledges the
+    /// last one sent: SN flips, and if that was the transmit descriptor at TXDESCPTR (CS+0x16) it
+    /// is marked done (+0 bit 15, which `r_lld_pdu_check` waits for) and TXDESCPTR moves to its
+    /// link. A PDU whose SN is NESN is new (NESN flips); one sent again is stored with SN_ERR
+    /// (status bit 5), which `r_lld_pdu_rx_handler` (0x4008b94c) drops with the other errors
+    /// (mask 0x13f), and one that acknowledges nothing with NESN_ERR (bit 6; the bits of
+    /// `reg_ble_em_rx_desc.h`). The first PDU's sync word sets BTCNTSYNC0/1 (CS+0x4e, +0x50: the
+    /// slot) and FCNTSYNC (CS+0x52: the µs left in the slot, 624 down to 0, and EVTRXOK in bit
+    /// 15), from which `r_lld_evt_restart` takes the next anchor and `r_lld_evt_end` the
+    /// supervision. Returns whether the core has more to send (the descriptor at TXDESCPTR).
+    fn conn_rx(s: &mut State, em: &mut [u8], cs: usize, h: &world::ble::Heard, first: bool, received: u16) -> bool {
+        let header = h.pdu[0];
+        let txrx = half(em, cs + 0x12);
+        let (mut sn, mut nesn) = (txrx >> 13 & 1, txrx >> 12 & 1);
+        let mut status = 0;
+        if u16::from(header >> 2 & 1) != sn {
+            sn ^= 1;
+            let ptr = usize::from(half(em, cs + 0x16) & 0x7fff);
+            if txrx & 1 << 14 == 0 && ptr != 0 && ptr + 8 <= em.len() && half(em, ptr) & 0x8000 == 0 {
+                let link = half(em, ptr);
+                put16(em, ptr, link | 0x8000);
+                put16(em, cs + 0x16, link & 0x7fff);
+                let c = half(em, cs + 0x54);
+                put16(em, cs + 0x54, (c & 0xff00) | ((c & 0xff) + 1).min(255));
+            }
+        } else { status |= 0x40; }
+        if u16::from(header >> 3 & 1) == nesn { nesn ^= 1; } else { status |= 0x20; }
+        put16(em, cs + 0x12, (txrx & !(3 << 12)) | sn << 13 | nesn << 12);
+        if first { sync_time(em, cs, h.start_us); }
+        let link = half(em, cs + 4);
+        if Self::receive_status(s, em, link & 0x1f, h, status) {
+            let c = half(em, cs + 0x54);
+            put16(em, cs + 0x54, (c & 0xff) | ((c >> 8) + 1).min(255) << 8);
+            s.received += 1;
+            let threshold = link >> 12;
+            if threshold != 0 && received % threshold == 0 { s.ble_raw |= BLE_RX; }
+        }
+        let ptr = usize::from(half(em, cs + 0x16) & 0x7fff);
+        ptr != 0 && ptr + 8 <= em.len() && half(em, ptr) & 0x8000 == 0
+    }
+
+    /// The core's PDU: the transmit descriptor at TXDESCPTR (CS+0x16) unless it is 0 or done
+    /// (software points it at the first descriptor not yet acknowledged before each event,
+    /// `r_lld_pdu_tx_prog` 0x4008c1ac), else an empty PDU; LLID and length from its header (+2),
+    /// the payload from its buffer (+4), the core's SN and NESN, and MD when the descriptor has
+    /// it or links to another one not yet done (**guess**: who sets MD). LASTEMPTY records
+    /// which it was.
+    fn conn_tx_pdu(em: &mut [u8], cs: usize) -> Vec<u8> {
+        let txrx = half(em, cs + 0x12);
+        let seq = ((txrx >> 13 & 1) << 3 | (txrx >> 12 & 1) << 2) as u8;
+        let ptr = usize::from(half(em, cs + 0x16) & 0x7fff);
+        let pdu = (ptr != 0 && ptr + 8 <= em.len() && half(em, ptr) & 0x8000 == 0).then(|| {
+            let header = half(em, ptr + 2);
+            let len = usize::from(header >> 8);
+            let buf = usize::from(half(em, ptr + 4));
+            let data = em.get(buf..buf + len)?;
+            let next = usize::from(half(em, ptr) & 0x7fff);
+            let more = next != 0 && next + 8 <= em.len() && half(em, next) & 0x8000 == 0;
+            let mut pdu = vec![(header as u8 & 0x13) | seq | if more { 0x10 } else { 0 }, len as u8];
+            pdu.extend_from_slice(data);
+            Some(pdu)
+        }).flatten();
+        let empty = pdu.is_none();
+        put16(em, cs + 0x12, (txrx & !(1 << 14)) | u16::from(empty) << 14);
+        pdu.unwrap_or_else(|| vec![1 | seq, 0])
+    }
+
+    /// Whether an initiating event answers `pdu`: an ADV_IND from its target, or an
+    /// ADV_DIRECT_IND from it to the device (BDADDR, +0x224). The target is ADV_BD_ADDR (CS+0x26..
+    /// 0x2b) with its type in CS+0x2c bit 0, where `r_lld_scan_start` puts the peer of LE Create
+    /// Connection (laid out as `reg_ble_em_cs.h` has them, two bytes lower). Filter policy 1
+    /// (FILTPOL, CS+0xe bits 15..8: the filter accept list) is not modelled: such an event
+    /// answers nobody.
+    fn init_target(ram: &RegRam, cs: usize, pdu: &[u8], em: &[u8]) -> bool {
+        if pdu.len() < 8 || half(em, cs + 0xe) >> 8 != 0 { return false }
+        let kind = pdu[0] & 15;
+        let (lo, hi) = (ram.read(BLE_BDADDRL), ram.read(BLE_BDADDRU));
+        let own = [lo as u8, (lo >> 8) as u8, (lo >> 16) as u8, (lo >> 24) as u8, hi as u8, (hi >> 8) as u8];
+        let direct_to_us = kind == 1 && pdu.len() >= 14 && pdu[8..14] == own;
+        (kind == world::ble::ADV_IND || direct_to_us) && pdu[2..8] == em[cs + 0x26..cs + 0x2c] && (pdu[0] >> 6) & 1 == em[cs + 0x2c] & 1
+    }
+
+    /// The CONNECT_IND, T_IFS after the target's PDU: the header and LLData from the transmit
+    /// descriptor at TXDESCPTR (CS+0x16: +2 the header, +4 the buffer, which holds the 22 bytes
+    /// of LLData), InitA the device's address (BDADDR), AdvA the advertiser's. Software prepared
+    /// WINOFFSET (CS+0x18) for a CONNECT_IND sent at the event's start and takes the one sent from
+    /// TXWINOFFSET (CS+0x3e, `r_lld_evt_move_to_master` 0x40047ba0), with the first anchor from
+    /// the advertiser's sync time (BTCNTSYNC/FCNTSYNC: the CONNECT_IND's end is 542 µs + 8 µs a
+    /// payload byte after it). The core moves the offset on by the 1.25 ms units since the
+    /// event's start, rounded up, modulo the interval (CONNINTERVAL, CS+0x1c) (**guess** at
+    /// the rounding; rounded up, the transmit window starts no later than the one software
+    /// planned). The descriptor is marked done. Returns the CONNECT_IND's end, µs.
+    fn connect(ram: &RegRam, s: &mut State, cs: usize, adv: &world::ble::Heard, event_start: u64, em: &mut [u8], air: &mut dyn world::ble::BleAir) -> u64 {
+        let cycles_us = crate::periph::CPU_HZ / 1_000_000;
+        let start_us = adv.start_us + world::ble::airtime_us(adv.pdu.len()) + world::ble::T_IFS_US;
+        let end_us = start_us + world::ble::airtime_us(36);
+        let d = usize::from(half(em, cs + 0x16) & 0x7fff);
+        if d == 0 || d + 8 > em.len() { return end_us }
+        let header = half(em, d + 2);
+        let buf = usize::from(half(em, d + 4));
+        let Some(data) = em.get(buf..buf + 22).map(|b| b.to_vec()) else { return end_us };
+        let interval = half(em, cs + 0x1c).max(1);
+        let elapsed = (start_us.saturating_sub(event_start / cycles_us)).div_ceil(1250) as u16;
+        let win_offset = (half(em, cs + 0x18) % interval + interval - elapsed % interval) % interval;
+        put16(em, cs + 0x3e, win_offset);
+        let (lo, hi) = (ram.read(BLE_BDADDRL), ram.read(BLE_BDADDRU));
+        let mut pdu = vec![(header as u8 & 0x8f) | world::ble::CONNECT_IND | if hi & (1 << 16) != 0 { 0x40 } else { 0 } | (adv.pdu[0] & 0x40) << 1, 34];
+        pdu.extend_from_slice(&[lo as u8, (lo >> 8) as u8, (lo >> 16) as u8, (lo >> 24) as u8, hi as u8, (hi >> 8) as u8]);
+        pdu.extend_from_slice(&adv.pdu[2..8]);
+        pdu.extend_from_slice(&data);
+        pdu[22..24].copy_from_slice(&win_offset.to_le_bytes());
+        air.ble_device_tx(adv.channel, &pdu, start_us);
+        air.ble_radio(start_us, end_us, false);
+        let link = half(em, d);
+        put16(em, d, link | 0x8000);
+        if s.air_log { eprintln!("[ble-air] hus={} channel={} type=CONNECT_IND {}", start_us * 2, adv.channel, esp_soc::ble::peer::hex(&pdu)); }
+        end_us
+    }
+
     /// A scan event from its control structure (`r_lld_scan_start` and `r_lld_evt_schedule`,
     /// ROM 0x40047983 and ESP-IDF v5.5 0x4008a75d, write the fields):
     /// - CS+4: the link label in bits 4..0, the RX interrupt threshold in bits 15..12;
@@ -412,7 +700,7 @@ impl BtCore {
         let rx = air.ble_heard(channel, from_us, to_us).into_iter()
             .map(|h| ((h.start_us + world::ble::airtime_us(h.pdu.len())) * cycles_us, h)).collect();
         let ctl = half(em, cs + 4);
-        Scan { channel, label: ctl & 0x1f, threshold: ctl >> 12, active, rx, received: 0, end: to_us * cycles_us }
+        Scan { channel, label: ctl & 0x1f, threshold: ctl >> 12, active, rx, received: 0, end: to_us * cycles_us, initiating: false, start }
     }
     /// Write a received PDU into the next receive descriptor: from RXDESCPTR (+0x22c, ESP-IDF's
     /// controller writes 0x948) along each descriptor's link. Descriptors are 12 bytes, laid out
@@ -423,7 +711,9 @@ impl BtCore {
     /// `rf_rw_rssi_convert` 0x4008d764 takes the byte as it is; the ROM's own at 0x400546ac
     /// converts through a gain table, **guess** which the hardware means). Returns false when no
     /// descriptor was free.
-    fn receive(s: &mut State, em: &mut [u8], label: u16, h: &world::ble::Heard) -> bool {
+    fn receive(s: &mut State, em: &mut [u8], label: u16, h: &world::ble::Heard) -> bool { Self::receive_status(s, em, label, h, 0) }
+    /// [`Self::receive`] with error bits in the status (+2, bits 8..0).
+    fn receive_status(s: &mut State, em: &mut [u8], label: u16, h: &world::ble::Heard, status: u16) -> bool {
         let Some(desc) = s.rx_ptr.filter(|&d| d + 12 <= em.len()) else { return false };
         let link = half(em, desc);
         let buf = half(em, desc + 8) as usize;
@@ -431,7 +721,7 @@ impl BtCore {
         if link & 0x8000 != 0 || buf == 0 || buf + payload.len() > em.len() { return false; }
         em[buf..buf + payload.len()].copy_from_slice(payload);
         let put = |em: &mut [u8], off: usize, v: u16| em[desc + off..desc + off + 2].copy_from_slice(&v.to_le_bytes());
-        put(em, 2, label << 11);
+        put(em, 2, label << 11 | status);
         put(em, 4, u16::from_le_bytes([h.pdu[0], h.pdu[1]]));
         put(em, 6, u16::from(h.rssi_dbm as u8) | (u16::from(h.channel) & 0x3f) << 8);
         put(em, 0, link | 0x8000);
@@ -591,6 +881,18 @@ impl Device for BtCore {
 
 /// The little-endian halfword at `off`.
 pub fn half(bytes: &[u8], off: usize) -> u16 { u16::from_le_bytes([bytes[off], bytes[off + 1]]) }
+/// The time of a received PDU's sync word, as the core keeps it in a control structure: the slot
+/// in BTCNTSYNC0/1 (CS+0x4e, +0x50, 27 bits), the µs left in it (624 down to 0) and EVTRXOK
+/// (bit 15) in FCNTSYNC (CS+0x52). `r_lld_evt_move_to_slave` takes a CONNECT_IND's end from the
+/// advertiser's: 936 - FCNTSYNC µs into that slot, the 312 µs of the PDU after its access address.
+fn sync_time(em: &mut [u8], cs: usize, start_us: u64) {
+    let sync_us = start_us + SYNC_US;
+    let slot = (sync_us / 625) as u32 & 0x07ff_ffff;
+    put16(em, cs + 0x4e, slot as u16);
+    put16(em, cs + 0x50, (slot >> 16) as u16);
+    put16(em, cs + 0x52, (624 - (sync_us % 625) as u16) | 0x8000);
+}
+fn put16(bytes: &mut [u8], off: usize, v: u16) { bytes[off..off + 2].copy_from_slice(&v.to_le_bytes()); }
 
 #[cfg(test)]
 mod tests {
@@ -665,10 +967,16 @@ mod tests {
         assert_eq!(c.read(BT_INTSTAT), BT_CLKN);
     }
 
-    /// A world that records what the device sends and has one advertiser on the air.
+    /// A world that records what the device sends and has one advertiser on the air; `conn`
+    /// holds what the other end of a connection sends.
     #[derive(Default)]
-    struct Air { sent: Vec<(u8, Vec<u8>, u64)>, heard: Vec<world::ble::Heard> }
+    struct Air { sent: Vec<(u8, Vec<u8>, u64)>, heard: Vec<world::ble::Heard>, conn: Vec<world::ble::Heard> }
     impl world::ble::BleAir for Air {
+        fn ble_conn_rx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<world::ble::Heard> {
+            let i = self.conn.iter().position(|h| h.channel == channel && h.start_us >= from_us && h.start_us <= to_us)?;
+            Some(self.conn.remove(i))
+        }
+        fn ble_conn_tx(&mut self, channel: u8, pdu: &[u8], start_us: u64) { self.sent.push((channel, pdu.to_vec(), start_us)); }
         fn ble_heard(&mut self, channel: u8, from_us: u64, to_us: u64) -> Vec<world::ble::Heard> {
             self.heard.iter().filter(|h| h.channel == channel && h.start_us >= from_us && h.start_us < to_us).cloned().collect()
         }
@@ -722,6 +1030,95 @@ mod tests {
         run(&mut c, &mut em, &mut air, 40 * SLOT);
         assert_eq!(air.sent.len(), 3);
         assert_eq!(c.irq_sources(), 0);
+    }
+
+    /// A slave's connection event (format 3) as `r_lld_evt_move_to_slave` leaves its control
+    /// structure: the core hops, listens, acknowledges, answers and keeps the sync time.
+    #[test]
+    fn a_slave_connection_event_hops_answers_and_acknowledges() {
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        c.write(BLE_INTCNTL, BLE_EVENT | BLE_RX);
+        c.write(RWBLECNTL, 1 << 8);
+        c.write(BLE_RXDESCPTR, 0x948);
+        put(&mut em, 0x948, 0x954); put(&mut em, 0x950, 0x1000);
+        put(&mut em, 0x954, 0x948); put(&mut em, 0x95c, 0x1100);
+        // slot 6: CS 0xb6, format 3, 100 µs into the slot, link 0 with RX threshold 1, hop 8 from
+        // index 8 (all 37 channels), a 200 µs window, TX descriptor 0x5c0 (3 bytes of L2CAP)
+        let cs = 0xb6;
+        put(&mut em, 6 * 4, 2); put(&mut em, 6 * 4 + 2, cs as u16);
+        put(&mut em, cs, 0xf603); put(&mut em, cs + 2, 100); put(&mut em, cs + 4, 0x1000);
+        put(&mut em, cs + 0x10, 0x8808); put(&mut em, cs + 0x12, 7); put(&mut em, cs + 0x14, 200); put(&mut em, cs + 0x16, 0x5c0);
+        put(&mut em, cs + 0x1c, 0xffff); put(&mut em, cs + 0x1e, 0xffff); put(&mut em, cs + 0x20, 0x251f);
+        put(&mut em, 0x5c0, 0); put(&mut em, 0x5c2, 0x0302); put(&mut em, 0x5c4, 0x1200);
+        em[0x1200..0x1203].copy_from_slice(&[0xaa, 0xbb, 0xcc]);
+        let start_us = 6 * SLOT / 240 + 100;
+        // the master's empty PDU (SN 0, NESN 0) 120 µs into the window, on channel 16
+        let mut air = Air { conn: vec![world::ble::Heard { pdu: vec![1, 0], channel: 16, start_us: start_us + 120, rssi_dbm: -40, peer: 0 }], ..Air::default() };
+        run(&mut c, &mut em, &mut air, 6 * SLOT + 2000 * 240);
+        assert_eq!(half(&em, cs + 0x10) & 0x3f, 16, "the index moved on by the hop increment");
+        let rx_end = start_us + 120 + world::ble::airtime_us(2);
+        assert_eq!(air.sent, vec![(16, vec![0x02 | 4, 3, 0xaa, 0xbb, 0xcc], rx_end + 150)], "the descriptor's PDU, NESN 1, T_IFS after");
+        assert_eq!(half(&em, 0x948), 0x8954, "the empty PDU is in a receive descriptor");
+        assert_eq!(half(&em, 0x94a), 0x40, "it acknowledged nothing: NESN_ERR");
+        assert_eq!(half(&em, cs + 0x12) >> 12 & 3, 1, "NESN 1, SN 0");
+        let sync = start_us + 120 + 40;
+        assert_eq!(half(&em, cs + 0x4e), (sync / 625) as u16);
+        assert_eq!(half(&em, cs + 0x52), (624 - sync % 625) as u16 | 0x8000);
+        assert_eq!(half(&em, cs + 0x54) >> 8, 1, "one PDU received");
+        assert_eq!(c.read(BLE_INTSTAT), BLE_RX | BLE_EVENT);
+        assert_eq!(half(&em, 0x5c0) & 0x8000, 0, "not acknowledged yet");
+        // the next event (slot 54): the master acknowledges (NESN 1) with new data (SN 1)
+        c.write(BLE_INTACK, u32::MAX);
+        run(&mut c, &mut em, &mut air, 53 * SLOT);
+        put(&mut em, 54 % 16 * 4, 2); put(&mut em, 54 % 16 * 4 + 2, cs as u16);
+        let start_us = 54 * SLOT / 240 + 100;
+        air.conn.push(world::ble::Heard { pdu: vec![0x0e, 1, 0x55], channel: 24, start_us: start_us + 100, rssi_dbm: -40, peer: 0 });
+        run(&mut c, &mut em, &mut air, 54 * SLOT + 2000 * 240);
+        assert_eq!(half(&em, 0x5c0), 0x8000, "acknowledged: done");
+        assert_eq!(half(&em, cs + 0x16), 0, "TXDESCPTR moved to its link");
+        assert_eq!(half(&em, cs + 0x12) >> 12 & 7, 0b110, "SN 1, NESN 0, LASTEMPTY");
+        assert_eq!(air.sent[1].1, vec![1 | 8, 0], "an empty PDU, SN 1 NESN 0");
+        assert_eq!(half(&em, 0x956), 0, "new data, acknowledging: no errors");
+        assert_eq!(half(&em, cs + 0x54), 0x0101, "one received, one acknowledged");
+    }
+
+    /// An initiating event (format 15) answers its target's ADV_IND with the CONNECT_IND in its
+    /// transmit descriptor, the window offset moved on by the time since the event began.
+    #[test]
+    fn an_initiating_event_answers_its_target_and_moves_the_window_offset() {
+        let mut c = core();
+        let mut em = vec![0u8; 0x8000];
+        c.write(BLE_BDADDRL, 0xc44d_3503); c.write(BLE_BDADDRU, 0x240a);
+        c.write(BLE_INTCNTL, BLE_EVENT | BLE_RX);
+        c.write(RWBLECNTL, 1 << 8);
+        c.write(BLE_RXDESCPTR, 0x948);
+        put(&mut em, 0x948, 0x948); put(&mut em, 0x950, 0x1000);
+        let cs = 0x43a;
+        put(&mut em, 2 * 4, 2); put(&mut em, 2 * 4 + 2, cs as u16);
+        put(&mut em, cs, 0xf60f); put(&mut em, cs + 4, 0x100a); put(&mut em, cs + 0x10, 37); put(&mut em, cs + 0x14, 0x8010);
+        put(&mut em, cs + 0x16, 0x610); put(&mut em, cs + 0x18, 7); put(&mut em, cs + 0x1c, 40);
+        em[cs + 0x26..cs + 0x2c].copy_from_slice(&[1, 0, 0xb1, 0xe5, 0x4d, 0xc0]); put(&mut em, cs + 0x2c, 1);
+        put(&mut em, 0x610, 0); put(&mut em, 0x612, 0x2285); put(&mut em, 0x614, 0x1400);
+        for i in 0..22 { em[0x1400 + i] = i as u8; }
+        let start_us = 2 * SLOT / 240;
+        let adv = |addr: u8, at: u64| world::ble::Heard { pdu: vec![0x40, 6, addr, 0, 0xb1, 0xe5, 0x4d, 0xc0], channel: 37, start_us: at, rssi_dbm: -40, peer: 0 };
+        // another advertiser first, then the target 3000 µs into the window
+        let mut air = Air { heard: vec![adv(2, start_us + 500), adv(1, start_us + 3000)], ..Air::default() };
+        run(&mut c, &mut em, &mut air, 20 * SLOT);
+        assert_eq!(air.sent.len(), 1);
+        let (channel, pdu, at) = &air.sent[0];
+        assert_eq!((*channel, *at), (37, start_us + 3000 + world::ble::airtime_us(8) + 150));
+        assert_eq!(&pdu[..2], &[0x85, 34], "CONNECT_IND to a random AdvA");
+        assert_eq!(&pdu[2..8], &[3, 0x35, 0x4d, 0xc4, 0x0a, 0x24], "InitA");
+        assert_eq!(&pdu[8..14], &[1, 0, 0xb1, 0xe5, 0x4d, 0xc0], "AdvA");
+        // 3238 µs after the event began: three 1.25 ms units, rounded up
+        assert_eq!(u16::from_le_bytes([pdu[22], pdu[23]]), 4);
+        assert_eq!(half(&em, cs + 0x3e), 4, "TXWINOFFSET");
+        assert_eq!(half(&em, 0x610), 0x8000, "the descriptor is done");
+        assert_eq!(half(&em, 0x94c), 0x0640, "only the target's PDU is reported");
+        assert_eq!(half(&em, cs + 0x54) >> 8, 1);
+        assert_eq!(c.read(BLE_INTSTAT), BLE_RX | BLE_EVENT);
     }
 
     #[test]

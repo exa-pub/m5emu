@@ -86,6 +86,23 @@ console = ["GAP procedure initiated: advertise", "channel=37 type=ADV_IND AdvA=2
 absent = ["ASSERT_PARAM", "[ble-error]"]
 notes = "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
 
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "blehr-gatt"
+seconds = 5
+screen = false
+script = """
+0.0 world ble central at 4,0
+1.0 ble connect
+1.5 ble discover
+3.0 ble read 0x0003
+3.2 ble read 0x0013
+3.4 ble subscribe 0x0011
+"""
+console = ["connection established; status=0", "service start=0x000e end=0x0013 uuid=180d", "read handle=0x0003 value=626c6568725f73656e736f725f312e30 text=\"blehr_sensor_1.0\"", "read handle=0x0013 value=01", "subscribe event; cur_notify=1", "notification handle=0x0010"]
+absent = ["ASSERT_PARAM", "disconnect;"]
+notes = "The world's central connects to the ESP32's own controller (slave connection events, control structure format 3): NimBLE's heart-rate sensor is discovered, its device name and body sensor location are read, and after the subscription a heart-rate notification arrives each second."
+
 # A project of this repository (scripts/idf-example/ble_scan): a NimBLE observer that prints each
 # advertiser it hears; no published firmware for the board scans and reports it.
 [[firmware]]
@@ -110,3 +127,24 @@ script = """
 console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01 rssi -38 name 'Lamp'", "heard c0:4d:e5:b1:00:02 rssi -71", "reports from 2 advertisers"]
 absent = ["ASSERT_PARAM"]
 notes = "The ESP32's own controller scans the world's air: its scan windows fill receive descriptors, NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm."
+
+# ESP-IDF's own NimBLE central on the ESP32's own controller.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/blecent (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-blecent-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blecent esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "blecent"
+seconds = 3
+screen = false
+script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
+console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
+absent = ["ASSERT_PARAM", "reason=574"]
+notes = "The ESP32 initiates (control structure format 15): its own controller answers the world sensor's ADV_IND with a CONNECT_IND and runs master connection events (format 2); blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link, as it does on hardware with such a peer."

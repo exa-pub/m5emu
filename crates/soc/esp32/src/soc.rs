@@ -100,6 +100,14 @@ impl Soc for Esp32 {
 }
 
 impl esp_soc::SocBus for SocBus {
+    // the commands go to the world's central, which connects to the chip's own controller on the air
+    fn ble_enabled(&self) -> bool { true }
+    fn ble_pending_commands(&self) -> usize { self.air_host.pending_commands() }
+    fn ble_command(&mut self, command: &str) -> Result<(), String> {
+        let result = self.air_host.command(command);
+        for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", self.cycles as f64 / crate::periph::CPU_HZ as f64); }
+        result
+    }
     fn world_command(&mut self, cmd: &str) -> Result<String, String> {
         self.flush_ticks();
         let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);

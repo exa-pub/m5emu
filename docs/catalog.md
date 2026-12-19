@@ -25,7 +25,7 @@ Do not edit by hand.
 | `cyber-vocat-v2.1` CyberAI Cyber VoCat v2.1 | [cyberai/vocat](../devices/cyberai/src/vocat) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st77916, cst816, es8311, es7210, bq27220, qma6100p* | 1 |
 | `dfrobot-esp32-s3-ai-camera` DFRobot ESP32-S3 AI Camera Module | [dfrobot/esp32_s3_ai_camera](../devices/dfrobot/src/esp32_s3_ai_camera) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | ov3660, max98357a, pdm_mic | 1 |
 | `unihiker-k10` DFRobot UNIHIKER K10 | [dfrobot/unihiker_k10](../devices/dfrobot/src/unihiker_k10) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ili9341, xl9535, es7243e, gc2145, sc7a20, ltr_303als, aht20, sdcard | 1 |
-| `bread-compact-esp32` Bread Compact ESP32 (0.96" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 3 |
+| `bread-compact-esp32` Bread Compact ESP32 (0.96" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 4 |
 | `bread-compact-esp32-128x32` Bread Compact ESP32 (0.91" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 1 |
 | `bread-compact-esp32-lcd` Bread Compact ESP32 (1.3" LCD) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | st7789, inmp441, max98357a | 1 |
 | `bread-compact-s3` Bread Compact ESP32-S3 (0.91" OLED) | [diy/bread_compact_esp32_s3](../devices/diy/src/bread_compact_esp32_s3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ssd1306, inmp441, max98357a | 2 |
@@ -176,7 +176,7 @@ Do not edit by hand.
 | `sp-esp32-s3-1.28-box` Spotpear ESP32-S3 1.28" round Box | [spotpear/esp32_s3_ai_driver_board](../devices/spotpear/src/esp32_s3_ai_driver_board) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | gc9a01, cst816, es8311 | 4 |
 | `sp-esp32-s3-1.54-muma` Spotpear ESP32-S3 1.54" MUMA | [spotpear/esp32_s3_ai_driver_board](../devices/spotpear/src/esp32_s3_ai_driver_board) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st7789, cst816, es8311 | 3 |
 | `spotpear-tv` Spotpear ESP32-S3 3.5" LCD TV | [spotpear/tv](../devices/spotpear/src/tv) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7796, gt911, es8311, es7210, ov5640 | 1 |
-| `esp32-c5-touch-lcd-1.69` Waveshare ESP32-C5-Touch-LCD-1.69 | [waveshare/esp32_c5_touch_lcd_1_69](../devices/waveshare/src/esp32_c5_touch_lcd_1_69) | esp32c5 (ESP32-C5HR8) | 16 MB / 8 MB | st7789, cst816, tca9554, bq27220, pcf85063a, qmi8658, es8311, ns4150b, eta6098 | 3 |
+| `esp32-c5-touch-lcd-1.69` Waveshare ESP32-C5-Touch-LCD-1.69 | [waveshare/esp32_c5_touch_lcd_1_69](../devices/waveshare/src/esp32_c5_touch_lcd_1_69) | esp32c5 (ESP32-C5HR8) | 16 MB / 8 MB | st7789, cst816, tca9554, bq27220, pcf85063a, qmi8658, es8311, ns4150b, eta6098 | 4 |
 | `esp32-c5-touch-lcd-2.8` Waveshare ESP32-C5-Touch-LCD-2.8 | [waveshare/esp32_c5_touch_lcd_2_8](../devices/waveshare/src/esp32_c5_touch_lcd_2_8) | esp32c5 (ESP32-C5) | 32 MB / 8 MB | st7789, cst3530, ch32v003, es8311, ns4150b, pcf85063a, qmi8658, shtc3, sdcard, eta6098 | 2 |
 | `esp32-c5-touch-lcd-3.5` Waveshare ESP32-C5-Touch-LCD-3.5 | [waveshare/esp32_c5_touch_lcd_3_5](../devices/waveshare/src/esp32_c5_touch_lcd_3_5) | esp32c5 (ESP32-C5) | 32 MB / 8 MB | st7796, ft6336u, axp2101, ch32v006, es8311, ns4150b, pcf85063a, qmi8658, shtc3, sdcard | 2 |
 | `esp32-c6-epaper-1.54` Waveshare ESP32-C6-ePaper-1.54 | [waveshare/esp32_c6_epaper_1_54](../devices/waveshare/src/esp32_c6_epaper_1_54) | esp32c6 (ESP32-C6) | 16 MB / 0 MB | ssd1681, tca9554, es8311, ns4150b, pcf85063a, shtc3, eta6098, sdcard | 2 |
@@ -683,6 +683,7 @@ the documented boards (counted in their table) the same way.
 | diy/bread_compact_esp32 | [xiaozhi v2.6.0 bread-compact-esp32-lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-lcd.zip) | xiaozhi | zip | bread-compact-esp32-lcd |
 | diy/bread_compact_esp32 | [ESP-IDF v5.5 bluetooth/nimble/blehr (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
 | diy/bread_compact_esp32 | [ESP-IDF v5.5 NimBLE observer (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
+| diy/bread_compact_esp32 | [ESP-IDF v5.5 bluetooth/nimble/blecent (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi.zip) | xiaozhi | zip | bread-compact-s3 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi-128x64](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-128x64.zip) | xiaozhi | zip | bread-compact-s3-128x64 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi-lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-lcd.zip) | xiaozhi | zip | bread-compact-s3-lcd |
@@ -959,6 +960,7 @@ the documented boards (counted in their table) the same way.
 | waveshare/esp32_c5_touch_lcd_1_69 | [ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/firmware/ESP32-C5-Touch-LCD-1.69_FactoryOnly_20260626.bin) | factory | merged-bin | esp32-c5-touch-lcd-1.69 |
 | waveshare/esp32_c5_touch_lcd_1_69 | [xiaozhi v2.6.0 c5-touch-lcd-1.69](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-1.69.zip) | xiaozhi | zip | esp32-c5-touch-lcd-1.69 |
 | waveshare/esp32_c5_touch_lcd_1_69 | [ESP-IDF v5.5 bluetooth/nimble/bleprph (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-c5-touch-lcd-1.69 |
+| waveshare/esp32_c5_touch_lcd_1_69 | [ESP-IDF v5.5 NimBLE observer (built)](../scripts/idf-example/build.sh) | demo | merged-bin | esp32-c5-touch-lcd-1.69 |
 | waveshare/esp32_c5_touch_lcd_2_8 | [ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin) | factory | merged-bin | esp32-c5-touch-lcd-2.8 |
 | waveshare/esp32_c5_touch_lcd_2_8 | [xiaozhi v2.6.0 c5-touch-lcd-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip) | xiaozhi | zip | esp32-c5-touch-lcd-2.8 |
 | waveshare/esp32_c5_touch_lcd_3_5 | [ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin) | factory | merged-bin | esp32-c5-touch-lcd-3.5 |
