@@ -114,6 +114,7 @@ pub struct Link {
     pub log: Vec<String>,
     pub new_key: Option<[u8; 16]>,
     pub ended: Option<u8>,
+    detaching: Option<u8>,
     debug: bool,
 }
 
@@ -124,11 +125,13 @@ impl Link {
             last_rx_seqn: None, awaiting: None, slave_active: false, lmp_out: VecDeque::new(), acl_out: VecDeque::new(),
             rx_frame: Vec::new(), host_accepted: false, setup_sent: false, peer_setup: false, peer_name: String::new(), pin, key,
             kinit: None, lk_rand: [0; 16], peer_lk_rand: None, au_rand: None, pairing: false, encrypted: false,
-            rand_state: first_poll_us ^ 0x5eed_b7, host: Host::new(debug), log: Vec::new(), new_key: None, ended: None, debug }
+            rand_state: first_poll_us ^ 0x5eed_b7, host: Host::new(debug), log: Vec::new(), new_key: None, ended: None, detaching: None, debug }
     }
     /// Both link managers finished setting the link up: L2CAP may run.
     pub fn ready(&self) -> bool { self.setup_sent && self.peer_setup }
-    pub fn detach(&mut self, reason: u8) { self.lmp(DETACH, 0, &[reason]); }
+    /// LMP_detach; the link ends once the device has acknowledged it (Vol 2 Part C 4.1.11, **guess**:
+    /// the 6 x Tpoll a master waits after the acknowledgement are not kept).
+    pub fn detach(&mut self, reason: u8) { self.lmp(DETACH, 0, &[reason]); self.detaching = Some(reason); }
 
     fn rand16(&mut self) -> [u8; 16] {
         let mut r = crate::clock::SplitMix64::new(self.rand_state);
@@ -204,8 +207,8 @@ impl Link {
             self.lmp(VER_REQ, 0, &[8, 0xff, 0xff, 1, 0]);
             self.lmp(HOST_CON_REQ, 0, &[]);
         }
-        if p.arqn && self.in_flight.take().is_none() {
-            // an acknowledgement of nothing (the device's ARQN refers to a packet acknowledged before)
+        if p.arqn && self.in_flight.take().is_some() && self.lmp_out.is_empty() {
+            if let Some(reason) = self.detaching.take() { self.log.push("detached".into()); self.ended = Some(reason); }
         }
         if p.has_crc() && p.ptype != NULL {
             self.slave_active = true;

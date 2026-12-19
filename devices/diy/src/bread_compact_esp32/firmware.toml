@@ -180,10 +180,11 @@ script = """
 9.5 bt send hello from the phone
 10.0 bt send hello from the phone
 10.5 bt send hello from the phone
+10.8 bt disconnect
 """
-console = ["inquiry: found 24:0a:c4:4d:35:03 class 0x001f00", "name \"ESP_SPP_ACCEPTOR\"", "sdp: serial port on RFCOMM channel 1", "Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", "spp: connected on channel 1", "speed(7.284415s ~ 10.284415s)"]
+console = ["inquiry: found 24:0a:c4:4d:35:03 class 0x001f00", "name \"ESP_SPP_ACCEPTOR\"", "sdp: serial port on RFCOMM channel 1", "Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", "spp: connected on channel 1", "speed(7.284415s ~ 10.284415s)", "link ended: reason 0x13", "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"]
 absent = ["ASSERT", "Guru Meditation", "no credits"]
-notes = "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line)."
+notes = "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line). The phone then detaches and the example sees the channel closed by the remote."
 
 [[firmware]]
 name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built)"
