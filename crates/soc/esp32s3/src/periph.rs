@@ -706,7 +706,34 @@ pub struct Peripherals {
     /// the BLE link controller (`esp_soc::ble::lc`), the same core as the C3's; it joins the
     /// device set when the firmware first touches its block
     pub ble_lc: esp_soc::ble::lc::BleLc<BleLayout>,
+    /// UHCI0's receive side: what a UART it is attached to has received for its GDMA channel
+    pub uhci_rx: UhciRx,
 }
+
+/// UHCI0 attached to a UART (`UHCI_CONF0_REG` UARTn_CE, soc/uhci_struct.h) takes the bytes the
+/// UART receives into the GDMA IN channel of peripheral 2 (`SOC_GDMA_TRIG_PERIPH_UHCI0`,
+/// soc/gdma_channel.h) instead of the RX FIFO, and with UART_IDLE_EOF_EN ends the packet (an
+/// IN_SUC_EOF) once the line has been idle for UART_RX_IDLE_THRHD bit times (`UART_IDLE_CONF_REG`
+/// at 0x48, reset value 256; soc/uart_reg.h). Nothing else of UHCI (separators, escapes, the
+/// packet header, its own TX path) is modelled: the uart-uhci driver turns those off and sends
+/// through the TX FIFO.
+#[derive(Default, emu_snap::Snap)]
+pub struct UhciRx {
+    /// bytes received, not in memory yet
+    pub data: Vec<u8>,
+    /// the cycle the last byte was complete at
+    pub last_cycle: u64,
+    /// bytes went into the channel since its last EOF
+    pub open: bool,
+    /// the idle time that ends a packet, in CPU cycles at 240 MHz
+    pub idle_cycles: u64,
+}
+pub const UHCI0_BLOCK: u32 = 0x14;
+/// UHCI_CONF0_REG: UART0_CE bit 2 (UART1 3, UART2 4), UART_IDLE_EOF_EN bit 8.
+pub const UHCI_CONF0_UART0_CE: u32 = 1 << 2;
+pub const UHCI_CONF0_IDLE_EOF: u32 = 1 << 8;
+/// The GDMA peripheral number of UHCI0.
+pub const GDMA_PERI_UHCI0: u32 = 2;
 
 /// The S3's DRAM begins at SRAM offset 0x8000 (`bus.rs`), its device time counts at 240 MHz.
 #[derive(emu_snap::Snap)]
@@ -810,7 +837,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
             usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), rtc: RtcCntl::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), uhci_rx: UhciRx::default(), rtc: RtcCntl::new(),
             efuse: Efuse::new(mac), system: SystemRegs::new(0x30), extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new().with_bus_time(40_000_000), crate::i2c::I2c::new().with_bus_time(40_000_000)], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), spi3: GpSpi::new(), pcnt: Pcnt::new(), sdmmc: esp_periph::Sdmmc::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
             aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: I2cMst::new(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), rmt: Rmt::new(CPU_HZ),
@@ -855,6 +882,17 @@ impl Peripherals {
 
     pub fn uart_pin_input(&mut self, input: &esp_soc::uart::UartInput) {
         let routes: [_; 3] = std::array::from_fn(|port| self.uart_route(port));
+        // a UART that UHCI0 is attached to hands what it receives to UHCI's GDMA channel
+        let conf0 = self.misc.generic.get(&UHCI0_BLOCK).map_or(0, |r| r.read(0));
+        if let Some(port) = (0..3).find(|&p| routes[p].rx_pin == Some(input.pin) && conf0 & (UHCI_CONF0_UART0_CE << p) != 0) {
+            if self.gdma.in_channel_for(GDMA_PERI_UHCI0).is_some() && !input.data.is_empty() {
+                if !routes[port].matches_baud(input.baud) { self.uart[port].int_raw |= esp_periph::uart::INT_FRM_ERR; return; }
+                let bits = match self.uart[port].reg(0x48) & 0x3ff { 0 => 256, n => n } as u64;
+                self.uhci_rx.idle_cycles = if conf0 & UHCI_CONF0_IDLE_EOF != 0 { bits * CPU_HZ / input.baud.max(1) as u64 } else { u64::MAX };
+                self.uhci_rx.data.extend_from_slice(&input.data);
+                return;
+            }
+        }
         esp_soc::uart::uart_pin_input(&mut self.uart, input, &routes);
     }
 

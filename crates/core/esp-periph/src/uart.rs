@@ -71,6 +71,8 @@ impl Uart {
         Some((source * 16 * d / (n * uart_div)) as u32)
     }
     pub fn clock_config(&self) -> u32 { self.ram.read(0x78) }
+    /// A register as last written (the layout's offsets are the chip's).
+    pub fn reg(&self, off: u32) -> u32 { self.ram.read(off) }
     pub fn rx_pending(&self) -> usize { self.rx.len() }
     /// Classic ESP32 has a 20-bit divider and selects APB or the 1 MHz reference tick.
     /// ESP-IDF v5.5.4: components/soc/esp32/register/soc/uart_reg.h

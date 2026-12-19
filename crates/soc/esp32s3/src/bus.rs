@@ -1011,6 +1011,12 @@ impl SocBus {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
             budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
         }
+        // the idle time that ends a UHCI packet
+        let u = &self.periph.uhci_rx;
+        if u.open {
+            let until = u64::from(self.tick_pending).saturating_add(u.last_cycle.saturating_add(u.idle_cycles).saturating_sub(self.cycles));
+            budget = budget.min(until.clamp(1, u64::from(cap)) as u32);
+        }
         if let Some(deadline) = self.board.next_deadline() {
             let until_deadline = u64::from(self.tick_pending)
                 .saturating_add(deadline.saturating_sub(self.cycles))
@@ -1046,6 +1052,7 @@ impl SocBus {
                 self.periph.uart_pin_input(&input);
                 self.irq_dirty = true;
             }
+            self.uhci_step();
         }
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         for host in [2, 3] { self.complete_spi_dma(host); self.deliver_spi_transfer(host); }

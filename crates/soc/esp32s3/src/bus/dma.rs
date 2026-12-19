@@ -544,6 +544,36 @@ impl SocBus {
         true
     }
 
+    /// UHCI0's receive side (`periph::UhciRx`): what the attached UART received goes into the
+    /// GDMA IN channel of peripheral 2 as it arrives, and the packet ends with SUC_EOF once the
+    /// line has been idle for the UART's idle threshold. A descriptor the channel may not fill
+    /// (owned by the CPU, or none left) stops the channel with IN_DSCR_ERR and the bytes are lost,
+    /// as the UART's FIFO overflows on the chip.
+    pub(super) fn uhci_step(&mut self) {
+        let u = &self.periph.uhci_rx;
+        if u.data.is_empty() && !u.open { return; }
+        let Some(ch) = self.periph.gdma.in_channel_for(crate::periph::GDMA_PERI_UHCI0) else {
+            let u = &mut self.periph.uhci_rx; u.data.clear(); u.open = false; return;
+        };
+        let result = if !self.periph.uhci_rx.data.is_empty() {
+            let data = std::mem::take(&mut self.periph.uhci_rx.data);
+            let u = &mut self.periph.uhci_rx;
+            u.last_cycle = self.cycles; u.open = true;
+            self.scatter_dma_in(ch, &data, None, false)
+        } else if self.cycles.saturating_sub(u.last_cycle) >= u.idle_cycles {
+            self.periph.uhci_rx.open = false;
+            self.scatter_dma_in(ch, &[], None, true)
+        } else { return };
+        if result.is_err() {
+            let r = &mut self.periph.gdma.inp[ch];
+            if r.desc != 0 { r.int_raw |= 1 << 3; }
+            r.running = false;
+            self.periph.uhci_rx.open = false;
+        }
+        self.irq_dirty = true;
+    }
+
+
     /// Memory-to-memory GDMA: a channel pair whose IN side has MEM_TRANS_EN set copies its OUT
     /// descriptor chain into its IN chain — the transaction-based `esp_async_memcpy` of IDF v5.4,
     /// which starts both channels for each copy. The copy lands in one scheduling round, no
