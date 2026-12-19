@@ -116,7 +116,7 @@ are `Vec`/`BTreeMap`.
 | --- | --- | --- |
 | `m5emu` main, `chip.rs` | 0.9k | options, the run loop per SoC (`run` generic over `Chip`), resets, early stop ends the run with exit 0 |
 | `m5emu` branch, snapshot, lockstep, coproc, crash | 0.8k | `--branches` forks the booted machine (refuses more than one thread, record/replay, files); `--save/--load-snapshot` with an identity header and the binary's digest; lockstep compares a JIT and an interpreting machine (core registers, counts, the screen) every 10^6 instructions; the crash report on SIGSEGV/SIGBUS/SIGILL |
-| HTTP API, WebSocket (`esp_soc::web`) | 0.6k | hand-written HTTP/1.1 and WebSocket, one thread per connection, 64 MiB caps, same-origin check, `POST /api/command` always answers ok; described in [api/openapi.yaml](../../api/openapi.yaml) |
+| HTTP API, WebSocket (`esp_soc::web`) | 0.6k | hand-written HTTP/1.1 and WebSocket, one thread per connection, 64 MiB caps, Host check (IP, `localhost`, `--allow-host`) and same-origin check, `POST /api/command` checks the message and answers what the machine made of it; described in [api/openapi.yaml](../../api/openapi.yaml) |
 | `web/` | 1k (JS, HTML, CSS) | draws whatever the device description says |
 | `scripts/regress.py` | 0.6k | runs the proofs headless (seed, epoch, no internet), branches proofs of one firmware from a shared boot, judges by exit code, console substrings over stdout+stderr, and a 96-pixel thumbnail against the golden (mean ≤ 8, ≤ 8 % pixels off by > 64) |
 | `scripts/catalog.py` | 0.7k | generates the catalogs; `--check` validates schemas, proofs' fields, goldens, links and the `## Correctness` sections |

@@ -77,7 +77,7 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | chips (160 models, 7 stubs) | E4 proofs on devices that carry them (not instrumented); E3 256 tests, mostly replaying reference drivers' sequences, rarely datasheet vectors; E2 for 139 READMEs citing pinned sources; 171 guesses in code | medium-low per chip | 45 models without a test; 12 models on no proven device; whether a proof talks to a chip is unknown |
 | board-kit | E3 20 tests; E4 every proof | medium | |
 | devices (252) | E4 at least one proof each; 202 guesses in code | medium | proofs as weak as their checks |
-| HTTP API, WebSocket | E3 11 web tests | low | no schema test against `api/openapi.yaml` (drift found); no fuzzing; origin check |
+| HTTP API, WebSocket | E3 16 web tests, the protocol's rules, `m5emu/src/api_spec.rs` (the OpenAPI file against the code, both ways) | medium | no fuzzing |
 | Page (`web/`) | none | E0 | |
 | `regress.py`, `catalog.py` | none: no tests of their own | E0 | the verdict holes above |
 

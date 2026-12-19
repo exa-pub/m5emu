@@ -186,6 +186,19 @@ path as an SD card read-write or a camera picture (`board-kit/src/lib.rs:1089-10
 Test: a request with a foreign Host and matching Origin must be refused; `path` from the page or
 API confined to a directory or refused; a schema test of every documented message.
 
+Status: **closed** (WP5). Every request must name the server by an IP address, `localhost` or a
+name given with `--allow-host` (one valid Host, else 400; RFC 9112 3.2), before the origin check
+(`web::tests::requests_must_name_this_server_by_ip_localhost_or_an_allowed_name`,
+`a_rebound_page_is_refused_even_with_a_matching_origin`). Paths in board commands from the page
+or the API resolve inside `--files DIR` or are refused; `--sd` and `--script` stay the user's own
+(`host::tests::confined_paths_stay_inside_their_directory`). `POST /api/command` checks the
+message (`protocol::check_message`, 400) and answers what the machine made of it (200, 422, or
+202 while queued; `web::tests::commands_are_answered_with_what_became_of_them`). The OpenAPI file
+gained `get`, `/api/openapi.yaml`, pins to 63, `flash` and the new answers, and
+`crates/m5emu/src/api_spec.rs` holds it against the routes, messages, board commands, state and
+descriptions both ways. Remaining: no authentication (by design, documented); GET endpoints
+answer requests without Origin, which no-cors page loads (an `<img>`) can send but not read.
+
 ### R15
 
 **Memory grows without bound in long runs.** `console.all` keeps everything printed and goes
