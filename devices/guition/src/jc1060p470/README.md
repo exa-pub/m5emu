@@ -8,13 +8,15 @@ ESP-Hosted slave as the co-processor. Guition's images are not published as file
 board's package (`JC1060P470C_I_W.zip`, behind a shard-downloading page), which
 `scripts/guition/fetch.sh` fetches and unpacks (the `build` entries in [firmware.toml](firmware.toml)).
 Proven with the package's factory image V1.5 (ESP-Brookesia's phone launcher): it brings the C6 up
-over ESP-Hosted and shows its home screen; a tap opens Settings.
+over ESP-Hosted and shows its home screen; a tap opens Settings. The package's xiaozhi v1.1.2
+reaches Wi-Fi configuration: its access point runs on the C6 and it plays its prompt (its LED
+driver needs the P4's RMT, [periph.rs](../../../../crates/soc/esp32p4/src/periph.rs)).
 
 Known discrepancies: the GT911's factory configuration is taken to report 800 × 480 (the factory
 image scales the points from that range; the glass is 1024 × 600); the backlight's PWM is not
 modelled (on); the amplifier is taken as on; the RTC, charger, microSD and WS2812 are not
-modelled; Guition's xiaozhi image of the package stops after setting up the codec (not
-investigated); the board's size is an estimate.
+modelled (xiaozhi drives the LED on GPIO 26 through the RMT, which runs, but nothing shows it);
+the board's size is an estimate.
 
 ## Summary
 

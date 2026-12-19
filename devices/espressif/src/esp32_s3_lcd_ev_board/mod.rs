@@ -14,12 +14,18 @@
 //! The main board's module tells the two revisions apart, and the BSP reads which by the PSRAM
 //! size (`bsp_probe.c` L22-L37): with the N16R8 (MB v1.4 and earlier) I2C is on GPIO8 / GPIO18
 //! and RGB data 6 / 7 on GPIO47 / GPIO48; with the N16R16V (MB v1.5) the two pairs swap.
+//!
+//! The ESP32-S3-LCD-EV-Board-2 is the v1.5 main board with sub board 3 (esp-bsp 850ee485): a 4.3" 800 × 480
+//! ST7262E43 on the same RGB bus, which needs no commands (`bsp_sub_board.c` L171-L214, no
+//! panel IO), and a GT1151 at 0x14 with no interrupt or reset pin wired (L276-L295,
+//! `esp_lcd_touch_gt1151.h` L38); the BSP tells the sub boards apart by which touch address
+//! answers (`bsp_probe.c` L40-L63).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, EXT_PIN, NO_PIN};
 use chips::audio::ns4150b::Ns4150b;
-use chips::display::gc9503::GC9503;
+use chips::display::{gc9503::GC9503, st7262::ST7262, Panel};
 use chips::io_expander::tca9554::{Pca953x, Variant};
 use chips::io_expander::IoExpander;
-use chips::touch::ft5x06;
+use chips::touch::{ft5x06, gt1151};
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
@@ -57,25 +63,51 @@ impl Wiring for EvWiring {
 #[derive(Clone, Copy, emu_snap::Snap)]
 enum Mb { V1_4, V1_5 }
 
-fn build(mb: Mb) -> Board {
-    let (id, sda, scl) = match mb { Mb::V1_4 => ("esp32-s3-lcd-ev-board-v1.4", 8, 18), Mb::V1_5 => ("esp32-s3-lcd-ev-board", 47, 48) };
-    let (io, touch) = (shared(Pca953x::new(Variant::Tca9554)), shared(ft5x06::new()));
-    let (i2c, codec, adc, amp) = crate::esp32_s3_box_3::audio_at(I2cBus::new(sda, scl).chip(0x20, &io).chip(0x38, &touch), 0x41);
-    let spi = SpiBus::new(EXT_PIN + IO_LCD_SCK, EXT_PIN + IO_LCD_SDA, None).panel(GC9503, EXT_PIN + IO_LCD_CS, NO_PIN);
-    Board::new(family().device(id), EvWiring { amp: amp.clone(), io })
-        .with_touch(&touch, None, 480, 480)
-        .with_key("boot", PIN_BOOT)
+/// The sub board on the main board: 2 (3.95" 480 × 480 GC9503CV, FT5x06) or 3 (4.3" 800 × 480
+/// ST7262E43, GT1151).
+#[derive(Clone, Copy, PartialEq, emu_snap::Snap)]
+enum Sub { Two, Three }
+
+fn build(mb: Mb, sub: Sub) -> Board {
+    let (id, sda, scl) = match (mb, sub) {
+        (Mb::V1_4, _) => ("esp32-s3-lcd-ev-board-v1.4", 8, 18),
+        (Mb::V1_5, Sub::Two) => ("esp32-s3-lcd-ev-board", 47, 48),
+        (Mb::V1_5, Sub::Three) => ("esp32-s3-lcd-ev-board-2", 47, 48),
+    };
+    let io = shared(Pca953x::new(Variant::Tca9554));
+    let bus = I2cBus::new(sda, scl).chip(0x20, &io);
+    // sub board 2's touch and panel commands, or sub board 3's touch and glass
+    let (bus, sub2, sub3) = if sub == Sub::Two {
+        let touch = shared(ft5x06::new());
+        let spi = SpiBus::new(EXT_PIN + IO_LCD_SCK, EXT_PIN + IO_LCD_SDA, None).panel(GC9503, EXT_PIN + IO_LCD_CS, NO_PIN);
+        (bus.chip(0x38, &touch), Some((touch, spi)), None)
+    } else {
+        // with no reset or interrupt line from the SoC, the GT1151 answers at the address the
+        // sub board's strapping of INT gives it at power-on: 0x14, where the BSP finds it (that
+        // the strap, not a reset sequence, picks it is a guess)
+        let mut gt = gt1151::new(800, 480);
+        gt.addr = gt1151::ADDRESS_BACKUP;
+        let (panel, touch) = (shared(Panel::new(ST7262)), shared(gt));
+        (bus.chip(gt1151::ADDRESS_BACKUP, &shared(gt1151::Gt911At::new(&touch, gt1151::ADDRESS_BACKUP))), None, Some((panel, touch)))
+    };
+    let (i2c, codec, adc, amp) = crate::esp32_s3_box_3::audio_at(bus, 0x41);
+    let mut board = Board::new(family().device(id), EvWiring { amp: amp.clone(), io });
+    if let Some((touch, spi)) = sub2 { board = board.with_touch(&touch, None, 480, 480).with_spi(spi); }
+    if let Some((panel, touch)) = sub3 { board = board.with_display(&panel).with_touch(&touch, None, 800, 480); }
+    board.with_key("boot", PIN_BOOT)
         // echo reference: the ES8311's DAC_AOUTLP/N into ADC_MIC3P/N (SCH_ESP32-S3-LCD-Ev-Board-
         // MB_V1.5 sheet "AEC")
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
-        .with_i2c(i2c).with_spi(spi).ready()
+        .with_i2c(i2c).ready()
 }
 
-pub fn board() -> Board { build(Mb::V1_5) }
-pub fn board_v1_4() -> Board { build(Mb::V1_4) }
+pub fn board() -> Board { build(Mb::V1_5, Sub::Two) }
+pub fn board_v1_4() -> Board { build(Mb::V1_4, Sub::Two) }
+pub fn board_2() -> Board { build(Mb::V1_5, Sub::Three) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("esp32-s3-lcd-ev-board"), build: board }, Device { info: family().device("esp32-s3-lcd-ev-board-v1.4"), build: board_v1_4 }]
+    vec![Device { info: family().device("esp32-s3-lcd-ev-board"), build: board }, Device { info: family().device("esp32-s3-lcd-ev-board-v1.4"), build: board_v1_4 },
+         Device { info: family().device("esp32-s3-lcd-ev-board-2"), build: board_2 }]
 }
 
 #[cfg(test)]

@@ -57,7 +57,8 @@ software reset, RTC timer), HP_SYS and HP_SYS_CLKRST (clock gates, core 1 reset/
 PSRAM MSPI (`PSRAM_MSPI0/1`, 0x5008_E000), UART0, USB-Serial/JTAG (0x500D_2000), systimer
 (0x500E_2000), timer groups. Then the board's buses: GPIO matrix and IO_MUX, I2C0/1, GP-SPI2/3,
 the AHB and AXI GDMA (the AXI one with separate link-address registers like the C5's AHB DMA),
-I2S0..2, LEDC. Displays: MIPI-DSI host and bridge (0x500A_0000) fed by the DPI from the 2D-DMA and
+I2S0..2, LEDC, the RMT's transmitters (0x500A_2000, the S3's register map: an LED strip's
+frames reach the board, and a driver that waits for TX_END goes on). Displays: MIPI-DSI host and bridge (0x500A_0000) fed by the DPI from the 2D-DMA and
 PSRAM frame buffers — the model reads the frame buffer and gives it to the board's panel, the
 DSI link itself is not simulated beyond the DCS commands panels are initialised with. Cameras:
 MIPI-CSI and the ISP (`csi.rs`, below). Storage and WiFi: SDMMC host (0x5008_3000) with the card on the

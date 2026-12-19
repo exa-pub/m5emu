@@ -1,6 +1,6 @@
 # Firmware for these boards. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_85` downloads it into
-# firmware/waveshare/esp32_s3_touch_lcd_1_85/; the fields are described in devices/README.md. The 1.85B and
-# 1.85C images run in m5emu (factory to their UIs, xiaozhi to Wi-Fi configuration); the plain 1.85 has no device.
+# firmware/waveshare/esp32_s3_touch_lcd_1_85/; the fields are described in devices/README.md. The
+# images run in m5emu (factory to their UIs, xiaozhi to Wi-Fi configuration) on the board each is built for.
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119"
@@ -10,9 +10,26 @@ offset = 0x0
 url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/raw/main/firmware/ESP32-S3-Touch-LCD-1.85_FactoryOnly_20261119.bin"
 sha256 = "e9b87dc42f0fb581d5e4236eccdd780495c937ef6298eaed4c43b161c1156595"
 size = 6220298
-notes = "flash 16 MB (image header)"
-status = "partial"
-status_notes = "reads its CST816 on a second I2C bus on GPIO 1 and 3, the first ESP32-S3-Touch-LCD-1.85's wiring; on the 1.85B and 1.85C as modelled nothing answers there, the touch set-up fails and it restarts"
+notes = "flash 16 MB (image header); Waveshare's ESP-IDF example ESP32-S3-Touch-LCD-1.85-Test"
+status = "firmware-bug"
+status_notes = "built for the plain 1.85: it reads its CST816 on a second I2C bus on GPIO 1 and 3, where the 1.85B and 1.85C have nothing (their CST816 shares the bus on GPIO 10 and 11), the touch set-up fails and it restarts"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85"
+name = "factory"
+seconds = 10
+console = ["CST816: IC id: 180"]
+notes = "The Onboard tab: flash size, the cell's voltage through the divider on GPIO 8, the QMI8658's angles; the CST816 answers on its own bus (GPIO 1, 3). No microSD: the SDMMC slot is not modelled."
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85"
+name = "music"
+seconds = 10
+script = """
+8.0 touch 225 22 1
+8.15 touch 225 22 0
+"""
+notes = "A tap on the music tab opens it (no MP3 without a card)."
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85B_FactoryOnly_20261109"
@@ -82,6 +99,13 @@ name = "xiaozhi-1.85"
 seconds = 10
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.85"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen on the board the build is for; its prompt plays through the PCM5101A."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.85b"

@@ -7,16 +7,21 @@ ESP32-S3 board with a 1.45" 412x412 IPS LCD (SPD2010, QSPI) display; audio: ES83
 
 Emulated: Seeed's OpenAI realtime example brings up the SPD2010 (its vendor pages kept apart from
 the DCS commands), its touch, the scroll wheel and the codecs, and shows its configuration hint.
-xiaozhi v2.6.0 brings up the display, the codecs and the SSCMA client of the HX6538 (modelled
-at its SSCMA protocol, [hx6538](../../../../crates/chips/src/dsp/hx6538)), connects to it, reads
-its device information, registers its camera tool, plays its prompt and shows its WiFi
-configuration screen. The client's two-byte reads of how much waits are full-duplex
-transactions with no data to send, the controller set to take its MOSI data from GDMA and no
-out-link started: GP-SPI runs them with the data phase underflowing (zeros on MOSI, a guess). The factory firmware V1.1.7 keeps data above 16 MB, which ESP-IDF reaches only with a chip driver
-for 32-bit addresses, picked by the flash's JEDEC ID; the schematic (SenseCAP_Watcher_v1.0_SCH,
-"Nor Flash", 16MB/32MB) does not name the part, so the model's flash answers with a generic ID and
-IDF refuses ("access beyond 16 MB is not supported for this flash model"). Not modelled: the OV5647 (on
-the HX6538's own port), the HX6538's networks.
+xiaozhi v2.6.0 brings up the display, the codecs and the SSCMA client of the HX6538 (modelled at
+its SSCMA protocol, [hx6538](../../../../crates/chips/src/dsp/hx6538)), connects to it, reads its
+device information, registers its camera tool, plays its prompt and shows its WiFi configuration
+screen. The client's two-byte reads of how much waits are full-duplex transactions with no data to
+send, the controller set to take its MOSI data from GDMA and no out-link started: GP-SPI runs them
+with the data phase underflowing (zeros on MOSI, a guess). The factory firmware V1.1.7 starts for
+the first time: it reaches its storage above 16 MB through ESP-IDF's Winbond driver (32-bit
+addresses), loads its animations from it, reads the HX6538's firmware version and shows its setup
+screen (Connect to App, Skip). Its release is a zip of six images, merged at their offsets
+([firmware.toml](firmware.toml)).
+
+Known discrepancies: the schematic (SenseCAP_Watcher_v1.0_SCH, "Nor Flash", 16MB/32MB) does not
+name the flash; the model answers with a Winbond 32 MB part's JEDEC ID (EF4019), which one board's
+esptool read-out reported ([device.toml](device.toml)): other batches may carry another part. Not
+modelled: the OV5647 (on the HX6538's own port), the HX6538's networks.
 
 ## Summary
 

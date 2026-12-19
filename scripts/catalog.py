@@ -33,7 +33,7 @@ FW_MD = ROOT / "docs/firmware.md"
 FW_JSON = ROOT / "docs/firmware.json"
 FW_SCHEMA = 1
 FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "size", "notes", "proof",
-          "parts", "version", "chip", "source", "status", "status_notes", "status_link"}
+          "parts", "members", "version", "chip", "source", "status", "status_notes", "status_link"}
 FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
 # what `status` may say of the devices of an image that no proof covers
 STATES = {"partial", "firmware-bug", "not-run"}
@@ -94,6 +94,12 @@ def check_firmware(fw_path, firmware, ids):
                 errors.append(f"{fw_path}: {fw.get('name', '?')}: a part has {key}, which is not a part field")
             if "offset" not in part or "url" not in part:
                 errors.append(f"{fw_path}: {fw.get('name', '?')}: a part needs an offset and a url")
+        # a zip archive of several images: the members flashed together, at their offsets
+        for member in fw.get("members", []):
+            if set(member) != {"offset", "file"}:
+                errors.append(f"{fw_path}: {fw.get('name', '?')}: a member needs an offset and a file, nothing else")
+        if "members" in fw and fw.get("format") != "zip":
+            errors.append(f"{fw_path}: {fw.get('name', '?')}: members belong to a zip archive")
         for d in fw.get("devices", []):
             if d not in ids:
                 errors.append(f"{fw_path}: {fw.get('name')} names {d}, which device.toml does not have")
@@ -376,6 +382,7 @@ def firmware_entries(fams, docs):
                 "origin": origin, "page": page, "sha256": fw.get("sha256"), "size": fw.get("size"),
                 "parts": [{"offset": p["offset"], "url": p["url"], "file": p.get("file") or p["url"].rsplit("/", 1)[-1],
                            "sha256": p.get("sha256")} for p in fw.get("parts", [])],
+                "members": [{"offset": m["offset"], "file": m["file"]} for m in fw.get("members", [])],
                 "notes": fw.get("notes"),
                 "status": overall,
                 "status_notes": fw.get("status_notes"),

@@ -1,4 +1,4 @@
-//! Waveshare ESP32-S3-Touch-LCD-1.85B and 1.85C: an ESP32-S3R8 (8 MB octal PSRAM) with 16 MB of
+//! Waveshare ESP32-S3-Touch-LCD-1.85, 1.85B and 1.85C: an ESP32-S3R8 (8 MB octal PSRAM) with 16 MB of
 //! flash, a round 360 × 360 ST77916 on quad SPI with a CST816 touch controller over it, an ES8311
 //! codec with an NS4150B amplifier, an ES7210 microphone ADC and a PCF85063A clock on one I2C
 //! bus. The 1.85B (in an aluminium badge) adds a QMI8658 IMU, a BQ27220 fuel gauge and a microSD
@@ -23,6 +23,21 @@
 //! `-1.85c`: `config.h`, which resets LCD and touch together through EXIO0 and EXIO1 on the
 //! 1.85C). The 1.85B's PWR key works a push-button power controller and is not modelled (USB keeps
 //! the board on). Not modelled: the cell voltage on GPIO8 (1.85C), the 1.85C's SDMMC card.
+//!
+//! The plain 1.85 has no codecs: a PCM5101A DAC into an APA2068 amplifier on I2S (BCLK 48, LRCK
+//! 38, data 47) and an I2S microphone on a port of its own (SCK 15, WS 2, data 39, the right
+//! slot), and its CST816 on a second I2C bus, SDA 1 and SCL 3 (INT 4, no reset pin). On the first
+//! bus a TCA9554 (0x20: EXIO1 = P0 the touch reset, EXIO2 = P1 the LCD's), the PCF85063A and a
+//! QMI8658 (0x6B); the PWR key on GPIO 6, the power latch on GPIO 7, the cell on GPIO 8 through a
+//! divider by 3. From Waveshare's ESP-IDF example (waveshareteam/ESP32-S3-Touch-LCD-1.85
+//! de5f0ac, `examples/esp-idf/ESP32-S3-Touch-LCD-1.85-Test/main`: `Touch_Driver/CST816.h`
+//! L61-L66, `I2C_Driver/I2C_Driver.h`, `EXIO/TCA9554PWR.h`, `Touch_Driver/CST816.c` L151-L156,
+//! `LCD_Driver/ST77916.c` L200-L203, `Audio_Driver/PCM5101.h` L15-L19, `MIC_Driver/MIC_Speech.h`
+//! L9-L16 and `MIC_Speech.c` L35, `PWR_Key/PWR_Key.h`, `BAT_Driver/BAT_Driver.c` L113,
+//! `QMI8658/QMI8658.h`) and xiaozhi-esp32's `esp32-s3-touch-lcd-1.85` (`config.h`). The microphone
+//! is taken to be the V2.1 board's ICS-43434 (the V1's MSM261S4030H0R answers the same way); the
+//! APA2068 is taken as always on and the latch does not cut the supply (guesses); the microSD slot
+//! (SDMMC, CLK 14, CMD 17, D0 16) is not modelled.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, NO_PIN};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8311::Es8311;
@@ -124,8 +139,48 @@ fn build(model: Model) -> Board {
 pub fn board_b() -> Board { build(Model::B) }
 pub fn board_c() -> Board { build(Model::C) }
 
+/// The plain 1.85's TCA9554 pins
+const EXIO_TOUCH_RESET: u8 = 0;
+const EXIO_LCD_RESET: u8 = 1;
+pub const PIN_PWR_KEY: u8 = 6;
+pub const PIN_LATCH: u8 = 7;
+pub const PIN_BATTERY: u8 = 8;
+pub const PIN_TOUCH_SDA: u8 = 1;
+pub const PIN_TOUCH_SCL: u8 = 3;
+pub const PIN_MIC_DATA: u8 = 39;
+
+#[derive(emu_snap::Snap)]
+struct Lcd185PlainWiring { io: Shared<Pca953x> }
+impl Wiring for Lcd185PlainWiring {
+    fn rails(&self, lines: &Lines) -> Rails {
+        let io = self.io.lock().unwrap();
+        Rails { panel_reset: io.output(EXIO_LCD_RESET) == Some(false), touch_reset: io.output(EXIO_TOUCH_RESET) == Some(false),
+                backlight: lines.average(PIN_BACKLIGHT, 0.0),
+                outputs: vec![("power latch", (lines.driven(PIN_LATCH) == Some(true)) as u8 as f64)], ..Rails::default() }
+    }
+    fn watched_pins(&self) -> u64 { 1 << PIN_BACKLIGHT | 1 << PIN_LATCH }
+    fn load_ma(&self, r: &Rails) -> f64 { 100.0 + 80.0 * r.backlight }
+}
+
+/// The plain ESP32-S3-Touch-LCD-1.85.
+pub fn board_plain() -> Board {
+    let (io, imu, rtc) = (shared(Pca953x::new(ExpanderVariant::Tca9554)), shared(Qmi8658::new()), shared(Pcf85063a::new()));
+    let touch = shared(Cst816::new(TouchVariant::Cst816s));
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x20, &io).chip(0x51, &rtc).chip(0x6b, &imu);
+    let touch_i2c = I2cBus::new(PIN_TOUCH_SDA, PIN_TOUCH_SCL).chip(chips::touch::cst816::ADDRESS, &touch);
+    let lcd = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_D0, None).panel(ST77916, PIN_LCD_CS, NO_PIN).te(PIN_LCD_TE);
+    Board::new(family().device("esp32-s3-touch-lcd-1.85"), Lcd185PlainWiring { io: io.clone() })
+        .with_imu(&imu).with_rtc(&rtc).with_touch(&touch, Some(PIN_TOUCH_INT), 360, 360)
+        .with_key("boot", PIN_BOOT).with_key("power", PIN_PWR_KEY)
+        .with_battery_divider(PIN_BATTERY, 1.0 / 3.0)
+        .with_audio_chip_in(PIN_MIC_DATA, &shared(chips::audio::ics_43434::new(true)))
+        .with_audio_chip_out(PIN_I2S_OUT, &shared(chips::audio::pcm5101a::new()))
+        .with_i2c(i2c).with_i2c(touch_i2c).with_spi(lcd).ready()
+}
+
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::B.id()), build: board_b }, Device { info: family().device(Model::C.id()), build: board_c }]
+    vec![Device { info: family().device(Model::B.id()), build: board_b }, Device { info: family().device(Model::C.id()), build: board_c },
+         Device { info: family().device("esp32-s3-touch-lcd-1.85"), build: board_plain }]
 }
 
 #[cfg(test)]

@@ -25,6 +25,12 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 32
 psram_mb = 8
+# The schematic says only "Nor Flash" (16MB/32MB). A Winbond part with 32-bit addressing: an
+# esptool read of a Watcher gave JEDEC ef 40 19 (skyliner2008/PersonalAIBot-ESP32 513a384,
+# wiki/28-SenseCAP-Watcher.md, "flash 32 MB Winbond (JEDEC ef 40 19)"). The factory image
+# (ESP-IDF v5.2.1) needs one: only its Winbond and GD drivers reach above 16 MB
+# (components/spi_flash/spi_flash_chip_winbond.c, `spi_flash_chip_winbond_get_caps`).
+flash_id = "ef4019"
 
 [device.look]
 width = 45.0
