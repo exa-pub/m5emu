@@ -30,3 +30,6 @@ rustc-ice-*.txt
 /dist
 /firmware
 __pycache__
+# Claude Code worktrees and local settings
+/.claude/worktrees/
+/.claude/settings.local.json
