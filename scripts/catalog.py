@@ -151,8 +151,25 @@ def first_clause(text):
     return text.strip()
 
 
+@functools.cache
+def anchors(md):
+    """The anchors GitHub gives a Markdown file's headings (lower case, punctuation dropped, spaces
+    as hyphens, `-1`, `-2` for repeats), and those of explicit `<a id>` or `<a name>` tags."""
+    out, seen = set(), {}
+    text = re.sub(r"```.*?```", "", md.read_text(), flags=re.S)
+    for heading in re.findall(r"^#{1,6} +(.*?) *#*$", text, re.M):
+        heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        n = seen.get(slug, 0)
+        seen[slug] = n + 1
+        out.add(slug if n == 0 else f"{slug}-{n}")
+    out |= set(re.findall(r"<a (?:id|name)=\"([^\"]+)\"", text))
+    return out
+
+
 def check_links():
-    """Every relative link in the repository's Markdown files must name a file or directory."""
+    """Every relative link in the repository's Markdown files must name a file or directory, and
+    an anchor in a Markdown file must name one of its headings."""
     skip = {".git", "target", "firmware", "ai.tmp", "node_modules", ".claude"}
     for top, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in skip]
@@ -162,10 +179,14 @@ def check_links():
             md = pathlib.Path(top) / f
             text = re.sub(r"```.*?```", "", md.read_text(), flags=re.S)
             for target in re.findall(r"\]\(([^)\s]+)\)", text):
-                if re.match(r"^[a-zA-Z][a-zA-Z+.-]*:", target) or target.startswith(("#", "<")):
+                if re.match(r"^[a-zA-Z][a-zA-Z+.-]*:", target) or target.startswith("<"):
                     continue
-                if not (md.parent / target.split("#", 1)[0]).exists():
+                path, _, anchor = target.partition("#")
+                dest = md.parent / path if path else md
+                if not dest.exists():
                     errors.append(f"{md.relative_to(ROOT)}: link to {target}, which does not exist")
+                elif anchor and dest.is_file() and dest.suffix == ".md" and anchor not in anchors(dest):
+                    errors.append(f"{md.relative_to(ROOT)}: link to {target}, a heading {dest.name} does not have")
 
 
 def check_correctness():

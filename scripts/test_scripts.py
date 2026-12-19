@@ -14,6 +14,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catalog  # noqa: E402
+import doclint  # noqa: E402
 import regress  # noqa: E402
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
@@ -211,6 +212,34 @@ class Coverage(unittest.TestCase):
             self.assertIn("- E2: the facts under *For the model*", body)
             self.assertIn("- E1: 1 guess marked in the code", body)
             self.assertTrue(body.rstrip().endswith("- E5: against a capture.\n  Second line."))
+
+
+class DocSize(unittest.TestCase):
+    def test_text_counts_what_a_reader_sees(self):
+        plain = doclint.measure("# Title\n\nSome words here.\n")[0]
+        linked = doclint.measure("# Title\n\nSome [words](https://example.com/a/very/long/path) **here**.\n")[0]
+        self.assertEqual(plain, linked)
+
+    def test_joining_lines_changes_nothing(self):
+        self.assertEqual(doclint.measure("one two\nthree four\n")[0], doclint.measure("one two three four\n")[0])
+
+    def test_generated_parts_and_diagrams_do_not_count(self):
+        base = "# T\n\nText.\n"
+        extra = ("\n## Correctness\n\n[Evidence](x.md) counted by `scripts/catalog.py` (other bullets are kept):\n\n"
+                 "- E4: many words of counted evidence.\n\n```mermaid\nflowchart LR\n  a --> b\n```\n")
+        self.assertEqual(doclint.measure(base)[0], doclint.measure(base + extra)[0])
+
+    def test_classes_by_path(self):
+        self.assertEqual(doclint.size_class("CLAUDE.md"), "S")
+        self.assertEqual(doclint.size_class("crates/chips/src/touch/gt911/README.md"), "M")
+        self.assertEqual(doclint.size_class("crates/soc/esp32/README.md"), "L")
+        self.assertIsNone(doclint.size_class("docs/catalog.md"))
+
+    def test_anchors_follow_github(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            md = pathlib.Path(tmp) / "a.md"
+            md.write_text("# Top\n\n## Determinism and the real-network boundary\n\n## Notes\n\n## Notes\n")
+            self.assertEqual(catalog.anchors(md), {"top", "determinism-and-the-real-network-boundary", "notes", "notes-1"})
 
 
 if __name__ == "__main__":

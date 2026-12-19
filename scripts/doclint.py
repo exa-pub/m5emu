@@ -13,12 +13,10 @@ scripts/catalog.py writes (a `## Correctness` section it counts, a SoC's `- E4:`
 count either.
 
 Lines should be at most 100 characters, rarely 200 (URLs do not count, since they cannot be
-broken): a line over 200 fails, and so does nothing else about line length; a file where many lines
-exceed 100 gets a note.
+broken): a line over 200 fails, and a file where many lines exceed 100 gets a note.
 
 Between the usual and the upper limit a file gets a note; over the upper limit it fails (exit 1).
 """
-import fnmatch
 import os
 import pathlib
 import re
