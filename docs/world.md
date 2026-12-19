@@ -102,22 +102,25 @@ and each one is listed in the README's known discrepancies when it ships.
 
   | Profile, hold limit | Lowest data rate | Subframes given up (BARs) | Back to the top rate after | Download | Holds | Before (December 14) |
   |---|---|---|---|---|---|---|
-  | `keenetic-kn1011`, 15 ms | 26 Mbit/s | 9 (5) | 0.57 s | 4.3 MB/s | 7 | 2 Mbit/s, 8 (3), 1.76 s, 2.4 MB/s |
-  | `keenetic-kn1011`, 20 ms | 1 Mbit/s | 21 (9) | 1.99 s | 2.3 MB/s | 36 | 1 Mbit/s, 18 (7), 1.83 s, 2.4 MB/s |
-  | `keenetic-kn1011`, 30 ms | 2 Mbit/s | 20 (11) | 1.52 s | 2.6 MB/s | 38 | 1 Mbit/s, 14 (5), 1.96 s, 2.4 MB/s |
+  | `keenetic-kn1011`, 15 ms | 1 Mbit/s | 6 (3) | 1.62 s | 2.6 MB/s | 36 | 2 Mbit/s, 8 (3), 1.76 s, 2.4 MB/s |
+  | `keenetic-kn1011`, 20 ms | 65 Mbit/s | 3 (1) | - | 4.4 MB/s | 6 | 1 Mbit/s, 18 (7), 1.83 s, 2.4 MB/s |
+  | `keenetic-kn1011`, 30 ms | 39 Mbit/s | 4 (1) | 0.47 s | 4.3 MB/s | 4 | 1 Mbit/s, 14 (5), 1.96 s, 2.4 MB/s |
   | `openwrt-ath9k`, 15 ms | 21.6 Mbit/s | 0 | 0.66 s | 3.0 MB/s | 71 | 39 Mbit/s, 21 (15), -, 2.8 MB/s |
   | `openwrt-ath9k`, 20 ms | 19.5 Mbit/s | 2 (2) | 0.86 s | 2.9 MB/s | 48 | 39 / 26 Mbit/s, 24-26 (18), 1.0 s, 3.0 MB/s |
   | `openwrt-ath9k`, 30 ms | 21.6 Mbit/s | 3 (3) | 0.77 s | 3.4 MB/s | 23 | 19.5 / 39 Mbit/s, 27-28 (14-16), 0.59 s, 2.9 MB/s |
 
   (The first table of December 14 was `bench` when it stood for ath9k; both its rows and the
   later `openwrt-ath9k` ones are under "Before".) What changed, row by row:
-  - **Keenetic.** Its stepper did not change, and the Keenetic rows are in the regime of many
-    holds, as on December 14, except at 15 ms (7 holds: a host run of the other regime). It now
-    gives up more subframes (20-21 against 14-18): it had been given the ath9k rule of checking
-    the retries before adding a series' tries, which let a subframe go 24 times instead of 15;
-    a MAC that counts every transmission (`MT_TXD3_REM_TX_COUNT`) now stops at 15. In the
-    world's HTTP runs, where the stepper never steps, these rows are byte for byte what they were
-    before this change.
+  - **Keenetic.** Nothing of the Keenetic profile changed (its stepper, window and tries are
+    those of December 14; against the world's HTTP server its runs are byte for byte the same
+    before and after). The row at 15 ms fell into the regime of many holds, as all three did on
+    December 14, and looks like them; the rows at 20 and 30 ms fell into the other one. The
+    Minstrel rewrite gave the vendor profiles ath9k's rule of checking a subframe's retries
+    before adding a series' tries, so a subframe goes up to 24 times where the MT7915's MAC
+    stops at 15 (`MT_TXD3_REM_TX_COUNT`; before the rewrite: 12). Counting to 15 was tried: with
+    the guessed table of three neighbouring HT rates the retries never reach a rate that works
+    after a sudden fall, and `core2-v1.3/uplink-jump` stalls; the count and the table belong
+    together (below).
   - **ath9k.** It gives almost nothing up now (0-3 against 21-28) and falls to about 20 Mbit/s
     whatever the limit. Three changes add up: ath9k hears of an aggregate only once a subframe
     completes, and gives one up only after 40 tries (series of 10, the check before the add); every
@@ -141,28 +144,30 @@ and each one is listed in the README's known discrepancies when it ships.
 
   | Stall | Hardware (`bench`): lowest rate; given up (ms after the first unanswered try); legacy rates after the release | `keenetic-kn1011` | `openwrt-ath9k` |
   |---|---|---|---|
-  | 20 ms | 6 Mbit/s; none; 11 / 12 ms | 52 Mbit/s; 1 (18 ms); none | 52 Mbit/s; none; none |
-  | 30 ms | 1 Mbit/s; none; 103 / 496 ms | 52 Mbit/s; 6 (16-20 ms); none, 65 again after 187 / 269 ms | 57.7 Mbit/s; none; none |
-  | 50 ms | 1 Mbit/s; 2 (24, 30 ms); 57 / 439 ms | 52 Mbit/s; 6 (16-20 ms); none, 249 ms | 58.5 Mbit/s; none; none |
-  | 100 ms | 1 Mbit/s; 1 (46 ms); 102 / 132 ms | 52 Mbit/s; 6 (16-20 ms); none, 199 ms | 57.7 Mbit/s; 2 (96-99 ms); none |
-  | 200 ms | 1 Mbit/s; 5 (36-201 ms); 149 / 181 ms | 52 Mbit/s; 8 (16-18 ms); none | 57.7 Mbit/s; 6 (97-102 ms); none |
+  | 20 ms | 6 Mbit/s; none; 11 / 12 ms | 52 Mbit/s; none; none | 52 Mbit/s; none; none |
+  | 30 ms | 1 Mbit/s; none; 103 / 496 ms | 52 Mbit/s; none; none | 57.7 Mbit/s; none; none |
+  | 50 ms | 1 Mbit/s; 2 (24, 30 ms); 57 / 439 ms | 39 Mbit/s; none; none, 65 again after 203 / 328 ms | 58.5 Mbit/s; none; none |
+  | 100 ms | 1 Mbit/s; 1 (46 ms); 102 / 132 ms | 39 Mbit/s; 6 (46-57 ms); none, 300 / 439 ms | 57.7 Mbit/s; 2 (96-99 ms); none |
+  | 200 ms | 1 Mbit/s; 5 (36-201 ms); 149 / 181 ms | 39 Mbit/s; 6 (46-58 ms); none, 107 / 313 ms | 57.7 Mbit/s; 6 (97-102 ms); none |
 
   The hardware made 4-8 unanswered A-MPDU attempts in a row (median 6) over 4-26 ms, each behind
   an RTS at 12, 6 or 24 Mbit/s, fell to MCS 0 within the first 2-4, then sent the frames singly
   at 6 and then 1 Mbit/s, up to 10 visible transmissions of one frame. The Keenetic profile makes
-  12-14 attempts 1.3 ms apart at 65, 58.5 and 52 Mbit/s and gives up after 15; ath9k 12-60 at
-  its table's rates (52-72.2 Mbit/s), its Minstrel hearing nothing until a subframe completes.
+  13-36 attempts about 1.3 ms apart at 65, 58.5 and 52 Mbit/s (its stepper one rate lower after
+  each two failed series) and gives up after 24; ath9k 12-60 at its table's rates (52-72.2
+  Mbit/s), its Minstrel hearing nothing until a subframe completes.
   - **The new Minstrel cannot close the Keenetic gap:** the Keenetic runs the vendor stepper,
     which the rewrite did not touch. ath9k with the new Minstrel is further from the hardware
     than the Keenetic profile in a held ring: it reports nothing while a hold lasts.
   - **What the capture settles.** The retry budget is per frame and counts transmissions: 4-9
     A-MPDU attempts plus up to 10 single ones, about the 15 of `MT_TXD3_REM_TX_COUNT`, and the
-    time to a give-up grows as the rate falls (24-201 ms), which is what the profile's 15 now does
-    (in less time, at its higher rates). It contradicts the guessed rate table (mt7615's 4 HT
+    time to a give-up grows as the rate falls (24-201 ms); the profile's 24 tries at high rates
+    give up after 46-58 ms. It contradicts the guessed rate table (mt7615's 4 HT
     rates with 2 slots of 2 tries): the MT7915's firmware falls through MCS 0 (short GI) to
     legacy single frames at 6 and 1 Mbit/s within one frame's budget, sends RTS before every
     A-MPDU attempt, and keeps legacy rates for tens to hundreds of ms after the release. Taking
-    that table over is the next step for the profile, from the capture rather than tuned.
+    that table over, with the count of 15, is the next step for the profile, from the capture
+    rather than tuned.
   - **What it does not settle.** The sniffing ESP32 decoded data only at MCS 0-1 and legacy
     rates (at -64 to -69 dBm), so the table's upper entries and the steps by which the firmware
     climbs back above MCS 1 are not in it. A monitor-mode capture with radiotap rates for every
@@ -367,8 +372,8 @@ and each one is listed in the README's known discrepancies when it ships.
   | upload to the world's sink, `openwrt-ath9k` | nothing more in 25 s | resumes after 94 s |
   | upload, `openwrt-mt7915`, `consumer-broadcom`, `keenetic-kn1011` | (same stepper) | resumes after 1.2 s, 305 kB/s |
 
-  (Measured before the block-ack window, the RTS/CTS of fallback entries and the transmission
-  count of firmware MACs changed, below; the proofs still pass.)
+  (Measured before the block-ack window and the RTS/CTS of fallback entries changed, below;
+  the proofs still pass.)
 
   - **Download.** The source retransmits every 0.3 s; each retransmission's frames complete
     (given up) and the access point walks from 72.2 to 21.6 Mbit/s (MCS 2, short GI), the rate

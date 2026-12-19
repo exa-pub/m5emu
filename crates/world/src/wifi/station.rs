@@ -508,14 +508,6 @@ impl Station {
                 eprintln!("[air] {now_us} us: data at {:.1} Mbit/s, series {}", super::phy::rate_100kbps(phy) as f64 / 10.0, series.join(" "));
                 self.last_rate = Some(phy);
             }
-            // a MAC that counts every transmission of a subframe (the MT7915's `MT_TXD3_REM_TX_COUNT`)
-            // sends it no more often than its budget has left, whatever the series offers
-            let mut chain = chain;
-            if !self.profile().status_on_completion {
-                let spent = self.txq.iter().take(n).map(|m| m.tries).max().unwrap_or(0);
-                let mut left = self.profile().subframe_tries.saturating_sub(spent).max(1);
-                chain.retain_mut(|st| { st.tries = st.tries.min(left); left -= st.tries; st.tries > 0 });
-            }
             self.series = Some(Series { chain, sent: 0, n });
             (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n, rate }, phy)
         } else { return };
@@ -588,8 +580,7 @@ impl Station {
     /// subframes were acknowledged (`ath_tx_rc_status`), but in ath9k only when a subframe of the
     /// aggregate completed, acknowledged or given up: an aggregate that is all sent again reports
     /// nothing (`rc_update` with `acked_cnt == 1 || txfail_cnt == 1`). Rate control in firmware
-    /// (`status_on_completion` false) sees every aggregate, and its MAC gives a subframe up once
-    /// it was sent `subframe_tries` times in all.
+    /// (`status_on_completion` false) sees every aggregate.
     fn complete_series(&mut self, s: Series, accepted: u64, acked: u32, end_us: u64, profile: Profile) {
         let n = s.n;
         let aggregating = self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some());
@@ -599,10 +590,11 @@ impl Station {
         for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
             if i >= n || accepted & (1 << i) != 0 { if i >= n { kept.push_back(m); } continue; }
             // ath9k checks its software retries before it adds the series' tries
-            // (`ath_tx_complete_aggr`); a MAC that counts every transmission gives up once they
-            // reach its limit
-            let keep = if profile.status_on_completion { let k = m.tries < profile.subframe_tries; m.tries += s.sent; k } else { m.tries += s.sent; m.tries < profile.subframe_tries };
-            if aggregating && keep { self.stats.retries += 1; kept.push_back(m); }
+            // (`ath_tx_complete_aggr`). The vendor profiles take the same rule, so a subframe can
+            // go 24 times where the MT7915's MAC stops at 15 (`MT_TXD3_REM_TX_COUNT`): **guess**,
+            // kept because with 15 the guessed rate table never reaches a rate that works after a
+            // sudden fall (docs/world.md, "The stall experiment")
+            if aggregating && m.tries < profile.subframe_tries { m.tries += s.sent; self.stats.retries += 1; kept.push_back(m); }
             else { completed = true; self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
         }
         self.txq = kept;
@@ -1455,20 +1447,6 @@ fn a_long_hold_gives_subframes_up_after_30_tries_and_moves_the_window_with_a_blo
     eprintln!("40 tries of the first A-MPDU over {span} µs; BlockAckReq at {} µs", seen[bar].end_us);
     assert!((25_000..80_000).contains(&span), "{span} µs for 40 tries");
     assert!(l.stats.given_up >= 6 && l.stats.bars >= 1);
-}
-
-#[test]
-fn a_mac_that_counts_every_transmission_gives_up_at_its_limit() {
-    // the Keenetic's MT7915: series of 3 rates × 4 tries, at most 15 transmissions of a subframe
-    // (MT_TXD3_REM_TX_COUNT): 12 in the first series, 3 in the second, then a BlockAckReq
-    let mut l = aggregating_link(6, 12);
-    let p = super::super::profile::KEENETIC_KN1011;
-    l.ap.as_mut().unwrap().cfg.profile = Profile { rate_control: RateControl::Fixed, ..p };
-    let seen = run_station(&mut l, (0, 400_000), 64, 2_000_000);
-    let first = seen.iter().filter(|s| s.seqs.first() == Some(&0)).count();
-    assert_eq!(first, p.subframe_tries as usize);
-    let bar = seen.iter().position(|s| s.bar.is_some()).expect("a BlockAckReq");
-    assert_eq!(seen[bar].bar, Some(6));
 }
 
 #[test]

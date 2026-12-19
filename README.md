@@ -206,8 +206,9 @@ Known discrepancies:
   - `keenetic-kn1011` (also `bench`) takes the tries and the rate table from what mt76 shows of
     the MT7915. Its firmware's rate stepping, queue and lifetime are guesses, and its rate table
     is not what MicroStation's capture of the real router shows: in a stalled receive ring the
-    router fell through MCS 0 to single frames at 6 and 1 Mbit/s, the profile stays at 52 Mbit/s
-    and gives up within 20 ms (see docs/world.md, "The stall experiment").
+    router fell through MCS 0 to single frames at 6 and 1 Mbit/s and sent a frame at most about
+    15 times, the profile stays at 39-52 Mbit/s and sends a subframe up to 24 times (see
+    docs/world.md, "The stall experiment").
 - WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
   or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
   sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for
