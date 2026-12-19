@@ -196,6 +196,11 @@ Known discrepancies:
     the MT7915. Its firmware's rate stepping, queue and lifetime are guesses. Behind a held
     receive ring it falls to 1 Mbit/s and needs about 1.8 s to climb back, where the real router
     took up to 150 ms.
+- WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
+  or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
+  sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for
+  an MT7915 without PPE thresholds; the HT Control field the C5's MAC inserts is sent empty. In
+  5 GHz the 6 µs signal extension of 2.4 GHz is still counted.
 - WiFi radio medium (`world` commands): the receiver's noise figure, the wall materials, the
   adjacent-channel rejection, the shape of the error curve around each rate's sensitivity and
   the station's 7 transmit tries are guesses; both ends send at 20 dBm. Out of range, the ESP32
@@ -203,7 +208,7 @@ Known discrepancies:
   (reason 200).
 - WiFi with several access points: the channel the station listens on is taken from its last
   probe request or from the access point it addresses, because the radio's tuning registers are
-  not decoded. 802.11r is FT-PSK over the air only (no FT over the DS, no FT-EAP or SAE), with
+  not decoded (the ESP32-C5's are: its PHY's carrier frequency in the baseband). 802.11r is FT-PSK over the air only (no FT over the DS, no FT-EAP or SAE), with
   each access point deriving the keys from the passphrase itself.
 - ESP32 Bluetooth core (0x3FF71000), read off the mask ROM's link layers and ESP-IDF's controller
   library, with these guesses: a register clock sample (SLOTCLK bit 31) and the resets complete at

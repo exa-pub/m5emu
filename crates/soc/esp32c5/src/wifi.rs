@@ -11,10 +11,30 @@ use world::{Air, RxMeta, RxView, TxVector};
 impl SocBus {
     fn now_us(&self) -> u64 { self.cycles / (crate::periph::CPU_HZ / 1_000_000) }
 
+    /// The channel the radio is on, from the carrier frequency the PHY gave the baseband:
+    /// `phy_nrx_freq_set` (libphy `phy_chip_set_chan` -> `phy_set_channel_rfpll_freq` ->
+    /// `phy_freq_set_reg`, ESP-IDF v5.5) writes round((2^31 - 1) / f_MHz / 8) into 0x600A_7848
+    /// bits 23:0 (and 23 + the 5 GHz flag into bits 28:24) at every channel change, the scan's
+    /// included. Before the first one (zero or a reset value below 2.4 GHz) there is none.
+    fn rf_channel(&self) -> Option<u8> {
+        let v = self.periph.misc.generic.get(&0xa7).map_or(0, |b| b.read(0x848)) & 0xff_ffff;
+        if v == 0 { return None; }
+        let mhz = (0x7fff_ffff as f64 / (8.0 * v as f64)).round();
+        match mhz as u32 {
+            2482..=2486 => Some(14),
+            2410..=2474 => Some(((mhz - 2407.0) / 5.0).round() as u8),
+            5150..=5900 => Some(((mhz - 5000.0) / 5.0).round() as u8),
+            _ => None,
+        }
+    }
+
     pub(crate) fn wifi_step(&mut self) {
         if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() {
+            if let Some(ch) = self.rf_channel() {
+                if self.periph.wifi_mac.air.tuned_channel() != Some(ch) { self.periph.wifi_mac.air.tuned(ch, true); }
+            }
             self.wifi_air_step();
             let now_us = self.now_us();
             self.periph.wifi_mac.air.advance_to(now_us);
@@ -29,7 +49,9 @@ impl SocBus {
             const TX_HEADER: usize = 8;
             let packet = self.peek_bytes(pkt, ((dw0 >> 14) & 0x3fff) as usize).unwrap_or_default();
             let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
-            let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
+            let mut frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
+            // MAC version 3 inserts the HT Control field of a +HTC frame itself
+            world::wifi::insert_ht_control(&mut frame);
             if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
             // the rate the library chose: the queue's PLCP1 word (`mac_tx_set_plcp1`, 0x600A_54B0 - 120 × queue)
             let plcp1 = self.periph.misc.generic.get(&0xa5).map_or(0, |b| b.read(0x4b0 - 120 * queue as u32));
@@ -97,7 +119,7 @@ impl SocBus {
         }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
-        let format = match meta.phy { world::Phy::Dsss { .. } => 0, world::Phy::Ofdm { .. } => 1, world::Phy::Ht { .. } => 2 };
+        let format = esp_soc::rx_ctrl::bb_format(meta.phy);
         words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };
         words[2] = (group as u32) << 31;
         words[3] = meta.timestamp_us as u32;

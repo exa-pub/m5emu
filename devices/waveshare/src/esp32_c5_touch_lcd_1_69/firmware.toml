@@ -109,3 +109,37 @@ script = """
 """
 console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01", "name 'Lamp'", "heard c0:4d:e5:b1:00:02", "reports from 2 advertisers"]
 notes = "The C5's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second, and the PHY mode and
+# channel it associated on; no published firmware for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32c5.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c5"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)"
+notes = "needs docker"
+
+[[firmware.proof]]
+name = "uplink-he"
+seconds = 6
+args = ["--wifi", "ssid=M5EMU,psk=m5emu-wifi,profile=openwrt-mt7915"]
+screen = false
+script = """
+0.0 world device at 5,0
+"""
+console = ["phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 86.0: "]
+notes = "802.11ax in 2.4 GHz: the C5 associates in HE20 with the openwrt-mt7915 access point and uploads 5 m from it at HE MCS 7 (86.0 Mbit/s)."
+
+[[firmware.proof]]
+name = "uplink-5ghz"
+seconds = 7
+args = ["--wifi", "ssid=M5EMU,psk=m5emu-wifi,profile=openwrt-mt7915,chan=36"]
+screen = false
+script = """
+0.0 world device at 5,0
+"""
+console = ["connected with M5EMU, aid = 1, channel 36", "phy mode HE20, channel 36, access point 11ax 1", "upload: connected to the sink", "rssi -47", "the station's data frames by rate (Mbit/s): 86.0: "]
+notes = "5 GHz: the access point on channel 36 (OFDM basic rates, no DS Parameter Set); the C5 scans 2.4 GHz and then 5 GHz, the world following its radio by the carrier frequency the PHY writes into the baseband (0x600A_7848), associates in HE20 on channel 36, hears the access point 7 dB weaker than in 2.4 GHz (TGax's 20 log10(f / 2.4 GHz)) and uploads at HE MCS 7."

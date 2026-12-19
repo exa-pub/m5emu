@@ -45,7 +45,13 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   library was read:
   - the 64-byte receive header of MAC version 3 (`esp_wifi_rxctrl_t` in ESP-IDF's
     `esp_wifi_he_types.h`);
-  - the transmit result word at 0x600A_5514 - 120 × queue (`hal_mac_get_txq_complete`).
+  - the transmit result word at 0x600A_5514 - 120 × queue (`hal_mac_get_txq_complete`);
+  - the PLCP1 word's format bits 26:25 (1 HT, 2 HE, 3 VHT; `mac_tx_set_plcp1`);
+  - the HT Control field of a +HTC frame, which the MAC inserts after QoS Control (the
+    descriptor's frame has none; the C6's has it);
+  - the channel the radio is on: the carrier frequency `phy_nrx_freq_set` (libphy) writes as
+    round((2^31 - 1) / f / 8) into 0x600A_7848 at every channel change, 2.4 and 5 GHz
+    (`src/wifi.rs`, `rf_channel`). ESP-IDF v5.5's `tcp_upload` associates in HE20 on channel 36.
 
   The PHY handshakes in `src/modem.rs` were read off the PHY library's polling loops.
   Calibration ends with no signal, and the channel switch reports done at once.

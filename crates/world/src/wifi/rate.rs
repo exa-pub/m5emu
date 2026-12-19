@@ -1,6 +1,7 @@
 //! Rate control of the access point's data to the station.
 //!
-//! **Minstrel-HT** as Linux v6.12 runs it (`net/mac80211/rc80211_minstrel_ht.c`, read at
+//! **Minstrel-HT** as Linux v6.12 runs it (it has no HE groups: mac80211 drives HE radios whose
+//! firmware chooses the rates, and an HE station of an ath9k access point is an HT station) (`net/mac80211/rc80211_minstrel_ht.c`, read at
 //! [adc21867](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c);
 //! the file is GPL-2.0-only, so this is a reimplementation of what it does, described in
 //! docs/world.md, "Rate control", not a copy):
@@ -66,12 +67,14 @@ const CW_MIN: u64 = 15;
 const CW_MAX: u64 = 1023;
 const SLOT_US: u64 = 9;
 
-/// The rates an access point may use with a station, slowest first: CCK, then HT MCS 0-7 (one
-/// stream, 20 MHz, long guard interval) for an HT station, else the OFDM rates. The vendor
-/// stepper's rate set.
-pub fn rate_set(ht: bool) -> Vec<Phy> {
-    let mut v: Vec<Phy> = [10u16, 20, 55, 110].iter().map(|&r| Phy::Dsss { rate_100kbps: r, short_preamble: false }).collect();
-    if ht { v.extend((0..8).map(|mcs| Phy::Ht { mcs, sgi: false, bw40: false })); }
+/// The rates an access point may use with a station, slowest first: CCK (in 2.4 GHz), then HE MCS 0 up to
+/// what an HE station receives (one stream, 20 MHz, 0.8 µs guard interval: **guess** at what the
+/// MT7915's firmware picks), else HT MCS 0-7 (one stream, 20 MHz, long guard interval) for an HT
+/// station, else the OFDM rates. The vendor stepper's rate set.
+pub fn rate_set(caps: StaCaps) -> Vec<Phy> {
+    let mut v: Vec<Phy> = if caps.band5 { Vec::new() } else { [10u16, 20, 55, 110].iter().map(|&r| Phy::Dsss { rate_100kbps: r, short_preamble: false }).collect() };
+    if let Some(max) = caps.he_mcs_max { v.extend((0..=max).map(|mcs| Phy::He { mcs, gi_ns: 800 })); }
+    else if caps.ht { v.extend((0..8).map(|mcs| Phy::Ht { mcs, sgi: false, bw40: false })); }
     else { v.extend([6u8, 9, 12, 18, 24, 36, 48, 54].iter().map(|&mbps| Phy::Ofdm { mbps })); }
     // CCK 11 Mbit/s is faster than HT MCS 0 (6.5) and OFDM 6 and 9: order by what a full frame
     // moves per µs
@@ -81,9 +84,14 @@ pub fn rate_set(ht: bool) -> Vec<Phy> {
 }
 
 /// What the access point and the station can both do, from the station's (re)association
-/// request: HT at all, the MCS it receives (bit n for MCS n, one stream), short GI in 20 MHz.
+/// request: HT at all, the MCS it receives (bit n for MCS n, one stream), short GI in 20 MHz,
+/// the highest HE MCS when both do HE; and whether the access point is in 5 GHz (no CCK).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, emu_snap::Snap)]
-pub struct StaCaps { pub ht: bool, pub mcs_mask: u8, pub sgi20: bool }
+pub struct StaCaps { pub ht: bool, pub mcs_mask: u8, pub sgi20: bool, pub he_mcs_max: Option<u8>, pub band5: bool }
+impl StaCaps {
+    /// An HT station with MCS 0-7 in 2.4 GHz.
+    pub const HT: StaCaps = StaCaps { ht: true, mcs_mask: 0xff, sgi20: false, he_mcs_max: None, band5: false };
+}
 
 /// One stage of the multi-rate retry chain: an index into the rate set and its tries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
@@ -176,7 +184,8 @@ impl Minstrel {
             kinds.push(GroupKind::Ht { sgi: false, bw40: false });
             if caps.sgi20 { kinds.push(GroupKind::Ht { sgi: true, bw40: false }); }
         }
-        kinds.push(GroupKind::Cck);
+        // CCK only in 2.4 GHz (`minstrel_ht_update_cck`)
+        if !caps.band5 { kinds.push(GroupKind::Cck); }
         if !caps.ht { kinds.push(GroupKind::Ofdm); }
         let (mut rates, mut group_of, mut idx_of, mut duration_ns, mut groups) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for &kind in &kinds {
@@ -232,6 +241,7 @@ impl Minstrel {
             }
             Phy::Dsss { rate_100kbps, .. } => 1000 * (SIFS_US + 192 + 8 * (AVG_PKT + 4) * 10 / rate_100kbps as u64),
             Phy::Ofdm { mbps } => 1000 * (16 + 16 + 4 + 4 * ((16 + 8 * (AVG_PKT + 4) + 6) / (4 * mbps as u64))),
+            Phy::He { .. } => unreachable!("Minstrel-HT has no HE groups"),
         }
     }
 
@@ -621,7 +631,7 @@ impl RateCtl {
 mod tests {
     use super::*;
 
-    const ESP32: StaCaps = StaCaps { ht: true, mcs_mask: 0xff, sgi20: true };
+    const ESP32: StaCaps = StaCaps { sgi20: true, ..StaCaps::HT };
     fn minstrel() -> Minstrel { Minstrel::new(ESP32, 10, 4, SplitMix64::new(1), 0) }
     fn ht(mcs: u8, sgi: bool) -> Phy { Phy::Ht { mcs, sgi, bw40: false } }
     fn index(m: &Minstrel, phy: Phy) -> usize { m.rates.iter().position(|&p| p == phy).unwrap() }
@@ -650,6 +660,8 @@ mod tests {
         let no_sgi = Minstrel::new(StaCaps { sgi20: false, ..ESP32 }, 10, 4, SplitMix64::new(1), 0);
         assert_eq!(no_sgi.rates.len(), 12);
         let legacy = Minstrel::new(StaCaps::default(), 10, 4, SplitMix64::new(1), 0);
+        let he = rate_set(StaCaps { he_mcs_max: Some(9), ..ESP32 });
+        assert_eq!(he.last(), Some(&Phy::He { mcs: 9, gi_ns: 800 }), "the stepper gives an HE station HE rates");
         assert!(legacy.rates.iter().all(|p| !matches!(p, Phy::Ht { .. })) && legacy.rates.len() == 12, "CCK and OFDM");
     }
 
@@ -780,7 +792,7 @@ mod tests {
 
     #[test]
     fn the_stepper_steps_down_on_failures_and_probes_up_later() {
-        let mut s = Stepper::new(rate_set(true), 2, 0.30, 0.10, 100_000, 7, 0);
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 7, 0);
         let top = s.current;
         s.tx_status(&[Stage { rate: top, tries: 4 }], 0, 1, 1_000);
         assert_eq!(s.current, top);

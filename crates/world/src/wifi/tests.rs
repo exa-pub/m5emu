@@ -303,3 +303,55 @@ fn ft_psk_initial_association_then_a_fast_transition_to_another_access_point() {
     ap3.on_station_tx(&f, 0);
     assert_eq!(&ap3.queue.last().unwrap().frame[26..28], &55u16.to_le_bytes());
 }
+
+#[test]
+fn ap_configuration_takes_the_20_mhz_channels_of_5_ghz() {
+    for (ch, ok) in [(36, true), (64, true), (100, true), (144, true), (149, true), (165, true), (177, true), (37, false), (68, false), (96, false), (150, false), (14, true)] {
+        assert_eq!(ApConfig::parse(&format!("chan={ch}")).is_ok(), ok, "channel {ch}");
+    }
+    assert!(band5(36) && !band5(13));
+}
+
+#[test]
+fn qos_data_with_the_order_bit_carries_an_ht_control_field() {
+    // an HE station's QoS data with +HTC: four bytes of HT Control after QoS Control
+    let mut frame = station_frame(0x8188, &[0, 0, 0xde, 0xad, 0xbe, 0xef]);
+    frame.extend_from_slice(&[0xaa, 0xaa, 3, 0, 0, 0, 0x08, 0, 1, 2, 3]);
+    assert_eq!(data_header_len(0x8188), 30);
+    assert_eq!(data_to_eth(&frame).unwrap()[12..], [0x08, 0, 1, 2, 3]);
+}
+
+/// An HE access point (the openwrt-mt7915 profile) advertises HE Capabilities and HE Operation,
+/// and takes the highest HE MCS from the station's Rx HE-MCS map; in 5 GHz it offers no DSSS rates
+/// and leaves out the DS Parameter Set.
+#[test]
+fn an_he_access_point_advertises_he_and_learns_the_stations_he_mcs() {
+    let mut cfg = config();
+    cfg.profile = super::profile::OPENWRT_MT7915;
+    let mut ap = VirtualAp::new(cfg.clone(), false);
+    ap.next_beacon_us = u64::MAX;
+    let mut f = Vec::new();
+    ap.clone_ies_for_test(&mut f);
+    let e = ies(&f, 0);
+    assert!(e.iter().any(|(id, d)| *id == 255 && d[0] == 35 && d.len() == 22), "HE Capabilities");
+    assert!(e.iter().any(|(id, d)| *id == 255 && d[0] == 36 && d[5..7] == [0xfc, 0xff]), "HE Operation, basic HE-MCS 0-7");
+    // association with WMM, HT (MCS 0-7, short GI 20) and HE (Rx map 0xfffc: MCS 0-7 on one stream)
+    ap.on_station_tx(&station_frame(11 << 4, &[0, 0, 1, 0, 0, 0]), 0);
+    let mut req = vec![0x31, 0, 10, 0];
+    req.extend_from_slice(&[221, 7, 0x00, 0x50, 0xf2, 2, 0, 1, 0]);
+    req.extend_from_slice(&[45, 26, 0x20, 0, 0x03, 0xff]); req.extend_from_slice(&[0; 22]);
+    req.extend_from_slice(&[255, 22, 35, 0, 0, 0, 0, 0, 0]); req.extend_from_slice(&[0; 11]); req.extend_from_slice(&[0xfc, 0xff, 0xfc, 0xff]);
+    ap.on_station_tx(&station_frame(0, &req), 0);
+    assert_eq!(ap.sta_caps.he_mcs_max, Some(7));
+    assert!(ap.sta_caps.sgi20 && ap.sta_caps.ht && !ap.sta_caps.band5);
+    let resp = ap.queue.iter().find(|f| f.frame[0] == 0x10).unwrap().frame.clone();
+    assert!(ies(&resp, 30).iter().any(|(id, d)| *id == 255 && d[0] == 35), "HE Capabilities in the response");
+    // the same access point in 5 GHz
+    cfg.channel = 36;
+    let ap5 = VirtualAp::new(cfg, false);
+    let mut b = Vec::new();
+    ap5.common_ies_for_test(&mut b);
+    let e = ies(&b, 0);
+    assert_eq!(e.iter().find(|(id, _)| *id == 1).map(|(_, d)| d.to_vec()), Some(vec![0x8c, 0x12, 0x98, 0x24, 0xb0, 0x48, 0x60, 0x6c]));
+    assert!(!e.iter().any(|(id, _)| *id == 3 || *id == 50), "no DS Parameter Set, no extended rates");
+}

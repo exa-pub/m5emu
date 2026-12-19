@@ -31,7 +31,9 @@ impl SocBus {
             const TX_HEADER: usize = 8;
             let packet = self.peek_bytes(pkt, ((dw0 >> 14) & 0x3fff) as usize).unwrap_or_default();
             let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
-            let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
+            let mut frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
+            // MAC version 3 inserts the HT Control field of a +HTC frame itself
+            world::wifi::insert_ht_control(&mut frame);
             if self.periph.wifi_mac.mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }
             // the rate the library chose: the queue's PLCP1 word, the C5's fields at MAC + 0x14D8 -
             // 124 × queue (`mac_tx_set_plcp1` of the S31's libpp, ESP-IDF v6.1: 0x2010_54D8; the C5's
@@ -101,7 +103,7 @@ impl SocBus {
         }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
-        let format = match meta.phy { world::Phy::Dsss { .. } => 0, world::Phy::Ofdm { .. } => 1, world::Phy::Ht { .. } => 2 };
+        let format = esp_soc::rx_ctrl::bb_format(meta.phy);
         words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };
         words[2] = (group as u32) << 31;
         words[3] = meta.timestamp_us as u32;

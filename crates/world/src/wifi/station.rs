@@ -2,7 +2,7 @@
 
 use super::phy::{ack_us, aifs_us, airtime_us, ampdu_length, block_ack_us, SLOT_US};
 use super::profile::{Aqm, Profile, RateControl};
-use super::rate::{rate_set, Minstrel, RateCtl, Stage, Stepper};
+use super::rate::{rate_set, Minstrel, RateCtl, Stage, StaCaps, Stepper};
 use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
@@ -274,12 +274,19 @@ impl Station {
     /// and EAPOL go at the lowest basic rate, as mac80211 does (`rate_control_send_low`: frames that
     /// are not data or need no ACK; `IEEE80211_TX_CTL_USE_MINRATE` for the control port); unicast
     /// data at the link's rate.
-    fn ap_phy(&self, frame: &[u8]) -> Phy {
+    fn ap_phy(&self, frame: &[u8]) -> Phy { self.ap_phy_of(frame, 0) }
+    /// The same for a frame of access point `i` (0 the serving one): management frames at the
+    /// lowest basic rate of its band.
+    fn ap_phy_of(&self, frame: &[u8], i: usize) -> Phy {
         let data = frame.len() >= 24 && frame[0] & 0x0c == 0x08;
         let group = frame.len() >= 5 && frame[4] & 1 != 0;
         let eapol = data && frame.windows(8).take(48).any(|w| w == [0xaa, 0xaa, 0x03, 0, 0, 0, 0x88, 0x8e]);
-        match &self.ap { Some(ap) if data && !group && !eapol => ap.cfg.rate, _ => LOWEST_BASIC }
+        match self.ap_ref(i) { Some(ap) if data && !group && !eapol => ap.cfg.rate, Some(ap) => Self::lowest_basic_on(ap.cfg.channel), None => LOWEST_BASIC }
     }
+    /// The lowest basic rate of a band: 1 Mbit/s DSSS, or 6 Mbit/s OFDM in 5 GHz.
+    fn lowest_basic_on(channel: u8) -> Phy { if super::band5(channel) { Phy::Ofdm { mbps: 6 } } else { LOWEST_BASIC } }
+    /// The serving access point's lowest basic rate.
+    fn lowest_basic(&self) -> Phy { Self::lowest_basic_on(self.channel()) }
     /// A backoff of [0, cw] slots.
     fn backoff_us(rng: &mut SplitMix64, cw: u64) -> u64 { rng.below(cw + 1) * SLOT_US }
     /// The access point's profile.
@@ -290,18 +297,20 @@ impl Station {
         let p = ap.cfg.profile;
         let rc = self.rc.get_or_insert_with(|| {
             let ht = ap.sta_ampdu_max.is_some();
+            let caps = if ht { super::rate::StaCaps { ht, ..ap.sta_caps } } else { super::rate::StaCaps::default() };
             match p.rate_control {
                 RateControl::MinstrelHt => {
-                    let caps = if ht { super::rate::StaCaps { ht, ..ap.sta_caps } } else { super::rate::StaCaps::default() };
-                    RateCtl::Minstrel(Minstrel::new(caps, p.max_rate_tries, p.mrr_rates, self.clock.stream(3, "ap-rate"), now_us))
+                    RateCtl::Minstrel(Minstrel::new(StaCaps { he_mcs_max: None, ..caps }, p.max_rate_tries, p.mrr_rates, self.clock.stream(3, "ap-rate"), now_us))
                 }
                 RateControl::Stepper { fail_ppdus, per_down, per_up, up_after_us } =>
-                    RateCtl::Stepper(Stepper::new(rate_set(ht), fail_ppdus, per_down, per_up, up_after_us, p.max_rate_tries, now_us)),
+                    RateCtl::Stepper(Stepper::new(rate_set(caps), fail_ppdus, per_down, per_up, up_after_us, p.max_rate_tries, now_us)),
                 RateControl::Fixed => RateCtl::Fixed(vec![if ht { Phy::Ht { mcs: ap.cfg.mcs, sgi: false, bw40: false } } else { ap.cfg.rate }]),
             }
         });
         Some(rc)
     }
+    /// The channel the station's radio is taken to be on.
+    pub fn tuned_channel(&self) -> Option<u8> { self.tuned }
     /// The rate data goes at now, for the report.
     pub fn data_rate_now(&self) -> Option<Phy> { self.rc.as_ref().map(RateCtl::current) }
     /// The queue's AQM on the first packet that has not been sent yet: CoDel (RFC 8289) drops
@@ -430,23 +439,24 @@ impl Station {
         self.ingest(now_us);
         let mut from = 0;
         let (mpdus, kind, phy) = if let Some((frame, tries)) = self.retry.take() {
-            let phy = self.ap_phy(&frame);
+            let phy = self.ap_phy_of(&frame, self.retry_from);
             from = self.retry_from;
             (vec![frame], Kind::Single { tries, unicast: true }, phy)
         } else if let Some(ssn) = self.bar {
             let Some(ap) = &self.ap else { return };
             let f = ap.block_ack_req(ssn);
-            (vec![f], Kind::Bar { ssn }, LOWEST_BASIC)
+            let low = self.lowest_basic();
+            (vec![f], Kind::Bar { ssn }, low)
         } else if let Some((frame, i)) = self.next_rx(now_us) {
             from = i;
-            let phy = self.ap_phy(&frame);
+            let phy = self.ap_phy_of(&frame, i);
             let unicast = frame.len() >= 5 && frame[4] & 1 == 0;
             (vec![frame], Kind::Single { tries: 0, unicast }, phy)
         } else if let Some(s) = self.series.clone() {
             // the hardware's next try of the aggregate on the air: the same subframes, the series'
             // rate for this try
             let stage = s.stage();
-            let phy = self.rc.as_ref().map_or(LOWEST_BASIC, |rc| rc.rates()[stage.rate]);
+            let phy = self.rc.as_ref().map_or(self.lowest_basic(), |rc| rc.rates()[stage.rate]);
             (self.txq.iter().take(s.n).map(|m| m.frame.clone()).collect(), Kind::Queue { n: s.n, rate: stage.rate }, phy)
         } else if { self.aqm(now_us); !self.txq.is_empty() && !(self.sta_ps && self.ps_polls == 0) && !self.ap.as_mut().is_some_and(|ap| ap.holding_for_addba(now_us)) } {
             let polled = self.sta_ps;
@@ -459,7 +469,7 @@ impl Station {
             // ath9k aggregates only when every series entry is an HT rate and the PPDU is no rate
             // control probe (`ath_lookup_rate`), and fits the aggregate in 4 ms at the slowest of them
             let probe = matches!(rc, RateCtl::Minstrel(m) if m.sampling);
-            let all_ht = rates.iter().all(|r| matches!(r, Phy::Ht { .. }));
+            let all_ht = rates.iter().all(|r| matches!(r, Phy::Ht { .. } | Phy::He { .. }));
             let slowest = *rates.iter().max_by_key(|&&r| airtime_us(r, 1538)).unwrap_or(&phy);
             // a PS-Poll releases one frame (11.2.3.5)
             let window = self.ap.as_ref().and_then(|ap| ap.aggregating()).filter(|_| !rx.paced && all_ht && !probe && !polled);
@@ -897,12 +907,12 @@ impl Station {
                 let link = match &self.medium {
                     Some(m) => {
                         let (a, d) = (ap.at.pos(self.now_us), m.device.pos(self.now_us));
-                        format!(",\"rssi\":{:.0},\"snr\":{:.1},\"ap_at\":[{:.2},{:.2},{}],\"device_at\":[{:.2},{:.2},{}]", m.rssi_dbm(&ap.at, self.now_us), m.snr_db(&ap.at, ap.cfg.channel, self.now_us), a.x, a.y, a.floor, d.x, d.y, d.floor)
+                        format!(",\"rssi\":{:.0},\"snr\":{:.1},\"ap_at\":[{:.2},{:.2},{}],\"device_at\":[{:.2},{:.2},{}]", m.rssi_on_dbm(&ap.at, ap.cfg.channel, self.now_us), m.snr_db(&ap.at, ap.cfg.channel, self.now_us), a.x, a.y, a.floor, d.x, d.y, d.floor)
                     }
                     None => format!(",\"rssi\":{}", ap.cfg.rssi_dbm),
                 };
                 let aps: Vec<String> = (0..self.ap_count()).filter_map(|i| self.ap_ref(i)).map(|a| {
-                    let rssi = self.medium.as_ref().map_or(a.cfg.rssi_dbm as f64, |m| m.rssi_dbm(&a.at, self.now_us));
+                    let rssi = self.medium.as_ref().map_or(a.cfg.rssi_dbm as f64, |m| m.rssi_on_dbm(&a.at, a.cfg.channel, self.now_us));
                     let at = a.at.pos(self.now_us);
                     format!("{{\"name\":\"{}\",\"ssid\":\"{}\",\"bssid\":\"{}\",\"channel\":{},\"on\":{},\"state\":\"{:?}\",\"rssi\":{:.0},\"at\":[{:.2},{:.2},{}]}}",
                             crate::json_escape(&a.name), crate::json_escape(&a.cfg.ssid), super::mac_str(&a.cfg.bssid), a.cfg.channel, a.enabled, a.state, rssi, at.x, at.y, at.floor)
@@ -974,7 +984,7 @@ impl Air for Station {
         let (rssi_dbm, noise_dbm, mut arrived) = match &mut self.medium {
             Some(m) => {
                 let arrived: Vec<usize> = (0..p.mpdus.len()).filter(|&i| m.arrives(&track, p.phy, channel, p.mpdus[i].len() + 4, mpdu_end(i))).collect();
-                (m.rssi_dbm(&track, p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
+                (m.rssi_on_dbm(&track, channel, p.end_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, p.end_us).round().clamp(-127.0, 0.0) as i8, arrived)
             }
             None => (fixed_rssi, NOISE_FLOOR_DBM, (0..p.mpdus.len()).collect()),
         };
@@ -1102,7 +1112,9 @@ impl Air for Station {
         done
     }
 
-    fn tuned(&mut self, _channel: u8, _rx_on: bool) {}
+    /// The chip's adapter read the channel off its radio's registers (the C5): it replaces the
+    /// guess from the station's frames.
+    fn tuned(&mut self, channel: u8, _rx_on: bool) { self.tuned = Some(channel); }
 
     /// The network behind the access point answers what the station sent at once and reads the
     /// host's sockets every `NET_POLL_US`. Nothing to do in relay mode: the host has the frames.
@@ -1279,7 +1291,7 @@ fn aggregating_link(window: u16, n: usize) -> Station {
     ap.sta = [2, 3, 4, 5, 6, 7];
     ap.sta_qos = true;
     ap.sta_ampdu_max = Some(65_535);
-    ap.sta_caps = crate::wifi::rate::StaCaps { ht: true, mcs_mask: 0xff, sgi20: false };
+    ap.sta_caps = StaCaps::HT;
     ap.ba = super::super::BaState::Active(window);
     ap.cfg.profile.rate_control = RateControl::Fixed;
     l.attach(Some(ap), None);

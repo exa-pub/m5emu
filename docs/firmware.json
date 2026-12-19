@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 468,
+  "images": 470,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 408,
+   "proven": 410,
    "partial": 17,
    "firmware-bug": 26,
    "not-run": 5,
@@ -31,16 +31,16 @@
     "not-emulated": 0
    },
    "esp32c5": {
-    "images": 12,
-    "proven": 12,
+    "images": 13,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 37,
-    "proven": 37,
+    "images": 38,
+    "proven": 38,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -81,8 +81,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 52,
-    "proven": 48,
+    "images": 54,
+    "proven": 50,
     "partial": 2,
     "firmware-bug": 0,
     "not-run": 1,
@@ -19994,6 +19994,80 @@
    ]
   },
   {
+   "id": "waveshare/esp32_c5_touch_lcd_1_69/idf-tcp-upload-esp32c5.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c5_touch_lcd_1_69",
+   "name": "ESP-IDF v5.5 TCP upload (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-tcp-upload-esp32c5.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c5",
+   "source": "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "uplink-he",
+      "uplink-5ghz"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "uplink-he",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "phy mode HE20, channel 6, access point 11ax 1",
+      "upload: connected to the sink",
+      "the station's data frames by rate (Mbit/s): 86.0: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "802.11ax in 2.4 GHz: the C5 associates in HE20 with the openwrt-mt7915 access point and uploads 5 m from it at HE MCS 7 (86.0 Mbit/s)."
+    },
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "uplink-5ghz",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "connected with M5EMU, aid = 1, channel 36",
+      "phy mode HE20, channel 36, access point 11ax 1",
+      "upload: connected to the sink",
+      "rssi -47",
+      "the station's data frames by rate (Mbit/s): 86.0: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "5 GHz: the access point on channel 36 (OFDM basic rates, no DS Parameter Set); the C5 scans 2.4 GHz and then 5 GHz, the world following its radio by the carrier frequency the PHY writes into the baseband (0x600A_7848), associates in HE20 on channel 36, hears the access point 7 dB weaker than in 2.4 GHz (TGax's 20 log10(f / 2.4 GHz)) and uploads at HE MCS 7."
+    }
+   ]
+  },
+  {
    "id": "waveshare/esp32_c5_touch_lcd_2_8/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin",
    "vendor": "waveshare",
    "family": "esp32_c5_touch_lcd_2_8",
@@ -20678,6 +20752,80 @@
      "absent": [],
      "golden": null,
      "notes": "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_c6_lcd_1_69/idf-tcp-upload-esp32c6.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c6_lcd_1_69",
+   "name": "ESP-IDF v5.5 TCP upload (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-tcp-upload-esp32c6.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c6",
+   "source": "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c6-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "uplink-he",
+      "uplink-ht"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "uplink-he",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "phy:ax",
+      "phy mode HE20, channel 6, access point 11ax 1",
+      "upload: connected to the sink",
+      "the station's data frames by rate (Mbit/s): 86.0: ",
+      "the access point's data MPDUs delivered by rate (Mbit/s): 86.0: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "802.11ax: the openwrt-mt7915 access point advertises HE Capabilities and HE Operation, the C6 associates in HE20 and uploads 5 m from it at 14.7 Mbit/s, its library sending HE SU PPDUs at HE MCS 7 with the 0.8 µs guard interval (86.0 Mbit/s; its HE-MCS map stops at 7) and the access point answering at the same rate."
+    },
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "uplink-ht",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "wifi-setup"
+     ],
+     "console": [
+      "phy mode HT20, channel 6, access point 11ax 0",
+      "upload: connected to the sink",
+      "the station's data frames by rate (Mbit/s): 72.2: "
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The same upload through the default openwrt-ath9k access point, which is 802.11n only: the C6 associates in HT20 and sends at HT MCS 7 with the short guard interval (72.2 Mbit/s)."
     }
    ]
   },

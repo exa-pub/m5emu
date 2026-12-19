@@ -659,6 +659,59 @@ and each one is listed in the README's known discrepancies when it ships.
     interval at most. With `PM_POWERSAVE` (max modem) it is 0.3-199 ms, median 103 ms: the
     DTIM period. With `PM_NONE` 0.2-0.8 ms. Without the buffering every answer came at once.
   - **Cost**: none measurable (the same download, the same instructions).
+- **Step 13, 802.11ax and 5 GHz** (built: HE SU on the C6 and C5, the C5 in 5 GHz).
+  - **Which chips.** The C6, C5 and S31 have Wi-Fi 6 (`SOC_WIFI_HE_SUPPORT` in their
+    `soc_caps.h`, linked from the SoC READMEs), the C5 in 2.4 and 5 GHz; the P4 has no radio and
+    reaches the air through its co-processor, a C6 on the boards here. All are 20 MHz HE
+    stations, one stream. ESP-IDF v5.5's C6 and C5 advertise HE-MCS 0-7 (`he_mcs9_enabled`
+    off by default).
+  - **What the library puts on the air.** `mac_tx_set_plcp1` (libpp, C6 and C5, v5.5) sets
+    bits 26:25 of the slot's PLCP1 word to 1 for HT, 2 for HE (bit 31 of the frame's control
+    word: the peer is an HE access point) and on the C5 3 for VHT; the `wifi_phy_rate_t` codes
+    0x10-0x19 are MCS 0-9 with the long guard interval, 1.6 µs in HE, 0x1A-0x23 with the short
+    one, 0.8 µs. `esp_soc::rx_ctrl::tx_phy` decodes them into `Phy::He`. To an access point
+    that offers +HTC-HE the stations send QoS data with the Order bit and an HT Control field;
+    the C6's descriptor holds the field, the C5's MAC (version 3) inserts it itself (its CCMP
+    header follows QoS Control in the descriptor), which the C5 and S31 adapters now do.
+  - **The medium.** HE SU PPDUs (IEEE 802.11ax-2021 27.4.3: the legacy preamble, RL-SIG,
+    HE-SIG-A, HE-STF, one HE-LTF, 12.8 µs symbols plus the GI, N_DBPS of the 242-tone RU,
+    the packet extension taken as 0) and per-MPDU errors from the HE MCS sensitivities of table
+    27-51 (MCS 0-7 as HT, 8 -59, 9 -57, 10 -54, 11 -52 dBm). A 5 GHz channel loses 20 log10(f /
+    2.4 GHz) more (TGax), 7 dB on channel 36. The 6 µs signal extension is counted in 5 GHz too
+    (**approximation**).
+  - **The access point.** A profile says whether it does HE: `openwrt-mt7915` does (the MT7915
+    is an 802.11ax radio). It then sends HE Capabilities as mt76 sets them for an MT7915 access
+    point in 2.4 GHz (`mt7915_init_he_caps`, without the PPE thresholds and with 20 MHz only)
+    and HE Operation with hostapd's defaults (PE 0, no TXOP RTS threshold, BSS color disabled,
+    basic HE-MCS 0-7), takes the station's highest HE MCS from its Rx HE-MCS map, and its
+    firmware rate control (the stepper) runs over HE MCS 0 up to it with the 0.8 µs GI (**guess**
+    at the GI). Minstrel-HT has no HE groups, so `openwrt-ath9k` stays HT. A channel above 14 puts
+    the access point in 5 GHz: OFDM rates with 6, 12 and 24 Mbit/s basic, management at 6 Mbit/s,
+    no DS Parameter Set (hostapd's), no CCK in either rate control.
+  - **The C5's radio.** In 5 GHz the C5's probe requests carry no DS Parameter Set, and channels
+    52 and up are scanned passively, so the channel can no longer be guessed from its frames. Its
+    PHY writes the carrier frequency into the baseband at every channel change: `phy_nrx_freq_set`
+    (libphy, reached from `phy_chip_set_chan`) puts round((2^31 - 1) / f / 8) into 0x600A_7848
+    bits 23:0. The C5 adapter reads it back (2412 ... 2472, 2484, 5180 ... 5885 MHz in a scan) and
+    tells the world through `Air::tuned`.
+  - **Proofs** (`scripts/idf-example/tcp_upload`, built with ESP-IDF v5.5, which now also prints
+    the negotiated PHY mode): `esp32-c6-lcd-1.69/uplink-he` (the C6 associates "phy:ax", HE20,
+    uploads 5 m from the access point at 14.7 Mbit/s, both sides at HE MCS 7, 86.0 Mbit/s),
+    `uplink-ht` (the same with `openwrt-ath9k`: HT20, 72.2 Mbit/s, the same 14.7 Mbit/s: the
+    TCP stack, not the air, limits it at 5 m), `esp32-c5-touch-lcd-1.69/uplink-he` (HE20 in 2.4
+    GHz) and `uplink-5ghz` (channel 36: "connected with M5EMU, aid = 1, channel 36", HE20, RSSI
+    -47 dBm against -40 in 2.4 GHz, 14.8 Mbit/s at HE MCS 7). At 40 m (seed 1, not a proof):
+    in 2.4 GHz the C5 and C6 hear the access point at -72 dBm, send at HE MCS 4 with the 1.6 µs
+    GI (48.7 Mbit/s) and upload 12.8 Mbit/s; the C5 on channel 36 hears it at -79 dBm, sends at
+    HE MCS 2 (24.3 Mbit/s), gets HE MCS 4 (51.6 Mbit/s) from the access point and uploads 9.3
+    Mbit/s.
+  - **OFDMA and TWT** (step 3 of the plan): not modelled, because no firmware here asks for them.
+    Individual TWT is set up by the application (`esp_wifi_sta_itwt_setup`), which only ESP-IDF's
+    `examples/wifi/itwt` calls; the stations log "twt_responder: 0" from this access point's
+    Extended Capabilities. UL OFDMA needs trigger frames and DL OFDMA HE MU PPDUs, which an access
+    point with one station does not send; the C6 announces UL MU data disable (its OM control).
+    The access point's HE Capabilities keep mt76's TWT responder bit, but it answers no TWT setup.
+
 - **Step 12, the physical world** (built). `world::ambient`: `world ambient temperature|
   humidity|pressure|light V [over T]`, `ambient sound DB [tone HZ] [at X,Y]`, `pose
   roll|pitch|yaw DEG [over T]`, `battery PCT [over T]`, as steps or linear ramps. The machine
@@ -995,9 +1048,9 @@ APs (one sniffer and a test station that withholds BAs).
   The ESP32 shares one radio, so the share is real, but the arbiter is in the blob. Scenario
   bursts ("interference 200 ms on ch 6 at −60 dBm") are the same processes with a fixed
   window.
-- **Bands and 802.11ax.** 2.4 GHz for all chips, plus 5 GHz for the C5. HE20 SU rates (MCS 0–9,
-  0–11 on C5) for the C6 and C5. OFDMA/TWT are left out and listed as discrepancies until a
-  firmware uses them.
+- **Bands and 802.11ax** (built, step 13). 2.4 GHz for all chips, plus 5 GHz for the C5. HE20
+  SU PPDUs, MCS 0-11 on the medium (the C6's and C5's libraries offer MCS 0-7). OFDMA/TWT are
+  left out and listed as discrepancies until a firmware uses them.
 
 ## BLE
 
@@ -1080,7 +1133,7 @@ shows it.
 | 10 | S3 (then C3/C6) adapters: capacity, pacing removed after the JTAG experiment | same tests as 2–3 on the S3 e-paper board |
 | 11 | BLE peers on the medium | scan RSSI by distance; supervision timeout when out of range |
 | 12 | Ambient, pose → IMU, epoch; new sensor traits | rotate 90° in a scenario: accelerometer axes swap in firmware output; ENV readings follow a ramp |
-| 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model |
+| 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model (built: see Status) |
 
 ### Validation case: MicroStation's full ring
 

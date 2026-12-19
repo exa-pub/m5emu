@@ -18,7 +18,8 @@
 //!   at or above -82 dBm (the CCA threshold of IEEE 802.11-2020 17.3.10.6) holds the medium busy.
 //! - **Errors.** The SNR at which a rate reaches 10 % PER for 4096-byte frames is the standard's
 //!   minimum receiver sensitivity (IEEE 802.11-2020 15.4.6.6: DSSS -80 dBm; 16.3.8.2: CCK -76;
-//!   table 17-18: OFDM 6 Mbit/s -82 to 54 Mbit/s -65; table 19-23: HT MCS 0 -82 to MCS 7 -64) over the
+//!   table 17-18: OFDM 6 Mbit/s -82 to 54 Mbit/s -65; table 19-23: HT MCS 0 -82 to MCS 7 -64;
+//!   IEEE 802.11ax-2021 table 27-51, 20 MHz: HE MCS 0-7 as HT, MCS 8 -59, 9 -57, 10 -54, 11 -52) over the
 //!   noise the standard assumes (-101 dBm + 10 dB noise figure + 5 dB implementation margin).
 //!   A frame is lost by its bits: PER(L) = 1 - (1 - BER)^(8L), the BER set to give that 10 % and
 //!   changing two decades per dB around it (**guess** for coded waterfalls).
@@ -181,6 +182,15 @@ fn crosses(a: &Pos, b: &Pos, c: &Pos, d: &Pos) -> bool {
     (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
 }
 
+/// The centre frequency of a WiFi channel, MHz: 2407 + 5n in 2.4 GHz (2484 for 14), 5000 + 5n in
+/// 5 GHz (IEEE 802.11-2020 annex E, operating classes 81, 82, 115-130).
+pub fn channel_mhz(channel: u8) -> f64 {
+    match channel { 14 => 2484.0, 1..=13 => 2407.0 + 5.0 * channel as f64, _ => 5000.0 + 5.0 * channel as f64 }
+}
+
+/// What a 5 GHz channel loses more than 2.4 GHz in the TGax model: 20 log10(f / 2.4 GHz).
+pub fn band_loss_db(channel: u8) -> f64 { if channel > 14 { 20.0 * (channel_mhz(channel) / 2400.0).log10() } else { 0.0 } }
+
 /// The SNR (dB) at which a rate has 10 % PER for 4096-byte PSDUs: the standard's minimum
 /// sensitivity over the noise it assumes (-101 + 10 + 5 = -86 dBm).
 pub fn snr_10pct_db(phy: Phy) -> f64 {
@@ -188,6 +198,7 @@ pub fn snr_10pct_db(phy: Phy) -> f64 {
         Phy::Dsss { rate_100kbps, .. } => if rate_100kbps <= 20 { -80.0 } else { -76.0 },
         Phy::Ofdm { mbps } => match mbps { 6 => -82.0, 9 => -81.0, 12 => -79.0, 18 => -77.0, 24 => -74.0, 36 => -70.0, 48 => -66.0, _ => -65.0 },
         Phy::Ht { mcs, .. } => [-82.0, -79.0, -77.0, -74.0, -70.0, -66.0, -65.0, -64.0][(mcs & 7) as usize],
+        Phy::He { mcs, .. } => [-82.0, -79.0, -77.0, -74.0, -70.0, -66.0, -65.0, -64.0, -59.0, -57.0, -54.0, -52.0][(mcs as usize).min(11)],
     };
     sens + 86.0
 }
@@ -229,6 +240,9 @@ impl Medium {
         base + walls + self.shadowing_db
     }
     pub fn rssi_dbm(&self, ap: &Track, now_us: u64) -> f64 { TX_POWER_DBM - self.path_loss_db(ap, now_us) }
+    /// The RSSI of an access point on `channel`: in 5 GHz the TGax model's 20 log10(f / 2.4 GHz)
+    /// more path loss (7 dB on channel 36); 2.4 GHz channels are taken at 2.4 GHz.
+    pub fn rssi_on_dbm(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(ap, now_us) - band_loss_db(channel) }
     /// The path loss between `a` and the device without the access point link's shadowing draw:
     /// other links (BLE peers) draw their own.
     pub fn path_loss_unshadowed_db(&self, a: &Track, now_us: u64) -> f64 { self.path_loss_db(a, now_us) - self.shadowing_db }
@@ -303,12 +317,12 @@ impl Medium {
             .filter_map(|s| s.on_at(now_us).filter(|_| self.source_power_dbm(s, channel, now_us) >= CCA_DBM)).map(|(_, end)| end);
         bursts.chain(sources).max()
     }
-    pub fn snr_db(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_dbm(ap, now_us) - self.noise_dbm(channel, now_us) }
+    pub fn snr_db(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_on_dbm(ap, channel, now_us) - self.noise_dbm(channel, now_us) }
     /// Whether one MPDU of `bytes` at `phy` arrives: a draw from the seeded stream against its PER.
     pub fn arrives(&mut self, ap: &Track, phy: Phy, channel: u8, bytes: usize, now_us: u64) -> bool {
         // the frame ends at `now_us`; whatever was on while it was in the air counts
         let start = now_us.saturating_sub(crate::wifi::phy::airtime_us(phy, bytes));
-        let snr = self.rssi_dbm(ap, now_us) - self.noise_during_dbm(channel, start, now_us.max(start + 1));
+        let snr = self.rssi_on_dbm(ap, channel, now_us) - self.noise_during_dbm(channel, start, now_us.max(start + 1));
         let p = per(phy, snr, bytes);
         (self.rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 >= p
     }
