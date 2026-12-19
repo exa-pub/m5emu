@@ -229,16 +229,27 @@ pub trait Bus {
 pub struct FlatRam {
     pub base: u32,
     pub mem: Vec<u8>,
-    /// bumped on every write: coarse, but this RAM only backs unit tests
-    pub ver: u32,
+    /// a write version per page of `1 << VPAGE_SHIFT` bytes, moved as the SoC buses move theirs
+    /// (the page written, the next one when the write crosses into it, the previous one when an
+    /// instruction there could straddle into the bytes written)
+    pub ver: Vec<u32>,
 }
 
 impl FlatRam {
-    pub fn new(base: u32, size: usize) -> Self { FlatRam { base, mem: vec![0; size], ver: 0 } }
+    pub fn new(base: u32, size: usize) -> Self { FlatRam { base, mem: vec![0; size], ver: vec![0; (size >> VPAGE_SHIFT) + 1] } }
     fn off(&self, addr: u32, n: usize) -> Result<usize, Fault> {
         let o = addr.wrapping_sub(self.base) as usize;
         if o.checked_add(n).is_some_and(|end| end <= self.mem.len()) { Ok(o) } else { Err(Fault::Unmapped) }
     }
+    fn bump(&mut self, o: usize, n: usize) {
+        let p = o >> VPAGE_SHIFT;
+        self.ver[p] = self.ver[p].wrapping_add(1);
+        let last = (o + n - 1) >> VPAGE_SHIFT;
+        if last != p { self.ver[last] = self.ver[last].wrapping_add(1); }
+        if o & ((1 << VPAGE_SHIFT) - 1) < 3 && p > 0 { self.ver[p - 1] = self.ver[p - 1].wrapping_add(1); }
+    }
+    /// Memory changed behind the bus (a test rewrote `mem`): every page is new.
+    pub fn touch_all(&mut self) { for v in self.ver.iter_mut() { *v = v.wrapping_add(1); } }
 }
 
 impl Bus for FlatRam {
@@ -249,10 +260,11 @@ impl Bus for FlatRam {
     fn read_bulk(&mut self, a: u32, out: &mut [u8]) -> bool {
         match self.off(a, out.len()) { Ok(o) => { out.copy_from_slice(&self.mem[o..o + out.len()]); true } Err(_) => false }
     }
-    fn write8(&mut self, a: u32, v: u8) -> Result<(), Fault> { let o = self.off(a, 1)?; self.mem[o] = v; self.ver += 1; Ok(()) }
-    fn write16(&mut self, a: u32, v: u16) -> Result<(), Fault> { let o = self.off(a, 2)?; self.mem[o..o + 2].copy_from_slice(&v.to_le_bytes()); self.ver += 1; Ok(()) }
-    fn write32(&mut self, a: u32, v: u32) -> Result<(), Fault> { let o = self.off(a, 4)?; self.mem[o..o + 4].copy_from_slice(&v.to_le_bytes()); self.ver += 1; Ok(()) }
-    fn page_versions(&self) -> &[u32] { std::slice::from_ref(&self.ver) }
+    fn write8(&mut self, a: u32, v: u8) -> Result<(), Fault> { let o = self.off(a, 1)?; self.mem[o] = v; self.bump(o, 1); Ok(()) }
+    fn write16(&mut self, a: u32, v: u16) -> Result<(), Fault> { let o = self.off(a, 2)?; self.mem[o..o + 2].copy_from_slice(&v.to_le_bytes()); self.bump(o, 2); Ok(()) }
+    fn write32(&mut self, a: u32, v: u32) -> Result<(), Fault> { let o = self.off(a, 4)?; self.mem[o..o + 4].copy_from_slice(&v.to_le_bytes()); self.bump(o, 4); Ok(()) }
+    fn page_versions(&self) -> &[u32] { &self.ver }
+    fn code_page(&mut self, pc: u32) -> u32 { (pc.wrapping_sub(self.base) >> VPAGE_SHIFT).min(self.ver.len() as u32 - 1) }
     fn fetch(&mut self, pc: u32) -> Result<[u8; 4], Fault> {
         let o = self.off(pc, 1)?;
         let mut b = [0u8; 4];

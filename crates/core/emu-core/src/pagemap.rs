@@ -76,7 +76,9 @@ impl PageMap {
     pub fn insert(&mut self, lo: u32, hi: u32, base: *mut u8, off: u32, src: u32, writable: bool) -> TlbEntry {
         debug_assert!(hi > lo && (lo >> 16) == ((hi - 1) >> 16));
         debug_assert!(off as usize & VPAGE_MASK == 0 && lo as usize & VPAGE_MASK == 0);
-        debug_assert!((src as usize) < MAX_SOURCES && (off as usize + (hi - lo) as usize) <= self.pages[src as usize] as usize * VPAGE);
+        // generated code bumps the versions of this range without a check of its own
+        assert!((src as usize) < MAX_SOURCES && (off as usize + (hi - lo) as usize) <= self.pages[src as usize] as usize * VPAGE,
+            "a TLB entry past its source's page versions");
         let e = TlbEntry { lo, hi, base, off, src, writable: writable as u16, code: 1, vbase: self.base[src as usize] + (off >> VPAGE_SHIFT),
                            #[cfg(target_arch = "wasm32")] span: 0 }.with_span();
         self.tlb[tlb_index(lo)] = e;

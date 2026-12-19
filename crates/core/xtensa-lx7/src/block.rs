@@ -23,7 +23,7 @@
 //!   that case needs `isync` anyway, and `isync` ends a block.
 //! - **Window overflow** checks stay per instruction; they are the one check that matters.
 use crate::bus::Bus;
-use crate::decode::{decode, Insn, Op};
+use crate::decode::{Insn, Op};
 use crate::exec::{exec_insn, max_ar, Trap};
 use crate::state::{sr, Cpu};
 
@@ -167,7 +167,7 @@ fn decode_block<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u3
     let start = cpu.blocks.arena.len() as u32;
     let (mut pc, mut n, mut last) = (pc0, 0u16, pc0);
     loop {
-        let i = decode(pc, bytes);
+        let i = crate::decode::decode_for(cpu.lx6, pc, bytes);
         if n > 0 && (must_start_block(&i) || cpu.boundary_bloom & pc_bit(pc) != 0) { break; }
         cpu.blocks.arena.push(BlockInsn { insn: i, max_ar: max_ar(&i), straddle: cpu.price_control && crate::exec::static_target(&i).is_some_and(|t| crate::exec::straddles(bus, t)), off: 0 });
         n += 1; last = pc;
@@ -267,7 +267,7 @@ fn refresh_priced_continuation<B: Bus>(cpu: &mut Cpu, bus: &mut B, ei: u32) {
     let mut pc = e.pc;
     for cached in &cpu.blocks.arena[e.start as usize..(e.start + e.n as u32) as usize] {
         let Ok(bytes) = bus.fetch(pc) else { return; };
-        if decode(pc, bytes) != cached.insn { return; }
+        if crate::decode::decode_for(cpu.lx6, pc, bytes) != cached.insn { return; }
         pc = pc.wrapping_add(cached.insn.len as u32);
     }
     let indices = [bus.code_page(e.pc), bus.code_page(pc.wrapping_sub(1))];
@@ -421,7 +421,8 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
 #[inline(always)]
 fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mut k: u32, end: u32) -> DecodedResult {
     // Linked code runs on past the block, within the budget and the timer bound.
-    let limit = timer_limit(cpu, if crate::jit::LINKS { budget } else { (end - k).min(budget) });
+    // (compiled code reports what it retired in 16 bits of its result word: `retire`)
+    let limit = timer_limit(cpu, if crate::jit::LINKS { budget } else { (end - k).min(budget) }).min(0xffff);
 
     let code = cpu.blocks.entries[ei as usize].code;
     // Native code has no price collector or deferred-access guard. Keep its default
@@ -474,7 +475,9 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
                 + u32::from(taken && crate::exec::transfers(e.insn.op) && crate::exec::straddles(bus, cpu.pc));
         }
         if let Err(t) = r { trap = Some(t); break; }
-        if cpu.pc != expected || bus.block_break() { broke = true; break; }
+        // a store into the block's own code ends it, so that what follows is fetched again as
+        // the interpreter fetches every instruction
+        if cpu.pc != expected || bus.block_break() || !BlockCache::valid(&cpu.blocks.entries[ei as usize], bus.page_versions()) { broke = true; break; }
     }
     cpu.insn_count += done as u64;
     cpu.advance_ccount(done * cpu.approximate_cpi);
@@ -506,7 +509,7 @@ pub(crate) mod ownership_tests {
         fn fast_mem(&mut self) -> Option<FastMem> {
             // Admit compiled loads but force their slow helper path.
             static TLB: [TlbEntry; TLB_ENTRIES] = [TlbEntry::EMPTY; TLB_ENTRIES];
-            Some(FastMem { tlb: TLB.as_ptr(), page_ver: &mut self.0.ver })
+            Some(FastMem { tlb: TLB.as_ptr(), page_ver: self.0.ver.as_mut_ptr() })
         }
     }
     fn bus<const VALUE: u32>() -> TaggedBus<VALUE> {

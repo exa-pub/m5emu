@@ -24,7 +24,7 @@
 //!   was decoded from hold. A store into the block's own pages ends it after the store, so the
 //!   next instruction is fetched again, as the interpreter would.
 use crate::bus::Bus;
-use crate::decode::{decode, Insn, Op};
+use crate::decode::{Insn, Op};
 use crate::exec::{exec_insn, Trap};
 use crate::state::{csr, Cpu};
 use emu_core::blocks::{Entry, NONE};
@@ -155,11 +155,12 @@ fn build<B: Bus>(cpu: &mut Cpu, bus: &mut B, pc0: u32) -> Option<(u32, u32, u32)
     let code_short = cpu.blocks.code.as_ref().is_some_and(|c| c.remaining() < crate::jit::MAX_BLOCK_CODE);
     let every = cpu.blocks.flush_every;
     if cpu.blocks.arena.len() + MAX_LEN > ARENA_MAX || code_short || (every != 0 && cpu.blocks.builds % every == every - 1) { cpu.blocks.flush(); }
+    let c3 = cpu.misa == crate::state::MISA_RV32IMC;
     let b = &mut cpu.blocks;
     let start = b.arena.len() as u32;
     let (mut pc, mut n, mut last) = (pc0, 0u32, pc0);
     loop {
-        let i = decode(pc, bytes);
+        let i = crate::exec::decode_core(c3, pc, bytes);
         if n > 0 && (must_start_block(&i) || b.bloom & pc_bit(pc) != 0) { break; }
         b.arena.push(BlockInsn { insn: i, off: 0 });
         n += 1; last = pc;

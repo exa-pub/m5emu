@@ -150,7 +150,7 @@ mod native {
         match crate::pie::exec(cpu, bus, &i.insn) {
             Ok(()) => {
                 let mut next = pc.wrapping_add(i.insn.len as u32);
-                if next == cpu.lend && cpu.lcount != 0 {
+                if next == cpu.lend && cpu.lcount != 0 && !cpu.excm() {
                     cpu.lcount = cpu.lcount.wrapping_sub(1);
                     next = cpu.lbeg;
                 }
@@ -218,6 +218,7 @@ mod native {
     const OFF_LBEG: u32 = std::mem::offset_of!(Cpu, lbeg) as u32;
     const OFF_LEND: u32 = std::mem::offset_of!(Cpu, lend) as u32;
     const OFF_LCOUNT: u32 = std::mem::offset_of!(Cpu, lcount) as u32;
+    const OFF_PS: u32 = std::mem::offset_of!(Cpu, ps) as u32;
     const OFF_BR: u32 = std::mem::offset_of!(Cpu, br) as u32;
 
     const TLB_INDEX_BITS: u32 = TLB_ENTRIES.ilog2();
@@ -322,6 +323,8 @@ mod native {
         // windows already verified free within this block (reset when a helper may have rotated them)
         let mut checked_w: u32 = 0;
 
+        // the bytes of this block's code: a store into them ends the block after it
+        let code_len = insns.iter().map(|b| b.insn.len as u32).sum::<u32>() + 3;
         let mut pc = pc0;
         for block_insn in insns.iter_mut() {
             let i = block_insn.insn;
@@ -417,7 +420,8 @@ mod native {
                 Salt | Saltu => { g.ld_ar(9, s); g.ld_ar(10, t); g.a.cmp(9, 10); g.a.cset(11, if i.op == Salt { Cond::Lt } else { Cond::Lo }); g.st_ar(r, 11); }
 
                 // ---- loads and stores through the bus helpers
-                L8ui | L16ui | L16si | L32i | L32iN | L32ai | L32r => {
+                // (L32AI and S32RI, which ignore the low address bits, go to the interpreter)
+                L8ui | L16ui | L16si | L32i | L32iN | L32r => {
                     let (h, size) = match i.op { L8ui => (H_READ8, 1), L16ui | L16si => (H_READ16, 2), _ => (H_READ32, 4) };
                     // address in w1 (kept intact for the slow path)
                     if i.op == L32r { g.a.mov32(1, immu); } else { g.ld_ar(1, s); g.a.add_imm32(1, 1, immu, 9); }
@@ -450,7 +454,7 @@ mod native {
                     }));
                     g.a.bind(done);
                 }
-                S8i | S16i | S32i | S32iN | S32ri => {
+                S8i | S16i | S32i | S32iN => {
                     let (h, size) = match i.op { S8i => (H_WRITE8, 1), S16i => (H_WRITE16, 2), _ => (H_WRITE32, 4) };
                     g.ld_ar(1, s); g.a.add_imm32(1, 1, immu, 9);              // w1 = address, w2 = value
                     g.ld_ar(2, t);
@@ -467,10 +471,21 @@ mod native {
                         g.a.ldr(11, 9, TLB_VBASE); g.a.add_lsr(11, 11, 10, VPAGE_SHIFT);
                         g.a.ldr_idx(13, PVER, 11); g.a.add_imm(13, 13, 1); g.a.str_idx(13, PVER, 11);
                         g.a.movz(12, 0, 0);
+                        // a store into this block's own code: leave after it, so that what follows
+                        // is fetched again, as the interpreter fetches every instruction (at LEND
+                        // the loop-back of the normal path decides)
+                        let own = g.a.label();
+                        g.a.mov32(13, pc0); g.a.sub(13, 1, 13); g.a.cmp_imm(13, code_len); g.a.b_cond(Cond::Lo, own);
+                        let left = g.left_stub(next);
+                        let (loff_next, pc0_) = (next.wrapping_sub(pc0), pc0);
+                        let _ = pc0_;
+                        g.stubs.push(Box::new(move |a: &mut Asm| { a.bind(own); a.cmp_imm(LOFF, loff_next); a.b_cond(Cond::Eq, done); a.b(left); }));
                         g.a.b(done);
                     } else { g.a.b(slow); }
                     flag = Some(12);
                     let tr = g.exit_trap;
+                    let left = g.left_stub(next);
+                    let loff_next = next.wrapping_sub(pc0);
                     g.stubs.push(Box::new(move |a: &mut Asm| {
                         a.bind(slow);
                         a.mov_x(0, BUS); a.mov32(3, pc);
@@ -478,7 +493,11 @@ mod native {
                         let fault = a.label();
                         a.tbnz(0, 0, fault);
                         a.lsr_imm(12, 0, 1);
-                        a.b(done);
+                        // the address again (the helper call used the registers): into this
+                        // block's own code, leave after the store (as on the fast path)
+                        a.add_imm(IDX, WB4, s as u32); a.and_mask(IDX, IDX, 6, 0); a.ldr_idx(13, AR, IDX); a.add_imm32(13, 13, immu, 9);
+                        a.mov32(9, pc0); a.sub(13, 13, 9); a.cmp_imm(13, code_len); a.b_cond(Cond::Hs, done);
+                        a.cmp_imm(LOFF, loff_next); a.b_cond(Cond::Eq, done); a.b(left);
                         a.bind(fault);
                         a.mov_x(0, CPU); a.mov32(1, exc::STORE_PROHIBITED);
                         a.add_imm(IDX, WB4, s as u32); a.and_mask(IDX, IDX, 6, 0); a.ldr_idx(2, AR, IDX); a.add_imm32(2, 2, immu, 9);
@@ -537,6 +556,7 @@ mod native {
             if fell_through {
                 let cont = g.a.label();
                 g.a.cmp_imm(LOFF, next.wrapping_sub(pc0)); g.a.b_cond(Cond::Ne, cont);
+                g.a.ldr(9, CPU, OFF_PS); g.a.tbnz(9, 4, cont);             // no loop-back while PS.EXCM is set
                 g.a.ldr(9, CPU, OFF_LCOUNT); g.a.cbz(9, cont);
                 let ls = g.loop_shared; g.a.b(ls);
                 g.a.bind(cont);

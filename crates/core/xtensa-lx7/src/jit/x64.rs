@@ -72,7 +72,7 @@ extern "C" fn h_pie<B: Bus>(cpu: *mut Cpu, bus: *mut B, insn: *const BlockInsn, 
     match crate::pie::exec(cpu, bus, &i.insn) {
         Ok(()) => {
             let mut next = pc.wrapping_add(i.insn.len as u32);
-            if next == cpu.lend && cpu.lcount != 0 { cpu.lcount = cpu.lcount.wrapping_sub(1); next = cpu.lbeg; }
+            if next == cpu.lend && cpu.lcount != 0 && !cpu.excm() { cpu.lcount = cpu.lcount.wrapping_sub(1); next = cpu.lbeg; }
             cpu.pc = next;
             (bus.block_break() as u32) << 1 | (!bus.chain_allowed() as u32) << 2
         }
@@ -247,6 +247,20 @@ impl<'a> Gen<'a> {
             a.bind(l);
             if price != 0 { a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), price as i32); }
             a.mov_imm(RAX, pc); a.jmp(tail);
+        }));
+        l
+    }
+    /// After a store into this block's own code: on at `next` through the block lookup (which
+    /// finds this build stale), adding `price`. At LEND the loop-back of the normal path decides
+    /// (`done`), so the exit is skipped there.
+    fn own_code_exit(&mut self, next: u32, price: u32, done: Label) -> Label {
+        let l = self.a.label();
+        let (tail, pc0) = (self.chain_eax, self.pc0);
+        self.stubs.push(Box::new(move |a: &mut Asm| {
+            a.bind(l);
+            a.alu_imm(Alu::Cmp, LOFF, next.wrapping_sub(pc0) as i32); a.jcc(Cond::E, done);
+            if price != 0 { a.alu_mem_imm(Alu::Add, mem(CPU, OFF_EXTRA), price as i32); }
+            a.mov_imm(RAX, next); a.jmp(tail);
         }));
         l
     }
@@ -535,7 +549,8 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
 
             // ---- loads and stores: inline TLB probe, bus helpers otherwise
-            L8ui | L16ui | L16si | L32i | L32iN | L32ai | L32r | Lsi => {
+            // (L32AI and S32RI, which ignore the low address bits, go to the interpreter)
+            L8ui | L16ui | L16si | L32i | L32iN | L32r | Lsi => {
                 let (h, size) = match i.op { L8ui => (H_READ8, 1), L16ui | L16si => (H_READ16, 2), _ => (H_READ32, 4) };
                 // LSI loads into an FP register, with the coprocessor enabled
                 let fr_dst = i.op == Lsi;
@@ -584,7 +599,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 }));
                 g.a.bind(done);
             }
-            S8i | S16i | S32i | S32iN | S32ri | Ssi => {
+            S8i | S16i | S32i | S32iN | Ssi => {
                 let (h, size) = match i.op { S8i => (H_WRITE8, 1), S16i => (H_WRITE16, 2), _ => (H_WRITE32, 4) };
                 if i.op == Ssi { let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra); g.a.test_mem_imm(mem(CPU, OFF_CPENABLE), 1); g.a.jcc(Cond::E, fb); }
                 g.ld_ar(RSI, s); g.a.alu_imm(Alu::Add, RSI, imm);          // esi = address, edx = value
@@ -597,10 +612,17 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     // unconditional version bump, as the AArch64 backend does
                     g.a.load_x(R9, mem(RSP, F_PVER)); super::x64asm::bump_version(&mut g.a, R9);
                     g.a.alu(Alu::Xor, FLAG, FLAG);
+                    // a store into this block's own code: leave after it, so that what follows is
+                    // fetched again, as the interpreter fetches every instruction
+                    let own = g.own_code_exit(next, extra, done);
+                    g.a.alu_imm(Alu::Cmp, RCX, link.vidx[0] as i32); g.a.jcc(Cond::E, own);
+                    if link.vidx[1] != link.vidx[0] { g.a.alu_imm(Alu::Cmp, RCX, link.vidx[1] as i32); g.a.jcc(Cond::E, own); }
                     g.a.jmp(done);
                 } else { g.a.jmp(slow); }
                 flag = true;
                 let tr = g.exit_trap;
+                let own = g.own_code_exit(next, extra, done);
+                let (v, w) = (link.vidx, link.ver);
                 g.stubs.push(Box::new(move |a: &mut Asm| {
                     a.bind(slow);
                     a.mov_x(RDI, BUS); a.mov_imm(RCX, pc);
@@ -609,6 +631,12 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     a.test_imm(RAX, 1); a.jcc(Cond::Ne, fault);
                     nochain_bit(a, 2);
                     a.mov(FLAG, RAX); a.shift_imm(Shift::Shr, FLAG, 1); a.alu_imm(Alu::And, FLAG, 1);
+                    // the helper's write may have changed this block's own code
+                    if fast {
+                        a.load_x(R9, mem(RSP, F_PVER));
+                        a.alu_mem_imm(Alu::Cmp, mem(R9, 4 * v[0] as i32), w[0] as i32); a.jcc(Cond::Ne, own);
+                        if v[1] != v[0] { a.alu_mem_imm(Alu::Cmp, mem(R9, 4 * v[1] as i32), w[1] as i32); a.jcc(Cond::Ne, own); }
+                    }
                     a.jmp(done);
                     a.bind(fault);
                     a.mov_x(RDI, CPU); a.mov_imm(RSI, exc::STORE_PROHIBITED);
@@ -657,7 +685,10 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                     _ => {
                         g.a.load(RAX, fr(s)); g.a.movd_to_xmm(0, RAX); g.a.load(RCX, fr(t)); g.a.movd_to_xmm(1, RCX);
                         match i.op { AddS => g.a.addss(0, 1), SubS => g.a.subss(0, 1), _ => g.a.mulss(0, 1) }
-                        g.a.movd_from_xmm(RAX, 0); g.a.store(fr(r), RAX);
+                        g.a.movd_from_xmm(RAX, 0);
+                        // a NaN result takes the interpreter, whose NaNs are the core's (`fp`)
+                        g.a.mov(RCX, RAX); g.a.alu_imm(Alu::And, RCX, 0x7fff_ffff); g.a.alu_imm(Alu::Cmp, RCX, 0x7f80_0000); g.a.jcc(Cond::A, fb);
+                        g.a.store(fr(r), RAX);
                     }
                 }
             }
@@ -682,7 +713,14 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
             Entry if s <= 3 => {
                 let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
-                g.a.test_mem_imm(mem(CPU, OFF_PS), ps::WOE); g.a.jcc(Cond::E, fb);
+                // PS.WOE set and PS.EXCM clear, else the interpreter (illegal)
+                g.a.load(RAX, mem(CPU, OFF_PS)); g.a.alu_imm(Alu::And, RAX, (ps::WOE | ps::EXCM) as i32); g.a.alu_imm(Alu::Cmp, RAX, ps::WOE as i32); g.a.jcc(Cond::Ne, fb);
+                // a live frame among the CALLINC frames above is a window overflow (interpreter)
+                g.a.load(RAX, mem(CPU, OFF_WS)); g.a.mov(RDX, RAX); g.a.shift_imm(Shift::Shl, RDX, 16); g.a.alu(Alu::Or, RAX, RDX);
+                g.a.mov(RCX, WB4); g.a.shift_imm(Shift::Shr, RCX, 2); g.a.alu_imm(Alu::Add, RCX, 1); g.a.shift_cl(Shift::Shr, RAX);
+                g.a.load(RCX, mem(CPU, OFF_PS)); g.a.shift_imm(Shift::Shr, RCX, ps::CALLINC_SHIFT as u8); g.a.alu_imm(Alu::And, RCX, 3);
+                g.a.mov_imm(RDX, 1); g.a.shift_cl(Shift::Shl, RDX); g.a.alu_imm(Alu::Sub, RDX, 1);
+                g.a.alu(Alu::And, RAX, RDX); g.a.jcc(Cond::Ne, fb);
                 g.ld_ar(RSI, s); g.a.alu_imm(Alu::Sub, RSI, imm);       // the new stack pointer
                 // windowbase += callinc; windowstart |= 1 << windowbase
                 g.a.load(RCX, mem(CPU, OFF_PS)); g.a.shift_imm(Shift::Shr, RCX, ps::CALLINC_SHIFT as u8); g.a.alu_imm(Alu::And, RCX, 3);
@@ -695,7 +733,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             }
             Retw | RetwN => {
                 let fb = g.fallback_stub(&raw const *block_insn, pc, next, after, extra);
-                g.a.test_mem_imm(mem(CPU, OFF_PS), ps::WOE); g.a.jcc(Cond::E, fb);
+                g.a.load(RAX, mem(CPU, OFF_PS)); g.a.alu_imm(Alu::And, RAX, (ps::WOE | ps::EXCM) as i32); g.a.alu_imm(Alu::Cmp, RAX, ps::WOE as i32); g.a.jcc(Cond::Ne, fb);
                 g.ld_ar(RAX, 0);
                 g.a.mov(R9, RAX); g.a.shift_imm(Shift::Shr, R9, 30); g.a.jcc(Cond::E, fb);   // n = 0: illegal
                 g.a.mov(RSI, RAX); g.a.alu_imm(Alu::And, RSI, 0x3fff_ffff);
@@ -704,10 +742,16 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 g.a.mov(RDX, R10); g.a.alu(Alu::Sub, RDX, R9); g.a.alu_imm(Alu::And, RDX, 15);
                 // the caller's frame must be live, else the underflow exception (interpreter)
                 g.a.load(R8, mem(CPU, OFF_WS)); g.a.bt(R8, RDX); g.a.jcc(Cond::Ae, fb);
+                // and it must be the nearest live frame below, else RETW is illegal (interpreter):
+                // of the frames wb-1 .. wb-n (bits 2 .. 3-n of the window start rotated so that
+                // bit 0 is wb-3) only wb-n is live
+                g.a.mov(R11, R8); g.a.shift_imm(Shift::Shl, R11, 16); g.a.alu(Alu::Or, R11, R8);
+                g.a.mov(RCX, R10); g.a.alu_imm(Alu::Add, RCX, 13); g.a.shift_cl(Shift::Shr, R11);
+                g.a.mov_imm(RCX, 3); g.a.alu(Alu::Sub, RCX, R9);
+                g.a.mov_imm(RDI, 7); g.a.shift_cl(Shift::Shl, RDI); g.a.alu_imm(Alu::And, RDI, 7); g.a.alu(Alu::And, R11, RDI);
+                g.a.mov_imm(RDI, 1); g.a.shift_cl(Shift::Shl, RDI); g.a.alu(Alu::Cmp, R11, RDI); g.a.jcc(Cond::Ne, fb);
                 g.a.mov(RCX, R10); g.a.mov_imm(R11, 1); g.a.shift_cl(Shift::Shl, R11); g.a.not(R11); g.a.alu(Alu::And, R8, R11); g.a.store(mem(CPU, OFF_WS), R8);
                 g.a.store(mem(CPU, OFF_WB), RDX);
-                g.a.load(RAX, mem(CPU, OFF_PS)); g.a.alu_imm(Alu::And, RAX, !ps::CALLINC_MASK as i32);
-                g.a.shift_imm(Shift::Shl, R9, ps::CALLINC_SHIFT as u8); g.a.alu(Alu::Or, RAX, R9); g.a.store(mem(CPU, OFF_PS), RAX);
                 g.left_dynamic(crate::exec::control_price(i.op, true) + extra, price);
                 fell_through = false; extra_done = true;
             }
@@ -729,6 +773,14 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                 g.reload_after_helper();
                 g.a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_PC), next as i32); g.a.jcc(Cond::Ne, g.exit_left);
                 g.a.test(FLAG, FLAG); g.a.jcc(Cond::Ne, g.exit_left);
+                // what the interpreter ran may have written this block's own code (S32C1I,
+                // S32RI, the PIE's and MAC16's stores): leave, so that what follows is fetched again
+                // (the version counters are reachable only through the bus's fast memory)
+                if fast {
+                    g.a.load_x(R9, mem(RSP, F_PVER));
+                    g.a.alu_mem_imm(Alu::Cmp, mem(R9, 4 * link.vidx[0] as i32), link.ver[0] as i32); g.a.jcc(Cond::Ne, g.exit_left);
+                    if link.vidx[1] != link.vidx[0] { g.a.alu_mem_imm(Alu::Cmp, mem(R9, 4 * link.vidx[1] as i32), link.ver[1] as i32); g.a.jcc(Cond::Ne, g.exit_left); }
+                }
                 fell_through = false;
                 checked_w = 0;
             }
@@ -746,6 +798,7 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
             let left = g.chain_eax;
             g.stubs.push(Box::new(move |a: &mut Asm| {
                 a.bind(back);
+                a.test_mem_imm(mem(CPU, OFF_PS), ps::EXCM); a.jcc(Cond::Ne, cont);   // no loop-back while PS.EXCM is set
                 a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_LCOUNT), 0); a.jcc(Cond::E, cont);
                 a.dec_mem(mem(CPU, OFF_LCOUNT));
                 a.alu_mem_imm(Alu::Cmp, mem(CPU, OFF_LBEG), next as i32); a.jcc(Cond::E, cont);

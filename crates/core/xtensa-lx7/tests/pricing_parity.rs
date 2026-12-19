@@ -11,7 +11,7 @@ fn setup(program: &[u8]) -> (Cpu, FlatRam) {
     cpu.cpenable = 9;
     cpu.scompare1 = 0; // Match zero-filled RAM: the conditional store must succeed.
     for i in 0..3 { cpu.write_sr(sr::CCOMPARE0 + i, u32::MAX); }
-    cpu.set_ar(4, BASE + 0x100);
+    cpu.set_ar(4, BASE + 0x180);   // data away from the code page and the bytes an instruction there could straddle into
     cpu.set_ar(5, 0x1234_5678);
     let mut ram = FlatRam::new(BASE, 4096);
     ram.mem[..program.len()].copy_from_slice(program);
@@ -48,7 +48,7 @@ fn step_block_and_mixed_prefixes_share_prices() {
             let result = (cpu.pc, cpu.ccount, cpu.insn_count, cpu.timing_extra, cpu.get_ar(6), cpu.fr);
             if let Some(expected) = reference { assert_eq!(result, expected); } else { reference = Some(result); }
             assert_eq!(cpu.ccount, n * 3);
-            if program[1] == 0xe4 { assert_eq!(ram.read32(BASE + 0x100).unwrap(), 0x1234_5678); }
+            if program[1] == 0xe4 { assert_eq!(ram.read32(BASE + 0x180).unwrap(), 0x1234_5678); }
         }
     }
 }
