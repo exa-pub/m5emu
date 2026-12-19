@@ -1,0 +1,54 @@
+# LCEDA course example EDA-TV-Pro. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCEDA"
+name = "EDA-TV-Pro (EDA 课程案例)"
+docs = ["https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/tv-pro/tv-pro-introduce.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-tv-pro"]
+
+[[device]]
+id = "eda-tv-pro"
+aliases = ["lceda-eda-tv-pro", "lceda-course-examples-eda-tv-pro"]
+title = "LCEDA EDA-TV-Pro"
+summary = "ESP32-S3R8 with 8 MB flash, ST7789 240x240, INMP441 microphone, MAX98357 speaker, WS2812, BOOT key"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "inmp441", "max98357a"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "LCKFB-ESP32S3R8N8"
+flash_mb = 8
+psram_mb = 8
+
+# The printed cream box of the course's photo (the xiaozhi image on the introduction page): the
+# 1.3" glass on the left with its flex below it, the speaker's eight holes and three slots on the
+# right, a key on the right side. No dimensions are published: sizes are estimated from the
+# photo, the glass's 23.4 mm taken as the scale.
+[device.look]
+width = 62.0
+height = 46.0
+corner = 4.0
+color = "#e8e0d0"
+screen = [5.5, 7.0, 23.4, 23.4]
+cover = [4.5, 6.0, 25.4, 32.0]
+cover_corner = 0.8
+pixels = [240, 240]
+holes = [
+  { kind = "speaker", at = [37.0, 8.0, 15.0, 15.0], label = "speaker" },
+  { kind = "speaker", at = [37.0, 27.0, 15.0, 11.0], shape = "rect" },
+]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [62.0, 14.0, 1.2, 3.0] },
+  { id = "touch", label = "TOUCH", kind = "push", at = [20.0, -1.2, 4.0, 1.2] },
+  { id = "asr", label = "ASR", kind = "push", at = [38.0, -1.2, 4.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [62.0, 30.0, 0.6, 9.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [56.0, 41.0, 2.0, 2.0] },
+]

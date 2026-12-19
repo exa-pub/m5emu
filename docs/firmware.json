@@ -2,16 +2,16 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 471,
-  "devices": 243,
-  "families": 177,
-  "boards_documented": 5,
+  "images": 472,
+  "devices": 244,
+  "families": 178,
+  "boards_documented": 4,
   "status": {
-   "proven": 427,
+   "proven": 428,
    "partial": 2,
-   "firmware-bug": 28,
+   "firmware-bug": 29,
    "not-run": 5,
-   "not-emulated": 9
+   "not-emulated": 8
   },
   "soc": {
    "esp32": {
@@ -55,12 +55,12 @@
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 302,
-    "proven": 279,
+    "images": 303,
+    "proven": 280,
     "partial": 1,
-    "firmware-bug": 9,
+    "firmware-bug": 10,
     "not-run": 4,
-    "not-emulated": 9
+    "not-emulated": 8
    },
    "esp32s31": {
     "images": 7,
@@ -137,12 +137,12 @@
     "not-emulated": 2
    },
    "xiaozhi": {
-    "images": 229,
-    "proven": 198,
+    "images": 230,
+    "proven": 199,
     "partial": 1,
-    "firmware-bug": 26,
+    "firmware-bug": 27,
     "not-run": 0,
-    "not-emulated": 4
+    "not-emulated": 3
    }
   }
  },
@@ -1449,8 +1449,14 @@
    "title": "LCEDA Course Example EDA-TV-Pro (EDA 课程案例)",
    "dir": "devices/lceda/src/eda_tv_pro",
    "readme": "devices/lceda/src/eda_tv_pro/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "title": "LCEDA EDA-TV-Pro",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -10800,6 +10806,64 @@
    ]
   },
   {
+   "id": "lceda/eda_tv_pro/xiaozhi-v2.6.0-eda-tv-pro-8m.bin",
+   "vendor": "lceda",
+   "family": "eda_tv_pro",
+   "name": "xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built)",
+   "kind": "xiaozhi",
+   "version": "v2.6.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-v2.6.0-eda-tv-pro-8m.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 lceda-course-examples/eda-tv-pro eda-tv-pro CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/8m.csv\"",
+   "source": "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "The board's own README (main/boards/lceda-course-examples/eda-tv-pro/README.md) says its module has 8 MB of flash and the build must use partitions/v2/8m.csv; its config.json does not, so the release is laid out for 16 MB. This is the tag's build with the flash size and partition table the README asks for (needs docker).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-tv-pro",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "The assets map size is 576 KB (partition 2048 KB)",
+      "State: starting -> wifi_configuring",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/eda-tv-pro/xiaozhi.png",
+     "notes": "Boots from the 8 MB layout to the Wi-Fi configuration screen; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
    "id": "lceda/eda_tv_pro/v2.6.0_lceda-course-examples-eda-tv-pro.zip",
    "vendor": "lceda",
    "family": "eda_tv_pro",
@@ -10822,10 +10886,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 2066d9c6bf6eaabf6a11fd6b958931a644043dfae88f66c165e9d4d53bfa32f8), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "laid out for 16 MB of flash (its assets partition at 0x800000..0xFFFFFF) while the board's module has 8 MB, as the board's README in the source says: it cannot be written to the board, and on its 8 MB it does not start",
+   "status_link": "devices/lceda/src/eda_tv_pro/README.md",
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {

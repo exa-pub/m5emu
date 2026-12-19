@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-471 images for 243 devices in 177 families and for 5 boards documented but not emulated yet: 427 proven, 2 partial, 28 firmware bug, 5 not run, 9 not emulated.
+472 images for 244 devices in 178 families and for 4 boards documented but not emulated yet: 428 proven, 2 partial, 29 firmware bug, 5 not run, 8 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 51 | 34 |  | 16 | 1 |  |
-| esp32s3 | 302 | 279 | 1 | 9 | 4 | 9 |
+| esp32s3 | 303 | 280 | 1 | 10 | 4 | 8 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 229 | 198 | 1 | 26 |  | 4 |
+| [xiaozhi](#xiaozhi) | 230 | 199 | 1 | 27 |  | 3 |
 
 ## By kind
 
@@ -464,7 +464,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-spi-4.0 | 2.6.0 | [lcdwiki/es3c40p](#lcdwikies3c40p) | `es3c40p` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro | 2.6.0 | [lceda/eda_robot_pro](#lcedaeda_robot_pro) | `eda-robot-pro` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-super-bear | 2.6.0 | [lceda/eda_super_bear](#lcedaeda_super_bear) | `eda-super-bear` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro | 2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro | 2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | `eda-tv-pro` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built) | v2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | `eda-tv-pro` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lckfb-lichuang-dev | 2.6.0 | [lckfb/szpi_esp32_s3](#lckfbszpi_esp32_s3) | `szpi-esp32s3` | **proven** |
 | esp32s3 | LilyGO xiaozhi V2.1.0 (V1.2) | 2.1.0 | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3-v1.2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (lilygo-t-cameraplus-s3) | 2.6.0 | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3` | **proven** |
@@ -1415,11 +1416,14 @@ LCEDA Course Example EDA-Super-Bear (EDA 课程案例): [firmware.toml](../devic
 
 #### lceda/eda_tv_pro
 
-LCEDA Course Example EDA-TV-Pro (EDA 课程案例) (documented, not emulated yet): [firmware.toml](../devices/lceda/src/eda_tv_pro/firmware.toml), [README](../devices/lceda/src/eda_tv_pro/README.md).
+LCEDA Course Example EDA-TV-Pro (EDA 课程案例): [firmware.toml](../devices/lceda/src/eda_tv_pro/firmware.toml), [README](../devices/lceda/src/eda_tv_pro/README.md).
+
+##### `eda-tv-pro` LCEDA EDA-TV-Pro (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `cdda35ca98c4…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built) | xiaozhi | v2.6.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 78/xiaozhi-esp32@v2.6.0 lceda-course-examples/eda-tv-pro eda-tv-pro CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/8m.csv"`: github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 10 s |
+| [xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `cdda35ca98c4…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: laid out for 16 MB of flash (its assets partition at 0x800000..0xFFFFFF) while the board's module has 8 MB, as the board's README in the source says: it cannot be written to the board, and on its 8 MB it does not start ([note](../devices/lceda/src/eda_tv_pro/README.md)) |
 
 ### LCKFB (`lckfb`)
 
