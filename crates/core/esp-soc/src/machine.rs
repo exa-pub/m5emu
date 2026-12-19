@@ -1297,7 +1297,10 @@ impl<S: Soc> Machine<S> {
             let board = self.bus.board_ref();
             let pin = |s: &str| -> Result<u8, String> { board.named_pin(s).map(Ok).unwrap_or_else(|| s.parse().map_err(|_| format!("line {}: bad pin {}", ln + 1, s))) };
             let c = (t * hz) as u64;
+            // `--mutate keys-dead`: the board's keys and knob never move (esp_periph::audit)
+            let dead = matches!(cmd, "press" | "release" | "knob") && esp_periph::audit::mutated(esp_periph::audit::Mutation::KeysDead);
             match cmd {
+                _ if dead => {}
                 "press" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?; let ms: f64 = p.next().map(|x| x.parse().unwrap_or(100.0)).unwrap_or(100.0);
                              ev.push((c, ScriptAction::Gpio(pn, false))); ev.push((c + (ms / 1000.0 * hz) as u64, ScriptAction::Gpio(pn, true))); }
                 "release" => ev.push((c, ScriptAction::Gpio(pin(rest)?, true))),
