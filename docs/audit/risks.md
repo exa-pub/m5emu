@@ -4,7 +4,8 @@ Phase 1 (2026-12-19, `c56f1c93`). Ranked by how much a failure would mislead use
 project and how likely it is, against how weak the current [evidence](evidence.md) is. Each
 entry: why it matters, the evidence (file:line at this commit; "verified" where phase 1 ran it),
 and how to test it. The [plan](plan.md) assigns them to work packages. Close an entry by
-linking the test that now covers it.
+linking the test that now covers it. Each entry ends with its status after phase 2; the
+[summary](summary.md#risks) tabulates them.
 
 ### R1
 
@@ -45,7 +46,7 @@ Test: a nightly job with cached ROMs and one image per SoC running lockstep (eag
 snapshot and a regress subset with `--strict`; an arm64 runner for `cargo test` with the parity
 test ported.
 
-Status (WP2): re-ranked medium. `.github/workflows/nightly.yml` runs lockstep with eager device
+**Status (WP2): re-ranked medium.** `.github/workflows/nightly.yml` runs lockstep with eager device
 time on one image per SoC and the P4 + C6 pair, the branch and snapshot round trips, the stress
 test with the JIT's code cache rewritten every 200 blocks, the strict
 proofs of those devices and the QEMU oracle ([oracle.md](oracle.md)); `ci.yml` has a
@@ -67,7 +68,7 @@ Test: single-step random instructions from random state in Espressif's QEMU
 in `exec_insn`; compare registers and memory; fuzz the decoders with random words against
 `objdump` from the same image.
 
-Status (WP2): closed for what QEMU models; open for the rest. `tests/qemu_diff.rs` of both CPU
+**Status (WP2): closed for what QEMU models; open for the rest.** `tests/qemu_diff.rs` of both CPU
 crates compares the interpreter (and the blocks and JIT) with QEMU instruction by instruction,
 10^6 instructions per core (ESP32, S3, C3, P4) with every difference triaged;
 `fuzz_decoder_matches_objdump` the decoders with binutils. Of the open points above: the
@@ -222,7 +223,7 @@ not host-dependent.
   boundaries, stores into code, PIE under the JIT; RISC-V parity never raises an interrupt.
 Test: the JIT edge cases of [plan WP2](plan.md#wp2-cpu-and-jit-against-an-independent-oracle).
 
-Status (WP2): re-ranked low. A store into the running Xtensa block ends the block after it in
+**Status (WP2): re-ranked low.** A store into the running Xtensa block ends the block after it in
 both backends and the block interpreter; the dispatch budget is capped at 16 bits;
 `PageMap::insert`'s bounds are an `assert`. `xtensa-lx7/tests/jit_edges.rs` covers a store into
 the running block, code rewritten between dispatches, an instruction straddling two version
@@ -298,7 +299,7 @@ path as an SD card read-write or a camera picture (`board-kit/src/lib.rs:1089-10
 Test: a request with a foreign Host and matching Origin must be refused; `path` from the page or
 API confined to a directory or refused; a schema test of every documented message.
 
-Status: **closed** (WP5). Every request must name the server by an IP address, `localhost` or a
+**Status (WP5): closed.** Every request must name the server by an IP address, `localhost` or a
 name given with `--allow-host` (one valid Host, else 400; RFC 9112 3.2), before the origin check
 (`web::tests::requests_must_name_this_server_by_ip_localhost_or_an_allowed_name`,
 `a_rebound_page_is_refused_even_with_a_matching_origin`). Paths in board commands from the page
@@ -343,7 +344,7 @@ its own CO5300 panel) and the S3 bus starts with `Atech14` (`esp32s3/src/bus.rs:
 Test: CI checks that `crates/soc/*/src` names no board and `board-kit`/`web` no device; move the
 board models to `devices/` and the shared IP to `esp-periph`.
 
-Status (WP5): board models closed, shared IP remaining. The four S3 boards, the C6 one, the
+**Status (WP5): board models closed, shared IP remaining.** The four S3 boards, the C6 one, the
 chip models they used (`esp32s3::i2c`: CH32V003, OV5640, TCA9554, GT911, CST820, QMI8658) and
 `esp_soc::devices` (DCS panel, WS2812 chain, bit-banged SPI) are gone: nothing in m5emu used
 them. The three Waveshare boards are `devices/waveshare` devices with proofs (built from
@@ -410,7 +411,7 @@ the closed world's servers sit behind the same relay, so they shape throughput p
 `wasm_tests/`, about 9k lines) compiles only for `wasm32`, which no script or CI job builds; it
 cannot be trusted and costs review time. Build it in CI or remove it.
 
-Status (WP5): closed. Nothing used it (no feature, script, CI job or page glue); the backend, its
+**Status (WP5): closed.** Nothing used it (no feature, script, CI job or page glue); the backend, its
 tests, the census and its hooks in the block cache (the interior-alias lookup, the region
 memo, the chain bridge, the event deadline) were removed, the last tree with them is `fb11efbc`
 ([jit.md](../jit.md#where-the-code-is)). The other `wasm32` branches (the quantum and host

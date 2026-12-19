@@ -2,7 +2,9 @@
 
 Phase 1 (2026-12-19). The aggregate of the `## Correctness` sections next to the code (format in
 [CONTRIBUTING](../../CONTRIBUTING.md#how-we-know-a-model-works)); the modules are those of the
-[map](map.md). Counts are from grep and `docs/firmware.json` at `c56f1c93`.
+[map](map.md). Counts were taken from grep and `docs/firmware.json` at `c56f1c93` and brought up
+to date after phase 2 ([summary](summary.md)); the chip and device family sections are counted by
+`scripts/catalog.py`.
 
 ## Levels
 
@@ -21,10 +23,12 @@ itself.
 
 ## What the evidence rests on
 
-- **CI** (`.github/workflows/ci.yml`) runs `cargo test --release --workspace` (1455 `#[test]`s)
+- **CI** (`.github/workflows/ci.yml`) runs `cargo test --release --workspace` (1548 tests, 17 of them `#[ignore]`d)
   and `catalog.py --check` on x86-64 Linux, without mask ROMs and without firmware. No proof,
-  lockstep, branch, snapshot or stress test runs in CI. The AArch64 binaries and image ship
-  after a 2-second smoke run without firmware.
+  lockstep, branch, snapshot or stress test runs in CI. Written in WP2, not run yet (not
+  pushed): `.github/workflows/nightly.yml` (lockstep, round trips, stress and strict proofs on one
+  image per SoC, the QEMU oracle) and a `test-arm64` job; until it runs, the AArch64 binaries and
+  image ship after a 2-second smoke run without firmware.
 - **The proofs** (480 main + 26 co-processor roles on 252 devices) run by hand before a
   delivery. 391 check a golden picture, console lines of the guest (stdout) or `log` lines of
   the emulator (world and model observations), and absent lines. Every golden was written from
@@ -65,21 +69,21 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Snapshots (`emu-snap`) | E5 (manual) every proof saved at a seeded random time and loaded in a new process against the straight run (`regress.py --twice snapshot`); `tests/snapshot.rs` at three points per image on every SoC, files byte-identical between processes; E4 regress with `--snapshots`; E3 unit tests | medium | by hand, not in CI |
 | Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot round trips of every co-processor proof (`--twice`) | medium | the 100 µs turn and the partition table are E1; a turn that ends short is counted in the summary, not prevented |
 | `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E3 the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test (WP5); E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled; OUT_LINK RESTART reloads the head |
-| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
-| ESP32-S3 | E4 309 proofs; E3 197 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only |
-| ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
-| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 57 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
-| ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 4 tests and the register fuzz test; 8 guesses | low | CLIC nearly untested |
-| ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
-| ESP32-S31 | E4 7 proofs; E3 3 tests and the register truth test; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
+| ESP32 | E4 59 proofs; E3 64 tests; E5 (manual) lockstep on 9 images and the Core2 factory test, QEMU (nightly); E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
+| ESP32-S3 | E4 309 proofs; E3 207 tests (DMA tests cite registers); E5 (manual) lockstep, QEMU without FPU and PIE (nightly); E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz | medium-high | 115 proofs golden-only |
+| ESP32-C3 | E4 12 proofs; E3 51 tests; E5 (manual) lockstep on four boards, QEMU (nightly); E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz | medium | |
+| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 69 tests; E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz; BLE baseband reverse-engineered (E1 list in its README) | medium | |
+| ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 6 tests; E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz; 8 guesses | low | CLIC nearly untested |
+| ESP32-P4 | E4 45 proofs (44 with console); E3 21 tests; E5 (manual) lockstep, QEMU without Zcmp, Zcmt, PIE and loops (nightly); E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz | medium-low | DSI, CSI, PPA, 2D-DMA have two to four tests each |
+| ESP32-S31 | E4 7 proofs; E3 5 tests; E5 (manual) lockstep on two images; E5 (manual) every proof again, branched and from a snapshot (`--twice`); E3 register truth and register fuzz; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
 | WiFi MAC adapters + world WiFi | E4 159 proofs reach WiFi setup, 12 check traffic; E3 world tests; E5 the Keenetic capture (partial: the profile does not reproduce it) | medium | rate decode and PHY registers E1; queues partly unbounded |
 | Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines), property tests over any Ethernet frame (`tests/fuzz.rs`); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff (documented); process-global connect permits |
 | BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples, links past the event counter wrap and through a channel map update, property tests over any PDU; E4 21 BLE proofs; E1 many | medium-low | no PHY update or encryption procedures in the world |
 | BR/EDR (ESP32 core, world phone) | E3 tests, property tests over any baseband packet and L2CAP frame; E4 Atom Echo A2DP/SPP proofs; E1 many | low | |
-| chips (160 models, 7 stubs) | E4 proofs whose runs reached the model (per-proof coverage, [below](#proof-strength-wp4)); E3 256 tests, mostly replaying reference drivers' sequences, rarely datasheet vectors; E2 for 139 READMEs citing pinned sources; 171 guesses in code | medium-low per chip | 45 models without a test; 12 models on no proven device; 10 models on proven devices that no proof reaches (see below); corrupted I2C reads go unnoticed by most proofs |
-| board-kit | E3 20 tests; E4 every proof | medium | |
-| devices (252) | E4 at least one proof each; 202 guesses in code | medium | proofs as weak as their checks |
-| HTTP API, WebSocket | E3 16 web tests, the protocol's rules, `m5emu/src/api_spec.rs` (the OpenAPI file against the code, both ways) | medium | no fuzzing |
+| chips (160 models, 7 stubs) | E4 proofs whose runs reached the model (per-proof coverage, [below](#proof-strength-wp4)); E3 259 tests in 115 chip directories, mostly replaying reference drivers' sequences, rarely datasheet vectors; E3 property tests feeding 76 I2C models, every display spec, the SPI parts and the modems (`crates/chips/tests/fuzz.rs`); E2 for 140 READMEs citing pinned sources; 245 known-discrepancy entries, 180 lines naming a guess | medium-low per chip | 45 models without a test of their own (9 without any); 12 models on no proven device; 10 models on proven devices that no proof reaches (see below); corrupted I2C reads go unnoticed by most proofs |
+| board-kit | E3 21 tests; E4 every proof | medium | |
+| devices (252 in 182 families) | E4 at least one proof each; each family README counts its proofs and the modelled parts their runs reached; E3 288 tests in the device crates (`check_family` checks every description); 202 lines naming a guess | medium | proofs as weak as their checks |
+| HTTP API, WebSocket | E3 15 web tests (Host and origin checks, command answers, every route), the protocol's rules, `m5emu/src/api_spec.rs` (the OpenAPI file against the code, both ways) | medium | no fuzzing |
 | Page (`web/`) | none | E0 | |
 | `regress.py`, `catalog.py` | E3 `scripts/test_scripts.py` (verdicts, golden limits, proof fields, coverage mapping; CI); the verdicts' sensitivity measured by model mutation | medium | per-proof coverage needs a suite run (`--coverage`) to stay current |
 
@@ -128,10 +132,12 @@ Of the 148 modelled chips on devices with a proof, 138 are reached by at least o
 count of "proofs on devices that carry it" overstated chip evidence by about a third. No proof
 reaches `aw8737a`, `ns4150b`, `tpa6211a1`, `msm261d4030h1cpm`, `sph0645lm4h_b`, `pcm5100a` (parts
 without a control interface the instrument counts), `eta6098` (a charger), `bmm150` (behind the
-BMI270's auxiliary bus), `sc7a20` and `tlv320aic3104`; 33 proofs reach no chip at all. Every
+BMI270's auxiliary bus), `sc7a20` and `tlv320aic3104`; 33 proofs reach no chip at all. No proven device carries `aht30`,
+`bme280`, `chsc5816`, `gt9895`, `gxhtc3`, `lis2dh12`, `mpr121`, `msm261dhp006`, `nt26`, `sc101iot`,
+`ssd2677` or `tas5805m`. Every
 proof also touches registers without a model (register RAM): all 309 S3 proofs, for instance.
-`catalog.py` writes the E4 line of every chip and SoC README from it; `--check`
-fails when a proof has none.
+`catalog.py` writes the E4 line of every SoC README and the whole section of every chip and
+device family README from it; `--check` fails when a proof has none.
 
 ## Where the evidence is circular
 

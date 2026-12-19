@@ -3,7 +3,8 @@
 Phase 1 of the project audit (2026-12-19, branch `dev/multi-soc` at `c56f1c93`). This file maps
 the components, what each promises and relies on, and who owns which state; how each is known
 to work is in [evidence.md](evidence.md), what could break in [risks.md](risks.md), how to
-check it in [plan.md](plan.md). Sizes are lines of Rust (tests included) unless noted.
+check it in [plan.md](plan.md); what phase 2 found and fixed, the status of every risk and how to
+rerun each check in [summary.md](summary.md). Sizes are lines of Rust (tests included) unless noted.
 
 ## The whole
 
@@ -119,7 +120,7 @@ are `Vec`/`BTreeMap`.
 | HTTP API, WebSocket (`esp_soc::web`) | 0.6k | hand-written HTTP/1.1 and WebSocket, one thread per connection, 64 MiB caps, Host check (IP, `localhost`, `--allow-host`) and same-origin check, `POST /api/command` checks the message and answers what the machine made of it; described in [api/openapi.yaml](../../api/openapi.yaml) |
 | `web/` | 1k (JS, HTML, CSS) | draws whatever the device description says |
 | `scripts/regress.py` | 0.6k | runs the proofs headless (seed, epoch, no internet), branches proofs of one firmware from a shared boot, judges by exit code, console substrings over stdout+stderr, and a 96-pixel thumbnail against the golden (mean ≤ 8, ≤ 8 % pixels off by > 64) |
-| `scripts/catalog.py` | 0.7k | generates the catalogs; `--check` validates schemas, proofs' fields, goldens, links and the `## Correctness` sections |
+| `scripts/catalog.py` | 0.9k | generates the catalogs and the counted `## Correctness` sections (chips, device families, the SoCs' E4 lines); `--check` validates schemas, proofs' fields, goldens, links and the sections |
 | `scripts/fetch-*.sh`, `piegen.py`, build scripts | 1k | ROMs, firmware by SHA-256, PIE tables from LLVM, ESP-IDF example builds |
 
 ## Architecture rules and where they do not hold

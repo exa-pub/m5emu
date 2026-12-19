@@ -273,7 +273,7 @@ random register traffic into the peripherals. A new parser, chip or peripheral g
 
 ## How we know a model works
 
-Every crate, SoC and chip README has a `## Correctness` section: a few lines, one per evidence
+Every crate, SoC, chip and device family README has a `## Correctness` section: a few lines, one per evidence
 level that applies, each naming what proves it, with the levels of
 [docs/audit/evidence.md](docs/audit/evidence.md#levels) (E5 a differential test against an
 independent oracle, E4 firmware proofs, E3 unit tests, E2 behaviour cited to a datasheet, TRM or
@@ -291,12 +291,18 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
 - E1: the FFT instructions' rounding: [README](../../README.md#known-discrepancies).
 ```
 
-A new crate, SoC or chip comes with the section, and a change that adds or removes evidence (a
-new oracle test, a proof, a guess resolved) updates it. The `- E4:` line of a chip or SoC README
-is not written by hand: `scripts/catalog.py` writes it from
-[docs/coverage.json](docs/coverage.json), counting the proofs whose runs reached the model. `scripts/catalog.py --check` fails when
-a README lacks it. [docs/audit/](docs/audit/map.md) is the aggregate: the module map, the
-evidence per module, the risk register and the audit plan.
+A new crate or SoC comes with the section, and a change that adds or removes evidence (a new
+oracle test, a proof, a guess resolved) updates it. Some of it is counted, not written:
+`scripts/catalog.py` writes the `- E4:` line of a SoC README from
+[docs/coverage.json](docs/coverage.json), and the whole section of every chip and device family
+README: the proofs whose runs reached the model, the tests in its directory (or of the shared
+model a variant re-exports) and in `crates/chips/tests/fuzz.rs`, the cited links under *For the
+model*, the entries under *Known discrepancies* or the guesses in the code. A bullet it does not
+write (an E5 against a capture, a datasheet vector) is kept after the counted ones.
+`scripts/catalog.py --check` fails when a section is stale or missing, when a chip model has no
+README, and when a chip that takes I2C, SPI or UART input is not in the property tests. [docs/audit/](docs/audit/map.md) is the aggregate: the module map, the
+evidence per module, the risk register and the audit plan; [summary.md](docs/audit/summary.md)
+what the audit found and how to rerun each check.
 
 ## Where things go
 
