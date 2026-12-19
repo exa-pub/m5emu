@@ -98,6 +98,8 @@ impl emu_snap::Snap for Transport {
         v.snap(s);
         *self = match v { 0 => Transport::Connecting(None), 1 => Transport::Connected(None), 2 => Transport::TimeWait, 3 => Transport::Closed, _ => { s.fail("bad TCP transport"); return; } };
     }
+    /// A flow the snapshot has and the loading machine does not yet (its state is loaded over it).
+    fn fresh() -> Option<Self> { Some(Transport::Closed) }
 }
 const HOST_FLOWS: &str = "a connection to the host's network cannot be saved in a snapshot: run with --no-internet";
 fn snap_host_udp(sock: &mut HostUdp, s: &mut emu_snap::Snapper) { if sock.is_some() { s.fail(HOST_FLOWS); } }
