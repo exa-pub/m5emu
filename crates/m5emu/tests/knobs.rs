@@ -3,11 +3,13 @@
 //! (`src`, test code left out as in tests/architecture.rs) is searched for `env::var("NAME")`,
 //! `env::var_os("NAME")` and `option_env!("NAME")`. Variables read only at build time
 //! (`option_env!`) are part of the build, which a snapshot's header names, and are listed in
-//! `BUILD` here instead.
+//! `BUILD` here instead, and those only test helpers in `src` read in `TESTS`.
 use std::path::{Path, PathBuf};
 
 /// Read at build time: they pin a constant of the build.
 const BUILD: &[&str] = &["M5EMU_VERSION", "ESP32SIM_VQ_BUILD", "ESP32SIM_BB_BUILD", "ESP32SIM_DEFER_BUILD", "ESP32SIM_VQ_STRICT"];
+/// Read only by test helpers that live in `src` (a run never calls them).
+const TESTS: &[&str] = &["REGTRUTH_BLESS"];
 
 fn sources(p: &Path, out: &mut Vec<PathBuf>) {
     let Ok(d) = std::fs::read_dir(p) else { return };
@@ -42,7 +44,7 @@ fn every_environment_variable_is_a_documented_knob() {
     let mut unknown = Vec::new();
     for f in &files {
         for name in reads(&std::fs::read_to_string(f).unwrap_or_default()) {
-            if !esp_soc::knobs::KNOBS.iter().any(|k| k.name == name) && !BUILD.contains(&name.as_str()) {
+            if !esp_soc::knobs::KNOBS.iter().any(|k| k.name == name) && !BUILD.contains(&name.as_str()) && !TESTS.contains(&name.as_str()) {
                 unknown.push(format!("{}: {name}", f.strip_prefix(&root).unwrap_or(f).display()));
             }
         }
