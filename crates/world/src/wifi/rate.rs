@@ -791,6 +791,22 @@ mod tests {
     }
 
     #[test]
+    fn the_stepper_leaves_a_sudden_fall_within_a_few_ppdus() {
+        // the vendor profiles' firmware sees every PPDU: two failed in a row step one rate down
+        let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 7, 0);
+        let works = |p: Phy| matches!(p, Phy::Ht { mcs: 0..=1, .. } | Phy::Dsss { .. });
+        let mut ppdus = 0;
+        while !works(s.rates[s.current]) {
+            let chain = s.chain();
+            let used: Vec<Stage> = chain.iter().map(|st| Stage { rate: st.rate, tries: st.tries }).collect();
+            s.tx_status(&used, 0, 1, ppdus * 1_000);
+            ppdus += 1;
+        }
+        assert_eq!(s.rates[s.current], Phy::Ht { mcs: 1, sgi: false, bw40: false });
+        assert!(ppdus <= 12, "{ppdus} PPDUs");
+    }
+
+    #[test]
     fn the_stepper_steps_down_on_failures_and_probes_up_later() {
         let mut s = Stepper::new(rate_set(StaCaps::HT), 2, 0.30, 0.10, 100_000, 7, 0);
         let top = s.current;
