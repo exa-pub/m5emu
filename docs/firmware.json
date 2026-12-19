@@ -7,8 +7,8 @@
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 406,
-   "partial": 17,
+   "proven": 407,
+   "partial": 16,
    "firmware-bug": 26,
    "not-run": 5,
    "not-emulated": 12
@@ -56,8 +56,8 @@
    },
    "esp32s3": {
     "images": 300,
-    "proven": 265,
-    "partial": 12,
+    "proven": 266,
+    "partial": 11,
     "firmware-bug": 7,
     "not-run": 4,
     "not-emulated": 12
@@ -98,8 +98,8 @@
    },
    "factory": {
     "images": 117,
-    "proven": 106,
-    "partial": 5,
+    "proven": 107,
+    "partial": 4,
     "firmware-bug": 0,
     "not-run": 3,
     "not-emulated": 3
@@ -12477,17 +12477,40 @@
    "size": 2413726,
    "parts": [],
    "notes": "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam).",
-   "status": "partial",
-   "status_notes": "runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream",
-   "status_link": "devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "atoms3r-m12-echo-base",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "uvc"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atoms3r-m12-echo-base",
+     "name": "uvc",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "camera"
+     ],
+     "console": [
+      "uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous",
+      "uvc: frame 1, 1920x1080,",
+      "uvc: frame 5, 1920x1080,"
+     ],
+     "absent": [
+      "not a whole JPEG",
+      "not started"
+     ],
+     "golden": null,
+     "notes": "A USB webcam on the OTG port (TinyUSB's video class, MJPEG over an isochronous endpoint of 512 bytes). The emulated host opens it as Linux's uvcvideo does for a viewer (probe, commit, alternate setting 1) and checks the frames it streams: whole JPEG images of the OV3660's test card, 1920x1080, about 5 a second (the full-speed bus carries 512 bytes a millisecond). The firmware's console goes with the USB connector to the OTG core, so the emulator's lines are what is checked."
+    }
+   ]
   },
   {
    "id": "m5stack/atoms3r_cam_m12_echo_base/v2.6.0_m5stack-atoms3r-cam-m12-echo-base.zip",

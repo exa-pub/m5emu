@@ -121,7 +121,7 @@ downloads a device's into `firmware/`.
 | System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
 | Timing | the CPU clock the firmware selects (the crystal at boot, then 80, 160 or 240 MHz), followed by CCOUNT, the CPU timers and the log timestamps; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
 | Buses | UART0-2, SPI with DMA (on the S3 also segmented transfers), I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
-| USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL) |
+| USB | ESP32-S3: USB Serial/JTAG, and the USB OTG controller as a device; a computer on the cable enumerates it and opens its CDC-ACM serial port, which is the console's `usb` stream (UIFlow2's REPL), or its USB video class camera, whose MJPEG frames it checks and counts on the console |
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
@@ -246,12 +246,14 @@ Known discrepancies:
 - The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as
   LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
 - ESP32-S3 USB OTG: device mode only, in slave and buffer-DMA mode (no scatter/gather DMA, no
-  host mode); the computer on the cable binds CDC-ACM and nothing else yet (no HID, no mass
-  storage). The eFuse that selects the transceiver is taken as not burnt. While the connector
+  host mode); the computer on the cable binds CDC-ACM and the video class (MJPEG only) and
+  nothing else yet (no HID, no mass storage). The incomplete-isochronous interrupts are never
+  raised. The eFuse that selects the transceiver is taken as not burnt. While the connector
   belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather than
   left to fill its FIFO. Guesses, the registers being undocumented: a SETUP makes EP0 NAK in both
-  directions until software re-arms it, a core soft reset keeps only GUSBCFG, and the FIFO size
-  registers leave reset at the full 256 words.
+  directions until software re-arms it, a core soft reset keeps only GUSBCFG, the FIFO size
+  registers leave reset at the full 256 words, and an isochronous IN endpoint with nothing to
+  send in a frame answers with a zero-length packet.
 - ESP32-P4: core 1 runs the ROM from reset instead of being held; the strapping value and the
   eFuse PSRAM capacity codes are guesses; see [crates/soc/esp32p4/README.md](crates/soc/esp32p4/README.md).
 - ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports,

@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 406 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 407 proven, 16 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
 | esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 300 | 265 | 12 | 7 | 4 | 12 |
+| esp32s3 | 300 | 266 | 11 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,7 +39,7 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
 | [demo](#demo) | 50 | 46 | 2 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 106 | 5 |  | 3 | 3 |
+| [factory](#factory) | 117 | 107 | 4 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
@@ -215,7 +215,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ATOMS3 UserDemo v0.1 | 0.1 | [m5stack/atoms3](#m5stackatoms3) | `atoms3` | **proven** |
 | esp32s3 | AtomS3R User Demo v0.3 | 0.3 | [m5stack/atoms3](#m5stackatoms3) | `atoms3r` | **proven** |
 | esp32s3 | ATOMS3 UserDemo v0.1 | 0.1 | [m5stack/atoms3_echo_base](#m5stackatoms3_echo_base) | `atoms3-echo-base` | **proven** |
-| esp32s3 | AtomS3R-CAM M12 User Demo v0.1 | 0.1 | [m5stack/atoms3r_cam_m12_echo_base](#m5stackatoms3r_cam_m12_echo_base) | `atoms3r-m12-echo-base` | **partial** |
+| esp32s3 | AtomS3R-CAM M12 User Demo v0.1 | 0.1 | [m5stack/atoms3r_cam_m12_echo_base](#m5stackatoms3r_cam_m12_echo_base) | `atoms3r-m12-echo-base` | **proven** |
 | esp32s3 | AtomS3R User Demo v0.3 | 0.3 | [m5stack/atoms3r_echo_base](#m5stackatoms3r_echo_base) | `atoms3r-echo-base` | **proven** |
 | esp32s3 | AtomS3R User Demo v0.3 | 0.3 | [m5stack/atoms3r_echo_pyramid](#m5stackatoms3r_echo_pyramid) | `atoms3r-echo-pyramid` | **proven** |
 | esp32s3 | Cardputer User Demo v1.1 | 1.1 | [m5stack/cardputer](#m5stackcardputer) | `cardputer` | **proven** |
@@ -1621,7 +1621,7 @@ M5Stack AtomS3R CAM/M12 + Echo Base: [firmware.toml](../devices/m5stack/src/atom
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [AtomS3R-CAM M12 User Demo v0.1](https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin) | factory | 0.1 | esp32s3 | merged-bin | 2.3 MB | `96b9acc65047…` | M5Burner | **partial**: runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream ([note](../devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md)) |
+| [AtomS3R-CAM M12 User Demo v0.1](https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin) | factory | 0.1 | esp32s3 | merged-bin | 2.3 MB | `96b9acc65047…` | M5Burner | **proven**: `uvc` camera, 5 s |
 | [xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-cam-m12-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.7 MB | `5c5a44b7669b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` wifi-setup, camera, 6 s |
 | [ESPHome AtomS3R-M12](https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/atoms3r-m12.factory.bin) | esphome | 2026.3.0 | esp32s3 | merged-bin | 1.3 MB | `d483553c7f2e…` | [GitHub m5stack/esphome-yaml release 2026.3.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.3.0) | **proven**: `esphome` console, 12 s |
 
