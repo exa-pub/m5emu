@@ -76,6 +76,9 @@ pub struct SocBus {
     /// the packet-level BLE controller in place of the chip's own, at its native transport
     /// (`--ble` with the application's ELF: `esp32c6::ble`, the same entry points as the C6's)
     pub ble: esp32c6::ble::Ble,
+    /// the phone's GATT client (`ble connect|discover|read ...`) without `--ble`: the world's
+    /// central connects to the chip's own controller on the air
+    pub air_host: esp_soc::ble::peer::AirHost,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu`, `mmu_power_ctrl` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -112,7 +115,7 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(),
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(), air_host: Default::default(),
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -721,6 +724,13 @@ impl SocBus {
         self.periph.ble = b;
         esp_periph::Dispatch::refresh_optional(&mut self.periph, 0xa1);
         self.irq_dirty = true;
+        self.air_host_step();
+    }
+    /// Carry the phone's GATT client to the world's central and back.
+    pub fn air_host_step(&mut self) {
+        let cycles = self.cycles;
+        self.air_host.pump(&mut self.periph.wifi_mac.air, cycles / (crate::periph::CPU_HZ / 1_000_000));
+        for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / crate::periph::CPU_HZ as f64); }
     }
 }
 

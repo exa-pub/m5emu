@@ -35,6 +35,9 @@ const SRC_SRAM: u32 = 0; const SRC_ROM: u32 = 1; const SRC_LP: u32 = 2; const SR
 #[derive(emu_snap::Snap)]
 pub struct SocBus {
     pub ble: crate::ble::Ble,
+    /// the phone's GATT client (`ble connect|discover|read ...`) without `--ble`: the world's
+    /// central connects to the chip's own controller on the air
+    pub air_host: esp_soc::ble::peer::AirHost,
     pub rom: Vec<u8>,
     pub sram: Vec<u8>,
     pub lp_sram: Vec<u8>,
@@ -88,7 +91,7 @@ impl SocBus {
 
     pub fn new(flash_size: usize, mac: [u8; 6]) -> Self {
         SocBus {
-            ble: Default::default(),
+            ble: Default::default(), air_host: Default::default(),
             rom: vec![0; (ROM_HIGH - ROM_LOW) as usize],
             sram: vec![0; (SRAM_HIGH - SRAM_LOW) as usize],
             lp_sram: vec![0; (LP_SRAM_HIGH - LP_SRAM_LOW) as usize],
@@ -697,6 +700,13 @@ impl SocBus {
         self.periph.ble_bb = b;
         esp_periph::Dispatch::refresh_optional(&mut self.periph, 0xa1);
         self.irq_dirty = true;
+        self.air_host_step();
+    }
+    /// Carry the phone's GATT client to the world's central and back.
+    pub fn air_host_step(&mut self) {
+        let cycles = self.cycles;
+        self.air_host.pump(&mut self.periph.wifi_mac.air, cycles / (crate::periph::CPU_HZ / 1_000_000));
+        for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / crate::periph::CPU_HZ as f64); }
     }
 }
 

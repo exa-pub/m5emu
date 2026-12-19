@@ -78,6 +78,12 @@ pub struct ConnParams {
     pub sca: u8,
     /// Channel Selection Algorithm #2 (both sides set ChSel)
     pub csa2: bool,
+    /// the PHY the link runs on: 1 (LE 1M) or 2 (LE 2M), the PHY of the CONNECT_IND or
+    /// AUX_CONNECT_REQ (Vol 6 Part B 4.5.1)
+    pub phy: u8,
+    /// made by an AUX_CONNECT_REQ on a secondary advertising channel: transmitWindowDelay is
+    /// 2.5 ms on LE 1M and 2M rather than 1.25 ms (Vol 6 Part B 4.5.3)
+    pub aux: bool,
 }
 
 impl ConnParams {
@@ -107,7 +113,7 @@ impl ConnParams {
             access_address: u32::from_le_bytes(pdu[14..18].try_into().unwrap()),
             crc_init: u32::from_le_bytes([pdu[18], pdu[19], pdu[20], 0]),
             win_size: pdu[21], win_offset: w(22), interval: w(24), latency: w(26), timeout: w(28),
-            channel_map, hop: pdu[35] & 0x1f, sca: pdu[35] >> 5, csa2: pdu[0] & 0x20 != 0,
+            channel_map, hop: pdu[35] & 0x1f, sca: pdu[35] >> 5, csa2: pdu[0] & 0x20 != 0, phy: 1, aux: false,
         }))
     }
     fn used(&self) -> Vec<u8> { (0..37u8).filter(|&c| self.channel_map[c as usize / 8] & 1 << (c % 8) != 0).collect() }
@@ -260,7 +266,8 @@ impl Link {
     pub fn new(role: Role, params: ConnParams, end_us: u64) -> Self {
         let mut channels = Channels::new(&params);
         let channel = channels.next(0);
-        let base_us = end_us + UNIT_US + params.win_offset as u64 * UNIT_US;
+        let delay = if params.aux { 2 * UNIT_US } else { UNIT_US };
+        let base_us = end_us + delay + params.win_offset as u64 * UNIT_US;
         let mut l = Link {
             role, params, base_us, base_event: 0, event: 0, channel, channels, step: Step::Idle, sn: false, nesn: false,
             unacked: None, control: VecDeque::new(), data: VecDeque::new(), rx: Vec::new(), reply: None,
@@ -279,6 +286,8 @@ impl Link {
         l
     }
     pub fn interval_us(&self) -> u64 { self.params.interval as u64 * UNIT_US }
+    /// The airtime of a PDU of `len` bytes on the link's PHY.
+    pub fn airtime_us(&self, len: usize) -> u64 { super::airtime_phy_us(len, self.params.phy) }
     /// The anchor of event `k` (from the current parameters' base event on).
     pub fn anchor_us(&self, k: u16) -> u64 { self.base_us + k.wrapping_sub(self.base_event) as u64 * self.interval_us() }
     fn supervision_us(&self) -> u64 {
@@ -369,7 +378,7 @@ impl Link {
         let Step::CentralNext { start } = self.step else { return None };
         if start > to_us || self.closed.is_some() { return None }
         let pdu = self.build();
-        self.step = Step::AwaitPeripheral { end: start + super::airtime_us(pdu.len()) };
+        self.step = Step::AwaitPeripheral { end: start + self.airtime_us(pdu.len()) };
         Some((start, self.channel, pdu))
     }
 
@@ -379,7 +388,7 @@ impl Link {
         let Step::AwaitPeripheral { end } = self.step else { return };
         if channel != self.channel || start_us.abs_diff(end + T_IFS_US) > WIDENING_US { return }
         let md = self.receive(pdu, start_us);
-        let end = start_us + super::airtime_us(pdu.len());
+        let end = start_us + self.airtime_us(pdu.len());
         if self.terminating.is_some() {
             // the TERMINATE_IND is acknowledged by the next PDU; the link ends with this event
             self.step = Step::CentralNext { start: end + T_IFS_US };
@@ -411,9 +420,9 @@ impl Link {
             self.base_us = start_us - self.event.wrapping_sub(self.base_event) as u64 * self.interval_us();
         }
         let md = self.receive(pdu, start_us);
-        let end = start_us + super::airtime_us(pdu.len());
+        let end = start_us + self.airtime_us(pdu.len());
         let answer = self.build();
-        let answer_end = end + T_IFS_US + super::airtime_us(answer.len());
+        let answer_end = end + T_IFS_US + self.airtime_us(answer.len());
         let answer_md = answer[0] & MD != 0;
         self.reply = Some((end + T_IFS_US, channel, answer));
         if md || answer_md || self.terminating.is_some() {
@@ -622,7 +631,7 @@ mod tests {
 
     fn params(csa2: bool) -> ConnParams {
         ConnParams { access_address: 0x7176_4129, crc_init: 0x55_5555, win_size: 2, win_offset: 0, interval: 24, latency: 0, timeout: 100,
-                     channel_map: [0xff, 0xff, 0xff, 0xff, 0x1f], hop: 7, sca: 5, csa2 }
+                     channel_map: [0xff, 0xff, 0xff, 0xff, 0x1f], hop: 7, sca: 5, csa2, phy: 1, aux: false }
     }
 
     #[test]

@@ -61,6 +61,9 @@ pub struct BleBb {
     pub log: bool,
     pub items: u64,
     pub received: u64,
+    /// each connection's sequence numbers: (link state, access address, SN, NESN, the header of
+    /// the data PDU sent last and not yet acknowledged)
+    seq: Vec<(u32, u32, bool, bool, Option<u32>)>,
     pub rx_dropped: u64,
 }
 
@@ -121,7 +124,9 @@ impl BleBb {
         self.ram.write(SCHED_NEXT, w(0) & 0xf_ffff);
         let mut end = now + 300;
         if let Some(ls) = ls {
-            if lw(48) == world::ble::ADV_ACCESS_ADDRESS {
+            if lw(48) != world::ble::ADV_ACCESS_ADDRESS {
+                end = self.connection(bus, &it, ls, &l, channel, now);
+            } else {
                 let head = self.addr(lw(0)).map(|a| a - 4);
                 let head_pdu = head.and_then(|h| self.tx_pdu(bus, h));
                 if head_pdu.as_ref().is_some_and(|p| matches!(p[0] & 15, 0 | 1 | 2 | 6 | 7)) {
@@ -193,7 +198,7 @@ impl BleBb {
 
     /// An advertising event on one channel: the head buffer's PDU on a primary channel, the
     /// next one (AUX_ADV_IND) on a secondary channel. Returns when the item ends.
-    fn advertise(&mut self, bus: &mut dyn BbBus, it: &[u8], _ls: u32, l: &[u8], head: u32, channel: u8, now: u64) -> u64 {
+    fn advertise(&mut self, bus: &mut dyn BbBus, it: &[u8], ls: u32, l: &[u8], head: u32, channel: u8, now: u64) -> u64 {
         let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
         let hdr = if channel >= 37 { Some(head) } else { self.next_hdr(bus, head) };
         let Some(raw) = hdr.and_then(|h| self.tx_pdu(bus, h)) else { return now + 100 };
@@ -209,14 +214,44 @@ impl BleBb {
             }
         }
         if self.log { eprintln!("[ble-air] t={now} channel={channel} pdu={}", hex(&pdu)); }
+        let (tx_phy, rx_rate) = (rate_phy(w(16) >> 28), (w(16) >> 30) & 3);
         let air = bus.bb_air();
         air.ble_device_tx(channel, &pdu, now);
-        let end = now + world::ble::airtime_us(pdu.len());
+        let end = now + world::ble::airtime_phy_us(pdu.len(), tx_phy);
         // a PDU that can be answered (connectable or scannable: ADV_IND, ADV_SCAN_IND, an
         // AUX_ADV_IND whose AdvMode is not 0) is followed by a receive window T_IFS later
         let answerable = match pdu[0] & 15 { 0 | 6 => true, 7 => channel < 37 && pdu.len() > 2 && pdu[2] >> 6 != 0, _ => false };
         let listen = if answerable { end + world::ble::T_IFS_US + 80 } else { end };
         air.ble_radio(now, listen, false);
+        if answerable {
+            // a CONNECT_IND (AUX_CONNECT_REQ on a secondary channel) for this AdvA: the hardware
+            // takes it into a receive buffer and, on a secondary channel, answers with the
+            // AUX_CONNECT_RSP in the buffer after the AUX_ADV_IND's, InitA as TargetA; it marks
+            // the link state connected (+24 bit 20, which `r_ble_lll_adv_recycle_sch_item` reads
+            // to end the advertising) and ends the item
+            let req = bus.bb_air().ble_adv_response(channel, &pdu, end)
+                .filter(|h| h.pdu.len() == 36 && h.pdu[0] & 15 == world::ble::CONNECT_IND && h.pdu[8..14] == adv_a);
+            if let Some(h) = req {
+                let sm = u16::from_le_bytes([it[32], it[33]]);
+                self.receive(bus, ls, &h, channel, sm, rx_rate);
+                let req_end = h.start_us + world::ble::airtime_phy_us(h.pdu.len(), rate_phy(rx_rate));
+                let mut done = req_end;
+                if channel < 37 {
+                    let init_a: [u8; 6] = h.pdu[2..8].try_into().unwrap();
+                    if let Some(rsp) = hdr.and_then(|h| self.next_hdr(bus, h)).and_then(|n| self.tx_pdu(bus, n)) {
+                        let mut rsp = self.air_pdu(&rsp, &adv_a, random, Some(&init_a));
+                        rsp[0] = rsp[0] & !0x80 | (h.pdu[0] & 0x40) << 1;
+                        let at = req_end + world::ble::T_IFS_US;
+                        if self.log { eprintln!("[ble-air] t={at} channel={channel} pdu={}", hex(&rsp)); }
+                        bus.bb_air().ble_device_tx(channel, &rsp, at);
+                        done = at + world::ble::airtime_phy_us(rsp.len(), tx_phy);
+                    }
+                }
+                let f = Self::rd32(bus, ls + 24);
+                Self::wr32(bus, ls + 24, f | 1 << 20);
+                return done;
+            }
+        }
         // the item's end (+12) bounds it
         let limit = w(12) as u64 | (now & !0xffff_ffff);
         listen.min(limit.max(end))
@@ -231,36 +266,144 @@ impl BleBb {
         let heard = air.ble_heard(channel, from, to);
         for h in heard {
             if !bus.bb_air().ble_granted(h.start_us, h.start_us + world::ble::airtime_us(h.pdu.len())) { continue }
-            if !self.receive(bus, ls, &h, channel, sm) { break }
+            if !self.receive(bus, ls, &h, channel, sm, (u32::from_le_bytes(it[16..20].try_into().unwrap()) >> 30) & 3) { break }
         }
     }
 
-    /// Put a received PDU into the buffer after the receive cursor and move the cursor onto it
-    /// (link state +8, with +20 bit 27 saying that the cursor's buffer is filled, as
-    /// `ble_single_rx_hdr_move_forward` moves it). The buffer: +12 status (0: received
-    /// intact) with the RSSI in +15, +16 the time its first bit began (µs), +20 no resolving
-    /// list entry, +24 the item's state machine (item +32), +26 the RF channel and +27 the rate,
-    /// +28 the PDU (`r_ble_lll_adv_rx_process`, `r_ble_lll_scan_rx_process`).
-    fn receive(&mut self, bus: &mut dyn BbBus, ls: u32, h: &world::ble::Heard, channel: u8, sm: u16) -> bool {
+    /// Put a received PDU into a receive buffer and move the receive cursor (link state +8, the
+    /// `+4` of a buffer header). Link state +20 bit 27 says whether the cursor's header is still
+    /// to be filled (set) or is the last one filled (clear): the PDU goes into the cursor's
+    /// buffer or the next one, and the cursor then moves onto the header after the filled one,
+    /// or stays on it, with bit 27 clear, when there is none (`ble_single_rx_hdr_move_forward`
+    /// moves it so; `r_ble_lll_get_rxed_buffer` takes the buffers before the cursor, and the
+    /// cursor's own when bit 27 is clear). The buffer: +12 status (0: received intact) with the
+    /// RSSI in +15, +16 the time its first bit began (µs), +20 no resolving list entry
+    /// (0xFFFFF), +24 the item's state machine (item +32; `r_ble_lll_scan_rx_process` checks the
+    /// scanner's range), +26 the RF channel and +27 the rate, +28 the PDU
+    /// (`r_ble_lll_adv_rx_process`, `r_ble_lll_scan_rx_process`).
+    fn receive(&mut self, bus: &mut dyn BbBus, ls: u32, h: &world::ble::Heard, channel: u8, sm: u16, rate: u32) -> bool {
         let cursor = Self::rd32(bus, ls + 8);
+        let flags = Self::rd32(bus, ls + 20);
         let Some(cur) = self.addr(cursor).map(|a| a - 4) else { return false };
-        let Some(next) = self.next_hdr(bus, cur) else { self.rx_dropped += 1; return false };
-        let Some(buf) = self.addr(Self::rd32(bus, next + 8)) else { self.rx_dropped += 1; return false };
+        let target = if flags & 1 << 27 != 0 { Some(cur) } else { self.next_hdr(bus, cur) };
+        let Some(target) = target else { self.rx_dropped += 1; return false };
+        let Some(buf) = self.addr(Self::rd32(bus, target + 8)) else { self.rx_dropped += 1; return false };
         let mut b = vec![0u8; 28];
         b[12..16].copy_from_slice(&((h.rssi_dbm as u8 as u32) << 24).to_le_bytes());
         b[16..20].copy_from_slice(&(h.start_us as u32).to_le_bytes());
         b[20..24].copy_from_slice(&0x000f_ffffu32.to_le_bytes());
         b[24..26].copy_from_slice(&sm.to_le_bytes());
         b[26] = chan_to_freq(channel) as u8;
-        b[27] = 0;
+        b[27] = rate as u8;
         bus.bb_write(buf + 12, &b[12..28]);
         bus.bb_write(buf + 28, &h.pdu);
-        Self::wr32(bus, ls + 8, (cursor & !0xf_ffff) | ((next + 4) & 0xf_ffff));
-        let f = Self::rd32(bus, ls + 20);
-        Self::wr32(bus, ls + 20, f | 1 << 27);
+        let (to, filled) = match self.next_hdr(bus, target) { Some(n) => (n, true), None => (target, false) };
+        Self::wr32(bus, ls + 8, (cursor & !0xf_ffff) | ((to + 4) & 0xf_ffff));
+        Self::wr32(bus, ls + 20, if filled { flags | 1 << 27 } else { flags & !(1 << 27) });
         self.received += 1;
         if self.log { eprintln!("[ble-rx] t={} channel={channel} rssi={} pdu={}", h.start_us, h.rssi_dbm, hex(&h.pdu)); }
         true
+    }
+
+    /// A connection event as the peripheral: listen through the receive window (item +28 bits
+    /// 15:0, µs: 2593 for the first event of a link made with WinSize 2, 2.5 ms and the
+    /// widening), answer each PDU of the central T_IFS after it with the next data PDU or an
+    /// empty one, and go on while either side has more data (Vol 6 Part B 4.5.6). Link state:
+    /// +48 the access address, +36 the CRC initialisation value, +0 the transmit cursor (as the
+    /// receive cursor, with +20 bit 26 for "still to send"; `r_ble_lll_get_txed_buffer` takes
+    /// back the headers before it), +24 the time of the event's first PDU from the central, which
+    /// software takes as proof of life (`r_ble_lll_conn_recycle_sch_item` restarts the
+    /// supervision timer when it changes). **Guesses**: where the hardware keeps SN and NESN
+    /// (here, per link state and access address in the model), that it sets MD, SN and NESN in
+    /// the transmitted buffer's header byte (`ble_single_conn_tx_pdu` does so in the
+    /// single-step mode), that an empty PDU leaves only its RSSI in the cursor's buffer
+    /// (`r_ble_lll_conn_get_empty_packet_rssi` reads it there), and the central role.
+    fn connection(&mut self, bus: &mut dyn BbBus, it: &[u8], ls: u32, l: &[u8], channel: u8, now: u64) -> u64 {
+        let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
+        let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
+        let aa = lw(48);
+        let (tx_phy, rx_rate) = (rate_phy(w(16) >> 28), (w(16) >> 30) & 3);
+        let rx_phy = rate_phy(rx_rate);
+        let sm = u16::from_le_bytes([it[32], it[33]]);
+        let k = match self.seq.iter().position(|e| e.0 == ls) {
+            Some(k) if self.seq[k].1 == aa => k,
+            Some(k) => { self.seq[k] = (ls, aa, false, false, None); k }
+            None => { self.seq.push((ls, aa, false, false, None)); self.seq.len() - 1 }
+        };
+        let window = (w(28) & 0xffff).max(64) as u64;
+        let (mut from, mut to) = (now, now + window);
+        let mut end = now + window;
+        let mut first = true;
+        for _ in 0..32 {
+            let Some(h) = bus.bb_air().ble_conn_rx(channel, from, to) else { break };
+            if h.pdu.len() < 2 { break }
+            let rx_end = h.start_us + world::ble::airtime_phy_us(h.pdu.len(), rx_phy);
+            if first {
+                let t = h.start_us as u32;
+                Self::wr32(bus, ls + 24, t);
+                first = false;
+            }
+            let (rsn, rnesn, rmd) = (h.pdu[0] & 8 != 0, h.pdu[0] & 4 != 0, h.pdu[0] & 0x10 != 0);
+            let (_, _, sn, nesn, sent) = self.seq[k];
+            // the central acknowledged what was sent last: the transmit cursor moves past it
+            if rnesn != sn {
+                self.seq[k].2 = !sn;
+                if let Some(hdr) = sent { self.tx_acked(bus, ls, hdr); }
+                self.seq[k].4 = None;
+            }
+            if rsn == nesn {
+                self.seq[k].3 = !nesn;
+                if h.pdu[1] != 0 { self.receive(bus, ls, &h, channel, sm, rx_rate); } else { self.empty_rssi(bus, ls, h.rssi_dbm); }
+            }
+            // the answer: the PDU at the transmit cursor, or an empty one
+            let (_, _, sn, nesn, _) = self.seq[k];
+            let (hdr, more) = self.tx_next(bus, ls);
+            let mut pdu = match hdr.and_then(|h| self.tx_pdu(bus, h).map(|p| (h, p))) {
+                Some((h, p)) => { self.seq[k].4 = Some(h); p }
+                None => vec![1, 0],
+            };
+            pdu[0] = pdu[0] & 3 | (nesn as u8) << 2 | (sn as u8) << 3 | (more as u8) << 4;
+            if let Some(h) = self.seq[k].4.filter(|_| hdr.is_some()) {
+                if let Some(buf) = self.addr(Self::rd32(bus, h + 8)) { bus.bb_write(buf + 16, &pdu[..1]); }
+            }
+            let at = rx_end + world::ble::T_IFS_US;
+            if self.log { eprintln!("[ble-conn] t={} channel={channel} rx={} tx={}", h.start_us, hex(&h.pdu), hex(&pdu)); }
+            bus.bb_air().ble_conn_tx(channel, &pdu, at);
+            let tx_end = at + world::ble::airtime_phy_us(pdu.len(), tx_phy);
+            bus.bb_air().ble_radio(h.start_us, tx_end, false);
+            end = tx_end;
+            if !rmd && !more { break }
+            from = tx_end + world::ble::T_IFS_US - 2;
+            to = tx_end + world::ble::T_IFS_US + 2;
+        }
+        end
+    }
+
+    /// The header the transmit cursor offers: the cursor's own while +20 bit 26 says it is still
+    /// to be sent, else the one after it; and whether another follows it (MD).
+    fn tx_next(&self, bus: &mut dyn BbBus, ls: u32) -> (Option<u32>, bool) {
+        let cursor = Self::rd32(bus, ls);
+        let Some(cur) = self.addr(cursor).map(|a| a - 4) else { return (None, false) };
+        let to_send = if Self::rd32(bus, ls + 20) & 1 << 26 != 0 { Some(cur) } else { self.next_hdr(bus, cur) };
+        // a header whose buffer is itself carries no PDU (software's placeholders)
+        let to_send = to_send.filter(|&h| self.addr(Self::rd32(bus, h + 8)).is_some_and(|b| b != h));
+        let more = to_send.and_then(|h| self.next_hdr(bus, h)).is_some();
+        (to_send, more)
+    }
+    /// The PDU from header `hdr` was acknowledged: the cursor moves onto the next header (still
+    /// to send) or stays on this one (sent).
+    fn tx_acked(&mut self, bus: &mut dyn BbBus, ls: u32, hdr: u32) {
+        let cursor = Self::rd32(bus, ls);
+        let flags = Self::rd32(bus, ls + 20);
+        let (to, pending) = match self.next_hdr(bus, hdr) { Some(n) => (n, true), None => (hdr, false) };
+        Self::wr32(bus, ls, (cursor & !0xf_ffff) | ((to + 4) & 0xf_ffff));
+        Self::wr32(bus, ls + 20, if pending { flags | 1 << 26 } else { flags & !(1 << 26) });
+    }
+    fn empty_rssi(&mut self, bus: &mut dyn BbBus, ls: u32, rssi: i8) {
+        let Some(cur) = self.addr(Self::rd32(bus, ls + 8)).map(|a| a - 4) else { return };
+        if let Some(buf) = self.addr(Self::rd32(bus, cur + 8)) {
+            Self::wr32(bus, buf + 12, (rssi as u8 as u32) << 24);
+        }
     }
 
     fn dump(&self, bus: &mut dyn BbBus, item: u32, it: &[u8], ls: Option<u32>, l: &[u8], now: u64) {
@@ -297,6 +440,10 @@ impl BleBb {
         self.raise(1, ITEM_END);
     }
 }
+
+/// The PHY of a rate field (item +16 bits 29:28 transmit, 31:30 receive; `r_ble_phy_rate_to_phy`:
+/// 0 LE 1M, 1 LE 2M, 2 and 3 LE Coded, which the world does not carry and is taken as 1M).
+pub fn rate_phy(rate: u32) -> u8 { if rate & 3 == 1 { 2 } else { 1 } }
 
 /// The channel index of an RF channel given as MHz above 2402 (`r_ble_phy_freq_to_chan`).
 pub fn freq_to_chan(f: u32) -> u8 {
