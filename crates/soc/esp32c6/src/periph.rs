@@ -24,6 +24,8 @@ pub const CPU_SUB_END: u32 = 0x2000_2000;
 /// also `soc/interrupts.h`'s order on this chip). Only the sources we can assert are listed.
 pub mod src {
     pub const WIFI_MAC: usize = 0; pub const WIFI_PWR: usize = 2;
+    /// the BLE baseband (`ble_bb.rs`): `r_ble_phy_init` allocates source 4 for `r_ble_phy_isr`
+    pub const BT_MAC: usize = 4;
     pub const LP_TIMER: usize = 7; pub const ZB_MAC: usize = 12; pub const PMU: usize = 13; pub const EFUSE: usize = 14;
     pub const LP_RTC_TIMER: usize = 15; pub const LP_WDT: usize = 18;
     /// software interrupts, raised by writing `INTPRI_CPU_INTR_FROM_CPU_n`: the FreeRTOS yield
@@ -367,6 +369,8 @@ pub struct Peripherals {
     pub ble_sec: crate::ble_sec::BleSec,
     /// the modem's LP timer (0x600AE000, `modem_lp_timer.rs`): the BLE controller's sleep clock
     pub modem_lp_timer: crate::modem_lp_timer::ModemLpTimer,
+    /// the BLE baseband (0x600A1000, `ble_bb.rs`), clocked from the firmware's first access
+    pub ble_bb: crate::ble_bb::BleBb,
     pub intmtx: IntMatrix,
     pub intc: Intc,
     pub cache: Cache,
@@ -418,6 +422,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x91 "GPIO" (gpio) => [src::GPIO];
     0x96 "PCR" (pcr) => [];
     0xa0 "MODEM_BB" (modem_bb) => [];
+    0xa1 "BLE_BB" optional (ble_bb) => [src::BT_MAC];
     0xa3 "IEEE802154" (radio) => [src::ZB_MAC];
     0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0xa9 "BLE_SEC" (ble_sec) delta -0x400 @ 0x400..=0x4ff => [];
@@ -444,6 +449,7 @@ impl DeviceSet for Peripherals {
         if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); }
         if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
         if block == 0xa3 { self.radio.log_unknown = self.misc.log_unknown; }
+        if block == 0xa1 && !self.ble_bb.enabled() { self.ble_bb.enable_at(self.clock.cycles() / 10); mmio::Dispatch::refresh_optional(self, 0xa1); }
     }
 }
 
@@ -457,7 +463,7 @@ impl Peripherals {
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
-            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6),
+            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
             rng: Rng::new(), cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),

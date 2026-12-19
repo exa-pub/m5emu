@@ -1,0 +1,382 @@
+//! The Bluetooth LE baseband of the ESP32-C6 and ESP32-C5 (the modem's block at 0x600A_1000),
+//! as far as Espressif's closed controller (`libble_app.a` of ESP-IDF v5.5, `r_ble_lll_*`,
+//! `r_ble_phy_*`) drives it. There is no register documentation; everything here was read off
+//! the controller's object files (`esp32c6-bt-lib`/`esp32c5-bt-lib` of ESP-IDF v5.5, the two
+//! the same for these functions) and checked against the running bleprph and ble_scan examples.
+//!
+//! Work design-wise (DRAFT, being reverse engineered):
+//! - scheduler: the lower link layer keeps a time-ordered list of 72-byte schedule items in SRAM
+//!   linked by 20-bit pointers (`r_ble_lll_sched_*`); the hardware executes them.
+use emu_core::ClockDomain;
+use esp_periph::{Device, RegRam, WriteEffect};
+
+/// What the baseband reaches outside its registers: memory (its items and buffers live in SRAM)
+/// and the world's air.
+pub trait BbBus {
+    fn bb_read(&mut self, addr: u32, buf: &mut [u8]) -> bool;
+    fn bb_write(&mut self, addr: u32, data: &[u8]) -> bool;
+    fn bb_air(&mut self) -> &mut dyn world::ble::BleAir;
+}
+
+pub const START: u32 = 0x028;
+pub const STOP: u32 = 0x02c;
+pub const INT_ENA0: u32 = 0x304;
+pub const INT_CLR0: u32 = 0x308;
+pub const INT_ST0: u32 = 0x30c;
+pub const INT_ENA1: u32 = 0x314;
+pub const INT_CLR1: u32 = 0x318;
+pub const INT_ST1: u32 = 0x31c;
+pub const PTR_BASE: u32 = 0x844;
+pub const SCHED_HEAD: u32 = 0x8fc;
+pub const SCHED_CUR: u32 = 0x900;
+pub const SCHED_NEXT: u32 = 0x904;
+pub const SCHED_LOCK: u32 = 0x90c;
+pub const CLOCK_VALUE: u32 = 0x924;
+pub const CLOCK_CTRL: u32 = 0x928;
+const CLOCK_LATCH: u32 = 1 << 27;
+const ACTIVE: u32 = 1 << 31;
+const IN_PROGRESS: u32 = 1 << 29;
+const LOCK_BUSY: u32 = 1 << 30;
+/// ST1 bit 3: an item ended (**guess** at the meaning; `r_ble_phy_isr` recycles on it)
+const ITEM_END: u32 = 1 << 3;
+
+#[derive(Default, emu_snap::Snap)]
+pub struct BleBb {
+    ram: RegRam,
+    ticks: u64,
+    ticks_per_us: u64,
+    enabled: bool,
+    raw: [u32; 2],
+    active: bool,
+    /// the item executed last (its address), whose link leads to the next
+    last: Option<u32>,
+    /// the first item after START
+    head: Option<u32>,
+    /// the item on the air and when it ends (µs)
+    current: Option<(u32, u64)>,
+    /// when the scheduler next acts (µs)
+    due_us: Option<u64>,
+    /// the bus should call `service`
+    pub pending: bool,
+    pub log: bool,
+    pub items: u64,
+    pub received: u64,
+    pub rx_dropped: u64,
+}
+
+impl BleBb {
+    pub fn new(ticks_per_us: u64) -> Self { BleBb { ticks_per_us: ticks_per_us.max(1), ..Default::default() } }
+    pub fn enabled(&self) -> bool { self.enabled }
+    /// Start the block's clock at `ticks` of its clock domain since boot, so that its
+    /// microseconds are the world's.
+    pub fn enable_at(&mut self, ticks: u64) { if !self.enabled { self.enabled = true; self.ticks = ticks; } }
+    pub fn now_us(&self) -> u64 { self.ticks / self.ticks_per_us }
+    fn st(&self, g: usize) -> u32 { self.raw[g] & self.ram.read(if g == 0 { INT_ENA0 } else { INT_ENA1 }) }
+    fn raise(&mut self, g: usize, bits: u32) { self.raw[g] |= bits; }
+    fn base(&self) -> u32 { match self.ram.read(PTR_BASE) { 0 => 0x4080_0000, b => b } }
+    fn addr(&self, ptr: u32) -> Option<u32> { (ptr & 0xf_ffff != 0).then(|| self.base() | (ptr & 0xf_ffff)) }
+
+    fn rd32(bus: &mut dyn BbBus, a: u32) -> u32 { let mut b = [0u8; 4]; bus.bb_read(a, &mut b); u32::from_le_bytes(b) }
+    fn wr32(bus: &mut dyn BbBus, a: u32, v: u32) { bus.bb_write(a, &v.to_le_bytes()); }
+
+    /// Run the scheduler up to now: start the item that is due, end the one on the air.
+    pub fn service(&mut self, bus: &mut dyn BbBus) {
+        self.pending = false;
+        let now = self.now_us();
+        for _ in 0..8 {
+            if !self.active { self.due_us = None; return; }
+            if let Some((item, end)) = self.current {
+                if end > now { self.due_us = Some(end); return; }
+                self.end_item(bus, item);
+                continue;
+            }
+            let next = match self.last { Some(p) => self.addr(Self::rd32(bus, p)), None => self.head };
+            let Some(item) = next else {
+                self.active = false;
+                let v = self.ram.read(SCHED_CUR) & !(ACTIVE | IN_PROGRESS);
+                self.ram.write(SCHED_CUR, v);
+                self.due_us = None;
+                return;
+            };
+            self.ram.write(SCHED_NEXT, item & 0xf_ffff);
+            let start = Self::rd32(bus, item + 8);
+            let wait = start.wrapping_sub(now as u32) as i32;
+            if wait > 0 { self.due_us = Some(now + wait as u64); return; }
+            self.start_item(bus, item, now);
+        }
+    }
+
+    fn start_item(&mut self, bus: &mut dyn BbBus, item: u32, now: u64) {
+        let mut it = [0u8; 72];
+        bus.bb_read(item, &mut it);
+        let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
+        let ls = self.addr(w(4));
+        let mut l = [0u8; 120];
+        if let Some(ls) = ls { bus.bb_read(ls, &mut l); }
+        let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
+        let channel = freq_to_chan((w(20) >> 8) & 0x7f);
+        self.items += 1;
+        if self.log { self.dump(bus, item, &it, ls, &l, now); }
+        self.ram.write(SCHED_CUR, ACTIVE | IN_PROGRESS | (item & 0xf_ffff));
+        self.ram.write(SCHED_NEXT, w(0) & 0xf_ffff);
+        let mut end = now + 300;
+        if let Some(ls) = ls {
+            if lw(48) == world::ble::ADV_ACCESS_ADDRESS {
+                let head = self.addr(lw(0)).map(|a| a - 4);
+                let head_pdu = head.and_then(|h| self.tx_pdu(bus, h));
+                if head_pdu.as_ref().is_some_and(|p| matches!(p[0] & 15, 0 | 1 | 2 | 6 | 7)) {
+                    end = self.advertise(bus, &it, ls, &l, head.unwrap(), channel, now);
+                } else {
+                    let window = lw(44) as u64;
+                    end = now + if window != 0 { window } else { (w(12).wrapping_sub(w(8)) as u64).max(1) };
+                    self.scan(bus, &it, ls, &l, channel, now, end);
+                }
+            }
+        }
+        self.current = Some((item, end));
+        self.due_us = Some(end);
+    }
+
+    /// The PDU in a transmit buffer header's buffer: header (2 bytes) and payload as software
+    /// left it (+16 of the buffer, `r_ble_lll_adv_txbuf_pdu_info_get`).
+    fn tx_pdu(&self, bus: &mut dyn BbBus, hdr: u32) -> Option<Vec<u8>> {
+        let buf = self.addr(Self::rd32(bus, hdr + 8))?;
+        let mut ph = [0u8; 2];
+        bus.bb_read(buf + 16, &mut ph);
+        let mut pdu = vec![0u8; 2 + ph[1] as usize];
+        bus.bb_read(buf + 16, &mut pdu);
+        Some(pdu)
+    }
+    fn next_hdr(&self, bus: &mut dyn BbBus, hdr: u32) -> Option<u32> {
+        self.addr(Self::rd32(bus, hdr + 4)).map(|a| a - 4).filter(|&n| n != hdr)
+    }
+
+    /// The device's own address and whether it is random: the public address registers
+    /// (`r_ble_phy_set_dev_address` type 0, +0x80C/+0x810) or the advertising set's random
+    /// address in the link state (+52, `r_ble_lll_adv_reset_link_state`, which then sets +28
+    /// bits 29:28 to 1).
+    fn own_address(&self, l: &[u8]) -> ([u8; 6], bool) {
+        let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
+        match (lw(28) >> 28) & 3 {
+            0 => {
+                let mut a = [0u8; 6];
+                a[..4].copy_from_slice(&self.ram.read(0x80c).to_le_bytes());
+                a[4..].copy_from_slice(&self.ram.read(0x810).to_le_bytes()[..2]);
+                (a, false)
+            }
+            _ => (l[52..58].try_into().unwrap(), true),
+        }
+    }
+
+    /// The PDU as it goes on the air: software leaves AdvA out of the buffer and counts it in the
+    /// length; the hardware puts the device's address in (and TargetA, when the extended header
+    /// asks for it) and sets TxAdd (`ble_single_adv_repack_legacy_buffer` and
+    /// `ble_single_adv_fill_adva_in_ext_buffer` do the same in software in the controller's
+    /// single-step mode).
+    fn air_pdu(&self, raw: &[u8], adv_a: &[u8; 6], random: bool, target: Option<&[u8; 6]>) -> Vec<u8> {
+        let mut out = vec![raw[0] & !0x40 | if random { 0x40 } else { 0 }, raw[1]];
+        let body = &raw[2..];
+        match raw[0] & 15 {
+            0 | 1 | 2 | 4 | 6 => { out.extend_from_slice(adv_a); out.extend_from_slice(body); }
+            7 | 8 if body.len() >= 2 && body[0] & 0x3f != 0 => {
+                out.extend_from_slice(&body[..2]);
+                let flags = body[1];
+                if flags & 1 != 0 { out.extend_from_slice(adv_a); }
+                if flags & 2 != 0 { out.extend_from_slice(target.unwrap_or(&[0; 6])); }
+                out.extend_from_slice(&body[2..]);
+            }
+            _ => out.extend_from_slice(body),
+        }
+        out.truncate(2 + raw[1] as usize);
+        out
+    }
+
+    /// An advertising event on one channel: the head buffer's PDU on a primary channel, the
+    /// next one (AUX_ADV_IND) on a secondary channel. Returns when the item ends.
+    fn advertise(&mut self, bus: &mut dyn BbBus, it: &[u8], _ls: u32, l: &[u8], head: u32, channel: u8, now: u64) -> u64 {
+        let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
+        let hdr = if channel >= 37 { Some(head) } else { self.next_hdr(bus, head) };
+        let Some(raw) = hdr.and_then(|h| self.tx_pdu(bus, h)) else { return now + 100 };
+        let (adv_a, random) = self.own_address(l);
+        let mut pdu = self.air_pdu(&raw, &adv_a, random, None);
+        // ADV_EXT_IND: the AuxPtr's offset for this channel, in 30 µs units, from item +20
+        // bits 23:16 (**guess**: the values match the secondary item's start)
+        if pdu[0] & 15 == 7 && channel >= 37 && pdu.len() > 3 {
+            if let Some(at) = aux_ptr_at(&pdu) {
+                let off = (w(20) >> 16) & 0xff;
+                pdu[at + 1] = off as u8;
+                pdu[at + 2] = (pdu[at + 2] & !0x1f) | ((off >> 8) as u8 & 0x1f);
+            }
+        }
+        if self.log { eprintln!("[ble-air] t={now} channel={channel} pdu={}", hex(&pdu)); }
+        let air = bus.bb_air();
+        air.ble_device_tx(channel, &pdu, now);
+        let end = now + world::ble::airtime_us(pdu.len());
+        // a PDU that can be answered (connectable or scannable: ADV_IND, ADV_SCAN_IND, an
+        // AUX_ADV_IND whose AdvMode is not 0) is followed by a receive window T_IFS later
+        let answerable = match pdu[0] & 15 { 0 | 6 => true, 7 => channel < 37 && pdu.len() > 2 && pdu[2] >> 6 != 0, _ => false };
+        let listen = if answerable { end + world::ble::T_IFS_US + 80 } else { end };
+        air.ble_radio(now, listen, false);
+        // the item's end (+12) bounds it
+        let limit = w(12) as u64 | (now & !0xffff_ffff);
+        listen.min(limit.max(end))
+    }
+
+    /// A scan window: what the world sends on `channel` from `from` until `to` goes into the
+    /// receive buffers after the link state's receive cursor (+8).
+    fn scan(&mut self, bus: &mut dyn BbBus, it: &[u8], ls: u32, _l: &[u8], channel: u8, from: u64, to: u64) {
+        let sm = u16::from_le_bytes([it[32], it[33]]);
+        let air = bus.bb_air();
+        air.ble_radio(from, to, true);
+        let heard = air.ble_heard(channel, from, to);
+        for h in heard {
+            if !bus.bb_air().ble_granted(h.start_us, h.start_us + world::ble::airtime_us(h.pdu.len())) { continue }
+            if !self.receive(bus, ls, &h, channel, sm) { break }
+        }
+    }
+
+    /// Put a received PDU into the buffer after the receive cursor and move the cursor onto it
+    /// (link state +8, with +20 bit 27 saying that the cursor's buffer is filled, as
+    /// `ble_single_rx_hdr_move_forward` moves it). The buffer: +12 status (0: received
+    /// intact) with the RSSI in +15, +16 the time its first bit began (µs), +20 no resolving
+    /// list entry, +24 the item's state machine (item +32), +26 the RF channel and +27 the rate,
+    /// +28 the PDU (`r_ble_lll_adv_rx_process`, `r_ble_lll_scan_rx_process`).
+    fn receive(&mut self, bus: &mut dyn BbBus, ls: u32, h: &world::ble::Heard, channel: u8, sm: u16) -> bool {
+        let cursor = Self::rd32(bus, ls + 8);
+        let Some(cur) = self.addr(cursor).map(|a| a - 4) else { return false };
+        let Some(next) = self.next_hdr(bus, cur) else { self.rx_dropped += 1; return false };
+        let Some(buf) = self.addr(Self::rd32(bus, next + 8)) else { self.rx_dropped += 1; return false };
+        let mut b = vec![0u8; 28];
+        b[12..16].copy_from_slice(&((h.rssi_dbm as u8 as u32) << 24).to_le_bytes());
+        b[16..20].copy_from_slice(&(h.start_us as u32).to_le_bytes());
+        b[20..24].copy_from_slice(&0x000f_ffffu32.to_le_bytes());
+        b[24..26].copy_from_slice(&sm.to_le_bytes());
+        b[26] = chan_to_freq(channel) as u8;
+        b[27] = 0;
+        bus.bb_write(buf + 12, &b[12..28]);
+        bus.bb_write(buf + 28, &h.pdu);
+        Self::wr32(bus, ls + 8, (cursor & !0xf_ffff) | ((next + 4) & 0xf_ffff));
+        let f = Self::rd32(bus, ls + 20);
+        Self::wr32(bus, ls + 20, f | 1 << 27);
+        self.received += 1;
+        if self.log { eprintln!("[ble-rx] t={} channel={channel} rssi={} pdu={}", h.start_us, h.rssi_dbm, hex(&h.pdu)); }
+        true
+    }
+
+    fn dump(&self, bus: &mut dyn BbBus, item: u32, it: &[u8], ls: Option<u32>, l: &[u8], now: u64) {
+        let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
+        let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
+        eprintln!("[ble-bb] t={now} item={item:#x} start={} end={} freq={} type={} sch={}", w(8), w(12), (w(20) >> 8) & 0x7f, it[53], hex(it));
+        eprintln!("[ble-bb]   link={:#x} {}", ls.unwrap_or(0), hex(l));
+        for (name, cur) in [("tx", lw(0)), ("rx", lw(8))] {
+            let mut p = self.addr(cur);
+            for _ in 0..4 {
+                let Some(a) = p else { break };
+                let h = a - 4;
+                let mut hd = [0u8; 16];
+                bus.bb_read(h, &mut hd);
+                let d = u32::from_le_bytes(hd[8..12].try_into().unwrap());
+                let mut data = [0u8; 48];
+                if let Some(b) = self.addr(d) { bus.bb_read(b, &mut data); }
+                eprintln!("[ble-bb]   {name} hdr={h:#x} {} data={}", hex(&hd), hex(&data));
+                let n = self.addr(u32::from_le_bytes(hd[4..8].try_into().unwrap()));
+                if n == p { break }
+                p = n;
+            }
+        }
+    }
+
+    fn end_item(&mut self, bus: &mut dyn BbBus, item: u32) {
+        self.current = None;
+        let st = Self::rd32(bus, item + 40) & !(1 << 13);
+        Self::wr32(bus, item + 40, st);
+        self.last = Some(item);
+        let next = Self::rd32(bus, item) & 0xf_ffff;
+        self.ram.write(SCHED_NEXT, next);
+        if next == 0 { self.active = false; self.ram.write(SCHED_CUR, item & 0xf_ffff); } else { self.ram.write(SCHED_CUR, ACTIVE | (item & 0xf_ffff)); }
+        self.raise(1, ITEM_END);
+    }
+}
+
+/// The channel index of an RF channel given as MHz above 2402 (`r_ble_phy_freq_to_chan`).
+pub fn freq_to_chan(f: u32) -> u8 {
+    match f { 0 => 37, 24 => 38, 78 => 39, f if f <= 22 => (f / 2 - 1) as u8, f => (f / 2 - 2) as u8 }
+}
+/// The RF channel of a channel index, MHz above 2402.
+pub fn chan_to_freq(ch: u8) -> u32 {
+    match ch { 37 => 0, 38 => 24, 39 => 78, c if c <= 10 => 2 * (c as u32 + 1), c => 2 * (c as u32 + 2) }
+}
+
+/// Where the AuxPtr field sits in an extended advertising PDU (Core v5.4 Vol 6 Part B 2.3.4).
+fn aux_ptr_at(pdu: &[u8]) -> Option<usize> {
+    if pdu.len() < 4 || pdu[2] & 0x3f == 0 { return None }
+    let flags = pdu[3];
+    if flags & 0x10 == 0 { return None }
+    let mut at = 4;
+    for (bit, len) in [(1, 6), (2, 6), (4, 1), (8, 2)] { if flags & bit != 0 { at += len } }
+    (at + 3 <= pdu.len()).then_some(at)
+}
+
+fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+impl Device for BleBb {
+    fn read(&mut self, off: u32) -> u32 {
+        match off {
+            CLOCK_VALUE => self.now_us() as u32,
+            CLOCK_CTRL => self.ram.read(off) & !CLOCK_LATCH,
+            SCHED_LOCK => self.ram.read(off) & !LOCK_BUSY,
+            INT_ST0 => self.st(0),
+            INT_ST1 => self.st(1),
+            0x300 => self.raw[0],
+            0x310 => self.raw[1],
+            _ => self.ram.read(off),
+        }
+    }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            INT_CLR0 => self.raw[0] &= !v,
+            INT_CLR1 => self.raw[1] &= !v,
+            START if v & 1 != 0 => {
+                if !self.active {
+                    self.active = true;
+                    self.last = None;
+                    self.current = None;
+                    self.head = self.addr(self.ram.read(SCHED_HEAD));
+                    let h = self.ram.read(SCHED_HEAD) & 0xf_ffff;
+                    self.ram.write(SCHED_CUR, ACTIVE | h);
+                    self.ram.write(SCHED_NEXT, h);
+                    self.pending = true;
+                }
+            }
+            STOP if v & 1 != 0 => {
+                self.active = false;
+                self.current = None;
+                self.due_us = None;
+                let c = self.ram.read(SCHED_CUR) & !(ACTIVE | IN_PROGRESS);
+                self.ram.write(SCHED_CUR, c);
+            }
+            _ => self.ram.write(off, v),
+        }
+        WriteEffect::NONE
+    }
+    fn irq_sources(&self) -> u64 { (self.st(0) | self.st(1) != 0) as u64 }
+    fn clock(&self) -> Option<ClockDomain> { self.enabled.then_some(ClockDomain::Systimer) }
+    fn tick(&mut self, ticks: u64) {
+        self.ticks += ticks;
+        if self.due_us.is_some_and(|d| d <= self.now_us()) { self.pending = true; }
+    }
+    fn has_deadline(&self) -> bool { self.enabled }
+    fn next_deadline(&self) -> Option<u64> {
+        let d = self.due_us?;
+        Some((d * self.ticks_per_us).saturating_sub(self.ticks).max(1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn channels_and_frequencies_agree() {
+        for ch in 0..40u8 { assert_eq!(freq_to_chan(chan_to_freq(ch)), ch); }
+    }
+}
