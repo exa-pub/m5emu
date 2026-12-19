@@ -11,10 +11,10 @@ docs = ["https://github.com/ultramcu/guition-jc4880p443c-i-w",
 id = "jc4880p443"
 aliases = ["jc4880p443c", "jc4880p443c-i-w", "guition-jc4880p443"]
 title = "Guition JC4880P443 (4.3\")"
-summary = "JC-ESP32P4-M3 (ESP32-P4, 32 MB PSRAM, ESP32-C6): 4.3\" 480x800 ST7701S MIPI-DSI panel, GT911 touch, ES8311 + NS4150, microphone, microSD, RS-485"
-parts = ["touch", "speaker", "mic", "wifi", "sd"]
+summary = "JC-ESP32P4-M3 (ESP32-P4, 32 MB PSRAM, ESP32-C6): 4.3\" 480x800 ST7701S MIPI-DSI panel, GT911 touch, ES8311 + NS4150, microphone, microSD, RS-485, OV02C10 camera on MIPI-CSI"
+parts = ["touch", "speaker", "mic", "wifi", "sd", "camera"]
 panels = ["ST7701S-DSI"]
-components = ["st7701s", "gt911", "es8311", "ns4150b", "ip5306", "sdcard"]
+components = ["st7701s", "gt911", "es8311", "ns4150b", "ip5306", "sdcard", "ov02c10"]
 passive = ["MSM381A3729H9CP microphone", "MAX485"]
 
 [device.chip]

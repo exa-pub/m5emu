@@ -266,7 +266,11 @@ Known discrepancies:
   registers leave reset at the full 256 words, and an isochronous IN endpoint with nothing to
   send in a frame answers with a zero-length packet.
 - ESP32-P4: core 1 runs the ROM from reset instead of being held; the strapping value and the
-  eFuse PSRAM capacity codes are guesses; see [crates/soc/esp32p4/README.md](crates/soc/esp32p4/README.md).
+  eFuse PSRAM capacity codes, the LP ADC's voltage-to-code curve (the C6's) and that the ISP takes
+  a gamma or camera update at once are guesses; only its UARTs (of all chips) take their time on
+  the line; see [crates/soc/esp32p4/README.md](crates/soc/esp32p4/README.md). The OV02C10's
+  power-on window and orientation are guesses
+  ([crates/chips/src/camera/ov02c10](crates/chips/src/camera/ov02c10/README.md)).
 - ESP32-C5: the strapping value (0x18, SPI boot), the SPLL and FOSC frequencies PCR reports,
   that an edge-triggered CLIC interrupt stays pending until software clears it, and that the
   PHY's channel switch reports done at once are guesses; see

@@ -121,6 +121,7 @@ impl esp_soc::SocBus for SocBus {
         p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        p.lp_adc = old.lp_adc;
         // the PLL and bias settings behind the analog I2C master are analog state: a digital
         // reset leaves them as they were (and the LP clock selection still points at the CPLL)
         p.ana_mst = old.ana_mst;
@@ -144,6 +145,11 @@ impl esp_soc::SocBus for SocBus {
     fn reset_cause(&self) -> u32 { self.periph.lp.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }
     fn console_take(&mut self) -> [Vec<u8>; 4] { [std::mem::take(&mut self.periph.usb.tx_out), std::mem::take(&mut self.periph.uart[0].tx_out), std::mem::take(&mut self.periph.uart[1].tx_out), Vec::new()] }
+    fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.lp_adc.analog.set(pin, src); }
+    fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { self.host_edit(); periph::LpAdc::is_adc_pin(pin) && self.periph.lp_adc.analog.set_raw(pin, raw) }
+    fn adc_observation(&self, pin: u8) -> Option<esp_periph::AdcObservation> {
+        periph::LpAdc::is_adc_pin(pin).then(|| self.periph.lp_adc.analog.observation(pin))
+    }
     fn serial_input(&mut self, data: &[u8]) { self.host_edit();
         let before = self.periph.usb.irq();
         self.periph.usb.host_input(data);

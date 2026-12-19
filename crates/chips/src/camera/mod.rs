@@ -16,6 +16,7 @@
 //! paces frames); the sensor's need for XCLK before it answers on SCCB.
 pub mod gc0308;
 pub mod gc2145;
+pub mod ov02c10;
 pub mod ov2640;
 pub mod ov3660;
 pub mod ov5640;

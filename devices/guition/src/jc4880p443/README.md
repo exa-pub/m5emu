@@ -4,16 +4,21 @@ ESP32-P4 board with a 4.3" 480x800 IPS LCD (ST7701S, MIPI-DSI) display; audio: E
 
 Research records: `guition-jc4880p443` (fit partial). Emulated as `--device jc4880p443` ([mod.rs](mod.rs), [device.toml](device.toml)): the
 ST7701S 4.3" glass on MIPI-DSI, the GT911, the ES8311 with the NS4150 (enable on GPIO 11), the
-backlight on GPIO 23, and the module's ESP32-C6 on SDIO running Guition's ESP-Hosted slave as the
-co-processor. Guition's images are inside the board's package (`JC4880P443C_I_W.zip`, behind a
+backlight on GPIO 23, the module's ESP32-C6 on SDIO running Guition's ESP-Hosted slave as the
+co-processor, and the [OV02C10](../../../../crates/chips/src/camera/ov02c10) camera on MIPI-CSI (one
+lane, SCCB 0x36 on the touch bus, no reset or power-down line: the factory demo's
+[sdkconfig](https://github.com/guitionofficial/P4-series/blob/c2dfeca968a0dc30fbb50c05a740cc91c1d3c43c/JC4880P443C_I_W/JC4880P443C_I_W/1-Demo/idf_examples/ESP-IDF_5.5.4/esp_brookesia_phone/sdkconfig#L779-L785)
+and its [ov02c10 driver](https://github.com/guitionofficial/P4-series/tree/c2dfeca968a0dc30fbb50c05a740cc91c1d3c43c/JC4880P443C_I_W/JC4880P443C_I_W/1-Demo/idf_examples/ESP-IDF_5.5.4/esp_brookesia_phone/components/esp_cam_sensor/sensors/ov02c10)).
+Guition's images are inside the board's package (`JC4880P443C_I_W.zip`, behind a
 shard-downloading page), which `scripts/guition/fetch.sh` fetches and unpacks (the `build` entries
 in [firmware.toml](firmware.toml)). Proven with the package's xiaozhi 2.0.4: the panel is brought
-up (its ID read back) and the starting screen shows.
+up (its ID read back) and the starting screen shows; and with the factory demo V2.2: its launcher,
+and its Camera app streaming the test card from the OV02C10.
 
 Known discrepancies: xiaozhi goes no further than its starting screen: the ESP-Hosted link to the
-C6 does not come up (not investigated); the factory demos V2.1 and V2.2 open a MIPI-CSI camera
-(OV02C10, not modelled) and fault when it does not answer; the GT911's interrupt line, the
-microSD slot, the RS-485 port and the charger are not modelled; the board's size is an estimate.
+C6 does not come up (not investigated); that every board carries the OV02C10 is a guess (the
+factory demo expects it, no schematic sheet at hand shows the connector); the GT911's interrupt
+line, the RS-485 port and the charger are not modelled; the board's size is an estimate.
 
 ## Summary
 
@@ -31,6 +36,7 @@ microSD slot, the RS-485 port and the charger are not modelled; the board's size
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
 | display | [ST7701S](../../../../crates/chips/src/display/st7701s) | MIPI-DSI |
 | touch | [GT911](../../../../crates/chips/src/touch/gt911) | I2C |
+| camera | [OV02C10](../../../../crates/chips/src/camera/ov02c10) | MIPI-CSI (1 lane) + SCCB 0x36 |
 | power | [IP5306](../../../../crates/chips/src/power/ip5306) | I2C or none |
 
 Other parts: NS4150 (class-D amp); MAX485 (RS-485)
