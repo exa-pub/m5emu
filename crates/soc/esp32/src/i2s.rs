@@ -54,6 +54,11 @@ pub struct CameraRx {
 /// The transmit FIFO: 64 words of 32 bits (ESP32 TRM, I2S).
 pub const TX_FIFO_BYTES: u32 = 256;
 
+/// Samples of `pcm` kept at least, a multiple of every frame's sample count (1 and 2).
+const PCM_KEPT: usize = 1 << 19;
+/// The block `loudest_tone` analyses, in samples of the first channel.
+const TONE_BLOCK: usize = 4096;
+
 #[derive(emu_snap::Snap)]
 pub struct I2s {
     pub index: u8,
@@ -69,8 +74,12 @@ pub struct I2s {
     /// the clock registers (CLKM_CONF, SAMPLE_RATE_CONF, PDM_CONF, PDM_FREQ_CONF) the rates
     /// below were derived from: device time asks for them at every register access
     rates_key: [u32; 4], rates: (u32, u32),
-    /// what went out: interleaved 16-bit PCM
+    /// what went out: interleaved 16-bit PCM, the last `PCM_KEPT` samples or more (the page
+    /// takes it as it plays; a run without the page keeps only the end)
     pub pcm: Vec<i16>,
+    /// the first channel of what went out in blocks of `TONE_BLOCK` samples: the block being
+    /// filled, and the loudest whole one so far with its energy (`loudest_tone`)
+    tone_fill: Vec<i16>, tone_best: Vec<i16>, tone_energy: f64,
     pub frames_out: u64,
     pub frames_in: u64,
     /// the last sample received, held while the input runs dry
@@ -96,7 +105,7 @@ impl I2s {
         ram.write(0xb4, 0x01ca_0520);                      // PDM_CONF
         ram.write(0xb8, 0x000f_01e0);                      // PDM_FREQ_CONF
         I2s { index, ram, int_raw: 0, int_ena: 0, tx_desc: 0, tx_pos: 0, tx_started: false, rx_desc: 0, rx_pos: 0, rx_started: false, tx_acc: 0, rx_acc: 0, rates_key: [u32::MAX; 4], rates: (0, 0),
-              pcm: Vec::new(), frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false, apll_hz: None, tx_primed: false }
+              pcm: Vec::new(), tone_fill: Vec::new(), tone_best: Vec::new(), tone_energy: 0.0, frames_out: 0, frames_in: 0, mic_last: 0, rx_held: None, camera: CameraRx::default(), log: false, apll_hz: None, tx_primed: false }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     fn conf(&self) -> u32 { self.ram.read(0x08) }
@@ -230,23 +239,35 @@ impl I2s {
             for c in 0..channels as usize {
                 let w = &f[c * word as usize..(c + 1) * word as usize];
                 // 32-bit words carry the sample in their upper half
-                self.pcm.push(if word == 2 { i16::from_le_bytes([w[0], w[1]]) } else { i16::from_le_bytes([w[2], w[3]]) });
+                let v = if word == 2 { i16::from_le_bytes([w[0], w[1]]) } else { i16::from_le_bytes([w[2], w[3]]) };
+                self.pcm.push(v);
+                if c == 0 { self.tone_sample(v); }
             }
             self.frames_out += 1;
         }
+        // whole frames are dropped from the front: PCM_KEPT is a multiple of every frame's samples
+        if self.pcm.len() > 2 * PCM_KEPT { let n = self.pcm.len() - PCM_KEPT; self.pcm.drain(..n); }
+    }
+    /// What was sent before a reset, which the capture goes on from.
+    pub fn keep_capture(&mut self, old: I2s) {
+        (self.pcm, self.frames_out, self.tone_fill, self.tone_best, self.tone_energy) = (old.pcm, old.frames_out, old.tone_fill, old.tone_best, old.tone_energy);
+    }
+    fn tone_sample(&mut self, v: i16) {
+        self.tone_fill.push(v);
+        if self.tone_fill.len() < TONE_BLOCK { return; }
+        let e = self.tone_fill.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>();
+        // the later of two equally loud blocks, as `Iterator::max_by` picked over the whole capture
+        if self.tone_best.is_empty() || e >= self.tone_energy { std::mem::swap(&mut self.tone_best, &mut self.tone_fill); self.tone_energy = e; }
+        self.tone_fill.clear();
     }
     /// The tone of the loudest stretch of what was sent (the first channel's 4096-sample block of
-    /// the highest RMS in the kept PCM): the frequency of the strongest DFT bin from 20 Hz to
+    /// the highest RMS since power-on): the frequency of the strongest DFT bin from 20 Hz to
     /// half the rate, 5 Hz apart, and its block's peak; None for silence. For the run's report.
     pub fn loudest_tone(&self) -> Option<(f64, f64)> {
-        let ch = self.channels().max(1) as usize;
         let rate = f64::from(self.tx_rate().max(1));
-        let mono: Vec<f64> = self.pcm.iter().step_by(ch).map(|&v| f64::from(v)).collect();
-        const N: usize = 4096;
-        let block = mono.chunks_exact(N).max_by(|a, b| {
-            let e = |c: &[f64]| c.iter().map(|v| v * v).sum::<f64>();
-            e(a).total_cmp(&e(b))
-        })?;
+        if self.tone_best.is_empty() { return None; }
+        let block: Vec<f64> = self.tone_best.iter().map(|&v| f64::from(v)).collect();
+        let block = &block[..];
         let peak = block.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         if peak < 1.0 { return None; }
         let power = |hz: f64| {
@@ -433,6 +454,28 @@ mod tests {
         assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4, "then the line's pace");
         i.sent(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
         assert_eq!((i.pcm.as_slice(), i.frames_out, i.channels()), (&[0x1234, -2, i16::MIN, i16::MAX][..], 2, 2));
+    }
+
+    #[test]
+    fn a_long_capture_keeps_its_end_and_its_loudest_tone() {
+        let mut i = I2s::new(0);
+        i.write(0xac, 14 | (10 << 8) | (58 << 14) | (1 << 20));
+        i.write(0xb0, 8 | (8 << 6) | (16 << 12) | (16 << 18));
+        i.write(0x20, 0x1820);                              // 16-bit dual
+        // a 1 kHz tone at half scale in the left channel early on, then quiet sound for long
+        let frames = |hz: f64, amp: f64, n: usize, from: usize| -> Vec<u8> {
+            (from..from + n).flat_map(|k| {
+                let v = (amp * (2.0 * std::f64::consts::PI * hz * k as f64 / 44_100.0).sin()) as i16;
+                [v.to_le_bytes(), 0i16.to_le_bytes()].concat()
+            }).collect()
+        };
+        i.sent(&frames(1000.0, 16384.0, 3 * TONE_BLOCK, 0));
+        for n in 0..8 { i.sent(&frames(300.0, 1000.0, PCM_KEPT / 2, n * PCM_KEPT / 2)); }
+        assert!(i.pcm.len() <= 2 * PCM_KEPT && i.pcm.len() >= PCM_KEPT, "{}", i.pcm.len());
+        assert_eq!(i.frames_out as usize, 3 * TONE_BLOCK + 4 * PCM_KEPT);
+        let (hz, db) = i.loudest_tone().unwrap();
+        assert_eq!(hz, 1000.0);
+        assert!((db + 6.0).abs() < 0.1, "{db}");
     }
 
     #[test]

@@ -30,8 +30,11 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
 /// The stop conditions that are not observers.
 pub struct Debug { pub stop_on_unimplemented: bool, pub stop_after_exceptions: u64 }
 
-/// Guest console output: everything ever printed (`all`), the per-source backlogs the web UI
-/// replays to a late client, and what goes to stdout.
+/// Guest console output: what was printed (`all`, at least the last `CONSOLE_KEPT / 2` bytes), the
+/// per-source backlogs the web UI replays to a late client, and what goes to stdout.
+/// `Console::all` grows to this many bytes, then drops all but its last half.
+pub const CONSOLE_KEPT: usize = 1 << 20;
+
 #[derive(emu_snap::Snap)]
 pub struct Console {
     pub all: Vec<u8>,
@@ -109,6 +112,16 @@ pub struct Host {
     display_pushed_at: Option<std::time::Instant>,
 }
 
+/// The cores and the bus of a SoC, scheduled together, and what a run needs around them.
+///
+/// A snapshot (`emu_snap`) holds every field except those marked `#[snap(skip)]`, which are the
+/// run's rather than the machine's: the host side (`host`, `web`, `ws`, `rt`, `camera_input`,
+/// `web_restart`); what the loading run's options and files set up again before the load, since
+/// it builds the machine as the saving run did (`stubs`, `fn_probes` and the bloom derived from
+/// them, `symbols`, `dbg`, `observers`, `probes`, `debug_rom`, `rom_ram_init`); and where the run
+/// loop stops (`max_cycles`, `pause_at`). Only `host.powered` and `host.paused` (the page's power
+/// switch and pause) could matter to the guest: a run saves while the machine runs, so both are
+/// as a fresh machine has them.
 #[derive(emu_snap::Snap)]
 pub struct Machine<S: Soc> {
     #[snap(skip)]
@@ -461,6 +474,8 @@ impl<S: Soc> Machine<S> {
             let (bit, tag) = [(1, "[usb]  "), (2, "[uart0] "), (4, "[uart1] "), (4, "[uart2] ")][i];
             emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i]);
         }
+        // the end of everything printed, as the backlogs keep it: a long run does not grow without bound
+        if self.console.all.len() > CONSOLE_KEPT { let cut = self.console.all.len() - CONSOLE_KEPT / 2; self.console.all.drain(..cut); }
     }
 
     // ------------------------------------------------------------------ interrupts

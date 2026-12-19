@@ -306,6 +306,10 @@ impl esp_soc::SocBus for SocBus {
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { let a = self.periph.audio(); (&a.pcm, a.sample_rate) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let a = if self.periph.i2s1.frames_out > self.periph.i2s0.frames_out { &mut self.periph.i2s1 } else { &mut self.periph.i2s0 };
+        Some((std::mem::take(&mut a.pcm), a.sample_rate, 1))
+    }
     fn camera_frames(&self) -> u64 { self.periph.lcd_cam.frames }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }
