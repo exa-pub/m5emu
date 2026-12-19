@@ -168,8 +168,19 @@ jobs:
           echo "$out"
           grep -qxF "m5emu $VERSION" <<<"$out"
           "$bin" --list-devices
-          # away from the repository and with nothing to run: fails unless the ROM is built in
-          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$bin" --no-web --no-wifi --fast --seconds 2)
+          # Away from the repository and with nothing to run, so the ROM must be the one built in.
+          # A missing ROM stops the run before the flash is looked at ("the mask ROM … was not
+          # found"), and a ROM read from a file is announced as "mask ROM: <path>"; reaching the
+          # empty flash without either proves the built-in ROM loaded. The run then stops at
+          # 0 s, which a headless run reports with exit status 1; anything else (a panic, a
+          # signal) is a failure.
+          status=0
+          out="$(cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$bin" --no-web --no-wifi --fast --seconds 2 2>&1)" || status=$?
+          echo "$out"
+          echo "exit status $status"
+          [ "$status" -le 1 ] || { echo "the run crashed" >&2; exit 1; }
+          if grep -qF 'mask ROM' <<<"$out"; then echo "the mask ROM is not built in" >&2; exit 1; fi
+          grep -qF 'the flash holds no firmware' <<<"$out" || { echo "the run did not reach the empty flash" >&2; exit 1; }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
