@@ -5,19 +5,22 @@
 //! touch resets, speaker enable, Wi-Fi power), the GT911 touch of the ILI9881C panel (at 0x14 from
 //! power-on; INT on GPIO 23), the ES8388 (0x10) that plays I2S DOUT 26, the ES7210 (0x40)
 //! that records onto DIN 28, the BMI270 (0x68), the RX8130CE (0x32) and the INA226 (0x41).
-//! Modelled: the panel revision with the ILI9881C and GT911 (units before 2025-10). Not modelled:
+//! Modelled: the panel revisions with the ILI9881C and GT911 (units before 2025-10) and with the
+//! ST7123 TDDI, its touch half at 0x55 (2025-10 to 2026-04; `tab5-st7123`) and with the ST7121
+//! (from 2026-04-28; `tab5-st7121`). Not modelled:
 //! the C6's power switch (expander 0x44 P0, `WLAN_PWR_EN`): the C6 runs from power-on; the
 //! backlight (LEDC on GPIO 22, not modelled on the P4) is taken as on.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SdPins, Shared, Wiring};
 use chips::audio::es7210::Es7210;
 use chips::audio::es8388::{self, Es8388};
-use chips::display::{ili9881c::ILI9881C_720X1280, Panel};
+use chips::display::{ili9881c::ILI9881C_720X1280, st7121::ST7121_720X1280, st7123::ST7123_720X1280, Panel, PanelSpec};
 use chips::io_expander::pi4ioe5v6408::Pi4ioe5v6408;
 use chips::io_expander::IoExpander;
 use chips::motion::bmi270::Bmi270;
 use chips::power::ina226::Ina226;
 use chips::rtc::rx8130ce::Rx8130ce;
 use chips::touch::gt911::{self, Gt911, Gt911At, Variant};
+use chips::touch::st7123::{self, St7123};
 use esp_soc::coproc::CoprocessorWiring;
 use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
@@ -56,24 +59,39 @@ impl Wiring for Tab5Wiring {
     fn load_ma(&self, _: &Rails) -> f64 { 400.0 }
 }
 
-pub fn board() -> Board { build("tab5") }
-pub fn board_p4x() -> Board { build("tab5-p4x") }
-fn build(id: &str) -> Board {
-    let panel = shared(Panel::new(ILI9881C_720X1280));
+/// The panel revision: its controller and, for a TDDI, which one answers at 0x55.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Glass { Ili9881c, Tddi(PanelSpec, st7123::Variant) }
+
+pub fn board() -> Board { build("tab5", Glass::Ili9881c) }
+pub fn board_p4x() -> Board { build("tab5-p4x", Glass::Ili9881c) }
+pub fn board_st7123() -> Board { build("tab5-st7123", Glass::Tddi(ST7123_720X1280, st7123::Variant::St7123)) }
+pub fn board_st7121() -> Board { build("tab5-st7121", Glass::Tddi(ST7121_720X1280, st7123::Variant::St7121)) }
+fn build(id: &str, glass: Glass) -> Board {
+    let panel = shared(Panel::new(match glass { Glass::Ili9881c => ILI9881C_720X1280, Glass::Tddi(spec, _) => spec }));
     let io1 = shared(Pi4ioe5v6408::new());
-    let touch = shared(Gt911::new(Variant::Gt911, 720, 1280));
-    // the touch answers at 0x14 from power-on: the firmware probes that address before it resets
-    // the GT911 (M5Tab5-UserDemo `bsp_detect_display_type`), so the board straps INT high (a guess
-    // from the firmware's behaviour; the schematic's pull is not read)
-    touch.lock().unwrap().addr = gt911::ADDRESS_BACKUP;
     let (codec, adc) = (shared(Es8388::new(es8388::Output::Out1)), shared(Es7210::new()));
-    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL)
+    let mut i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL)
         .chip(0x43, &io1).chip(0x44, &shared(Pi4ioe5v6408::new()))
-        .chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
-        .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)))
         .chip(es8388::address(false), &codec).chip(0x40, &adc)
         .chip(0x68, &shared(Bmi270::new())).chip(0x32, &shared(Rx8130ce::new())).chip(0x41, &shared(Ina226::new()));
-    Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel).with_touch(&touch, Some(PIN_TOUCH_INT), 720, 1280)
+    let b = Board::new(family().device(id), Tab5Wiring { io1: io1.clone() }).with_display(&panel);
+    let b = if let Glass::Tddi(_, variant) = glass {
+        // the TDDI's touch half on the same bus (xiaozhi `m5stack_tab5.cc`: probed at 0x55 first)
+        let touch = shared(St7123::new(variant, 720, 1280));
+        i2c = i2c.chip(st7123::ADDRESS, &touch);
+        b.with_touch(&touch, Some(PIN_TOUCH_INT), 720, 1280)
+    } else {
+        let touch = shared(Gt911::new(Variant::Gt911, 720, 1280));
+        // the touch answers at 0x14 from power-on: the firmware probes that address before it resets
+        // the GT911 (M5Tab5-UserDemo `bsp_detect_display_type`), so the board straps INT high (a guess
+        // from the firmware's behaviour; the schematic's pull is not read)
+        touch.lock().unwrap().addr = gt911::ADDRESS_BACKUP;
+        i2c = i2c.chip(gt911::ADDRESS, &shared(Gt911At::new(&touch, gt911::ADDRESS)))
+            .chip(gt911::ADDRESS_BACKUP, &shared(Gt911At::new(&touch, gt911::ADDRESS_BACKUP)));
+        b.with_touch(&touch, Some(PIN_TOUCH_INT), 720, 1280)
+    };
+    b
         // the same strap when the firmware resets the touch without driving INT
         .with_pull(PIN_TOUCH_INT, true)
         .with_i2c(i2c)
@@ -86,7 +104,8 @@ fn build(id: &str) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("tab5"), build: board }, Device { info: family().device("tab5-p4x"), build: board_p4x }]
+    vec![Device { info: family().device("tab5"), build: board }, Device { info: family().device("tab5-p4x"), build: board_p4x },
+         Device { info: family().device("tab5-st7123"), build: board_st7123 }, Device { info: family().device("tab5-st7121"), build: board_st7121 }]
 }
 
 #[cfg(test)]

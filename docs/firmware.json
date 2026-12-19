@@ -2,15 +2,15 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 472,
-  "devices": 244,
+  "images": 473,
+  "devices": 246,
   "families": 178,
   "boards_documented": 4,
   "status": {
-   "proven": 428,
+   "proven": 430,
    "partial": 2,
    "firmware-bug": 29,
-   "not-run": 5,
+   "not-run": 4,
    "not-emulated": 8
   },
   "soc": {
@@ -47,11 +47,11 @@
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 51,
-    "proven": 34,
+    "images": 52,
+    "proven": 36,
     "partial": 0,
     "firmware-bug": 16,
-    "not-run": 1,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esp32s3": {
@@ -89,11 +89,11 @@
     "not-emulated": 1
    },
    "esphome": {
-    "images": 23,
-    "proven": 21,
+    "images": 24,
+    "proven": 23,
     "partial": 0,
     "firmware-bug": 1,
-    "not-run": 1,
+    "not-run": 0,
     "not-emulated": 0
    },
    "factory": {
@@ -2161,6 +2161,16 @@
     {
      "id": "tab5-p4x",
      "title": "M5Stack Tab5 (v3 chip, ILI9881C panel)",
+     "soc": "esp32p4"
+    },
+    {
+     "id": "tab5-st7123",
+     "title": "M5Stack Tab5 (v1.x chip, ST7123 panel)",
+     "soc": "esp32p4"
+    },
+    {
+     "id": "tab5-st7121",
+     "title": "M5Stack Tab5 (v1.x chip, ST7121 panel)",
      "soc": "esp32p4"
     }
    ],
@@ -17152,6 +17162,20 @@
      "proofs": [
       "xiaozhi"
      ]
+    },
+    {
+     "id": "tab5-st7123",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    },
+    {
+     "id": "tab5-st7121",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
    "proofs": [
@@ -17171,6 +17195,41 @@
      "absent": [],
      "golden": "tests/golden/tab5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
+    },
+    {
+     "device": "tab5-st7123",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected ST7123 panel (touch firmware version 3)",
+      "ST7123 display initialized with resolution 720x1280",
+      "Max.X: 720, Max.Y: 1280, Max.Touchs: 10"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7123/xiaozhi.png",
+     "notes": "The same build on the ST7123 revision: it finds the TDDI's touch half at 0x55, drives the panel with its ST7123 init table and reaches Wi-Fi configuration mode."
+    },
+    {
+     "device": "tab5-st7121",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected ST7121 panel (touch firmware version 1)",
+      "ST7121 display initialized with resolution 720x1280"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7121/xiaozhi.png",
+     "notes": "The same build on the ST7121 revision, told apart by the touch half's firmware version."
     }
    ]
   },
@@ -17306,17 +17365,90 @@
    "parts": [],
    "members": [],
    "notes": "M5Stack esphome-yaml 2026.11.0",
-   "status": "not-run",
-   "status_notes": "for the ST7123 panel revision, which is not modelled (the device has the ILI9881C)",
-   "status_link": "devices/m5stack/src/tab5/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "tab5",
-     "status": "not-run",
-     "proofs": []
+     "id": "tab5-st7123",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "tab5-st7123",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7123/esphome.png",
+     "notes": "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/tab5/tab5-hmi-st7121.factory.bin",
+   "vendor": "m5stack",
+   "family": "tab5",
+   "name": "ESPHome HMI (ST7121 panel)",
+   "kind": "esphome",
+   "version": "2026.11.0",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "tab5-hmi-st7121.factory.bin",
+   "url": "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7121.factory.bin",
+   "build": null,
+   "source": null,
+   "origin": "GitHub m5stack/esphome-yaml release 2026.11.0",
+   "page": "https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0",
+   "sha256": "6824c22c5fe491177d2e50d8717a9d4243aa111aeb81c931473ea47fd7e1417d",
+   "size": 5705408,
+   "parts": [],
+   "members": [],
+   "notes": "M5Stack esphome-yaml 2026.11.0; built for the v1.x chip (on v3 silicon it faults at start), as are the other panels' builds",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "tab5-st7121",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "tab5-st7121",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7121/esphome.png",
+     "notes": "ESPHome's Home Assistant panel on the ST7121: a tap on Rooms opens that page."
+    }
+   ]
   },
   {
    "id": "m5stack/tab5/m5burner_uiflow2.0_v2.5.5.bin",
@@ -17406,6 +17538,16 @@
     },
     {
      "id": "tab5-p4x",
+     "status": "not-run",
+     "proofs": []
+    },
+    {
+     "id": "tab5-st7123",
+     "status": "not-run",
+     "proofs": []
+    },
+    {
+     "id": "tab5-st7121",
      "status": "not-run",
      "proofs": []
     }
