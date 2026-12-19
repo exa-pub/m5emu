@@ -88,6 +88,8 @@ pub struct Station {
     rx_dropped: u64,
     /// the BLE peers on the same medium (`ble ...` commands)
     pub ble: crate::ble::Ble,
+    /// the BR/EDR phone (`bt ...` commands)
+    pub bt: crate::bt::Bt,
     /// power save (docs/world.md step 9): the station said it dozes (PM bit of its last frame to
     /// the access point), the PS-Polls not answered yet, and whether the group frames buffered
     /// for the last DTIM beacon may go now
@@ -219,7 +221,7 @@ impl Station {
     /// queues, pacing and counts start again; the relay mode and the world's clock stay.
     pub fn attach(&mut self, ap: Option<VirtualAp>, mut net: Option<VirtualNet>) {
         if let Some(n) = &mut net { n.clock = self.clock; }
-        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, others: std::mem::take(&mut self.others), ble: std::mem::take(&mut self.ble), ..Default::default() };
+        *self = Station { ap, net, relay: self.relay, clock: self.clock, medium: self.medium.take(), log_air: self.log_air, others: std::mem::take(&mut self.others), ble: std::mem::take(&mut self.ble), bt: std::mem::take(&mut self.bt), ..Default::default() };
         self.seed_draws();
     }
     /// The world's seed and epoch: NTP answers from this epoch, and the backoff draws come from
@@ -227,6 +229,7 @@ impl Station {
     pub fn set_clock(&mut self, clock: crate::Clock) {
         self.clock = clock;
         self.ble.set_clock(&clock);
+        self.bt.set_clock(&clock);
         if let Some(n) = &mut self.net { n.clock = clock; }
         self.seed_draws();
     }
@@ -247,7 +250,8 @@ impl Station {
     /// What a guest reboot keeps: the host's access point, network and relay mode. The queues, the
     /// pacing and the counts start again.
     pub fn surviving_reboot(self) -> Self {
-        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, others: self.others, ble: self.ble, ..Default::default() };
+        let mut s = Station { ap: self.ap, net: self.net, relay: self.relay, clock: self.clock, log_air: self.log_air, medium: self.medium, others: self.others, ble: self.ble, bt: self.bt, ..Default::default() };
+        s.bt.device_reset();
         s.seed_draws();
         s
     }
@@ -688,6 +692,10 @@ impl Station {
         };
         match w.as_slice() {
             ["medium", "off"] => { self.medium = None; Ok("the fixed link again".into()) }
+            ["bt", ..] => {
+                let (m, bt) = self.bt_parts();
+                bt.command(cmd.trim_start()[2..].trim(), m, now_us)
+            }
             ["ble", rest @ ..] => {
                 self.medium_mut();
                 self.ble.command(rest, self.medium.as_ref().unwrap(), now_us)
@@ -1557,4 +1565,35 @@ impl crate::ble::BleAir for Station {
     fn ble_host_connect(&mut self) { self.ble.host_connect() }
     fn ble_host_send(&mut self, cid: u16, payload: &[u8]) { self.ble.host_send(cid, payload) }
     fn ble_host_poll(&mut self, now_us: u64) -> Option<crate::ble::link::HostEvent> { self.ble.host_poll(now_us) }
+}
+
+impl Station {
+    /// The medium (made on first use) and the BR/EDR side, borrowed together.
+    fn bt_parts(&mut self) -> (&crate::radio::Medium, &mut crate::bt::Bt) {
+        self.medium_mut();
+        (self.medium.as_ref().unwrap(), &mut self.bt)
+    }
+}
+
+impl crate::bt::BtAir for Station {
+    fn bt_inquiry_scan(&mut self, lap: u32, from_us: u64, to_us: u64) -> Option<u64> {
+        let (m, bt) = self.bt_parts();
+        bt.inquiry_scan(m, lap, from_us, to_us)
+    }
+    fn bt_inquiry_response(&mut self, fhs: &[u8], eir: Option<&[u8]>, at_us: u64) {
+        let (m, bt) = self.bt_parts();
+        bt.inquiry_response(m, fhs, eir, at_us)
+    }
+    fn bt_page_scan(&mut self, addr: &[u8; 6], from_us: u64, to_us: u64) -> Option<crate::bt::PageHit> {
+        let (m, bt) = self.bt_parts();
+        bt.page_scan(m, addr, from_us, to_us)
+    }
+    fn bt_acl_rx(&mut self, from_us: u64, to_us: u64) -> Option<(u64, crate::bt::Packet, i8)> {
+        let (m, bt) = self.bt_parts();
+        bt.acl_rx(m, from_us, to_us)
+    }
+    fn bt_acl_tx(&mut self, packet: &crate::bt::Packet, at_us: u64) {
+        let (m, bt) = self.bt_parts();
+        bt.acl_tx(m, packet, at_us)
+    }
 }

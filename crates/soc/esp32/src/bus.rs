@@ -926,6 +926,7 @@ impl SocBus {
             let cycles = self.cycles;
             self.air_host.pump(&mut self.periph.wifi.air, cycles / (CPU_HZ / 1_000_000));
             for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / CPU_HZ as f64); }
+            for line in self.periph.wifi.air.bt.log.drain(..) { eprintln!("[bt] t={:.6}s {line}", cycles as f64 / CPU_HZ as f64); }
         }
     }
 

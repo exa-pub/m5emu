@@ -1301,6 +1301,8 @@ impl<S: Soc> Machine<S> {
                 "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
                 // world <command>: the world around the device (positions, walls, interference)
                 "world" => ev.push((c, ScriptAction::World(rest.to_string()))),
+                // bt <command>: the world's BR/EDR phone (`bt inquire`, `bt connect`, `bt spp`, `bt play tone 440 5`, ...)
+                "bt" => ev.push((c, ScriptAction::World(format!("bt {rest}")))),
                 // mic <hz> <seconds> [amplitude 0..1]: a tone for the microphones, in 10 ms pieces as the page sends sound
                 "mic" => { let mut p = rest.split_whitespace();
                            let mut num = |name: &str, default: Option<f64>| p.next().and_then(|x| x.parse::<f64>().ok()).or(default).ok_or_else(|| format!("line {}: mic <hz> <seconds> [amplitude]: no {name}", ln + 1));

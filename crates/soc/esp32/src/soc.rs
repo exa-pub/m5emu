@@ -221,7 +221,8 @@ impl esp_soc::SocBus for SocBus {
         self.refresh_tick_budget();
         self.irq_dirty = true;
         for area in self.debug.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
-        self.periph.btcore.set_air_log(self.debug.has("ble"));
+        self.periph.btcore.set_air_log(self.debug.has("ble") || self.debug.has("bt"));
+        self.periph.wifi.air.bt.debug = self.debug.has("bt");
         self.periph.misc.log_all = self.debug.has("mmio");
         cause
     }
@@ -262,7 +263,11 @@ impl esp_soc::SocBus for SocBus {
     fn report(&self) -> String {
         let p = &self.periph;
         let mut s = String::new();
-        for i in &p.i2s { if i.frames_out + i.frames_in > 0 { s += &format!("[emu] i2s{}: {} frames out at {} Hz, {} frames in at {} Hz\n", i.index, i.frames_out, i.tx_rate(), i.frames_in, i.rx_rate()); } }
+        for i in &p.i2s {
+            if i.frames_out + i.frames_in == 0 { continue; }
+            let tone = i.loudest_tone().map_or(String::new(), |(hz, db)| format!(" (loudest {hz:.0} Hz at {db:.1} dBFS)"));
+            s += &format!("[emu] i2s{}: {} frames out at {} Hz{tone}, {} frames in at {} Hz\n", i.index, i.frames_out, i.tx_rate(), i.frames_in, i.rx_rate());
+        }
         let c = &p.i2s[0].camera;
         if c.frames > 0 { s += &format!("[emu] i2s0 camera: {} VSYNCs, {} bytes delivered, {} frames cut short\n", c.frames, c.delivered, c.lost); }
         for spi in &p.spi { if spi.transfers > 0 { s += &format!("[emu] spi{}: {} transactions\n", spi.index, spi.transfers); } }
@@ -281,7 +286,8 @@ impl esp_soc::SocBus for SocBus {
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();
         for area in f.iter() { esp_periph::Dispatch::debug(&mut self.periph, area, true); }
-        self.periph.btcore.set_air_log(f.has("ble"));
+        self.periph.btcore.set_air_log(f.has("ble") || f.has("bt"));
+        self.periph.wifi.air.bt.debug = f.has("bt");
         self.periph.misc.log_all = f.has("mmio");
     }
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }

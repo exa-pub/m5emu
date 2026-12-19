@@ -26,9 +26,11 @@
 //!   counter (CLKN / 2) reaches it;
 //! - the software interrupt: RWBTCNTL bit 28 raises bit 16 (`r_ea_finetimer_isr` 0x400156ac
 //!   sets it; `r_rwbt_isr` hands bit 16 to `r_ea_sw_isr`);
-//! - the clock interrupt, bit 0, at every half slot (unmasked only while waking up:
+//! - the clock interrupt, bit 0, at every slot boundary (unmasked while waking up:
 //!   `r_rwbt_sleep_wakeup` 0x400558b6 enables it alone, `r_rwbt_sleep_wakeup_end` restores the
-//!   usual mask 0x3c802);
+//!   usual mask 0x3c802; and while an ACL link runs: `ld_acl_clk_isr_hack` of ESP-IDF v5.5 takes
+//!   the clock in slots and programs the frame two slots on when its parity matches the link's,
+//!   so an interrupt each half slot would program every frame twice);
 //! - deep sleep (modem sleep): `r_rwbt_sleep_enter` (0x400557a4) puts the duration in low-power
 //!   clock cycles into DEEPSLWKUP (+0x34) and unmasks only bit 2; the controller library then sets
 //!   DEEPSLCNTL (+0x30) bits 0..2 and waits for bit 15, "asleep" (ESP-IDF v5.5 libbtdm_app
@@ -39,6 +41,13 @@
 //!   soc/esp32/register/soc/dport_reg.h; `btdm_lpclk_select_src`, `btdm_lpclk_set_div`).
 use emu_core::ClockDomain;
 use esp_periph::{Device, RegRam, WriteEffect};
+
+mod bredr;
+pub use bredr::{BT_FRAME, BT_RX};
+
+/// The air as the core sees it: BLE's advertising and data channels, BR/EDR's scans and links.
+pub trait Air: world::ble::BleAir + world::bt::BtAir {}
+impl<T: world::ble::BleAir + world::bt::BtAir> Air for T {}
 
 /// Exchange memory: where the core's event table, control structures and buffers live.
 pub const EM_BASE: u32 = 0x3FFB_0000;
@@ -142,6 +151,8 @@ struct State {
     scan_channel: std::collections::BTreeMap<usize, u8>,
     /// the gross timer: the cycle its interrupt (bit 10) is due
     gross_target: Option<u64>,
+    /// the BR/EDR links' ARQ state, by control structure
+    bt_arq: std::collections::BTreeMap<usize, bredr::Arq>,
 }
 
 /// A scan window on one channel.
@@ -182,6 +193,8 @@ enum Activity {
     Scan(Scan),
     /// a connection event
     Conn(Conn),
+    /// a BR/EDR frame
+    Bt(bredr::BtStage),
     /// the event is over at `due`
     End,
 }
@@ -264,13 +277,13 @@ impl BtCore {
     /// The next half-slot boundary, while the clock interrupt is unmasked.
     fn clkn_due(&self) -> Option<u64> {
         let s = self.state.as_ref()?;
-        let half_slot = HALF_SLOT_HUS * HUS_CYCLES;
-        (self.ram.read(BT_INTCNTL) & BT_CLKN != 0 && s.bt_raw & BT_CLKN == 0).then(|| (s.cycles / half_slot + 1) * half_slot)
+        let slot = 2 * HALF_SLOT_HUS * HUS_CYCLES;
+        (self.ram.read(BT_INTCNTL) & BT_CLKN != 0 && s.bt_raw & BT_CLKN == 0).then(|| (s.cycles / slot + 1) * slot)
     }
     /// The BLE half takes part: enabled (RWBLECNTL bit 8, which `r_lld_core_reset` clears and the
     /// controller sets once it is configured) and awake.
     fn ble_active(&self) -> bool {
-        self.state.as_ref().is_some_and(|s| s.asleep.is_none()) && self.ram.read(RWBLECNTL) & (1 << 8) != 0
+        self.state.as_ref().is_some_and(|s| s.asleep.is_none()) && (self.ram.read(RWBLECNTL) & (1 << 8) != 0 || self.ram.read(RWBTCNTL) & (1 << 8) != 0)
     }
     /// The start of the next slot, while the BLE half looks at the event table.
     fn slot_boundary_due(&self) -> Option<u64> {
@@ -290,11 +303,20 @@ impl BtCore {
     pub fn received(&self) -> u64 { self.state.as_ref().map_or(0, |s| s.received) }
     /// The core's work in exchange memory (`em`: the 32 KiB from `EM_BASE`): start the event an
     /// event table entry holds when its slot begins, then run it.
-    pub fn service(&mut self, em: &mut [u8], air: &mut dyn world::ble::BleAir) {
-        let Some(s) = self.state.as_mut() else { return };
+    pub fn service(&mut self, em: &mut [u8], air: &mut dyn Air) {
+        if self.state.is_none() { return; }
+        // an event that ends at a slot boundary ends before the next slot's entry is looked at
+        self.run_events(em, air);
+        let s = self.state.as_mut().unwrap();
         if let Some(slot) = s.slot_due.take() {
-            if s.event.is_none() { self.start_event(slot, em, air); }
+            let now_slot = s.cycles / (2 * HALF_SLOT_HUS * HUS_CYCLES);
+            if slot == now_slot {
+                if s.event.is_none() { self.start_event(slot, em, air); } else { self.bt_skip(slot, em); }
+            }
         }
+        self.run_events(em, air);
+    }
+    fn run_events(&mut self, em: &mut [u8], air: &mut dyn Air) {
         loop {
             let s = self.state.as_mut().unwrap();
             let Some(mut event) = s.event.take() else { return };
@@ -425,6 +447,22 @@ impl BtCore {
                         ConnStage::End => { event.activity = Activity::End; s.event = Some(event); }
                     }
                 }
+                Activity::Bt(stage) => {
+                    let stage = std::mem::replace(stage, bredr::BtStage::End);
+                    if matches!(stage, bredr::BtStage::End) {
+                        // the frame is over: its entry is marked done (status in bits 5..3, **guess**:
+                        // software never reads it back) and the frame interrupt rises
+                        let ctl = half(em, event.et);
+                        put16(em, event.et, (ctl & !0x38) | 0x20);
+                        s.bt_raw |= BT_FRAME;
+                        continue;
+                    }
+                    let (next, due) = self.bt_step(stage, event.cs, em, air);
+                    let s = self.state.as_mut().unwrap();
+                    event.activity = Activity::Bt(next);
+                    event.due = due;
+                    s.event = Some(event);
+                }
                 Activity::End => {
                     // the event is over: its entry says so (status 2 in bits 5..4, **guess**: the
                     // software never reads it back) and the END interrupt rises (bit 3, `r_rwble_isr`
@@ -440,9 +478,24 @@ impl BtCore {
     /// (`r_lld_evt_schedule` 0x40047a01: `(timestamp & 15) * 4`, and `r_lld_core_reset` clears
     /// them): bits 3..0 the mode (2 a BLE event), bits 5..4 its status (0 waiting), the second
     /// halfword the control structure's offset in EM.
-    fn start_event(&mut self, slot: u64, em: &mut [u8], air: &mut dyn world::ble::BleAir) {
+    fn start_event(&mut self, slot: u64, em: &mut [u8], air: &mut dyn Air) {
         let et = (slot as usize & 15) * 4;
         let ctl = half(em, et);
+        if ctl & 7 == 1 && (ctl >> 3) & 7 == 0 {
+            // a BR/EDR frame (`r_ld_fm_prog_push`: mode 1, the control structure's offset)
+            let cs = half(em, et + 2) as usize;
+            if cs + 102 > em.len() { return; }
+            if self.log {
+                let bytes: Vec<String> = em[cs..cs + 102].chunks(2).map(|c| format!("{:04x}", u16::from_le_bytes([c[0], c[1]]))).collect();
+                eprintln!("[btdm] slot {slot} ET[{}] {ctl:#06x} BT CS {cs:#x}: {}", slot & 15, bytes.join(" "));
+            }
+            // the entry is taken (status 1 in bits 5..3, **guess**): a frame longer than 16 slots
+            // passes its own entry again
+            put16(em, et, (ctl & !0x38) | 0x08);
+            let (stage, due) = self.bt_frame(slot, cs, em, air);
+            self.state.as_mut().unwrap().event = Some(Event { et, cs, due, activity: Activity::Bt(stage) });
+            return;
+        }
         if ctl & 0xf != 2 || (ctl >> 4) & 3 != 0 { return; }
         let cs = half(em, et + 2) as usize;
         if cs + 90 > em.len() { return; }
@@ -528,7 +581,7 @@ impl BtCore {
     ///   once per event it runs;
     /// - a slave listens from the event's start for the receive window (RXWINCNTL) and the 33 µs
     ///   software keeps before it (`lld_evt_slave_time_compute`); a master transmits at the start.
-    fn conn(&mut self, cs: usize, master: bool, start: u64, em: &mut [u8], air: &mut dyn world::ble::BleAir) -> (Conn, u64) {
+    fn conn(&mut self, cs: usize, master: bool, start: u64, em: &mut [u8], air: &mut dyn Air) -> (Conn, u64) {
         let cycles_us = crate::periph::CPU_HZ / 1_000_000;
         let hop = half(em, cs + 0x10);
         let (m0, m1, m2) = (half(em, cs + 0x1c), half(em, cs + 0x1e), half(em, cs + 0x20));
@@ -644,11 +697,12 @@ impl BtCore {
     /// WINOFFSET (CS+0x18) for a CONNECT_IND sent at the event's start and takes the one sent from
     /// TXWINOFFSET (CS+0x3e, `r_lld_evt_move_to_master` 0x40047ba0), with the first anchor from
     /// the advertiser's sync time (BTCNTSYNC/FCNTSYNC: the CONNECT_IND's end is 542 µs + 8 µs a
-    /// payload byte after it). The core moves the offset on by the 1.25 ms units since the
-    /// event's start, rounded up, modulo the interval (CONNINTERVAL, CS+0x1c) (**guess** at
-    /// the rounding; rounded up, the transmit window starts no later than the one software
-    /// planned). The descriptor is marked done. Returns the CONNECT_IND's end, µs.
-    fn connect(ram: &RegRam, s: &mut State, cs: usize, adv: &world::ble::Heard, event_start: u64, em: &mut [u8], air: &mut dyn world::ble::BleAir) -> u64 {
+    /// payload byte after it). The core moves the offset on by the 1.25 ms units from the
+    /// event's start to the CONNECT_IND's end, rounded up, modulo the interval (CONNINTERVAL,
+    /// CS+0x1c) (**guess** at the rounding: so the transmit window, which counts from the
+    /// CONNECT_IND's end, starts no later than the anchor software planned and holds it). The
+    /// descriptor is marked done. Returns the CONNECT_IND's end, µs.
+    fn connect(ram: &RegRam, s: &mut State, cs: usize, adv: &world::ble::Heard, event_start: u64, em: &mut [u8], air: &mut dyn Air) -> u64 {
         let cycles_us = crate::periph::CPU_HZ / 1_000_000;
         let start_us = adv.start_us + world::ble::airtime_us(adv.pdu.len()) + world::ble::T_IFS_US;
         let end_us = start_us + world::ble::airtime_us(36);
@@ -658,7 +712,7 @@ impl BtCore {
         let buf = usize::from(half(em, d + 4));
         let Some(data) = em.get(buf..buf + 22).map(|b| b.to_vec()) else { return end_us };
         let interval = half(em, cs + 0x1c).max(1);
-        let elapsed = (start_us.saturating_sub(event_start / cycles_us)).div_ceil(1250) as u16;
+        let elapsed = (end_us.saturating_sub(event_start / cycles_us)).div_ceil(1250) as u16;
         let win_offset = (half(em, cs + 0x18) % interval + interval - elapsed % interval) % interval;
         put16(em, cs + 0x3e, win_offset);
         let (lo, hi) = (ram.read(BLE_BDADDRL), ram.read(BLE_BDADDRU));
@@ -684,7 +738,7 @@ impl BtCore {
     ///   it, on bits 5..0;
     /// - CS+0x14: the receive window, in 625 µs slots with bit 15 set, else in µs (the scan
     ///   window of LE Set Scan Parameters: 0x8050 for NimBLE's 80 slots).
-    fn scan(&mut self, cs: usize, active: bool, start: u64, em: &[u8], air: &mut dyn world::ble::BleAir) -> Scan {
+    fn scan(&mut self, cs: usize, active: bool, start: u64, em: &[u8], air: &mut dyn Air) -> Scan {
         let hop = half(em, cs + 0x10);
         let channel = if hop & 0x8000 != 0 {
             let s = self.state.as_mut().unwrap();
@@ -859,10 +913,10 @@ impl Device for BtCore {
     fn tick(&mut self, ticks: u64) {
         let Some(s) = &mut self.state else { return };
         let half_slot = HALF_SLOT_HUS * HUS_CYCLES;
-        if s.cycles / half_slot != (s.cycles + ticks) / half_slot { s.bt_raw |= BT_CLKN; }
+        if s.cycles / (2 * half_slot) != (s.cycles + ticks) / (2 * half_slot) { s.bt_raw |= BT_CLKN; }
         let slot_crossed = s.cycles / (2 * half_slot) != (s.cycles + ticks) / (2 * half_slot);
         s.cycles += ticks;
-        if slot_crossed && self.ble_active() && self.state.as_ref().unwrap().event.is_none() {
+        if slot_crossed && self.ble_active() {
             let s = self.state.as_mut().unwrap();
             s.slot_due = Some(s.cycles / (2 * half_slot));
         }
@@ -971,6 +1025,7 @@ mod tests {
     /// holds what the other end of a connection sends.
     #[derive(Default)]
     struct Air { sent: Vec<(u8, Vec<u8>, u64)>, heard: Vec<world::ble::Heard>, conn: Vec<world::ble::Heard> }
+    impl world::bt::BtAir for Air {}
     impl world::ble::BleAir for Air {
         fn ble_conn_rx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<world::ble::Heard> {
             let i = self.conn.iter().position(|h| h.channel == channel && h.start_us >= from_us && h.start_us <= to_us)?;
@@ -1112,7 +1167,7 @@ mod tests {
         assert_eq!(&pdu[..2], &[0x85, 34], "CONNECT_IND to a random AdvA");
         assert_eq!(&pdu[2..8], &[3, 0x35, 0x4d, 0xc4, 0x0a, 0x24], "InitA");
         assert_eq!(&pdu[8..14], &[1, 0, 0xb1, 0xe5, 0x4d, 0xc0], "AdvA");
-        // 3238 µs after the event began: three 1.25 ms units, rounded up
+        // the CONNECT_IND ends 3590 µs after the event began: three 1.25 ms units, rounded up
         assert_eq!(u16::from_le_bytes([pdu[22], pdu[23]]), 4);
         assert_eq!(half(&em, cs + 0x3e), 4, "TXWINOFFSET");
         assert_eq!(half(&em, 0x610), 0x8000, "the descriptor is done");

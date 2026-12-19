@@ -11,12 +11,14 @@
 //! - [`wifi`]: 802.11 frames, the access point, the station's link to it.
 //! - [`ambient`]: temperature, humidity, pressure, light, sound, the device's pose and battery.
 //! - [`ble`]: BLE peers on the same medium, heard on the advertising channels.
+//! - [`bt`]: the BR/EDR phone: inquiry, paging, the link as its master, LMP, L2CAP and profiles.
 //! - [`net`]: the network behind the access point (DHCP, DNS, NTP), the NAT to the host, and
 //!   the record/replay of what the host's network hands in.
 
 pub mod air;
 pub mod ambient;
 pub mod ble;
+pub mod bt;
 pub mod clock;
 pub mod net;
 pub mod radio;

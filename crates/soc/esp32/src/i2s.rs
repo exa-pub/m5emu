@@ -235,6 +235,29 @@ impl I2s {
             self.frames_out += 1;
         }
     }
+    /// The tone of the loudest stretch of what was sent (the first channel's 4096-sample block of
+    /// the highest RMS in the kept PCM): the frequency of the strongest DFT bin from 20 Hz to
+    /// half the rate, 5 Hz apart, and its block's peak; None for silence. For the run's report.
+    pub fn loudest_tone(&self) -> Option<(f64, f64)> {
+        let ch = self.channels().max(1) as usize;
+        let rate = f64::from(self.tx_rate().max(1));
+        let mono: Vec<f64> = self.pcm.iter().step_by(ch).map(|&v| f64::from(v)).collect();
+        const N: usize = 4096;
+        let block = mono.chunks_exact(N).max_by(|a, b| {
+            let e = |c: &[f64]| c.iter().map(|v| v * v).sum::<f64>();
+            e(a).total_cmp(&e(b))
+        })?;
+        let peak = block.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        if peak < 1.0 { return None; }
+        let power = |hz: f64| {
+            let w = 2.0 * std::f64::consts::PI * hz / rate;
+            let (mut s1, mut s2) = (0.0, 0.0);
+            for &x in block { let s0 = x + 2.0 * w.cos() * s1 - s2; s2 = s1; s1 = s0; }
+            s1 * s1 + s2 * s2 - 2.0 * w.cos() * s1 * s2
+        };
+        let hz = (4..(rate / 10.0) as usize).map(|k| k as f64 * 5.0).max_by(|a, b| power(*a).total_cmp(&power(*b)))?;
+        Some((hz, 20.0 * (peak / 32768.0).log10()))
+    }
     /// Channels per frame in `pcm`.
     pub fn channels(&self) -> u32 { self.tx_layout().1 }
 
