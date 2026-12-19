@@ -1,8 +1,8 @@
 //! The machine around a chip, written once: the `Soc` implementations (ESP32-S3, ESP32-C3,
 //! ESP32-C6) plug their cores, memory map, peripherals and interrupt controller into
 //! `Machine<S>`, which owns the scheduler, device time, console, action scripts, the web UI
-//! protocol, real-time pacing, the image loaders and the board model. `devices` holds the
-//! chip-neutral models a board is built from.
+//! protocol, real-time pacing, the image loaders and the board interface (`board`); the
+//! boards themselves and the chips on them are `board_kit` and `chips`.
 // m5emu: the rewritten web layer leaves some upstream bookkeeping fields unused
 #![allow(dead_code)]
 pub mod ble;
@@ -12,7 +12,6 @@ pub mod cpu_clock;
 mod console;
 pub mod debug;
 pub mod devtime;
-pub mod devices;
 pub mod elf;
 pub mod gpio;
 pub mod host;
