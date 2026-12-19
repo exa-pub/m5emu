@@ -15,6 +15,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+resets = 1
 notes = "The launcher's first page."
 
 [[firmware]]
@@ -47,6 +48,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+resets = 1
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

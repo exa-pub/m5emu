@@ -14,3 +14,4 @@ notes = "closed vendor build linked from the wiki"
 [[firmware.proof]]
 name = "factory"
 seconds = 15
+resets = 1

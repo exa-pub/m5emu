@@ -18,8 +18,7 @@ device = "atoms3r-m12-echo-base"
 name = "uvc"
 seconds = 5
 screen = false
-console = ["uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous",
-           "uvc: frame 1, 1920x1080,", "uvc: frame 5, 1920x1080,"]
+log = ["uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous", "uvc: frame 1, 1920x1080,", "uvc: frame 5, 1920x1080,"]
 absent = ["not a whole JPEG", "not started"]
 notes = "A USB webcam on the OTG port (TinyUSB's video class, MJPEG over an isochronous endpoint of 512 bytes). The emulated host opens it as Linux's uvcvideo does for a viewer (probe, commit, alternate setting 1) and checks the frames it streams: whole JPEG images of the OV3660's test card, 1920x1080, about 5 a second (the full-speed bus carries 512 bytes a millisecond). The firmware's console goes with the USB connector to the OTG core, so the emulator's lines are what is checked."
 

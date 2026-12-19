@@ -19,7 +19,8 @@ name = "xiaozhi"
 seconds = 6
 coprocessor = "JC-C6-slave_v2.3.2.bin"
 console = ["SKU=guition-jc4880p443", "st7701_mipi: LCD ID: 88 80 00", "Backlight: Set brightness to 75", "STATE: starting"]
-notes = "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated)."
+blank = true
+notes = "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated). The golden is blank (grey): the starting screen's text is too small for the 96-pixel picture, so the console lines carry the proof."
 
 [[firmware]]
 name = "Guition factory demo V2.2 (P4 v1.x)"

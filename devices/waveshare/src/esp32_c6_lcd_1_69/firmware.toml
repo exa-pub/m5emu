@@ -59,7 +59,8 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["GAP procedure initiated: extended advertise", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["GAP procedure initiated: extended advertise", "connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 notes = "The packet-level controller (`--ble`) in place of the C6's own, on the world's air: the world's central connects to the extended advertiser, discovers its services and reads the device name."
 
 [[firmware.proof]]
@@ -72,7 +73,8 @@ script = """
 3.5 ble discover
 5.0 ble read 0x0003
 """
-console = ["GAP procedure initiated: extended advertise", "advertising service=cdab service=1118", "connection established; status=0", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+console = ["GAP procedure initiated: extended advertise", "connection established; status=0"]
+log = ["advertising service=cdab service=1118", "service start=0x000e end=0x001a uuid=1811", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
 notes = "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: it advertises with extended PDUs (ADV_EXT_IND on 37-39, AUX_ADV_IND on a secondary channel at 2M), the world's central answers with an AUX_CONNECT_REQ, connects, discovers the services and reads the device name."
 
 # A project of this repository (scripts/idf-example/ble_scan): a NimBLE observer that prints each
@@ -130,7 +132,8 @@ screen = false
 script = """
 0.0 world device at 5,0
 """
-console = ["phy:ax", "phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 86.0: ", "the access point's data MPDUs delivered by rate (Mbit/s): 86.0: "]
+console = ["phy:ax", "phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 86.0: ", "the access point's data MPDUs delivered by rate (Mbit/s): 86.0: "]
 notes = "802.11ax: the openwrt-mt7915 access point advertises HE Capabilities and HE Operation, the C6 associates in HE20 and uploads 5 m from it at 14.7 Mbit/s, its library sending HE SU PPDUs at HE MCS 7 with the 0.8 µs guard interval (86.0 Mbit/s; its HE-MCS map stops at 7) and the access point answering at the same rate."
 
 [[firmware.proof]]
@@ -140,5 +143,6 @@ screen = false
 script = """
 0.0 world device at 5,0
 """
-console = ["phy mode HT20, channel 6, access point 11ax 0", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 72.2: "]
+console = ["phy mode HT20, channel 6, access point 11ax 0", "upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 72.2: "]
 notes = "The same upload through the default openwrt-ath9k access point, which is 802.11n only: the C6 associates in HT20 and sends at HT MCS 7 with the short guard interval (72.2 Mbit/s)."

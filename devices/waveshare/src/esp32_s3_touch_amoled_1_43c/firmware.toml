@@ -13,12 +13,38 @@ notes = "flash 8 MB (image header)"
 
 [[firmware.proof]]
 name = "factory"
-seconds = 10
+seconds = 11.5
 script = """
 8.0 touch 305 305 1
 8.2 touch 305 305 0
+9.00 touch 116 140 1
+9.05 touch 138 161 1
+9.10 touch 159 182 1
+9.15 touch 180 203 1
+9.20 touch 201 225 1
+9.25 touch 222 246 1
+9.30 touch 244 267 1
+9.35 touch 265 288 1
+9.40 touch 286 309 1
+9.45 touch 307 330 1
+9.50 touch 328 352 1
+9.55 touch 350 373 1
+9.60 touch 350 373 0
+9.90 touch 350 163 1
+9.95 touch 333 180 1
+10.00 touch 316 197 1
+10.05 touch 299 214 1
+10.10 touch 282 231 1
+10.15 touch 265 248 1
+10.20 touch 248 265 1
+10.25 touch 231 282 1
+10.30 touch 214 299 1
+10.35 touch 197 316 1
+10.40 touch 180 333 1
+10.45 touch 163 350 1
+10.50 touch 163 350 0
 """
-notes = "The launcher; a tap opens Touch Test."
+notes = "The launcher; a tap opens Touch Test; two strokes on its canvas draw a red cross."
 
 [[firmware]]
 name = "ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6"

@@ -13,12 +13,38 @@ notes = "flash 32 MB (image header); needs the 32 MB flash of the WROOM-1U-N32R8
 
 [[firmware.proof]]
 name = "factory"
-seconds = 10
+seconds = 11.5
 script = """
 8.0 touch 82 310 1
 8.2 touch 82 310 0
+9.00 touch 48 144 1
+9.05 touch 68 170 1
+9.10 touch 89 196 1
+9.15 touch 109 223 1
+9.20 touch 129 249 1
+9.25 touch 150 275 1
+9.30 touch 170 301 1
+9.35 touch 191 327 1
+9.40 touch 211 353 1
+9.45 touch 231 380 1
+9.50 touch 252 406 1
+9.55 touch 272 432 1
+9.60 touch 272 432 0
+9.90 touch 272 168 1
+9.95 touch 255 190 1
+10.00 touch 237 212 1
+10.05 touch 220 233 1
+10.10 touch 202 255 1
+10.15 touch 185 277 1
+10.20 touch 167 299 1
+10.25 touch 150 321 1
+10.30 touch 132 343 1
+10.35 touch 115 364 1
+10.40 touch 97 386 1
+10.45 touch 80 408 1
+10.50 touch 80 408 0
 """
-notes = "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test."
+notes = "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test; two strokes on its canvas draw a red cross."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-3.5"

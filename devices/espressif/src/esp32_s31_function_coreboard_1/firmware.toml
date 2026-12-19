@@ -17,7 +17,8 @@ name = "xiaozhi"
 seconds = 4
 screen = false
 args = ["--debug", "wifi-frames"]
-console = ["ESP-ROM:esp32s31-20251218", "esp_psram: Found 16MB PSRAM device", "Es8311AudioCodec initialized", "WifiManager: Starting config AP", "Access Point started with SSID Xiaozhi-3501", "WifiBoard: WiFi config mode entered", "Alert [gear] Wi-Fi Configuration Mode", "beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'", "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01", "RX -> desc"]
+console = ["ESP-ROM:esp32s31-20251218", "esp_psram: Found 16MB PSRAM device", "Es8311AudioCodec initialized", "WifiManager: Starting config AP", "Access Point started with SSID Xiaozhi-3501", "WifiBoard: WiFi config mode entered", "Alert [gear] Wi-Fi Configuration Mode"]
+log = ["beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'", "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01", "RX -> desc"]
 absent = ["chgp_cal no done"]
 notes = "ROM, bootloader and app on both cores (JIT); the ES8311 answers on I2C and the start sound goes out on I2S through the AHB DMA; the PHY calibrates, Wi-Fi starts in station + soft-AP mode: the soft AP's beacons go on the air, the scans send probe requests, and the MAC receives the world's answer."
 
@@ -78,6 +79,7 @@ screen = false
 script = """
 0.0 world device at 60,0
 """
-console = ["upload: connected to the sink", "the station's data frames by rate (Mbit/s): 52.0: "]
+console = ["upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 52.0: "]
 notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0 Mbit/s and the steps its rate control takes), not at the link's rate."
 
