@@ -50,7 +50,7 @@ options:
   --no-web              run without the web UI
   --wifi SPEC           access point the board sees: ssid=NAME,psk=PASS[,chan=N][,rssi=DBM][,profile=NAME][,rate=MBIT|mcs=N]
                         (default ssid=M5EMU,psk=m5emu-wifi, rssi=-40, profile=openwrt-ath9k with Minstrel-HT;
-                        rate or mcs fixes the rate; profiles: openwrt-ath9k openwrt-mt7915 consumer-broadcom enterprise bench)
+                        rate or mcs fixes the rate; profiles: openwrt-ath9k openwrt-mt7915 consumer-broadcom enterprise keenetic-kn1011 bench)
   --no-wifi             no access point
   --no-internet         keep the emulated network closed: no NAT to the host's network
   --seed N              the world's seed: the chip's random numbers come from it (default: drawn at random, printed)
@@ -64,7 +64,7 @@ options:
   --mac XX:XX:XX:XX:XX:XX   factory MAC address in the eFuses
   --elf FILE            symbols for traces and reports
   --ble                 replace the firmware's BLE controller by the packet-level model at its VHCI
-                        (S3, C3, C6; needs --elf); without it the S3's runs on its link-controller model
+                        (S3, C3, C5, C6; needs --elf); without it the S3's runs on its link-controller model
   --coprocessor FILE    firmware of the board's co-processor (an app image or a merged image)
   --seconds N           stop after N seconds of emulated time
   --fast                run as fast as the host allows instead of in real time (the network then lags)
