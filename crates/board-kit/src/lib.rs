@@ -290,6 +290,8 @@ pub struct UartLink {
     pub soc_tx: u8,
     pub soc_rx: u8,
     pub part: Shared<dyn chips::radio::UartPart>,
+    /// control lines between the part and SoC pins: (pin, the part's name for it, the part drives it)
+    pub lines: Vec<(u8, &'static str, bool)>,
     /// what the part sent, in bytes
     pub sent: u64,
     pub heard: u64,
@@ -449,8 +451,27 @@ impl Board {
     pub fn with_uart<T: chips::radio::UartPart + 'static>(mut self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
         p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
-        self.uarts.push(UartLink { soc_tx, soc_rx, part: p, sent: 0, heard: 0 });
+        self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
         self
+    }
+    /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
+    /// drives (an input of the SoC) or one the SoC drives, by the part's name for it.
+    pub fn with_uart_line(mut self, pin: u8, name: &'static str, part_drives: bool) -> Self {
+        self.uarts.last_mut().expect("with_uart_line: no UART part yet").lines.push((pin, name, part_drives));
+        self
+    }
+    /// What the UART parts' output lines did, onto their pins.
+    fn follow_uart_lines(&mut self, now_us: u64) {
+        let mut edges = Vec::new();
+        for u in &self.uarts {
+            if !u.lines.iter().any(|l| l.2) { continue; }
+            for (name, level, at) in u.part.lock().unwrap().lines_out(now_us) {
+                if let Some(&(pin, _, _)) = u.lines.iter().find(|l| l.2 && l.1 == name) {
+                    edges.push(BoardEdge { cycle: (at as u128 * CYCLES_PER_SECOND as u128 / 1_000_000) as u64, pin, level });
+                }
+            }
+        }
+        self.edges.extend(edges);
     }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
     pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self }
@@ -666,6 +687,15 @@ impl BoardModel for Board {
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
         for &(pin, level) in changes { self.pin_change(pin, level); }
+        if self.uarts.iter().any(|u| !u.lines.is_empty()) {
+            let now = ns(self.cycle) / 1000;
+            for &(pin, level) in changes {
+                for u in &self.uarts {
+                    for &(p, name, part_drives) in &u.lines { if p == pin && !part_drives { u.part.lock().unwrap().line_in(name, level, now); } }
+                }
+            }
+            self.follow_uart_lines(now);
+        }
     }
     /// Output changes with the drive masks: where a master toggling an I2C bus's pins itself is
     /// followed (a line is low only while a pin drives it low), and where pins that switch a
@@ -1132,6 +1162,7 @@ impl BoardModel for Board {
         for u in &mut self.uarts {
             if route.transmits_on(u.soc_tx) { u.heard += 1; u.part.lock().unwrap().receive(byte, route.baud, now); }
         }
+        self.follow_uart_lines(now);
     }
     fn uart_rx(&mut self, cycle: VirtualCycle) -> Vec<esp_soc::uart::UartInput> {
         let now = ns(cycle) / 1000;
@@ -1142,6 +1173,7 @@ impl BoardModel for Board {
                 out.push(esp_soc::uart::UartInput::new(u.soc_rx, baud, data));
             }
         }
+        self.follow_uart_lines(now);
         out
     }
     fn networks(&mut self, f: &mut dyn FnMut(&mut world::net::VirtualNet)) {

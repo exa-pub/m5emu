@@ -1,6 +1,7 @@
 //! Radios on SPI or UART beside the SoC's own (LoRa transceivers, cellular modems). The
 //! directories with only a README document parts without a model.
 pub mod ml307;
+pub mod nt26;
 pub mod sx1262;
 
 use std::collections::VecDeque;
@@ -14,6 +15,11 @@ pub trait UartPart: Send + emu_snap::Snap {
     fn transmit(&mut self, now_us: u64) -> Option<(u32, Vec<u8>)>;
     /// Its supply came up or went away.
     fn set_powered(&mut self, _on: bool, _now_us: u64) {}
+    /// A control input of the part that a SoC output drives (DTR, a handshake's MRDY) changed.
+    fn line_in(&mut self, _name: &'static str, _level: bool, _now_us: u64) {}
+    /// Changes of the part's own output lines (RI, a handshake's SRDY) since the last call: the
+    /// line, its level and the µs it changed at (which may lie ahead, as the end of a pulse).
+    fn lines_out(&mut self, _now_us: u64) -> Vec<(&'static str, bool, u64)> { Vec::new() }
     /// The network a modem reaches (the operator's), for the emulator to give a way out to the
     /// host's network.
     fn network(&mut self) -> Option<&mut world::net::VirtualNet> { None }
