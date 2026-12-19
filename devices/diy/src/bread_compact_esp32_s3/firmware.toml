@@ -121,7 +121,7 @@ notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-nt26"
-devices = ["bread-compact-s3"]
+devices = ["bread-compact-s3-nt26"]
 kind = "xiaozhi"
 format = "zip"
 offset = 0x0
@@ -129,5 +129,10 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "03d1ae36d6894a471eeb7a3d76500306862bee47cd152cf46951c56e4c497e7f"
 size = 1609741
 notes = "zip holds merged-binary.bin (8949709 B, sha256 60c30fa429f9d6b90b350963447f975398cfbae8defaeadf033055b92f59a2ca), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "boots and waits for its 4G module (the NT26 has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected baud rate: 3000000", "Cellular data link up", "netif \"eth\" Got IP Address", "Network event: Connecting -> Connected", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The NT26K answers on the framed UART (AT and Ethernet frames, MRDY/SRDY handshake): it registers, its data device comes up after the handshake frame, the SoC's netif gets its address by DHCP from the operator's network, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries."
+

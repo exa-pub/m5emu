@@ -3,12 +3,12 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 466,
-  "devices": 238,
+  "devices": 239,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 412,
-   "partial": 11,
+   "proven": 413,
+   "partial": 10,
    "firmware-bug": 26,
    "not-run": 5,
    "not-emulated": 12
@@ -56,8 +56,8 @@
    },
    "esp32s3": {
     "images": 300,
-    "proven": 271,
-    "partial": 6,
+    "proven": 272,
+    "partial": 5,
     "firmware-bug": 7,
     "not-run": 4,
     "not-emulated": 12
@@ -138,8 +138,8 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 193,
-    "partial": 4,
+    "proven": 194,
+    "partial": 3,
     "firmware-bug": 24,
     "not-run": 0,
     "not-emulated": 6
@@ -460,6 +460,11 @@
     {
      "id": "bread-compact-s3cam",
      "title": "Bread Compact ESP32-S3 CAM (2.0\" LCD, camera)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "bread-compact-s3-nt26",
+     "title": "Bread Compact ESP32-S3 (0.91\" OLED, NT26 4G)",
      "soc": "esp32s3"
     }
    ],
@@ -5423,17 +5428,41 @@
    "size": 1609741,
    "parts": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 60c30fa429f9d6b90b350963447f975398cfbae8defaeadf033055b92f59a2ca), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "boots and waits for its 4G module (the NT26 has no model)",
-   "status_link": "devices/diy/src/bread_compact_esp32_s3/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "bread-compact-s3",
-     "status": "partial",
-     "proofs": []
+     "id": "bread-compact-s3-nt26",
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "bread-compact-s3-nt26",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "wifi",
+      "cellular"
+     ],
+     "console": [
+      "Detected baud rate: 3000000",
+      "Cellular data link up",
+      "netif \"eth\" Got IP Address",
+      "Network event: Connecting -> Connected",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/bread-compact-s3-nt26/4g.png",
+     "notes": "The NT26K answers on the framed UART (AT and Ethernet frames, MRDY/SRDY handshake): it registers, its data device comes up after the handshake frame, the SoC's netif gets its address by DHCP from the operator's network, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "diy/electronbot/v2.6.0_electron-bot.zip",

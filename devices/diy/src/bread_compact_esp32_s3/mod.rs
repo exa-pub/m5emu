@@ -30,9 +30,12 @@
 //! inverted, no mirror); the parts from the research README (the kit's wiring guide). The ML307
 //! and NT26 builds use the OLED board's pins with a 4G module on GPIO 11 and 12: the OLED boards
 //! carry an ML307R there, the SoC's TX on GPIO 12 and RX on 11 (`bread-compact-ml307/config.h`
-//! L52-53, passed as `DualNetworkBoard(ML307_TX_PIN, ML307_RX_PIN)`).
+//! L52-53, passed as `DualNetworkBoard(ML307_TX_PIN, ML307_RX_PIN)`). `bread-compact-s3-nt26` is
+//! the 0.91" board with an NT26K in its place, which adds its handshake lines: MRDY on GPIO 9 (the
+//! SoC's output) and SRDY on GPIO 10 (`bread-compact-nt26/config.h` L55-58, passed as
+//! `Nt26Board(NT26_TX_PIN, NT26_RX_PIN, NT26_DTR_PIN, NT26_RI_PIN)`).
 //!
-//! Not modelled: the lamp output (GPIO 18 on the OLED build), the NT26. Guesses (in the
+//! Not modelled: the lamp output (GPIO 18 on the OLED build). Guesses (in the
 //! README's discrepancies): the S3 CAM's camera is taken to be an OV2640 (the board README's;
 //! the kit is sold with others); the touch key's chip pulls its output low while touched.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
@@ -41,6 +44,7 @@ use chips::camera::ov2640::Ov2640;
 use chips::display::ssd1306::{Oled, SSD1306, SSD1306_128X32};
 use chips::display::st7789::ST7789;
 use chips::radio::ml307::Ml307;
+use chips::radio::nt26::Nt26;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
@@ -48,12 +52,16 @@ pub const PIN_LED: u8 = 48;
 /// The 4G module's UART on the OLED boards: the SoC's TX and RX.
 pub const PIN_MODEM_TX: u8 = 12;
 pub const PIN_MODEM_RX: u8 = 11;
+/// The NT26's handshake lines: MRDY (the SoC's DTR output) and SRDY (its RI input).
+pub const PIN_NT26_MRDY: u8 = 9;
+pub const PIN_NT26_SRDY: u8 = 10;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
-pub enum Model { Oled32, Oled64, Lcd, Cam }
+pub enum Model { Oled32, Oled64, Lcd, Cam, Oled32Nt26 }
 impl Model {
     fn id(self) -> &'static str {
-        match self { Model::Oled32 => "bread-compact-s3", Model::Oled64 => "bread-compact-s3-128x64", Model::Lcd => "bread-compact-s3-lcd", Model::Cam => "bread-compact-s3cam" }
+        match self { Model::Oled32 => "bread-compact-s3", Model::Oled64 => "bread-compact-s3-128x64", Model::Lcd => "bread-compact-s3-lcd", Model::Cam => "bread-compact-s3cam",
+                     Model::Oled32Nt26 => "bread-compact-s3-nt26" }
     }
     /// (microphone data, amplifier data)
     fn audio(self) -> (u8, u8) { if self == Model::Cam { (42, 39) } else { (6, 7) } }
@@ -91,10 +99,15 @@ fn build(model: Model) -> Board {
         .with_audio_chip_in(mic, &shared(inmp441::new(false)));
     let panel = ST7789.glass("ST7789-240x320", 240, 320, 0, 0);
     match model {
-        Model::Oled32 | Model::Oled64 => {
-            let oled = shared(Oled::new(if model == Model::Oled32 { SSD1306_128X32 } else { SSD1306 }));
-            b.with_key("touch", 47).with_key("vol+", 40).with_key("vol-", 39).with_display(&oled)
-                .with_i2c(I2cBus::new(41, 42).chip(0x3c, &oled)).with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new())).ready()
+        Model::Oled32 | Model::Oled64 | Model::Oled32Nt26 => {
+            let oled = shared(Oled::new(if model == Model::Oled64 { SSD1306 } else { SSD1306_128X32 }));
+            let b = b.with_key("touch", 47).with_key("vol+", 40).with_key("vol-", 39).with_display(&oled)
+                .with_i2c(I2cBus::new(41, 42).chip(0x3c, &oled));
+            if model == Model::Oled32Nt26 {
+                b.with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Nt26::new())).with_uart_line(PIN_NT26_MRDY, "mrdy", false).with_uart_line(PIN_NT26_SRDY, "srdy", true).ready()
+            } else {
+                b.with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new())).ready()
+            }
         }
         Model::Lcd => b.with_spi(SpiBus::new(21, 47, None).panel(panel, 41, 40)).ready(),
         Model::Cam => {
@@ -109,10 +122,12 @@ pub fn board_oled32() -> Board { build(Model::Oled32) }
 pub fn board_oled64() -> Board { build(Model::Oled64) }
 pub fn board_lcd() -> Board { build(Model::Lcd) }
 pub fn board_cam() -> Board { build(Model::Cam) }
+pub fn board_nt26() -> Board { build(Model::Oled32Nt26) }
 
 pub fn devices() -> Vec<Device> {
     vec![Device { info: family().device(Model::Oled32.id()), build: board_oled32 }, Device { info: family().device(Model::Oled64.id()), build: board_oled64 },
-         Device { info: family().device(Model::Lcd.id()), build: board_lcd }, Device { info: family().device(Model::Cam.id()), build: board_cam }]
+         Device { info: family().device(Model::Lcd.id()), build: board_lcd }, Device { info: family().device(Model::Cam.id()), build: board_cam },
+         Device { info: family().device(Model::Oled32Nt26.id()), build: board_nt26 }]
 }
 
 #[cfg(test)]

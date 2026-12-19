@@ -130,3 +130,24 @@ holes = [
   { kind = "mic", at = [4.0, 4.0, 3.0, 3.0], label = "INMP441" },
   { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
 ]
+
+[[device]]
+id = "bread-compact-s3-nt26"
+aliases = ["bread-compact-nt26"]
+title = "Bread Compact ESP32-S3 (0.91\" OLED, NT26 4G)"
+summary = "ESP32-S3 dev board on a breadboard: SSD1306 128x32 OLED, INMP441, MAX98357A, BOOT, touch and volume keys, WS2812, NT26K 4G module"
+panels = ["SSD1306-128x32"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 12.0, 22.4, 5.6]
+cover = [27.0, 9.0, 28.4, 11.6]
+pixels = [128, 32]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 45.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
+  { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]

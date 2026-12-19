@@ -558,9 +558,12 @@ and each one is listed in the README's known discrepancies when it ships.
   network has the world's clock and endpoints; with `--internet` and neither `--record` nor
   `--replay`, a NAT of its own to the host (not recorded). `BoardModel::networks` hands these
   networks to the emulator.
+  A modem that carries Ethernet frames instead (the NT26K on its framed UART) hands them to
+  its `VirtualNet` as a station does.
   - **Proof**: the xiaozhi ML307 builds (Bread Compact, Xingzhi Cube, ATK-DNESP32S3-BOX2) make
     their OTA check through the module's HTTP client: the name resolves, the connection is
-    refused on the closed network, and with the host's network it connects and fails at TLS.
+    refused on the closed network, and with the host's network it connects and fails at TLS. The
+    NT26 build gets its address by DHCP through the module and makes the same check over lwIP.
 
 ## Principles
 

@@ -289,7 +289,7 @@ def proof_checks(p):
     elif re.search(r"access point|config AP|beacon|Wi-?Fi Configuration Mode|WiFi config mode|WIFI:T:|wifi_configuring",
                    console, re.I):
         out.append("wifi-setup")
-    if re.search(r"Detected modem|PDP Context", console):
+    if re.search(r"Detected modem|PDP Context|Cellular data link up", console):
         out.append("cellular")
     if re.search(r"camera|sc2336|/9j/|take_photo|摄像头", console, re.I):
         out.append("camera")

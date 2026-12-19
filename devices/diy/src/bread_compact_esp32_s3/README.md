@@ -10,10 +10,12 @@ v2.6.0 Wi-Fi builds of each (`bread-compact-wifi`, `-wifi-128x64`, `-wifi-lcd`, 
 each boots to the Wi-Fi configuration screen and plays its prompt, the CAM build finds its camera
 and streams frames; BOOT starts the audio test. The OLED boards carry an ML307R on GPIO 11/12: both ML307
 builds find it, register and make their OTA check through the module's HTTP client. The NT26
-build waits for its (unmodelled) module.
+build runs on `--device bread-compact-s3-nt26`, the 0.91" board with an NT26K instead: it
+starts the module's data device, gets its address by DHCP over the framed UART and makes its OTA
+check through it.
 
 Known discrepancies: the CAM build's camera is taken to be an OV2640; the lamp output on GPIO 18
-and the NT26 are not modelled; the ML307R's guesses ([its README](../../../../crates/chips/src/radio/ml307/README.md));
+is not modelled; the guesses of the ML307R and the NT26K ([ML307](../../../../crates/chips/src/radio/ml307/README.md), [NT26](../../../../crates/chips/src/radio/nt26/README.md));
 the breadboard layout is an estimate.
 
 ## Variants

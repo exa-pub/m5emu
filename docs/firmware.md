@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 412 proven, 11 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 239 devices in 176 families and for 6 boards documented but not emulated yet: 413 proven, 10 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
 | esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 300 | 271 | 6 | 7 | 4 | 12 |
+| esp32s3 | 300 | 272 | 5 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 193 | 4 | 24 |  | 6 |
+| [xiaozhi](#xiaozhi) | 227 | 194 | 3 | 24 |  | 6 |
 
 ## By kind
 
@@ -420,7 +420,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (dfrobot-df-k10) | 2.6.0 | [dfrobot/unihiker_k10](#dfrobotunihiker_k10) | `unihiker-k10` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-ml307 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-ml307-128x64 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-128x64` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 bread-compact-nt26 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 bread-compact-nt26 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-nt26` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-wifi | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-wifi-128x64 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-128x64` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-wifi-lcd | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-lcd` | **proven** |
@@ -756,7 +756,6 @@ Bread Compact ESP32-S3 (DIY breadboard): [firmware.toml](../devices/diy/src/brea
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `ba384f56cb52…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 | [xiaozhi v2.6.0 bread-compact-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `faf3166764db…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
-| [xiaozhi v2.6.0 bread-compact-nt26](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-nt26.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.5 MB | `03d1ae36d689…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: boots and waits for its 4G module (the NT26 has no model) ([note](../devices/diy/src/bread_compact_esp32_s3/README.md)) |
 
 ##### `bread-compact-s3-128x64` Bread Compact ESP32-S3 (0.96" OLED) (esp32s3)
 
@@ -776,6 +775,12 @@ Bread Compact ESP32-S3 (DIY breadboard): [firmware.toml](../devices/diy/src/brea
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-wifi-s3cam](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-s3cam.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `ffee2d127d24…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, camera, 8 s |
+
+##### `bread-compact-s3-nt26` Bread Compact ESP32-S3 (0.91" OLED, NT26 4G) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [xiaozhi v2.6.0 bread-compact-nt26](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-nt26.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.5 MB | `03d1ae36d689…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, wifi, cellular, 4 s |
 
 #### diy/electronbot
 
