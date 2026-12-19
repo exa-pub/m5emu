@@ -1,0 +1,8 @@
+# Reasons for the differences between the models and the register truth that stay
+# (crates/soc/<soc>/tests/regtruth.known), applied by `python3 scripts/regtruth.py --annotate` to
+# entries without one: `soc kind name-regex | reason`, `*` for any SoC or kind, first match wins.
+# Entries a rule does not cover and that no proof reads get "not read by any proof".
+# Kinds: reset, reserved (reads 1 after reset), reserved-written, ro-written, rw-lost, wo-echo, panic.
+
+* reserved-written .* | class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+* wo-echo .* | class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back

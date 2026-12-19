@@ -76,7 +76,7 @@ impl Device for IntMatrix {
             0x200..=0x20c => self.status[((o - 0x200) / 4) as usize],
             0x220 => self.status[4],
             0x3fc => 0x0220_1150,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -84,7 +84,7 @@ impl Device for IntMatrix {
         match o {
             o if o < 128 * 4 => self.map[core][(o / 4) as usize] = v & 0x3f,
             0x214..=0x21c => self.map[core][(133 + (o - 0x214) / 4) as usize] = v & 0x3f,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::INTMAP
     }
@@ -97,11 +97,11 @@ pub struct HpSys { pub sw_int: u32, ram: RegRam }
 impl Default for HpSys { fn default() -> Self { Self::new() } }
 impl HpSys { pub fn new() -> Self { HpSys { sw_int: 0, ram: RegRam::new() } } }
 impl Device for HpSys {
-    fn read(&mut self, off: u32) -> u32 { match off { 0x10..=0x1c => (self.sw_int >> ((off - 0x10) / 4)) & 1, _ => self.ram.read(off) } }
+    fn read(&mut self, off: u32) -> u32 { match off { 0x10..=0x1c => (self.sw_int >> ((off - 0x10) / 4)) & 1, _ => self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x10..=0x1c => { let b = (off - 0x10) / 4; if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }
@@ -118,9 +118,12 @@ impl ClkRst { pub fn new() -> Self { ClkRst { ram: RegRam::new() } } }
 impl Device for ClkRst {
     fn read(&mut self, off: u32) -> u32 {
         let v = self.ram.read(off);
-        match off { 0x04 => v & !(1 << 4), 0x38 => v & !(1 << 8), 0xbc => v | 0x155, _ => v }
+        match off { 0x04 => v & !(1 << 4), 0x38 => v & !(1 << 8), 0xbc => v | 0x155, 0x50..=0x5c | 0x68..=0x70 | 0x9c | 0xc4 => v, _ => self.ram.fallback_read(off) }
     }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off { 0x04 | 0x38 | 0xbc | 0x50..=0x5c | 0x68..=0x70 | 0x9c | 0xc4 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        WriteEffect::NONE
+    }
 }
 
 /// The source clock UART `n` (0 or 1) transmits with, after its divider: the source select
@@ -139,33 +142,47 @@ pub fn uart_sclk_hz(clkrst: &ClkRst, n: usize) -> u64 {
 /// The always-on LP blocks as one device, each 4 KB block at its own offset: LP_SYS (0x0000,
 /// software reset in `SYS_CTRL` bit 1, core 1's boot address at 0x164, the scratch registers),
 /// LP_CLKRST (0x1000, the reset cause of both HP cores at 0x10 bits 12:7 and 19:14), LP_TIMER
-/// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000).
+/// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000, the
+/// RTC watchdog, `esp_periph::rwdt`). Each block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub ram: RegRam, pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64 }
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0 } }
-    pub fn core1_boot_addr(&self) -> u32 { self.ram.read(0x164) }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt() } }
+    pub fn core1_boot_addr(&self) -> u32 { self.rams[0].read(0x164) }
+    fn ram(&self, off: u32) -> &RegRam { &self.rams[((off >> 12) as usize).min(3)] }
+    fn ram_mut(&mut self, off: u32) -> &mut RegRam { &mut self.rams[((off >> 12) as usize).min(3)] }
 }
 impl Device for LpAon {
     fn read(&mut self, off: u32) -> u32 {
         match off {
-            0x1010 => (self.ram.read(off) & !(0x3f << 7 | 0x3f << 14)) | (self.reset_cause & 0x3f) << 7 | (self.reset_cause & 0x3f) << 14,
-            0x2010 => self.ram.read(off) & !(1 << 28),
+            0x6000..=0x6018 => self.wdt.read(off - 0x6000).unwrap_or(0),
+            0x6024 => (self.wdt.int_raw as u32) << 31,                         // LP_WDT_INT_RAW.LP_WDT
+            0x1010 => (self.ram(off).read(off) & !(0x3f << 7 | 0x3f << 14)) | (self.reset_cause & 0x3f) << 7 | (self.reset_cause & 0x3f) << 14,
+            0x2010 => self.ram(off).read(off) & !(1 << 28),
             0x2014 => self.time_latch as u32, 0x2018 => (self.time_latch >> 32) as u32,
-            _ => self.ram.read(off),
+            0x0008 | 0x0164 => self.ram(off).read(off),
+            _ => self.ram(off).fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
-            0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram.write(off, v & !2); }
-            0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v); }
-            _ => self.ram.write(off, v),
+            0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
+            0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
+            0x0008 | 0x0164 | 0x1010 => self.ram_mut(off).write(off, v),
+            0x6000..=0x6018 => { self.wdt.write(off - 0x6000, v); }
+            0x6030 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },            // LP_WDT_INT_CLR
+            _ => self.ram_mut(off).fallback_write(off, v),
         }
         WriteEffect::NONE
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
-    fn tick(&mut self, ticks: u64) { self.slow_ticks += ticks; }
+    fn tick(&mut self, ticks: u64) {
+        self.slow_ticks += ticks;
+        if let Some(cause) = self.wdt.tick(ticks) { if !self.sw_reset { self.sw_reset = true; self.reset_cause = cause; } }
+    }
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until() }
 }
 
 /// The cache controller (`register/hw_ver1/soc/cache_reg.h`, at 0x3FF1_0000): freeze, lock,
@@ -218,10 +235,10 @@ pub struct Adc { ram: RegRam }
 impl Default for Adc { fn default() -> Self { Adc { ram: RegRam::new() } } }
 impl Device for Adc {
     fn read(&mut self, off: u32) -> u32 {
-        let v = self.ram.read(off);
+        let v = match off { 0x004 | 0x054 => self.ram.read(off), _ => self.ram.fallback_read(off) };
         if off == 0x054 && self.ram.read(0x004) & 1 << 24 != 0 { v | 3 << 30 } else { v }
     }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { match off { 0x004 | 0x054 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) } WriteEffect::NONE }
 }
 
 /// The LP SAR ADC controller (LP_ADC, 0x5012_7000, `register/hw_ver1/soc/lp_adc_reg.h`), whose
@@ -260,9 +277,9 @@ impl LpAdc {
     }
 }
 impl Device for LpAdc {
-    fn read(&mut self, off: u32) -> u32 { self.ram.read(off) }
+    fn read(&mut self, off: u32) -> u32 { match off { 0x0c | 0x14 | 0x30 | 0x38 => self.ram.read(off), _ => self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        if off == 0x0c || off == 0x30 { self.meas(off, v); } else { self.ram.write(off, v); }
+        match off { 0x0c | 0x30 => self.meas(off, v), 0x14 | 0x38 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }
@@ -285,7 +302,7 @@ impl P4Gpio {
             0x74..=0x154 => self.g.pin_config(((off - 0x74) / 4) as u8),
             0x158..=0x554 => self.g.read(off - 4),
             0x558..=0x638 => self.g.func_out_sel.get(((off - 0x558) / 4) as usize).copied().unwrap_or(0x100),
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -295,7 +312,7 @@ impl P4Gpio {
             0x74..=0x154 => self.g.set_pin_config(((off - 0x74) / 4) as u8, v),
             0x158..=0x554 => self.g.write(off - 4, v),
             0x558..=0x638 => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0x558) / 4) as usize) { *s = v; } }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
 }
@@ -461,6 +478,7 @@ fn lp_gpio_at_reset() -> RegRam {
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }

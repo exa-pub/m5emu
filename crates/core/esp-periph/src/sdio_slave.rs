@@ -369,11 +369,11 @@ impl SdioSlave {
 impl Device for SdioSlave {
     fn read(&mut self, off: u32) -> u32 {
         match off {
-            o if o < SLC => self.hinf[(o / 4) as usize & 0x3ff],
+            o if o < SLC => { crate::mmio::unmodelled(); self.hinf[(o / 4) as usize & 0x3ff] }
             o if o < SLCHOST => match o - SLC {
                 S_INT_RAW => self.raw(),
                 S_INT_ST => self.raw() & self.s(S_INT_ENA),
-                r => self.slc[(r / 4) as usize & 0x3ff],
+                r => { crate::mmio::unmodelled(); self.slc[(r / 4) as usize & 0x3ff] }
             },
             o => self.link.lock().unwrap().host_reg(o - SLCHOST),
         }
@@ -382,7 +382,7 @@ impl Device for SdioSlave {
         match off {
             o if o < SLC => {
                 self.hinf[(o / 4) as usize & 0x3ff] = v;
-                if o == 0x4 { self.link.lock().unwrap().ioready = v & 0b10 != 0; }
+                if o == 0x4 { self.link.lock().unwrap().ioready = v & 0b10 != 0; } else { crate::mmio::unmodelled(); }
             }
             o if o < SLCHOST => {
                 let r = o - SLC;
@@ -414,7 +414,7 @@ impl Device for SdioSlave {
                         if v & 1 << 21 != 0 { b.pkt_len = (b.pkt_len + 1) & 0xfffff; }
                         if v & 1 << 22 != 0 { b.pkt_len = (b.pkt_len + w) & 0xfffff; }
                     }
-                    _ => {}
+                    _ => crate::mmio::unmodelled(),
                 }
                 // the link registers' start/stop/restart bits clear themselves
                 let keep = if matches!(r, S_RX_LINK | S_TX_LINK) { v & !(LINK_START | LINK_STOP | LINK_RESTART) } else { v };

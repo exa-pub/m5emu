@@ -67,7 +67,7 @@ impl Aes {
             0x50..=0x5c => self.iv[((off - 0x50) / 4) as usize],
             0x90 => self.dma as u32, 0x94 => self.block_mode, 0x98 => self.num_blocks,
             0xb0 => self.int_ena,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -86,7 +86,7 @@ impl Aes {
                 if self.dma { self.state = 1; self.dma_pending = true; }        // the bus walks the descriptors
                 else { self.transform(); self.state = 0; }
             },
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     fn transform(&mut self) {

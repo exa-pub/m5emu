@@ -76,11 +76,11 @@ impl Device for IntMatrix {
             o if o < src::COUNT as u32 * 4 => self.map[(o / 4) as usize],
             0x150..=0x158 => self.status[((off - 0x150) / 4) as usize],   // INT_STATUS_REG_0..2
             0x7fc => 0x0240_0720,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match off { o if o < src::COUNT as u32 * 4 => self.map[(o / 4) as usize] = v & 0x3f, _ => self.ram.write(off, v) }
+        match off { o if o < src::COUNT as u32 * 4 => self.map[(o / 4) as usize] = v & 0x3f, _ => self.ram.fallback_write(off, v) }
         WriteEffect::INTMAP
     }
 }
@@ -189,11 +189,11 @@ pub struct IntPri { pub sw_int: u32, ram: RegRam }
 impl Default for IntPri { fn default() -> Self { Self::new() } }
 impl IntPri { pub fn new() -> Self { IntPri { sw_int: 0, ram: RegRam::new() } } }
 impl Device for IntPri {
-    fn read(&mut self, off: u32) -> u32 { match off { 0x90..=0x9c => (self.sw_int >> ((off - 0x90) / 4)) & 1, _ => self.ram.read(off) } }
+    fn read(&mut self, off: u32) -> u32 { match off { 0x90..=0x9c => (self.sw_int >> ((off - 0x90) / 4)) & 1, _ => self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x90..=0x9c => { let b = (off - 0x90) / 4; if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }
@@ -215,10 +215,13 @@ impl Device for Cache {
             0x094 => (v & !0xf) | (1 << 4),                                             // SYNC_CTRL: the four ENA bits self-clear, SYNC_DONE
             0x0bc | 0x0d4 => (v & !1) | (1 << 1),                                       // L1_ICACHE2 / L1_CACHE PRELOAD_CTRL: PRELOAD_DONE
             0x108 | 0x130 => v | (1 << 1),                                              // AUTOLOAD_CTRL: AUTOLOAD_DONE
-            _ => v,
+            _ => self.ram.fallback_read(off),
         }
     }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off { 0x028 | 0x084 | 0x094 | 0x0bc | 0x0d4 | 0x108 | 0x130 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        WriteEffect::NONE
+    }
 }
 impl Cache { pub fn new() -> Self { Cache { ram: RegRam::new() } } }
 
@@ -247,16 +250,25 @@ impl Pcr {
             0x124 => 480 << 8 | 20,                                    // SYSCLK_FREQ_QUERY_0: SPLL 480 MHz, FOSC 20 MHz (a guess, see the README)
             0x144 => v & !1,                                           // BUS_CLK_UPDATE
             0xffc => 0x0240_0720,
+            // LEDC_SCLK_CONF, I2S_{TX,RX}_CLKM_CONF / _DIV_CONF: `Peripherals::write32` carries them into the models
+            0x04c | 0x078..=0x084 => v,
             _ => match PCR_READY.iter().find(|&&(o, _)| o == off) {
                 Some(&(_, ready)) => if v & 2 == 0 { v | ready } else { v & !ready },
-                None => v,
+                None => self.ram.fallback_read(off),
             },
         }
     }
 }
 impl Device for Pcr {
     fn read(&mut self, off: u32) -> u32 { Pcr::read(self, off) }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x110 | 0x144 | 0x04c | 0x078..=0x084 => self.ram.write(off, v),
+            o if PCR_READY.iter().any(|&(r, _)| r == o) => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
+        }
+        WriteEffect::NONE
+    }
 }
 
 /// The analog I2C master (`LP_I2C_ANA_MST`, 0x600B2400): CTRL (0x0) takes [7:0] the slave block,
@@ -271,12 +283,12 @@ impl Device for AnaMst {
         match off {
             0x0 => self.ram.read(0) & !(1 << 25),                       // never busy
             0x8 => (self.ram.read(8) & !0xff) | *self.ana.get(&(self.ram.read(0) & 0xffff)).unwrap_or(&0) as u32,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if off == 0 && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
-        self.ram.write(off, v);
+        if off == 0 || off == 8 { self.ram.write(off, v) } else { self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -314,11 +326,11 @@ impl Device for GpioC5 {
     fn read(&mut self, off: u32) -> u32 {
         match off {
             0xdfc => 0x0240_0720,
-            _ => match Self::map(off) { Some(o) => self.0.read(o), None => self.0.read(0x700 + off) },
+            _ => match Self::map(off) { Some(o) => self.0.read(o), None => { mmio::unmodelled(); self.0.read(0x700 + off) } },
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match Self::map(off) { Some(o) => Device::write(&mut self.0, o, v), None => Device::write(&mut self.0, 0x700 + off, v) }
+        match Self::map(off) { Some(o) => Device::write(&mut self.0, o, v), None => { mmio::unmodelled(); Device::write(&mut self.0, 0x700 + off, v) } }
     }
     fn irq_sources(&self) -> u64 { Device::irq_sources(&self.0) }
 }
@@ -398,9 +410,9 @@ impl AxiDma {
     }
 }
 impl Device for AxiDma {
-    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => Device::read(&mut self.dma, o), None => self.ram.read(off) } }
+    fn read(&mut self, off: u32) -> u32 { match Self::map(off) { Some(o) => Device::read(&mut self.dma, o), None => self.ram.fallback_read(off) } }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match Self::map(off) { Some(o) => { Device::write(&mut self.dma, o, v); } None => self.ram.write(off, v) }
+        match Self::map(off) { Some(o) => { Device::write(&mut self.dma, o, v); } None => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
     fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
@@ -417,8 +429,8 @@ impl IoMuxC5 {
     pub fn pad(&self, pin: u8) -> u32 { self.0.read(4 + 4 * pin as u32) }
 }
 impl Device for IoMuxC5 {
-    fn read(&mut self, off: u32) -> u32 { if off == 0x1fc { 0x0240_0720 } else { self.0.read(off + 4) } }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.0.write(off + 4, v); WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 { if off == 0x1fc { 0x0240_0720 } else if off < 4 * GPIO_PINS { self.0.read(off + 4) } else { self.0.fallback_read(off + 4) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { if off < 4 * GPIO_PINS { self.0.write(off + 4, v) } else { self.0.fallback_write(off + 4, v) } WriteEffect::NONE }
 }
 
 /// The eFuse controller: the shared model with the C5's register positions. The command
@@ -462,7 +474,9 @@ impl Device for LpSysC5 {
         WriteEffect::NONE
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
-    fn tick(&mut self, ticks: u64) { self.0.slow_ticks += ticks; }
+    fn tick(&mut self, ticks: u64) { self.0.tick_slow(ticks); }
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { self.0.wdt.ticks_until() }
 }
 
 /// The SPI flash/PSRAM controllers are the shared `SpiMem`; the C5 reports its AXI FIFOs empty in
@@ -592,6 +606,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }

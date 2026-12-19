@@ -62,7 +62,7 @@ impl Intc {
             0x110 => self.lines.level | self.lines.edge_pending,     // EIP_STATUS: raw source state
             0x114..=0x190 => self.lines.pri[((off - 0x114) / 4) as usize],
             0x194 => self.lines.thresh,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
 
@@ -74,7 +74,7 @@ impl Intc {
             0x10c => self.lines.edge_pending &= !v,            // CPU_INT_CLEAR
             0x114..=0x190 => self.lines.pri[((off - 0x114) / 4) as usize] = v & 0xf,
             0x194 => self.lines.thresh = v & 0xf,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
 }
@@ -100,10 +100,15 @@ impl Extmem {
             0x0b0 => 0x001,                        // CACHE_STATE: icache idle
             0x0cc => if v & 1 != 0 { v | (1 << 2) } else { v & !(1 << 2) },   // ICACHE_FREEZE: DONE follows ENA
             0x3fc => 0x2007_0000,                  // DATE
-            _ => v,
+            _ => self.ram.fallback_read(off),
         }
     }
-    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v); }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off {
+            0x01c | 0x028 | 0x034 | 0x040 | 0x0cc => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
+        }
+    }
 }
 
 
@@ -219,6 +224,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }

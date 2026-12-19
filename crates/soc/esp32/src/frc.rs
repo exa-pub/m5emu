@@ -73,7 +73,7 @@ impl Device for Frc {
             0x04 => t.count,
             0x08 => t.ctrl | if t.pending { CTRL_INT_STATUS } else { 0 },
             0x10 => t.alarm,
-            _ => 0,
+            _ => { esp_periph::mmio::unmodelled(); 0 }
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -84,7 +84,7 @@ impl Device for Frc {
             0x08 => t.ctrl = v & 0xff,
             0x0c => if v & 1 != 0 { t.pending = false; },
             0x10 => t.alarm = v,
-            _ => {}
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }

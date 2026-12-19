@@ -1,11 +1,13 @@
 # esp-periph
 
 Peripheral IP that Espressif chips share, written once: the MMIO dispatch (`mmio.rs`,
-`device_set!`: an unmodelled 4 KiB block falls back to register RAM that reads back what was
-written), timers (`timg`, `systimer`), interrupt lines (`intmtx`), GPIO, I2C, GP-SPI, SPI0/1
+`device_set!`: an unmodelled 4 KiB block, and an offset a modelled device does not handle, fall
+back to register RAM that answers as the SoC's register description says: the reset value until
+written, read-only bits at reset, write-only and reserved bits 0; byte and halfword accesses are
+read-modify-writes of the word), the register truth check (`regcheck.rs`), timers (`timg`, `systimer`), interrupt lines (`intmtx`), GPIO, I2C, GP-SPI, SPI0/1
 (`spi_mem`), I2S pacing, GDMA register state, SD/MMC host, SDIO slave, USB (DWC2 device and host,
-Serial/JTAG, a control pipe), RMT, LEDC, MCPWM, SAR ADC, RTC_CNTL, eFuse, SHA, AES, RSA, HMAC/DS,
-RNG, UART. Each SoC crate maps them and walks their DMA descriptors.
+Serial/JTAG, a control pipe), RMT, LEDC, MCPWM, SAR ADC, RTC_CNTL, the RTC watchdog (`rwdt`), eFuse,
+SHA, AES, RSA, HMAC/DS, RNG, UART. Each SoC crate maps them and walks their DMA descriptors.
 
 ## Correctness
 

@@ -106,6 +106,18 @@ has WiFi and BLE (its own controller as the C6's) but no 802.15.4 or timing mode
 
 Known discrepancies:
 
+- Caches are not modelled as storage: a store reaches memory at once, so DMA sees CPU writes
+  without a cache write-back and the CPU sees DMA writes without an invalidation. Firmware that
+  forgets `esp_cache_msync` around DMA on PSRAM (S3, C5, P4, S31) or on the P4's internal memory
+  works here and shows stale data on silicon.
+- Registers no model handles answer from Espressif's register descriptions (the SVDs of esp-pacs
+  with ESP-IDF's access types, `crates/soc/<soc>/src/regspec.txt`): their reset value until
+  written, read-only bits at reset; nothing behind them acts. A byte or halfword access to a
+  register is a word access, a store a read-modify-write of the word (so a byte store to a FIFO
+  register pops a byte); the PMS alignment interrupt is not modelled.
+- Watchdogs: the RTC watchdog bites on every SoC, but not in its flash-boot mode, and the timer
+  groups' watchdogs (MWDT) and the super watchdog are not modelled: a firmware that would be
+  reset by them runs on.
 - A co-processor's flash gets ESP-Hosted's `partitions_eh_cp_ota_4m.csv` table in front of an
   application image and starts it without a bootloader; its MAC is the main chip's with the top
   bit of the last byte flipped; it runs 100 µs at a time in turns with the main chip, so its

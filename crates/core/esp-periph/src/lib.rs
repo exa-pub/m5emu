@@ -6,6 +6,7 @@
 pub mod device;
 pub mod mmio;
 pub mod regram;
+pub mod regcheck;
 pub mod crypto;
 pub mod i2c;
 pub mod uart;
@@ -18,6 +19,7 @@ pub mod gpio;
 pub mod ledc;
 pub mod mcpwm;
 pub mod rtc_cntl;
+pub mod rwdt;
 pub mod analog;
 pub mod sar_adc;
 pub mod efuse;

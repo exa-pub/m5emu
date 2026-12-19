@@ -48,10 +48,10 @@ impl Gdma {
                 0x80 => c.link & 0xF_FFFF,
                 0x84 => if c.running { (c.desc & 0x3ffff) | (1 << 20) } else { 0 },   // OUT_STATE: dscr addr + state
                 0x88 => c.eof_desc, 0x8c => c.eof_desc, 0x90 => c.desc, 0xa4 => c.pri, 0xa8 => c.peri_sel,
-                _ => self.ram.read(off),
+                _ => self.ram.fallback_read(off),
             };
         }
-        match off { 0x3c8 => self.misc, 0x40c => 0x2008250, _ => self.ram.read(off) }
+        match off { 0x3c8 => self.misc, 0x40c => 0x2008250, _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         if off < GDMA_CH_STRIDE * GDMA_CHANNELS as u32 {
@@ -75,7 +75,7 @@ impl Gdma {
                         if v & (1 << 21) != 0 { r.running = false; }                                                                 // STOP
                     }
                     0x44 => r.pri = v, 0x48 => r.peri_sel = v & 0x3f,
-                    _ => self.ram.write(off, v),
+                    _ => self.ram.fallback_write(off, v),
                 }
                 return;
             }
@@ -89,11 +89,11 @@ impl Gdma {
                     if v & (1 << 20) != 0 { c.running = false; }                                                                                 // STOP
                 }
                 0xa4 => c.pri = v, 0xa8 => c.peri_sel = v & 0x3f,
-                _ => self.ram.write(off, v),
+                _ => self.ram.fallback_write(off, v),
             }
             return;
         }
-        match off { 0x3c8 => self.misc = v, _ => self.ram.write(off, v) }
+        match off { 0x3c8 => self.misc = v, _ => self.ram.fallback_write(off, v) }
     }
     /// Find the out channel bound to peripheral `peri` (GDMA_TRIG_PERIPH_*).
     pub fn out_channel_for(&self, peri: u32) -> Option<usize> { (0..GDMA_CHANNELS).find(|&i| self.out[i].running && self.out[i].peri_sel == peri) }

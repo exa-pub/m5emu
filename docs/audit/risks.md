@@ -82,25 +82,37 @@ to the RISC-V SoCs; settle RESTART against the TRMs.
 
 ### R6
 
-**Sub-word writes to registers go through their read side effects.** C3 (`bus.rs:268`), C5
-(`:335`), C6 (`:309`), P4 (`:327`), S31 (`:295`) and the ESP32 (`bus.rs:968,980`) read the word
-through the device, merge the byte and write the word back: an `sb` to a UART FIFO
-(`esp-periph/src/uart.rs:132`), USB Serial/JTAG EP1 or I2C RX pops a byte, and pending W1C bits
-read back are written back. The S3 raises a store fault instead (`esp32s3/src/bus.rs:842-848`).
-Test: per SoC, two RX bytes queued, a byte store to the FIFO register, RX count must stay 2;
-decide the policy from the TRMs and implement it once.
+**Closed (WP1).** One policy for byte and halfword accesses to registers on every SoC, in
+`esp_periph::mmio::subword_load`/`subword_store`: the access is a word access, a store a
+read-modify-write of the word through the device. Sources: "For ESP chips, the peripheral bus only
+allows 32-bit read/writes" (ESP-IDF `bd705822`, `components/hal/platform_port/include/hal/misc.h:21-33`);
+"CPU can convert some non-word aligned access to word aligned access" (C3 TRM v1.4 §14.7.6, S3 TRM
+v1.8 §15.6.6, where a byte read succeeds); "Non-32-bit access would lead to a read-modify-write
+operation to the register", on the UART FIFO where "any read operation would cause data lost"
+(ESP-IDF `bd705822`, `components/esp_hal_uart/esp32c3/include/hal/uart_ll.h:463-469`). So a byte
+store to a FIFO register pops a byte, as phase 1 found the six RISC-V and ESP32 buses doing;
+whether the bus bridge or the CPU does the read is not documented (E2). The S3 no longer raises a
+store or load fault on a narrow register access. Tests: `esp-periph/tests/devices.rs`
+(`a_byte_store_to_the_uart_fifo_reads_the_word_first`), `esp32s3/src/bus/tests.rs`
+(`narrow_mmio_writes_read_modify_write_the_word`, `narrow_mmio_reads_take_their_lane_of_the_word`,
+`narrow_mmu_writes_merge_into_the_entry`). Not modelled: the PMS alignment interrupt.
 
 ### R7
 
-**Timer semantics differ between the shared IP and the ESP32.** The shared TIMG
-(`esp-periph/src/timg.rs:31`) never fires an alarm at or behind the count (until the 54-bit
-counter wraps) and keeps ALARM_EN under autoreload (`:36-41`); the ESP32's (`esp32/src/timg.rs:27-41`)
-fires at once, clears ALARM_EN and takes divider 1 as 2. SYSTIMER's periodic mode computes
-`now - elapsed % period` with a u64 `wrapping_sub`, which underflows after a backwards
-COUNTER_LOAD (`systimer.rs:134-137,179`); `timg.rs:100` multiplies `steps * div` unchecked.
-Test: alarm = count = 0 with ALARM_EN on S3, C3, C6 and ESP32; autoreload firing twice; a
-periodic comparator after loading the counter backwards (debug build); expected values from the
-TRMs.
+**Closed (WP1).** TIMG (`esp-periph/src/timg.rs`) as S3 TRM v1.8 §12.2.1/§12.2.3 and table 12.2-1
+say (the same in C3 §11.2.3, C6 §14.3.3, P4 §18.3.3, C5 §15.4.3): an alarm at or behind the
+count by less than 2^53 fires at the next counter step, one further behind waits for the wrap;
+every alarm clears ALARM_EN, with or without auto-reload (ESP-IDF's gptimer re-arms it in its
+interrupt handler); divider 0 is 65536 and 1 is 2. The ESP32's own TIMG already followed its TRM
+(v5.9 §10.2.3: fires immediately, no window, ALARM_EN cleared). SYSTIMER
+(`esp-periph/src/systimer.rs`) as S3 TRM v1.8 §11.4.2 table 11.4-2: a target behind the counter by
+less than 2^51 - 1 fires at once, further behind after the wrap; in period mode the next target
+is the previous one plus the period, kept when the counter is loaded backwards (inferred from
+ESP-IDF's dual-core SysTick, which shifts core 0's counter after arming it, E2); missed periods
+within one delivery of ticks fall into one alarm; TARGETx_LO/HI_RO read the real target. The
+u64 underflow is gone. Tests: the `tests` modules of both files (alarm = count, behind, 2^53/2^51
+windows, auto-reload once until re-armed, dividers, period after a backwards load), and
+`tests/devices.rs`.
 
 ### R8
 
@@ -209,10 +221,20 @@ board models to `devices/` and the shared IP to `esp-periph`.
 
 ### R17
 
-**Caches are timing models only.** Memory is always coherent (`esp32s3/src/approximate_cache.rs:1-5`),
-the GDMA's FIFO prefetch is not modelled: firmware that forgets a cache write-back or
-invalidate around DMA works here and fails on silicon. A user-facing fidelity gap rather than a
-bug; document it in the README's known discrepancies.
+**Documented (WP1); stays open as a fidelity gap.** No SoC models a cache as storage: the S3's
+cache (`esp32s3/src/approximate_cache.rs`) and the ESP32's are timing models, the other SoCs map
+flash and PSRAM through their MMUs without one, and every store reaches memory at once. A DMA
+engine therefore sees what the CPU wrote without the write-back (`esp_cache_msync(..., C2M)`), and
+the CPU what a DMA engine wrote without the invalidation (M2C). Where silicon needs them
+(ESP-IDF `2ef4b3a9` `soc_caps.h`): PSRAM that DMA reaches on the S3 (`SOC_PSRAM_DMA_CAPABLE`,
+line 67), C5 (404), P4 (104) and S31 (93), and on the P4 internal memory too, which sits behind
+the L1 cache (`SOC_CACHE_INTERNAL_MEM_VIA_L1CACHE`, line 180): the frame buffers of DSI, RGB and
+i80 panels, DMA2D and PPA, camera and JPEG buffers, I2S and SPI buffers in PSRAM. Also not
+modelled: misaligned buffers whose partial lines a write-back would corrupt, and the GDMA's FIFO
+prefetch. No proof can depend on incoherence, since nothing produces it; equally no proof shows
+that a firmware maintains its caches, so a proof that draws a frame from PSRAM says nothing
+about a missing write-back. Test that pins the behaviour: `esp32p4/tests/coherence.rs`. The
+README lists it under known discrepancies.
 
 ### R18
 

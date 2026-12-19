@@ -144,6 +144,7 @@ impl esp_soc::SocBus for SocBus {
         // it too, as at power-up: no watchdog the last boot armed and no STORE word survive.
         if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
         p.lpsys.sw_reset = false;
+        p.lpsys.wdt = periph::LpSys::new_wdt();            // the watchdog disarmed by the reset
         p.lpsys.reset_cause = cause;
         p.assist_debug.saved_pc = old.misc.cur_pc;   // where the core was when the reset took effect
         // The flash chip is on the board, not in the chip: its JEDEC capacity survives a reset.

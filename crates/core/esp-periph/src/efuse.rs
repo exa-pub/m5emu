@@ -44,7 +44,7 @@ impl Efuse {
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
             0x1d4 => if v & 2 != 0 && self.ram.read(0x1cc) & 0xffff == 0x5a5a { self.program((v >> 2) & 0xf) },   // CMD: done at once
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// PGM_CMD: OR PGM_DATA into the block's fuses.

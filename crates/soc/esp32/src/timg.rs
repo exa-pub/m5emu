@@ -53,7 +53,7 @@ impl Timer {
     }
     fn read(&self, o: u32) -> u32 {
         match o { 0x00 => self.config, 0x04 => self.latch as u32, 0x08 => (self.latch >> 32) as u32, 0x10 => self.alarm as u32, 0x14 => (self.alarm >> 32) as u32,
-                  0x18 => self.load as u32, 0x1c => (self.load >> 32) as u32, _ => 0 }
+                  0x18 => self.load as u32, 0x1c => (self.load >> 32) as u32, _ => { esp_periph::mmio::unmodelled(); 0 } }
     }
     fn write(&mut self, o: u32, v: u32) {
         match o {
@@ -66,7 +66,7 @@ impl Timer {
             0x18 => self.load = (self.load & !0xffff_ffff) | v as u64,
             0x1c => self.load = (self.load & 0xffff_ffff) | ((v as u64) << 32),
             0x20 => { self.count = self.load; self.prescale_acc = 0; }        // LOAD
-            _ => {}
+            _ => esp_periph::mmio::unmodelled(),
         }
     }
 }
@@ -106,7 +106,7 @@ impl TimerGroup {
             }
             0x98 => self.int_ena, 0x9c => self.int_raw, 0xa0 => self.int_raw & self.int_ena,
             0xf8 => 0x1604_290,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -114,7 +114,8 @@ impl TimerGroup {
         match off {
             0x98 => self.int_ena = v,
             0xa4 => self.int_raw &= !v,
-            _ => self.ram.write(off, v),
+            0x68 => self.ram.write(off, v),                                   // RTCCALICFG: used by the read of RTCCALICFG1
+            _ => self.ram.fallback_write(off, v),
         }
     }
     pub fn tick(&mut self, apb: u64) {

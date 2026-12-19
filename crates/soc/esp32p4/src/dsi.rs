@@ -112,8 +112,9 @@ impl Device for Dsi {
             // the interrupt registers clear on read
             INT_ST0 | INT_ST1 => std::mem::take(&mut self.regs[(off / 4) as usize]),
             BRG_DPI_CONFIG_UPDATE => 0,
-            _ if off < 0x1000 => self.r(off),
-            _ => 0,
+            PHY_RSTZ | VID_PKT_SIZE | VID_VACTIVE_LINES | BRG_PIXEL_TYPE => self.r(off),
+            _ if off < 0x1000 => { esp_periph::mmio::unmodelled(); self.r(off) }
+            _ => { esp_periph::mmio::unmodelled(); 0 }
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -132,8 +133,9 @@ impl Device for Dsi {
                 if is_read(dt) { self.rd.clear(); }
                 self.out = Some((dt, data));
             }
-            _ if off < 0x1000 => self.regs[(off / 4) as usize] = v,
-            _ => {}
+            PHY_RSTZ | VID_PKT_SIZE | VID_VACTIVE_LINES | BRG_PIXEL_TYPE | BRG_DPI_CONFIG_UPDATE => self.regs[(off / 4) as usize] = v,
+            _ if off < 0x1000 => { esp_periph::mmio::unmodelled(); self.regs[(off / 4) as usize] = v }
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }
@@ -176,6 +178,11 @@ impl DwGdma {
     fn from_csi(&self, n: usize) -> bool { self.r(Self::ch(n, CH_CFG)) & 3 == 0 && self.r(Self::ch(n, CH_SAR)) == crate::csi::CSI_BRIDGE_MEM }
     fn r(&self, off: u32) -> u32 { self.regs[(off / 4) as usize] }
     fn ch(n: usize, off: u32) -> u32 { 0x100 * (n as u32 + 1) + off }
+    /// A channel register the model uses.
+    fn ch_used(off: u32) -> bool {
+        (0x100..0x100 * (GDMA_CHANNELS as u32 + 1)).contains(&off)
+            && matches!(off & 0xff, CH_SAR | CH_DAR | CH_BLOCK_TS | CH_CTL | CH_CFG | CH_LLP | CH_INTSTATUS_ENABLE | CH_INTSTATUS | CH_INTSIGNAL_ENABLE)
+    }
     pub fn irq(&self) -> bool {
         self.r(DMAC_CFG) & 2 != 0 && (0..GDMA_CHANNELS).any(|n| self.r(Self::ch(n, CH_INTSTATUS)) & self.r(Self::ch(n, CH_INTSIGNAL_ENABLE)) != 0)
     }
@@ -242,8 +249,10 @@ impl Device for DwGdma {
         match off {
             DMAC_INTSTATUS => (0..GDMA_CHANNELS).fold(0, |a, n| a | ((self.r(Self::ch(n, CH_INTSTATUS)) != 0) as u32) << n),
             DMAC_RESET => 0,
-            _ if off < 0x1000 => self.r(off),
-            _ => 0,
+            DMAC_CFG | DMAC_CHEN0 => self.r(off),
+            _ if Self::ch_used(off) => self.r(off),
+            _ if off < 0x1000 => { esp_periph::mmio::unmodelled(); self.r(off) }
+            _ => { esp_periph::mmio::unmodelled(); 0 }
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -261,8 +270,10 @@ impl Device for DwGdma {
             }
             DMAC_RESET => { if v & 1 != 0 { self.regs.iter_mut().for_each(|r| *r = 0); self.busy = [None; GDMA_CHANNELS]; } }
             _ if off >= 0x100 && off & 0xff == CH_INTCLEAR => { let i = ((off & !0xff) + CH_INTSTATUS) / 4; self.regs[i as usize] &= !v; }
-            _ if off < 0x1000 => self.regs[(off / 4) as usize] = v,
-            _ => {}
+            DMAC_CFG => self.regs[(off / 4) as usize] = v,
+            _ if Self::ch_used(off) => self.regs[(off / 4) as usize] = v,
+            _ if off < 0x1000 => { esp_periph::mmio::unmodelled(); self.regs[(off / 4) as usize] = v }
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }

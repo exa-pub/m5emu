@@ -82,7 +82,9 @@ options:
   --load-snapshot FILE  start from a snapshot instead of booting: the same build, device, ROM, firmware and
                         options as the run that saved it; a --script's actions must come after its time
   --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
-  --log-periph          report the first access to every register nothing models
+  --log-periph          report the first access to every register nothing models, in a block without a
+                        model or in a modelled device's fallback storage (in model)
+  --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
   --list-devices        print the devices and exit
   --version             print the version and exit
@@ -225,6 +227,7 @@ fn parse_args() -> Result<Options, String> {
             "--load-snapshot" => o.load_snapshot = Some(value("--load-snapshot")?),
             "--debug" => o.debug = Some(value("--debug")?),
             "--log-periph" => o.log_periph = true,
+            "--log-periph-touch" => { o.log_periph = true; esp_periph::mmio::LOG_TOUCH.store(true, std::sync::atomic::Ordering::Relaxed); }
             "--dump-regs" => o.dump_regs = true,
             "--web-dir" => o.web_dir = value("--web-dir")?,
             "--disasm" => {

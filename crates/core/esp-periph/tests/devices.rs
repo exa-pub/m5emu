@@ -2,7 +2,7 @@
 //! mechanics from outside the crate: dispatch by block and range, `delta`, `alias`, the generic
 //! fallback, interrupt source mapping, tick delivery per clock domain, the timer-deadline query.
 use emu_core::{ClockDomain, ClockTree};
-use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Gpio, I2s, Misc, RegRam, Systimer, TimerGroup, UsbSerialJtag, WriteEffect, NO_SOURCE};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Gpio, I2s, Misc, RegRam, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, WriteEffect, NO_SOURCE};
 
 // ------------------------------------------------------------------ systimer
 #[test]
@@ -53,13 +53,15 @@ fn timer_group_alarm_autoreload_and_deadline() {
     Device::tick(&mut g, 1);
     assert_eq!(Device::irq_sources(&g), 1);
     assert_eq!(Device::read(&mut g, 0x0) & (1 << 10), 0, "one-shot: alarm disarmed");
-    // autoreload from LOAD = 0: the count restarts and the alarm stays armed
+    // autoreload from LOAD = 0: the count restarts; the alarm clears ALARM_EN all the same (S3 TRM
+    // v1.8 §12.2.3: "the TIMG_Tx_ALARM_EN field is automatically cleared")
     Device::write(&mut g, 0x7c, 1);
     Device::write(&mut g, 0x0, cfg | (1 << 29));
     Device::write(&mut g, 0x18, 0); Device::write(&mut g, 0x20, 1);   // load, reload count
     Device::tick(&mut g, 20);
     assert_eq!(Device::irq_sources(&g), 1);
-    assert_eq!(Device::read(&mut g, 0x0) & (1 << 10), 1 << 10, "autoreload keeps the alarm");
+    assert_eq!(Device::read(&mut g, 0x0) & (1 << 10), 0, "autoreload clears ALARM_EN too");
+    assert_eq!(Device::next_deadline(&g), None);
 }
 
 // ------------------------------------------------------------------ GPIO
@@ -361,4 +363,22 @@ fn optional_devices_are_not_polled_until_configured_and_keep_stopped_irqs() {
     assert_eq!(c.pwm.polls.get(), polls, "stopped device is not polled");
     mmio::write32(&mut c, BASE + 0x1000, 0);
     assert_eq!(c.source_status(), [0; 4]);
+}
+
+// ------------------------------------------------------------------ R6: sub-word register accesses
+/// A byte store to a register is a read-modify-write of its word on every SoC
+/// (`mmio::subword_load`): to a UART FIFO it pops a byte from RX and pushes one to TX.
+#[test]
+fn a_byte_store_to_the_uart_fifo_reads_the_word_first() {
+    use esp_periph::mmio::{subword_load, subword_store};
+    let mut u = Uart::new(UartLayout::C6);
+    u.host_input(&[0x11, 0x22]);
+    let old = Device::read(&mut u, 0x0);
+    Device::write(&mut u, 0x0, subword_store(old, 0x6000_0001, 0x55, 1));
+    assert_eq!(u.rx_pending(), 1, "the word read popped a byte");
+    assert_eq!(u.tx_out, [0x11], "lane 0 of the merged word is the popped byte");
+    assert_eq!(subword_store(0x1122_3344, 2, 0xabcd, 2), 0xabcd_3344);
+    assert_eq!(subword_store(0x1122_3344, 3, 0xff, 1), 0xff22_3344);
+    assert_eq!(subword_load(0x1122_3344, 1, 1), 0x33);
+    assert_eq!(subword_load(0x1122_3344, 2, 2), 0x1122);
 }

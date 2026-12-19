@@ -40,13 +40,13 @@ impl Device for RmtCompact {
     fn read(&mut self, off: u32) -> u32 {
         match Self::map(off) {
             Some(o) => self.rmt.read(o),
-            None => self.ram.read(off),
+            None => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match Self::map(off) {
             Some(o) => self.rmt.write(o, v),
-            None => self.ram.write(off, v),
+            None => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }

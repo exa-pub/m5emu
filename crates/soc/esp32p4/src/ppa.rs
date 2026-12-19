@@ -29,6 +29,9 @@ const BLEND_TRANS_MODE: u32 = 0x34; const SR_FIX_ALPHA: u32 = 0x38; const BLEND_
 const BLEND_RGB: u32 = 0x48; const BLEND_FIX_PIXEL: u32 = 0x4c; const SR_SCAL_ROTATE: u32 = 0x64;
 const SR_START: u32 = 1 << 27; const BLEND_EN: u32 = 1; const BLEND_BYPASS: u32 = 2; const BLEND_FILL: u32 = 4; const BLEND_UPDATE: u32 = 8;
 const INT_SR_EOF: u32 = 1; const INT_BLEND_EOF: u32 = 2;
+/// The configuration words the engines read.
+const USED: [u32; 13] = [INT_RAW, INT_ENA, SR_COLOR_MODE, BLEND_COLOR_MODE, SR_BYTE_ORDER, BLEND_BYTE_ORDER, BLEND_TRANS_MODE, SR_FIX_ALPHA,
+                         BLEND_TX_SIZE, BLEND_FIX_ALPHA, BLEND_RGB, BLEND_FIX_PIXEL, SR_SCAL_ROTATE];
 
 #[derive(emu_snap::Snap)]
 pub struct Ppa { regs: Vec<u32>, sr_started: bool, blend_started: bool, debug: bool }
@@ -191,8 +194,9 @@ impl Device for Ppa {
         match off {
             INT_ST => self.r(INT_RAW) & self.r(INT_ENA),
             0x100 => 0x2307_0510, // PPA_DATE
-            o if o < 0x100 => self.r(o),
-            _ => 0,
+            o if USED.contains(&o) => self.r(o),
+            o if o < 0x100 => { esp_periph::mmio::unmodelled(); self.r(o) }
+            _ => { esp_periph::mmio::unmodelled(); 0 }
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -206,8 +210,9 @@ impl Device for Ppa {
                 if v & BLEND_UPDATE != 0 && v & BLEND_EN != 0 { self.blend_started = true; }
                 self.regs[(off / 4) as usize] = v & !BLEND_UPDATE;
             }
-            o if o < 0x100 => self.regs[(o / 4) as usize] = v,
-            _ => {}
+            o if USED.contains(&o) => self.regs[(o / 4) as usize] = v,
+            o if o < 0x100 => { esp_periph::mmio::unmodelled(); self.regs[(o / 4) as usize] = v }
+            _ => esp_periph::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }

@@ -64,12 +64,12 @@ impl IntMatrix {
         let (core, o) = if off >= 0x800 { (1usize, off - 0x800) } else { (0usize, off) };
         let idx = (o >> 2) as usize;
         if idx < NUM_SOURCES { return self.map[core][idx]; }
-        match o { 0x18c => status[0], 0x190 => status[1], 0x194 => status[2], 0x198 => status[3], 0x7fc => 0x2007210, _ => self.ram.read(off) }
+        match o { 0x18c => status[0], 0x190 => status[1], 0x194 => status[2], 0x198 => status[3], 0x7fc => 0x2007210, _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         let (core, o) = if off >= 0x800 { (1usize, off - 0x800) } else { (0usize, off) };
         let idx = (o >> 2) as usize;
-        if idx < NUM_SOURCES { self.map[core][idx] = v & 0x1f; } else { self.ram.write(off, v); }
+        if idx < NUM_SOURCES { self.map[core][idx] = v & 0x1f; } else { self.ram.fallback_write(off, v); }
     }
 }
 
@@ -114,6 +114,9 @@ impl WifiMac {
     pub fn irq(&self) -> bool { self.events != 0 || self.pwr_events != 0 }
     /// TX queue n has its PLCP0 register at 0xd08 - 8n (hal_mac_txq_enable: (0x0c0067a1 - n) << 3).
     fn txq_of(off: u32) -> Option<u8> { if off <= 0xd08 && (0xd08 - off).is_multiple_of(8) && (0xd08 - off) / 8 < 16 { Some(((0xd08 - off) / 8) as u8) } else { None } }
+    /// Block 0x34 words of a queue the model uses: its TX configuration (0x2f8 - 76n, the rate)
+    /// and its result word (0x320 - 76n, written by `tx_done`).
+    fn tx_word(off: u32) -> bool { [0x2f8u32, 0x320].iter().any(|&b| off <= b && (b - off) % 76 == 0 && (b - off) / 76 < 11) }
     pub fn read(&mut self, block: u32, off: u32) -> u32 {
         let v = match (block, off) {
             (0x33, 0xd14) => self.ram.read(off) | 1,                 // hal_init: writes bit 1, waits for bit 0
@@ -125,9 +128,12 @@ impl WifiMac {
             (0x35, 0x000) => self.now_us() as u32,                     // hal_now: the MAC's free-running µs counter
             (0x35, 0x18) => self.tsf_latched as u32,
             (0x35, 0x1c) => (self.tsf_latched >> 32) as u32,
-            (0x35, _) => self.ram3.read(off),
-            (0x33, _) => self.ram.read(off),
-            (_, _) => self.ram2.read(off),
+            // TSF load values, TBTT starts and TSF controls, the timers, the interrupt enable: kept and used
+            (0x35, 0x0c..=0x7b | 0x110) => self.ram3.read(off),
+            (0x34, o) if Self::tx_word(o) => self.ram2.read(off),
+            (0x35, _) => self.ram3.fallback_read(off),
+            (0x33, _) => self.ram.fallback_read(off),
+            (_, _) => self.ram2.fallback_read(off),
         };
         if self.log { eprintln!("[wifi] rd {:#x}+{:#05x} -> {:#010x}", block, off, v); }
         v
@@ -170,9 +176,12 @@ impl WifiMac {
                 self.ram.write(off, v);
                 if v & (1 << 31) != 0 { let q = Self::txq_of(o).unwrap(); self.tx_pending.push((q, DMA_ADDR_BASE | (v & 0xf_ffff))); }
             }
-            (0x33, _) => self.ram.write(off, v),
-            (0x35, _) => self.ram3.write(off, v),
-            (_, _) => self.ram2.write(off, v),
+            (0x33, 0xd14) => self.ram.write(off, v),
+            (0x33, _) => self.ram.fallback_write(off, v),
+            (0x35, 0x10 | 0x14 | 0x20..=0x57 | 0x110) => self.ram3.write(off, v),
+            (0x34, o) if Self::tx_word(o) => self.ram2.write(off, v),
+            (0x35, _) => self.ram3.fallback_write(off, v),
+            (_, _) => self.ram2.fallback_write(off, v),
         }
     }
     pub fn now_us(&self) -> u64 { self.now_cycles / (CPU_HZ / 1_000_000) }
@@ -291,7 +300,7 @@ impl Pcnt {
             0x40 => self.int_raw, 0x44 => self.int_raw & self.int_ena, 0x48 => self.int_ena,
             0x50..=0x5c => self.status[((off - 0x50) / 4) as usize],
             0x60 => self.ctrl, 0xfc => 0x1912_0400,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -299,7 +308,7 @@ impl Pcnt {
             0x00..=0x2c => { let u = (off / 12) as usize; self.conf[u][((off % 12) / 4) as usize] = v; }
             0x48 => self.int_ena = v, 0x4c => self.int_raw &= !v,
             0x60 => { self.ctrl = v; for u in 0..4 { if v & (1 << (2 * u)) != 0 { self.cnt[u] = 0; } } }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// A GPIO input changed: `sig(idx)` gives the level of matrix input signal `idx` (None = not routed).
@@ -398,7 +407,7 @@ impl LcdCam {
     }
     pub fn read(&self, off: u32) -> u32 {
         match off { 0x00 => self.lcd_clock, 0x04 => self.cam_ctrl, 0x08 => self.cam_ctrl1, 0x14 => self.lcd_user & !((1 << 20) | (1 << 28)), 0x1c => self.lcd_ctrl, 0x20 => self.lcd_ctrl1,
-                    0x64 => self.int_ena, 0x68 => self.int_raw, 0x6c => self.int_raw & self.int_ena, _ => self.ram.read(off) }
+                    0x64 => self.int_ena, 0x68 => self.int_raw, 0x6c => self.int_raw & self.int_ena, 0x18 => self.ram.read(off), _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
@@ -418,7 +427,7 @@ impl LcdCam {
             0x04 => { self.cam_ctrl = v & !(1 << 4); self.refresh_cam_active(); }                                                                          // CAM_UPDATE (self-clearing)
             0x08 => { self.cam_ctrl1 = v & !(3 << 30); self.running = v & (1 << 29) != 0; if v & (1 << 30) != 0 { self.running = false; self.cam_ctrl1 &= !(1 << 29); } self.refresh_cam_active(); }   // CAM_START / CAM_RESET
             0x64 => { self.int_ena = v; self.refresh_cam_active(); }, 0x70 => self.int_raw &= !v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// Cache activity at register/frame changes so idle ticks only read a flag.
@@ -457,10 +466,15 @@ impl Extmem {
             0x1c | 0x7c => v | (1 << 2),      // *CACHE_LOCK_CTRL: 0x1cONE
             0x130 => 0x1001,                      // CACHE_STATE: icache/dcache idle
             0x3fc => 0x2101070,
-            _ => v,
+            _ => self.ram.fallback_read(off),
         }
     }
-    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v); }
+    pub fn write(&mut self, off: u32, v: u32) {
+        match off {
+            0x1c | 0x28 | 0x34 | 0x40 | 0x4c | 0x7c | 0x88 | 0x94 | 0xa0 | 0x150 | 0x154 => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
+        }
+    }
 }
 
 // ------------------------------------------------------------------ WDEV (radio) block: only the hardware RNG register matters to us
@@ -477,10 +491,10 @@ impl Wdev {
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
             0x7c => { let mut x = self.state; x ^= x << 13; x ^= x >> 7; x ^= x << 17; self.state = x; (x >> 16) as u32 }   // WDEV_RND_REG (xorshift64)
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
-    pub fn write(&mut self, off: u32, v: u32) { self.ram.write(off, v); }
+    pub fn write(&mut self, off: u32, v: u32) { self.ram.fallback_write(off, v); }
 }
 
 // ------------------------------------------------------------------ I2C_MST: analog "regi2c" master (PLL / SAR ADC trim registers)
@@ -499,12 +513,12 @@ impl I2cMst {
             // analog-block handshakes (BBPLL cal, pkdet, txdc/rxdc comparators...): the blob writes a start bit and
             // polls a done bit in 26:24; comparator sign bits 31:30 read as 0 — enough for its search loops to run
             0x40..=0x5c => (self.ram.read(off) & 0x3fff_ffff) | (7 << 24),
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         if off == 0 && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
-        self.ram.write(off, v);
+        if off == 0 || (0x40..=0x5c).contains(&off) { self.ram.write(off, v); } else { self.ram.fallback_write(off, v); }
     }
 }
 
@@ -656,11 +670,11 @@ impl UsbOtg {
 impl Device for UsbOtg {
     fn read(&mut self, off: u32) -> u32 {
         if off < USB_WRAP_AT { return self.core.read(off); }
-        match off - USB_WRAP_AT { 0x0 => self.wrap_conf, 0x4 => self.wrap_test, 0x3fc => 0x0210_2010, o => self.wrap_ram.read(o) }
+        match off - USB_WRAP_AT { 0x0 => self.wrap_conf, 0x4 => self.wrap_test, 0x3fc => 0x0210_2010, o => self.wrap_ram.fallback_read(o) }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if off < USB_WRAP_AT { self.core.write(off, v); return WriteEffect::NONE; }
-        match off - USB_WRAP_AT { 0x0 => self.wrap_conf = v, 0x4 => self.wrap_test = v, o => self.wrap_ram.write(o, v) }
+        match off - USB_WRAP_AT { 0x0 => self.wrap_conf = v, 0x4 => self.wrap_test = v, o => self.wrap_ram.fallback_write(o, v) }
         WriteEffect::NONE
     }
     fn irq_sources(&self) -> u64 { self.core.irq() as u64 }
@@ -830,6 +844,7 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), 
 
 impl DeviceSet for Peripherals {
     const BASE: u32 = PERIPH_BASE;
+    fn regspec() -> &'static [esp_periph::regcheck::RegSpec] { esp_periph::regspec!("regspec.txt") }
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }

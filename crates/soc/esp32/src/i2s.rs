@@ -328,7 +328,9 @@ impl I2s {
             // the bit to clear after TX_START and takes its return as the end of a transfer.
             0xbc => !self.tx_running() as u32,
             0xfc => 0x0150_3040 | 0x0000_0000,
-            _ => self.ram.read(off),
+            // CONF, FIFO_CONF, RXEOF_NUM, the DMA links and EOF descriptors, LC_CONF, CONF2 .. PDM_FREQ_CONF: kept and used
+            0x08 | 0x20 | 0x24 | 0x30..=0x3c | 0x60 | 0xa8..=0xb8 => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -358,7 +360,8 @@ impl I2s {
                 if v & 2 != 0 { self.tx_started = false; self.tx_desc = 0; self.tx_pos = 0; }
                 self.ram.write(off, v);
             }
-            _ => self.ram.write(off, v),
+            0x20 | 0x24 | 0xa8..=0xb8 => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
 }

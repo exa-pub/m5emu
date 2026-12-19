@@ -44,7 +44,7 @@ impl I2s {
             0x54 => self.tx_tdm_ctrl,
             0x28 => self.rx_conf1, 0x30 => self.rx_clkm_conf, 0x38 => self.rx_clkm_div_conf, 0x50 => self.rx_tdm_ctrl,
             0x80 => 0x2003070,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -57,7 +57,7 @@ impl I2s {
             0x34 => { self.tx_clkm_conf = v; self.ram.write(off, v); self.update_rate(); }
             0x3c => { self.tx_clkm_div_conf = v; self.ram.write(off, v); self.update_rate(); }
             0x54 => { self.tx_tdm_ctrl = v; self.ram.write(off, v); self.update_rate(); }
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }

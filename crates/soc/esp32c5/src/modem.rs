@@ -32,9 +32,14 @@ const FREQ_DONE: u32 = 1 << 8;
 #[derive(emu_snap::Snap)]
 pub struct Modem { ram: RegRam, freq_done: bool }
 impl Default for Modem { fn default() -> Self { Self::new() } }
-impl Modem { pub fn new() -> Self { Modem { ram: RegRam::new(), freq_done: false } } }
+impl Modem {
+    pub fn new() -> Self { Modem { ram: RegRam::new(), freq_done: false } }
+    /// A register one of the handshakes uses.
+    fn modelled(off: u32) -> bool { off == FREQ_CTRL || off == FREQ_STATUS || HANDSHAKES.iter().any(|&(ctrl, _, status, _, _)| off == ctrl || off == status) }
+}
 impl Device for Modem {
     fn read(&mut self, off: u32) -> u32 {
+        if !Self::modelled(off) { return self.ram.fallback_read(off); }
         let mut v = self.ram.read(off);
         for &(ctrl, start, status, field, done) in HANDSHAKES {
             if status == off { v = (v & !field) | if self.ram.read(ctrl) & start != 0 { done } else { 0 }; }
@@ -44,7 +49,7 @@ impl Device for Modem {
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         if off == FREQ_CTRL && v & FREQ_START != 0 { self.freq_done = true; }
-        self.ram.write(off, v);
+        if Self::modelled(off) { self.ram.write(off, v) } else { self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
