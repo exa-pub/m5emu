@@ -597,11 +597,12 @@ def branch_point(p):
 
 
 def branchable(p):
-    """Whether a proof can leave a trunk: its point is after the start and not after its first
-    scripted action (a script that acts at 0 s cannot, nor a `boot` after an action)."""
+    """Whether a proof can leave a trunk: its point is after the start and before its first
+    scripted action (a script that acts at 0 s cannot, nor a `boot` at or after an action)."""
     times = [float(m.group(1)) for m in re.finditer(r"^\s*(\d+(?:\.\d*)?)\s", p.get("script", ""), re.M)]
     first = min(times + [p["seconds"]])
-    return 0 < branch_point(p) <= first and first > 0.001
+    # m5emu leaves the trunk at `boot` only before the first action, by default 1 ms before it
+    return 0 < branch_point(p) < first if "boot" in p else first > 0.001
 
 
 def run_group(group, args, jobs, v):
