@@ -19,6 +19,21 @@ pub enum RateControl {
     Fixed,
 }
 
+/// What bounds the access point's transmit window under a block-ack agreement, and how many
+/// subframes an A-MPDU takes of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
+pub enum BaWindow {
+    /// the Buffer Size of the station's ADDBA response, as 802.11 bounds the originator, and an
+    /// A-MPDU may fill it. mt76 hands that size to the MT7915's firmware (`ba_winsize =
+    /// params->buf_size`, mt76_connac_mcu.c); for the other vendors' firmware it is a **guess**
+    Recipient,
+    /// ath9k: 8 << the station's A-MPDU length exponent (`IEEE80211_MIN_AMPDU_BUF <<
+    /// ampdu_factor` on `IEEE80211_AMPDU_TX_OPERATIONAL`, main.c), whatever Buffer Size its ADDBA
+    /// response gave, which mac80211 passes on (`params.buf_size`) and ath9k does not read; an
+    /// A-MPDU takes at most half of the window (`h_baw` in `ath_tx_form_aggr`, xmit.c)
+    AmpduExponent,
+}
+
 /// What limits the time a packet waits in the access point's queue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Aqm {
@@ -49,6 +64,12 @@ pub struct Profile {
     pub status_on_completion: bool,
     /// the longest A-MPDU in airtime
     pub ampdu_max_us: u64,
+    /// what bounds the transmit window of a block-ack agreement
+    pub ba_window: BaWindow,
+    /// an RTS/CTS exchange before each try at a fallback entry of the rate series: Minstrel-HT
+    /// flags every entry after the first `IEEE80211_TX_RC_USE_RTS_CTS` (`minstrel_ht_set_rate`)
+    /// and ath9k sets the series' RTS flag from it (`ath_buf_set_rate`)
+    pub rts_on_fallback: bool,
     /// packets the access point queues for one station and TID; more are dropped
     pub queue_limit: usize,
     pub aqm: Aqm,
@@ -70,7 +91,7 @@ const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000
 pub const OPENWRT_ATH9K: Profile = Profile {
     name: "openwrt-ath9k", beacon_tu: 100, dtim: 2, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30, status_on_completion: true,
-    ampdu_max_us: 4000,
+    ampdu_max_us: 4000, ba_window: BaWindow::AmpduExponent, rts_on_fallback: true,
     // fq's 8192 packets are shared by all stations; with one station they are its own
     queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false, he: false,
 };
@@ -82,6 +103,8 @@ pub const OPENWRT_MT7915: Profile = Profile {
     subframe_tries: 15,         // guess
     status_on_completion: false,
     ampdu_max_us: 5300,         // guess: aPPDUMaxTime
+    ba_window: BaWindow::Recipient,
+    rts_on_fallback: false,     // the firmware's: not known
     // the MT7915 is an 802.11ax radio (mt76 `mt7915_init_he_caps`); OpenWrt turns HE on with an
     // HE htmode
     he: true,
@@ -93,7 +116,7 @@ pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, status_on_completion: false, ampdu_max_us: 4000,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
+    ba_window: BaWindow::Recipient, rts_on_fallback: false, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
 };
 
 /// An enterprise access point: like the consumer one (guesses), with 802.11k/v/r.
@@ -111,7 +134,8 @@ pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fas
 /// - the hardware falls back through a rate table of 4 rates with 2 slots of 2 tries each
 ///   (mt7615's `mt7615_mac_set_rates`, `MT7615_RATE_RETRY` 2; the MT7915's own table is set by
 ///   its firmware and taken to be the same: **guess**);
-/// - the hardware sends the BAR itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`), modelled as the others'.
+/// - the hardware sends the BAR itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`), modelled as the others';
+/// - the firmware's block-ack window is the station's Buffer Size (mt76's `ba_winsize`).
 ///
 /// The vendor driver's queue per station and any packet lifetime are not public: the consumer
 /// profile's 1024 packets and 300 ms are **guesses**, as are DTIM 1 and the longest A-MPDU.
@@ -119,7 +143,7 @@ pub const KEENETIC_KN1011: Profile = Profile {
     name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, status_on_completion: false, ampdu_max_us: 5300,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
+    ba_window: BaWindow::Recipient, rts_on_fallback: false, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
     // an MT7915 and sold as Wi-Fi 6 (AX1800), but whether KeeneticOS turns HE on in 2.4 GHz is
     // not known: off, as the measurements were made with an HT station anyway
     he: false,
