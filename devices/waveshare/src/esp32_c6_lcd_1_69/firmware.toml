@@ -109,3 +109,36 @@ script = """
 """
 console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01", "name 'Lamp'", "heard c0:4d:e5:b1:00:02", "reports from 2 advertisers"]
 notes = "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second, and the PHY mode it
+# associated in; no published firmware for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32c6.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c6"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)"
+notes = "needs docker"
+
+[[firmware.proof]]
+name = "uplink-he"
+seconds = 6
+args = ["--wifi", "ssid=M5EMU,psk=m5emu-wifi,profile=openwrt-mt7915"]
+screen = false
+script = """
+0.0 world device at 5,0
+"""
+console = ["phy:ax", "phy mode HE20, channel 6, access point 11ax 1", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 86.0: ", "the access point's data MPDUs delivered by rate (Mbit/s): 86.0: "]
+notes = "802.11ax: the openwrt-mt7915 access point advertises HE Capabilities and HE Operation, the C6 associates in HE20 and uploads 5 m from it at 14.7 Mbit/s, its library sending HE SU PPDUs at HE MCS 7 with the 0.8 µs guard interval (86.0 Mbit/s; its HE-MCS map stops at 7) and the access point answering at the same rate."
+
+[[firmware.proof]]
+name = "uplink-ht"
+seconds = 6
+screen = false
+script = """
+0.0 world device at 5,0
+"""
+console = ["phy mode HT20, channel 6, access point 11ax 0", "upload: connected to the sink", "the station's data frames by rate (Mbit/s): 72.2: "]
+notes = "The same upload through the default openwrt-ath9k access point, which is 802.11n only: the C6 associates in HT20 and sends at HT MCS 7 with the short guard interval (72.2 Mbit/s)."

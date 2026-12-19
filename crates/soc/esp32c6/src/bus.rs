@@ -472,10 +472,13 @@ impl SocBus {
         if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total { return false; }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
-        // the rate fields of this header are not known: only the RSSI and the noise floor come from the air
+        // MAC version 2's `esp_wifi_rxctrl_t` (ESP-IDF v5.5 `esp_wifi_he_types.h`): the RSSI, the
+        // timestamp, the noise floor with the primary channel (bits 11:8), the PPDU format
+        // (`cur_bb_format`, word 9 bits 27:24)
         words[0] = meta.rssi_dbm as u8 as u32 | 1 << 28 | if group { 0 } else { 1 << 29 };   // RSSI; match 0, and match 1 for our own address
         words[3] = meta.timestamp_us as u32;                            // timestamp
-        words[5] = meta.noise_dbm as u8 as u32;                         // noise floor
+        words[5] = meta.noise_dbm as u8 as u32 | (meta.channel as u32 & 0xf) << 8 | (meta.secondary as u32 & 0xf) << 12;
+        words[9] = esp_soc::rx_ctrl::bb_format(meta.phy) << 24;
         words[21] = (frame.len() as u32 + 4) & 0x3fff;                  // byte 84: the frame's length with its FCS
         words[22] = 0;                                                  // byte 88: receive state, 0 = good
         let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();

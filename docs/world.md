@@ -62,6 +62,8 @@ and each one is listed in the README's known discrepancies when it ships.
   firmware). Minstrel-HT and the vendor stepper are in `rate.rs`, with unit tests that pin the
   documented rules (EWMA 75 % every 50 ms, sampling every 20 ms, tries per 6 ms segment and 2
   under 20 %, the fast downgrade after more than 30 attempts under 25 %, CCK at the bottom).
+  (Minstrel-HT was rewritten since after Linux v6.12's source: [Rate control as Linux runs
+  it](#rate-control-as-linux-runs-it) below.)
   QoS sequence numbers are assigned when a frame first leaves the queue, so queue and AQM drops
   leave no hole. `rate=` or `mcs=` fixes the rate. `--debug air` prints rate changes, the retry
   series, missing block-acks and subframes given up.
@@ -115,7 +117,8 @@ and each one is listed in the README's known discrepancies when it ships.
   faster and climbs back in a few steps. The firmware is not public. A capture of the router's
   rates around a hold would give its stepping.
 
-  With `openwrt-ath9k` the rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
+  (The `openwrt-ath9k` rows were run with the Minstrel-HT of the documented rules, before the
+  reading of Linux's source below; not re-run.) With `openwrt-ath9k` the rate comes back to MCS 7 within tens of ms. MicroStation measured its bench access point
   falling to 6 Mbit/s within a 20 ms hold and to 1 Mbit/s from 30 ms, climbing back over up to
   150 ms, and giving frames up from about 24 ms. The model gives frames up in that range but its
   collapse stays far milder and its recovery faster. Not tuned: either `bench` is not ath9k, or
@@ -283,9 +286,61 @@ and each one is listed in the README's known discrepancies when it ships.
     the access point's Minstrel keeps sending the TCP acknowledgements at 52-65 Mbit/s, where none
     arrives. Its probabilities only fall by the EWMA in intervals with attempts, the stalled TCP
     sends a frame per retransmission timeout, and sampling probes only rates above the best one,
-    so no slower rate is tried for many seconds. How Linux's minstrel_ht leaves such a state (its
-    rate tables, the 10 % throughput floor, the per-group downgrade) needs a closer reading or a
-    capture; not changed.
+    so no slower rate is tried for many seconds. Read against Linux since: [Rate control as
+    Linux runs it](#rate-control-as-linux-runs-it).
+- <a id="rate-control-as-linux-runs-it"></a>**Rate control as Linux runs it** (built). The
+  stall above came from a Minstrel-HT written from its documented rules. Read against Linux
+  v6.12 ([rc80211_minstrel_ht.c][minstrel-612], [rate.c][rate-612], ath9k's
+  [xmit.c][ath9k-xmit-612] and [main.c][ath9k-main-612]), it differed where a sudden fall is
+  decided, and `crates/world/src/wifi/rate.rs` now does what Linux does (described under [Rate
+  control](#rate-control), reimplemented, not copied):
+  - a rate's probability goes through a second-order low-pass filter in each 50 ms interval
+    that had attempts, not the old EWMA: a rate that always worked falls 100, 71, 34, 3 % over
+    three intervals of failures (the first stays at 100 % when the filter has no older output);
+  - a rate never tried takes the best probability of the faster tried rates of its group, so
+    the slower rates under a failing one count as good and take its place one table at a time;
+    with nothing above 10 % every entry is HT MCS 0, which is also where a new station starts,
+    sampling its way up;
+  - the table is max_tp[0], max_tp[1], max_tp[2] and max_prob, a sample goes in front of entries
+    1-3, and no sample is slower than the table's slowest rate;
+  - the fast downgrade is Linux's "sudden death" check, which moves max_tp[0] to the best rate of
+    the next lower group (short GI to long GI), not to a slower rate of its group;
+  - ath9k tells the rate control of an aggregate only once one of its subframes completed,
+    acknowledged or given up (`rc_update` in `ath_tx_complete_aggr`): an unanswered aggregate
+    that is sent again reports nothing. A subframe is given up once its retries before a series
+    reach 30, so after 40 tries with series of 10 (the check comes before `ath_tx_set_retry`
+    adds);
+  - the short-GI group is used when the station's HT capabilities offer it (the ESP32's do):
+    data to it goes up to 72.2 Mbit/s.
+
+  The vendor profiles keep the stepper, which sees every aggregate (firmware rate control, its
+  rules unpublished). Proofs (`core2-v1.3/downlink-jump`, `/uplink-jump`) and numbers, UIFlow2
+  on the Core2, seed 1, the device moved at once from 2 to 90 m 1.3 s into a TCP transfer:
+
+  | Transfer, profile | Before | Now |
+  |---|---|---|
+  | download from the world's source, `openwrt-ath9k` | nothing more in 12 s | resumes after 1.9 s |
+  | upload to the world's sink, `openwrt-ath9k` | nothing more in 25 s | resumes after 94 s |
+  | upload, `openwrt-mt7915`, `consumer-broadcom`, `keenetic-kn1011` | (same stepper) | resumes after 1.2 s, 305 kB/s |
+
+  - **Download.** The source retransmits every 0.3 s; each retransmission's frames complete
+    (given up) and the access point walks from 72.2 to 21.6 Mbit/s (MCS 2, short GI), the rate
+    it settles on when the device is at 90 m from the start. The transfer stays slow (22 kB/s)
+    for 34 s more: the ESP32's own library keeps starting each of its TCP acknowledgements at
+    72.2 Mbit/s and dozes between them; once it steps down (26, 19.5 Mbit/s) the download runs
+    at 870 kB/s, as from the start at 90 m. That part is the station's library.
+  - **Upload, ath9k.** The access point has nothing to send but TCP acknowledgements, one per
+    lwIP retransmission (1, 3, 6, 12, 24 and 48 s apart), and each gives Minstrel one status when
+    it is given up. Minstrel needs about three intervals with attempts per rate it leaves and never
+    samples below its table, so the sixth retransmission, 94 s after the jump, is the first to
+    arrive (at 28.8 Mbit/s, MCS 3 with short GI). This is what Linux does with this traffic;
+    a walk (`uplink-walk`) never stalls.
+  - **Not changed, found on the way.** ath9k sizes its block-ack window from the station's
+    A-MPDU length exponent (`IEEE80211_MIN_AMPDU_BUF << ampdu_factor`, 64 for the ESP32, in
+    `ath9k_ampdu_action`) and aggregates up to half of it, whatever buffer size the station's
+    ADDBA response gave (6 for the ESP32); the model keeps to the station's window. How the
+    ESP32's MAC answers subframes beyond its window decides what that would do (not known).
+
 - **Step 5, first part** (built): the S3, C3 and C6 adapters, like the ESP32's, complete a
   transmission when its exchange (contention, airtime, SIFS, ACK) is over, not at once. Not
   yet: the outcome from the access point's SNR, PLCP rate decoding and the error bits (they need
@@ -604,6 +659,59 @@ and each one is listed in the README's known discrepancies when it ships.
     interval at most. With `PM_POWERSAVE` (max modem) it is 0.3-199 ms, median 103 ms: the
     DTIM period. With `PM_NONE` 0.2-0.8 ms. Without the buffering every answer came at once.
   - **Cost**: none measurable (the same download, the same instructions).
+- **Step 13, 802.11ax and 5 GHz** (built: HE SU on the C6 and C5, the C5 in 5 GHz).
+  - **Which chips.** The C6, C5 and S31 have Wi-Fi 6 (`SOC_WIFI_HE_SUPPORT` in their
+    `soc_caps.h`, linked from the SoC READMEs), the C5 in 2.4 and 5 GHz; the P4 has no radio and
+    reaches the air through its co-processor, a C6 on the boards here. All are 20 MHz HE
+    stations, one stream. ESP-IDF v5.5's C6 and C5 advertise HE-MCS 0-7 (`he_mcs9_enabled`
+    off by default).
+  - **What the library puts on the air.** `mac_tx_set_plcp1` (libpp, C6 and C5, v5.5) sets
+    bits 26:25 of the slot's PLCP1 word to 1 for HT, 2 for HE (bit 31 of the frame's control
+    word: the peer is an HE access point) and on the C5 3 for VHT; the `wifi_phy_rate_t` codes
+    0x10-0x19 are MCS 0-9 with the long guard interval, 1.6 µs in HE, 0x1A-0x23 with the short
+    one, 0.8 µs. `esp_soc::rx_ctrl::tx_phy` decodes them into `Phy::He`. To an access point
+    that offers +HTC-HE the stations send QoS data with the Order bit and an HT Control field;
+    the C6's descriptor holds the field, the C5's MAC (version 3) inserts it itself (its CCMP
+    header follows QoS Control in the descriptor), which the C5 and S31 adapters now do.
+  - **The medium.** HE SU PPDUs (IEEE 802.11ax-2021 27.4.3: the legacy preamble, RL-SIG,
+    HE-SIG-A, HE-STF, one HE-LTF, 12.8 µs symbols plus the GI, N_DBPS of the 242-tone RU,
+    the packet extension taken as 0) and per-MPDU errors from the HE MCS sensitivities of table
+    27-51 (MCS 0-7 as HT, 8 -59, 9 -57, 10 -54, 11 -52 dBm). A 5 GHz channel loses 20 log10(f /
+    2.4 GHz) more (TGax), 7 dB on channel 36. The 6 µs signal extension is counted in 5 GHz too
+    (**approximation**).
+  - **The access point.** A profile says whether it does HE: `openwrt-mt7915` does (the MT7915
+    is an 802.11ax radio). It then sends HE Capabilities as mt76 sets them for an MT7915 access
+    point in 2.4 GHz (`mt7915_init_he_caps`, without the PPE thresholds and with 20 MHz only)
+    and HE Operation with hostapd's defaults (PE 0, no TXOP RTS threshold, BSS color disabled,
+    basic HE-MCS 0-7), takes the station's highest HE MCS from its Rx HE-MCS map, and its
+    firmware rate control (the stepper) runs over HE MCS 0 up to it with the 0.8 µs GI (**guess**
+    at the GI). Minstrel-HT has no HE groups, so `openwrt-ath9k` stays HT. A channel above 14 puts
+    the access point in 5 GHz: OFDM rates with 6, 12 and 24 Mbit/s basic, management at 6 Mbit/s,
+    no DS Parameter Set (hostapd's), no CCK in either rate control.
+  - **The C5's radio.** In 5 GHz the C5's probe requests carry no DS Parameter Set, and channels
+    52 and up are scanned passively, so the channel can no longer be guessed from its frames. Its
+    PHY writes the carrier frequency into the baseband at every channel change: `phy_nrx_freq_set`
+    (libphy, reached from `phy_chip_set_chan`) puts round((2^31 - 1) / f / 8) into 0x600A_7848
+    bits 23:0. The C5 adapter reads it back (2412 ... 2472, 2484, 5180 ... 5885 MHz in a scan) and
+    tells the world through `Air::tuned`.
+  - **Proofs** (`scripts/idf-example/tcp_upload`, built with ESP-IDF v5.5, which now also prints
+    the negotiated PHY mode): `esp32-c6-lcd-1.69/uplink-he` (the C6 associates "phy:ax", HE20,
+    uploads 5 m from the access point at 14.7 Mbit/s, both sides at HE MCS 7, 86.0 Mbit/s),
+    `uplink-ht` (the same with `openwrt-ath9k`: HT20, 72.2 Mbit/s, the same 14.7 Mbit/s: the
+    TCP stack, not the air, limits it at 5 m), `esp32-c5-touch-lcd-1.69/uplink-he` (HE20 in 2.4
+    GHz) and `uplink-5ghz` (channel 36: "connected with M5EMU, aid = 1, channel 36", HE20, RSSI
+    -47 dBm against -40 in 2.4 GHz, 14.8 Mbit/s at HE MCS 7). At 40 m (seed 1, not a proof):
+    in 2.4 GHz the C5 and C6 hear the access point at -72 dBm, send at HE MCS 4 with the 1.6 µs
+    GI (48.7 Mbit/s) and upload 12.8 Mbit/s; the C5 on channel 36 hears it at -79 dBm, sends at
+    HE MCS 2 (24.3 Mbit/s), gets HE MCS 4 (51.6 Mbit/s) from the access point and uploads 9.3
+    Mbit/s.
+  - **OFDMA and TWT** (step 3 of the plan): not modelled, because no firmware here asks for them.
+    Individual TWT is set up by the application (`esp_wifi_sta_itwt_setup`), which only ESP-IDF's
+    `examples/wifi/itwt` calls; the stations log "twt_responder: 0" from this access point's
+    Extended Capabilities. UL OFDMA needs trigger frames and DL OFDMA HE MU PPDUs, which an access
+    point with one station does not send; the C6 announces UL MU data disable (its OM control).
+    The access point's HE Capabilities keep mt76's TWT responder bit, but it answers no TWT setup.
+
 - **Step 12, the physical world** (built). `world::ambient`: `world ambient temperature|
   humidity|pressure|light V [over T]`, `ambient sound DB [tone HZ] [at X,Y]`, `pose
   roll|pitch|yaw DEG [over T]`, `battery PCT [over T]`, as steps or linear ramps. The machine
@@ -864,22 +972,39 @@ longest A-MPDU are **guesses**.
 
 ### Rate control
 
-**Minstrel-HT** ([rc80211_minstrel_ht.c][minstrel]), reimplemented from its documented behaviour,
-because the Linux file is GPL-2.0-only and this repository is MIT:
+**Minstrel-HT** as Linux v6.12 runs it ([rc80211_minstrel_ht.c][minstrel-612]), reimplemented
+from a reading of the source, because the Linux file is GPL-2.0-only and this repository is MIT:
 
-- Per-rate success probability is an EWMA with 75 % weight on the old value (`EWMA_LEVEL 96/128`).
-  It is updated every 50 ms (`update_interval = HZ/20`), and a sample is taken every 20 ms
-  (`MINSTREL_SAMPLE_INTERVAL = HZ/50`). Probabilities below 10 % count as zero for throughput,
-  and are capped at 90 %.
-- The MRR chain is `max_tp[0]`, `max_tp[1]`, `max_prob`. Each stage gets as many tries as fit in a
-  6 ms segment (`segment_size`), at most `max_rate_tries` (7 when the driver gives none), and only
-  2 when its probability is under 20 %. Fallback stages use RTS/CTS.
-- **Missing BA**: every MPDU of the A-MPDU counts as an attempt, with zero successes
-  (`attempts += count × ampdu_len`). The **fast downgrade** applies as soon as a top rate has more
-  than 30 attempts and less than 25 % success: the rate moves to a lower group without waiting
-  for the 50 ms update. That is why one full ring collapses the rate within a few A-MPDUs, and
-  recovery waits for samples and the EWMA, over several update intervals.
-- In 2.4 GHz the CCK group (1–11 Mbit/s) takes part, so the AP can fall to 1 Mbit/s.
+- **Groups.** Rates are grouped by modulation family, guard interval and width, in Linux's
+  order: HT20 long GI, HT20 short GI (when the station's HT capabilities offer it), CCK (beside
+  HT only on hardware with `SUPPORTS_HT_CCK_RATES`, which ath9k sets), OFDM (only without HT).
+- **Statistics.** Each rate counts attempts and successes. When a status arrives more than 50 ms
+  (`update_interval = HZ/20`) after the last update, every rate with attempts feeds its success
+  ratio into a second-order low-pass filter (`minstrel_filter_avg_add`; coefficients 0x1499 and
+  -0x92e in 1/4096 on the last two outputs). A rate never tried takes the best probability of
+  the faster tried rates of its group.
+- **Throughput** is the probability (zero under 10 %, capped at 90 %) per time of an average
+  1200-byte frame (for HT its share of a 16-frame A-MPDU's symbols) plus its share of the PPDU
+  overhead, by the average A-MPDU length (an EWMA of 96/128).
+- **The rate table** with ath9k's four rates (`max_rates`): max_tp[0], max_tp[1], max_tp[2],
+  max_prob. Nothing above 10 %: every entry is HT MCS 0, where a new station starts. max_prob is
+  the most probable rate, or of those above 75 % the one with the best throughput; never CCK
+  while max_tp[0] is HT, never a rate faster and less probable than max_tp[0]. Each entry gets
+  the tries that fit a 6 ms segment with Minstrel's contention estimate (CW 15 doubling to 1023),
+  at most `max_rate_tries` (10 for ath9k), 2 under 20 %; entries after the first use RTS/CTS and
+  their count with it (the RTS/CTS exchange itself is not sent in the model).
+- **Sampling.** Every 20 ms (`MINSTREL_SAMPLE_INTERVAL`), and at once after each update, one
+  frame goes at a sample rate with one try, in front of the table's entries 1-3, and is sent
+  alone (ath9k does not aggregate a probe). Sample rates come in kinds taken in turn INC, JUMP,
+  INC, JUMP, INC, SLOW: the slowest rate of each group faster than max_tp[0]; a rate of a group
+  faster than the whole table, picked along a random permutation per group; one between the
+  table's fastest and slowest under 95 %. None is slower than the table's slowest.
+- **Sudden death.** When max_tp[0] or max_tp[1] has more than 30 attempts in the interval and
+  under a quarter succeeded, it is replaced at once by the best rate of the next lower group
+  with no more streams (`minstrel_downgrade_rate`).
+- **What it hears.** A status names the entries tried and their tries, and the MPDUs
+  acknowledged at the last; every MPDU of an A-MPDU counts as an attempt at each try. ath9k
+  reports an aggregate only when one of its subframes completes (acknowledged or given up).
 
 **Vendor firmware** rate control is proprietary. Broadcom FullMAC chips choose rates in
 firmware, and so do Qualcomm ath10k/ath11k and MediaTek mt7915+, which set `HAS_RATE_CONTROL`
@@ -936,9 +1061,9 @@ APs (one sniffer and a test station that withholds BAs).
   The ESP32 shares one radio, so the share is real, but the arbiter is in the blob. Scenario
   bursts ("interference 200 ms on ch 6 at −60 dBm") are the same processes with a fixed
   window.
-- **Bands and 802.11ax.** 2.4 GHz for all chips, plus 5 GHz for the C5. HE20 SU rates (MCS 0–9,
-  0–11 on C5) for the C6 and C5. OFDMA/TWT are left out and listed as discrepancies until a
-  firmware uses them.
+- **Bands and 802.11ax** (built, step 13). 2.4 GHz for all chips, plus 5 GHz for the C5. HE20
+  SU PPDUs, MCS 0-11 on the medium (the C6's and C5's libraries offer MCS 0-7). OFDMA/TWT are
+  left out and listed as discrepancies until a firmware uses them.
 
 ## BLE
 
@@ -1021,7 +1146,7 @@ shows it.
 | 10 | S3 (then C3/C6) adapters: capacity, pacing removed after the JTAG experiment | same tests as 2–3 on the S3 e-paper board |
 | 11 | BLE peers on the medium | scan RSSI by distance; supervision timeout when out of range |
 | 12 | Ambient, pose → IMU, epoch; new sensor traits | rotate 90° in a scenario: accelerometer axes swap in firmware output; ENV readings follow a ramp |
-| 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model |
+| 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model (built: see Status) |
 
 ### Validation case: MicroStation's full ring
 
@@ -1062,6 +1187,10 @@ The sources are linked where they are used; the targets are listed here.
 
 [ieee]: https://standards.ieee.org/ieee/802.11/7028/ "IEEE 802.11-2020"
 [minstrel]: https://github.com/torvalds/linux/blob/master/net/mac80211/rc80211_minstrel_ht.c
+[minstrel-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c "Linux v6.12"
+[rate-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rate.c
+[ath9k-xmit-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/xmit.c
+[ath9k-main-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/main.c
 [tx]: https://github.com/torvalds/linux/blob/master/net/mac80211/tx.c
 [fq]: https://github.com/torvalds/linux/blob/master/include/net/fq_impl.h
 [cfg80211]: https://github.com/torvalds/linux/blob/master/include/net/cfg80211.h
