@@ -22,6 +22,9 @@ pub mod ft6336u;
 pub mod gt1151;
 pub mod gt911;
 pub mod gt9895;
+/// The touch half of the HI8561 TDDI (the chip's directory is the display's).
+#[path = "../display/hi8561/touch.rs"]
+pub mod hi8561;
 pub mod mpr121;
 /// The touch part of the SPD2010 display controller (the chip's directory is the display's).
 #[path = "../display/spd2010/touch.rs"]
