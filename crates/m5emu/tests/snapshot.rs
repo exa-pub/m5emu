@@ -3,7 +3,10 @@
 //! (`--load-snapshot`) and goes on with the same script ends exactly as the uninterrupted run —
 //! the console bytes after the snapshot's time, the air trace and the emulator log after it, the
 //! registers of every core at the end (`--dump-regs`) and the screenshot, byte for byte. Each
-//! image is saved at half the time before its first input (or its end) and at 1 ms before it.
+//! image is saved at half the time before its first input (or its end), at 1 ms before it, and
+//! at a random time of the run (seeded by `M5EMU_SNAPSHOT_SEED`, default 1), which may be after
+//! inputs: the script is in the snapshot, so that load runs without `--script`. A loaded run must
+//! print its log (the end-of-run lines at least): an empty one is a failure, not a match.
 //!
 //! Needs the mask ROMs and firmware images, so it is ignored by default:
 //!
@@ -27,12 +30,13 @@ fn parse(spec: &str) -> Case {
     Case { device: device.into(), image: image.into(), coprocessor, script, seconds }
 }
 
-/// A run of the case to `seconds`, with its script, a screenshot and its output in `dir/name.*`.
-fn run(case: &Case, seconds: f64, dir: &Path, name: &str, extra: &[String]) -> (Vec<u8>, Vec<u8>) {
+/// A run of the case to `seconds`, with its script (unless a loaded snapshot holds it), a
+/// screenshot and its output in `dir/name.*`.
+fn run(case: &Case, seconds: f64, dir: &Path, name: &str, extra: &[String], script: bool) -> (Vec<u8>, Vec<u8>) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_m5emu"));
     c.args(["--device", &case.device, "--no-web", "--fast", "--seed", "1", "--epoch", "1767225600", "--no-internet", "--dump-regs", "--debug", "air"]);
     if let Some(co) = &case.coprocessor { c.args(["--coprocessor", co]); }
-    if let Some(s) = &case.script { c.args(["--script", s]); }
+    if let (Some(s), true) = (&case.script, script) { c.args(["--script", s]); }
     c.args(["--seconds", &seconds.to_string(), "--screenshot"]).arg(dir.join(format!("{name}.png"))).args(extra);
     let out = c.arg(&case.image).output().unwrap();
     std::fs::write(dir.join(format!("{name}.out")), &out.stdout).unwrap();
@@ -44,10 +48,21 @@ fn run(case: &Case, seconds: f64, dir: &Path, name: &str, extra: &[String]) -> (
 /// The emulator's log without what depends on compiled code (how many blocks the JIT built).
 fn log(err: &[u8]) -> String { String::from_utf8_lossy(err).lines().filter(|l| !l.starts_with("[emu] jit:")).map(|l| format!("{l}\n")).collect() }
 
-/// Save and load one case at two points; the differences found, as messages.
-fn snapshot_case(case: &Case, seconds: f64, dir: &Path) -> Vec<String> {
+/// A time in (0.05, seconds - 0.05) from a seed and the case (SplitMix64), to the millisecond.
+fn random_time(seed: u64, case: &Case, seconds: f64) -> f64 {
+    let mut z = case.device.bytes().chain(case.image.bytes()).fold(seed, |h, b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3));
+    z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^= z >> 31;
+    let span = (seconds - 0.1).max(0.0);
+    ((0.05 + span * (z >> 11) as f64 / (1u64 << 53) as f64) * 1000.0).round() / 1000.0
+}
+
+/// Save and load one case at three points; the differences found, as messages.
+fn snapshot_case(case: &Case, seconds: f64, seed: u64, dir: &Path) -> Vec<String> {
     std::fs::create_dir_all(dir).unwrap();
-    let (out, err) = run(case, seconds, dir, "plain", &[]);
+    let (out, err) = run(case, seconds, dir, "plain", &[], true);
     let (png, err) = (std::fs::read(dir.join("plain.png")).unwrap(), log(&err));
     let first = case.script.as_ref().map_or(seconds, |s| std::fs::read_to_string(s).unwrap().lines()
         .filter_map(|l| l.split_whitespace().next()?.parse::<f64>().ok()).fold(seconds, f64::min));
@@ -56,18 +71,25 @@ fn snapshot_case(case: &Case, seconds: f64, dir: &Path) -> Vec<String> {
         let at = a.iter().zip(b).position(|(x, y)| x != y).unwrap_or(a.len().min(b.len()));
         diffs.push(format!("{}: {what} differs from byte {at} ({} and {} bytes)", case.device, a.len(), b.len()));
     };
-    for (i, at) in [first / 2.0, first - 0.001].into_iter().enumerate() {
+    let late = random_time(seed, case, seconds);
+    for (i, at) in [first / 2.0, first - 0.001, late].into_iter().enumerate() {
         let file = dir.join(format!("s{i}.snap")).display().to_string();
         // saving: the run goes on unchanged
-        let (save_out, _) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")]);
+        let (save_out, _) = run(case, seconds, dir, &format!("save{i}"), &["--save-snapshot".into(), format!("{at}:{file}")], true);
         differ(&mut diffs, format!("the console of the run saving at {at} s"), &out, &save_out);
         differ(&mut diffs, format!("the screen of the run saving at {at} s"), &png, &std::fs::read(dir.join(format!("save{i}.png"))).unwrap());
-        // loading: the rest of the uninterrupted run
-        let (load_out, load_err) = run(case, seconds, dir, &format!("load{i}"), &["--load-snapshot".into(), file]);
+        // loading: the rest of the uninterrupted run; the script of a time after its first action
+        // is the one in the snapshot
+        let (load_out, load_err) = run(case, seconds, dir, &format!("load{i}"), &["--load-snapshot".into(), file], at < first);
         let load_err = log(&load_err);
-        let tail = load_err.split_once("the machine as it was at").and_then(|(_, t)| t.split_once('\n')).map_or("", |(_, t)| t);
+        let tail = load_err.split_once("the machine as it was at").and_then(|(_, t)| t.split_once('\n')).map(|(_, t)| t);
+        match tail {
+            None => diffs.push(format!("{}: the run loading at {at} s did not say it loaded", case.device)),
+            Some(t) if !t.contains(" s emulated, ") => diffs.push(format!("{}: the run loading at {at} s printed no end of run", case.device)),
+            Some(t) if !err.ends_with(t) => diffs.push(format!("{}: the log after loading at {at} s is not the end of the uninterrupted run's", case.device)),
+            Some(_) => {}
+        }
         if !out.ends_with(&load_out) { diffs.push(format!("{}: the console after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
-        if !err.ends_with(tail) { diffs.push(format!("{}: the log after loading at {at} s is not the end of the uninterrupted run's", case.device)); }
         differ(&mut diffs, format!("the screen after loading at {at} s"), &png, &std::fs::read(dir.join(format!("load{i}.png"))).unwrap());
     }
     diffs
@@ -78,11 +100,12 @@ fn snapshot_case(case: &Case, seconds: f64, dir: &Path) -> Vec<String> {
 fn a_loaded_snapshot_repeats_the_uninterrupted_run() {
     let Some(cases) = env("M5EMU_SNAPSHOT") else { panic!("set M5EMU_SNAPSHOT (see the top of tests/snapshot.rs)") };
     let seconds: f64 = env("M5EMU_SNAPSHOT_SECONDS").map_or(6.0, |s| s.parse().expect("M5EMU_SNAPSHOT_SECONDS"));
+    let seed: u64 = env("M5EMU_SNAPSHOT_SEED").map_or(1, |s| s.parse().expect("M5EMU_SNAPSHOT_SEED"));
     let root: PathBuf = std::env::temp_dir().join(format!("m5emu-snapshot-{}", std::process::id()));
     let mut diffs = Vec::new();
     for (n, spec) in cases.split(';').filter(|s| !s.is_empty()).enumerate() {
         let case = parse(spec);
-        let found = snapshot_case(&case, case.seconds.unwrap_or(seconds), &root.join(format!("{n}-{}", case.device)));
+        let found = snapshot_case(&case, case.seconds.unwrap_or(seconds), seed, &root.join(format!("{n}-{}", case.device)));
         eprintln!("{}: {}", case.device, if found.is_empty() { "identical" } else { "DIFFERENT" });
         diffs.extend(found);
     }
