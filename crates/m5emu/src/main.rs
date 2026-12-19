@@ -481,7 +481,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
-    if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() {
+    // (M5EMU_INTERPRET_BLOCKS keeps the RISC-V cores off native code on purpose)
+    if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() && std::env::var_os("M5EMU_INTERPRET_BLOCKS").is_none() {
         m.host_log("no native code: the host refused executable memory, so the CPU is interpreted");
     }
     m.load_rom(&rom)?;
