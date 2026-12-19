@@ -7,7 +7,7 @@ name = "ESP32-P4 86 Panel"
 docs = ["https://www.waveshare.com/wiki/ESP32-P4-86-Panel-ETH-2RO"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic"]
+parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
 
 [common.chip]
@@ -41,5 +41,5 @@ id = "esp32-p4-86-panel"
 aliases = ["waveshare-esp32-p4-86-panel", "esp32-p4-86-panel-eth-2ro"]
 title = "Waveshare ESP32-P4 86 Panel"
 summary = "The 4B's main board in an 86 wall box: ESP32-P4 (v1.x chip), ST7703 720 × 720 on MIPI-DSI, GT911, ES8311, ES7210, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor); relays, RS485 and Ethernet not modelled"
-components = ["st7703", "gt911", "es8311", "es7210"]
+components = ["st7703", "gt911", "es8311", "es7210", "sdcard"]
 passive = ["NS4150B", "IP101GRI", "THVD1406DR"]

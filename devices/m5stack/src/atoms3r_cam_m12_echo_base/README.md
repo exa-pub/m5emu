@@ -11,7 +11,7 @@ controller has no screen); M5Stack's ESPHome camera image sets up the M12's BMI2
 
 Known discrepancies: the AtomS3R-CAM's BMI270 is put on the camera's SCCB lines (GPIO 12/9), as
 the schematic is read; the M12's is on GPIO 45/0, where M5Stack's ESPHome example for it looks; the BMM150 behind it and the PMS150G helper MCU are not modelled; the User
-Demo (a USB webcam) restarts right after it starts; places of the lens and LED are estimates.
+Demo (a USB webcam) captures from the camera and attaches to the USB host, whose enumeration of it does not complete; places of the lens and LED are estimates.
 
 ## Summary
 

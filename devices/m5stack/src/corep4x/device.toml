@@ -7,7 +7,7 @@ name = "CoreP4X"
 docs = ["https://docs.m5stack.com/en/core/CoreP4X"]
 
 [common]
-parts = ["wifi", "touch", "speaker", "mic", "imu", "rtc"]
+parts = ["wifi", "touch", "speaker", "mic", "imu", "rtc", "sd"]
 expansion = []
 
 [common.chip]
@@ -39,5 +39,5 @@ id = "corep4x"
 aliases = ["m5stack-corep4x", "core-p4x"]
 title = "M5Stack CoreP4X"
 summary = "ESP32-P4 (v3 chip), ST7102 480 × 480 on MIPI-DSI, CST3530, ES8311, ES7210, AW8737A, M5PM1, M5IOE1, RX8130CE, LSM6DS3TR-C, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor)"
-components = ["st7102", "cst3530", "es8311", "es7210", "aw8737a", "m5pm1", "m5ioe1", "rx8130ce", "lsm6ds3tr_c"]
+components = ["st7102", "cst3530", "es8311", "es7210", "aw8737a", "m5pm1", "m5ioe1", "rx8130ce", "lsm6ds3tr_c", "sdcard"]
 passive = ["LGS4056", "IP101GRI"]

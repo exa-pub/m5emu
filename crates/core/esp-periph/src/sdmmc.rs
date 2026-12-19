@@ -9,7 +9,12 @@
 //! A command completes at once: the card answers when the start bit is written, and its data
 //! moves through the descriptors in the same step (the bus clock and the card's latency are not
 //! modelled). A slot without a card times out (`RTO`) at once, as a host with no card behind it
-//! does; a chip without cards need not call `run` at all.
+//! does, and reports the command done (`CD`) only after the response timeout: the databook has
+//! CMD_DONE follow an error interrupt (ESP-IDF 20a8c331, "Host datasheet states that CMD_DONE is
+//! sent after an RTO"), and ESP-IDF before v5.0 waits for it as a second interrupt (`process_events`
+//! breaks out after RTO; 67829713 made later versions accept both in one event): a CMD_DONE in the
+//! same interrupt as RTO leaves that driver waiting a second for an event that never comes. A
+//! chip without cards need not call `run` at all.
 //!
 //! Cards come two ways: put into a slot for good (`cards`, a co-processor's SDIO slave wired to
 //! one), or sitting on board pins (`board_cards`), where the chip's bus says which slot's
@@ -18,6 +23,10 @@
 //! data whose CRC does not check (`DCRC`).
 
 use crate::{Device, WriteEffect};
+use emu_core::ClockDomain;
+
+/// Ticks of the clock the done bit of a timed-out command waits in (the Systimer domain, 16 MHz).
+const TIME_BASE_HZ: u64 = 16_000_000;
 
 /// The answer to a command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
@@ -111,6 +120,9 @@ pub struct Sdmmc {
     /// cards on the board's pins, each answering in the slot `route` found for it
     pub board_cards: Vec<(SdPins, Box<dyn SdCard + Send>)>,
     routed: [Option<usize>; 2],
+    /// each slot's card detect input (low: a card is in), where something drives it; else a
+    /// card in the slot pulls it low
+    pub card_detect_n: [Option<bool>; 2],
     /// a command is waiting for its turn on the bus (`run`)
     pending: bool,
     /// a poll demand asks the IDMAC to look at its descriptors again
@@ -118,6 +130,8 @@ pub struct Sdmmc {
     transfer: Option<Transfer>,
     /// each slot's DAT1 as last sampled (low: the card interrupts)
     dat1_low: [bool; 2],
+    /// ticks of `TIME_BASE_HZ` until a timed-out command reports CMD_DONE
+    done_in: Option<u64>,
     debug: bool,
 }
 
@@ -125,7 +139,7 @@ impl Default for Sdmmc { fn default() -> Self { Self::new() } }
 
 impl Sdmmc {
     pub fn new() -> Self {
-        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], debug: false };
+        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], card_detect_n: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], done_in: None, debug: false };
         s.reset_regs();
         s
     }
@@ -143,6 +157,16 @@ impl Sdmmc {
     }
 
     fn r(&self, off: u32) -> u32 { self.regs[(off / 4) as usize] }
+
+    /// No card answered a command that expects a response: RTO now, CMD_DONE once the response
+    /// timeout (TMOUT bits 7:0, in card clocks) has run out. The card clock is taken to be the
+    /// 400 kHz of card identification, when slots are probed (a guess: CLKDIV and the clock
+    /// source are not followed).
+    fn time_out(&mut self) {
+        self.rintsts |= INT_RTO;
+        let cycles = (self.r(TMOUT) & 0xff).max(1) as u64;
+        self.done_in = Some(cycles * TIME_BASE_HZ / 400_000);
+    }
 
     /// The card that answers in `slot`: one put there, else the board card routed to it.
     fn card(&mut self, slot: usize) -> Option<&mut (dyn SdCard + Send + 'static)> {
@@ -208,7 +232,7 @@ impl Sdmmc {
             let resp = self.card(slot).filter(|c| c.present()).and_then(|c| c.command(index, arg));
             if self.debug { eprintln!("[sdmmc] slot {} CMD{} {:#010x} -> {:x?}", slot, index, arg, resp); }
             match resp {
-                None if cmd & CMD_RESP_EXPECT != 0 || cmd & CMD_DATA != 0 => { self.rintsts |= INT_RTO | INT_CD; return; }
+                None if cmd & CMD_RESP_EXPECT != 0 || cmd & CMD_DATA != 0 => { self.time_out(); return; }
                 None => { self.rintsts |= INT_CD; return; }
                 Some(Response::Short(v)) => self.resp = [v, 0, 0, 0],
                 Some(Response::Long(v)) => self.resp = if cmd & CMD_RESP_LONG != 0 { v } else { [v[0], 0, 0, 0] },
@@ -287,12 +311,10 @@ impl Device for Sdmmc {
             MINTSTS => self.mintsts(),
             RINTSTS => self.rintsts,
             STATUS => self.status(),
-            // card present: the bit is low
-            // a card in a slot pulls its detect input low (the input's routing is not modelled:
-            // ESP-IDF ties it to the constant zero without a detect switch, which would show a
-            // card in an empty slot, and a command there would wait for an answer the model
-            // gives at once)
-            CDETECT => !(self.present(0) as u32 | (self.present(1) as u32) << 1) & 3,
+            // card present: the bit is low. The detect input as the SoC routes it, where it is
+            // routed; ESP-IDF ties it to the constant zero without a detect switch, so an empty
+            // slot shows a card there and its commands time out (`time_out`)
+            CDETECT => (0..2).fold(0, |v, s| v | (self.card_detect_n[s].unwrap_or_else(|| !self.present(s)) as u32) << s),
             WRTPRT => 0,
             VERID => 0x5432_270a,
             HCON => 0x0344_4cc3,
@@ -323,7 +345,7 @@ impl Device for Sdmmc {
                     else if !self.present(slot) {
                         self.regs[(CMD / 4) as usize] &= !CMD_START;
                         self.commands += 1;
-                        self.rintsts |= INT_CD | if v & (CMD_RESP_EXPECT | CMD_DATA) != 0 { INT_RTO } else { 0 };
+                        if v & (CMD_RESP_EXPECT | CMD_DATA) != 0 { self.time_out(); } else { self.rintsts |= INT_CD; }
                     } else { self.pending = true; }
                 }
             }
@@ -345,6 +367,15 @@ impl Device for Sdmmc {
 
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
     fn debug(&mut self, on: bool) { self.debug = on; }
+    fn clock(&self) -> Option<ClockDomain> { self.done_in.is_some().then_some(ClockDomain::Systimer) }
+    fn tick(&mut self, ticks: u64) {
+        if let Some(left) = &mut self.done_in {
+            *left = left.saturating_sub(ticks);
+            if *left == 0 { self.done_in = None; self.rintsts |= INT_CD; }
+        }
+    }
+    fn has_deadline(&self) -> bool { self.done_in.is_some() }
+    fn next_deadline(&self) -> Option<u64> { self.done_in }
 }
 
 #[cfg(test)]
@@ -407,9 +438,16 @@ mod tests {
         h.write(INTMASK, 0xffff); h.write(CTRL, CTRL_INT_ENABLE);
         h.write(CMDARG, 0x1234); h.write(CMD, CMD_START | CMD_RESP_EXPECT | 5);
         h.run(&mut ram);
-        assert_eq!(h.read(RINTSTS) & (INT_RTO | INT_CD), INT_RTO | INT_CD);
+        assert_eq!(h.read(RINTSTS) & (INT_RTO | INT_CD), INT_RTO, "the timeout first");
         assert_eq!(h.read(CMD) & CMD_START, 0, "command taken");
         assert!(h.irq());
+        let t = h.next_deadline().unwrap();
+        assert_eq!(t, 64 * 40, "64 card clocks at 400 kHz");
+        h.tick(t - 1);
+        assert_eq!(h.read(RINTSTS) & INT_CD, 0);
+        h.tick(1);
+        assert_eq!(h.read(RINTSTS) & (INT_RTO | INT_CD), INT_RTO | INT_CD, "then the command done");
+        assert!(!h.has_deadline());
         h.write(RINTSTS, 0xffff_ffff);
         h.cards[1] = Some(Box::new(Echo(vec![])));
         assert_eq!(h.read(CDETECT), 1, "slot 1 occupied (low), slot 0 empty");
@@ -469,6 +507,7 @@ mod tests {
         h.route(|_| None);
         h.write(CMD, CMD_START | CMD_RESP_EXPECT | 1 << 16 | 52);
         assert_eq!(h.read(RINTSTS) & INT_RTO, INT_RTO, "not routed: nobody answers");
+        h.tick(u64::MAX);
         h.write(RINTSTS, !0);
         h.route(|p| (p.clk == 16).then_some(1));
         assert_eq!(h.read(CDETECT), 1, "slot 1 holds the card");
@@ -485,6 +524,9 @@ mod tests {
         h.run(&mut ram);
         assert_eq!(h.read(RINTSTS) & (INT_DTO | INT_DCRC), INT_DTO);
         assert_eq!(&ram.0[0x400..0x404], &[9; 4]);
+        // the detect input, where something drives it, is what CDETECT shows
+        h.card_detect_n = [Some(false), Some(true)];
+        assert_eq!(h.read(CDETECT), 2);
     }
 }
 

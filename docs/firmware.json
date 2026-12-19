@@ -2,23 +2,23 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 467,
+  "images": 468,
   "devices": 238,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 403,
+   "proven": 408,
    "partial": 17,
-   "firmware-bug": 16,
-   "not-run": 19,
+   "firmware-bug": 26,
+   "not-run": 5,
    "not-emulated": 12
   },
   "soc": {
    "esp32": {
     "images": 47,
     "proven": 45,
-    "partial": 2,
-    "firmware-bug": 0,
+    "partial": 1,
+    "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
    },
@@ -39,8 +39,8 @@
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 36,
-    "proven": 36,
+    "images": 37,
+    "proven": 37,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -48,16 +48,16 @@
    },
    "esp32p4": {
     "images": 51,
-    "proven": 27,
-    "partial": 2,
-    "firmware-bug": 7,
-    "not-run": 15,
+    "proven": 30,
+    "partial": 4,
+    "firmware-bug": 16,
+    "not-run": 1,
     "not-emulated": 0
    },
    "esp32s3": {
     "images": 300,
-    "proven": 264,
-    "partial": 13,
+    "proven": 265,
+    "partial": 12,
     "firmware-bug": 7,
     "not-run": 4,
     "not-emulated": 12
@@ -73,8 +73,8 @@
   },
   "kind": {
    "coprocessor": {
-    "images": 10,
-    "proven": 10,
+    "images": 11,
+    "proven": 11,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -82,10 +82,10 @@
    },
    "demo": {
     "images": 52,
-    "proven": 47,
-    "partial": 1,
+    "proven": 48,
+    "partial": 2,
     "firmware-bug": 0,
-    "not-run": 3,
+    "not-run": 1,
     "not-emulated": 1
    },
    "esphome": {
@@ -98,10 +98,10 @@
    },
    "factory": {
     "images": 117,
-    "proven": 105,
+    "proven": 106,
     "partial": 5,
     "firmware-bug": 0,
-    "not-run": 4,
+    "not-run": 3,
     "not-emulated": 3
    },
    "sscma": {
@@ -123,8 +123,8 @@
    "uiflow2": {
     "images": 27,
     "proven": 26,
-    "partial": 1,
-    "firmware-bug": 0,
+    "partial": 0,
+    "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
    },
@@ -138,10 +138,10 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 185,
+    "proven": 187,
     "partial": 10,
-    "firmware-bug": 15,
-    "not-run": 11,
+    "firmware-bug": 24,
+    "not-run": 0,
     "not-emulated": 6
    }
   }
@@ -11172,13 +11172,13 @@
    "size": 4490512,
    "parts": [],
    "notes": "Variant v1.0.",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "brings up its expander on the LP I2C controller, the HI8561, the ES8311, the RTC and the gauge, then waits for the HI8561's touch half (I2C 0x68), which is not modelled (\"WaitForTouchReady failed\"), and restarts",
+   "status_link": "devices/lilygo/src/t_display_p4/README.md",
    "devices": [
     {
      "id": "t-display-p4",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -11206,13 +11206,13 @@
    "size": 16777216,
    "parts": [],
    "notes": "Variant v1.0.",
-   "status": "not-run",
-   "status_notes": null,
-   "status_link": null,
+   "status": "partial",
+   "status_notes": "shows its screen, then aborts in esp_wifi_init: ESP-Hosted finds no SDIO card, as the board's ESP32-C6 (its enable an XL9535 line) is not modelled",
+   "status_link": "devices/lilygo/src/t_display_p4/README.md",
    "devices": [
     {
      "id": "t-display-p4",
-     "status": "not-run",
+     "status": "partial",
      "proofs": []
     }
    ],
@@ -11240,17 +11240,37 @@
    "size": 896544,
    "parts": [],
    "notes": null,
-   "status": "not-run",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
    "devices": [
     {
      "id": "t-display-p4",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "lvgl-touch-test"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "t-display-p4",
+     "name": "lvgl-touch-test",
+     "role": "main",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Get hi8561 chip id success (id: 0X8561)",
+      "InitXl9535 success"
+     ],
+     "absent": [],
+     "golden": "tests/golden/t-display-p4/lvgl-touch-test.png",
+     "notes": "LILYGO's touch test page over MIPI-DSI, with no touch: the HI8561's touch half is not modelled, so its report section stays unknown (\"invalid report section\")."
+    }
+   ]
   },
   {
    "id": "lilygo/t_display_p4/T-Display-P4_xiaozhi_v2.0.3_hi8561_wechat_message_style__firmware_202510081803.bin",
@@ -12539,9 +12559,9 @@
    "sha256": "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0",
    "size": 2413726,
    "parts": [],
-   "notes": "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam: in m5emu it restarts right after its scheduler starts, before it logs anything (not investigated).",
+   "notes": "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam).",
    "status": "partial",
-   "status_notes": "restarts right after its scheduler starts, before it logs anything (not investigated)",
+   "status_notes": "runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream",
    "status_link": "devices/m5stack/src/atoms3r_cam_m12_echo_base/README.md",
    "devices": [
     {
@@ -13118,23 +13138,23 @@
    "size": 4190208,
    "parts": [],
    "notes": "For the older Basic with 4 MB of flash.",
-   "status": "partial",
-   "status_notes": "UIFlow2 starts but its file system holds nothing (\"VFS: No vfs mount\"): the release image carries no pictures, so its start page is drawn in part",
+   "status": "firmware-bug",
+   "status_notes": "UIFlow2 starts, but this build has no sys partition (its table: nvs, phy_init, factory, vfs) and keeps its pictures in vfs under /flash/res, while its start page draws them from /system/basic/... (50 such paths in the app), which nothing mounts: \"VFS: No vfs mount\" and the page is drawn in part, as on a 4 MB Basic",
    "status_link": "devices/m5stack/src/basic/README.md",
    "devices": [
     {
      "id": "core-basic",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     },
     {
      "id": "core-gray",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     },
     {
      "id": "m5go",
-     "status": "partial",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -18850,7 +18870,7 @@
    "parts": [],
    "notes": "app-bin factory_firmware.bin at 0x110000; bootloader.bin 0x0, partition-table.bin 0x8000, ota_data_initial.bin 0x10d000, srmodels.bin 0x1910000, storage.bin 0x1a10000 (32 MB flash)",
    "status": "partial",
-   "status_notes": "keeps data above 16 MB, which the ESP32-S3's flash model does not reach",
+   "status_notes": "keeps data above 16 MB, which ESP-IDF reaches only through a flash chip driver with 32-bit addresses, chosen by the JEDEC ID; which 32 MB part the board carries is not known (its schematic says only \"Nor Flash\"), so the model answers with a generic ID and IDF refuses (\"access beyond 16 MB is not supported for this flash model\")",
    "status_link": "devices/seeed/src/sensecap_watcher/README.md",
    "devices": [
     {
@@ -21849,13 +21869,13 @@
    "size": 3360206,
    "parts": [],
    "notes": "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_nano/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-nano-10.1-a",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -22340,8 +22360,10 @@
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4b",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     },
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.4c",
@@ -22393,6 +22415,25 @@
     }
    ],
    "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-4b",
+     "name": "xiaozhi-p4x",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4b",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring",
+      "WifiBoard: WiFi config mode entered"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/xiaozhi-p4x.png",
+     "notes": "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
+    },
     {
      "device": "esp32-p4-wifi6-touch-lcd-4c",
      "name": "xiaozhi-p4x",
@@ -22800,13 +22841,13 @@
    "size": 3367357,
    "parts": [],
    "notes": "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.4c",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -22902,17 +22943,39 @@
    "size": 3366306,
    "parts": [],
    "notes": "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as its factory image requires",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4b",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-4b",
+     "name": "xiaozhi-p4x",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "coprocessor"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring",
+      "WifiBoard: WiFi config mode entered"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/xiaozhi-p4x.png",
+     "notes": "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_p4_wifi6_touch_lcd/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4c.zip",
@@ -22936,13 +22999,13 @@
    "size": 3367329,
    "parts": [],
    "notes": "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4c",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23025,13 +23088,13 @@
    "size": 3376071,
    "parts": [],
    "notes": "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-4.3",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23117,13 +23180,13 @@
    "size": 3369154,
    "parts": [],
    "notes": "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-5",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23208,13 +23271,13 @@
    "size": 3367568,
    "parts": [],
    "notes": "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-7",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23297,13 +23360,13 @@
    "size": 3368282,
    "parts": [],
    "notes": "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-7b",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23385,13 +23448,13 @@
    "size": 3367066,
    "parts": [],
    "notes": "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-8",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23453,13 +23516,13 @@
    "size": 3367419,
    "parts": [],
    "notes": "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd/README.md",
+   "status": "firmware-bug",
+   "status_notes": "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board",
+   "status_link": "crates/soc/esp32p4/README.md#state",
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-10.1",
-     "status": "not-run",
+     "status": "firmware-bug",
      "proofs": []
     }
    ],
@@ -23612,6 +23675,62 @@
    ]
   },
   {
+   "id": "waveshare/esp32_p4_wifi6_touch_lcd_3_5/esp-hosted-c6-2.13.1.bin",
+   "vendor": "waveshare",
+   "family": "esp32_p4_wifi6_touch_lcd_3_5",
+   "name": "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)",
+   "kind": "coprocessor",
+   "version": "2.13.1",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esp-hosted-c6-2.13.1.bin",
+   "url": null,
+   "build": "scripts/esp-hosted/build.sh 2.13.1 esp32c6",
+   "source": "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5",
+   "origin": "built by scripts/esp-hosted/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "notes": "for the board's ESP32-C6 under xiaozhi v2.6.0, whose P4 images carry the ESP-Hosted 2.x host: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-p4-wifi6-touch-lcd-3.5",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-3.5",
+     "name": "xiaozhi-p4x",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.5",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring",
+      "WifiBoard: WiFi config mode entered"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/xiaozhi-p4x.png",
+     "notes": "The board with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
+  },
+  {
    "id": "waveshare/esp32_p4_wifi6_touch_lcd_3_5/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-3.5.zip",
    "vendor": "waveshare",
    "family": "esp32_p4_wifi6_touch_lcd_3_5",
@@ -23667,17 +23786,39 @@
    "size": 3372630,
    "parts": [],
    "notes": "Variant P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-run",
-   "status_notes": "built for ESP32-P4 v3 silicon; the device is emulated with v1.x silicon, as the factory image requires",
-   "status_link": "devices/waveshare/src/esp32_p4_wifi6_touch_lcd_3_5/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-p4-wifi6-touch-lcd-3.5",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-p4x"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-3.5",
+     "name": "xiaozhi-p4x",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "coprocessor"
+     ],
+     "console": [
+      "transport: Base transport is set-up",
+      "StateMachine: State: starting -> wifi_configuring",
+      "WifiBoard: WiFi config mode entered"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/xiaozhi-p4x.png",
+     "notes": "The board with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_audio_board/ESP32-S3-AUDIO-Board_FactoryOnly_20250829.bin",
@@ -23701,17 +23842,38 @@
    "size": 6508363,
    "parts": [],
    "notes": "flash 16 MB (image header)",
-   "status": "partial",
-   "status_notes": "runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated",
-   "status_link": "devices/waveshare/src/esp32_s3_audio_board/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-audio-board",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-audio-board",
+     "name": "factory",
+     "role": "main",
+     "seconds": 3,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "ES7210: Enable TDM mode",
+      "Adev_Codec: Open codec device OK",
+      "AFE Pipeline: [input] -> |AEC(SR_LOW_COST)|",
+      "MN_COMMAND: ---------------------SPEECH COMMANDS"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The image is the demo for the add-on LCD (README): on the board without it, it drives a JD9853 that is not there and logs I2C errors from the AXS5106 touch it polls, as on the board, while its ES7210/ES8311 audio path and the ESP-SR pipeline (AEC, VAD, WakeNet \"Hi ESP\", MultiNet) start."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_audio_board/ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0.bin",

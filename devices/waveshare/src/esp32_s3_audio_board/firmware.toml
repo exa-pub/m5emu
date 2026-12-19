@@ -10,8 +10,13 @@ url = "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/raw/chore/adopt-rep
 sha256 = "aa7ceb7f69353bd823be41abc64ce27c50d4c499075562e04017a68d7ebed1e9"
 size = 6508363
 notes = "flash 16 MB (image header)"
-status = "partial"
-status_notes = "runs, then reports I2C errors from an AXS5106 touch panel it polls, which the audio board does not carry; not investigated"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 3
+screen = false
+console = ["ES7210: Enable TDM mode", "Adev_Codec: Open codec device OK", "AFE Pipeline: [input] -> |AEC(SR_LOW_COST)|", "MN_COMMAND: ---------------------SPEECH COMMANDS"]
+notes = "The image is the demo for the add-on LCD (README): on the board without it, it drives a JD9853 that is not there and logs I2C errors from the AXS5106 touch it polls, as on the board, while its ES7210/ES8311 audio path and the ESP-SR pipeline (AEC, VAD, WakeNet \"Hi ESP\", MultiNet) start."
 
 [[firmware]]
 name = "ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0"

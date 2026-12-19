@@ -12,8 +12,10 @@ at its SSCMA protocol, [hx6538](../../../../crates/chips/src/dsp/hx6538)), conne
 its device information, registers its camera tool, plays its prompt and shows its WiFi
 configuration screen. The client's two-byte reads of how much waits are full-duplex
 transactions with no data to send, the controller set to take its MOSI data from GDMA and no
-out-link started: GP-SPI runs them with the data phase underflowing (zeros on MOSI, a guess). The factory firmware V1.1.7 keeps data above 16 MB, which the S3's flash model does not reach
-(IDF: "access beyond 16 MB is not supported for this flash model"). Not modelled: the OV5647 (on
+out-link started: GP-SPI runs them with the data phase underflowing (zeros on MOSI, a guess). The factory firmware V1.1.7 keeps data above 16 MB, which ESP-IDF reaches only with a chip driver
+for 32-bit addresses, picked by the flash's JEDEC ID; the schematic (SenseCAP_Watcher_v1.0_SCH,
+"Nor Flash", 16MB/32MB) does not name the part, so the model's flash answers with a generic ID and
+IDF refuses ("access beyond 16 MB is not supported for this flash model"). Not modelled: the OV5647 (on
 the HX6538's own port), the HX6538's networks.
 
 ## Summary

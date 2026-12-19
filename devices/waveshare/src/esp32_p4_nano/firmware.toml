@@ -11,8 +11,9 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waves
 sha256 = "4597fd5686ec1e74ea70c15906e89b518874cc635072edacc864f6d53b28716c"
 size = 3360206
 notes = "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
-status = "not-run"
-status_notes = "built for ESP32-P4 silicon before v3 (chip revision 1.x); the device is emulated with v3 silicon"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#state"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-nano-10.1-a"

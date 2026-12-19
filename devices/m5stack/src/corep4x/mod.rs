@@ -21,6 +21,7 @@ use chips::power::m5pm1::{self, M5pm1};
 use chips::rtc::rx8130ce::Rx8130ce;
 use chips::touch::cst3530::{self, Cst3530};
 use esp_soc::coproc::CoprocessorWiring;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
 
 pub const PIN_TOUCH_INT: u8 = 1;
@@ -30,6 +31,12 @@ pub const PIN_I2C_SCL: u8 = 9;
 pub const PIN_I2C_SDA: u8 = 11;
 pub const PIN_BOOT: u8 = 35;
 pub const PIN_C6_ENABLE: u8 = 42;
+/// The microSD socket in SPI mode: SCK G10, MOSI G7, MISO G8, CS G50 (M5Stack's CoreP4X pin map,
+/// https://docs.m5stack.com/en/core/CoreP4X, and its microSD example,
+/// https://docs.m5stack.com/en/arduino/corep4x/microsd: `SD.begin(50, SPI, 4000000)`). Its supply,
+/// the 3V3_L3B rail that M5IOE1 PYG12 enables, is taken as on like the other expander lines
+/// (`rails`); the card detect on PYG13 is not modelled.
+pub const SD_PINS: board_kit::SdPins = board_kit::SdPins { clk: 10, cmd: 7, data: [8, board_kit::NC, board_kit::NC, 50] };
 
 /// M5IOE1 pins (0-based: IO1 is 0). The panel's (IO10 power, IO11 reset, IO9 PWM channel 0) and
 /// the touch reset (IO8) are not followed (`rails`).
@@ -75,6 +82,7 @@ pub fn board() -> Board {
         .with_audio_in(PIN_I2S_IN, &adc).with_audio_chip_out_then(PIN_I2S_OUT, &codec, &amp).with_audio_reference(PIN_I2S_IN, PIN_I2S_OUT, chips::audio::es7210::MIC3)
         .with_i2c(i2c)
         .with_coprocessor(CoprocessorWiring { soc: "esp32c6", enable_pin: PIN_C6_ENABLE, sdio_slot: 1, flash_mb: 4 })
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

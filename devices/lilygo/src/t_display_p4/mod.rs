@@ -11,6 +11,7 @@ use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Wiring};
 use chips::audio::es8311::{self, Es8311};
 use chips::display::{hi8561::HI8561_540X1168, Panel};
 use chips::rtc::pcf8563::Pcf8563;
+use chips::storage::sdcard::SdCard;
 use std::sync::OnceLock;
 
 pub const PIN_I2C1_SDA: u8 = 7;
@@ -20,6 +21,11 @@ pub const PIN_I2S_IN: u8 = 11;
 pub const PIN_I2C2_SDA: u8 = 20;
 pub const PIN_I2C2_SCL: u8 = 21;
 pub const PIN_BOOT: u8 = 35;
+/// The microSD socket on SD slot 0's IO MUX pins, four data lines: CLK 43, CMD 44, D0..D3 39..42
+/// (lilygo_device_driver a47cf73e, `src/device/t_display_p4/t_display_p4_config.h` L141-170;
+/// xiaozhi 8b51b123 `t_display_p4_config.h` L100-127). Its supply is the XL9535's IO15, active low
+/// (`kSdPowerEn`, config.h L49; driver.cpp L1568-1571), taken as on like the expander's other lines.
+pub const SD_PINS: board_kit::SdPins = board_kit::SdPins { clk: 43, cmd: 44, data: [39, 40, 41, 42] };
 
 pub fn family() -> &'static Family {
     static FAMILY: OnceLock<Family> = OnceLock::new();
@@ -47,6 +53,7 @@ pub fn board() -> Board {
         .with_display(&panel).with_rtc(&rtc).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_chip_in(PIN_I2S_IN, &codec)
         .with_i2c(i2c1).with_i2c(i2c2)
+        .with_sd_card(SD_PINS, Some(SdCard::formatted(64)))
         .ready()
 }
 

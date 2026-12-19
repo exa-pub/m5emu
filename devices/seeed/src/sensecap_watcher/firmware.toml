@@ -11,7 +11,7 @@ sha256 = "a34f1d381b2923a559d4b3ff3e0ade6425c7bc3c4960b8eff0719043db88f349"
 size = 3521052
 notes = "app-bin factory_firmware.bin at 0x110000; bootloader.bin 0x0, partition-table.bin 0x8000, ota_data_initial.bin 0x10d000, srmodels.bin 0x1910000, storage.bin 0x1a10000 (32 MB flash)"
 status = "partial"
-status_notes = "keeps data above 16 MB, which the ESP32-S3's flash model does not reach"
+status_notes = "keeps data above 16 MB, which ESP-IDF reaches only through a flash chip driver with 32-bit addresses, chosen by the JEDEC ID; which 32 MB part the board carries is not known (its schematic says only \"Nor Flash\"), so the model answers with a generic ID and IDF refuses (\"access beyond 16 MB is not supported for this flash model\")"
 
 [[firmware]]
 name = "OpenAI realtime example app"
