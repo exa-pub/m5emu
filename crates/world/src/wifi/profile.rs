@@ -17,8 +17,31 @@ pub enum RateControl {
     /// `fail_ppdus` failed PPDUs in a row or a PER above `per_down`, one rate up after
     /// `up_after_us` at a PER below `per_up`. All four values are **guesses**.
     Stepper { fail_ppdus: u32, per_down: f64, per_up: f64, up_after_us: u64 },
+    /// MediaTek's firmware rate adaptation (AGBS, `rate::Agbs`): judged every `interval_us`, and
+    /// `quick_us` after a change; one rate down above `per_down` of failed transmissions, one up
+    /// under `per_up` (both **guesses**); and the rate a frame was delivered at below the chosen
+    /// one is where the next frames start
+    Agbs { per_down: f64, per_up: f64, interval_us: u64, quick_us: u64 },
     /// the link's fixed rate (`--wifi ...,mcs=N` or `rate=`)
     Fixed,
+}
+
+/// How the access point's MAC sends a data MPDU again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
+pub enum TxRetry {
+    /// ath9k's: an aggregate goes along the rate series the rate control chose when it was formed
+    /// until a block-ack comes or the series is used up; then the driver sends each subframe
+    /// whose retries are still under `subframe_tries` again in a later aggregate (checked before
+    /// the series' tries are added) and gives the others up together. A single frame gets
+    /// `max_rate_tries`. The Broadcom guesses keep this too: their firmware's rule is not known.
+    Series,
+    /// MediaTek's: every MPDU carries its own count of transmissions, `subframe_tries` for a frame
+    /// that wants an ACK, single frames too (`MT_TXD3_REM_TX_COUNT` 15 in mt76,
+    /// `MT_TX_LONG_RETRY` 0x0f in mt_wifi), counted alike in an A-MPDU and alone; each
+    /// transmission goes at the entry of the firmware's rate table for that count
+    /// (`rate::Agbs::entry`), an entry at a legacy rate as a single frame, so the frames of a
+    /// failed A-MPDU go on one at a time and are given up one at a time, each with a BAR
+    PerMpdu,
 }
 
 /// What bounds the access point's transmit window under a block-ack agreement, and how many
@@ -56,10 +79,14 @@ pub struct Profile {
     pub cw_min: u64,
     pub cw_max: u64,
     pub rate_control: RateControl,
-    /// rates in the multi-rate retry chain and the most tries of one
+    /// how data is sent again: a series per aggregate (ath9k) or per MPDU (MediaTek)
+    pub tx_retry: TxRetry,
+    /// rates in the multi-rate retry chain and the most tries of one (`TxRetry::Series`); the
+    /// tries of a single frame there, and of a BlockAckReq everywhere
     pub mrr_rates: usize,
     pub max_rate_tries: u32,
-    /// tries of a subframe under a block-ack agreement before it is given up (and a BAR sent)
+    /// tries of a subframe under a block-ack agreement before it is given up (and a BAR sent);
+    /// with `TxRetry::PerMpdu` the transmissions of every frame that wants an ACK
     pub subframe_tries: u32,
     /// the rate control hears of an aggregate only once one of its subframes completed
     /// (acknowledged or given up), as ath9k reports it; vendor firmware sees every one
@@ -100,17 +127,25 @@ const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000
 /// OpenWrt with an ath9k radio: everything in mac80211 and the driver's software.
 pub const OPENWRT_ATH9K: Profile = Profile {
     name: "openwrt-ath9k", beacon_tu: 100, dtim: 2, aifsn: 3, cw_min: 15, cw_max: 63,
-    rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30, status_on_completion: true,
+    rate_control: RateControl::MinstrelHt, tx_retry: TxRetry::Series, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30, status_on_completion: true,
     ampdu_max_us: 4000, ba_window: BaWindow::AmpduExponent, rts_on_fallback: true, rts_ampdu: None,
     // fq's 8192 packets are shared by all stations; with one station they are its own
     queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false, he: false,
 };
 
-/// OpenWrt with an mt7915: mac80211's queues, the firmware's rate control.
+/// MediaTek's firmware rate adaptation as mt76 configures it for the MT7915 (`mt7915_mcu_bss_ra_tlv`:
+/// `algo` 4, AGBS; `interval` 500 ms, `fast_interval` 100 ms) and MediaTek's own driver
+/// (`DEF_RA_TIME_INTRVAL` 500, `DEF_QUICK_RA_TIME_INTERVAL` 100); its thresholds are **guesses**.
+const MTK_AGBS: RateControl = RateControl::Agbs { per_down: 0.30, per_up: 0.10, interval_us: 500_000, quick_us: 100_000 };
+
+/// OpenWrt with an mt7915: mac80211's queues, the firmware's rate control and MediaTek's MAC.
 pub const OPENWRT_MT7915: Profile = Profile {
     name: "openwrt-mt7915",
-    rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
-    subframe_tries: 15,         // guess
+    rate_control: MTK_AGBS,
+    // every frame that wants an ACK goes at most 15 times (`MT_TXD3_REM_TX_COUNT` 15 in
+    // `mt76_connac2_mac_write_txwi`), along the firmware's rate table per MPDU
+    tx_retry: TxRetry::PerMpdu,
+    subframe_tries: 15,
     status_on_completion: false,
     ampdu_max_us: 5300,         // guess: aPPDUMaxTime
     ba_window: BaWindow::Recipient,
@@ -128,7 +163,7 @@ pub const OPENWRT_MT7915: Profile = Profile {
 pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
-    mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, status_on_completion: false, ampdu_max_us: 4000,
+    tx_retry: TxRetry::Series, mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, status_on_completion: false, ampdu_max_us: 4000,
     ba_window: BaWindow::Recipient, rts_on_fallback: false, rts_ampdu: None, queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
 };
 
@@ -141,19 +176,18 @@ pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fas
 /// by MediaTek's own driver in KeeneticOS ("Wi-Fi wireless driver ... version 7.5.0.0" in the
 /// KeeneticOS 3.7 release notes), not mt76. What is public about the chip comes from mt76, which
 /// drives the same firmware and MAC:
-/// - the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`), so the
-///   rate control is the vendor stepper, its thresholds **guesses**;
-/// - a data MPDU is sent at most 15 times (`MT_TXD3_REM_TX_COUNT` 15, mt76_connac_mac.c; the
-///   same `MT_TX_LONG_RETRY` in MediaTek's own driver, mt_wifi 7.3.0.1 `mac/mt_fmac.c`), here
-///   counted ath9k's way (two series, 32 tries): **guess**, see `complete_series`;
+/// - the firmware chooses rates (`HAS_RATE_CONTROL`, `STA_REC_RA` with `auto_rate`) with
+///   MediaTek's AGBS rate adaptation (`algo` 4 in mt76, `RATE_ALG_AGBS` in mt_wifi), judged every
+///   500 ms and 100 ms after a change; its thresholds are **guesses** (`rate::Agbs`);
+/// - a frame that wants an ACK is sent at most 15 times (`MT_TXD3_REM_TX_COUNT` 15,
+///   mt76_connac_mac.c; `MT_TX_LONG_RETRY` 0x0f in MediaTek's own driver, mt_wifi 7.3.0.1
+///   `mac/mt_fmac.c` and `mt_fmac.h`), counted per MPDU across A-MPDU and single tries;
 /// - every A-MPDU goes behind an RTS/CTS (`DEFAULT_RTS_PKT_THLD` 2 in mt_wifi, the packet-count
 ///   threshold 2 in mt76, an RTS before each transmission in MicroStation's capture);
-/// - the hardware falls back through a rate table of 4 rates with 2 slots of 2 tries each
-///   (mt7615's `mt7615_mac_set_rates`, `MT7615_RATE_RETRY` 2; the MT7915's own table is set by
-///   its firmware (MediaTek's AGBS rate adaptation, `RATE_ALG_AGBS` in mt_wifi, its tables in
-///   the firmware) and taken to be the same: **guess**, which MicroStation's capture
-///   contradicts: the router falls through MCS 0 to single frames at 6 and 1 Mbit/s within one
-///   frame's 15 transmissions);
+/// - the hardware falls back per MPDU along a rate table the firmware writes from its chosen
+///   rate (`MtAsicMcsLutUpdateCoreAGBS` in mt_wifi: the chosen rate and a row of a fallback
+///   table whose values are not public); the entries are the capture's: MCS 0, then single
+///   frames at OFDM 6 and CCK 1 Mbit/s (`rate::Agbs`; the chosen rate's own tries a **guess**);
 /// - the hardware sends the BAR itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`), modelled as the others';
 /// - the firmware's block-ack window is the station's Buffer Size (mt76's `ba_winsize`).
 ///
@@ -161,7 +195,9 @@ pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fas
 /// profile's 1024 packets and 300 ms are **guesses**, as are DTIM 1 and the longest A-MPDU.
 pub const KEENETIC_KN1011: Profile = Profile {
     name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
-    rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
+    rate_control: MTK_AGBS, tx_retry: TxRetry::PerMpdu,
+    // `max_rate_tries` is the BlockAckReq's here (`MT_AGG_MRCR_BAR_CNT_LIMIT`, its value not
+    // public: **guess**); `mrr_rates` is not used by MediaTek's MAC
     mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, status_on_completion: false, ampdu_max_us: 5300,
     ba_window: BaWindow::Recipient, rts_on_fallback: false,
     // RTS/CTS before every A-MPDU try, as MediaTek's own driver configures the MAC
@@ -182,6 +218,8 @@ pub const PROFILES: [Profile; 6] = [OPENWRT_ATH9K, OPENWRT_MT7915, CONSUMER_BROA
 
 impl Profile {
     pub fn by_name(name: &str) -> Option<Profile> { PROFILES.into_iter().find(|p| p.name == name) }
+    /// The transmissions of a single frame that wants an ACK (management, data outside the queue).
+    pub fn single_tries(&self) -> u32 { match self.tx_retry { TxRetry::PerMpdu => self.subframe_tries, TxRetry::Series => self.max_rate_tries } }
 }
 
 impl Default for Profile { fn default() -> Self { OPENWRT_ATH9K } }
@@ -196,11 +234,15 @@ mod tests {
         assert_eq!((p.max_rate_tries, p.subframe_tries, p.ampdu_max_us, p.queue_limit), (10, 30, 4000, 8192));
         assert_eq!(p.aqm, Aqm::Codel { target_us: 20_000, interval_us: 100_000 });
         let k = Profile::by_name("keenetic-kn1011").unwrap();
-        assert_eq!((k.mrr_rates, k.max_rate_tries, k.subframe_tries), (4, 4, 15), "mt76's rate table and REM_TX_COUNT");
+        assert_eq!((k.tx_retry, k.subframe_tries, k.single_tries()), (TxRetry::PerMpdu, 15, 15), "REM_TX_COUNT, MT_TX_LONG_RETRY");
+        assert_eq!(k.rate_control, RateControl::Agbs { per_down: 0.30, per_up: 0.10, interval_us: 500_000, quick_us: 100_000 });
+        assert_eq!((p.tx_retry, p.single_tries()), (TxRetry::Series, 10));
         assert_eq!(Profile::by_name("bench").unwrap().rate_control, k.rate_control, "the bench is the Keenetic");
         assert_eq!(k.rts_ampdu, Some(Phy::Ofdm { mbps: 12 }), "MediaTek protects A-MPDUs; the capture's RTS rate");
         assert_eq!(p.rts_ampdu, None);
-        assert!(matches!(Profile::by_name("openwrt-mt7915").unwrap().rate_control, RateControl::Stepper { .. }));
+        let m = Profile::by_name("openwrt-mt7915").unwrap();
+        assert_eq!((m.rate_control, m.tx_retry), (k.rate_control, TxRetry::PerMpdu), "the same firmware and MAC");
+        assert!(matches!(Profile::by_name("consumer-broadcom").unwrap().rate_control, RateControl::Stepper { .. }));
         assert!(Profile::by_name("linksys").is_none());
     }
 }

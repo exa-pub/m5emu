@@ -1,8 +1,8 @@
 //! The station's link to the access point, behind the [`Air`] seam.
 
 use super::phy::{ack_us, aifs_us, airtime_us, ampdu_length, block_ack_us, ACK_BYTES, SLOT_US};
-use super::profile::{Aqm, Profile, RateControl};
-use super::rate::{rate_set, Minstrel, RateCtl, Stage, StaCaps, Stepper};
+use super::profile::{Aqm, Profile, RateControl, TxRetry};
+use super::rate::{mediatek_rate_set, rate_set, Agbs, Minstrel, RateCtl, Stage, StaCaps, Stepper};
 use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
@@ -330,6 +330,8 @@ impl Station {
                 }
                 RateControl::Stepper { fail_ppdus, per_down, per_up, up_after_us } =>
                     RateCtl::Stepper(Stepper::new(rate_set(caps), fail_ppdus, per_down, per_up, up_after_us, p.mrr_rates, p.max_rate_tries, now_us)),
+                RateControl::Agbs { per_down, per_up, interval_us, quick_us } =>
+                    RateCtl::Agbs(Agbs::new(mediatek_rate_set(caps), per_down, per_up, interval_us, quick_us, now_us)),
                 RateControl::Fixed => RateCtl::Fixed(vec![if ht { Phy::Ht { mcs: ap.cfg.mcs, sgi: false, bw40: false } } else { ap.cfg.rate }]),
             }
         });
@@ -492,8 +494,13 @@ impl Station {
             let polled = self.sta_ps;
             if polled { self.ps_polls -= 1; self.stats.ps_polls += 1; }
             let max_rate_tries = self.profile().max_rate_tries;
+            let per_mpdu = self.profile().tx_retry == TxRetry::PerMpdu;
+            let head_tries = self.txq[0].tries;
             let Some(rc) = self.rate_ctl(now_us) else { return };
-            let chain = rc.chain(now_us, max_rate_tries);
+            // MediaTek's MAC: the PPDU goes at the head MPDU's entry of the firmware's table, an
+            // A-MPDU only at an HT or HE entry; ath9k: along the series the rate control chose
+            let mpdu_rate = if per_mpdu { rc.mpdu_rate(head_tries) } else { None };
+            let chain = match mpdu_rate { Some(rate) => vec![Stage { rate, tries: 1 }], None => rc.chain(now_us, max_rate_tries) };
             let rates: Vec<Phy> = chain.iter().map(|s| rc.rates()[s.rate]).collect();
             let (phy, rate) = (rates[0], chain[0].rate);
             // ath9k aggregates only when every series entry is an HT rate and the PPDU is no rate
@@ -528,10 +535,11 @@ impl Station {
             };
             if self.log_air && self.last_rate != Some(phy) && !probe {
                 let series: Vec<String> = chain.iter().zip(&rates).map(|(s, r)| format!("{:.1}x{}", super::phy::rate_100kbps(*r) as f64 / 10.0, s.tries)).collect();
-                eprintln!("[air] {now_us} us: data at {:.1} Mbit/s, series {}", super::phy::rate_100kbps(phy) as f64 / 10.0, series.join(" "));
+                let how = if mpdu_rate.is_some() { format!("{n} MPDUs, the head's try {}", head_tries + 1) } else { format!("series {}", series.join(" ")) };
+                eprintln!("[air] {now_us} us: data at {:.1} Mbit/s, {how}", super::phy::rate_100kbps(phy) as f64 / 10.0);
                 self.last_rate = Some(phy);
             }
-            self.series = Some(Series { chain, sent: 0, n });
+            self.series = mpdu_rate.is_none().then_some(Series { chain, sent: 0, n });
             rts = self.rts(n, 0);
             (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n, rate }, phy)
         } else { return };
@@ -561,7 +569,7 @@ impl Station {
                     self.rx_dropped += 1;
                     if unicast {
                         failed = true;
-                        if tries + 1 < profile.max_rate_tries { self.stats.retries += 1; } else { self.stats.given_up += 1; }
+                        if tries + 1 < profile.single_tries() { self.stats.retries += 1; } else { self.stats.given_up += 1; }
                     }
                 }
             }
@@ -576,7 +584,7 @@ impl Station {
                     }
                 }
             }
-            Kind::Queue { n, .. } => {
+            Kind::Queue { n, rate } => {
                 let acked = (accepted & ((1u64 << n) - 1)).count_ones();
                 self.rx_frames += acked as u64; self.rx_dropped += (n as u32 - acked) as u64;
                 if acked > 0 {
@@ -585,15 +593,19 @@ impl Station {
                     if self.bar.is_none() { self.bar = self.bar_pending.take(); }
                 }
                 if acked == 0 { failed = true; if n > 1 { self.stats.missing_ba += 1; } }
-                let Some(mut s) = self.series.take() else { return };
-                s.sent += 1;
-                if self.log_air && acked == 0 { eprintln!("[air] {end_us} us: no {} for {n} MPDUs at {:.1} Mbit/s (try {} of {})", if n > 1 { "block-ack" } else { "ACK" }, super::phy::rate_100kbps(phy) as f64 / 10.0, s.sent, s.total()); }
-                if acked == 0 && s.sent < s.total() {
-                    // the hardware tries again along its series; the driver sees nothing yet
-                    self.stats.retries += 1;
-                    self.series = Some(s);
+                if self.series.is_none() && profile.tx_retry == TxRetry::PerMpdu {
+                    self.complete_mpdus(n, rate, accepted, acked, end_us, phy, profile);
                 } else {
-                    self.complete_series(s, accepted, acked, end_us, profile);
+                    let Some(mut s) = self.series.take() else { return };
+                    s.sent += 1;
+                    if self.log_air && acked == 0 { eprintln!("[air] {end_us} us: no {} for {n} MPDUs at {:.1} Mbit/s (try {} of {})", if n > 1 { "block-ack" } else { "ACK" }, super::phy::rate_100kbps(phy) as f64 / 10.0, s.sent, s.total()); }
+                    if acked == 0 && s.sent < s.total() {
+                        // the hardware tries again along its series; the driver sees nothing yet
+                        self.stats.retries += 1;
+                        self.series = Some(s);
+                    } else {
+                        self.complete_series(s, accepted, acked, end_us, profile);
+                    }
                 }
             }
         }
@@ -626,13 +638,8 @@ impl Station {
         for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
             if i >= n || accepted & (1 << i) != 0 { if i >= n { kept.push_back(m); } continue; }
             // ath9k checks its software retries before it adds the series' tries
-            // (`ath_tx_complete_aggr`). The vendor profiles take the same rule, so a subframe of
-            // the Keenetic goes 32 times (two series of 4 rates x 4 tries) where MediaTek's MAC
-            // stops at 15 (`MT_TXD3_REM_TX_COUNT` 15 in mt76, `MT_TX_LONG_RETRY` in MediaTek's
-            // own driver): **guess**, kept because counting to 15 along the guessed table of
-            // neighbouring HT rates gives frames up within 20 ms, where the router gives none up
-            // in holds of 20-30 ms; the count and the table belong together (docs/world.md,
-            // "Where the Keenetic's numbers come from")
+            // (`ath_tx_complete_aggr`). The Broadcom guesses take the same rule; MediaTek's MAC
+            // counts per MPDU instead (`complete_mpdus`)
             if aggregating && m.tries < profile.subframe_tries { m.tries += s.sent; self.stats.retries += 1; kept.push_back(m); }
             else { completed = true; self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
         }
@@ -650,6 +657,43 @@ impl Station {
             }
             rc.tx_status(&used, acked, n as u32, end_us);
         }
+        if self.log_air {
+            let after = self.rc.as_ref().map(RateCtl::current);
+            if after != before { if let (Some(b), Some(a)) = (before, after) { eprintln!("[air] {end_us} us: data rate {:.1} -> {:.1} Mbit/s", super::phy::rate_100kbps(b) as f64 / 10.0, super::phy::rate_100kbps(a) as f64 / 10.0); } }
+        }
+        if let (Some(seq), true) = (last_given_up, aggregating) {
+            self.bar = Some((seq + 1) & 0xfff);
+            self.bar_tries = 0; self.bar_pending = None;
+            if self.log_air { eprintln!("[air] {end_us} us: subframes given up after {} tries; BlockAckReq to {}", profile.subframe_tries, (seq + 1) & 0xfff); }
+        }
+    }
+
+    /// MediaTek's MAC once a PPDU of the queue is done (`TxRetry::PerMpdu`): each MPDU of it
+    /// that was not acknowledged counts one more transmission and goes again at the next entry of
+    /// the firmware's table, until it has had `subframe_tries` (`MT_TXD3_REM_TX_COUNT` 15); then
+    /// it is given up, and under a block-ack agreement a BlockAckReq moves the station's window
+    /// past it. An MPDU's count goes on across A-MPDU and single transmissions; once the entry is
+    /// a legacy rate the head goes alone, so the frames of a failed A-MPDU are given up one at a
+    /// time. The firmware hears of every PPDU (`rate::Agbs::tx_status`).
+    #[allow(clippy::too_many_arguments)]
+    fn complete_mpdus(&mut self, n: usize, rate: usize, accepted: u64, acked: u32, end_us: u64, phy: Phy, profile: Profile) {
+        let aggregating = self.ap.as_ref().is_some_and(|ap| ap.aggregating().is_some());
+        let head_tries = self.txq.front().map_or(0, |m| m.tries);
+        let mut kept = VecDeque::with_capacity(self.txq.len());
+        let mut last_given_up: Option<u16> = None;
+        for (i, mut m) in std::mem::take(&mut self.txq).into_iter().enumerate() {
+            if i >= n { kept.push_back(m); continue; }
+            if accepted & (1 << i) != 0 { continue; }
+            m.tries += 1;
+            if m.tries < profile.subframe_tries { self.stats.retries += 1; kept.push_back(m); }
+            else { self.stats.given_up += 1; last_given_up = m.seq.or(last_given_up); }
+        }
+        self.txq = kept;
+        if self.log_air && acked == 0 {
+            eprintln!("[air] {end_us} us: no {} for {n} MPDUs at {:.1} Mbit/s (try {} of {})", if n > 1 { "block-ack" } else { "ACK" }, super::phy::rate_100kbps(phy) as f64 / 10.0, head_tries + 1, profile.subframe_tries);
+        }
+        let before = self.rc.as_ref().map(RateCtl::current);
+        if let Some(RateCtl::Agbs(a)) = self.rc.as_mut() { a.tx_status(rate, n as u32, acked, end_us); }
         if self.log_air {
             let after = self.rc.as_ref().map(RateCtl::current);
             if after != before { if let (Some(b), Some(a)) = (before, after) { eprintln!("[air] {end_us} us: data rate {:.1} -> {:.1} Mbit/s", super::phy::rate_100kbps(b) as f64 / 10.0, super::phy::rate_100kbps(a) as f64 / 10.0); } }
@@ -1082,7 +1126,7 @@ impl Air for Station {
         // the adapter's bitmap counts the MPDUs that arrived; back to their places in the PPDU
         let accepted = std::mem::take(&mut self.arrived).iter().enumerate().filter(|(k, _)| accepted & (1 << k) != 0).fold(0u64, |a, (_, &i)| a | 1 << i);
         // a frame that arrived, or ran out of tries, does not go again
-        let max_tries = self.profile().max_rate_tries;
+        let max_tries = self.profile().single_tries();
         if let Kind::Single { tries, .. } = kind { if accepted & 1 != 0 || tries + 1 >= max_tries { self.retry = None; } else if let Some(r) = &mut self.retry { r.1 = tries + 1; } }
         self.settle(kind, accepted, end, phy);
     }
@@ -1595,6 +1639,64 @@ fn minstrel_lets_a_held_ring_collapse_the_rate_and_climbs_back_after() {
     assert_eq!(before, 650, "MCS 7 on a clean link");
     assert!(during < before, "a held ring brings the rate down");
     assert!(back.is_some_and(|b| b < 1_300_000), "and the rate recovers");
+}
+
+#[test]
+fn mediatek_falls_per_mpdu_and_gives_the_frames_of_an_a_mpdu_up_one_at_a_time() {
+    // the Keenetic and an ESP32 (short GI) whose ring is full for 300 ms: each MPDU goes 15 times
+    // along the firmware's table, MCS 7 three times, MCS 0 three times, then alone at 6 and at
+    // 1 Mbit/s, and is given up with a BlockAckReq past it before the next one goes on
+    let mut l = aggregating_link(6, 400);
+    {
+        let ap = l.ap.as_mut().unwrap();
+        ap.cfg.profile = super::super::profile::KEENETIC_KN1011;
+        // (all 400 frames are queued at once: none may age out while the hold lasts)
+        ap.cfg.profile.aqm = Aqm::Lifetime { us: 10_000_000 };
+        ap.sta_caps.sgi20 = true;
+    }
+    let hold = 300_000;
+    let mut seen = Vec::new();
+    let mut t = 0;
+    while t < 2_000_000 && (l.backlog() || l.on_air.is_some()) {
+        let held = t < hold;
+        let view = RxView { free_descriptors: if held { 0 } else { 64 }, free_bytes: 0, paced: false };
+        if !nothing_due(&l, t) {
+            if let Some(p) = l.rx_due(t, &view) {
+                let accepted = if held { 0 } else { (1u64 << p.mpdus.len()) - 1 };
+                let bar = (p.mpdus[0][0] == 0x84).then(|| u16::from_le_bytes([p.mpdus[0][18], p.mpdus[0][19]]) >> 4);
+                let seqs: Vec<u16> = if bar.is_some() { Vec::new() } else { p.mpdus.iter().map(|f| u16::from_le_bytes([f[22], f[23]]) >> 4).collect() };
+                seen.push((p.meta.timestamp_us, seqs, bar, super::super::phy::rate_100kbps(p.meta.phy)));
+                l.rx_result(p.id, accepted, t);
+            }
+        }
+        t = l.next_event_us().map_or(t + 1, |e| e.max(t + 1));
+    }
+    let of = |seq: u16| seen.iter().filter(|s| s.0 < hold && s.1.contains(&seq)).map(|s| (s.1.len(), s.3)).collect::<Vec<_>>();
+    // the head: 3 A-MPDUs at MCS 7 (72.2), 3 at MCS 0 (7.2) with what fits 5.3 ms, then alone
+    let head = of(0);
+    assert_eq!(head.iter().map(|h| h.1).collect::<Vec<_>>(), [722, 722, 722, 72, 72, 72, 60, 60, 10, 10, 10, 10, 10, 10, 10], "{head:?}");
+    assert!(head[..3].iter().all(|h| h.0 == 6) && head[3..6].iter().all(|h| h.0 == 3) && head[6..].iter().all(|h| h.0 == 1), "{head:?}");
+    // the second frame was in the same A-MPDUs and goes on alone after the head is given up,
+    // from its 7th transmission
+    let second = of(1);
+    assert_eq!(second.len(), 15);
+    assert_eq!(second[6..].iter().map(|h| h.1).collect::<Vec<_>>(), [60, 60, 10, 10, 10, 10, 10, 10, 10]);
+    // a BlockAckReq past each frame given up, one at a time
+    let bars: Vec<u16> = seen.iter().filter_map(|s| s.2).collect();
+    assert_eq!(bars.first(), Some(&1));
+    let first_bar = seen.iter().position(|s| s.2 == Some(1)).unwrap();
+    let second_alone = seen.iter().position(|s| s.1 == [1]).unwrap();
+    assert!(first_bar < second_alone, "the head is given up before the next goes alone");
+    let gave_up_at = seen[first_bar].0;
+    eprintln!("the first frame given up {gave_up_at} µs into the hold; {} given up in it", l.stats.given_up);
+    assert!((80_000..140_000).contains(&gave_up_at), "{gave_up_at}");
+    // after the release the next frames start where the first was delivered (1 Mbit/s) and the
+    // rate climbs one step per quick interval (100 ms): legacy for 200 ms, then MCS 0
+    let after: Vec<&(u64, Vec<u16>, Option<u16>, u32)> = seen.iter().filter(|s| s.0 >= hold && !s.1.is_empty()).collect();
+    assert_eq!(after[0].3, 10, "{:?}", &after[..3]);
+    let first_ht = after.iter().find(|s| s.3 > 60).map(|s| s.0 - hold).unwrap();
+    assert!((190_000..230_000).contains(&first_ht), "legacy for {first_ht} µs");
+    assert!(l.txq.is_empty());
 }
 
 #[test]
