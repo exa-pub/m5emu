@@ -13,6 +13,14 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 - The gain is taken as 0 dB and CTRL pulse modes, if the part has any, are not modelled; the datasheet copy was not machine-readable here.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 220 firmware proofs (147 with console checks, 178 with a golden picture) on 98 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [NS4150B.pdf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/atom/Atomic%20Echo%20Base/NS4150B.pdf) (m5stack.oss-cn-shenzhen.aliyuncs.com copy, from the research)

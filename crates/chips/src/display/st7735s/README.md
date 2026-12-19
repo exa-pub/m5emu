@@ -8,6 +8,14 @@ Sitronix display controller, SPI. The notes also cover the ST7735 and ST7735R, w
 - 132x162 frame memory ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_ST7735.hpp#L32)). StickC: 80x160 ST7735S at offset 26/1, inverted ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp#L16)).
 - RDDID values from M5GFX board detection (first byte read in the low byte): StickC low byte 0x7C ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/esp32_d0wdq6.inl#L265)); AtomS3 ST7735S 0x7683 or 0x897C under mask 0xFFFF ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L705)). m5emu: a PanelSpec (StickC).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 22 firmware proofs (15 with console checks, 21 with a golden picture) on 12 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: no unit tests.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [ST7735R datasheet (Adafruit copy)](https://cdn-shop.adafruit.com/datasheets/ST7735R_V0.2.pdf)

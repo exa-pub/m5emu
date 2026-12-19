@@ -6,6 +6,12 @@ Anpec amplifier, analog (GPIO enable).
 
 - Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

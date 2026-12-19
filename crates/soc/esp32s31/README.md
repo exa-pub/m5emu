@@ -126,6 +126,16 @@ Missing, in the order the firmware needs it: BLE and 802.15.4, the camera (LCD_C
 the Korvo's DVP sensor), LCD_CAM's i80 mode, ADC pad voltages, timing (counted at 320 MHz). The radio's channel is not reported to the air: the world
 takes it from the channel the station's probe requests name, as on the C5 and C6.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): branch test on the Korvo-1.
+- E4: 7 proofs (all with console checks).
+- E3: 3 unit tests.
+- E1: 6 guesses in the code; WiFi register offsets partly guessed (README's known discrepancies).
+- Gaps: RTC_WDT, TSENS and PMS blocks unmodelled ([R8](../../../docs/audit/risks.md#r8)); evidence is thin.
+
 ## Datasheets
 
 - [Product page](https://www.espressif.com/en/products/socs/esp32-s31)

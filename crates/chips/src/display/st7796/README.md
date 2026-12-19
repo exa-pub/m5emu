@@ -15,6 +15,15 @@ Guesses of the model:
 - RDDID reads 00h: no source checked states the ST7796's ID.
 - The vendor registers (F0h unlock, gamma, power) are kept, not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 20 firmware proofs (11 with console checks, 19 with a golden picture) on 10 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [ST7796S_Datasheet.pdf](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/ST7796S_Datasheet.pdf) (cdn.static.spotpear.com copy, from the research)

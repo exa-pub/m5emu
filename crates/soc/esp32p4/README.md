@@ -71,6 +71,16 @@ model (device mode and register read-back), so that drivers find the core.
 The quick reference of what the board firmware touches is `--log-periph`: the first access to
 each register nothing models.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both co-processor pairs; branch and snapshot tests.
+- E4: 45 proofs (44 with console checks).
+- E3: 16 unit tests; DSI, CSI, PPA and 2D-DMA have none.
+- E1: 9 guesses in the code; the P4 entry of the README's known discrepancies.
+- Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); unmodelled PMU and LP registers ([R8](../../../docs/audit/risks.md#r8)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-p4_datasheet_en.pdf)

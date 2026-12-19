@@ -20,6 +20,15 @@ Guesses of the model:
 - INT pulses low for 1 ms per 10 ms scan while touched and once at each change.
 - After the sleep command the chip neither reports nor acknowledges until reset.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

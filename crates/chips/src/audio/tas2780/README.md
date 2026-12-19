@@ -15,6 +15,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - The port is I2S with FRAME_START 1 and RX_OFFSET 1, left-justified with both 0, TDM otherwise; the address-offset slot maps to the left (0) and right (1) slot.
 - Limiter, brown-out protection, noise gate, sensing, diagnostics and interrupts are stored, not modelled (latched interrupts read 0); register access auto-increments within a page.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 1 firmware proof (1 with console checks, 0 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/tas2780.pdf)

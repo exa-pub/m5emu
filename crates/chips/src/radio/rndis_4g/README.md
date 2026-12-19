@@ -30,6 +30,15 @@ to RNDIS by an AT command), USB 2.0 full speed.
 - [espressif/iot_usbh_rndis 0.3.1](https://components.espressif.com/components/espressif/iot_usbh_rndis/versions/0.3.1) (xiaozhi's RNDIS boards)
 - [Linux rndis_host.c](https://github.com/torvalds/linux/blob/v6.12/drivers/net/usb/rndis_host.c)
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 3 firmware proofs (1 with console checks, 3 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
+
 ## Devices using it (1 family, 1 variant)
 
 [espressif/esp32_s3_korvo_2](../../../../../devices/espressif/src/esp32_s3_korvo_2) (on the USB pins)

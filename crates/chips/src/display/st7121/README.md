@@ -8,6 +8,14 @@ Sitronix display controller with integrated touch, MIPI-DSI.
 - 1280x720 DSI timing in esp-iot-solution ([header](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7121/include/esp_lcd_st7121.h#L92)).
 - m5emu: [mod.rs](mod.rs), the panel as a DCS spec; the touch half in [../st7123/touch.rs](../st7123/touch.rs) (variant `St7121`).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (2 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: no unit tests.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

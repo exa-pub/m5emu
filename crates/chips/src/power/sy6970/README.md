@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs), with the BQ25896 as a variant (charger, ADC
 - A conversion completes at once; USB input reads as an SDP port; pre-charge below 3.0 V; the NTC reads 25 °C as 50 % (guess).
 - No faults, input-current optimiser, HVDCP or PumpExpress; the charge current is limited by IINLIM through a 90 % efficient buck (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 8 firmware proofs (3 with console checks, 6 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

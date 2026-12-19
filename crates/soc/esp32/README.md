@@ -26,6 +26,16 @@ Espressif SoC.
   link as a slave, against the world's phone (docs/world.md, step 14). The ESP32 as a BR/EDR
   master (inquiry, page) is not modelled yet.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep of the JIT against the interpreter on nine ESP32 images ([jit.md](../../../docs/jit.md#correctness)); branch and snapshot tests on the Core2 factory test.
+- E4: 59 proofs on ESP32 devices (36 with console checks), among them the BR/EDR proofs of the Atom Echo.
+- E3: 60 unit tests (`src/btdm` 10, the rest in the peripheral modules); integration tests: none.
+- E1: 25 guesses in the code, most in the Bluetooth core (`src/btdm`, listed in the README's known discrepancies); unmodelled registers read 0.
+- Gaps: own TIMG differs from the shared one ([R7](../../../docs/audit/risks.md#r7)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)); lldesc DMA without owner checks ([R5](../../../docs/audit/risks.md#r5)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf)

@@ -15,6 +15,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - PGA codes 4 and 5 (not allowed) are taken as 9.5 dB; 0xFF (version) reads 0; register access auto-increments; the state machine reaches normal at once.
 - ALC, the ADC-DAC mixers, the echo reference esp_codec_dev selects through 0xF0 and the TDM slot layout are not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (4 with console checks, 5 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 3 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Product brief (Everest)](http://www.everest-semi.com/pdf/ES8389%20PB.pdf)

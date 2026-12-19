@@ -6,6 +6,12 @@ maker unknown PMIC / charger / gauge, no data bus.
 
 - Boost converter without a data bus: no model needed.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

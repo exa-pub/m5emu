@@ -17,6 +17,15 @@ Guesses of the model:
 - COM pin configuration (DAh) is not modelled: COM lines are taken as sequential.
 - The module glass is taken as mounted half a turn from SEG0 / COM0, so that both remaps show it upright (as xiaozhi's boards drive it).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 24 firmware proofs (22 with console checks, 18 with a golden picture) on 15 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (Adafruit copy)](https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf)

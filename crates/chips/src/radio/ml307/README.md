@@ -9,6 +9,15 @@ China Mobile IoT 4G modem, UART (AT).
 - Data path uses China Mobile's own commands: AT+MIPCALL (PDP), AT+MIPOPEN / AT+MIPSEND / AT+MIPCLOSE (TCP/UDP), AT+MSSLCFG, AT+MQTT*, AT+MHTTP* ([ml307_tcp.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_tcp.cc#L119-L183), [ml307_http.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_http.cc), [ml307_at_modem.cc](https://github.com/78/esp-ml307/blob/e05390b934c43eca1a4c5a6e7eacb2e99b91bd43/src/ml307/ml307_at_modem.cc#L81)).
 - Guesses (the AT manual is not public): no echo; answers 1 ms after the command; registered at once with CSQ 25 on "CHINA MOBILE"; made-up IMEI and ICCID; the HTTP request's form and 1024-byte body pieces; the error codes of a failed socket open and a disconnect. Not modelled: TLS (a request or socket that asks for it fails its handshake once TCP is up), MQTT, UDP sockets, sleep, the DTR and RI lines.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 21 firmware proofs (15 with console checks, 21 with a golden picture) on 14 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 6 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

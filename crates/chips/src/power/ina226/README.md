@@ -12,6 +12,15 @@ Modelled in m5emu: [mod.rs](mod.rs); the board says what is measured.
 
 - Configuration resets to 0x4127 (guess); conversions are always complete (CVRF set), averaging and conversion time do not delay them; the alert output is not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 13 firmware proofs (11 with console checks, 13 with a golden picture) on 5 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/ina226.pdf)

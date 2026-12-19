@@ -15,6 +15,15 @@ Guesses of the model:
 - The vendor pages (F0h..F3h) are kept as extension registers, not as banks that shadow DCS commands; the vendor init writes nothing that would tell.
 - RDDID reads 00h.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 19 firmware proofs (15 with console checks, 19 with a golden picture) on 11 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [ST77916 spec V1.0 (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/ST77916_SPEC_V1.0.pdf)

@@ -39,6 +39,16 @@ the world's advertisers (proofs `bleprph-own`, `ble-scan-own` of the ESP32-C6-LC
   receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
   the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep as a co-processor (P4 + C6); branch and snapshot tests on the C6-Touch-LCD-1.54 and CoreP4X.
+- E4: 33 proofs and 24 co-processor roles.
+- E3: 61 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net).
+- E1: 9 guesses in the code; the BLE baseband is reverse-engineered (its guesses under Known discrepancies).
+- Gaps: a board model in `src/board.rs` ([R16](../../../docs/audit/risks.md#r16)); DMA walkers without owner checks ([R5](../../../docs/audit/risks.md#r5)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf)

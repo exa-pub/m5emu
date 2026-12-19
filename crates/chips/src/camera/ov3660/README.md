@@ -14,6 +14,15 @@ OmniVision 3 MP camera sensor, DVP, SCCB address 0x3C ([esp32-camera sensor.h](h
 - The JPEG compressor is a software encoder (4:2:2) whose quality follows QS by a guessed formula.
 - Exposure, gain, white balance and the colour pipeline registers are stored but do not change the picture; SCCB answers without XCLK.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (5 with console checks, 0 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

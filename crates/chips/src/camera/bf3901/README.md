@@ -7,6 +7,12 @@ BYD VGA camera sensor with an SPI video interface, not DVP ([esp_cam_sensor bf39
 - Chip ID 0xFC/0xFD reads 0x39/0x01 ([esp_cam_sensor bf3901_regs.h](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/bf3901/private_include/bf3901_regs.h#L18)).
 - m5emu: not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

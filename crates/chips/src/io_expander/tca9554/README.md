@@ -17,6 +17,15 @@ Modelled in m5emu: [mod.rs](mod.rs), one PCA953x model with the TCA9554/TCA9554A
 - Undriven pins read high, as with the internal pull-ups (guess).
 - Polarity resets to 0x00 (README above: from the datasheet, unverified).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 51 firmware proofs (26 with console checks, 45 with a golden picture) on 21 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/tca9554.pdf)

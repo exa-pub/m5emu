@@ -7,6 +7,12 @@ OmniVision 3 MP camera sensor, DVP, SCCB address 0x3C ([esp32-camera sensor.h](h
 - 16-bit register addresses; chip ID 0x300A/0x300B reads 0x36/0x40 ([esp32-camera ov3640.c](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/sensors/ov3640.c#L1239)).
 - m5emu: not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

@@ -18,6 +18,15 @@ Guesses of the model:
   points; a new event only after the host cleared the last; a 1 ms falling INT pulse each.
 - The sleep command stops events until reset; the IC information block (0x010070) reads 0.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

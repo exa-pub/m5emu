@@ -8,6 +8,15 @@ GalaxyCore display controller, SPI.
 - 160x160 round panel ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_GC9D01.h#L6), [LovyanGFX Panel_Round_GC9A01_071](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_GC9A01.hpp#L388)).
 - m5emu: [mod.rs](mod.rs), a DCS panel spec; RDDID reads 00h (a guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (4 with console checks, 4 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
 ## Datasheets
 
 - [GC9D01N datasheet (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/GC9D01N.pdf)

@@ -8,6 +8,14 @@ X-Powers PMIC (charger, DC-DC, LDOs, ADC, gauge), I2C, I2C address 0x34 ([XPower
 - 5 DC-DC (voltage regs 0x82-0x86, enables 0x80) and 9 LDOs ALDO1-4, BLDO1-2, CPUSLDO, DLDO1-2 (voltage regs 0x92-0x9A, enables 0x90-0x91) ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L108)).
 - Modelled in m5emu (Core2 v1.1+, the host-facing PowerChip trait).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 48 firmware proofs (23 with console checks, 44 with a golden picture) on 22 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 4 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [Datasheet v1.4 (whycan copy)](https://whycan.com/files/members/7106/AXP2101_Datasheet_V1.4.pdf)

@@ -10,6 +10,15 @@ in [touch.rs](touch.rs), compiled as `chips::touch::spd2010`; the display part i
 - Touch on I2C 0x53 ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd_touch/esp_lcd_touch_spd2010/include/esp_lcd_touch_spd2010.h#L31)).
 - m5emu: touch modelled (BIOS/CPU/point-mode states, status, packets, clear); the display is a QSPI DCS panel spec ([mod.rs](mod.rs)) with its vendor pages kept apart.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (4 with console checks, 5 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [SPD2010 datasheet 0.50 (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/SPD2010_L-WEA2010_0.50.pdf)

@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - The alarm is checked at the start of each minute; registers other than the calendar, alarm, timer, flags and controls are plain memory (guess).
 - The countdown timer reloads from 1Ah/1Bh after reaching zero and the /IRQ output is a level, not the datasheet's pulse (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 18 firmware proofs (14 with console checks, 16 with a golden picture) on 7 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Product page (Epson)](https://www5.epsondevice.com/en/products/rtc/rx8130ce.html)

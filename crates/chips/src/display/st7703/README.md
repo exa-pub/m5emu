@@ -7,6 +7,14 @@ Sitronix display controller, MIPI-DSI.
 - Vendor commands are unlocked with SETEXTC `B9 F1 12 83` ([esp-iot-solution](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st7703/esp_lcd_st7703.c#L137), [linux](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/gpu/drm/panel/panel-sitronix-st7703.c#L39)); 720x1280 DPI timing in esp-iot-solution.
 - m5emu: `dcs::Panel` with `Interface::Dsi` (mod.rs, 720x720 for Waveshare's 4" panels): DCS packets from the DSI host, the picture from its video stream.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 8 firmware proofs (8 with console checks, 8 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: no unit tests.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
 ## Datasheets
 
 - [ST7703 datasheet (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/ST7703DA-H3_DS_V0.01_20200819.pdf)

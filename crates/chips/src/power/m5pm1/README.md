@@ -14,6 +14,16 @@ Modelled in m5emu: [mod.rs](mod.rs) (stub: registers, power configuration, the f
 
 - Reset values (DCDC and LDO on, GPIOs inputs, USB source, VBAT 4.1 V, VIN 5.0 V) are guesses; the power key, sleep, watchdog, PWM and interrupts are registers only.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 12 firmware proofs (6 with console checks, 10 with a golden picture) on 4 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- The model is a stub: it answers enough for firmware to go on, nothing more.
+
 ## Datasheets
 
 - [M5PM1_Datasheet_EN.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/M5PM1_Datasheet_EN.pdf) (official, from the research)

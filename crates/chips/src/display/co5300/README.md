@@ -17,6 +17,15 @@ Guesses of the model:
 - Reads over QSPI answer right after the header, without the serial interface's dummy clock.
 - Opcode 12h (pixels on one line) is taken like 32h.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 32 firmware proofs (14 with console checks, 32 with a golden picture) on 14 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [CO5300_Datasheet.pdf](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1242/CO5300_Datasheet.pdf) (m5stack-doc.oss-cn-shenzhen.aliyuncs.com copy, from the research)

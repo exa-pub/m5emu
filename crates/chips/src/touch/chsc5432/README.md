@@ -8,6 +8,12 @@ Chipsemi touch controller (maker inferred from the CHSC prefix, unverified), I2C
 - Nearest relative with a driver: the CHSC5816 at I2C 0x2E with 32-bit register addresses ([SensorLib](https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/touch/TouchDrvCHSC5816.hpp#L37)); whether the CHSC5432 shares it is unverified.
 - m5emu: not modelled. The [CHSC5816 model](../chsc5816/README.md) is the candidate if the register map turns out to be shared.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

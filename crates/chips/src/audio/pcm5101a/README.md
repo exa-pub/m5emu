@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - XSMT's polarity is taken from the PCM5122 datasheet's pin table.
 - The gain is taken as 0 dB (a full-scale sample is a full-scale output) and any word length is accepted.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 5 firmware proofs (3 with console checks, 5 with a golden picture) on 2 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit tests of the shared model ([i2s_amp](../i2s_amp)); none for this variant.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet PCM510xA (TI)](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf)

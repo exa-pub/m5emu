@@ -67,6 +67,16 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
   No 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
 
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026-12-19); risks in [risks.md](../../../docs/audit/risks.md):
+
+- E5 (manual): lockstep with eager device time on the factory image and the WTP4C5MP07S pair; branch test on the C5-Touch-LCD-2.8.
+- E4: 15 proofs and 2 co-processor roles.
+- E3: 3 unit tests: the CLIC and the AHB/AXI DMA, which the P4 and S31 reuse, are nearly untested.
+- E1: 8 guesses in the code; the entries under Known discrepancies.
+- Gaps: AHB/AXI RESTART differs from GDMA ([R5](../../../docs/audit/risks.md#r5)); timers ([R7](../../../docs/audit/risks.md#r7)).
+
 ## Datasheets
 
 - [Datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c5_datasheet_en.pdf)

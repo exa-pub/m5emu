@@ -14,6 +14,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - Every register resets to 0 and the chip ID reads 0: its value is in no source checked.
 - 0x25 counts as up when VMIDSEL (bits 5:4) is not 0 and bits 7 and 0 are clear; the clocks run when 0x08 is not 0; 0x11 bits 1:0 select the format as on the ES8311 and the word length stays 24 bits; either mute bit of 0x13 mutes both channels; register access auto-increments.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (1 with console checks, 2 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Product brief (Everest)](http://www.everest-semi.com/pdf/ES8156%20PB.pdf)

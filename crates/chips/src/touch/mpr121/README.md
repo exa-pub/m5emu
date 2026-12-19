@@ -10,6 +10,15 @@ capacitive keys yet, so the generic board offers no control for it.
 - Touch status at 0x00/0x01, filtered data from 0x04, electrode config (ECR) at 0x5E, soft reset by writing 0x63 to 0x80; after reset CONFIG2 (0x5D) reads 0x24, which Adafruit uses as the presence check ([Adafruit](https://github.com/adafruit/Adafruit_MPR121/blob/e4abfcd40be1ed471b6ab0280b133f0d8ab23c25/Adafruit_MPR121.cpp#L65)).
 - m5emu: modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: none: no proof runs on a device that carries it.
+- E3: 2 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet (NXP)](https://www.nxp.com/docs/en/data-sheet/MPR121.pdf)

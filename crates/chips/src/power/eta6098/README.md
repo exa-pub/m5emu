@@ -13,6 +13,14 @@ Modelled in m5emu: [mod.rs](mod.rs) (the cell, a constant-current charge and the
 - No ETA6098 datasheet: STAT is modelled as on the ETA6096/ETA6986 ([ETA6096](https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2307171444_etasolution-ETA6096D3K_C7465538.pdf), [ETA6986](https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2307171444_etasolution-ETA6986F3W_C7465539.pdf)): open drain, low while charging (guess).
 - The charge current is a board parameter (default 500 mA) tapering over the last tenth to 4.2 V (guess).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 64 firmware proofs (40 with console checks, 48 with a golden picture) on 21 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.

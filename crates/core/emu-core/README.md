@@ -1,0 +1,21 @@
+# emu-core
+
+What every SoC is built on: the `Bus` and `Core` traits, the clock tree, the software TLB and
+code-page versions (`pagemap.rs`), the block table both CPUs use (`blocks.rs`), and the JIT
+infrastructure (`jit_x64.rs`: encoder, executable code cache, inline TLB probe, version bump,
+block linking; `jit_a64.rs` for AArch64). The contracts are in [docs/jit.md](../../../docs/jit.md):
+a block is valid while the versions of its pages hold, so every write that can change code must
+move them (CPU stores `bump`, DMA and loaders `written`, MMU changes `remapped`).
+
+## Correctness
+
+Evidence by [level](../../../docs/audit/evidence.md#levels):
+
+- E5: `encodings_match_fixture` checks every x86-64 form byte for byte against GNU `as`
+  (`tests/fixtures/x64_expected.hex`; regenerating it is the ignored `external_encodings_match_gnu_as`);
+  the version contract is exercised by both CPUs' `jit_parity` tests and (manual) lockstep.
+- E5 (manual): `crates/m5emu/tests/stress.rs` for cross-modifying code in the code cache.
+- E3: one test each for the clock, the bus and the page map.
+- Gaps: the AArch64 encoder test compiles only on aarch64, which CI does not run; page versions
+  are u32 and wrap; `PageMap::insert`'s bounds are a `debug_assert`; pc 1 is the empty-slot
+  marker ([R10](../../../docs/audit/risks.md#r10)).

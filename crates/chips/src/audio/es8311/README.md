@@ -18,6 +18,15 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - Register reads and writes auto-increment the address (the datasheet shows only single-byte transfers).
 - The state-machine flag 0xFC reads S0; ALC, DRC, the equalisers, the ADC-to-DAC loopback and the power-up sequencing delays are not modelled: a path is on as soon as its bits say so.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 320 firmware proofs (229 with console checks, 270 with a golden picture) on 146 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 5 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+
 ## Datasheets
 
 - [Datasheet rev 7, copy hosted by Espressif](https://dl.espressif.com/dl/schematics/Audio_ES8311.pdf)

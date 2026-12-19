@@ -9,6 +9,16 @@ XMOS voice DSP / co-processor, I2S + I2C.
 - Control is by resource ID + command ID + length; a read sets bit 7 of the command ID. Example: VERSION = resid 48, cmd 0, 3 bytes ([respeaker_get_doa.py](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/python_control/respeaker_get_doa.py#L9-L70), full list in [xvf_host.py](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/python_control/xvf_host.py)). Over I2C the framing is assumed to match the XU316 one (see [XU316](../xu316/README.md)), (unverified).
 - Seeed ships I2S master (48 kHz) and I2S slave (16 kHz) firmwares ([xmos_firmwares/i2s](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/xmos_firmwares/i2s)).
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E4: 2 firmware proofs (2 with console checks, 0 with a golden picture) on 1 device that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+- The model is a stub: it answers enough for firmware to go on, nothing more.
+
 ## Datasheets
 
 - [Product page (XMOS)](https://www.xmos.com/xvf3800)

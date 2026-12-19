@@ -7,6 +7,12 @@ OmniVision 2 MP camera sensor, MIPI-CSI (the only port esp_cam_sensor offers, [e
 - 16-bit register addresses; chip ID 0x300A/0x300B reads 0x27/0x10 ([esp_cam_sensor ov2710_regs.h](https://github.com/espressif/esp-video-components/blob/76da506371ee468cc1c5ddac674f2ecb4098f158/esp_cam_sensor/sensors/ov2710/private_include/ov2710_regs.h#L20)).
 - m5emu: not modelled.
 
+## Correctness
+
+Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
+
+- E0: not modelled; this directory documents the part for a future model.
+
 ## Datasheets
 
 - No official datasheet from the maker linked yet.
