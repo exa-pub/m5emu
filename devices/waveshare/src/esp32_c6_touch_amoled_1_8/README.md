@@ -83,8 +83,8 @@ V2 (CO5300): high - Wiki hardware-version table: V1 = SH8601 + FT3168/FT6146, V2
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 3 guesses marked in the code.

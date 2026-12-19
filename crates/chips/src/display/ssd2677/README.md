@@ -21,7 +21,7 @@ Guesses of the model:
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: none: no proof runs on a device that carries it ([coverage](../../../../../docs/coverage.json)).
 - E3: 6 unit tests of the shared model ([uc81xx](../uc81xx.rs)); none for this variant.

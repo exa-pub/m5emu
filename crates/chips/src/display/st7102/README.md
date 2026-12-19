@@ -9,9 +9,9 @@ Sitronix display controller, MIPI-DSI.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 2 firmware proofs reached it (2 with console checks, 1 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 2 proofs reached it (2 with console checks, 1 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

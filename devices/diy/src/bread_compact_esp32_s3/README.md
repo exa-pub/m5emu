@@ -78,8 +78,8 @@ Wi-Fi + LCD + camera: medium - Reference wiring on a generic ESP32-S3-CAM board,
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 5 of 5 devices ([firmware.toml](firmware.toml)), 7 with console checks, 7 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 5 of 5 devices ([firmware.toml](firmware.toml)), 7 with console checks, 7 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

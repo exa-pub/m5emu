@@ -53,7 +53,7 @@ high - All key parts confirmed on the two official schematics (ESP32-S3-PICO-1-N
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 2 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden (recorded here); they reached 1 of 2 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.

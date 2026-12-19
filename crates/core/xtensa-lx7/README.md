@@ -8,7 +8,7 @@ checked: [docs/jit.md](../../../docs/jit.md).
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual, nightly): `tests/qemu_diff.rs` steps random instruction streams through this
   interpreter and Espressif's QEMU (`-cpu esp32`, `-cpu esp32s3`), 10^6 instructions per core, comparing

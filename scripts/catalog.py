@@ -32,6 +32,7 @@ OUT = ROOT / "docs/catalog.md"
 FW_MD = ROOT / "docs/firmware.md"
 FW_JSON = ROOT / "docs/firmware.json"
 COVERAGE = ROOT / "docs/coverage.json"
+EVIDENCE = "CONTRIBUTING.md#evidence-levels"
 FW_SCHEMA = 1
 FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file", "sha256", "size", "notes", "proof",
           "parts", "members", "version", "chip", "source", "status", "status_notes", "status_link"}
@@ -169,7 +170,7 @@ def check_links():
 
 def check_correctness():
     """Every crate and SoC README says how its model is known to work: a `## Correctness` section
-    linking the evidence levels of docs/audit/evidence.md (format in CONTRIBUTING.md). The sections
+    linking the evidence levels of CONTRIBUTING.md (format there too). The sections
     of the chip and device family READMEs are written by `correctness_sections`; every chip model
     needs a README to hold it."""
     readmes = {d / "README.md" for d in (p.parent for p in ROOT.glob("crates/**/Cargo.toml") if "target" not in p.parts)}
@@ -184,9 +185,9 @@ def check_correctness():
             continue
         m = re.search(r"^## Correctness\n(.*?)(?=^## |\Z)", readme.read_text(), re.M | re.S)
         if not m:
-            errors.append(f"{where}: no ## Correctness section (see CONTRIBUTING.md, How we know a model works)")
-        elif "docs/audit/evidence.md" not in m.group(1) or not re.search(r"^- E[0-5]", m.group(1), re.M):
-            errors.append(f"{where}: its ## Correctness section needs evidence lines (- E0..E5) and a link to docs/audit/evidence.md")
+            errors.append(f"{where}: no ## Correctness section (see CONTRIBUTING.md, Evidence levels)")
+        elif EVIDENCE not in m.group(1) or not re.search(r"^- E[0-5]", m.group(1), re.M):
+            errors.append(f"{where}: its ## Correctness section needs evidence lines (- E0..E5) and a link to {EVIDENCE}")
 
 
 # --- what the proofs reached (docs/coverage.json, written by scripts/regress.py --coverage) ----
@@ -280,7 +281,7 @@ def fuzzed():
 
 
 # Bullets of a chip's Correctness section that scripts/catalog.py writes; any other bullet is kept.
-GENERATED_CHIP_LINE = re.compile(r"^- (E4:|E3: (no unit tests\.|\d+ unit tests? (in this directory|of the shared model))|"
+GENERATED_CHIP_LINE = re.compile(r"^- (E4:|E3: (no unit tests\.|\d+ unit tests? (here|of the shared model))|"
                                  r"E3 \(robustness\): `tests/fuzz\.rs` (feeds|sends)|E2: the facts under \*For the model\*|"
                                  r"E1: \d+ (entr|guess)|E0: not modelled|The model is a stub|\d+ proofs? runs? on devices)")
 
@@ -310,10 +311,9 @@ def chip_correctness(c, function, dir, model, carriers, reached, kinds, up):
     else:
         if reached:
             con, gold = kinds(reached)
-            lines.append(f"- E4: {plural(len(reached), 'firmware proof')} reached it ({con} with console checks, {gold} with a golden picture) on "
+            lines.append(f"- E4: {plural(len(reached), 'proof')} reached it ({con} with console checks, {gold} with a golden picture) on "
                          f"{plural(len({k[0] for k in reached}), 'device')}, of {len(carriers | reached)} on devices that carry it "
-                         f"([coverage]({up}docs/coverage.json)): transfers of each proof's run that reached the model, recorded by "
-                         "`scripts/regress.py --coverage`.")
+                         f"([coverage]({up}docs/coverage.json)).")
         else:
             lines.append(f"- E4: none: {'no proof runs on a device that carries it' if not carriers else plural(len(carriers), 'proof') + ' on devices that carry it, and none reached it'} "
                          f"([coverage]({up}docs/coverage.json)).")
@@ -327,8 +327,8 @@ def chip_correctness(c, function, dir, model, carriers, reached, kinds, up):
                 shared.append((module, path))
         tests = count_tests(dir)
         if tests:
-            lines.append(f"- E3: {plural(tests, 'unit test')} in this directory; whether their expected values come from the datasheet "
-                         "or from the model is not reviewed yet.")
+            lines.append(f"- E3: {plural(tests, 'unit test')} here; not reviewed whether their expected values come from the datasheet "
+                         "or from the model.")
         else:
             of = next(((m, p, n) for m, p in shared if (n := count_tests(p))), None)
             lines.append(f"- E3: {plural(of[2], 'unit test')} of the shared model ([{of[0]}](../{of[1].name})); none for this variant."
@@ -356,8 +356,7 @@ def chip_correctness(c, function, dir, model, carriers, reached, kinds, up):
             lines.append(f"- E1: {plural(g, 'guess', 'guesses')} marked in the code; none listed under Known discrepancies yet.")
         if model == "stub":
             lines.append("- The model is a stub: it answers enough for firmware to go on, nothing more.")
-    head = (f"Evidence by [level]({up}docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets "
-            "are kept):")
+    head = f"[Evidence]({up}{EVIDENCE}) counted by `scripts/catalog.py` (other bullets are kept):"
     return "\n" + head + "\n\n" + "\n".join(lines + kept) + "\n\n"
 
 
@@ -371,7 +370,7 @@ def family_correctness(dir, devs, proofs, reach, chips, kinds, up):
     reached = set().union(*[reach.get(k, set()) for k in mine]) & parts
     missed = sorted(parts - reached)
     lines = [f"- E4: {plural(len(mine), 'proof')} on {len({k[0] for k in mine})} of {plural(len(devs), 'device')} "
-             f"([firmware.toml](firmware.toml)), {con} with console checks, {gold} with a golden recorded from the emulator; "
+             f"([firmware.toml](firmware.toml)), {con} with console checks, {gold} with a golden (recorded here); "
              f"they reached {len(reached)} of {plural(len(parts), 'modelled part')}" + (f", not {', '.join(missed)}" if missed else "")
              + f" ([coverage]({up}docs/coverage.json))."]
     tests = count_tests(dir)
@@ -379,7 +378,7 @@ def family_correctness(dir, devs, proofs, reach, chips, kinds, up):
     g = count_guesses(dir)
     if g:
         lines.append(f"- E1: {plural(g, 'guess', 'guesses')} marked in the code.")
-    head = f"Evidence by [level]({up}docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):"
+    head = f"[Evidence]({up}{EVIDENCE}) counted by `scripts/catalog.py` (chips: their READMEs):"
     return "\n" + head + "\n\n" + "\n".join(lines) + "\n"
 
 
@@ -452,9 +451,9 @@ def correctness_sections(fams, chips, socs, coverage=None):
             ranked = lambda d: ", ".join(f"{b} {n}" for b, n in sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
             role = f", {len(runs) - main} of them as a co-processor" if len(runs) > main else ""
             line = (f"- E4: {plural(len(runs), 'proof')} ran on it{role} ({con} with console checks, {gold} with a golden picture). "
-                    f"Register blocks they reached through a model, with the number of proofs: {ranked(count)}. "
-                    + (f"Blocks without a model they accessed (register RAM): {ranked(ram)}. " if ram else "")
-                    + f"From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](UP/{link})).")
+                    f"Blocks reached through a model (proofs): {ranked(count)}. "
+                    + (f"Blocks without a model (register RAM): {ranked(ram)}. " if ram else "")
+                    + f"Recorded by `scripts/regress.py --coverage` ([coverage](UP/{link})).")
         replace(readme, "../" * len(readme.parent.relative_to(ROOT).parts), line)
     return out
 

@@ -9,9 +9,9 @@ Solomon Systech e-paper controller, SPI.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 2 firmware proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 6 unit tests of the shared model ([uc81xx](../uc81xx.rs)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([uc81xx](../uc81xx.rs)) any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

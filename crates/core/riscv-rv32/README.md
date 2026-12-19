@@ -7,7 +7,7 @@ JIT (`jit/x64.rs`). Contract and checks: [docs/jit.md](../../../docs/jit.md#risc
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual, nightly): `tests/qemu_diff.rs` steps random instruction streams through this
   interpreter and Espressif's QEMU (`-M esp32c3`, `-M esp32p4`), 10^6 instructions per core: RV32IMAC,

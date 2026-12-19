@@ -64,8 +64,8 @@ medium - Audio, power, RTC, flash and C6 from the schematic Spotpear distributes
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 6 modelled parts, not ip5306, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 3 of 6 modelled parts, not ip5306, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

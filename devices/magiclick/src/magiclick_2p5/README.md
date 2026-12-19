@@ -60,8 +60,8 @@ medium - 2.5A schematic (2025-02-12) confirms ESP32-S3R8, W25Q128JVPIQ, ES8311 (
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 5 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 3 of 5 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 2 guesses marked in the code.

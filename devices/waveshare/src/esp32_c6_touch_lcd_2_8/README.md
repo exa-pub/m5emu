@@ -62,8 +62,8 @@ high - Schematic read: U3 ES8311, U4 NS4150B, U11 CH32V003F4U6, U2 ETA6098, U9 m
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 8 of 10 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden (recorded here); they reached 8 of 10 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

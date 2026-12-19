@@ -66,8 +66,8 @@ high - Parts from the LilyGO README and xiaozhi code. PSRAM mode conflicts (shop
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden recorded from the emulator; they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden (recorded here); they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 5 unit tests.
 - E1: 1 guess marked in the code.

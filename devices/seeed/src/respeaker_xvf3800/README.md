@@ -55,7 +55,7 @@ medium - No schematic published. Unknown: mic part/maker (Seeed: 4 PDM MEMS), am
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden recorded from the emulator; they reached 1 of 3 modelled parts, not pdm_mic, tlv320aic3104 ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 0 with a golden (recorded here); they reached 1 of 3 modelled parts, not pdm_mic, tlv320aic3104 ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.

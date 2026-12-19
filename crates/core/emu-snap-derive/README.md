@@ -6,7 +6,7 @@ enum's current variant, in declaration order; `#[snap(skip)]`, `#[snap(with = pa
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E3: exercised by emu-snap's unit tests, which derive it.
 - E5 (manual): through the snapshot and branch tests of `crates/m5emu/tests` (see emu-snap).

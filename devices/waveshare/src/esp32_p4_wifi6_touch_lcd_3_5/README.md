@@ -50,7 +50,7 @@ high - Schematic read as text: ES8311 (U10), single MIC1, NS4150B, AXP2101, ESP3
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.

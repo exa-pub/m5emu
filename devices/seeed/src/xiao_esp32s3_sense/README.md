@@ -41,7 +41,7 @@ end, the microSD slot at the other, castellated pins down the long sides.
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden (recorded here); they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.

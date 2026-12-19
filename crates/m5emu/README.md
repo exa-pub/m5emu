@@ -7,7 +7,7 @@ the [README](../../README.md), development in [CONTRIBUTING](../../CONTRIBUTING.
 
 ## Correctness
 
-Evidence by [level](../../docs/audit/evidence.md#levels):
+Evidence by [level](../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual): `scripts/regress.py --twice same+branch+snapshot` ran every proof again, branched
   and from a snapshot saved at a random time: 1,440 of 1,440 comparisons byte-identical over the

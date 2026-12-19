@@ -17,9 +17,9 @@ Modelled in m5emu by the PCA953x model in [tca9554](../tca9554/mod.rs) ([mod.rs]
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 4 firmware proofs reached it (4 with console checks, 4 with a golden picture) on 3 devices, of 4 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 4 proofs reached it (4 with console checks, 4 with a golden picture) on 3 devices, of 4 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests of the shared model ([tca9554](../tca9554)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([tca9554](../tca9554)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

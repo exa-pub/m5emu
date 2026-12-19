@@ -54,8 +54,8 @@ high - Schematic read. Controller GC9107 per Waveshare docs/spec; xiaozhi drives
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

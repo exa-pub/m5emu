@@ -53,8 +53,8 @@ low - Board code only; the Taobao page needs login, no schematic or spec text fo
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not i2s_mic ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 4 modelled parts, not i2s_mic ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 2 guesses marked in the code.

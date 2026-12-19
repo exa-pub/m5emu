@@ -53,8 +53,8 @@ high - All key parts on the V0.6 schematic. The xiaozhi README names CO5300 as d
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 4 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 4 with a golden (recorded here); they reached 4 of 5 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 1 guess marked in the code.

@@ -46,8 +46,8 @@ high - Schematic read (U1 ESP32-S3R8, U3 W25Q128JVSIQ, U4 QMI8658, U5 TMI3112H, 
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 4 with a golden (recorded here); they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.
 - E1: 1 guess marked in the code.

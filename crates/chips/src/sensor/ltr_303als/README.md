@@ -18,9 +18,9 @@ Modelled in m5emu by the [LTR-553 model](../ltr553/mod.rs) ([mod.rs](mod.rs) sel
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 1 firmware proof reached it (1 with console checks, 0 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 1 proof reached it (1 with console checks, 0 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 2 unit tests of the shared model ([ltr553](../ltr553)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([ltr553](../ltr553)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

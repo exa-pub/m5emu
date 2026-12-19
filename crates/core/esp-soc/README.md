@@ -12,7 +12,7 @@ protocol and HTTP API. It is ours to change now; see `THIRD_PARTY.md`.
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual): `scripts/regress.py --twice same+branch+snapshot` runs every proof again, as a
   branch and from a snapshot saved at a random time, byte for byte against the straight run;

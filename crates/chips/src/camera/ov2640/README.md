@@ -17,10 +17,10 @@ OmniVision 2 MP camera sensor with JPEG output, DVP, SCCB address 0x30 ([esp32-c
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 14 firmware proofs reached it (7 with console checks, 13 with a golden picture) on 11 devices, of 17 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
-- E3: 3 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E4: 14 proofs reached it (7 with console checks, 13 with a golden picture) on 11 devices, of 17 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 5 entries under [Known discrepancies](#known-discrepancies).

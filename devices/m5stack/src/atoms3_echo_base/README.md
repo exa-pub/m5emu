@@ -60,7 +60,7 @@ high - Controller confirmed on schematic + spec (ESP32-S3FN8, GC9107, MPU6886). 
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden recorded from the emulator; they reached 4 of 5 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 2 with a golden (recorded here); they reached 4 of 5 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.

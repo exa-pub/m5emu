@@ -16,7 +16,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: none: 1 proof on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test of the shared model ([i2s_amp](../i2s_amp)); none for this variant.

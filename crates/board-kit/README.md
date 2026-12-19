@@ -8,7 +8,7 @@ code here.
 
 ## Correctness
 
-Evidence by [level](../../docs/audit/evidence.md#levels):
+Evidence by [level](../../CONTRIBUTING.md#evidence-levels):
 
 - E4: every proof runs on a `Board`.
 - E3: 21 tests (I2C and SPI buses, bit-banged I2C, device descriptions, every listed board

@@ -49,8 +49,8 @@ low - Board code and the upstream README only (README: 1.54" 240x240 LCD, ML307R
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden (recorded here); they reached 3 of 4 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 2 guesses marked in the code.

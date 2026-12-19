@@ -10,9 +10,9 @@ Sitronix display controller, SPI. The notes also cover the ST7735 and ST7735R, w
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 21 firmware proofs reached it (14 with console checks, 21 with a golden picture) on 12 devices, of 22 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 21 proofs reached it (14 with console checks, 21 with a golden picture) on 12 devices, of 22 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

@@ -57,8 +57,8 @@ high - Schematic V1.0 read: U1 ES8311, U8 ES7210, U4 NS4150B, AXP2101, U6 PCF850
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden recorded from the emulator; they reached 5 of 8 modelled parts, not ns4150b, pcf85063a, qmi8658 ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden (recorded here); they reached 5 of 8 modelled parts, not ns4150b, pcf85063a, qmi8658 ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 3 guesses marked in the code.

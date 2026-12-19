@@ -9,7 +9,7 @@ move them (CPU stores `bump`, DMA and loaders `written`, MMU changes `remapped`)
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5: `encodings_match_fixture` checks every x86-64 form byte for byte against GNU `as`
   (`tests/fixtures/x64_expected.hex`; regenerating it is the ignored `external_encodings_match_gnu_as`);

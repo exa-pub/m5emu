@@ -53,8 +53,8 @@ high - M0LTE checked every net against the manufacturer schematics (JC3636K718.p
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 2 of 5 modelled parts, not msm261d4030h1cpm, ns4150b, pcm5100a ([coverage](../../../../docs/coverage.json)).
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 5 modelled parts, not msm261d4030h1cpm, ns4150b, pcm5100a ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

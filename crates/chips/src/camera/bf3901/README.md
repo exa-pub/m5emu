@@ -9,7 +9,7 @@ BYD VGA camera sensor with an SPI video interface, not DVP ([esp_cam_sensor bf39
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E0: not modelled; this directory documents the part for a future model.
 

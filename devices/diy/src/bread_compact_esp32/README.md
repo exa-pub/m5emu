@@ -54,8 +54,8 @@ SPI LCD (ST7789/ILI9341/GC9A01): medium - Reference wiring, not a product: any c
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 9 with console checks, 3 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not max98357a ([coverage](../../../../docs/coverage.json)).
+- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 9 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not max98357a ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.

@@ -203,10 +203,10 @@ class Coverage(unittest.TestCase):
             (dir / "mod.rs").write_text("//! A part.\n// the reset value is a guess\n#[test]\nfn a() {}\n")
             (dir / "README.md").write_text(
                 "# Thing\n\n## For the model\n\n- A register ([src](https://example.com/x)).\n\n## Correctness\n\nold\n\n"
-                "- E3: 9 unit tests in this directory; stale.\n- E5: against a capture.\n  Second line.\n\n## Datasheets\n")
+                "- E3: 9 unit tests here; stale.\n- E5: against a capture.\n  Second line.\n\n## Datasheets\n")
             body = catalog.chip_correctness("thing", "nowhere", dir, "yes", set(), set(), lambda keys: (0, 0), "../")
             self.assertIn("- E4: none: no proof runs on a device that carries it", body)
-            self.assertIn("- E3: 1 unit test in this directory", body)
+            self.assertIn("- E3: 1 unit test here", body)
             self.assertNotIn("9 unit tests", body)
             self.assertIn("- E2: the facts under *For the model*", body)
             self.assertIn("- E1: 1 guess marked in the code", body)

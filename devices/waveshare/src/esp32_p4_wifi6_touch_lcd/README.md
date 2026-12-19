@@ -61,7 +61,7 @@ high - 4B: schematic read as text, docs pinout table matches. Other sizes: mediu
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 14 proofs on 9 of 9 devices ([firmware.toml](firmware.toml)), 14 with console checks, 13 with a golden recorded from the emulator; they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 14 proofs on 9 of 9 devices ([firmware.toml](firmware.toml)), 14 with console checks, 13 with a golden (recorded here); they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.

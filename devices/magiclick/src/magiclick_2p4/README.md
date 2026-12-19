@@ -68,8 +68,8 @@ high - Vendor BOM (2.4A) confirms ESP32-S3R8, W25Q128, ES8311, NS4150B, ZTS6216,
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden recorded from the emulator; they reached 1 of 3 modelled parts, not es8311, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 1 of 3 modelled parts, not es8311, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 2 guesses marked in the code.

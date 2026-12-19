@@ -36,7 +36,7 @@ Keys A, B, C under the screen (G39, G38, G37); red power key on the left side, h
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 0 with console checks, 9 with a golden recorded from the emulator; they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 0 with console checks, 9 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 4 unit tests.

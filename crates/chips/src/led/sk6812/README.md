@@ -10,10 +10,10 @@ Opsco (Worldsemi WS2812 compatible), single-wire (RMT).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 91 firmware proofs reached it (79 with console checks, 66 with a golden picture) on 70 devices, of 105 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
-- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E4: 91 proofs reached it (79 with console checks, 66 with a golden picture) on 70 devices, of 105 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 
 ## Datasheets / specifications

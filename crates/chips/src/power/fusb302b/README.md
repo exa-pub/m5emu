@@ -9,7 +9,7 @@ onsemi USB-C PD controller, I2C. Default address 0x22 ([ESPHome](https://github.
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E0: not modelled; this directory documents the part for a future model.
 

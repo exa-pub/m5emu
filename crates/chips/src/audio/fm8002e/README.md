@@ -8,7 +8,7 @@ maker unknown amplifier, analog (GPIO enable).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E0: not modelled; this directory documents the part for a future model.
 

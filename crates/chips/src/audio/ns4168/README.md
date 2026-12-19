@@ -16,9 +16,9 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 3 firmware proofs reached it (0 with console checks, 3 with a golden picture) on 1 device, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 3 proofs reached it (0 with console checks, 3 with a golden picture) on 1 device, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test of the shared model ([i2s_amp](../i2s_amp)); none for this variant.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
 

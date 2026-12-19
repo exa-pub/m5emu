@@ -73,7 +73,7 @@ medium - Host = CoreS3-class 'StackChan Core' (C156, 16 MB/8 MB per shop); docs 
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden recorded from the emulator; they reached 11 of 14 modelled parts, not bmm150, ina226, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 11 of 14 modelled parts, not bmm150, ina226, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.

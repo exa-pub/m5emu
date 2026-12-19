@@ -11,7 +11,7 @@ SHA, AES, RSA, HMAC/DS, RNG, UART. Each SoC crate maps them and walks their DMA 
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models, and every ESP32
   proof through the register fallback (`mmio`), the watchdogs, SHA, MCPWM and the I2C core.

@@ -78,7 +78,7 @@ M5Stack Cardputer Adv: high - ES8311, NS4150B, MSM381A3729H9BPC, TCA8418RTWR, BM
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 6 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 6 with a golden recorded from the emulator; they reached 5 of 9 modelled parts, not ns4150b, sdcard, sk6812, spm1423 ([coverage](../../../../docs/coverage.json)).
+- E4: 6 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 6 with a golden (recorded here); they reached 5 of 9 modelled parts, not ns4150b, sdcard, sk6812, spm1423 ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.

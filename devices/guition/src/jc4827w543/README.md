@@ -61,8 +61,8 @@ high - Vendor spec (Shenzhen Jingcai Intelligent) gives N4R8, 4 MB flash, 8 MB P
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 5 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 2 with console checks, 5 with a golden recorded from the emulator; they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 5 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 2 with console checks, 5 with a golden (recorded here); they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.
 - E1: 2 guesses marked in the code.

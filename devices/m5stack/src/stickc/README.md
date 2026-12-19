@@ -36,7 +36,7 @@ AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 = microphone supply, EXTE
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 7 with a golden recorded from the emulator; they reached 5 of 6 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 7 with a golden (recorded here); they reached 5 of 6 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.

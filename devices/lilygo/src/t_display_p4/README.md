@@ -60,8 +60,8 @@ high - Parts from the LilyGO V1.0 module table and shop listing. Panel module ma
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 6 with console checks, 6 with a golden recorded from the emulator; they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 6 with console checks, 6 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 2 guesses marked in the code.

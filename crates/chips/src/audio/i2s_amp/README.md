@@ -16,10 +16,10 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 23 firmware proofs reached it (16 with console checks, 20 with a golden picture) on 20 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
-- E3: 1 unit test in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
+- E4: 23 proofs reached it (16 with console checks, 20 with a golden picture) on 20 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets

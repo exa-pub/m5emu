@@ -12,7 +12,7 @@ not depend on hash order.
 
 ## Correctness
 
-Evidence by [level](../../../docs/audit/evidence.md#levels):
+Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual): `scripts/regress.py --twice snapshot` saves every proof at a seeded random time,
   loads it in a new process and compares the rest with the straight run byte for byte;

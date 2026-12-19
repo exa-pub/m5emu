@@ -63,8 +63,8 @@ medium - Chips from xiaozhi board code (ES8311, GC9A01, CST816D probe) and Spotp
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 7 with a golden recorded from the emulator; they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 7 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.
 - E1: 2 guesses marked in the code.

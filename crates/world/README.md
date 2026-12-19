@@ -9,7 +9,7 @@ everything is derived from (`clock.rs`). A SoC sees only the `Air`, `BleAir` and
 
 ## Correctness
 
-Evidence by [level](../../docs/audit/evidence.md#levels):
+Evidence by [level](../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (partial): the access point profiles against MicroStation's capture of a real Keenetic
   router ([world.md](../../docs/world.md#validation-case-microstations-full-ring)). The MediaTek

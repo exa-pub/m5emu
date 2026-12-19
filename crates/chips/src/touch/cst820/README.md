@@ -11,9 +11,9 @@ Hynitron touch controller, I2C. Modelled by the [CST816 model](../cst816/mod.rs)
 
 ## Correctness
 
-Evidence by [level](../../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (other bullets are kept):
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 9 firmware proofs reached it (3 with console checks, 9 with a golden picture) on 6 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
+- E4: 9 proofs reached it (3 with console checks, 9 with a golden picture) on 6 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 7 unit tests of the shared model ([cst816](../cst816)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst816](../cst816)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

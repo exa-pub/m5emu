@@ -8,7 +8,7 @@ offer controls without per-device code. A chip never knows which board it is on.
 
 ## Correctness
 
-Evidence by [level](../../docs/audit/evidence.md#levels): each chip's README has its own section,
+Evidence by [level](../../CONTRIBUTING.md#evidence-levels): each chip's README has its own section,
 written by `scripts/catalog.py` from the tests, [docs/coverage.json](../../docs/coverage.json) and
 the README (`--check` fails when one is stale). In sum (after the audit, December 2026):
 

@@ -63,8 +63,8 @@ high - ES8388 + ES7210 (no ES8311: census hint came from a leftover define), 2x 
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 8 with console checks, 9 with a golden recorded from the emulator; they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 9 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 8 with console checks, 9 with a golden (recorded here); they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 1 guess marked in the code.

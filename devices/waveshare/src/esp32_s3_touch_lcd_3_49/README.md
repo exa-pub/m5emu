@@ -62,8 +62,8 @@ V1: high - V1 (discontinued): backlight PWM GPIO8, LCD reset GPIO21, no TP_INT. 
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 4 with a golden recorded from the emulator; they reached 6 of 9 modelled parts, not eta6098, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 4 with a golden (recorded here); they reached 6 of 9 modelled parts, not eta6098, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: 3 unit tests.
 - E1: 1 guess marked in the code.

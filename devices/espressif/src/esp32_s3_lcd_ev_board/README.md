@@ -82,8 +82,8 @@ LCD-EV-Board (sub-board 1.4/1.5): high - Module, codecs, amp, mics, display/touc
 
 ## Correctness
 
-Evidence by [level](../../../../docs/audit/evidence.md#levels), counted by `scripts/catalog.py` (chips: their READMEs):
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 6 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 6 with a golden recorded from the emulator; they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 6 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 6 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: 2 unit tests.
 - E1: 1 guess marked in the code.
