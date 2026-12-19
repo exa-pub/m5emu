@@ -105,7 +105,32 @@ const BMOD_SWR: u32 = 1 << 0; const BMOD_DE: u32 = 1 << 7;
 /// A data transfer the IDMAC has not finished: it stopped at a descriptor the CPU did not hand
 /// over yet (`DU`) and goes on at the next poll demand.
 #[derive(emu_snap::Snap)]
-struct Transfer { write: bool, data: Vec<u8>, pos: usize, slot: usize, crc_ok: bool, auto_stop: bool }
+struct Transfer {
+    write: bool,
+    /// BYTCNT: the bytes the command moves
+    len: usize,
+    /// bytes moved between memory and `buf`
+    pos: usize,
+    /// read: bytes taken from the card so far, the last piece in `buf` from `buf_pos` on;
+    /// write: bytes not yet handed to the card
+    buf: Vec<u8>,
+    buf_pos: usize,
+    fetched: usize,
+    slot: usize,
+    crc_ok: bool,
+    auto_stop: bool,
+}
+
+/// The most data the host holds for a card at a time: a longer transfer reaches the card or
+/// memory in pieces of this size (a multiple of the 512-byte block), so that a guest's BYTCNT
+/// (up to 4 GiB) never becomes one allocation. Transfers up to it reach the card in one piece.
+const PIECE: usize = 4 << 20;
+/// The most descriptors the IDMAC goes through in one `run` (256 MiB in ESP-IDF's 4 KiB
+/// buffers); it goes on at the next (the transfer stays pending, `pending`), so that no list
+/// holds the emulator in one step.
+const DESCRIPTORS_PER_RUN: usize = 1 << 16;
+/// DES0 bits (`sdmmc_desc_t` in ESP-IDF's `soc/esp32/register/soc/sdmmc_struct.h`, 2ef4b3a9)
+const DES0_LD: u32 = 1 << 2; const DES0_CH: u32 = 1 << 4; const DES0_ER: u32 = 1 << 5; const DES0_OWN: u32 = 1 << 31;
 
 #[derive(emu_snap::Snap)]
 pub struct Sdmmc {
@@ -242,9 +267,11 @@ impl Sdmmc {
                 let len = self.r(BYTCNT) as usize;
                 let write = cmd & CMD_WRITE != 0;
                 let width = self.host_width(slot);
-                let data = if write { vec![0; len] } else { self.card(slot).map_or_else(|| vec![0; len], |c| c.read_data(len)) };
                 let crc_ok = self.card(slot).and_then(|c| c.data_width()).is_none_or(|w| w == width);
-                self.transfer = Some(Transfer { write, data, pos: 0, slot, crc_ok, auto_stop: cmd & CMD_AUTO_STOP != 0 });
+                let mut t = Transfer { write, len, pos: 0, buf: Vec::new(), buf_pos: 0, fetched: 0, slot, crc_ok, auto_stop: cmd & CMD_AUTO_STOP != 0 };
+                // the card's data phase begins with the command: its first piece now
+                if !write { self.fetch(&mut t); }
+                self.transfer = Some(t);
                 self.regs[(DSCADDR / 4) as usize] = self.r(DBADDR);
             }
         }
@@ -252,51 +279,96 @@ impl Sdmmc {
         self.pump(mem);
     }
 
+    /// The next piece of a read's data from the card (zeros without a card).
+    fn fetch(&mut self, t: &mut Transfer) {
+        let n = (t.len - t.fetched).min(PIECE);
+        t.buf = self.card(t.slot).map_or_else(|| vec![0; n], |c| c.read_data(n));
+        t.buf.resize(n, 0);
+        t.buf_pos = 0;
+        t.fetched += n;
+    }
+    /// Hand what a write has gathered to the card, when its CRC checks: data the card could
+    /// not take or drive at the host's width does not.
+    fn flush(&mut self, t: &mut Transfer) {
+        let data = std::mem::take(&mut t.buf);
+        if t.crc_ok && !data.is_empty() { if let Some(c) = self.card(t.slot) { c.write_data(&data); } }
+    }
+
     /// Move data through the descriptors the CPU owns over to the IDMAC.
     fn pump(&mut self, mem: &mut dyn DmaMemory) {
         let Some(mut t) = self.transfer.take() else { return };
         if self.r(BMOD) & BMOD_DE == 0 { self.transfer = Some(t); return; }
         let mut addr = self.r(DSCADDR);
+        let mut steps = 0;
         loop {
+            if steps == DESCRIPTORS_PER_RUN {
+                // go on at the next run
+                self.regs[(DSCADDR / 4) as usize] = addr;
+                self.transfer = Some(t);
+                self.resume = true;
+                return;
+            }
+            steps += 1;
             let mut d = [0u8; 16];
             if !mem.read(addr, &mut d) { self.idsts |= ID_FBE | ID_AIS; return; }
             let w = |i: usize| u32::from_le_bytes(d[4 * i..4 * i + 4].try_into().unwrap());
             let (des0, des1, buf1, next) = (w(0), w(1), w(2), w(3));
-            if des0 & (1 << 31) == 0 {
+            if des0 & DES0_OWN == 0 {
                 // not ours: suspend until a poll demand
                 self.idsts |= ID_DU | ID_AIS;
                 self.regs[(DSCADDR / 4) as usize] = addr;
                 self.transfer = Some(t);
                 return;
             }
-            let size = ((des1 & 0x1fff) as usize).min(t.data.len() - t.pos);
+            let size = ((des1 & 0x1fff) as usize).min(t.len - t.pos);
             let ok = if t.write {
                 let mut buf = vec![0; size];
                 let ok = mem.read(buf1, &mut buf);
-                t.data[t.pos..t.pos + size].copy_from_slice(&buf);
+                t.buf.extend_from_slice(&buf);
+                if t.buf.len() >= PIECE {
+                    let rest = t.buf.split_off(PIECE);
+                    self.flush(&mut t);
+                    t.buf = rest;
+                }
                 ok
-            } else { mem.write(buf1, &t.data[t.pos..t.pos + size]) };
+            } else {
+                let mut out = Vec::with_capacity(size);
+                while out.len() < size {
+                    if t.buf_pos == t.buf.len() { self.fetch(&mut t); }
+                    let k = (size - out.len()).min(t.buf.len() - t.buf_pos);
+                    out.extend_from_slice(&t.buf[t.buf_pos..t.buf_pos + k]);
+                    t.buf_pos += k;
+                }
+                mem.write(buf1, &out)
+            };
             if !ok { self.idsts |= ID_FBE | ID_AIS; return; }
             t.pos += size;
-            // hand the descriptor back
-            let back = (des0 & !(1 << 31)).to_le_bytes();
-            mem.write(addr, &back);
+            // hand the descriptor back; a descriptor the IDMAC cannot write is a bus error
+            // like one it cannot read (else it would find it its own again on the next lap)
+            if !mem.write(addr, &(des0 & !DES0_OWN).to_le_bytes()) { self.idsts |= ID_FBE | ID_AIS; return; }
             self.regs[(BUFADDR / 4) as usize] = buf1.wrapping_add(size as u32);
-            let last = des0 & (1 << 2) != 0 || t.pos >= t.data.len();
-            // chained (bit 4) follows des3; a ring steps over the descriptor and the skip length
-            addr = if des0 & (1 << 4) != 0 { next } else { addr + 16 + 4 * ((self.r(BMOD) >> 2) & 0x1f) };
+            let last = des0 & DES0_LD != 0 || t.pos >= t.len;
+            // chained (CH) follows des3; a ring steps over the descriptor and the skip length,
+            // and back to the list's base after the one marked end of ring (ER)
+            addr = if des0 & DES0_CH != 0 { next }
+                   else if des0 & DES0_ER != 0 { self.r(DBADDR) }
+                   else { addr.wrapping_add(16 + 4 * ((self.r(BMOD) >> 2) & 0x1f)) };
             if last { break; }
         }
         self.regs[(DSCADDR / 4) as usize] = addr;
-        // data the card could not take or drive at the host's width: the CRC does not check
-        if t.write && t.crc_ok { if let Some(c) = self.card(t.slot) { c.write_data(&t.data); } }
+        if t.write {
+            // a list that ended before BYTCNT: the rest of the piece goes to the card as zeros
+            let piece_end = ((t.pos / PIECE + 1) * PIECE).min(t.len);
+            t.buf.resize(t.buf.len() + (piece_end - t.pos), 0);
+            self.flush(&mut t);
+        }
         // the host ends a multi-block transfer with CMD12 itself; its answer goes to RESP1
         if t.auto_stop { if let Some(Response::Short(v)) = self.card(t.slot).and_then(|c| c.command(12, 0)) { self.resp[1] = v; } self.rintsts |= INT_ACD; }
-        self.regs[(TCBCNT / 4) as usize] = t.data.len() as u32;
-        self.regs[(TBBCNT / 4) as usize] = t.data.len() as u32;
+        self.regs[(TCBCNT / 4) as usize] = t.len as u32;
+        self.regs[(TBBCNT / 4) as usize] = t.len as u32;
         self.idsts |= (if t.write { ID_TI } else { ID_RI }) | ID_NIS;
         self.rintsts |= INT_DTO | if t.crc_ok { 0 } else { INT_DCRC };
-        if self.debug { eprintln!("[sdmmc] {} {} bytes", if t.write { "wrote" } else { "read" }, t.data.len()); }
+        if self.debug { eprintln!("[sdmmc] {} {} bytes", if t.write { "wrote" } else { "read" }, t.len); }
     }
 
     /// STATUS: FIFO empty and below the TX watermark, DAT3 high when a card sits in slot 0, never
@@ -399,6 +471,89 @@ mod tests {
     fn desc(ram: &mut Ram, at: u32, buf: u32, len: u32, last: bool, next: u32) {
         let des0 = (1u32 << 31) | (1 << 4) | if last { 1 << 2 } else { 0 };
         for (i, w) in [des0, len, buf, next].iter().enumerate() { ram.0[at as usize + 4 * i..at as usize + 4 * i + 4].copy_from_slice(&w.to_le_bytes()); }
+    }
+
+    /// Memory whose first `ro` bytes the DMA cannot write (a descriptor in flash, say).
+    struct ReadOnlyLow(Ram, usize);
+    impl DmaMemory for ReadOnlyLow {
+        fn read(&mut self, a: u32, b: &mut [u8]) -> bool { self.0.read(a, b) }
+        fn write(&mut self, a: u32, d: &[u8]) -> bool { (a as usize) >= self.1 && self.0.write(a, d) }
+    }
+
+    fn data_command(h: &mut Sdmmc, mem: &mut dyn DmaMemory, write: bool, bytes: u32) {
+        h.write(RINTSTS, !0); h.write(IDSTS, !0);
+        h.write(BMOD, BMOD_DE); h.write(DBADDR, 0x100); h.write(BYTCNT, bytes);
+        h.write(CMD, CMD_START | CMD_RESP_EXPECT | CMD_DATA | if write { CMD_WRITE } else { 0 } | 1 << 16 | 53);
+        h.run(mem);
+    }
+
+    /// BYTCNT is the guest's 32-bit word: a list that ends long before it costs no more than
+    /// the list (the data is held a piece at a time).
+    #[test]
+    fn a_huge_byte_count_is_not_one_allocation() {
+        let mut h = Sdmmc::new();
+        let mut ram = Ram(vec![0; 0x1000]);
+        h.cards[1] = Some(Box::new(Echo(vec![9, 8, 7])));
+        desc(&mut ram, 0x100, 0x400, 4, true, 0);
+        data_command(&mut h, &mut ram, false, 0xffff_fff0);
+        assert_eq!(&ram.0[0x400..0x404], &[9, 8, 7, 9]);
+        assert_eq!(h.read(RINTSTS) & INT_DTO, INT_DTO);
+        desc(&mut ram, 0x100, 0x400, 4, true, 0);
+        data_command(&mut h, &mut ram, true, 0xffff_fff0);
+        assert_eq!(h.read(IDSTS) & ID_TI, ID_TI);
+        let Some(echo) = h.cards[1].as_mut() else { unreachable!() };
+        assert_eq!(echo.read_data(4), [9, 8, 7, 9], "the card got its first 4 MiB piece: the data, then zeros");
+    }
+
+    /// A descriptor that cannot be handed back would be the IDMAC's again on the next lap of a
+    /// list that loops: a fatal bus error, not a hang.
+    #[test]
+    fn a_descriptor_that_cannot_be_written_back_is_a_bus_error() {
+        let mut h = Sdmmc::new();
+        let mut mem = ReadOnlyLow(Ram(vec![0; 0x1000]), 0x200);
+        h.cards[1] = Some(Box::new(Echo(vec![1])));
+        desc(&mut mem.0, 0x100, 0x400, 0, false, 0x100);
+        data_command(&mut h, &mut mem, false, 16);
+        assert_eq!(h.read(IDSTS) & (ID_FBE | ID_AIS), ID_FBE | ID_AIS);
+        assert!(!h.pending());
+    }
+
+    /// A ring (no CH) goes back to DBADDR after the descriptor marked end of ring.
+    #[test]
+    fn a_ring_wraps_at_end_of_ring() {
+        let mut h = Sdmmc::new();
+        let mut ram = Ram(vec![0; 0x1000]);
+        h.cards[1] = Some(Box::new(Echo(vec![5])));
+        let ring = |ram: &mut Ram, at: u32, buf: u32, er: bool| {
+            let des0 = DES0_OWN | if er { DES0_ER } else { 0 };
+            for (i, w) in [des0, 2, buf, 0].iter().enumerate() { ram.0[at as usize + 4 * i..at as usize + 4 * i + 4].copy_from_slice(&w.to_le_bytes()); }
+        };
+        ring(&mut ram, 0x100, 0x400, false);
+        ring(&mut ram, 0x110, 0x402, true);
+        data_command(&mut h, &mut ram, false, 6);
+        assert_eq!(h.read(IDSTS) & ID_DU, ID_DU, "back at the base, which the CPU owns again");
+        assert_eq!(h.read(DSCADDR), 0x100);
+        ring(&mut ram, 0x100, 0x404, false);
+        h.write(PLDMND, 1);
+        h.run(&mut ram);
+        assert_eq!(&ram.0[0x400..0x406], &[5; 6]);
+        assert_eq!(h.read(RINTSTS) & INT_DTO, INT_DTO);
+    }
+
+    /// A long list takes several runs; the transfer stays pending in between.
+    #[test]
+    fn a_long_list_goes_on_at_the_next_run() {
+        let mut h = Sdmmc::new();
+        let mut ram = Ram(vec![0; 0x130000]);
+        h.cards[1] = Some(Box::new(Echo(vec![3])));
+        let n = DESCRIPTORS_PER_RUN as u32 + 100;
+        for i in 0..n { desc(&mut ram, 0x100 + 16 * i, 0x110000 + i, 1, i + 1 == n, 0x100 + 16 * (i + 1)); }
+        data_command(&mut h, &mut ram, false, n);
+        assert_eq!(h.read(RINTSTS) & INT_DTO, 0);
+        assert!(h.pending());
+        h.run(&mut ram);
+        assert_eq!(h.read(RINTSTS) & INT_DTO, INT_DTO);
+        assert!(ram.0[0x110000..0x110000 + n as usize].iter().all(|&b| b == 3));
     }
 
     /// A card whose interrupt line the test drives.
