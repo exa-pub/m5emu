@@ -16,8 +16,9 @@
 //! interrupt hierarchy, table 32.3-1 slave-mode transactions) and the order of events TinyUSB's
 //! slave-mode and buffer-DMA drivers rely on. Buffer DMA (GAHBCFG.DMAEn, §32.3.5.2) moves the same
 //! FIFO contents to and from memory: the SoC asks `dma_next` for the next memory operation and
-//! carries it out. Scatter/gather DMA and host mode are not modelled; their registers read back
-//! what was written.
+//! carries it out. An isochronous IN endpoint sends in the frames of the parity it was armed for;
+//! the incomplete-isochronous interrupts (GINTSTS.IISOIXFR, INCOMPISOOUT) are never raised.
+//! Scatter/gather DMA and host mode are not modelled; their registers read back what was written.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use crate::usb::{Handshake, UsbPort};
@@ -72,10 +73,16 @@ const CGONAK: u32 = 1 << 10;
 
 // D{IE,OE}PCTL
 const USBAEP: u32 = 1 << 15;
+/// DPID, or for an isochronous endpoint EONum: the frame parity its packet goes out in
+/// (Linux dwc2 hw.h DXEPCTL_DPID / DXEPCTL_EOFRNUM)
+const EONUM: u32 = 1 << 16;
 const NAKSTS: u32 = 1 << 17;
 const STALL: u32 = 1 << 21;
 const CNAK: u32 = 1 << 26;
 const SNAK: u32 = 1 << 27;
+/// SetD0PID / SetEvenFr and SetD1PID / SetOddFr (hw.h DXEPCTL_SETD0PID, DXEPCTL_SETODDFR)
+const SEVNFRM: u32 = 1 << 28;
+const SODDFRM: u32 = 1 << 29;
 const EPDIS: u32 = 1 << 30;
 const EPENA: u32 = 1 << 31;
 /// What software can write and read back: MPS, USBAEP, EPTYP, SNPM, STALL, TXFNUM.
@@ -104,6 +111,10 @@ const SPEED_FS_48MHZ: u32 = 3;
 
 #[derive(Clone, Default, emu_snap::Snap)]
 struct InEp { ctl: u32, int: u32, tsiz: u32, dma: u32, fifo: VecDeque<u32>,
+              /// the lengths of the whole packets in the FIFO, in order
+              packets: VecDeque<u16>,
+              /// bytes written towards the next packet
+              partial: u32,
               /// buffer DMA: bytes of the enabled transfer not yet fetched into the FIFO
               dma_left: u32 }
 
@@ -306,7 +317,7 @@ impl Dwc2 {
                     let f = (v >> 6) & 0x1f;
                     for (n, e) in self.ep_in.iter_mut().enumerate() {
                         let fnum = if n == 0 { 0 } else { (e.ctl >> 22) & 0xf };
-                        if f == 0x10 || f == fnum { e.fifo.clear(); }
+                        if f == 0x10 || f == fnum { e.fifo.clear(); e.packets.clear(); e.partial = 0; }
                     }
                 }
             }
@@ -366,17 +377,45 @@ impl Dwc2 {
             // TRM §32.3.2.2: a write to the 4 KiB region of endpoint n pushes its TX FIFO
             0x1000..=0x10fff => {
                 let n = ((off >> 12) - 1) as usize;
-                if n < ENDPOINTS && self.tx_free(n) > 0 { self.ep_in[n].fifo.push_back(v); }
+                if n < ENDPOINTS && self.tx_free(n) > 0 {
+                    self.ep_in[n].fifo.push_back(v);
+                    self.packet_written(n, 4);
+                }
             }
             _ => self.regs.write(off, v),
         }
     }
 
+    /// Bytes have gone into IN endpoint `n`'s TX FIFO (a word from the CPU, or a packet the DMA
+    /// fetched). Once they make the next packet whole — the smaller of what is left of the
+    /// transfer and a maximum-size packet — it is ready to go, and DIEPTSIZn.XferSize counts it
+    /// off: XferSize falls as packets are written into the FIFO, PktCnt as they are sent. TinyUSB's
+    /// slave-mode TXFE handler relies on that: it writes packets while PktCnt says some are
+    /// unsent and stops the TXFE interrupt once XferSize reads 0 (dcd_dwc2.c in espressif/tinyusb
+    /// v0.15.0.10, handle_epin_ints
+    /// <https://github.com/espressif/tinyusb/blob/33d36cb23d6f8415d0e8a09d15a5e6cd8c0a6d05/src/portable/synopsys/dwc2/dcd_dwc2.c#L1243-L1287>).
+    fn packet_written(&mut self, n: usize, bytes: u32) {
+        let mps = Self::mps(n, self.ep_in[n].ctl) as u32;
+        let e = &mut self.ep_in[n];
+        let (size, pkts) = Self::tsiz(n, false, e.tsiz);
+        let next = size.min(mps);
+        if next == 0 { return; }
+        e.partial += bytes;
+        if e.partial >= next {
+            e.partial = 0;
+            e.packets.push_back(next as u16);
+            Self::set_tsiz(n, false, &mut e.tsiz, size - next, pkts);
+        }
+    }
+
     /// A D{IE,OE}PCTL write: the stored fields, and the action bits (CNAK/SNAK set or clear the
-    /// NAK status, EPDIS disables an enabled endpoint and reports it, EPENA enables). Setting NAK
-    /// takes effect at once (`nak_effective` is DIEPINT.INEPNE for IN endpoints).
+    /// NAK status, EPDIS disables an enabled endpoint and reports it, EPENA enables, SetD0PID /
+    /// SetEvenFr and SetD1PID / SetOddFr set DPID / EONum). Setting NAK takes effect at once
+    /// (`nak_effective` is DIEPINT.INEPNE for IN endpoints).
     fn write_ctl(ctl: &mut u32, int: &mut u32, v: u32, nak_effective: u32) {
         let mut c = (*ctl & !EPCTL_STORED) | (v & EPCTL_STORED);
+        if v & SEVNFRM != 0 { c &= !EONUM; }
+        if v & SODDFRM != 0 { c |= EONUM; }
         if v & CNAK != 0 { c &= !NAKSTS; }
         if v & SNAK != 0 { c |= NAKSTS; *int |= nak_effective; }
         if v & EPDIS != 0 && c & EPENA != 0 { c &= !EPENA; *int |= EPDISD; }
@@ -455,6 +494,7 @@ impl Dwc2 {
         for c in data.chunks(4) { let mut w = [0u8; 4]; w[..c.len()].copy_from_slice(c); e.fifo.push_back(u32::from_le_bytes(w)); }
         e.dma = e.dma.wrapping_add(data.len() as u32);
         e.dma_left = e.dma_left.saturating_sub(data.len() as u32);
+        self.packet_written(ep, data.len() as u32);
     }
     /// A DMA access hit no memory: the endpoint reports an AHB error and stops.
     pub fn dma_failed(&mut self, op: &DmaOp) {
@@ -566,15 +606,28 @@ impl UsbPort for Dwc2 {
         if ctl & STALL != 0 { return Err(Handshake::Stall); }
         if self.ep_in[n].fifo.is_empty() { self.ep_in[n].int |= ITTXFE; }
         let (size, pkts) = Self::tsiz(n, false, self.ep_in[n].tsiz);
-        if ctl & EPENA == 0 || ctl & NAKSTS != 0 || self.global_in_nak || pkts == 0 { return Err(Handshake::Nak); }
-        let len = (size as usize).min(Self::mps(n, ctl));
-        let words = len.div_ceil(4);
-        // the packet goes out once all of it is in the FIFO; until then the core NAKs
-        if self.ep_in[n].fifo.len() < words { return Err(Handshake::Nak); }
-        let mut bytes: Vec<u8> = self.ep_in[n].fifo.drain(..words).flat_map(u32::to_le_bytes).collect();
-        bytes.truncate(len);
+        // An isochronous packet goes out in the frame whose parity DIEPCTL.EONum names (the
+        // even/odd frame TinyUSB and the Linux gadget driver pick with SetEvenFr / SetOddFr).
+        // Isochronous transactions have no handshake (USB 2.0 §8.5.5): an IN token the endpoint
+        // has nothing for gets a zero-length packet (a guess at what the core sends; the host
+        // treats it as an empty payload either way). The packet stays for a frame of its parity.
+        let iso = n != 0 && (ctl >> 18) & 3 == 1;
+        let none = if iso { Ok(Vec::new()) } else { Err(Handshake::Nak) };
+        if ctl & EPENA == 0 || ctl & NAKSTS != 0 || self.global_in_nak || pkts == 0 { return none; }
+        if iso && (ctl & EONUM != 0) != (self.frame & 1 != 0) { return none; }
         let e = &mut self.ep_in[n];
-        Self::set_tsiz(n, false, &mut e.tsiz, size - len as u32, pkts - 1);
+        // the next whole packet in the FIFO; a zero-length one needs nothing written. Until a
+        // packet is whole the core NAKs.
+        let len = match e.packets.front() {
+            Some(&l) => usize::from(l),
+            None if size == 0 && e.partial == 0 => 0,
+            None => return none,
+        };
+        e.packets.pop_front();
+        let words = len.div_ceil(4).min(e.fifo.len());
+        let mut bytes: Vec<u8> = e.fifo.drain(..words).flat_map(u32::to_le_bytes).collect();
+        bytes.truncate(len);
+        Self::set_tsiz(n, false, &mut e.tsiz, size, pkts - 1);
         if pkts == 1 { e.ctl &= !EPENA; e.int |= XFRC; }
         if n == 0 && len == 0 { if let Some(a) = self.address_pending.take() { self.address = a; } }
         Ok(bytes)
@@ -653,6 +706,37 @@ mod tests {
         assert_eq!(d.read(0x908) & XFRC, XFRC);
         assert_eq!(d.read(0x900) & EPENA, 0);
         assert_eq!(d.input(0, 0), Err(Handshake::Nak));
+    }
+
+    #[test]
+    fn xfer_size_counts_packets_into_the_fifo_and_pkt_cnt_out_of_it() {
+        let mut d = ready();
+        d.write(0x910, (1 << 19) | 9);                // one packet, 9 bytes
+        d.write(0x900, EPENA | CNAK);
+        for w in [0x0403_0201, 0x0807_0605] { d.write(0x1000, w); }
+        assert_eq!(d.read(0x910), (1 << 19) | 9, "two words are not a packet yet");
+        d.write(0x1000, 9);
+        assert_eq!(d.read(0x910), 1 << 19, "XferSize is counted off once the packet is in the FIFO");
+        assert_eq!(d.input(0, 0), Ok(vec![1, 2, 3, 4, 5, 6, 7, 8, 9]));
+        assert_eq!(d.read(0x910), 0);
+        assert_eq!(d.read(0x918), 16, "the FIFO is empty again");
+    }
+
+    #[test]
+    fn isochronous_in_goes_out_in_the_frame_of_its_parity() {
+        let mut d = ready();
+        d.write(0x104, (64 << 16) | 128);             // DIEPTXF1: 64 words
+        d.write(0x930, (1 << 19) | 4);
+        d.write(0x920, EPENA | CNAK | USBAEP | 256 | (1 << 18) | (1 << 22) | SODDFRM);
+        assert_ne!(d.read(0x920) & EONUM, 0);
+        d.write(0x2000, 0xdead_beef);
+        d.sof(2);
+        assert_eq!(d.input(0, 1), Ok(Vec::new()), "an even frame gets a zero-length packet");
+        d.sof(3);
+        assert_eq!(d.input(0, 1), Ok(0xdead_beefu32.to_le_bytes().to_vec()));
+        assert_eq!(d.read(0x928) & XFRC, XFRC);
+        d.sof(4);
+        assert_eq!(d.input(0, 1), Ok(Vec::new()), "nothing armed: zero-length again");
     }
 
     #[test]

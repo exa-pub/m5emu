@@ -6,15 +6,19 @@
 //! functions' endpoints.
 //!
 //! Class drivers: CDC-ACM (a serial port, `ttyACM0` — the bytes the console shows as `usb` and
-//! the console's input). The driver list is the place for HID and mass storage; an interface no
-//! driver claims is listed and left alone.
+//! the console's input) and the USB video class (`uvc`: a viewer opens the camera, and the frames
+//! it streams are checked and counted on the console). The driver list is the place for HID and
+//! mass storage; an interface no driver claims is listed and left alone.
 //!
 //! The host runs at frame granularity: it issues a transaction, and when the device NAKs it tries
 //! again next frame (a real host retries within the frame, but the firmware cannot answer before
 //! it runs again anyway). A full-speed frame carries at most 19 bulk packets of 64 bytes
-//! (USB 2.0 §5.8.4); that is the budget per frame.
+//! (USB 2.0 §5.8.4); that is the budget per frame. Periodic (isochronous) transactions go first
+//! and take their share of it.
 use esp_periph::usb::{Handshake, UsbPort};
 use std::collections::VecDeque;
+
+pub mod uvc;
 
 /// Attach debounce (USB 2.0 §7.1.7.3 TATTDB), reset (§7.1.7.5 TDRST at a root port, 10 ms
 /// minimum; operating systems use 10 to 50) and reset recovery (§7.1.7.5 TRSTRCY), in frames.
@@ -43,6 +47,15 @@ fn utf16_units(descriptor: &[u8]) -> impl Iterator<Item = u16> + '_ {
     descriptor.get(2..).unwrap_or_default().as_chunks::<2>().0.iter().map(|&c| u16::from_le_bytes(c))
 }
 fn get_descriptor(kind: u8, index: u8, lang: u16, length: u16) -> [u8; 8] { request(0x80, 6, (u16::from(kind) << 8) | u16::from(index), lang, length) }
+
+/// An endpoint descriptor (USB 2.0 §9.6.6): bEndpointAddress, the transfer type of bmAttributes,
+/// wMaxPacketSize and bInterval.
+#[derive(Clone, Debug)]
+pub struct Endpoint { pub address: u8, pub kind: u8, pub size: usize, pub interval: u8 }
+/// One alternate setting of an interface (USB 2.0 §9.6.5), its endpoints, and the class-specific
+/// descriptors between its interface descriptor and the next.
+#[derive(Clone, Debug)]
+pub struct Alt { pub number: u8, pub alt: u8, pub class: u8, pub subclass: u8, pub protocol: u8, pub endpoints: Vec<Endpoint>, pub extra: Vec<u8> }
 
 /// What the host knows about the attached device.
 #[derive(Clone, Debug, Default, emu_snap::Snap)]
@@ -93,6 +106,7 @@ pub struct UsbHost {
     langs: Vec<u16>,
     strings: VecDeque<(u8, u8)>,
     acm: Vec<CdcAcm>,
+    uvc: Vec<uvc::Uvc>,
     pub device: Option<DeviceInfo>,
     /// bytes for the device's serial port, waiting for a configured CDC-ACM function
     tx: VecDeque<u8>,
@@ -108,7 +122,7 @@ impl Default for UsbHost { fn default() -> Self { Self::new() } }
 impl UsbHost {
     pub fn new() -> UsbHost {
         UsbHost { state: State::Detached, timer: 0, frame: 0, addr: 0, ep0_mps: 64, step: Step::DeviceHead, control: None,
-                  config: Vec::new(), langs: Vec::new(), strings: VecDeque::new(), acm: Vec::new(), device: None,
+                  config: Vec::new(), langs: Vec::new(), strings: VecDeque::new(), acm: Vec::new(), uvc: Vec::new(), device: None,
                   tx: VecDeque::new(), rx: Vec::new(), bytes_in: 0, bytes_out: 0, enumerations: 0, log: false }
     }
 
@@ -129,7 +143,7 @@ impl UsbHost {
 
     fn detach(&mut self) {
         if self.state != State::Detached { self.say("device detached"); }
-        self.state = State::Detached; self.control = None; self.acm.clear(); self.device = None; self.addr = 0;
+        self.state = State::Detached; self.control = None; self.acm.clear(); self.uvc.clear(); self.device = None; self.addr = 0;
     }
 
     /// One millisecond of bus time.
@@ -140,7 +154,7 @@ impl UsbHost {
             State::Debounce => { port.idle(); if self.tick() { port.reset_begin(); self.state = State::Reset; self.timer = RESET_MS; } }
             State::Reset => if self.tick() {
                 port.reset_end();
-                self.addr = 0; self.ep0_mps = 64; self.config.clear(); self.langs.clear(); self.strings.clear(); self.acm.clear();
+                self.addr = 0; self.ep0_mps = 64; self.config.clear(); self.langs.clear(); self.strings.clear(); self.acm.clear(); self.uvc.clear();
                 self.device = Some(DeviceInfo::default());
                 self.state = State::Recovery; self.timer = RECOVERY_MS;
             },
@@ -228,18 +242,8 @@ impl UsbHost {
                     None => { self.step = Step::SetConfig; return self.enumerate(port, budget); }
                 },
                 Step::SetConfig => self.issue(request(0, 9, u16::from(self.config[5]), 0, 0), Vec::new()),
-                // what a terminal does when it opens the port: 115200 8N1 (SET_LINE_CODING), then
-                // DTR and RTS raised (SET_CONTROL_LINE_STATE), PSTN 1.2 §6.3.10, §6.3.12
-                Step::Functions => match self.acm.iter().find(|a| a.stage < 2) {
-                    Some(a) => {
-                        let comm = u16::from(a.comm);
-                        if a.stage == 0 {
-                            let mut coding = 115_200u32.to_le_bytes().to_vec(); coding.extend([0, 0, 8]);
-                            self.issue(request(0x21, 0x20, 0, comm, 7), coding);
-                        } else {
-                            self.issue(request(0x21, 0x22, 3, comm, 0), Vec::new());
-                        }
-                    }
+                Step::Functions => match self.function_request() {
+                    Some((setup, out)) => self.issue(setup, out),
                     None => { self.step = Step::Done; return self.enumerate(port, budget); }
                 },
                 Step::Done => { self.state = State::Running; self.say(format!("configured: {}", self.describe())); return; }
@@ -248,6 +252,7 @@ impl UsbHost {
         let Some(result) = self.control(port, budget) else { return };
         let (setup, stage, frames) = self.control.take().map(|c| (c.setup, c.stage, c.frames)).unwrap_or((Default::default(), Stage::Setup, 0));
         if let Err(h) = result { self.say(format!("request {setup:02x?}: {h:?} in the {stage:?} stage after {frames} ms")); }
+        if self.step == Step::Functions { self.function_answer(result); return; }
         match result {
             Ok(data) => self.advance(data),
             Err(h) => {
@@ -255,7 +260,6 @@ impl UsbHost {
                 match self.step {
                     Step::Languages => { self.say(format!("no string descriptors ({h:?})")); self.strings.clear(); self.step = Step::SetConfig; }
                     Step::Strings => { self.strings.pop_front(); }
-                    Step::Functions => { self.say(format!("CDC request {setup:02x?} failed: {h:?}")); self.advance(Vec::new()); }
                     step => { self.say(format!("enumeration failed at {step:?}: {h:?}")); self.state = State::Failed; }
                 }
             }
@@ -296,46 +300,94 @@ impl UsbHost {
                 if let Some(d) = self.device.as_mut() { d.configured = true; }
                 self.step = Step::Functions;
             }
-            Step::Functions => if let Some(a) = self.acm.iter_mut().find(|a| a.stage < 2) { a.stage += 1; },
-            Step::Done => {}
+            Step::Functions | Step::Done => {}
+        }
+    }
+
+    /// The next request of a bound function's driver as it sets the function up: the serial
+    /// ports first, then the cameras.
+    fn function_request(&self) -> Option<([u8; 8], Vec<u8>)> {
+        if let Some(a) = self.acm.iter().find(|a| a.stage < 2) {
+            // what a terminal does when it opens the port: 115200 8N1 (SET_LINE_CODING), then
+            // DTR and RTS raised (SET_CONTROL_LINE_STATE), PSTN 1.2 §6.3.10, §6.3.12
+            let comm = u16::from(a.comm);
+            return Some(if a.stage == 0 {
+                let mut coding = 115_200u32.to_le_bytes().to_vec(); coding.extend([0, 0, 8]);
+                (request(0x21, 0x20, 0, comm, 7), coding)
+            } else {
+                (request(0x21, 0x22, 3, comm, 0), Vec::new())
+            });
+        }
+        self.uvc.iter().find(|u| u.busy()).and_then(uvc::Uvc::request)
+    }
+    /// The result of the request `function_request` named goes to the driver that made it.
+    fn function_answer(&mut self, result: Result<Vec<u8>, Handshake>) {
+        if let Some(a) = self.acm.iter_mut().find(|a| a.stage < 2) {
+            if let Err(h) = result { if self.log { eprintln!("[usb-host] CDC request failed: {h:?}"); } }
+            a.stage += 1;
+        } else if let Some(u) = self.uvc.iter_mut().find(|u| u.busy()) {
+            if let Some(line) = u.answer(result) { eprintln!("[usb] {line}"); }
         }
     }
 
     /// Walk the configuration descriptor (USB 2.0 §9.6.3-9.6.6) and bind drivers: a CDC-ACM
     /// communication interface (class 2, subclass 2) takes the next data interface (class 10)
-    /// with a bulk IN and a bulk OUT endpoint.
+    /// with a bulk IN and a bulk OUT endpoint; the video class driver takes the streaming
+    /// interfaces of each video control interface.
     fn parse_config(&mut self) {
-        // (number, class, subclass, protocol, endpoints as (address, transfer type, packet size))
-        type Interface = (u8, u8, u8, u8, Vec<(u8, u8, usize)>);
-        let mut interfaces: Vec<Interface> = Vec::new();
-        let mut alt0 = false;
+        let mut alts: Vec<Alt> = Vec::new();
         let mut i = 0;
         while i + 2 <= self.config.len() {
             let len = usize::from(self.config[i]);
             if len < 2 || i + len > self.config.len() { break; }
             let d = &self.config[i..i + len];
             match d[1] {
-                4 if len >= 9 => { alt0 = d[3] == 0; if alt0 { interfaces.push((d[2], d[5], d[6], d[7], Vec::new())); } }
-                5 if len >= 7 && alt0 => { if let Some(last) = interfaces.last_mut() { last.4.push((d[2], d[3] & 3, usize::from(u16::from_le_bytes([d[4], d[5]]) & 0x7ff))); } }
-                _ => {}
+                4 if len >= 9 => alts.push(Alt { number: d[2], alt: d[3], class: d[5], subclass: d[6], protocol: d[7], endpoints: Vec::new(), extra: Vec::new() }),
+                5 if len >= 7 => if let Some(a) = alts.last_mut() {
+                    a.endpoints.push(Endpoint { address: d[2], kind: d[3] & 3, size: usize::from(u16::from_le_bytes([d[4], d[5]])), interval: d[6] });
+                },
+                // an interface association (USB 2.0 ECN, IAD) groups interfaces; it belongs to none
+                0x0b => {}
+                _ => if let Some(a) = alts.last_mut() { a.extra.extend_from_slice(d); },
             }
             i += len;
         }
-        for (k, (num, class, sub, _, _)) in interfaces.iter().enumerate() {
-            if (*class, *sub) != (2, 2) { continue; }
-            let Some((_, _, _, _, eps)) = interfaces[k + 1..].iter().find(|f| f.1 == 10) else { continue };
-            let bulk_in = eps.iter().find(|e| e.0 & 0x80 != 0 && e.1 == 2);
-            let bulk_out = eps.iter().find(|e| e.0 & 0x80 == 0 && e.1 == 2);
+        let interfaces: Vec<&Alt> = alts.iter().filter(|a| a.alt == 0).collect();
+        for (k, f) in interfaces.iter().enumerate() {
+            if (f.class, f.subclass) != (2, 2) { continue; }
+            let Some(data) = interfaces[k + 1..].iter().find(|f| f.class == 10) else { continue };
+            let bulk_in = data.endpoints.iter().find(|e| e.address & 0x80 != 0 && e.kind == 2);
+            let bulk_out = data.endpoints.iter().find(|e| e.address & 0x80 == 0 && e.kind == 2);
             if let (Some(i), Some(o)) = (bulk_in, bulk_out) {
-                self.acm.push(CdcAcm { comm: *num, ep_in: i.0 & 0xf, ep_out: o.0 & 0xf, mps_in: i.2.max(8), mps_out: o.2.max(8), stage: 0 });
+                self.acm.push(CdcAcm { comm: f.number, ep_in: i.address & 0xf, ep_out: o.address & 0xf, mps_in: (i.size & 0x7ff).max(8), mps_out: (o.size & 0x7ff).max(8), stage: 0 });
             }
         }
-        if let Some(d) = self.device.as_mut() { d.interfaces = interfaces.iter().map(|f| (f.0, f.1, f.2, f.3)).collect(); }
+        let log = self.log;
+        self.uvc = uvc::Uvc::bind(&alts, &mut |line| if log { eprintln!("[usb-host] {line}"); });
+        if let Some(d) = self.device.as_mut() { d.interfaces = interfaces.iter().map(|f| (f.number, f.class, f.subclass, f.protocol)).collect(); }
     }
 
     /// The bound functions' traffic for this frame: the serial port's bytes out, then its bulk IN
     /// endpoint polled until it NAKs.
     fn run_functions(&mut self, port: &mut dyn UsbPort, budget: &mut u32) {
+        let (addr, frame) = (self.addr, self.frame);
+        for u in self.uvc.iter_mut().filter(|u| u.due(frame)) {
+            if u.isochronous() {
+                // one transaction per service interval, whatever it brings
+                let cost = (u.packet_size().div_ceil(64) as u32).max(1);
+                if *budget < cost { break; }
+                *budget -= cost;
+                if let Ok(p) = port.input(addr, u.endpoint()) { u.packet(&p); }
+            } else {
+                while *budget > 0 {
+                    *budget -= 1;
+                    match port.input(addr, u.endpoint()) {
+                        Ok(p) => if u.packet(&p) { break },
+                        Err(_) => break,
+                    }
+                }
+            }
+        }
         let Some(a) = self.acm.first().cloned() else { return };
         while *budget > 0 && !self.tx.is_empty() {
             *budget -= 1;
@@ -361,6 +413,7 @@ impl UsbHost {
         let functions: Vec<String> = d.interfaces.iter().map(|&(n, c, s, p)| match (c, s) {
             (2, 2) => format!("{n}: CDC-ACM"), (10, _) => format!("{n}: CDC data"), (3, _) => format!("{n}: HID"),
             (8, _) => format!("{n}: mass storage"), (1, _) => format!("{n}: audio"), (0xff, _) => format!("{n}: vendor"),
+            (0x0e, 1) => format!("{n}: video control"), (0x0e, 2) => format!("{n}: video streaming"),
             _ => format!("{n}: class {c:#04x}/{s:#04x}/{p:#04x}"),
         }).collect();
         format!("{:04x}:{:04x} \"{}\" [{}]", d.vid, d.pid, name, functions.join(", "))
@@ -375,7 +428,8 @@ impl UsbHost {
             State::Detached => "detached".into(),
             _ => "enumerating".into(),
         };
-        format!("[emu] usb host: {state}; {} enumerations, serial {} bytes in, {} out", self.enumerations, self.bytes_in, self.bytes_out)
+        let video: String = self.uvc.iter().map(|u| format!(", {}", u.summary())).collect();
+        format!("[emu] usb host: {state}; {} enumerations, serial {} bytes in, {} out{video}", self.enumerations, self.bytes_in, self.bytes_out)
     }
 }
 
@@ -448,5 +502,93 @@ mod tests {
         dev.attached = false;
         host.frame(&mut dev);
         assert!(!host.busy());
+    }
+    /// A camera as TinyUSB's video class builds it (one MJPEG frame, an isochronous endpoint in
+    /// alternate setting 1), answering the probe and commit controls and streaming a small JPEG
+    /// image in payloads of 8 bytes, the frame ID toggling.
+    struct Cam { addr: u8, pending_addr: Option<u8>, pending_in: VecDeque<Vec<u8>>, alt: u8, committed: bool, probe: Vec<u8>, payloads: VecDeque<Vec<u8>>, fid: u8, requests: Vec<(u8, u8)> }
+    const JPEG: [u8; 27] = [0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 120, 0, 160, 1, 1, 0x11, 0, 0xff, 0xda, 0, 2, 1, 2, 3, 4, 5, 6, 0xff, 0xd9];
+    fn cam_config() -> Vec<u8> {
+        let mut c = vec![9, 2, 0, 0, 2, 1, 0, 0x80, 50];
+        c.extend([8, 0x0b, 0, 2, 0x0e, 3, 0, 0]);                                // IAD
+        c.extend([9, 4, 0, 0, 0, 0x0e, 1, 0, 0]);                                 // video control
+        c.extend([13, 0x24, 1, 0x50, 0x01, 13, 0, 0x80, 0x8d, 0x5b, 0, 1, 1]);    // header, UVC 1.5, streaming interface 1
+        c.extend([9, 4, 1, 0, 0, 0x0e, 2, 0, 0]);                                 // video streaming, alternate setting 0
+        c.extend([14, 0x24, 1, 1, 0, 0, 0x81, 0, 0, 0, 0, 0, 1, 0]);              // input header
+        c.extend([11, 0x24, 6, 1, 1, 0, 1, 0, 0, 0, 0]);                          // MJPEG format, default frame 1
+        let mut frame = vec![30, 0x24, 7, 1, 0, 160, 0, 120, 0];                  // frame 1: 160x120
+        frame.extend([0; 12]); frame.extend(333_333u32.to_le_bytes()); frame.extend([1]); frame.extend(333_333u32.to_le_bytes());
+        c.extend(frame);
+        c.extend([9, 4, 1, 1, 1, 0x0e, 2, 0, 0]);                                 // alternate setting 1
+        c.extend([7, 5, 0x81, 0x05, 16, 0, 1]);                                   // isochronous IN, 16 bytes, every frame
+        let n = c.len() as u16; c[2..4].copy_from_slice(&n.to_le_bytes()); c
+    }
+    impl UsbPort for Cam {
+        fn attached(&self) -> bool { true }
+        fn reset_begin(&mut self) { self.addr = 0; }
+        fn reset_end(&mut self) {}
+        fn sof(&mut self, _: u16) {}
+        fn idle(&mut self) {}
+        fn setup(&mut self, addr: u8, p: [u8; 8]) -> Handshake {
+            if addr != self.addr { return Handshake::Timeout; }
+            let len = usize::from(u16::from_le_bytes([p[6], p[7]]));
+            let reply = match (p[0], p[1]) {
+                (0x80, 6) if p[3] == 1 => [18, 1, 0, 2, 0xef, 2, 1, 64, 0x3a, 0x30, 0x00, 0x80, 0, 1, 0, 0, 0, 1].to_vec(),
+                (0x80, 6) if p[3] == 2 => cam_config(),
+                (0, 5) => { self.pending_addr = Some(p[2]); vec![] }
+                (0x01, 11) => { self.alt = p[2]; self.requests.push((p[1], p[2])); vec![] }
+                (0xa1, r) => {
+                    self.requests.push((r, p[3]));
+                    let mut probe = self.probe.clone();
+                    probe[22..26].copy_from_slice(&16u32.to_le_bytes());   // dwMaxPayloadTransferSize
+                    probe
+                }
+                (0x21, 1) => { self.requests.push((1, p[3])); if p[3] == 2 { self.committed = true; } vec![] }
+                _ => vec![],
+            };
+            self.pending_in = reply[..len.min(reply.len())].chunks(64).map(<[u8]>::to_vec).collect();
+            Handshake::Ack
+        }
+        fn out(&mut self, addr: u8, _: u8, data: &[u8]) -> Handshake {
+            if addr != self.addr { return Handshake::Timeout; }
+            if data.len() == 48 { self.probe = data.to_vec(); }
+            Handshake::Ack
+        }
+        fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, Handshake> {
+            if addr != self.addr { return Err(Handshake::Timeout); }
+            match ep {
+                0 => { let p = self.pending_in.pop_front().unwrap_or_default(); if self.pending_in.is_empty() { if let Some(a) = self.pending_addr.take() { self.addr = a; } } Ok(p) }
+                1 if self.alt == 1 && self.committed => {
+                    if self.payloads.is_empty() {
+                        self.fid ^= 1;
+                        let chunks: Vec<&[u8]> = JPEG.chunks(6).collect();
+                        for (k, c) in chunks.iter().enumerate() {
+                            let mut p = vec![2, self.fid | if k + 1 == chunks.len() { 2 } else { 0 }];
+                            p.extend_from_slice(c);
+                            self.payloads.push_back(p);
+                        }
+                    }
+                    Ok(self.payloads.pop_front().unwrap())
+                }
+                _ => Ok(Vec::new()),
+            }
+        }
+    }
+
+    #[test]
+    fn opens_a_uvc_camera_and_counts_its_frames() {
+        let mut cam = Cam { addr: 0, pending_addr: None, pending_in: VecDeque::new(), alt: 0, committed: false, probe: vec![0; 48], payloads: VecDeque::new(), fid: 0, requests: Vec::new() };
+        let mut host = UsbHost::new();
+        for _ in 0..400 { host.frame(&mut cam); }
+        // SET_INTERFACE 0, GET_DEF, SET_CUR, GET_CUR, then the probe: SET_CUR, GET_MIN, GET_MAX,
+        // SET_CUR, GET_CUR, the commit, SET_INTERFACE 1
+        assert_eq!(cam.requests, [(11, 0), (0x87, 1), (1, 1), (0x81, 1), (1, 1), (0x82, 1), (0x83, 1), (1, 1), (0x81, 1), (1, 2), (11, 1)]);
+        assert_eq!((cam.probe[2], cam.probe[3], u32::from_le_bytes(cam.probe[4..8].try_into().unwrap())), (1, 1, 333_333));
+        let u = &host.uvc[0];
+        assert!(u.streaming());
+        assert!(u.frames > 10, "{}", host.report());
+        assert_eq!(u.broken, 0);
+        assert_eq!(uvc::jpeg_size(&JPEG), Some((160, 120)));
+        assert!(host.report().contains("video 160x120"), "{}", host.report());
     }
 }

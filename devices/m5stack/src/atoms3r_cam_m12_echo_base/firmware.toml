@@ -12,8 +12,16 @@ sha256 = "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0"
 size = 2413726
 devices = ["atoms3r-m12-echo-base"]
 notes = "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam)."
-status = "partial"
-status_notes = "runs: it captures from the OV3660 (25 frames in 4 s) and attaches to the USB host as a device on the OTG port, which takes the console with it; the emulated host never completes its enumeration (a USB video device is not modelled), so nothing shows the stream"
+
+[[firmware.proof]]
+device = "atoms3r-m12-echo-base"
+name = "uvc"
+seconds = 5
+screen = false
+console = ["uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous",
+           "uvc: frame 1, 1920x1080,", "uvc: frame 5, 1920x1080,"]
+absent = ["not a whole JPEG", "not started"]
+notes = "A USB webcam on the OTG port (TinyUSB's video class, MJPEG over an isochronous endpoint of 512 bytes). The emulated host opens it as Linux's uvcvideo does for a viewer (probe, commit, alternate setting 1) and checks the frames it streams: whole JPEG images of the OV3660's test card, 1920x1080, about 5 a second (the full-speed bus carries 512 bytes a millisecond). The firmware's console goes with the USB connector to the OTG core, so the emulator's lines are what is checked."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)"

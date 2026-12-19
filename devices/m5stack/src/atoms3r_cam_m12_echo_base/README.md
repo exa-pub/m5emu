@@ -7,11 +7,16 @@ Research records: `m5stack-atoms3r-cam-m12-echo-base` (fit ideal). Emulated as `
 camera on the DVP port with its power switch on GPIO 18, the BMI270, the Echo Base's ES8311,
 NS4150B and PI4IOE5V6408. Proven with xiaozhi v2.6.0: it finds and configures the camera, finds
 the Echo Base and starts its Wi-Fi setup access point (xiaozhi's board has no key; the
-controller has no screen); M5Stack's ESPHome camera image sets up the M12's BMI270 and camera.
+controller has no screen); M5Stack's ESPHome camera image sets up the M12's BMI270 and camera;
+the M12 User Demo is a USB webcam the emulated host opens like Linux's uvcvideo and receives
+whole 1920x1080 MJPEG frames from ([usb_host/uvc.rs](../../../../crates/core/esp-soc/src/usb_host/uvc.rs);
+source: the CAM's [AtomS3R-CAM-UserDemo](https://github.com/m5stack/AtomS3R-CAM-UserDemo/tree/be215f1d8458dec0a4ee9bb210104c8fdd8c8dc5)
+with its [usb_device_uvc](https://github.com/m5stack/AtomS3R-CAM-UserDemo/tree/be215f1d8458dec0a4ee9bb210104c8fdd8c8dc5/components/usb_device_uvc);
+the M12's frame list, 1920x1080 first, is in the [sdkconfig of a copy of the M12 demo](https://github.com/wesen/ATOMS3R-CAM-M12-UserDemo/blob/d9c2a2fe2483e7c1291f0dd3969c3bd7bbac93a2/sdkconfig)).
 
 Known discrepancies: the AtomS3R-CAM's BMI270 is put on the camera's SCCB lines (GPIO 12/9), as
 the schematic is read; the M12's is on GPIO 45/0, where M5Stack's ESPHome example for it looks; the BMM150 behind it and the PMS150G helper MCU are not modelled; the User
-Demo (a USB webcam) captures from the camera and attaches to the USB host, whose enumeration of it does not complete; places of the lens and LED are estimates.
+Demo's console goes with the USB connector to its webcam, so only the host's lines show; places of the lens and LED are estimates.
 
 ## Summary
 

@@ -297,7 +297,7 @@ def proof_checks(p):
         out.append("wifi-setup")
     if re.search(r"Detected modem|PDP Context|Cellular data link up", console):
         out.append("cellular")
-    if re.search(r"camera|sc2336|/9j/|take_photo|摄像头", console, re.I):
+    if re.search(r"camera|sc2336|/9j/|take_photo|摄像头|uvc:", console, re.I):
         out.append("camera")
     if "ble" in verbs.get("world", []) or re.search(r"\bBLE\b|GATT", console):
         out.append("ble")
