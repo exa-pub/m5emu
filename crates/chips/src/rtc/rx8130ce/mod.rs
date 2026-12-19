@@ -28,7 +28,7 @@
 //! [L143-L246]: https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/rtc/RX8130_Class.inl#L143-L246
 //! [RX8130_Class.inl L248-L318]: https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/rtc/RX8130_Class.inl#L248-L318
 //! [ESPHome rx8130.cpp L8-L24]: https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/rx8130/rx8130.cpp#L8-L24
-use super::{host_unix, Clock};
+use super::{START_UNIX, Clock};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
@@ -50,7 +50,7 @@ const FLAG: usize = 0x1d;
 
 impl Rx8130ce {
     /// A clock that has been keeping the host's time (UTC) on its backup supply.
-    pub fn new() -> Self { Self::at_unix(host_unix()) }
+    pub fn new() -> Self { Self::at_unix(START_UNIX) }
     pub fn at_unix(unix: i64) -> Self {
         let mut regs = [0u8; 64];
         regs[0x17] = 0x80; regs[0x18] = 0x80; regs[0x19] = 0x80;

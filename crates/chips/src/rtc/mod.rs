@@ -34,10 +34,10 @@ pub(crate) fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     (yoe + era * 400 + if m <= 2 { 1 } else { 0 }, m, d)
 }
-/// The host's wall clock (UTC), for a fresh chip whose backup cell kept the time.
-pub(crate) fn host_unix() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(SECS_2000)
-}
+/// The time a clock chip's `new()` starts at: 2000-01-01 00:00:00. No chip reads the host's
+/// clock, so that a run repeats; the board sets its clock to the world's epoch before the run
+/// (`Board::with_rtc`, the `rtc` board command, docs/world.md).
+pub(crate) const START_UNIX: i64 = SECS_2000;
 
 /// Calendar fields as the BCD registers of a clock chip hold them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
