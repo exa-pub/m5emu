@@ -454,6 +454,10 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     id.add("device", device.id());
     id.add("soc", C::NAME);
     id.add("rom", snapshot::digest(&rom));
+    // the environment variables that change how the machine computes (esp_soc::knobs)
+    let knobs = esp_soc::knobs::set();
+    id.add("env", if knobs.is_empty() { "-".to_string() } else { knobs.join(" ") });
+    if !knobs.is_empty() { eprintln!("[emu] environment: {} (esp_soc::knobs)", knobs.join(" ")); }
     let board = (device.build)();
     let has_card = board.info.has_part("sd");
     let mut m = C::machine(o.mac, &device.info.chip, board).map_err(|e| format!("{}: {e}", device.id()))?;
