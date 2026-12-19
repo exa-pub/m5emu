@@ -167,6 +167,12 @@ Known discrepancies:
   ES8311) hears its own playback through its internal loopback the same way. Boards without a
   published schematic are wired as their xiaozhi configuration reads the reference (unverified,
   said in their READMEs).
+- ESP32-S3 LCD_CAM: an always-out i80 data phase on a GDMA descriptor ring (the HUB75 drivers)
+  streams at the pixel clock in steps of at least 512 words, so its descriptor interrupts come
+  up to a step late, and with the channel stopped the lines are taken to hold. A HUB75 panel is
+  shown as one refresh's light per LED against its row's time, in sRGB; the FM6126A's registers
+  do not change it. The octal flash of `flash = "octal"` devices answers MXIC's OPI commands;
+  the Waveshare ESP32-S3-RGB-Matrix's part (C2 80 39) is a guess.
 - The EK79007 shows the picture once out of sleep without DISPON, because its driver never
   sends one; whether the controller needs it is not documented.
 - HI8561 touch half: LILYGO's drivers check only the ready word, the section counts' bounds and

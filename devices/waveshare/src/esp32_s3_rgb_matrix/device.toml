@@ -1,0 +1,47 @@
+# Waveshare ESP32-S3-RGB-Matrix. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-RGB-Matrix"
+docs = ["https://docs.waveshare.com/ESP32-S3-RGB-Matrix"]
+
+# The driver board behind a 64 x 64 HUB75 panel, seen from the front: the body is the panel's frame,
+# the glass its LEDs; the board's BOOT key and USB-C are drawn on a strip below it. The panel's
+# pitch (P2.5, 160 x 160 mm) is an estimate: Waveshare sells several panels for the board.
+[common]
+parts = ["rtc", "imu", "env", "sd", "speaker", "mic", "wifi"]
+components = ["fm6126a", "es8311", "es7210", "ns4150b", "pcf85063a", "shtc3", "qmi8658"]
+passive = ["TF-07F microSD slot"]
+expansion = [[47, "I2C SDA"], [48, "I2C SCL"]]
+
+# The WROOM-2's flash is octal and its eFuses say so. Which part it is the module's datasheet does not
+# say: C2 80 39 is an MXIC octal part of 32 MB (a guess; ESP-IDF takes vendor C2 with a memory
+# type of 8xh for octal, spi_flash_oct_flash_init.c, and the size from the last byte).
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R16V"
+module = "ESP32-S3-WROOM-2-N32R16V"
+flash_mb = 32
+psram_mb = 16
+flash = "octal"
+flash_id = "c28039"
+
+[common.look]
+corner = 1.0
+color = "#141416"
+screen_kind = "led"
+
+[[device]]
+id = "esp32-s3-rgb-matrix"
+aliases = ["waveshare-esp32-s3-rgb-matrix", "s3-rgb-matrix", "esp32-s3-rgb-matrix-64x64"]
+title = "Waveshare ESP32-S3-RGB-Matrix (64 × 64 panel)"
+summary = "ESP32-S3-WROOM-2-N32R16V (32 MB octal flash, 16 MB octal PSRAM) driving a 64 × 64 HUB75 panel (FM6126A, 1/32 scan) from LCD_CAM, ES8311 + NS4150B, ES7210, PCF85063A, SHTC3, QMI8658, microSD, BOOT key"
+
+[device.look]
+width = 160.0
+height = 172.0
+screen = [0.0, 0.0, 160.0, 160.0]
+pixels = [64, 64]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [70.0, 164.0, 8.0, 5.0] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [100.0, 171.4, 9.0, 0.6] }]
