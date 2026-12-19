@@ -137,8 +137,46 @@ python3 scripts/regress.py cores3 'waveshare' --soc esp32s3 -j 2    # by device,
 python3 scripts/regress.py --update esp32-s3-box-3/xiaozhi          # write a golden anew
 ```
 
-Screenshots and console logs of the last run are in `target/regress/<device>/`; a failing proof
-leaves `<name>.thumb.png` there to put beside its golden. A proof whose firmware is not
+Screenshots and logs of the last run are in `target/regress/<device>/` (each log is the guest's
+console, then the emulator's log), with `results.json` for tools; a failing proof leaves
+`<name>.thumb.png` there to put beside its golden.
+
+A proof must fail when what it claims breaks, so the verdict is strict (fields in
+[devices/README.md](devices/README.md)):
+
+- The run must reach its `seconds`: m5emu exits non-zero when a headless run stops early (an
+  unimplemented instruction, an exception it cannot take, no firmware), and the suite fails a
+  run whose end-of-run line falls short or whose log has a fault (a co-processor that stopped,
+  a panic).
+- `console` lines are the firmware's: they are looked for in the guest's console (m5emu's
+  stdout) only. What the world or a model observed (a peer's GATT discovery, the access
+  point's rate statistics) goes in `log`, matched against the emulator's log without the echo of
+  the script. A console line must not be text the script types (a REPL echoes it): print it
+  computed (`print('SCAN' + 'NING')`).
+- A golden must tell a working screen from a dead one. A screenshot may differ from the golden
+  in at most half the pixels in which the golden differs from its own dominant colour or from
+  black, so a screen of the background colour or a black one never passes; `catalog.py
+  --check` refuses a golden that is blank itself (under 0.5 % of its pixels differ from one
+  colour) unless the proof says `blank = true` and has console or log lines. Rather than
+  declaring a blank screen, script the moment that shows something (open the page, draw on the
+  touch test, click to the next tile).
+- Scripted inputs come at or after the proof's `boot`.
+
+Do not weaken a check to make a proof pass: a proof that fails strictly is a model bug to fix or
+a proof to strengthen. `scripts/test_scripts.py` tests these rules
+(`python3 -m unittest discover -s scripts -p 'test_*.py'`, run in CI).
+
+Two instruments show what a proof is worth. `python3 scripts/regress.py --coverage` records what
+each passing proof's run reached into [docs/coverage.json](docs/coverage.json): the board parts
+(the I2C chips that acknowledged a transfer, SPI devices, panels that were switched on or drawn
+to, cards that took commands, UART, USB, audio and camera parts that moved data) and, per SoC,
+the register blocks reached through a model and those that fell back to register RAM (m5emu
+`--coverage FILE`). `catalog.py` writes the `- E4:` line of every chip and SoC README from it,
+and `--check` fails when a proof has no coverage; run it after adding or changing a proof.
+`python3 scripts/regress.py --mutate KIND` runs proofs with one kind of hardware broken on
+purpose (m5emu `--mutate`: `i2c-corrupt`, `i2c-absent`, `gpio-irq`, `display-blank`,
+`touch-dead`, `keys-dead`, `wifi-off`): the proofs that claim it should fail, and
+[docs/audit/evidence.md](docs/audit/evidence.md) records which did. A proof whose firmware is not
 downloaded is skipped (`--strict` fails it). Before delivering a change to the emulator core, a
 SoC, a chip or a device, build and run the whole suite, or at least the SoC and the devices the
 change touches, and say in the delivery what failed. A change that is meant to alter a picture
@@ -181,7 +219,9 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
 ```
 
 A new crate, SoC or chip comes with the section, and a change that adds or removes evidence (a
-new oracle test, a proof, a guess resolved) updates it. `scripts/catalog.py --check` fails when
+new oracle test, a proof, a guess resolved) updates it. The `- E4:` line of a chip or SoC README
+is not written by hand: `scripts/catalog.py` writes it from
+[docs/coverage.json](docs/coverage.json), counting the proofs whose runs reached the model. `scripts/catalog.py --check` fails when
 a README lacks it. [docs/audit/](docs/audit/map.md) is the aggregate: the module map, the
 evidence per module, the risk register and the audit plan.
 
