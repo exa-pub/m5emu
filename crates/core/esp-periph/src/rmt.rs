@@ -41,7 +41,7 @@ impl Rmt {
             0xa0..=0xac => self.ch[((off - 0xa0) / 4) as usize].tx_lim,
             0xc0 => self.sys_conf, 0xcc => 0x2101271,
             0x800..=0xbfc => self.mem[((off - 0x800) / 4) as usize],
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -62,7 +62,7 @@ impl Rmt {
             0xa0..=0xac => { let c = &mut self.ch[((off - 0xa0) / 4) as usize]; c.tx_lim = v & !(1 << 20); if v & (1 << 20) != 0 { c.loop_count = 0; } },
             0xc0 => self.sys_conf = v,
             0x800..=0xbfc => self.mem[((off - 0x800) / 4) as usize] = v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// Advance transmitters by CPU cycles; symbols are consumed at their programmed duration.

@@ -36,7 +36,7 @@ impl UsbSerialJtag {
             0xc => { if self.dbg { eprintln!("[usb] int_st read -> {:#x} (ena {:#x})", self.raw() & self.int_ena, self.int_ena); } self.raw() & self.int_ena }
             0x10 => self.int_ena,
             0x18 => self.conf0,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -46,7 +46,7 @@ impl UsbSerialJtag {
             0x10 => { if self.dbg && v != self.int_ena { eprintln!("[usb] int_ena {:#x} -> {:#x} (raw {:#x}, fifo {} bytes)", self.int_ena, v, self.raw(), self.tx_fifo.len()); } self.int_ena = v }
             0x14 => { if self.dbg && v & !2 != 0 { eprintln!("[usb] int_clr {:#x} (raw before {:#x})", v, self.raw()); } self.int_raw &= !v; }
             0x18 => self.conf0 = v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// Hand the FIFO's bytes to the host. Without a host (the transceiver switched to another

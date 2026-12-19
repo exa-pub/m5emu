@@ -145,11 +145,12 @@ pub struct Cpu {
     pub ext_irq_lines: u32,
     pub insn_count: u64,
     /// decoded-instruction cache: direct-mapped on pc, validated by the page write-version; a
-    /// snapshot does not hold it (the machine flushes it after a load), nor the block cache
+    /// snapshot does not hold it (the machine flushes it after a load)
     #[snap(skip)]
     pub icache: Vec<crate::decode::CacheEntry>,
-    /// basic-block cache used by `block::run_block` (the fast path)
-    #[snap(skip)]
+    /// basic-block cache used by `block::run_block` (the fast path); a snapshot keeps only where
+    /// a block cut short goes on (`block::snap_blocks`)
+    #[snap(with = "crate::block::snap_blocks")]
     pub blocks: crate::block::BlockCache,
     /// pcs that must start a block (the machine's stubs and probes), as a bloom over `block::pc_bit`
     pub boundary_bloom: u64,

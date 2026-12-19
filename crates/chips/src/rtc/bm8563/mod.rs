@@ -2,7 +2,7 @@
 //! alarm, countdown timer, and the INT output they share. The clock runs on emulated time from
 //! the moment it was last set; a fresh chip starts at the host's wall clock, as a board whose
 //! backup cell kept the time would.
-use super::{civil_from_days, days_from_civil, host_unix, SECS_2000};
+use super::{civil_from_days, days_from_civil, START_UNIX, SECS_2000};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
@@ -26,7 +26,7 @@ impl Default for Bm8563 { fn default() -> Self { Self::new() } }
 impl Bm8563 {
     /// A clock that has been keeping the host's time (UTC).
     pub fn new() -> Self {
-        Self::at_unix(host_unix())
+        Self::at_unix(START_UNIX)
     }
     pub fn at_unix(unix: i64) -> Self {
         let mut regs = [0u8; 16];

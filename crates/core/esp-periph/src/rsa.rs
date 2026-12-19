@@ -26,7 +26,7 @@ impl Rsa {
             0x818 => 1,                                   // idle: operations here complete before the next read
             0x820 => self.constant_time, 0x824 => self.search_open, 0x828 => self.search_pos,
             0x82c => self.int_ena,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -40,7 +40,7 @@ impl Rsa {
             0x81c => self.int_raw = 0,                    // clears the interrupt signal, not the idle status
             0x820 => self.constant_time = v, 0x824 => self.search_open = v, 0x828 => self.search_pos = v,
             0x82c => self.int_ena = v,
-            _ => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
     }
     /// Publish a result in the Z block, zero-padded to `words`, and raise the completion flag.

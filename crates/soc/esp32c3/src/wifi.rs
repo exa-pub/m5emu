@@ -66,6 +66,9 @@ impl WifiMac {
             None
         }
     }
+    /// Block 0x34 words of a queue the model uses: its TX configuration (0x2f8 - 76n, the rate)
+    /// and its result word (0x320 - 76n, written by `tx_done`).
+    fn tx_word(off: u32) -> bool { [0x2f8u32, 0x320].iter().any(|&b| off <= b && (b - off) % 76 == 0 && (b - off) / 76 < 11) }
     pub fn read(&mut self, block: u32, off: u32) -> u32 {
         let v = match (block, off) {
             (0x33, 0xd14) => self.ram.read(off) | 1, // hal_init: writes bit 1, waits for bit 0
@@ -79,8 +82,11 @@ impl WifiMac {
             (0x35, 0x18) => self.tsf_latched as u32,
             (0x35, 0x1c) => (self.tsf_latched >> 32) as u32,
             (0x35, 0x128) => self.ram2.read(off),
-            (0x33, _) => self.ram.read(off),
-            (_, _) => self.ram2.read(off),
+            // TSF load value; the TX configuration and result words of the queues: kept and used
+            (0x35, 0x10 | 0x14) => self.ram2.read(off),
+            (0x34, o) if Self::tx_word(o) => self.ram2.read(off),
+            (0x33, _) => self.ram.fallback_read(off),
+            (_, _) => self.ram2.fallback_read(off),
         };
         if self.log {
             eprintln!("[wifi] rd {:#x}+{:#05x} -> {:#010x}", block, off, v);
@@ -145,8 +151,11 @@ impl WifiMac {
                         .push((q, esp_periph::DMA_ADDR_BASE | (v & 0xf_ffff)));
                 }
             }
-            (0x33, _) => self.ram.write(off, v),
-            (_, _) => self.ram2.write(off, v),
+            (0x33, 0xd14) => self.ram.write(off, v),
+            (0x35, 0x10 | 0x14 | 0x128) => self.ram2.write(off, v),
+            (0x34, o) if Self::tx_word(o) => self.ram2.write(off, v),
+            (0x33, _) => self.ram.fallback_write(off, v),
+            (_, _) => self.ram2.fallback_write(off, v),
         }
     }
     /// Hardware finished sending the frame in `queue`; the receiver acknowledged it or not.
@@ -205,13 +214,13 @@ impl Device for FeIq {
         if off == 0x174 {
             return self.ram.read(off) | (u32::from(self.done_at.is_some_and(|t| self.now_cycles >= t)) << 16);
         }
-        self.ram.read(off)
+        if off == 0x144 { self.ram.read(off) } else { self.ram.fallback_read(off) }
     }
     fn write(&mut self, off: u32, value: u32) -> WriteEffect {
         if off == 0x144 && value & 3 == 3 && self.ram.read(off) & 3 != 3 {
             self.done_at = Some((self.now_cycles / 2 + 80) * 2);
         }
-        if off != 0x174 { self.ram.write(off, value); }
+        match off { 0x174 => {} 0x144 => self.ram.write(off, value), _ => self.ram.fallback_write(off, value) }
         WriteEffect::NONE
     }
 }
@@ -250,14 +259,18 @@ impl I2cMst {
             // analog-block handshakes (BBPLL cal, pkdet, txdc/rxdc comparators...): the blob writes a start bit and
             // polls a done bit in 26:24; comparator sign bits 31:30 read as 0 — enough for its search loops to run
             0x40..=0x5c => (self.ram.read(off) & 0x3fff_ffff) | (7 << 24),
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         if (off == 0 || off == 4) && v & (1 << 24) != 0 {
             self.ana.insert(v & 0xffff, (v >> 16) as u8);
         }
-        self.ram.write(off, v);
+        if off == 0 || off == 4 || (0x40..=0x5c).contains(&off) {
+            self.ram.write(off, v);
+        } else {
+            self.ram.fallback_write(off, v);
+        }
     }
 }
 

@@ -501,7 +501,9 @@ impl Device for BleBb {
             INT_ST1 => self.st(1),
             0x300 => self.raw[0],
             0x310 => self.raw[1],
-            _ => self.ram.read(off),
+            // the scheduler's pointers, the interrupt enables and the device address the model uses
+            INT_ENA0 | INT_ENA1 | PTR_BASE | SCHED_HEAD | SCHED_CUR | SCHED_NEXT | START | STOP | 0x80c | 0x810 => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
@@ -527,7 +529,8 @@ impl Device for BleBb {
                 let c = self.ram.read(SCHED_CUR) & !(ACTIVE | IN_PROGRESS);
                 self.ram.write(SCHED_CUR, c);
             }
-            _ => self.ram.write(off, v),
+            INT_ENA0 | INT_ENA1 | PTR_BASE | SCHED_HEAD | SCHED_CUR | SCHED_NEXT | SCHED_LOCK | CLOCK_CTRL | START | STOP | 0x80c | 0x810 => self.ram.write(off, v),
+            _ => self.ram.fallback_write(off, v),
         }
         WriteEffect::NONE
     }

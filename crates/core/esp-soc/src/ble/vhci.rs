@@ -106,7 +106,9 @@ impl Ble {
         ] { if let Some(&address) = symbols.get(name) { next.kinds.insert(address, kind); } }
         next.kinds.insert(init + POLL, Hook::Poll);
         next.kinds.insert(init + CREATED, Hook::Created);
+        // in address order, not the hash map's, so that a snapshot of the same run is the same file
         next.hooks = next.kinds.keys().copied().collect();
+        next.hooks.sort_unstable();
         *self = next;
         Ok(())
     }

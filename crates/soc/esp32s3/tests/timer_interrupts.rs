@@ -27,8 +27,9 @@ fn timg_steps_after_an_alarm_survive_a_long_round() {
     // (increase, autoreload, start, load, alarm, count after 42 steps)
     for (inc, auto, start, load, alarm, want) in [
         (true, true, 0, 0, 32, 10),       // one crossing: 42 - 32
-        (true, true, 0, 0, 5, 2),         // eight crossings: 42 % 5
-        (false, true, 40, 40, 30, 38),    // counting down, four crossings: 40 - 42 % 10
+        // the alarm clears ALARM_EN with auto-reload too (S3 TRM v1.8 §12.2.3), so one crossing each
+        (true, true, 0, 0, 5, 37),        // reloaded at 5, then 37 more steps
+        (false, true, 40, 40, 30, 8),     // counting down: reloaded at 30, then 32 steps down
         (true, false, 0, 0, 32, 42),      // one-shot: the alarm disarms, counting goes on
     ] {
         for q in [64, 256] {

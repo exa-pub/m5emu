@@ -430,13 +430,18 @@ impl SocBus {
     }
 
     /// A register of the general-purpose SPI controllers (SPI2, SPI3) that is plain storage:
-    /// every one on a read; on a write, the transaction setup (ADDR..PIN) and the data buffer.
+    /// on a read, those the model keeps itself (not its fallback storage, which `mmio::read32`
+    /// completes from the register description); on a write, the transaction setup (ADDR..PIN)
+    /// and the data buffer.
     /// None while register accesses are being logged or observed.
     #[inline(always)]
     fn spi_storage(&self, a: u32, write: bool) -> Option<usize> {
         let (block, off) = (a.wrapping_sub(PERIPH_BASE) >> 12, a & 0xfff);
         let i = match block { 0x64 => 2, 0x65 => 3, _ => return None };
         if write && !matches!(off, 0x04..=0x34 | 0x80..=0xbc) { return None; }
+        if !write && !matches!(off, 0x00..=0x08 | 0x10 | 0x18..=0x2c | 0x34 | 0x38 | 0x80..=0xbc | 0x104 | 0x108 | 0x114 | 0x3fc) { return None; }
+        // not under `--log-periph`, which must not change timing (the bypass skips `flush_ticks`):
+        // the census misses fallback writes to SPI2/SPI3 here
         if self.periph.misc.log_all || self.periph.misc.mmio_log.is_some() { return None; }
         Some(i)
     }
@@ -936,14 +941,14 @@ impl SocBus {
 
 impl Bus for SocBus {
     fn read8(&mut self, addr: u32) -> Result<u8, Fault> {
-        if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 3) * 8)) as u8); }
+        if let Some(p) = Self::periph_addr(addr) { return Ok(esp_periph::mmio::subword_load(self.periph_read(p & !3), p, 1) as u8); }
         match self.lookup_priced(addr, false) {
             Some(e) => Ok(self.buf(e.src as u8)[e.off as usize + (addr - e.lo) as usize]),
             None => self.fault(addr, false, Fault::Unmapped),
         }
     }
     fn read16(&mut self, addr: u32) -> Result<u16, Fault> {
-        if let Some(p) = Self::periph_addr(addr) { return Ok((self.periph_read(p & !3) >> ((p & 2) * 8)) as u16); }
+        if let Some(p) = Self::periph_addr(addr) { return Ok(esp_periph::mmio::subword_load(self.periph_read(p & !3), p, 2) as u16); }
         match self.lookup_priced(addr, false) {
             Some(e) if e.hi - addr >= 2 => { let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
             Some(_) => Ok(u16::from_le_bytes([self.read8(addr)?, self.read8(addr.wrapping_add(1))?])),
@@ -963,10 +968,9 @@ impl Bus for SocBus {
     }
     fn write8(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
         if let Some(p) = Self::periph_addr(addr) {
-            // a byte store into a register: the rest of the word keeps what it reads as
-            let (a, shift) = (p & !3, (p & 3) * 8);
-            let old = self.periph_read(a);
-            self.periph_write(a, (old & !(0xff << shift)) | ((v as u32) << shift));
+            // a byte store into a register: a read-modify-write of the word (`mmio::subword_load`)
+            let old = self.periph_read(p & !3);
+            self.periph_write(p & !3, esp_periph::mmio::subword_store(old, p, v as u32, 1));
             return Ok(());
         }
         match self.lookup_priced(addr, true) {
@@ -976,9 +980,8 @@ impl Bus for SocBus {
     }
     fn write16(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
         if let Some(p) = Self::periph_addr(addr) {
-            let (a, shift) = (p & !3, (p & 2) * 8);
-            let old = self.periph_read(a);
-            self.periph_write(a, (old & !(0xffff << shift)) | ((v as u32) << shift));
+            let old = self.periph_read(p & !3);
+            self.periph_write(p & !3, esp_periph::mmio::subword_store(old, p, v as u32, 2));
             return Ok(());
         }
         match self.lookup_priced(addr, true) {

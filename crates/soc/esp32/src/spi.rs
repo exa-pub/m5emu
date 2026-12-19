@@ -92,7 +92,9 @@ impl Spi {
             0x10 if self.is_memory() => (self.regs.read(off) & 0xffff_0000) | self.status as u32,
             0x80..=0xbc => self.w[((off - 0x80) / 4) as usize],
             0x3fc => 0x0160_4270,
-            _ => self.regs.read(off),
+            // ADDR, CTRL, RD_STATUS, CLOCK .. MISO_DLEN, PIN, SLAVE, the DMA links and raw interrupts: kept and used
+            0x04 | 0x08 | 0x10 | 0x18..=0x2c | 0x34 | 0x38 | 0x104 | 0x108 | 0x114 => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         }
     }
     /// True when the write started a transaction for the bus to execute.
@@ -104,7 +106,8 @@ impl Spi {
             0x104 => { self.tx_dma = v & LINK_START != 0 && v & LINK_STOP == 0; self.regs.write(off, v & !(LINK_START | LINK_STOP)); }
             0x108 => { self.rx_dma = v & LINK_START != 0 && v & LINK_STOP == 0; self.regs.write(off, v & !(LINK_START | LINK_STOP)); }
             0x11c => { let raw = self.regs.read(0x114) & !v; self.regs.write(0x114, raw); }
-            _ => self.regs.write(off, v),
+            0x04 | 0x08 | 0x10 | 0x18..=0x2c | 0x34 | 0x38 | 0x114 => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
         false
     }

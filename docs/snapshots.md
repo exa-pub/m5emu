@@ -146,8 +146,10 @@ m5emu --device core2-v1.0 --no-web --fast --no-internet --seconds 8 \
   rebuilt), the run's options (`DebugFlags`, stubs, observers) and the host side (web server,
   real-time pacing).
 - **Who may load it.** The header names the build (version and a digest of the executable), the
-  device, ROM, firmware and co-processor images, seed, epoch, MAC, access point, timing model and
-  card; a load that differs in any is refused with what differs. A load takes the saved seed and
+  device, ROM, firmware and co-processor images, seed, epoch, MAC, access point, timing model,
+  card and the environment variables that change how the machine computes
+  ([CONTRIBUTING](../CONTRIBUTING.md#determinism)); a load that differs in any is refused with
+  what differs. A load takes the saved seed and
   epoch when the options name none. Each structure starts with a tag of its name and fields, so
   a file that does not fit fails at the first one.
 - **Refused.** The host's network: a NAT flow to it holds a socket (`--no-internet`, or save
@@ -155,13 +157,14 @@ m5emu --device core2-v1.0 --no-web --fast --no-internet --seconds 8 \
   `--sd FILE`); saving with `--branches` (loading with it works: the trunk starts at the
   snapshot). The world's own access point, network, endpoints, air and BLE peers are saved.
 - **Every SoC.** `crates/m5emu/tests/snapshot.rs` saves each image at half the time before its
-  first input and 1 ms before it, checks that saving changed nothing and that the loaded run
-  ends byte for byte as the uninterrupted one (console and log after the point, `--debug air`,
-  every core's registers, screen). Identical, December 2026: ESP32 (Core2 factory test), S3
-  (ESP32-S3-LCD-0.85 buttons; the Dial's UIFlow2 with knob turns, 12 s), C3 (Xmini-C3 xiaozhi), C6 (ESP32-C6-Touch-LCD-1.54),
-  C5 (ESP32-C5-Touch-LCD-2.8 xiaozhi, scripted), P4 (P4 Function EV chatbot), P4 v3 (P4X Function
-  EV xiaozhi), S31 (ESP32-S31-Korvo-1), P4 with a C6 co-processor (CoreP4X, ESP-Hosted) and P4
-  with a C5 co-processor (WTP4C5MP07S).
+  first input, 1 ms before it and at a seeded random time of the run, checks that saving changed
+  nothing, that two processes saving at the same time write the same file, and that the loaded
+  run ends byte for byte as the uninterrupted one (console and log after the point, `--debug air`,
+  every core's registers, screen). `scripts/regress.py --twice snapshot` does the same for every
+  proof at a seeded random time ([CONTRIBUTING](../CONTRIBUTING.md#determinism)); its first run
+  found the gaps that are fixed now (an Xtensa block cut short lost its place in the emptied block
+  cache, a NAT flow could not be made on load, a host address in the board kit). Identical,
+  December 2026: the ESP32 (Core2, UIFlow 1), the S3 (SenseCAP Watcher), the C3 (Xmini-C3), the C6 (ESP32-C6-Touch-LCD-1.54), the C5 (ESP32-C5-Touch-LCD-1.69), the P4 v3 (P4X Function EV), the S31 (Function CoreBoard) and the P4 with a C6 co-processor (ESP32-P4-WIFI6-Touch-LCD-4B), three points each; `--twice snapshot`: all 480 proofs.
 - **Cost.** A file is 1–48 MB, most near 10 (memories run-length coded); building the machine and loading it
   takes about 0.1 s.
 

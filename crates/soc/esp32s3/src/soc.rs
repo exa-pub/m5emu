@@ -197,7 +197,7 @@ impl esp_soc::SocBus for SocBus {
         p.spi1.psram_mode = old.spi1.psram_mode;                        // nor is the PSRAM die
         p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
         p.rtc.ram.write(0x38, cause | (cause << 6));
-        p.rtc.ram.write(0x98, 0);                       // watchdog disarmed by the reset; the ROM re-arms it
+        // the watchdog (`p.rtc.wdt`) is the new one: disarmed by the reset; the ROM re-arms it
         p.route_usb_phy();                              // RTC_CNTL_USB_CONF survives the reset
         p.i2s0.pcm = old.i2s0.pcm; p.i2s0.frames_out = old.i2s0.frames_out; p.i2s1.pcm = old.i2s1.pcm; p.i2s1.frames_out = old.i2s1.frames_out;   // keep the captured audio continuous
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
@@ -306,6 +306,10 @@ impl esp_soc::SocBus for SocBus {
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
     fn audio(&self) -> (&[i16], u32) { let a = self.periph.audio(); (&a.pcm, a.sample_rate) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let a = if self.periph.i2s1.frames_out > self.periph.i2s0.frames_out { &mut self.periph.i2s1 } else { &mut self.periph.i2s0 };
+        Some((std::mem::take(&mut a.pcm), a.sample_rate, 1))
+    }
     fn camera_frames(&self) -> u64 { self.periph.lcd_cam.frames }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }

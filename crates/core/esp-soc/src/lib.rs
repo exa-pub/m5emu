@@ -17,6 +17,7 @@ pub mod gpio;
 pub mod host;
 pub mod image;
 pub mod json;
+pub mod knobs;
 pub mod load;
 pub mod machine;
 pub mod observe;

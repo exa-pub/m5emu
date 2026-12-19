@@ -4,7 +4,52 @@
 //! calls, so a peripheral costs what a hand-written match arm did; adding one is one line.
 use crate::device::WriteEffect;
 use crate::regram::RegRam;
+use crate::regcheck::RegSpec;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+
+thread_local! {
+    /// Set by a modelled device when an access reached none of the registers it models.
+    static UNMODELLED: Cell<u8> = const { Cell::new(0) };
+}
+
+/// Which storage answered an access no register model matched, and so how much of the value read
+/// the SoC's register description (`DeviceSet::regspec`) supplies.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Fallback {
+    /// the device's own answer: it stays (a constant, or storage the device wrote itself)
+    Device = 1,
+    /// storage the firmware wrote: read-only bits read their reset value, write-only and reserved
+    /// bits 0
+    Firmware = 2,
+    /// storage nobody wrote: the register's reset value
+    Untouched = 3,
+}
+
+/// A device calls this from the arm of its `read` or `write` that no register it models matched
+/// (a read of a constant, an ignored write), so that `--log-periph` reports the register like one
+/// of a block nothing models. `RegRam::fallback_read`/`fallback_write` mark their accesses too.
+#[inline]
+pub fn unmodelled() { unmodelled_as(Fallback::Device); }
+
+#[inline]
+pub fn unmodelled_as(how: Fallback) { UNMODELLED.with(|c| c.set(how as u8)); }
+
+/// Whether the device marked the access since the last call (and forget it).
+#[inline]
+pub fn take_unmodelled() -> bool { UNMODELLED.with(|c| c.replace(0)) != 0 }
+
+#[inline]
+fn take_fallback() -> u8 { UNMODELLED.with(|c| c.replace(0)) }
+
+/// The value a fallback read returns, completed from the register's description.
+#[cold]
+fn complete(spec: &[RegSpec], addr: u32, v: u32, how: u8) -> u32 {
+    let Ok(i) = spec.binary_search_by_key(&(addr & !3), |r| r.addr) else { return v };
+    let r = &spec[i];
+    if how == Fallback::Untouched as u8 { r.reset & (r.rw | r.ro | r.vol) } else { (v & (r.rw | r.vol)) | (r.reset & r.ro) }
+}
 
 /// A local source the chip does not route anywhere.
 pub const NO_SOURCE: usize = usize::MAX;
@@ -19,6 +64,9 @@ pub trait DeviceSet: Sized + 'static {
     /// Called before a register access reaches its device: the place for the few registers whose
     /// value depends on another device (an interrupt status read, a timestamp).
     fn pre_access(&mut self, _block: u32, _off: u32, _write: bool) {}
+    /// The chip's register description (`crates/soc/<soc>/src/regspec.txt`), sorted by address:
+    /// what a register no model handles reads at reset and which of its bits a write can change.
+    fn regspec() -> &'static [RegSpec] { &[] }
 }
 
 /// What `device_set!` generates from the table.
@@ -55,12 +103,18 @@ pub struct Misc {
     pub active_optional: Vec<u32>,
     pub optional_sources: [u32; 4],
     seen: HashSet<(u32, bool)>,
+    /// registers reported by `LOG_TOUCH` (diagnostics)
+    #[snap(skip)]
+    touched: HashSet<(u32, bool)>,
     pub log_unknown: bool,
     pub log_all: bool,
     /// pc of the instruction making the access (`Bus::note_pc`)
     pub cur_pc: u32,
     /// (pc, addr, value, write) of every access, while an observer wants them
     pub mmio_log: Option<Vec<(u32, u32, u32, bool)>>,
+    /// accesses no register model handled, so far (diagnostics: `regcheck`)
+    #[snap(skip)]
+    pub fallbacks: u64,
     /// While coverage is recorded (`audit::coverage`): what each block was reached through so
     /// far, bit 0 its model, bit 1 the register RAM, so that only a first access goes to the record.
     #[snap(skip)]
@@ -68,7 +122,7 @@ pub struct Misc {
 }
 impl Misc {
     pub fn new() -> Misc {
-        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None,
+        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, fallbacks: 0,
                covered: if crate::audit::coverage() { vec![0; COVERED_BLOCKS] } else { Vec::new() } }
     }
 }
@@ -89,11 +143,26 @@ fn cover<P: DeviceSet>(p: &mut P, block: u32, modelled: bool) {
 }
 impl Default for Misc { fn default() -> Self { Self::new() } }
 
-fn note<P: DeviceSet>(p: &mut P, addr: u32, block: u32, off: u32, write: bool, v: u32) {
+/// With `--log-periph`, also report the first read and write of every register, modelled or not
+/// (`[periph-touch] R 0x60000004`), for the census of which registers proofs use
+/// (`scripts/census.py`). One switch for the process.
+pub static LOG_TOUCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cold]
+fn touch(m: &mut Misc, addr: u32, write: bool) {
+    if m.touched.insert((addr & !3, write)) { eprintln!("[periph-touch] {} {:#010x}", if write { "W" } else { "R" }, addr & !3); }
+}
+
+/// Report the first read and the first write of a register nothing models: in a block without a
+/// model (`[periph] R UART2+0x004 ...`) or in a modelled block whose device does not handle the
+/// offset (`[periph] R UART0+0x0a4 ... in model`). A read shows the value it returned.
+fn note<P: DeviceSet>(p: &mut P, addr: u32, block: u32, off: u32, write: bool, v: u32, in_model: bool) {
     let m = p.misc_mut();
+    m.fallbacks += 1;
     if !m.log_unknown { return; }
     if m.seen.insert((addr & !3, write)) {
-        eprintln!("[periph] {} {}+0x{:03x} ({:#010x}) {} pc={:#010x}", if write { "W" } else { "R" }, P::block_name(block), off, addr, if write { format!("= {:#x}", v) } else { String::new() }, m.cur_pc);
+        eprintln!("[periph] {} {}+0x{:03x} ({:#010x}) {} {}{}pc={:#010x}", if write { "W" } else { "R" }, P::block_name(block), off, addr,
+                  if write { "=" } else { "->" }, format_args!("{v:#x} "), if in_model { "in model " } else { "" }, m.cur_pc);
     }
 }
 
@@ -101,14 +170,29 @@ fn note<P: DeviceSet>(p: &mut P, addr: u32, block: u32, off: u32, write: bool, v
 pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
     let (block, off) = (addr.wrapping_sub(P::BASE) >> 12, addr & 0xfff);
     p.pre_access(block, off, false);
+    take_fallback();
     let v = match p.dispatch_read(block, off) {
-        Some(v) => { if !p.misc().covered.is_empty() { cover(p, block, true); } v }
+        Some(v) => {
+            if !p.misc().covered.is_empty() { cover(p, block, true); }
+            match take_fallback() {
+                0 => v,
+                how => {
+                    let v = if how > Fallback::Device as u8 { complete(P::regspec(), addr, v, how) } else { v };
+                    note(p, addr, block, off, false, v, true);
+                    v
+                }
+            }
+        }
         None => {
             if !p.misc().covered.is_empty() { cover(p, block, false); }
-            note(p, addr, block, off, false, 0); p.misc_mut().generic.entry(block).or_default().read(off)
+            let v = p.misc_mut().generic.entry(block).or_default().fallback_read(off);
+            let v = complete(P::regspec(), addr, v, take_fallback());
+            note(p, addr, block, off, false, v, false);
+            v
         }
     };
     let m = p.misc_mut();
+    if m.log_unknown && LOG_TOUCH.load(std::sync::atomic::Ordering::Relaxed) { touch(m, addr, false); }
     if m.log_all { eprintln!("[rd] {}+0x{:03x} ({:#010x}) -> {:#010x} pc={:#010x}", P::block_name(block), off, addr, v, m.cur_pc); }
     if let Some(l) = &mut m.mmio_log { l.push((m.cur_pc, addr, v, false)); }
     v
@@ -118,15 +202,43 @@ pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
 pub fn write32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32, v: u32) -> WriteEffect {
     let (block, off) = (addr.wrapping_sub(P::BASE) >> 12, addr & 0xfff);
     let m = p.misc_mut();
+    if m.log_unknown && LOG_TOUCH.load(std::sync::atomic::Ordering::Relaxed) { touch(m, addr, true); }
     if m.log_all { eprintln!("[wr] {}+0x{:03x} ({:#010x}) <- {:#010x} pc={:#010x}", P::block_name(block), off, addr, v, m.cur_pc); }
     if let Some(l) = &mut m.mmio_log { l.push((m.cur_pc, addr, v, true)); }
     p.pre_access(block, off, true);
+    take_fallback();
     match p.dispatch_write(block, off, v) {
-        Some(fx) => { if !p.misc().covered.is_empty() { cover(p, block, true); } fx }
+        Some(fx) => { if !p.misc().covered.is_empty() { cover(p, block, true); } if take_fallback() != 0 { note(p, addr, block, off, true, v, true); } fx }
         None => {
             if !p.misc().covered.is_empty() { cover(p, block, false); }
-            note(p, addr, block, off, true, v); p.misc_mut().generic.entry(block).or_default().write(off, v); WriteEffect::NONE
+            note(p, addr, block, off, true, v, false); p.misc_mut().generic.entry(block).or_default().fallback_write(off, v); take_fallback(); WriteEffect::NONE
         }
+    }
+}
+
+/// Byte and halfword accesses to peripheral registers, the same on every SoC. The peripheral bus
+/// moves only 32-bit words: "For ESP chips, the peripheral bus only allows 32-bit read/writes"
+/// (ESP-IDF bd705822, components/hal/platform_port/include/hal/misc.h:21-33), and the CPU turns a
+/// narrower access into a word access (C3 TRM v1.4 §14.7.6, S3 TRM v1.8 §15.6.6: "CPU can convert
+/// some non-word aligned access to word aligned access"; the optional PMS alignment interrupt
+/// there is not modelled). A load reads the whole word, with that word's read side effects, and
+/// takes its lane. A store reads the word, puts the bytes into their lane and writes the word
+/// back: "Non-32-bit access would lead to a read-modify-write operation to the register" (ESP-IDF
+/// bd705822, components/esp_hal_uart/esp32c3/include/hal/uart_ll.h:463-469, on the UART FIFO,
+/// where "any read operation would cause data lost"). So a byte store to a FIFO register pops a
+/// byte and one to an interrupt clear register writes back what its other bytes read. Whether
+/// the read is the CPU's or the bus bridge's is not documented.
+pub fn subword_load(word: u32, addr: u32, size: u32) -> u32 {
+    match size { 1 => (word >> ((addr & 3) * 8)) & 0xff, 2 => (word >> ((addr & 2) * 8)) & 0xffff, _ => word }
+}
+
+/// The word a byte or halfword store of `v` at `addr` writes, from the word `old` it read
+/// (`subword_load` has the policy).
+pub fn subword_store(old: u32, addr: u32, v: u32, size: u32) -> u32 {
+    match size {
+        1 => { let sh = (addr & 3) * 8; (old & !(0xff << sh)) | ((v & 0xff) << sh) }
+        2 => { let sh = (addr & 2) * 8; (old & !(0xffff << sh)) | ((v & 0xffff) << sh) }
+        _ => v,
     }
 }
 

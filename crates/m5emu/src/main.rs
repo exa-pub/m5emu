@@ -88,7 +88,9 @@ options:
   --load-snapshot FILE  start from a snapshot instead of booting: the same build, device, ROM, firmware and
                         options as the run that saved it; a --script's actions must come after its time
   --debug AREAS         comma-separated areas that print what they do (wifi, wifi-frames, air, spi, i2c, net, rtc ...)
-  --log-periph          report the first access to every register nothing models
+  --log-periph          report the first access to every register nothing models, in a block without a
+                        model or in a modelled device's fallback storage (in model)
+  --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
   --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached
   --mutate KIND         break one kind of hardware on purpose, to see which proofs notice (repeatable):
                         i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
@@ -240,6 +242,7 @@ fn parse_args() -> Result<Options, String> {
             "--load-snapshot" => o.load_snapshot = Some(value("--load-snapshot")?),
             "--debug" => o.debug = Some(value("--debug")?),
             "--log-periph" => o.log_periph = true,
+            "--log-periph-touch" => { o.log_periph = true; esp_periph::mmio::LOG_TOUCH.store(true, std::sync::atomic::Ordering::Relaxed); }
             "--coverage" => o.coverage = Some(value("--coverage")?),
             "--mutate" => o.mutations.push(esp_periph::audit::Mutation::parse(&value("--mutate")?)?),
             "--dump-regs" => o.dump_regs = true,
@@ -461,6 +464,10 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     id.add("device", device.id());
     id.add("soc", C::NAME);
     id.add("rom", snapshot::digest(&rom));
+    // the environment variables that change how the machine computes (esp_soc::knobs)
+    let knobs = esp_soc::knobs::set();
+    id.add("env", if knobs.is_empty() { "-".to_string() } else { knobs.join(" ") });
+    if !knobs.is_empty() { eprintln!("[emu] environment: {} (esp_soc::knobs)", knobs.join(" ")); }
     // the audit's instruments act from the machine's construction on
     // (a trunk of branches records it for the branches that want it: they are forked from it)
     if o.coverage.is_some() || o.branches.is_some() { esp_periph::audit::enable_coverage(); }
@@ -477,7 +484,8 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
-    if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() {
+    // (M5EMU_INTERPRET_BLOCKS keeps the RISC-V cores off native code on purpose)
+    if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() && std::env::var_os("M5EMU_INTERPRET_BLOCKS").is_none() {
         m.host_log("no native code: the host refused executable memory, so the CPU is interpreted");
     }
     m.load_rom(&rom)?;
@@ -651,8 +659,15 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         drive(&mut m, &o, &mut boot, u64::MAX, &mut saved_at)?;
         m.pause_at = u64::MAX;
         if m.bus.cycles() < at { return Err(format!("the run stopped at {:.6} s, before the snapshot's time", m.seconds())); }
-        let mut saver = emu_snap::Snapper::saver();
+        // M5EMU_SNAPSHOT_MAP: where each structure begins, beside the file (to find what differs
+        // between two snapshots that should be equal)
+        let traced = std::env::var_os("M5EMU_SNAPSHOT_MAP").is_some();
+        let mut saver = if traced { emu_snap::Snapper::traced_saver() } else { emu_snap::Snapper::saver() };
         emu_snap::Snap::snap(&mut m, &mut saver);
+        if traced {
+            let map: String = saver.map().iter().map(|(at, name)| format!("{at} {name}\n")).collect();
+            std::fs::write(format!("{path}.map"), map).map_err(|e| format!("{path}.map: {e}"))?;
+        }
         let state = saver.finish().map_err(|e| format!("snapshot: {e}"))?;
         id.add("time", format!("{:.6}", m.seconds()));
         snapshot::write(&path, &id, &state)?;

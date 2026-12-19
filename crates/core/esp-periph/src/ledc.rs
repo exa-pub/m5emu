@@ -152,7 +152,7 @@ impl Device for Ledc {
             let n = ((off - 0xa4) / 8) as usize;
             return self.timer_settings(n).map_or(0, |(_, div)| (self.phase[n] / (self.tick_hz / 256 * div)) as u32);
         }
-        match off { 0xc0 => self.raw, 0xc4 => self.raw & self.ena, 0xc8 => self.ena, 0xcc => 0, _ => self.regs.read(off) }
+        match off { 0xc0 => self.raw, 0xc4 => self.raw & self.ena, 0xc8 => self.ena, 0xcc => 0, _ => self.regs.fallback_read(off) }
     }
     fn write(&mut self, off: u32, value: u32) -> WriteEffect {
         match off {
@@ -178,7 +178,7 @@ impl Device for Ledc {
                             self.pending[n] = fade == 0;
                         }
                     }
-                    _ => self.regs.write(off, value),
+                    _ => self.regs.fallback_write(off, value),
                 }
             }
             _ if (0xa0..=0xb8).contains(&off) && off.is_multiple_of(8) => {
@@ -188,7 +188,7 @@ impl Device for Ledc {
                 let n = ((off - 0xa0) / 8) as usize;
                 self.active = (self.active & !(1 << n)) | (u8::from(self.timer(n).is_some()) << n);
             }
-            _ => self.regs.write(off, value),
+            _ => self.regs.fallback_write(off, value),
         }
         WriteEffect::NONE
     }

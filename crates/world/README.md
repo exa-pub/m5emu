@@ -26,6 +26,9 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
   past the event counter's wrap and through a channel map update (`ble/link.rs` tests).
 - E1: 52 guesses in the code (profiles 13, medium 12, station 9, ...), listed in the README's
   known discrepancies.
-- Gaps: unbounded queues ([R15](../../docs/audit/risks.md#r15)); the TCP relay's simplifications
+- Long runs (manual): five emulated minutes per SoC (`scripts/soak.py`) with the access
+  point's queues bounded ([R15](../../docs/audit/risks.md#r15)); flows to the world's own
+  servers survive a snapshot (`nat::tests`).
+- Gaps: the TCP relay's simplifications
   ([R19](../../docs/audit/risks.md#r19), the README's known discrepancies); no PHY update or
   encryption procedure in the world's BLE links.

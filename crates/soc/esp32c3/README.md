@@ -22,8 +22,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E5 (manual): lockstep with eager device time on three Xmini C3 boards, Kevin, Surfer and LCKFB ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)); branch test on the Xmini-C3.
 - E4: 12 proofs ran on it (12 with console checks, 9 with a golden picture). Register blocks they reached through a model, with the number of proofs: APB_CTRL 12, APB_SARADC 12, EXTMEM 12, GPIO 12, INTERRUPT 12, IO_MUX 12, RTCCNTL/EFUSE 12, RTC_I2C 12, SHA 12, SPI0 12, SPI1 12, SYSTEM 12, SYSTIMER 12, TIMG0 12, TIMG1 12, UART0 12, UART1 12, USB_SERIAL_JTAG 12, 0x60033000 11, 0x60035000 11, FE 11, GDMA 11, 0x60034000 10, I2S 10, I2C0 9, LEDC 6, RMT 6, SPI2 6, AES 1, BLE_LC 1. Blocks without a model they accessed (register RAM): APB_CTRL 12, ASSIST_DEBUG 12, BB 12, FE 12, FE2 12, NRX 12, SENSITIVE 12, 0x60011000 11, UHCI0 1. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 41 tests (pin transport, WiFi, PWM, RTC watchdog, BLE).
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 1202 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; the GDMA walks of SPI2, AES and I2S are `esp_periph`'s (owner bit and write-back as the TRM says, errors instead of completions, bounded).
-- Gaps: sub-word register writes ([R6](../../../docs/audit/risks.md#r6)).
 
 ## Datasheets
 

@@ -127,36 +127,53 @@ every S3 LCD and I2S path, left for a TRM-backed test with the S3 proofs.
 
 ### R6
 
-**Sub-word writes to registers go through their read side effects.** C3 (`bus.rs:268`), C5
-(`:335`), C6 (`:309`), P4 (`:327`), S31 (`:295`) and the ESP32 (`bus.rs:968,980`) read the word
-through the device, merge the byte and write the word back: an `sb` to a UART FIFO
-(`esp-periph/src/uart.rs:132`), USB Serial/JTAG EP1 or I2C RX pops a byte, and pending W1C bits
-read back are written back. The S3 raises a store fault instead (`esp32s3/src/bus.rs:842-848`).
-Test: per SoC, two RX bytes queued, a byte store to the FIFO register, RX count must stay 2;
-decide the policy from the TRMs and implement it once.
+**Closed (WP1).** One policy for byte and halfword accesses to registers on every SoC, in
+`esp_periph::mmio::subword_load`/`subword_store`: the access is a word access, a store a
+read-modify-write of the word through the device. Sources: "For ESP chips, the peripheral bus only
+allows 32-bit read/writes" (ESP-IDF `bd705822`, `components/hal/platform_port/include/hal/misc.h:21-33`);
+"CPU can convert some non-word aligned access to word aligned access" (C3 TRM v1.4 §14.7.6, S3 TRM
+v1.8 §15.6.6, where a byte read succeeds); "Non-32-bit access would lead to a read-modify-write
+operation to the register", on the UART FIFO where "any read operation would cause data lost"
+(ESP-IDF `bd705822`, `components/esp_hal_uart/esp32c3/include/hal/uart_ll.h:463-469`). So a byte
+store to a FIFO register pops a byte, as phase 1 found the six RISC-V and ESP32 buses doing;
+whether the bus bridge or the CPU does the read is not documented (E2). The S3 no longer raises a
+store or load fault on a narrow register access. Tests: `esp-periph/tests/devices.rs`
+(`a_byte_store_to_the_uart_fifo_reads_the_word_first`), `esp32s3/src/bus/tests.rs`
+(`narrow_mmio_writes_read_modify_write_the_word`, `narrow_mmio_reads_take_their_lane_of_the_word`,
+`narrow_mmu_writes_merge_into_the_entry`). Not modelled: the PMS alignment interrupt.
 
 ### R7
 
-**Timer semantics differ between the shared IP and the ESP32.** The shared TIMG
-(`esp-periph/src/timg.rs:31`) never fires an alarm at or behind the count (until the 54-bit
-counter wraps) and keeps ALARM_EN under autoreload (`:36-41`); the ESP32's (`esp32/src/timg.rs:27-41`)
-fires at once, clears ALARM_EN and takes divider 1 as 2. SYSTIMER's periodic mode computes
-`now - elapsed % period` with a u64 `wrapping_sub`, which underflows after a backwards
-COUNTER_LOAD (`systimer.rs:134-137,179`); `timg.rs:100` multiplies `steps * div` unchecked.
-Test: alarm = count = 0 with ALARM_EN on S3, C3, C6 and ESP32; autoreload firing twice; a
-periodic comparator after loading the counter backwards (debug build); expected values from the
-TRMs.
+**Closed (WP1).** TIMG (`esp-periph/src/timg.rs`) as S3 TRM v1.8 §12.2.1/§12.2.3 and table 12.2-1
+say (the same in C3 §11.2.3, C6 §14.3.3, P4 §18.3.3, C5 §15.4.3): an alarm at or behind the
+count by less than 2^53 fires at the next counter step, one further behind waits for the wrap;
+every alarm clears ALARM_EN, with or without auto-reload (ESP-IDF's gptimer re-arms it in its
+interrupt handler); divider 0 is 65536 and 1 is 2. The ESP32's own TIMG already followed its TRM
+(v5.9 §10.2.3: fires immediately, no window, ALARM_EN cleared). SYSTIMER
+(`esp-periph/src/systimer.rs`) as S3 TRM v1.8 §11.4.2 table 11.4-2: a target behind the counter by
+less than 2^51 - 1 fires at once, further behind after the wrap; in period mode the next target
+is the previous one plus the period, kept when the counter is loaded backwards (inferred from
+ESP-IDF's dual-core SysTick, which shifts core 0's counter after arming it, E2); missed periods
+within one delivery of ticks fall into one alarm; TARGETx_LO/HI_RO read the real target. The
+u64 underflow is gone. Tests: the `tests` modules of both files (alarm = count, behind, 2^53/2^51
+windows, auto-reload once until re-armed, dividers, period after a backwards load), and
+`tests/devices.rs`.
 
 ### R8
 
-**Unmodelled registers answer silently.** An unmodelled block reads back what was written
-(`esp-periph/src/mmio.rs:84,101`), on the ESP32 it reads 0 (`esp32/src/periph.rs:693-699`).
-Verified: one boot per SoC touches 119 (Tab5) to 1012 (S31 Korvo-1) distinct unmodelled
-registers (first access each, `--log-periph`); among them the S31's RTC_WDT (its watchdog never
-bites) and TSENS, the C6's and C5's modem blocks. `--log-periph` does not see offsets a
-modelled device sends to its own `RegRam` fallback (TIMG, GDMA, GPIO, UART, CLIC).
-Test: the census of [plan WP1](plan.md#wp1-register-truth-and-unmodelled-accesses) over all
-proofs, ranked by proofs touching each register and whether its value steers a branch.
+**Re-ranked (WP1): radio blocks remain.** `--log-periph` now also reports offsets a modelled
+device sends to its fallback storage ("in model"; `esp_periph::mmio::unmodelled`, every device's
+catch-all marked), and `--log-periph-touch` every register touched. The census of all 480 proofs
+(`scripts/census.py`, [census.md](census.md), status in [census-status.md](census-status.md))
+found 6953 distinct registers. Done: no register answers silently with what was written any
+more: fallback storage answers from the SoC's register description (`crates/soc/<soc>/src/regspec.txt`,
+from the esp-pacs SVDs and ESP-IDF access types): reset value until written, read-only bits at
+reset, write-only and reserved bits 0; the ESP32's unmodelled blocks no longer read 0. The RTC
+watchdog bites on every SoC (the S31's RTC_WDT among them) and the timer groups' watchdogs
+(MWDT) are modelled. Left: the radio blocks (WiFi MAC, baseband, front end, analog I2C,
+Bluetooth), which no SVD describes and whose models answer only what the binary libraries poll
+for; the super watchdog and the watchdogs' flash-boot mode (README known discrepancies). The
+ESP32's SPI2/SPI3 register bypass hides their fallback writes from the census.
 
 ### R9
 
@@ -173,6 +190,18 @@ proofs, ranked by proofs touching each register and whether its value steers a b
   `set_clock` falls back to seed 0.
 Verified: 12 proofs run twice were identical. Test: every proof twice (`--twice`), byte compare
 of console and screen; an RTC constructor that takes the epoch instead of reading the host.
+
+**Status (WP3): closed, two items remaining.** No model reads the host's clock: a clock chip's
+`new()` starts at 2000-01-01 and the board sets it to the epoch (`chips::rtc::START_UNIX`).
+Every environment variable the emulator reads is in `esp_soc::knobs` with what it may change;
+a run logs those that may change results (`[emu] environment: ...`), a snapshot's header holds
+them, and `crates/m5emu/tests/knobs.rs` fails on a variable the list does not name (table in
+[CONTRIBUTING](../../CONTRIBUTING.md#determinism)). The BLE hook list left a hash map's order in
+snapshots, and the board kit a host address; both are gone. Verified: `regress.py --twice`
+over the whole suite: 480 of 480 proofs identical to a second run (December 2026, with the fixes of WP3). Remaining: std floating point (`world/src/radio.rs`) is unchecked
+across platforms (no arm64 run here); the NAT's permits and threads act only with the host's
+network, which `--record`/`--replay` cover. A world part without `set_clock` uses seed 0: fixed,
+not host-dependent.
 
 ### R10
 
@@ -216,6 +245,19 @@ block cache also holds configuration (`jit_enabled`, `code_priced`) the machine 
 Test: snapshot round trips at random times on every SoC; for each skipped field, a test or a
 comment saying why it is not state.
 
+**Status (WP3): closed.** `regress.py --twice snapshot` saves every proof at a seeded random
+time in one process, loads it in another and compares the rest with the straight run (console,
+log with every core's registers, screenshot, exit): 480 of 480 identical after the fixes below. It found three gaps, all fixed: an
+Xtensa block cut short by a round lost its place in the emptied block cache, so the cut
+instruction lost its dependency cycle (`xtensa-lx7` `BlockCache::rebuild`, also after a flush);
+a NAT flow to the world's own servers could not be made on load (`Transport::fresh`); the board
+kit saved a host address (`chip_sides`, now skipped). `tests/snapshot.rs` now also saves at a
+seeded random time (after inputs too), requires the loaded run's end-of-run line, and checks that
+two processes saving at the same time write the same file: identical on the ESP32 (Core2, UIFlow 1), the S3 (SenseCAP Watcher), the C3 (Xmini-C3), the C6 (ESP32-C6-Touch-LCD-1.54), the C5 (ESP32-C5-Touch-LCD-1.69), the P4 v3 (P4X Function EV), the S31 (Function CoreBoard) and the P4 with a C6 co-processor (ESP32-P4-WIFI6-Touch-LCD-4B), three points each. The
+skipped fields of `esp_soc::Machine` are named with why they are not state in its doc comment;
+`DeviceTime.lazy`, `vq_max` and `bb_max` stay saved, and the environment that sets them is in
+the snapshot's header, so a run with other values refuses the file instead of being overridden.
+
 ### R12
 
 **Exactness claims of the scheduler are checked by hand only.** Lazy device time requires every
@@ -224,6 +266,11 @@ quanta and round batching are "bit-exact by construction" (`machine.rs:185-201`)
 lockstep with `M5EMU_LOCKSTEP_EAGER=1` checks the first, nothing the second.
 Test: a property test per device model (deliver a + b vs a then b under random register
 traffic); a run with `ESP32SIM_VQ=1` / `ESP32SIM_BB=0` compared byte for byte with the default.
+
+**Status (WP3): closed by end-to-end comparison.** `regress.py --twice env:NAME=VALUE` runs a
+proof again with a knob set and compares console, log, registers and screen byte for byte (lines
+of compiled-code statistics aside): `ESP32SIM_VQ=1`, `ESP32SIM_BB=1`, `M5EMU_EAGER_DEVICES=1`, `M5EMU_JIT_FLUSH_EVERY=200` and `M5EMU_INTERPRET_BLOCKS=1` each on 24 proofs on all seven SoCs, the P4 with its C6 co-processor among them: 120 of 120 identical (the last after a misleading log line was fixed). Not done: a per-device property test of additive
+time; the suite comparison covers the devices the proofs use.
 
 ### R13
 
@@ -275,6 +322,17 @@ The co-processor's catch-up stops silently after 1000 yields (`esp-soc/src/copro
 Test: hour-long soak runs (WiFi streaming, BLE link, P4 + C6) sampling RSS and queue lengths;
 caps where the hardware has them.
 
+**Status (WP3): closed, two items remaining.** Bounded now: `Console::all` (keeps the last
+half MiB or more), the ESP32's and the S3's I2S capture (the ESP32 finds its loudest tone from a
+running maximum, as before), the access point's non-QoS queue (the profile's `queue_limit`);
+`eth_tx` is drained every `advance_to` and the BR/EDR channels were already capped at 16. The
+co-processor's short turns are counted in its end-of-run summary. `scripts/soak.py`, five
+emulated minutes per SoC (December 2026): RSS at the end (growth per emulated minute over the second half) was 308 MiB (+0.0) for the ESP32's A2DP sink, 402 MiB (+32) for the Core2's WiFi uplink, 344 MiB (+53) for the StickC's BLE advertising, 412 MiB (+3.2) for the CoreS3's WiFi and BLE, 68 MiB (+1.3) for the C3's uplink, 80 MiB (+0.8) for the C6's, 76 MiB (+0.9) for the C5's at 5 GHz, 199 MiB (+0.1) for the P4 with its C6 co-processor and 77 MiB (+0.2) for the S31's uplink. What grows is the JIT's native code, held
+in a code cache of 256 MiB per Xtensa core and 128 MiB per RISC-V core that is flushed when full
+(the Core2's uplink filled one: 226 MiB compiled over both cores, one flush, RSS 402 MiB). Remaining: the web
+server's text queue and its thread per connection are bounded only by the run loop draining them
+at every display push (web runs, not soaked); a flushed code cache keeps its pages.
+
 ### R16
 
 **Architecture rules broken.** `crates/soc/esp32s3/src/board/` holds four board models (one with
@@ -303,10 +361,20 @@ pacing around it is still per SoC.
 
 ### R17
 
-**Caches are timing models only.** Memory is always coherent (`esp32s3/src/approximate_cache.rs:1-5`),
-the GDMA's FIFO prefetch is not modelled: firmware that forgets a cache write-back or
-invalidate around DMA works here and fails on silicon. A user-facing fidelity gap rather than a
-bug; document it in the README's known discrepancies.
+**Documented (WP1); stays open as a fidelity gap.** No SoC models a cache as storage: the S3's
+cache (`esp32s3/src/approximate_cache.rs`) and the ESP32's are timing models, the other SoCs map
+flash and PSRAM through their MMUs without one, and every store reaches memory at once. A DMA
+engine therefore sees what the CPU wrote without the write-back (`esp_cache_msync(..., C2M)`), and
+the CPU what a DMA engine wrote without the invalidation (M2C). Where silicon needs them
+(ESP-IDF `2ef4b3a9` `soc_caps.h`): PSRAM that DMA reaches on the S3 (`SOC_PSRAM_DMA_CAPABLE`,
+line 67), C5 (404), P4 (104) and S31 (93), and on the P4 internal memory too, which sits behind
+the L1 cache (`SOC_CACHE_INTERNAL_MEM_VIA_L1CACHE`, line 180): the frame buffers of DSI, RGB and
+i80 panels, DMA2D and PPA, camera and JPEG buffers, I2S and SPI buffers in PSRAM. Also not
+modelled: misaligned buffers whose partial lines a write-back would corrupt, and the GDMA's FIFO
+prefetch. No proof can depend on incoherence, since nothing produces it; equally no proof shows
+that a firmware maintains its caches, so a proof that draws a frame from PSRAM says nothing
+about a missing write-back. Test that pins the behaviour: `esp32p4/tests/coherence.rs`. The
+README lists it under known discrepancies.
 
 ### R18
 

@@ -126,6 +126,7 @@ impl esp_soc::SocBus for SocBus {
         // reset leaves them as they were (and the LP clock selection still points at the CPLL)
         p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
+        p.lp.wdt = esp32c6::periph::LpSys::new_wdt();        // the watchdog disarmed by the reset
         p.lp.reset_cause = cause;
         p.flash0.0.jedec = old.flash0.0.jedec;
         p.flash1.0.jedec = old.flash1.0.jedec;

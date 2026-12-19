@@ -2,6 +2,8 @@ use esp_periph::{Device, RtcCntl, TimerGroup, RST_RTCWDT_SYS};
 
 const UNLOCK: u32 = 0x50d8_3aa1;
 const RESET_STAGE0: u32 = (1 << 31) | (3 << 28);
+/// RTC_WDTCONFIG0 at reset (S3 and C3 SVDs)
+const RESET_CONFIG0: u32 = 0x0001_3214;
 
 #[test]
 fn timer_one_alarm_has_an_independent_interrupt_source() {
@@ -22,8 +24,9 @@ fn timer_one_alarm_has_an_independent_interrupt_source() {
 #[test]
 fn rtc_watchdog_layouts_protect_feed_and_reset_at_their_own_offsets() {
     for (mut rtc, base) in [(RtcCntl::new(), 0x98), (RtcCntl::new_c3(), 0x90)] {
+        rtc.write(base + 0x18, 0);                // the S3's starts unlocked (RTC_WDTWPROTECT reset 0x50d83aa1)
         rtc.write(base, RESET_STAGE0);
-        assert_eq!(rtc.read(base), 0, "configuration starts write-protected");
+        assert_eq!(rtc.read(base), RESET_CONFIG0, "locked: CONFIG0 keeps its reset value");
         rtc.write(base + 0x18, UNLOCK);
         rtc.write(base + 4, 10);
         rtc.write(base, RESET_STAGE0);
@@ -58,7 +61,7 @@ fn s3_watchdog_unlock_address_does_not_unlock_c3() {
     let mut rtc = RtcCntl::new_c3();
     rtc.write(0xb0, UNLOCK);
     rtc.write(0x90, RESET_STAGE0);
-    assert_eq!(rtc.read(0x90), 0);
+    assert_eq!(rtc.read(0x90), RESET_CONFIG0);
     rtc.wdt_tick(100);
     assert!(!rtc.sw_reset);
 }

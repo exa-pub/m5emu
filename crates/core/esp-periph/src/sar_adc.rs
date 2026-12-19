@@ -101,7 +101,7 @@ impl Device for SarAdc {
             // 104 is 25.1 °C at the default range's offset 0 and stays inside the driver's -40..125
             // °C at any other (the die temperature itself is a guess)
             0x58 => (self.ram.read(off) & !0xff) | TSENS_25C,
-            _ => self.ram.read(off),
+            _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, value: u32) -> WriteEffect {
@@ -131,7 +131,7 @@ impl Device for SarAdc {
             }
             0x4c => self.raw &= !value,
             0x2c | 0x30 | 0x44 | 0x48 => {}
-            _ => self.ram.write(off, value),
+            _ => self.ram.fallback_write(off, value),
         }
         WriteEffect::NONE
     }

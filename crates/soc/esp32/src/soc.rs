@@ -212,8 +212,9 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.sw_reset = false;
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;
+        p.rtc.wdt = periph::Rtc::new().wdt;               // the watchdog disarmed by the reset, as the S3's and C3's
         // captured audio continues across the reset
-        for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.pcm = old.pcm; new.frames_out = old.frames_out; }
+        for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.keep_capture(old); }
         for table in &mut self.mmu { table.fill(MMU_INVALID); }
         self.invalidate_tlb();
         self.refresh_cpu_clock();           // DPORT and APB_CTRL are back at their reset values

@@ -245,8 +245,10 @@ pub struct Board {
     /// Echo references: (data input pin, data output pin, what the codec on the output played
     /// and the input has not taken yet)
     pub references: Vec<(u8, u8, std::collections::VecDeque<i16>)>,
-    /// The audio chips on data lines: (the chip, a capture side, the pin), to find a chip that
-    /// both plays and records (its internal loopback)
+    /// The audio chips on data lines: (the chip's address, a capture side, the pin), to find a
+    /// chip that both plays and records (its internal loopback) while the board is built; not
+    /// state, and a host address, which a snapshot must not hold
+    #[snap(skip)]
     chip_sides: Vec<(usize, bool, u8)>,
     /// the sound the host's microphone hears
     pub air: Air,

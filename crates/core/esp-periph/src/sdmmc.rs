@@ -393,7 +393,7 @@ impl Device for Sdmmc {
             IDSTS => self.idsts,
             0x800..=0x8fc => self.ext[((off - 0x800) / 4) as usize],
             _ if off < 0x100 => self.r(off),
-            _ => 0,
+            _ => { crate::mmio::unmodelled(); 0 }
         }
     }
 
@@ -432,7 +432,7 @@ impl Device for Sdmmc {
                 if off < 0x100 { self.regs[(off / 4) as usize] = v; }
             }
             0x800..=0x8fc => self.ext[((off - 0x800) / 4) as usize] = v,
-            _ => {}
+            _ => crate::mmio::unmodelled(),
         }
         WriteEffect::NONE
     }

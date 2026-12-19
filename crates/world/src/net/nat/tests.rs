@@ -305,3 +305,21 @@ fn udp_ignores_other_senders_and_preserves_dns_reply_address() {
     assert_eq!(&frames[0][26..30], &[10, 0, 2, 3]);
     assert_eq!(&frames[0][42..], b"answer");
 }
+
+#[test]
+fn a_loaded_flow_list_grows_to_the_saved_one() {
+    // the world's own endpoints hold flows without host sockets: a snapshot saves them, and a
+    // machine that had fewer when it was built makes the missing ones on load
+    let mut saved = vec![flow(), flow()];
+    saved[1].transport = Transport::Connected(None);
+    saved[1].our_seq = 7;
+    let mut s = emu_snap::Snapper::saver();
+    emu_snap::Snap::snap(&mut saved, &mut s);
+    let mut loaded: Vec<Tcp> = Vec::new();
+    let mut l = emu_snap::Snapper::loader(s.finish().unwrap());
+    emu_snap::Snap::snap(&mut loaded, &mut l);
+    l.finish().unwrap();
+    assert_eq!(loaded.len(), 2);
+    assert!(matches!(loaded[1].transport, Transport::Connected(None)));
+    assert_eq!(loaded[1].our_seq, 7);
+}

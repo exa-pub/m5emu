@@ -37,9 +37,12 @@ itself.
   a real Keenetic router ([world.md](../world.md#validation-case-microstations-full-ring)); a
   few known-discrepancy entries that cite a measured board. Nothing else in the repository was
   compared with a real device.
-- **Determinism** (phase 1): 12 proofs (ESP32, S3, C6, five Tab5 variants) run twice gave
-  identical screenshots and console logs; 13 proofs on all seven SoCs passed with overflow
-  checks and debug assertions on.
+- **Determinism** (WP3): `regress.py --twice same+branch+snapshot` ran every proof four times
+  (straight, straight again, as a branch, and saved at a seeded random time and loaded in a new
+  process) and compared console, log with every core's registers, screenshot and exit byte for
+  byte: 1,440 of 1,440 comparisons identical over the 480 proofs, all of which passed (December 2026, 66 min at `-j 4`). Knobs that claim exactness were compared the same way (`ESP32SIM_VQ=1`, `ESP32SIM_BB=1`, `M5EMU_EAGER_DEVICES=1`, `M5EMU_JIT_FLUSH_EVERY=200` and `M5EMU_INTERPRET_BLOCKS=1` each on 24 proofs on all seven SoCs, the P4 with its C6 co-processor among them: 120 of 120 identical (the last after a misleading log line was fixed)).
+  By hand, not in CI. 13 proofs on all seven SoCs passed with overflow checks and debug
+  assertions on (phase 1).
 
 ## Per module
 
@@ -58,17 +61,17 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | `emu-core` encoder, code cache | E5 x86 encodings against a GNU as fixture (CI); stress test (manual) for cross-modifying code | high | RWX memory; AArch64 encoder untested in CI |
 | `emu-core` pagemap, block tables | E3 one pagemap test; E5 indirectly through parity and lockstep | medium | u32 versions wrap (ABA); insert bounds checked only by `debug_assert`; the ESP32/S3 buses keep their own version table with different reset rules |
 | Lazy device time (`devtime`) | E5 (manual) lockstep with `M5EMU_LOCKSTEP_EAGER=1` on the RISC-V images above; E3 counter test | medium | a late deadline in any device is silent without the manual test; Xtensa buses deliver per tick |
-| Scheduler (`esp_soc::Machine`) | E5 (manual) `tests/branch.rs` on ten configurations, one per SoC and both co-processor pairs; E4 every proof | medium | virtual quanta and round batching claimed bit-exact, never compared with plain rounds; environment knobs (`ESP32SIM_VQ`, `ESP32SIM_BB`, `M5EMU_EAGER_DEVICES`, ...) not in the log or the snapshot identity |
-| Snapshots (`emu-snap`) | E5 (manual) `tests/snapshot.rs` on the same ten configurations; E4 regress with `--snapshots`; E3 three unit tests | medium | two checks of the snapshot test pass on empty output; 25 skipped fields never audited for guest-visible state; configuration saved as state (`DeviceTime.lazy`) |
-| Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot tests with P4+C6 and P4+C5 | medium | the 100 µs turn and the partition table are E1; catch-up silently stops after 1000 yields |
-| `esp-periph` | E3 113 tests (TRM numbers rarely asserted) plus the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test, E4 through every proof, E2 for blocks citing headers | medium-low | no tests for `mmio`, `regram`, `timg`, `systimer`, `rtc_cntl`; no reset value or access type checked against SVDs; timer alarm semantics differ from the ESP32's own; OUT_LINK RESTART reloads the head |
-| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers read 0 |
+| Scheduler (`esp_soc::Machine`) | E5 (manual) every proof straight against branched (`regress.py --twice branch`) and with virtual quanta, round batching and lazy device time off (`--twice env:...`, 24 proofs); `tests/branch.rs`; E4 every proof | medium | the comparisons are by hand, not in CI |
+| Snapshots (`emu-snap`) | E5 (manual) every proof saved at a seeded random time and loaded in a new process against the straight run (`regress.py --twice snapshot`); `tests/snapshot.rs` at three points per image on every SoC, files byte-identical between processes; E4 regress with `--snapshots`; E3 unit tests | medium | by hand, not in CI |
+| Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot round trips of every co-processor proof (`--twice`) | medium | the 100 µs turn and the partition table are E1; a turn that ends short is counted in the summary, not prevented |
+| `esp-periph` | E3 register truth (WP1): every register a model handles on all seven SoCs probed against the SVDs of esp-pacs `dbb9d24c` with ESP-IDF `2ef4b3a9` access types, the differences that stay listed with reasons ([regtruth.md](regtruth.md)); E3 timer alarms against the TRMs' trigger tables, the RTC and timer-group watchdogs, sub-word accesses; E3 the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test (WP5); E4 through every proof | medium | `gdma` and the dispatch tables thinly tested; most kept differences are reserved bits that keep written ones; the watchdogs' flash-boot mode and the super watchdog unmodelled; OUT_LINK RESTART reloads the head |
+| ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers answer from the register description (WP1) |
 | ESP32-S3 | E4 309 proofs; E3 197 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only |
 | ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
 | ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 57 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
 | ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 4 tests and the register fuzz test; 8 guesses | low | CLIC nearly untested |
 | ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
-| ESP32-S31 | E4 7 proofs; E3 3 tests; WiFi offsets partly E1 | low | |
+| ESP32-S31 | E4 7 proofs; E3 3 tests and the register truth test; WiFi offsets partly E1 | low | RTC_WDT modelled in WP1; TIMG T1/WDT source numbers guessed |
 | WiFi MAC adapters + world WiFi | E4 159 proofs reach WiFi setup, 12 check traffic; E3 world tests; E5 the Keenetic capture (partial: the profile does not reproduce it) | medium | rate decode and PHY registers E1; queues partly unbounded |
 | Net stack, NAT, boundary | E3 NAT and stack tests (NAT tests use real loopback and 1 s wall deadlines), property tests over any Ethernet frame (`tests/fuzz.rs`); E4 uplink/downlink proofs | medium | TCP drops partial overlaps; no backoff (documented); process-global connect permits |
 | BLE (world, cores) | E3 CSA #1/#2 against the Core spec's samples, links past the event counter wrap and through a channel map update, property tests over any PDU; E4 21 BLE proofs; E1 many | medium-low | no PHY update or encryption procedures in the world |
@@ -152,5 +155,6 @@ fails when a proof has none.
    nightly workflow, the tests on an arm64 runner.
 3. Done (WP2): an instruction-semantics oracle (QEMU) for both ISAs, and decoder fuzz against
    binutils ([oracle.md](oracle.md)).
-4. Register truth from SVDs for `esp-periph` and the SoCs.
+4. ~~Register truth from SVDs for `esp-periph` and the SoCs.~~ Done in WP1
+   ([regtruth.md](regtruth.md), [census.md](census.md)).
 5. Done (WP4): per-proof coverage of chips and register blocks; E4 lines are generated from it.

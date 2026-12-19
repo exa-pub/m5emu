@@ -353,6 +353,7 @@ fn cpu_command_does_not_replace_a_parked_dma_transfer_on_the_bus() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.periph.gdma.out[0].desc = FIRST_DESC; // bound but stopped, eligible for a later RESTART
+    bus.periph.gdma.out[0].peri_sel = 0;      // SPI2 (PERI_SEL resets to 0x3f, none)
     bus.board = Box::new(ProbeBoard { events: events.clone() });
 
     bus.write32(SPI2 + 0x30, 1 << 28).expect("SPI DMA setup failed");
@@ -662,78 +663,48 @@ fn a_short_ms_dlen_leaves_the_rest_of_its_descriptor_to_the_next_transaction() {
     assert_eq!(bus.periph.spi2.transfers, 2);
 }
 
+/// R6: a byte or halfword access to a register is a word access, the store a read-modify-write
+/// (`esp_periph::mmio::subword_load`): on the USB Serial/JTAG FIFO the read pops a byte and the
+/// write pushes the merged word's low byte; on INT_CLR the bits the other lanes read are written back.
 #[test]
-fn narrow_mmio_writes_are_rejected_without_device_or_time_side_effects() {
+fn narrow_mmio_writes_read_modify_write_the_word() {
     const USB: u32 = 0x6003_8000;
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.tick_budget = MAX_TICK_DEFER;
     bus.periph.usb.host_input(&[0x11, 0x22]);
-    bus.periph.usb.int_raw |= 2;
+    bus.write8(USB + 1, 0x55).unwrap();
+    assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x22], "the read of the word popped a byte");
+    assert_eq!(bus.periph.usb.tx_fifo, [0x11], "the word written back carries the popped byte in lane 0");
     bus.periph.usb.int_ena = 0x1122_3344;
-    assert_eq!(Bus::tick(&mut bus, 37), 0);
-    bus.periph.misc.mmio_log = Some(Vec::new());
-    for lane in 0..4 {
-        assert_eq!(bus.write8(USB + lane, 0x55), Err(Fault::Prohibited));
-        assert_eq!(bus.write8(USB + 0x14 + lane, 0xff), Err(Fault::Prohibited));
-        assert_eq!(bus.write8(USB + 0x10 + lane, 0xff), Err(Fault::Prohibited));
-    }
-    for lane in [0, 2] {
-        assert_eq!(bus.write16(USB + lane, 0x5566), Err(Fault::Prohibited));
-        assert_eq!(bus.write16(USB + 0x14 + lane, 0xffff), Err(Fault::Prohibited));
-    }
-    assert_eq!(bus.last_fault, Some((USB + 0x16, true)));
-    assert_eq!(bus.tick_pending, 37);
-    assert!(!bus.irq_dirty);
-    assert!(bus.periph.misc.mmio_log.as_ref().unwrap().is_empty());
-    assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x11, 0x22]);
-    assert!(bus.periph.usb.tx_fifo.is_empty());
-    assert_eq!(bus.periph.usb.int_raw, 6);
-    assert_eq!(bus.periph.usb.int_ena, 0x1122_3344);
-
-    bus.write32(USB, 0x55).unwrap();
-    assert_eq!(bus.periph.usb.tx_fifo, [0x55]);
-    assert_eq!(bus.periph.usb.rx.len(), 2);
-    bus.write32(USB + 0x14, 2).unwrap();
-    assert_eq!(bus.periph.usb.int_raw, 4);
-    bus.write32(USB + 0x10, 0xabcd).unwrap();
-    assert_eq!(bus.periph.usb.int_ena, 0xabcd);
+    bus.write16(USB + 0x10 + 2, 0xabcd).unwrap();
+    assert_eq!(bus.periph.usb.int_ena, 0xabcd_3344);
+    bus.write32(USB + 0x10, 0).unwrap();
+    bus.write8(USB + 0x10 + 3, 0x80).unwrap();
+    assert_eq!(bus.periph.usb.int_ena, 0x8000_0000);
 }
 
 #[test]
-fn unsupported_mmio_reads_do_not_pop_fifos_or_advance_time() {
+fn narrow_mmio_reads_take_their_lane_of_the_word() {
     const USB: u32 = 0x6003_8000;
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.tick_budget = MAX_TICK_DEFER;
+    bus.periph.usb.int_ena = 0x1122_3344;
+    assert_eq!(bus.read8(USB + 0x10 + 1), Ok(0x33));
+    assert_eq!(bus.read16(USB + 0x10 + 2), Ok(0x1122));
     bus.periph.usb.host_input(&[0x11, 0x22]);
-    assert_eq!(Bus::tick(&mut bus, 37), 0);
-    bus.periph.misc.mmio_log = Some(Vec::new());
-    for lane in 0..4 {
-        assert_eq!(bus.read8(USB + lane), Err(Fault::Prohibited));
-        assert_eq!(bus.read16(USB + lane), Err(Fault::Prohibited));
-        assert_eq!(bus.read8(MMU_TABLE + lane), Err(Fault::Prohibited));
-    }
+    assert_eq!(bus.read8(USB + 0), Ok(0x11), "a byte read of the FIFO pops a byte, as a word read does");
+    assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x22]);
     for lane in 1..4 {
-        assert_eq!(bus.read32(MMU_TABLE + lane), Err(Fault::Misaligned));
         assert_eq!(bus.read32(USB + lane), Err(Fault::Misaligned));
     }
-    assert_eq!(bus.last_fault, Some((USB + 3, false)));
-    assert_eq!(bus.tick_pending, 37);
-    assert!(!bus.irq_dirty);
-    assert!(bus.periph.misc.mmio_log.as_ref().unwrap().is_empty());
-    assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x11, 0x22]);
-    assert_eq!(bus.read32(USB), Ok(0x11));
-    assert_eq!(bus.periph.usb.rx.iter().copied().collect::<Vec<_>>(), [0x22]);
-    assert_eq!(bus.tick_pending, 0);
 }
 
 #[test]
-fn unsupported_mmu_writes_do_not_change_mapping() {
+fn narrow_mmu_writes_merge_into_the_entry() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.write32(MMU_TABLE, 7).unwrap();
-    assert_eq!(bus.write8(MMU_TABLE, 9), Err(Fault::Prohibited));
-    assert_eq!(bus.write16(MMU_TABLE, 10), Err(Fault::Prohibited));
     assert_eq!(bus.write32(MMU_TABLE + 1, 11), Err(Fault::Misaligned));
     assert_eq!(bus.mmu[0], 7);
+    bus.write8(MMU_TABLE, 9).unwrap();
+    assert_eq!(bus.mmu[0], 9);
 }
 
 #[test]

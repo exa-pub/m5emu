@@ -303,17 +303,17 @@ impl Dwc2 {
                     0x10 => e.tsiz,
                     0x14 => e.dma,
                     0x18 => self.tx_free(n) as u32,
-                    _ => 0,
+                    _ => { crate::mmio::unmodelled(); 0 }
                 }
             }
             0xb00..=0xcff if (((off - 0xb00) / 0x20) as usize) < ENDPOINTS => {
                 let n = ((off - 0xb00) / 0x20) as usize; let e = &self.ep_out[n];
-                match off & 0x1f { 0x00 => e.ctl | if n == 0 { USBAEP } else { 0 }, 0x08 => e.int, 0x10 => e.tsiz, 0x14 => e.dma, _ => 0 }
+                match off & 0x1f { 0x00 => e.ctl | if n == 0 { USBAEP } else { 0 }, 0x08 => e.int, 0x10 => e.tsiz, 0x14 => e.dma, _ => { crate::mmio::unmodelled(); 0 } }
             }
             0xe00 => self.pcgcctl,
             // TRM §32.3.2.2: a read anywhere in a 4 KiB push/pop region pops the shared RX FIFO
             0x1000..=0x10fff => self.rx_data.pop_front().unwrap_or(0),
-            _ => self.regs.read(off),
+            _ => self.regs.fallback_read(off),
         };
         if self.log && !(0x1000..=0x10fff).contains(&off) { eprintln!("[usb-otg] rd {off:#05x} -> {v:#010x}"); }
         v
@@ -377,7 +377,7 @@ impl Dwc2 {
                     0x08 => self.ep_in[n].int &= !v,
                     0x10 => self.ep_in[n].tsiz = v,
                     0x14 => self.ep_in[n].dma = v,
-                    _ => {}
+                    _ => crate::mmio::unmodelled(),
                 }
             }
             0xb00..=0xcff if (((off - 0xb00) / 0x20) as usize) < ENDPOINTS => {
@@ -387,7 +387,7 @@ impl Dwc2 {
                     0x08 => e.int &= !v,
                     0x10 => e.tsiz = v,
                     0x14 => e.dma = v,
-                    _ => {}
+                    _ => crate::mmio::unmodelled(),
                 }
             }
             0xe00 => self.pcgcctl = v,
@@ -399,7 +399,7 @@ impl Dwc2 {
                     self.packet_written(n, 4);
                 }
             }
-            _ => self.regs.write(off, v),
+            _ => self.regs.fallback_write(off, v),
         }
     }
 

@@ -18,11 +18,10 @@ impl SystemRegs {
     fn sw_bit(&self, off: u32) -> Option<u32> { if (self.sw_int_off..self.sw_int_off + 16).contains(&off) { Some((off - self.sw_int_off) / 4) } else { None } }
     pub fn read(&self, off: u32) -> u32 {
         if let Some(b) = self.sw_bit(off) { return (self.sw_int >> b) & 1; }
-        match off { 0xffc => 0x2101220, _ => self.ram.read(off) }
+        match off { 0xffc => 0x2101220, _ => self.ram.fallback_read(off) }
     }
     pub fn write(&mut self, off: u32, v: u32) {
-        if let Some(b) = self.sw_bit(off) { if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } }
-        self.ram.write(off, v);
+        if let Some(b) = self.sw_bit(off) { if v & 1 != 0 { self.sw_int |= 1 << b } else { self.sw_int &= !(1 << b) } self.ram.write(off, v); } else { self.ram.fallback_write(off, v); }
     }
 }
 

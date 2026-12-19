@@ -33,9 +33,10 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E5 (manual): lockstep of the JIT against the interpreter on nine ESP32 images ([jit.md](../../../docs/jit.md#correctness)); branch and snapshot tests on the Core2 factory test.
 - E4: 59 proofs ran on it (36 with console checks, 38 with a golden picture). Register blocks they reached through a model, with the number of proofs: ANA 59, APB_CTRL 59, DPORT 59, EFUSE 59, GPIO 59, I2S0 59, I2S1 59, IO_MUX 59, RTC_CNTL 59, SPI0 59, SPI1 59, TIMG0 59, UART0 59, UART1 59, WDEV 59, TIMG1 56, SHA 52, FE 51, RWBT 51, WIFI_MAC 51, PHYA 42, I2C0 36, SPI3 26, I2C1 22, LEDC 20, FRC_TIMER 17, RMT 16, SPI2 14, AES 8, PWM0 3. Blocks without a model they accessed (register RAM): BB 51, FE2 51, NRX 51, BT 41, 0x3ff72000 10. From each proof's run, recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 60 unit tests (`src/btdm` 10, the rest in the peripheral modules); integration tests: none.
-- E1: 25 guesses in the code, most in the Bluetooth core (`src/btdm`, listed in the README's known discrepancies); unmodelled registers read 0.
-- Gaps: own TIMG differs from the shared one ([R7](../../../docs/audit/risks.md#r7)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)); lldesc DMA without owner checks ([R5](../../../docs/audit/risks.md#r5)).
+- E1: 25 guesses in the code, most in the Bluetooth core (`src/btdm`, listed in the README's known discrepancies); unmodelled registers answer from the register description.
+- E3 (WP1): the register truth test (`tests/regtruth.rs`): 2057 registers its models handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay listed with their reasons in `tests/regtruth.known` ([summary](../../../docs/audit/regtruth.md)); the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; descriptor addresses wrap at 32 bits.
+- Gaps: lldesc DMA without owner checks ([R5](../../../docs/audit/risks.md#r5)).
 
 ## Datasheets
 

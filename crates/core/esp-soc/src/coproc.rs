@@ -47,14 +47,20 @@ pub struct MachineCoprocessor<S: Soc> {
     base_ns: u64,
     base_cycles: u64,
     now_ns: u64,
+    /// turns that ended before the chip reached the main chip's time (`TURN_RUNS` runs that
+    /// stopped short): the next turn catches up, but the end-of-run summary says so
+    short_turns: u64,
 }
+
+/// Runs of the co-processor's machine in one turn before the turn ends where it got to.
+const TURN_RUNS: usize = 1000;
 
 impl<S: Soc> MachineCoprocessor<S> {
     pub fn new(mut machine: Machine<S>, enter: fn(&mut Machine<S>)) -> Self {
         // its console lines carry their source, apart from the main chip's
         machine.console.prefix = true;
         machine.console.mask = 2; // UART0 only: its USB-Serial/JTAG repeats it
-        MachineCoprocessor { machine, enabled: true, enter, base_ns: 0, base_cycles: 0, now_ns: 0 }
+        MachineCoprocessor { machine, enabled: true, enter, base_ns: 0, base_cycles: 0, now_ns: 0, short_turns: 0 }
     }
     fn cycles_at(&self, ns: u64) -> u64 { self.base_cycles + ((ns.saturating_sub(self.base_ns)) as u128 * S::CPU_HZ as u128 / 1_000_000_000) as u64 }
 }
@@ -67,7 +73,9 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
         // the main chip may have handed the SDIO slave something since the last turn
         self.machine.bus.touch_devices();
         let target = self.cycles_at(ns);
-        for _ in 0..1000 {
+        let mut runs = 0;
+        loop {
+            runs += 1;
             match self.machine.run_until_cycle(self.machine.bus.cycles().max(target)) {
                 RunUntil::Reached => break,
                 RunUntil::Yield => {}
@@ -76,6 +84,7 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
                 RunUntil::Stop(other) => { eprintln!("[emu] co-processor {} stopped: {other:?}", S::NAME); self.enabled = false; break; }
             }
             if self.machine.bus.cycles() >= target { break; }
+            if runs == TURN_RUNS { self.short_turns += 1; break; }
         }
         self.machine.drain_console();
     }
@@ -93,7 +102,8 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
     }
     fn report(&mut self) -> String { self.machine.drain_console(); String::new() }
     fn summary(&self) -> String {
-        let r = self.machine.bus.report();
+        let mut r = self.machine.bus.report();
+        if self.short_turns > 0 { r += &format!("\n{} turns ended before the main chip's time ({TURN_RUNS} runs each)", self.short_turns); }
         r.lines().map(|l| format!("[emu] co-processor {}: {}", S::NAME, l.trim_start_matches("[emu] "))).collect::<Vec<_>>().join("\n")
     }
 }

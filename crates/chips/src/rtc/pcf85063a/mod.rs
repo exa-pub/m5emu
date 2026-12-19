@@ -28,7 +28,7 @@
 //! [rtc-pcf85063.c L316-L330]: https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/rtc/rtc-pcf85063.c#L316-L330
 //! [ESPHome pcf85063.h L11-L17]: https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/pcf85063/pcf85063.h#L11-L17
 //! [SensorPCF85063.hpp L498-L543]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/time/pcf85063/SensorPCF85063.hpp#L498-L543
-use super::{host_unix, Clock, Fields};
+use super::{START_UNIX, Clock, Fields};
 use crate::{bcd, unbcd, RegPtr};
 use esp_periph::i2c::I2cDevice;
 
@@ -63,7 +63,7 @@ impl Default for Pcf85063a { fn default() -> Self { Self::new() } }
 
 impl Pcf85063a {
     /// A PCF85063A that has been keeping the host's time (UTC).
-    pub fn new() -> Self { Self::with_variant(Variant::Pcf85063a, host_unix()) }
+    pub fn new() -> Self { Self::with_variant(Variant::Pcf85063a, START_UNIX) }
     pub fn at_unix(unix: i64) -> Self { Self::with_variant(Variant::Pcf85063a, unix) }
     pub fn with_variant(variant: Variant, unix: i64) -> Self {
         let clock = Clock::at_unix(unix);
