@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/"$NAME"
-          cp target/${{ matrix.target }}/release/m5emu LICENSE THIRD_PARTY.md dist/"$NAME"/
+          cp -r target/${{ matrix.target }}/release/m5emu LICENSE THIRD_PARTY.md licenses dist/"$NAME"/
           tar -C dist -czf dist/"$NAME".tar.gz "$NAME"
           tar -tzf dist/"$NAME".tar.gz
 

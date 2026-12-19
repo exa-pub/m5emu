@@ -17,9 +17,9 @@ Pinned sources: esp-idf [2ef4b3a9](https://github.com/espressif/esp-idf/tree/2ef
 (`components/soc/esp32p4/register/hw_ver1` for silicon before v3, `hw_ver3` for v3), the mask ROMs
 `esp32p4_rev0_rom.elf` (v0.x/v1.x) and `esp32p4_rev300_rom.elf` (v3) of
 [esp-rom-elfs 20260528](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528), and the
-PIE opcode tables of Espressif's binutils
-([espressif/binutils-gdb deb799c3](https://github.com/espressif/binutils-gdb/tree/deb799c313903e97320804a9fafc8dbaba94fde9),
-`opcodes/esp/espv2p1/riscv-opc.c` and `espv2p2/riscv-opc.c`, `include/opcode/esp/riscv_xespv2p*.h`).
+PIE instruction descriptions of Espressif's LLVM
+([espressif/llvm-project 132eafa3](https://github.com/espressif/llvm-project/tree/132eafa3c5f28c4e78df0a51b820c2577c937e0a),
+`llvm/lib/Target/RISCV/RISCVInstrInfoESPV.td`, `RISCVESPOperands.td`).
 
 **Two firmware builds.** xiaozhi and the vendors ship `p4` images (`min_chip_rev_full` 100..199,
 ROM rev0, PIE `xespv2p1`) and `p4x` images (301..399, ROM rev300, PIE `xespv2p2` plus Zba/Zbb/Zbs:
@@ -168,8 +168,8 @@ difference of its own. Not understood yet: whether internal RAM is
 consumed differently than on silicon, or the firmware is short of it there too.
 
 PIE (`riscv-rv32/src/pie.rs`): every instruction of both versions decodes and disassembles from
-Espressif's own opcode tables (`scripts/piegen.py` turns binutils' `riscv-opc.c` into
-`pie_table.rs`; 87,000 PIE instructions of the two apps match objdump); loads, stores, QACC/XACC
+Espressif's own instruction descriptions (`scripts/piegen.py` turns LLVM's `RISCVInstrInfoESPV.td`
+into `pie_table.rs`; 87,000 PIE instructions of the two apps match objdump); loads, stores, QACC/XACC
 multiply-accumulate, shifts out of QACC, saturating lane arithmetic, zip/unzip/extend, the
 unaligned-load pair and the register moves execute as the TRM's Operation sections (§ 4.7.2)
 say. The FFT, complex-multiply, compare and the remaining families stop the machine with their

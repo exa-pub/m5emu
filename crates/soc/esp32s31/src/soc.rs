@@ -35,7 +35,7 @@ impl Soc for S31 {
     fn new_core(i: usize) -> Cpu {
         let mut c = Cpu::new_rv32imafc_clic();
         c.hartid = i as u32;
-        // PIE v3 (`xespv3p0`, binutils' `latest` opcode table) and the hardware loops, both
+        // PIE v3 (`xespv3p0`) and the hardware loops, both
         // enabled lazily by FreeRTOS through the `EXT_ILL` CSR, as on the P4
         c.pie = Some((riscv_rv32::pie::PieVersion::V3p0, Box::default()));
         c.ext_ill_csr = true;
