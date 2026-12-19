@@ -125,11 +125,12 @@ downloads a device's into `firmware/`.
 | PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
 | Crypto | SHA, AES, RSA accelerators |
 | WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
+| Bluetooth | the ESP32's BLE and BR/EDR controller on the world's air: BLE peers and a central; a phone (`bt inquire`, `bt connect`, `bt spp`, `bt send TEXT`, `bt play tone HZ`) that pairs with a PIN, opens a serial port and streams SBC audio over A2DP |
 | Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
 | Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
-Not emulated: Bluetooth Classic, BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
+Not emulated: Bluetooth Classic with the ESP32 as the master (inquiry, page, SSP, sniff, SCO), BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
 the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and BLE (its own
@@ -234,8 +235,15 @@ Known discrepancies:
   descriptor's RSSI is in dBm. In a connection the core takes a PDU's time 40 µs after its first
   bit, opens a slave's window 33 µs after the event's start, sets MD when the transmit descriptor
   links to another one not yet done, and as an initiator moves WINOFFSET on by the 1.25 ms units
-  since the event's start, rounded up; an initiator under filter policy 1 (the accept list) answers
-  nobody. The world sends the device no SCAN_REQ, so it does not answer scans.
+  from the event's start to the CONNECT_IND's end, rounded up; an initiator under filter policy 1
+  (the accept list) answers nobody. The world sends the device no SCAN_REQ, so it does not answer
+  scans. BR/EDR: the clock interrupt comes once a slot; a frame ends (its interrupt) on the slot
+  boundary after its last packet; a slave listens BITOFF µs into its native slot, the receive
+  window centred there; the core fills the native clock into the inquiry response's FHS; an event
+  table entry is taken when its frame starts and marked skipped (SKET) when the radio is busy; the
+  RX interrupt follows TXRXCNTL's RXTHR as on RivieraWaves' 10.x core; the link's ARQ state is
+  kept by the model. The world's phone does not hop, applies no E0 encryption, and loses packets
+  by the BLE 1M error curve.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its
   level holds, and clearing it there has no effect meanwhile (a guess).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the

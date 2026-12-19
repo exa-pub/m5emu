@@ -11,8 +11,19 @@ file = "m5burner_atom_voice_bt_audio_v1.0.0.bin"
 sha256 = "fa9a4c4491a83fa5b60310ee35b14e3cef71bfeac5e1cd0883b84448f6923951"
 size = 2097152
 notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
-status = "partial"
-status_notes = "a Bluetooth speaker: the ESP32's Bluetooth controller is not modelled, and it asserts in ld.c line 343"
+
+[[firmware.proof]]
+name = "bt-speaker"
+seconds = 10
+screen = false
+script = """
+1.5 bt inquire 2
+4.0 bt connect
+6.0 bt play tone 1000 3
+"""
+console = ["inquiry: found 24:0a:c4:4d:35:03 class 0x240414", "name \"M5_SPEAKER_T1\"", "pairing: the device's SRES matches: paired", "A2DP audio state: Started", "AVRC conn_state evt: state 1", "Audio packet count 300", "A2DP audio state: Suspended", "(loudest 1000 Hz at -6.2 dBFS)"]
+absent = ["ASSERT", "Guru Meditation"]
+notes = "A Bluetooth speaker on the ESP32's own BR/EDR controller (crates/soc/esp32/src/btdm/bredr.rs): the world's phone finds it by inquiry (its name in the EIR), pages it, pairs with PIN 1234, opens an AVDTP stream and sends three seconds of a 1 kHz sine as SBC; the firmware decodes it and plays it on I2S (the run's report names the loudest tone sent). Its AVRCP controller connects to the phone's target."
 
 [[firmware]]
 name = "ESPHome voice assistant"

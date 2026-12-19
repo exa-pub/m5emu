@@ -84,7 +84,7 @@ args = ["--debug", "ble"]
 screen = false
 console = ["GAP procedure initiated: advertise", "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 name=\"blehr_sensor_1.0\" flags=0x06", "channel=39 type=ADV_IND", "advertising PDUs sent"]
 absent = ["ASSERT_PARAM", "[ble-error]"]
-notes = "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
+notes = "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm/mod.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
 
 [[firmware.proof]]
 device = "bread-compact-esp32"
@@ -148,3 +148,62 @@ script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
 console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
 absent = ["ASSERT_PARAM", "reason=574"]
 notes = "The ESP32 initiates (control structure format 15): its own controller answers the world sensor's ADV_IND with a CONNECT_IND and runs master connection events (format 2); blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link, as it does on hardware with such a peer."
+
+# ESP-IDF's own Bluetooth Classic examples on the ESP32's own BR/EDR controller, against the
+# world's phone (docs/world.md, step 14).
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-bt-spp-acceptor-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/bt_spp_acceptor, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "spp"
+seconds = 11
+screen = false
+script = """
+1.0 bt inquire 2
+3.5 bt connect
+4.5 bt spp
+6.0 bt send hello from the phone
+6.5 bt send hello from the phone
+7.0 bt send hello from the phone
+7.5 bt send hello from the phone
+8.0 bt send hello from the phone
+8.5 bt send hello from the phone
+9.0 bt send hello from the phone
+9.5 bt send hello from the phone
+10.0 bt send hello from the phone
+10.5 bt send hello from the phone
+"""
+console = ["inquiry: found 24:0a:c4:4d:35:03 class 0x001f00", "name \"ESP_SPP_ACCEPTOR\"", "sdp: serial port on RFCOMM channel 1", "Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", "spp: connected on channel 1", "speed(7.284415s ~ 10.284415s)"]
+absent = ["ASSERT", "Guru Meditation", "no credits"]
+notes = "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line)."
+
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-a2dp-sink-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/a2dp_sink, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "a2dp"
+seconds = 7
+screen = false
+script = """
+1.0 bt connect
+2.5 bt play tone 440 3
+"""
+console = ["A2DP audio stream configuration, codec type: 0", "A2DP audio state: Started", "Audio packet count: 300", "A2DP audio state: Suspended", "(loudest 440 Hz at -6.2 dBFS)"]
+absent = ["ASSERT", "Guru Meditation"]
+notes = "The phone pages the sink, pairs with its fixed PIN, configures SBC (44.1 kHz stereo, bitpool 35) and streams three seconds of a 440 Hz sine; the example decodes it and writes it to I2S (the run's report names the loudest tone sent)."

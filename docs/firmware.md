@@ -22,11 +22,11 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-471 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 426 proven, 2 partial, 26 firmware bug, 5 not run, 12 not emulated.
+473 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 429 proven, 1 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 47 | 45 | 1 | 1 |  |  |
+| esp32 | 49 | 48 |  | 1 |  |  |
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 13 | 13 |  |  |  |  |
 | esp32c6 | 39 | 39 |  |  |  |  |
@@ -37,7 +37,7 @@ What an image does in the emulator, on a device:
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
-| [demo](#demo) | 54 | 51 | 1 |  | 1 | 1 |
+| [demo](#demo) | 56 | 54 |  |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
 | [factory](#factory) | 117 | 111 |  |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -72,9 +72,11 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
+| esp32 | ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
+| esp32 | ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
 | esp32 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
 | esp32 | ESP-IDF v5.5 bluetooth/nimble/blehr (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
-| esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **partial** |
+| esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **proven** |
 | esp32c3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [espressif/esp_hi](#espressifesp_hi) | `esp-hi` | **proven** |
 | esp32c3 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
 | esp32c5 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
@@ -739,6 +741,8 @@ Bread Compact ESP32 DevKit (DIY breadboard): [firmware.toml](../devices/diy/src/
 | ESP-IDF v5.5 bluetooth/nimble/blehr (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blehr esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blehr` console, 3 s; `blehr-gatt` ble, 5 s |
 | ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s |
 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
+| ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor esp32`: ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/bt_spp_acceptor, as the Docker image espressif/idf:v5.5 ships it | **proven**: `spp` console, 11 s |
+| ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink esp32`: ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/a2dp_sink, as the Docker image espressif/idf:v5.5 ships it | **proven**: `a2dp` audio, 7 s |
 
 ##### `bread-compact-esp32-128x32` Bread Compact ESP32 (0.91" OLED) (esp32)
 
@@ -1565,7 +1569,7 @@ M5Stack ATOM Echo: [firmware.toml](../devices/m5stack/src/atom_echo/firmware.tom
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Atom Voice BT Audio v1.0.0](https://m5burner-cdn.m5stack.com/firmware/776bd8c3e6b5b3ca14ea7ef8c0da304a.bin) | demo | 1.0.0 | esp32 | merged-bin | 2.0 MB | `fa9a4c4491a8…` | M5Burner | **partial**: a Bluetooth speaker: the ESP32's Bluetooth controller is not modelled, and it asserts in ld.c line 343 ([note](../devices/m5stack/src/atom_echo/README.md)) |
+| [Atom Voice BT Audio v1.0.0](https://m5burner-cdn.m5stack.com/firmware/776bd8c3e6b5b3ca14ea7ef8c0da304a.bin) | demo | 1.0.0 | esp32 | merged-bin | 2.0 MB | `fa9a4c4491a8…` | M5Burner | **proven**: `bt-speaker` audio, 10 s |
 | [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/m5stack-atom-echo-esp32.factory.bin) | esphome | 26.6.1 | esp32 | merged-bin | 1.5 MB | `4d4b6779699d…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` audio, 10 s |
 | [UIFlow2.0 v2.5.5-ATOM-ECHO](https://m5burner-cdn.m5stack.com/firmware/fc3506f77e739da0abdcfb9c6aab2292.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `840aa9e64e47…` | M5Burner | **proven**: `uiflow2` console, 6 s |
 

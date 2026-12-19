@@ -355,7 +355,11 @@ components:
             [at X,Y] [tx=DBM] [interval=MS] [name=S] [uuid=HEX] [major=N] [minor=N] [data=HEX]
             [rsp=HEX] [addr=HEX] [shadowing=DB]` (an advertiser from now), `ble NAME at X,Y|off|on`,
             `move ble NAME to X,Y [speed M/S]`, `ble central at X,Y` (the phone that connects
-            through `--ble`'s controller); interference: `bss NAME chan=N power=DBM duty=F
+            through `--ble`'s controller); the Bluetooth Classic phone (the ESP32's own
+            controller): `bt phone at X,Y`, `bt inquire [SECONDS]`, `bt pin DIGITS`, `bt connect
+            [ADDR]` (page and set the link up), `bt spp` (open the serial port profile's channel),
+            `bt send TEXT`, `bt a2dp` (open an AVDTP stream), `bt play tone HZ [SECONDS]`, `bt stop`,
+            `bt disconnect`; interference: `bss NAME chan=N power=DBM duty=F
             [burst=MS]` (another BSS's traffic as busy time), `microwave NAME [at X,Y] [eirp=DBM]
             [mains=50|60]`, `bss|microwave NAME off|on`, `coex ble=PERCENT` (a fixed share of a BLE scan
             window the device's radio spends on BLE, instead of following the station's slices); `net ping every MS`, `net ping off` (the
@@ -363,7 +367,7 @@ components:
             `ambient temperature|humidity|pressure|light VALUE [over T]`, `ambient sound DB [tone
             HZ] [at X,Y]`, `ambient sound off`, `pose roll|pitch|yaw DEGREES [over T]`, `battery
             PERCENT [over T]` (handed to the device's sensors, power chip and microphones). Metres.
-          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms", "ble B1 ibeacon at 3,0 major=10 minor=1", "bss B2 chan=6 power=-60 duty=0.5", "ambient temperature 30 over 60s", "pose roll 90 over 2s"]
+          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms", "ble B1 ibeacon at 3,0 major=10 minor=1", "bt play tone 1000 3", "bss B2 chan=6 power=-60 duty=0.5", "ambient temperature 30 over 60s", "pose roll 90 over 2s"]
 
     BoardCommand:
       description: A message for the device's own parts. Parts a device lacks are refused (see the log).

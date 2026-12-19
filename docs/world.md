@@ -512,7 +512,7 @@ and each one is listed in the README's known discrepancies when it ships.
     the link because the service is not there (reason 534, as it does on hardware with such a
     peer).
   - **The classic ESP32's own controller** (built: advertising and scanning). Its baseband core
-    at 0x3FF7_1000 is RivieraWaves' dual-mode BT/BLE 4.2 IP (`crates/soc/esp32/src/btdm.rs`),
+    at 0x3FF7_1000 is RivieraWaves' dual-mode BT/BLE 4.2 IP (`crates/soc/esp32/src/btdm/mod.rs`),
     driven by the mask ROM's `r_ld_*` / `r_lld_*` / `r_ea_*` and ESP-IDF's `libbtdm_app`, which
     patches many of them (IDF v3.3's in the M5StickC factory test, v5.5's in the examples). The
     controller first asserted on the core's VERSION (`r_ld_reset` 0x4003c724, "ld.c line 343");
@@ -564,8 +564,9 @@ and each one is listed in the README's known discrepancies when it ships.
       received and acknowledged descriptors;
     - an initiating event (format 15) answers only its target (ADV_BD_ADDR, CS+0x26, under
       filter policy 0) with the CONNECT_IND whose LLData software put in the transmit descriptor,
-      InitA from BDADDR; it moves WINOFFSET (CS+0x18) on by the 1.25 ms units since the event's
-      start (**guess**: rounded up) into TXWINOFFSET (CS+0x3e), which `r_lld_evt_move_to_master`
+      InitA from BDADDR; it moves WINOFFSET (CS+0x18) on by the 1.25 ms units from the event's
+      start to the CONNECT_IND's end (**guess**: rounded up, so the transmit window, which counts
+      from that end, holds the anchor software planned) into TXWINOFFSET (CS+0x3e), which `r_lld_evt_move_to_master`
       (0x40047ba0) reads with the advertiser's sync time.
     Proofs: the world's central connects to NimBLE's `blehr` (`bread-compact-esp32/blehr-gatt`),
     discovers its services, reads the device name and the body sensor location and, subscribed,
@@ -598,6 +599,78 @@ and each one is listed in the README's known discrepancies when it ships.
     iBeacon). `--ble` keeps the packet-level controller. Guesses: in the C6 README. Not yet:
     active scanning, the central role, LE Coded, per-packet interrupts.
   - **Not yet.** LE encryption on any own controller.
+
+- **Step 14, Bluetooth Classic (BR/EDR) on the ESP32's own controller** (built: inquiry scan,
+  page scan and the link as a slave; the world's phone as the master with LMP, legacy pairing,
+  L2CAP, SDP, an RFCOMM serial port client, an AVDTP SBC source and a minimal AVRCP target).
+  `crates/soc/esp32/src/btdm/bredr.rs`, `crates/world/src/bt/`.
+  - **The core.** The BR/EDR half shares the BLE half's event table: `r_ld_fm_prog_push`
+    (ESP-IDF v5.5 `libbtdm_app`, the ROM's at 0x4003a9d4) writes mode 1 and the offset of a
+    102-byte control structure (from EM 0x1DEE, indexed 0..6 for the links, 7 inquiry, 8
+    inquiry scan, as RivieraWaves' `em_map_bt.h` orders them), and the core runs the frame at
+    the entry's slot. The fields are those of RivieraWaves' BT core headers
+    ([reg_em_bt_cs.h](https://github.com/CcrealB/PTN101x/blob/76cf7ce67cdf1fb9c81ca6d8be38d79d1edd544d/rw_ble/Src/ip/bt/import/reg/reg_em_bt_cs.h),
+    [em_map_bt.h](https://github.com/CcrealB/PTN101x/blob/76cf7ce67cdf1fb9c81ca6d8be38d79d1edd544d/rw_ble/Src/ip/bt/api/em_map_bt.h),
+    a 10.x core) moved to where the ESP32's 8.0 core keeps them, read off `ld_pscan_em_init`
+    (0x4003e5e8), `ld_pscan_frm_cbk` (0x4003ebe4) and `ld_iscan_frm_cbk` (0x4003b76c): FRCNTL's
+    format (5 page scan, 3 slave connect, 9 inquiry scan), BITOFF at +2 (the µs from the native
+    slot to the master's: RXBIT - 68 in `ld_pscan_frm_cbk`), CLKOFF at +4/+6, LINKCNTL's LT_ADDR
+    and label at +8, the access code's address at +0xa, TXRXCNTL +0x18, WINCNTL +0x1a, TXDESCPTR
+    +0x1c, the sync time RXCLKN at +0x52/+0x54 (native slots) and RXBIT/FRRXOK at +0x56, RXID at
+    +0x60. Receive descriptors are 14 bytes (a ring of four from EM 0x2382, CURRENTRXDESCPTR at
+    +0x2c), transmit descriptors 10 bytes; their layouts are the headers'. An inquiry scan hears
+    the phone's ID, answers with the FHS from its descriptor (the native clock filled in) and the
+    EIR packet that follows it; a page scan hears the phone's page, takes its FHS into a receive
+    descriptor and records the sync time from which software computes the clock and bit offsets;
+    a slave frame listens at its native slot + BITOFF, writes the master's packet into a
+    descriptor and answers a slot later with the descriptor at TXDESCPTR or a NULL. The ARQ scheme
+    (BB:7.6: SEQN of the first packet 1, ARQN, TXDONE on acknowledgement, RXSEQERR on a packet sent
+    again) is the model's; nothing in the ROM or the library reads the 8.0 core's copy of it.
+    Interrupts: bit 14 at a frame's end (`r_ld_fm_frame_isr`), on the slot boundary after its last
+    packet (**guess**; `ld_acl_resched` reads the clock then to program the frame after next),
+    bit 17 for an entry the radio was too busy to run (its time in SKETCLKN +0xbc,
+    `r_ld_fm_sket_isr`), bit 1 per packet only when TXRXCNTL's RXTHR asks (the ROM's
+    `ld_pscan_frm_cbk` asserts on an RX callback, "ld_pscan.c line 791"), and the clock interrupt
+    (bit 0) once a slot, not each half slot: `ld_acl_clk_isr_hack` takes the clock in slots and
+    programs the frame two slots on when its parity matches, so a half-slot interrupt programmed
+    every frame twice ("E:double push"). The frame takes its event table entry as it starts (a
+    scan window longer than 16 slots passes its own entry again).
+  - **The phone** (`world::bt`). It stands 1 m from the device unless `bt phone at X,Y` places it;
+    its packets and the device's are lost by the medium's SNR (the BLE 1M curve, **guess**), and
+    hopping is not modelled. Its clock runs from a phase drawn from the seed; it transmits in its
+    even slots. `bt inquire` sends ID trains with the GIAC and reports what answers (address,
+    class, the EIR's name); `bt connect [ADDR]` pages, sends the FHS (LT_ADDR 1) and polls; the
+    link polls every 40 slots, at once after a packet with data, and every slot until the first
+    answer (newconnectionTO). Its link manager (opcodes and PDUs of RivieraWaves'
+    [co_lmp.h](https://github.com/RT-Thread/rt-thread/blob/310cafd2029829f3d6b20ec559bef7a8026b56fc/bsp/n32/n32gxx_lxx/libraries/N32WB452_Firmware_Library/n32wb452_ble_driver/inc/co_lmp.h))
+    exchanges features (3- and 5-slot packets, encryption, no SSP, sniff or role switch),
+    version and the host connection, answers name, clock offset, timing accuracy, slot and
+    extended feature requests, refuses role switch and sniff, and pairs with a PIN when the device
+    sends IN_RAND (legacy pairing: E22 with the phone's address, the address of the device that
+    received IN_RAND, Vol 2 Part H 3.2.1; combination keys with E21; mutual authentication with
+    E1; SAFER+ checked against the spec's sample data, Vol 2 Part G 10). Encryption is accepted;
+    E0 is not applied on this air (both ends are models). L2CAP (basic mode, MTU 1021),
+    an SDP client (ServiceSearchAttribute) and server (an A2DP source and an AVRCP target
+    record), RFCOMM with credit-based flow control (`bt spp`, `bt send TEXT`), AVDTP (discover,
+    capabilities, configuration, open, the media channel, start, suspend) streaming RTP packets
+    of SBC frames (44.1 kHz stereo, 16 blocks, 8 subbands, loudness, bitpool 35 or the sink's
+    maximum; the encoder follows A2DP's Appendix B and decodes with BlueZ's libsbc) at the
+    stream's rate (`bt play tone HZ [SECONDS]`, `bt stop`), and an AVRCP target that answers every
+    AV/C command NOT IMPLEMENTED. Constants are Bluedroid's (ESP-IDF v5.5).
+  - **Proofs.** The Atom Echo's Bluetooth speaker firmware (ESP-IDF v3.x era, the ROM's
+    unpatched link driver): found by inquiry as "M5_SPEAKER_T1", paired, streamed three seconds
+    of a 1 kHz sine and plays it to I2S (the report's loudest tone is 1000 Hz at -6.2 dBFS);
+    its AVRCP controller connects (`atom-echo/bt-speaker`). ESP-IDF v5.5's `bt_spp_acceptor`
+    (`bread-compact-esp32/spp`): inquiry finds "ESP_SPP_ACCEPTOR", the phone connects, finds the
+    serial port on channel 1 by SDP, pairs with the PIN the example gives, and the example counts
+    the lines the phone sends. ESP-IDF v5.5's `a2dp_sink` (`bread-compact-esp32/a2dp`). The M5StickC
+    factory test programs no BR/EDR frame (its Bluetooth page is BLE).
+  - **Cost.** None while no BR/EDR frame is programmed; a link costs a frame every two slots
+    (as on the hardware, the firmware's own work). Ten emulated seconds of the speaker streaming
+    run in under 3 s.
+  - **Not yet.** The device as a master (inquiry, page, master frames: format 8, 4, 2 frames end
+    without anything on the air), SSP and Secure Connections, sniff, role switch, SCO/eSCO, EDR
+    packet types, AFH and hopping, E0.
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.
@@ -1147,6 +1220,7 @@ shows it.
 | 11 | BLE peers on the medium | scan RSSI by distance; supervision timeout when out of range |
 | 12 | Ambient, pose → IMU, epoch; new sensor traits | rotate 90° in a scenario: accelerometer axes swap in firmware output; ENV readings follow a ramp |
 | 13 | HE rates and `esp_wifi_rxctrl_t` on C6/C5, 5 GHz on C5 | C6 firmware reports HE MCS from the model (built: see Status) |
+| 14 | BR/EDR on the ESP32's own controller; a phone with LMP, L2CAP, SDP, RFCOMM, A2DP, AVRCP | the Atom Echo's speaker firmware plays the phone's tone (built: see Status) |
 
 ### Validation case: MicroStation's full ring
 

@@ -2,22 +2,22 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 471,
+  "images": 473,
   "devices": 241,
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 426,
-   "partial": 2,
+   "proven": 429,
+   "partial": 1,
    "firmware-bug": 26,
    "not-run": 5,
    "not-emulated": 12
   },
   "soc": {
    "esp32": {
-    "images": 47,
-    "proven": 45,
-    "partial": 1,
+    "images": 49,
+    "proven": 48,
+    "partial": 0,
     "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
@@ -81,9 +81,9 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 54,
-    "proven": 51,
-    "partial": 1,
+    "images": 56,
+    "proven": 54,
+    "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
     "not-emulated": 1
@@ -5036,7 +5036,7 @@
       "[ble-error]"
      ],
      "golden": null,
-     "notes": "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
+     "notes": "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm/mod.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
     },
     {
      "device": "bread-compact-esp32",
@@ -5178,6 +5178,130 @@
      ],
      "golden": null,
      "notes": "The ESP32 initiates (control structure format 15): its own controller answers the world sensor's ADV_IND with a CONNECT_IND and runs master connection events (format 2); blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link, as it does on hardware with such a peer."
+    }
+   ]
+  },
+  {
+   "id": "diy/bread_compact_esp32/idf-bt-spp-acceptor-esp32.bin",
+   "vendor": "diy",
+   "family": "bread_compact_esp32",
+   "name": "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-bt-spp-acceptor-esp32.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor esp32",
+   "source": "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/bt_spp_acceptor, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "bread-compact-esp32",
+     "status": "proven",
+     "proofs": [
+      "spp"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "bread-compact-esp32",
+     "name": "spp",
+     "role": "main",
+     "seconds": 11,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "inquiry: found 24:0a:c4:4d:35:03 class 0x001f00",
+      "name \"ESP_SPP_ACCEPTOR\"",
+      "sdp: serial port on RFCOMM channel 1",
+      "Input pin code: 1234",
+      "authentication success: m5emu phone",
+      "ESP_SPP_SRV_OPEN_EVT status:0",
+      "spp: connected on channel 1",
+      "speed(7.284415s ~ 10.284415s)"
+     ],
+     "absent": [
+      "ASSERT",
+      "Guru Meditation",
+      "no credits"
+     ],
+     "golden": null,
+     "notes": "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line)."
+    }
+   ]
+  },
+  {
+   "id": "diy/bread_compact_esp32/idf-a2dp-sink-esp32.bin",
+   "vendor": "diy",
+   "family": "bread_compact_esp32",
+   "name": "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-a2dp-sink-esp32.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink esp32",
+   "source": "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/a2dp_sink, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "bread-compact-esp32",
+     "status": "proven",
+     "proofs": [
+      "a2dp"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "bread-compact-esp32",
+     "name": "a2dp",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "A2DP audio stream configuration, codec type: 0",
+      "A2DP audio state: Started",
+      "Audio packet count: 300",
+      "A2DP audio state: Suspended",
+      "(loudest 440 Hz at -6.2 dBFS)"
+     ],
+     "absent": [
+      "ASSERT",
+      "Guru Meditation"
+     ],
+     "golden": null,
+     "notes": "The phone pages the sink, pairs with its fixed PIN, configures SBC (44.1 kHz stereo, bitpool 35) and streams three seconds of a 440 Hz sine; the example decodes it and writes it to I2S (the run's report names the loudest tone sent)."
     }
    ]
   },
@@ -12293,17 +12417,45 @@
    "parts": [],
    "members": [],
    "notes": "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
-   "status": "partial",
-   "status_notes": "a Bluetooth speaker: the ESP32's Bluetooth controller is not modelled, and it asserts in ld.c line 343",
-   "status_link": "devices/m5stack/src/atom_echo/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "atom-echo",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "bt-speaker"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atom-echo",
+     "name": "bt-speaker",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "inquiry: found 24:0a:c4:4d:35:03 class 0x240414",
+      "name \"M5_SPEAKER_T1\"",
+      "pairing: the device's SRES matches: paired",
+      "A2DP audio state: Started",
+      "AVRC conn_state evt: state 1",
+      "Audio packet count 300",
+      "A2DP audio state: Suspended",
+      "(loudest 1000 Hz at -6.2 dBFS)"
+     ],
+     "absent": [
+      "ASSERT",
+      "Guru Meditation"
+     ],
+     "golden": null,
+     "notes": "A Bluetooth speaker on the ESP32's own BR/EDR controller (crates/soc/esp32/src/btdm/bredr.rs): the world's phone finds it by inquiry (its name in the EIR), pages it, pairs with PIN 1234, opens an AVDTP stream and sends three seconds of a 1 kHz sine as SBC; the firmware decodes it and plays it on I2S (the run's report names the loudest tone sent). Its AVRCP controller connects to the phone's target."
+    }
+   ]
   },
   {
    "id": "m5stack/atom_echo/m5stack-atom-echo-esp32.factory.bin",
@@ -16237,7 +16389,7 @@
       "ASSERT_PARAM"
      ],
      "golden": "tests/golden/stickc-plus/factory.png",
-     "notes": "Past its Bluetooth controller's start, which asserted in lld.c line 289 before the ESP32's BT core (crates/soc/esp32/src/btdm.rs) was modelled: the IMU test page."
+     "notes": "Past its Bluetooth controller's start, which asserted in lld.c line 289 before the ESP32's BT core (crates/soc/esp32/src/btdm/mod.rs) was modelled: the IMU test page."
     }
    ]
   },

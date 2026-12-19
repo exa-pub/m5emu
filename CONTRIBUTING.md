@@ -37,7 +37,9 @@ m5emu --script input.txt …            # timed input: `5.0 touch 108 212 1`, `2
                                       # `1.0 mic 1000 5` (a 1 kHz tone for the microphones, 5 s),
                                       # `1.0 micwav speech.wav 0.5` (a recording, 16-bit PCM WAV, at half its level),
                                       # `3.0 board {"t":"key","name":"a","down":true}` (a board command, as the page sends it)
-m5emu --debug wifi,i2c,spi3,net …     # what the models do (`usb_otg`: the OTG core and the USB host; `clock`: each change of the
+                                      # `4.0 bt connect`, `6.0 bt play tone 1000 3` (the world's Bluetooth phone: `bt inquire [S]`,
+                                      # `bt connect [ADDR]`, `bt pin DIGITS`, `bt spp`, `bt send TEXT`, `bt a2dp`, `bt stop`, `bt disconnect`)
+m5emu --debug wifi,i2c,spi3,net …     # what the models do (`bt`: the ESP32's BR/EDR frames and the phone's packets; `usb_otg`: the OTG core and the USB host; `clock`: each change of the
                                       # CPU clock); `mmio` prints every register access, `camera` each VSYNC and where the frame went
 m5emu --log-periph …                  # the first access to each register nothing models
 m5emu --dump-regs --disasm 0x400d1234,20 …   # CPU registers and a disassembly when the run ends

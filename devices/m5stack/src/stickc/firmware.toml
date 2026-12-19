@@ -52,7 +52,7 @@ name = "factory"
 seconds = 8
 console = ["M5StickCPlus initializing...OK"]
 absent = ["ASSERT_PARAM"]
-notes = "Past its Bluetooth controller's start, which asserted in lld.c line 289 before the ESP32's BT core (crates/soc/esp32/src/btdm.rs) was modelled: the IMU test page."
+notes = "Past its Bluetooth controller's start, which asserted in lld.c line 289 before the ESP32's BT core (crates/soc/esp32/src/btdm/mod.rs) was modelled: the IMU test page."
 
 [[firmware]]
 name = "M5StickC factory test v0.0.1"

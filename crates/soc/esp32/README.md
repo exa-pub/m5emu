@@ -10,14 +10,21 @@ Espressif SoC.
 
 - Bluetooth: the baseband core at 0x3FF7_1000 (RivieraWaves' dual-mode BT/BLE 4.2 IP, BR/EDR
   registers from 0x000, BLE from 0x200, exchange memory at 0x3FFB_0000) is modelled in
-  [btdm.rs](src/btdm.rs) from the mask ROM's link layers (`r_ld_*`, `r_lld_*`, `r_ea_*`) and
+  [btdm](src/btdm/mod.rs) from the mask ROM's link layers (`r_ld_*`, `r_lld_*`, `r_ea_*`) and
   ESP-IDF v5.5's `libbtdm_app`: clock, interrupts, timers, modem sleep, and the BLE half's event
   table, which advertises on the world's air, scans it, initiates and runs connections as a slave
   and as a master. The control structures and descriptors are laid out as RivieraWaves' BLE 4.2
   core keeps them ([reg_ble_em_cs.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_cs.h),
   [reg_ble_em_rx_desc.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_rx_desc.h) of Beken's BK3435 SDK: the same IP, with the
   receive threshold in LINK and the fields from SYNCWL two bytes lower), checked against the
-  structures the controller builds. Bluetooth Classic events are not run.
+  structures the controller builds. The BR/EDR half ([btdm/bredr.rs](src/btdm/bredr.rs)) runs
+  the frames the link driver puts into the same event table (control structures of 102 bytes
+  from EM 0x1DEE, read off `ld_pscan_em_init`, `ld_pscan_frm_cbk` and `ld_iscan_frm_cbk` and
+  laid out as RivieraWaves' BT core headers have them,
+  [reg_em_bt_cs.h](https://github.com/CcrealB/PTN101x/blob/76cf7ce67cdf1fb9c81ca6d8be38d79d1edd544d/rw_ble/Src/ip/bt/import/reg/reg_em_bt_cs.h)):
+  inquiry scan (the FHS and EIR answer), page scan (the master's FHS and the sync time) and the
+  link as a slave, against the world's phone (docs/world.md, step 14). The ESP32 as a BR/EDR
+  master (inquiry, page) is not modelled yet.
 
 ## Datasheets
 
