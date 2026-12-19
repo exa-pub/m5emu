@@ -22,24 +22,24 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 418 proven, 5 partial, 26 firmware bug, 5 not run, 12 not emulated.
+467 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 421 proven, 3 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 46 | 44 | 1 | 1 |  |  |
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
-| esp32c6 | 37 | 37 |  |  |  |  |
-| esp32p4 | 51 | 31 | 3 | 16 | 1 |  |
+| esp32c6 | 38 | 38 |  |  |  |  |
+| esp32p4 | 51 | 33 | 1 | 16 | 1 |  |
 | esp32s3 | 300 | 276 | 1 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 11 | 11 |  |  |  |  |
-| [demo](#demo) | 50 | 46 | 2 |  | 1 | 1 |
+| [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
+| [demo](#demo) | 50 | 47 | 1 |  | 1 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 109 | 2 |  | 3 | 3 |
+| [factory](#factory) | 117 | 110 | 1 |  | 3 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
@@ -57,6 +57,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c5 | ESP32-C5 network adapter (esp-hosted slave) |  | [wireless_tag/wtp4c5mp07s](#wireless_tagwtp4c5mp07s) | `wtp4c5mp07s` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
+| esp32c6 | LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged) | 2.12.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | 2.13.1 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-p4x` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
@@ -82,7 +83,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32p4 | Brookesia chatbot (P4) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
 | esp32p4 | Brookesia chatbot (P4X) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
-| esp32p4 | edge_agent |  | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **partial** |
+| esp32p4 | edge_agent |  | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32p4 | screen_lvgl_touch_test |  | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32s3 | Brookesia chatbot |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | LVGL demos |  | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
@@ -178,7 +179,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029 | 20261029 | [waveshare/esp32_c6_touch_lcd_2_8](#waveshareesp32_c6_touch_lcd_2_8) | `esp32-c6-touch-lcd-2.8` | **proven** |
 | esp32p4 | Guition factory demo V1.5 (ESP-Brookesia phone UI) | V1.5 | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32p4 | Guition factory demo V2.2 (P4 v1.x) | V2.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **partial** |
-| esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **partial** |
+| esp32p4 | LilygoBox factory v1.2.4 (merged) | 1.2.4 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32p4 | Tab5 UserDemo v0.4 | 0.4 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105 | 20261105 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-10.1` | **proven** |
@@ -1496,9 +1497,10 @@ LILYGO T-Display-P4: [firmware.toml](../devices/lilygo/src/t_display_p4/firmware
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [LilygoBox factory v1.2.4 (merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin) | factory | 1.2.4 | esp32p4 | merged-bin | 4.3 MB | `588ead1bea2e…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.4](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/tag/v1.2.4) | **partial**: brings up its expander on the LP I2C controller, the HI8561, the ES8311, the RTC and the gauge, then waits for the HI8561's touch half (I2C 0x68), which is not modelled ("WaitForTouchReady failed"), and restarts ([note](../devices/lilygo/src/t_display_p4/README.md)) |
-| [edge_agent](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin) | demo |  | esp32p4 | merged-bin | 16.0 MB | `f7bcfeaade14…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **partial**: shows its screen, then aborts in esp_wifi_init: ESP-Hosted finds no SDIO card, as the board's ESP32-C6 (its enable an XL9535 line) is not modelled ([note](../devices/lilygo/src/t_display_p4/README.md)) |
-| [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo |  | esp32p4 | merged-bin | 876 KB | `521b22530cd8…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `lvgl-touch-test` screen, console, 6 s |
+| [LilygoBox factory v1.2.4 (merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.4/lilygobox-t-display-p4-v1.0-esp32p4-v1.0-v1.2.4-merged.bin) | factory | 1.2.4 | esp32p4 | merged-bin | 4.3 MB | `588ead1bea2e…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.4](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/tag/v1.2.4) | **proven**: `welcome` screen, console, 12 s; `home` screen, touch, 14 s |
+| [edge_agent](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin) | demo |  | esp32p4 | merged-bin | 16.0 MB | `f7bcfeaade14…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `edge-agent` screen, coprocessor, console, 8 s |
+| [LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.3/lilygobox-esp32c6-v0.0-v2.12.3-merged.bin) | coprocessor | 2.12.3 | esp32c6 | merged-bin | 1.2 MB | `57fb270d5e55…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.3](https://github.com/Xinyuan-LilyGO/T-Display-P4#flashing-the-coprocessor-network-adapter-firmware) | **proven**: `edge-agent` (as co-processor of edge_agent) screen, console, 8 s |
+| [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo |  | esp32p4 | merged-bin | 876 KB | `521b22530cd8…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `lvgl-touch-test` screen, console, 6 s; `lvgl-touch-draw` screen, touch, 7 s |
 | [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | 2.0.3 | esp32p4 | merged-bin | 10.7 MB | `ceb010e0bd45…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `xiaozhi` screen, console, 6 s |
 
 #### lilygo/t_display_s3

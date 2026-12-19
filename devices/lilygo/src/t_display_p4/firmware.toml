@@ -10,8 +10,19 @@ url = "https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2
 sha256 = "588ead1bea2e954af281da2220454c5da466cfe7fbd3afb3a8fc20a0e642216d"
 size = 4490512
 notes = "Variant v1.0."
-status = "partial"
-status_notes = "brings up its expander on the LP I2C controller, the HI8561, the ES8311, the RTC and the gauge, then waits for the HI8561's touch half (I2C 0x68), which is not modelled (\"WaitForTouchReady failed\"), and restarts"
+
+[[firmware.proof]]
+name = "welcome"
+seconds = 12
+console = ["HI8561 init success (touch address: 0X20011120", "InitHi8561Touch success", "LilygoBox initialized on T-Display-P4"]
+notes = "LilygoBox's first-boot welcome page. It reaches the XL9535 through the P4's LP I2C controller, finds the HI8561's touch half by its section tables (I2C 0x68, reset through the expander's IO3) and fades the backlight in with an LEDC gamma fade, whose end it waits for."
+
+[[firmware.proof]]
+name = "home"
+seconds = 14
+script = "10.0 touch 270 1087 1\n10.2 touch 270 1087 0"
+console = ["LilygoBox initialized on T-Display-P4"]
+notes = "A tap on \"Get started\", read from the HI8561's coordinate report, opens the home screen (clock, battery from the BQ27220, the apps)."
 
 [[firmware]]
 name = "edge_agent"
@@ -22,9 +33,26 @@ url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmwa
 file = "T-Display-P4_v1.0_edge_agent__firmware_202606021556.bin"
 sha256 = "f7bcfeaade1487b7d0ab717f43922ff79cafb6de658c510d1dab97e49b5e786b"
 size = 16777216
-notes = "Variant v1.0."
-status = "partial"
-status_notes = "shows its screen, then aborts in esp_wifi_init: ESP-Hosted finds no SDIO card, as the board's ESP32-C6 (its enable an XL9535 line) is not modelled"
+notes = "Variant v1.0. esp-claw's edge_agent (board lilygo_t_display_p4_v1); its ESP-Hosted host is the registry's esp_hosted 2.12.3, the version esp-claw pinned when it was built."
+
+[[firmware.proof]]
+name = "edge-agent"
+seconds = 8
+coprocessor = "lilygobox-esp32c6-v0.0-v2.12.3-merged.bin"
+console = ["HI8561 touch info address: 0x20011120", "transport: Identified slave [esp32c6]", "Provisioning AP active: esp-claw-000000"]
+notes = "The agent's screen with the C6 up: the XL9535 drives the C6's enable high (IO14), ESP-Hosted finds the C6 on SD slot 1 and the C6 opens the provisioning access point. Its slave reset is \"GPIO 100\", an expander pin the firmware does not link to a driver, so the C6 is not pulsed."
+
+[[firmware]]
+name = "LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.3/lilygobox-esp32c6-v0.0-v2.12.3-merged.bin"
+sha256 = "57fb270d5e5554fd8adf7a408e59fb2215b1ca5adea8485bb7c5f4b5d877b82b"
+size = 1272064
+source = "https://github.com/Xinyuan-LilyGO/T-Display-P4#flashing-the-coprocessor-network-adapter-firmware"
+notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor. The network-adapter image LILYGO's T-Display-P4 README points to (the LilygoBox release that last carries it): ESP-Hosted-MCU slave 2.12.3 (\"network_adapter\", SDIO)."
 
 [[firmware]]
 name = "screen_lvgl_touch_test"
@@ -39,8 +67,15 @@ size = 896544
 [[firmware.proof]]
 name = "lvgl-touch-test"
 seconds = 6
-console = ["Get hi8561 chip id success (id: 0X8561)", "InitXl9535 success"]
-notes = "LILYGO's touch test page over MIPI-DSI, with no touch: the HI8561's touch half is not modelled, so its report section stays unknown (\"invalid report section\")."
+console = ["Get hi8561 chip id success (id: 0X8561)", "HI8561 init success (touch address: 0X20011120", "InitHi8561Touch success", "InitXl9535 success"]
+notes = "LILYGO's touch test page over MIPI-DSI, untouched; its driver finds the HI8561's touch half by its section tables."
+
+[[firmware.proof]]
+name = "lvgl-touch-draw"
+seconds = 7
+script = "4.0 touch 120 400 1\n4.2 touch 200 500 1\n4.4 touch 280 600 1\n4.6 touch 360 700 1\n4.8 touch 420 800 1"
+console = ["InitHi8561Touch success"]
+notes = "A finger drawn across the page and held: the test reads whole frames of the HI8561's coordinate report and draws the trace, a marker and the contact's coordinates."
 
 [[firmware]]
 name = "LilyGO xiaozhi v2.0.3 (HI8561 panel)"
@@ -57,4 +92,4 @@ notes = "an rm69a10 (AMOLED) build sits next to it"
 name = "xiaozhi"
 seconds = 6
 console = ["hi8561: panel_hi8561 display on", "Application: STATE: configuring"]
-notes = "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration; without the C6 (its enable is an XL9535 line, not modelled) ESP-Hosted's card init fails, and the HI8561's touch half does not answer."
+notes = "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Run without a C6 image (which ESP-Hosted version this build carries is not known), ESP-Hosted's card init fails."

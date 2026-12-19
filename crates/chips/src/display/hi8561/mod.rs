@@ -5,7 +5,8 @@
 //! registers are kept without effect. xiaozhi's driver reads nothing back; LILYGO's drivers check
 //! RDID1 (DAh) and RDID2 (DBh) for 85h and 61h (cpp_bus_driver `hi8561.h` `kChipId = 0x8561`, read
 //! from `kRoChipIdStart = 0xDA` on; esp-claw's `esp_lcd_hi8561.c`, `HI8561_PANEL_ID`). RDID3 (DCh)
-//! is unknown and reads as zero. The touch half (I2C 0x68, 32-bit register addresses) is not modelled.
+//! is unknown and reads as zero. The touch half (I2C 0x68, memory read by 32-bit address) is
+//! `chips::touch::hi8561`, in `touch.rs` here.
 use super::{Interface, PanelSpec};
 
 pub const HI8561_540X1168: PanelSpec = PanelSpec { interface: Interface::Dsi, ..PanelSpec::dcs("HI8561", 540, 1168, [0x85, 0x61, 0]) };

@@ -192,6 +192,9 @@ pub trait BoardModel: emu_snap::Snap {
     fn sd_cards(&self) -> Vec<(esp_periph::sdmmc::SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> { Vec::new() }
     /// A second chip with its own firmware on the board (a Wi-Fi co-processor), and how it is wired.
     fn coprocessor(&self) -> Option<crate::coproc::CoprocessorWiring> { None }
+    /// The level of the co-processor's enable where the board drives it rather than a pin of
+    /// the main chip (`coproc::BOARD_ENABLE`): an IO expander's output. `None` when it does not.
+    fn coprocessor_enable(&self) -> Option<bool> { None }
     /// The board's display for the UI/PNG: (width, height, RGB565 pixels, change counter).
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> { None }
     /// Completed display frames (for the UI's statistics line).

@@ -139,6 +139,9 @@ pub trait Wiring: emu_snap::Snap {
     /// as a chip select — numbered from `EXT_PIN` up, with their levels now. The buses see their
     /// changes as they see a SoC pin's.
     fn ext_lines(&self) -> Vec<(u8, bool)> { Vec::new() }
+    /// The co-processor's enable where something besides a SoC pin drives it — an IO
+    /// expander's output (`esp_soc::coproc::BOARD_ENABLE` in the board's `CoprocessorWiring`).
+    fn coprocessor_enable(&self) -> bool { true }
 }
 emu_snap::snap_dyn!(dyn Wiring, dyn Wiring + Send);
 /// The first number of a line driven by something besides the SoC (`Wiring::ext_lines`): an
@@ -820,6 +823,9 @@ impl BoardModel for Board {
     fn display_quiet_push(&self) -> bool { true }
     fn gram(&self) -> Option<(Vec<u16>, usize, usize)> { self.with_shown(|p| p.gram()) }
     fn coprocessor(&self) -> Option<esp_soc::coproc::CoprocessorWiring> { self.coprocessor.clone() }
+    fn coprocessor_enable(&self) -> Option<bool> {
+        self.coprocessor.as_ref().filter(|w| w.enable_pin == esp_soc::coproc::BOARD_ENABLE).map(|_| self.rails.powered && self.wiring.coprocessor_enable())
+    }
     fn sd_cards(&self) -> Vec<(SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> {
         self.sd_host.iter().map(|(pins, slot)| (*pins, Box::new(SdHostCard { slot: slot.clone(), power: self.card_power.clone(), four_lines: pins.four_lines() }) as Box<dyn esp_periph::sdmmc::SdCard + Send>)).collect()
     }
