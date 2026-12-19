@@ -19,4 +19,4 @@ script = """
 6.2 board {"t":"key","name":"k0","down":false}
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
-notes = "Wi-Fi setup screen; K0 (BOOT) starts the audio test."
+notes = "Wi-Fi setup screen. The audio test starts 2.1 s in without any input, before K0 (BOOT) is clicked at 6 s, and the run with the keys mutated dead is the same: either a key reads pressed at start or the firmware enters the test by itself (open, docs/audit/evidence.md); the click proves nothing yet."
