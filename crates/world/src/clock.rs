@@ -1,5 +1,5 @@
 //! What a run is a function of, besides the firmware and the scenario: the seed every random
-//! draw comes from and the epoch emulated time starts at (docs/world.md, "Determinism").
+//! draw comes from and the epoch emulated time starts at (docs/world/README.md, "Determinism").
 //!
 //! The world never reads the wall clock. Emulated time is the SoC's cycle count in µs; the
 //! epoch says which Unix time µs 0 is. Random numbers come from SplitMix64 streams over

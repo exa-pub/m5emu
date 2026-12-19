@@ -4,7 +4,7 @@ A chip's WiFi MAC model sees the world only through the `Air` trait (`crates/wor
 which is chip-neutral; `wifi::Station` implements it. Each SoC crate's adapter translates
 between it and the chip's descriptors and registers; the addresses (receive ring, PLCP words,
 transmit result words) are in that crate's source. The access point behind the seam is in
-[world-ap.md](world-ap.md), the medium in [world-radio.md](world-radio.md).
+[ap.md](ap.md), the medium in [radio.md](radio.md).
 
 ## What a SoC MAC model must expose
 

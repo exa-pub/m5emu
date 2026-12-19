@@ -3,7 +3,7 @@
 m5emu runs unmodified firmware on the real mask ROM of an Espressif SoC and shows the board it is
 on in a web page. This page is the map: the layers, the run loop and its time. Each part is
 described in the README of its crate; the deeper designs are in [jit.md](jit.md),
-[snapshots.md](snapshots.md) and [world.md](world.md).
+[snapshots.md](snapshots.md) and [world/](world/README.md).
 
 ## Layers
 
@@ -64,13 +64,13 @@ their turn. `--fast` drops only the pacing.
 - **Exact shortcuts.** One core may run several quanta while the others idle, and busy rounds may
   be batched (`ESP32SIM_VQ`, `ESP32SIM_BB`); both keep the interleaving of the plain schedule.
 - **The world** advances in the same time: `world.advance_to(now)` from the bus's tick, so a frame
-  arrives at its due microsecond ([world.md](world.md)).
+  arrives at its due microsecond ([world/](world/README.md)).
 - **Stopping points.** `pause_at` stops the loop at an exact cycle, which branches and snapshots
   use to fork or save a machine that repeats its uninterrupted run ([snapshots.md](snapshots.md)).
 
 A run repeats byte for byte for the same binary, options, seed, epoch and firmware: no model
 reads the host's clock or random numbers, and the only threads (the web server and the NAT) meet
-the machine at fixed points ([world.md](world.md#determinism-and-the-real-network-boundary)).
+the machine at fixed points ([world/](world/README.md#determinism-and-the-real-network-boundary)).
 
 Within a quantum a core runs compiled blocks where it can and interprets otherwise; the
 interpreter is the reference the JIT is tested against ([jit.md](jit.md)).

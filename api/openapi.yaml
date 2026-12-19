@@ -400,7 +400,7 @@ components:
           enum: [openwrt-ath9k, openwrt-mt7915, consumer-broadcom, enterprise, keenetic-kn1011, bench]
           default: openwrt-ath9k
           description: >-
-            The access point's implementation (docs/world-ap-profiles.md): its timers, rate
+            The access point's implementation (docs/world/ap-profiles.md): its timers, rate
             control, retries and queue limits.
 
     GetCommand:
@@ -417,7 +417,7 @@ components:
 
     WorldCommand:
       description: >-
-        A scenario command for the world around the device (docs/world.md), applied at the
+        A scenario command for the world around the device (docs/world/README.md), applied at the
         emulated time it arrives; the log says what it did. The first one puts the access point
         at the origin and the device 2 m east on a radio medium; until then the link is fixed.
       type: object

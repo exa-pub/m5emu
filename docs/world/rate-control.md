@@ -1,8 +1,8 @@
 # WiFi: the access point's rate control
 
-How the [access point](world-ap.md) chooses the rate of data to the station, and how its MAC
-sends them again, per [profile](world-ap-profiles.md): Minstrel-HT with ath9k's retries, a
-stepper for the Broadcom guesses, and [MediaTek's MAC and firmware](world-mediatek.md). The code
+How the [access point](ap.md) chooses the rate of data to the station, and how its MAC
+sends them again, per [profile](ap-profiles.md): Minstrel-HT with ath9k's retries, a
+stepper for the Broadcom guesses, and [MediaTek's MAC and firmware](mediatek.md). The code
 is `crates/world/src/wifi/rate.rs` and `profile.rs`.
 
 ## Minstrel-HT and ath9k

@@ -6,7 +6,7 @@
 //!   10.0.2.3  DNS
 //!   10.0.2.15 the station
 //! Traffic to the world's servers goes to `endpoint`, other traffic to the outside through the
-//! NAT to the host (`nat`) when there is one, and TCP is refused otherwise (docs/world-network.md).
+//! NAT to the host (`nat`) when there is one, and TCP is refused otherwise (docs/world/network.md).
 
 pub mod boundary;
 pub mod endpoint;

@@ -1,4 +1,4 @@
-//! Bluetooth BR/EDR in the world (docs/world-bluetooth.md): a phone on the same medium as WiFi and
+//! Bluetooth BR/EDR in the world (docs/world/bluetooth.md): a phone on the same medium as WiFi and
 //! BLE that inquires, pages the device, runs the link as the master and speaks LMP, L2CAP, SDP,
 //! RFCOMM (a serial port client), AVDTP with an SBC source (A2DP) and a minimal AVRCP above it.
 //! The protocol stack is the world's own; the device runs its firmware's.
@@ -249,7 +249,7 @@ impl Bt {
         self.phone.mode = Mode::Idle;
     }
 
-    /// `bt ...` commands (docs/world-bluetooth.md):
+    /// `bt ...` commands (docs/world/bluetooth.md):
     /// - `phone at X,Y`: where the phone stands (1 m from the device unless placed);
     /// - `inquire [SECONDS]`: inquiry with the GIAC (5 s), reporting what answers;
     /// - `pin DIGITS`: the PIN for legacy pairing (1234);

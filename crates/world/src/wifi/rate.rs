@@ -4,7 +4,7 @@
 //! firmware chooses the rates, and an HE station of an ath9k access point is an HT station) (`net/mac80211/rc80211_minstrel_ht.c`, read at
 //! [adc21867](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c);
 //! the file is GPL-2.0-only, so this is a reimplementation of what it does, not a copy; see also
-//! docs/world-rate-control.md):
+//! docs/world/rate-control.md):
 //!
 //! - **Groups.** Rates are kept in groups of one modulation family, guard interval and width
 //!   (HT20 long GI, HT20 short GI, HT40 ..., CCK, OFDM), in Linux's group order. A group is

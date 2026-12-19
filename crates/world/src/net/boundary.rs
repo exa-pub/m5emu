@@ -1,4 +1,4 @@
-//! The boundary to the host's real network (docs/world.md, "Determinism and the real-network
+//! The boundary to the host's real network (docs/world/README.md, "Determinism and the real-network
 //! boundary", boundary 1). Everything the host's sockets hand the NAT passes through here, so a
 //! live session can be recorded and played back.
 //!
@@ -97,7 +97,7 @@ impl Event {
 /// The recording, shared between the NAT's boundary and the machine's page input.
 pub type SharedLog = std::sync::Arc<std::sync::Mutex<Box<dyn Write + Send>>>;
 
-/// Input from the page or the HTTP API (boundary 2 of docs/world.md): the cycle the machine
+/// Input from the page or the HTTP API (boundary 2 of docs/world/README.md): the cycle the machine
 /// applied it at and the message, text or (binary messages) hexadecimal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PageEvent { pub cycle: u64, pub binary: bool, pub data: String }

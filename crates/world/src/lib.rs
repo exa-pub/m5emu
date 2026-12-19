@@ -1,4 +1,4 @@
-//! The world around the emulated device (docs/world.md): the air the WiFi MAC hears, the
+//! The world around the emulated device (docs/world/README.md): the air the WiFi MAC hears, the
 //! network behind the access point, the boundary to the host's real network, and the clock,
 //! seed and epoch everything in it is derived from.
 //!

@@ -1,7 +1,7 @@
 # WiFi: MediaTek's MAC and firmware
 
-The MediaTek [profiles](world-ap-profiles.md) (`openwrt-mt7915`, `keenetic-kn1011`, `bench`)
-model the MT7915's [rate control](world-rate-control.md) and retries from mt76, MediaTek's own
+The MediaTek [profiles](ap-profiles.md) (`openwrt-mt7915`, `keenetic-kn1011`, `bench`)
+model the MT7915's [rate control](rate-control.md) and retries from mt76, MediaTek's own
 driver `mt_wifi` and MicroStation's capture (`rate::Agbs`, `profile::TxRetry::PerMpdu`). In both
 drivers rate adaptation runs in the chip's firmware: the driver sends the station's rates and the
 algorithm and reads statistics back.
@@ -34,7 +34,7 @@ MCS 0 to single frames at 6 and 1 Mbit/s within one frame's budget, and legacy r
 hundreds of ms after the stall. It decoded data only at MCS 0-1 and legacy rates, so the
 table's upper entries and how the firmware climbs back above MCS 1 are not in it. The model
 stays at legacy rates longer and gives the first frame up later than the router (the numbers
-are in the [known discrepancies](../crates/world/README.md#known-discrepancies)).
+are in the [known discrepancies](../../crates/world/README.md#known-discrepancies)).
 
 [mt76-connac-mac-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt76_connac_mac.c
 [mtwifi-fmac]: https://github.com/hanwckf/rt-n56u/blob/23387b278a7cf728748af606760758f5d59d1451/trunk/proprietary/rt_wifi/rtpci/7.3.0.1/mt7915/mac/mt_fmac.c "MediaTek mt_wifi 7.3.0.1 for the MT7915"

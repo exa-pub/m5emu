@@ -2,9 +2,9 @@
 
 The access point (`crates/world/src/wifi/`) beacons, answers probe requests, and runs open
 authentication, association and the WPA2 four-way handshake; it advertises HT and WMM, and its
-data goes to [the network](world-network.md) behind it. How it queues, aggregates, retries and
-chooses rates follows a named implementation, its [profile](world-ap-profiles.md); the rates are
-chosen by its [rate control](world-rate-control.md).
+data goes to [the network](network.md) behind it. How it queues, aggregates, retries and
+chooses rates follows a named implementation, its [profile](ap-profiles.md); the rates are
+chosen by its [rate control](rate-control.md).
 
 ## Pipeline
 

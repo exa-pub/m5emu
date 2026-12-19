@@ -36,7 +36,7 @@ pub(crate) fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 /// The time a clock chip's `new()` starts at: 2000-01-01 00:00:00. No chip reads the host's
 /// clock, so that a run repeats; the board sets its clock to the world's epoch before the run
-/// (`Board::with_rtc`, the `rtc` board command, docs/world.md).
+/// (`Board::with_rtc`, the `rtc` board command, docs/world/README.md).
 pub(crate) const START_UNIX: i64 = SECS_2000;
 
 /// Calendar fields as the BCD registers of a clock chip hold them.

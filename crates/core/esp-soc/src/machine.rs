@@ -108,7 +108,7 @@ pub struct Host {
     pub paused: bool,
     pub powered: bool,
     /// page and API input recorded as it is applied, or played back instead of it (`--record`,
-    /// `--replay`: boundary 2 of docs/world.md)
+    /// `--replay`: boundary 2 of docs/world/README.md)
     pub input: Option<world::net::boundary::InputJournal>,
     /// the directory files named by the page or the API may come from (`--files`); none without it
     pub files: Option<std::path::PathBuf>,

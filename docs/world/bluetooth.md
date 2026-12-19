@@ -1,7 +1,7 @@
 # BLE and Bluetooth in the world
 
 BLE peers, the phone that connects to the device and the Bluetooth Classic phone share [the radio
-medium](world-radio.md) with WiFi: positions, walls, path loss and interferers. A controller model
+medium](radio.md) with WiFi: positions, walls, path loss and interferers. A controller model
 reaches them through two seams the station implements, `ble::BleAir` and `bt::BtAir`.
 
 ## BLE

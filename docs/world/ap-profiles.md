@@ -4,7 +4,7 @@ A profile (`crates/world/src/wifi/profile.rs`) is the parameters of a named acce
 implementation: beacon interval and DTIM, EDCA, rate control, how data are sent again, the
 longest A-MPDU, the block-ack window, RTS/CTS, the queue limit per station and TID, and the AQM.
 `--wifi ...,profile=NAME`, `world ap NAME profile=NAME` and the page's WiFi tab pick one. How
-the rates are chosen is in [world-rate-control.md](world-rate-control.md).
+the rates are chosen is in [rate-control.md](rate-control.md).
 
 - **`openwrt-ath9k`** (the default): everything in mac80211 and the driver's software.
   - Beacon 100 TU, DTIM 2, best effort AIFSN 3 and CW 15-63 ([hostapd.conf][hostapd]).
@@ -18,7 +18,7 @@ the rates are chosen is in [world-rate-control.md](world-rate-control.md).
   - fq's 8192 packets, all one station's when it is alone, and CoDel with target 20 ms and
     interval 100 ms ([fq_impl.h][fq], [tx.c][tx]).
 - **`openwrt-mt7915`**: mac80211's queues and CoDel with the MT7915's firmware rate control and
-  MAC ([MediaTek's MAC and firmware](world-mediatek.md)): 15 transmissions per MPDU
+  MAC ([MediaTek's MAC and firmware](mediatek.md)): 15 transmissions per MPDU
   ([mt76_connac_mac.c][mt76-connac-mac-612]), the station's Buffer Size as the window
   ([mt76_connac_mcu.c][mt76-connac-612]), an RTS before every A-MPDU (the packet-count threshold
   2, ibid.) at 12 Mbit/s (**guess**), A-MPDUs of at most 5.3 ms (**guess**, `aPPDUMaxTime`), and
@@ -36,7 +36,7 @@ the rates are chosen is in [world-rate-control.md](world-rate-control.md).
   the vendor stepper, four rates of 7 tries, 10 tries per subframe, 4 ms A-MPDUs, the station's
   window, no RTS, 1024 packets per queue and a 300 ms lifetime.
 - **`enterprise`**: `consumer-broadcom` with 802.11k, 802.11v and 802.11r
-  ([world-ap.md](world-ap.md#several-access-points-failures-and-roaming)).
+  ([ap.md](ap.md#several-access-points-failures-and-roaming)).
 
 Not modelled: mac80211's airtime limits (AQL, 5 and 12 ms per station and AC,
 [cfg80211.h][cfg80211]), the power-save buffer's totals (512 frames, 128 broadcast, expiry after

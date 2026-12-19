@@ -1,4 +1,4 @@
-//! Access point profiles (docs/world-ap-profiles.md): the parameters of a named
+//! Access point profiles (docs/world/ap-profiles.md): the parameters of a named
 //! implementation. Values without a source are marked **guess** here and in the README.
 //!
 //! Sources: hostapd.conf (beacon, DTIM, EDCA), ath9k's `init.c` (`max_rate_tries` 10), `ath9k.h`

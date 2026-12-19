@@ -97,7 +97,7 @@ pub struct Station {
     pub ble: crate::ble::Ble,
     /// the BR/EDR phone (`bt ...` commands)
     pub bt: crate::bt::Bt,
-    /// power save (docs/world-ap.md, "Power save"): the station said it dozes (PM bit of its last
+    /// power save (docs/world/ap.md, "Power save"): the station said it dozes (PM bit of its last
     /// frame to the access point), the PS-Polls not answered yet, and whether the group frames
     /// buffered for the last DTIM beacon may go now
     sta_ps: bool,
@@ -144,7 +144,7 @@ pub const RX_DESC_HAS_DATA: u32 = 1 << 30;
 const RELAY_FRAME_MAX: usize = 1518;
 const RELAY_QUEUE: usize = 64;
 /// The noise floor in a 20 MHz channel: -174 dBm/Hz thermal noise + 10 log10(20 MHz) = -101 dBm,
-/// plus a receiver noise figure of 7 dB (**guess**, docs/world-radio.md).
+/// plus a receiver noise figure of 7 dB (**guess**, docs/world/radio.md).
 pub const NOISE_FLOOR_DBM: i8 = -94;
 /// EDCA best effort of a station (hostapd.conf `wmm_ac_be_*`: aifs 3, cwmin 15). The access
 /// point's come from its profile.
@@ -765,7 +765,7 @@ impl Station {
         self.medium.get_or_insert_with(|| Medium::new(2.0, rng))
     }
 
-    /// A scenario command for the world (docs/world.md, "Scenarios and live control"), at `now_us`:
+    /// A scenario command for the world (docs/world/README.md, "Scenarios and live control"), at `now_us`:
     ///
     /// - `device at X,Y [floor N]`, `ap at X,Y [floor N]`: put it there (metres);
     /// - `move device|ap to X,Y [speed M/S]`: go there in a straight line (at once without a speed);
@@ -832,7 +832,7 @@ impl Station {
                 Ok(p.summary())
             }
             ["net", "ping", "every", ms] => {
-                // the gateway pings the station: downlink latency, power save (docs/world-ap.md)
+                // the gateway pings the station: downlink latency, power save (docs/world/ap.md)
                 let ms: f64 = ms.trim_end_matches("ms").parse().map_err(|_| format!("{ms}: milliseconds"))?;
                 if ms < 1.0 { return Err("every 1 ms at least".into()); }
                 let net = self.net.as_mut().ok_or("no network")?;

@@ -3,7 +3,7 @@
 `crates/world/src/net/` is the network a station reaches through the access point: a small
 emulated subnet with its own services, the world's own servers, and a NAT to the host's network.
 How what the host hands in is recorded and replayed is in
-[world.md](world.md#determinism-and-the-real-network-boundary).
+[README.md](README.md#determinism-and-the-real-network-boundary).
 
 ## The emulated subnet
 
@@ -36,7 +36,7 @@ still a small relay: a guest segment that does not start at the next expected by
 whole (an overlap that also carries new bytes, or one that arrives out of order, waits for the
 guest's retransmission), its own retransmission timer is a fixed 300 ms that never backs off or
 gives up, a SYN gets no answer while all 64 flows are busy, and there is no window scaling, SACK
-or congestion control ([R19](risks.md)). The world's servers sit behind the same relay, so it
+or congestion control ([R19](../risks.md)). The world's servers sit behind the same relay, so it
 shapes their throughput too.
 
 A chip with an Ethernet transport can have the host relay the station's raw Ethernet frames

@@ -5,7 +5,7 @@ ones at the 802.11 MAC level, a radio medium, the network behind the access poin
 and a central, a Bluetooth phone, and the physical quantities sensor chips read. All of it can
 be scripted, runs the same way every time for a given seed, and can be changed live from the
 page. Values marked **guess** are not backed by a source; they are listed in the crate's [known
-discrepancies](../crates/world/README.md#known-discrepancies).
+discrepancies](../../crates/world/README.md#known-discrepancies).
 
 ## Principles
 
@@ -54,10 +54,10 @@ flowchart LR
 ```
 
 The world knows no SoC, chip or board. `wifi::Station` implements the three seams a SoC model
-sees: `Air` for the WiFi MAC ([the station](world-wifi.md)), `BleAir` and `BtAir` for the
-Bluetooth controllers ([BLE and Bluetooth](world-bluetooth.md)). Behind them are [the access
-points](world-ap.md) with [their rate control](world-rate-control.md), [the radio
-medium](world-radio.md) and [the network](world-network.md). `clock.rs` holds the seed, the
+sees: `Air` for the WiFi MAC ([the station](wifi.md)), `BleAir` and `BtAir` for the
+Bluetooth controllers ([BLE and Bluetooth](bluetooth.md)). Behind them are [the access
+points](ap.md) with [their rate control](rate-control.md), [the radio
+medium](radio.md) and [the network](network.md). `clock.rs` holds the seed, the
 random streams and the epoch; m5emu builds the world from `--wifi`, `--seed`, `--epoch` and
 `--script`.
 
@@ -74,7 +74,7 @@ random streams and the epoch; m5emu builds the world from `--wifi`, `--seed`, `-
   busy-time processes, sampled when the access point or the station contends for the medium.
 - **`--fast` changes nothing in the world**: it only stops pacing emulated time to the wall
   clock. It matters for the NAT, whose peers answer in wall time, so deterministic tests use
-  the world's own servers ([world-network.md](world-network.md)).
+  the world's own servers ([network.md](network.md)).
 
 ## Determinism and the real-network boundary
 
@@ -113,7 +113,7 @@ across libm implementations.
 ## Scenarios and live control
 
 One syntax serves `--script` (`<seconds> world <command>`), the page and the API
-(`{"t":"world","cmd":...}`, [api/openapi.yaml](../api/openapi.yaml)). The first command puts the
+(`{"t":"world","cmd":...}`, [api/openapi.yaml](../../api/openapi.yaml)). The first command puts the
 access point at the origin and the device 2 m east on the radio medium; until then the link is
 the fixed one of `--wifi`. The commands are documented where they are parsed:
 `Station::command` (`wifi/station.rs`), `ble.rs`, `bt/mod.rs` and `ambient.rs`.
