@@ -59,6 +59,12 @@ pub struct BlockCache {
     /// A block cut short by the caller's budget or a timer deadline resumes here rather than
     /// spawning a new block at the cut point: (entry index, arena index, pc at that index).
     pub(crate) resume: (u32, u32, u32),
+    /// A cut block whose entry a flush (or a snapshot's load) took away: (its first pc, the
+    /// offset of the instruction to go on with, that instruction's pc). The next dispatch at that
+    /// pc builds the block again from its start and goes on inside it, so the cut instruction is
+    /// charged as in the uninterrupted block (`static_extras` resets its scoreboard at a block's
+    /// start); a flush or a snapshot changes no timing. `(0, 0, 1)`: none.
+    rebuild: (u32, u32, u32),
     pub builds: u64,
     pub flushes: u64,
     /// Flush every this many builds (0: only when full). A debugging aid: with a small number
@@ -90,14 +96,22 @@ impl BlockCache {
     pub fn new() -> Self {
         let code = crate::jit::CodeCache::new(CODE_SIZE);
         BlockCache {
-                     entries: vec![Entry::EMPTY; ENTRIES], arena: Vec::with_capacity(ARENA_MAX + MAX_LEN), extras: Vec::new(), resume: (0, 0, 1), builds: 0, flushes: 0, flush_every: emu_core::blocks::flush_every_from_env(),
+                     entries: vec![Entry::EMPTY; ENTRIES], arena: Vec::with_capacity(ARENA_MAX + MAX_LEN), extras: Vec::new(), resume: (0, 0, 1), rebuild: (0, 0, 1), builds: 0, flushes: 0, flush_every: emu_core::blocks::flush_every_from_env(),
                      code, jit_enabled: crate::jit::DEFAULT_ON, code_priced: 0, dispatch_penalties: false, cut_ei: 0, cut_k: 0, observed: false, compiled: 0, jit_instructions: 0 }
     }
     pub fn flush(&mut self) {
+        if let Some(place) = self.cut_place() { self.rebuild = place; }
         for e in self.entries.iter_mut() { *e = Entry::EMPTY; }
         self.arena.clear(); self.extras.clear(); self.resume = (0, 0, 1);
         self.flushes += 1;
         if let Some(c) = &mut self.code { c.reset(); }
+    }
+    /// Where a block cut short goes on, as `rebuild` holds it, if one is.
+    fn cut_place(&self) -> Option<(u32, u32, u32)> {
+        let (rei, rk, rpc) = self.resume;
+        if rpc == 1 { return (self.rebuild.2 != 1).then_some(self.rebuild); }
+        let e = self.entries.get(rei as usize)?;
+        (e.pc != 1 && rk >= e.start && rk < e.start + e.n as u32).then_some((e.pc, rk - e.start, rpc))
     }
     /// Bytes of native code currently in use.
     pub fn code_bytes(&self) -> usize { self.code.as_ref().map(|c| c.used()).unwrap_or(0) }
@@ -281,12 +295,15 @@ fn find_block<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(u32, u32, u32), Tra
     let pc = cpu.pc;
     Ok({
         let (rei, rk, rpc) = cpu.blocks.resume;
+        // taken: a flush while building must not keep it (the caller resets it after us anyway)
+        cpu.blocks.resume.2 = 1;
+        let rebuild = std::mem::replace(&mut cpu.blocks.rebuild, (0, 0, 1));
         let resumed = if rpc == pc {
             refresh_priced_continuation(cpu, bus, rei);
             let e = &cpu.blocks.entries[rei as usize];
             (e.pc != 1 && BlockCache::valid(e, bus.page_versions()) && rk >= e.start && rk < e.start + e.n as u32)
                 .then_some((rei, rk, e.start + e.n as u32))
-        } else { None };
+        } else if rebuild.2 == pc { rebuilt(cpu, bus, rebuild) } else { None };
         if let Some(hit) = resumed { hit } else {
             let ei = BlockCache::index(pc);
             let e = &cpu.blocks.entries[ei];
@@ -294,6 +311,28 @@ fn find_block<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(u32, u32, u32), Tra
             else { let (ei, s, n) = build(cpu, bus, pc)?; (ei, s, s + n as u32) }
         }
     })
+}
+
+/// The block a flush or a snapshot took away while it was cut short (`BlockCache::rebuild`),
+/// found or built again from its first pc: where to go on in it, when it still holds the
+/// instruction at the cut's pc there.
+fn rebuilt<B: Bus>(cpu: &mut Cpu, bus: &mut B, (pc0, offset, pc): (u32, u32, u32)) -> Option<(u32, u32, u32)> {
+    let ei = BlockCache::index(pc0);
+    let e = &cpu.blocks.entries[ei];
+    let (ei, start, n) = if e.pc == pc0 && BlockCache::valid(e, bus.page_versions()) { (ei as u32, e.start, e.n as u32) }
+        else { let (ei, start, n) = decode_block(cpu, bus, pc0)?; (ei, start, n as u32) };
+    if offset >= n { return None; }
+    let at = cpu.blocks.arena[start as usize..(start + offset) as usize].iter().fold(pc0, |a, b| a.wrapping_add(b.insn.len as u32));
+    (at == pc).then_some((ei, start + offset, start + n))
+}
+
+/// For `#[snap(with = ...)]` on `Cpu::blocks`: decoded and compiled blocks are a cache, which a
+/// snapshot does not hold, but where a block cut short goes on is state of the timing model;
+/// the snapshot keeps that place and the loaded machine builds the block again there.
+pub(crate) fn snap_blocks(b: &mut BlockCache, s: &mut emu_snap::Snapper) {
+    let mut place = if s.loading() { (0, 0, 1) } else { b.cut_place().unwrap_or((0, 0, 1)) };
+    emu_snap::Snap::snap(&mut place, s);
+    if s.loading() { b.resume = (0, 0, 1); b.rebuild = place; }
 }
 
 /// Share decoded dependency prices and continuation state with single stepping.
