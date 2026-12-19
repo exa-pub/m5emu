@@ -15,8 +15,4 @@ maker unknown microphone, analog.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (2 families, 2 variants)
-
-[movecall/cuican](../../../../../devices/movecall/src/cuican), [movecall/moji](../../../../../devices/movecall/src/moji)
+- No datasheet from the maker is linked.

@@ -7,11 +7,10 @@ The T-Deck's keyboard: an ESP32-C3 running LILYGO's `Keyboard_ESP32C3` firmware,
   keyboard light commands), not a C3.
 - Firmware: [Keyboard_ESP32C3.ino](https://github.com/Xinyuan-LilyGO/T-Deck/blob/master/examples/Keyboard_ESP32C3/Keyboard_ESP32C3.ino),
   [T-Keyboard_Keyboard_ESP32C3_250620.bin](https://github.com/Xinyuan-LilyGO/T-Deck/tree/master/firmware)
-- Devices: [lilygo/t_deck](../../../../../devices/lilygo/src/t_deck)
 
 ## Known discrepancies
 
-The firmware's I2C update commands, scan timing and debounce are not modelled.
+- The firmware's I2C update commands, scan timing and debounce are not modelled.
 
 ## Correctness
 
@@ -20,3 +19,4 @@ The firmware's I2C update commands, scan timing and debounce are not modelled.
 - E4: 2 proofs reached it (1 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).

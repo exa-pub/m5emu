@@ -7,7 +7,8 @@ registers read back as written; 0x96 is the backlight's brightness.
 ## For the model
 
 - Brightness: register 0x96, one byte ([xiaozhi `esp32-p4-nano`](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-p4-nano)).
-- The register range 0x80..0x9F of the Raspberry Pi panel's ATtiny it follows ([Linux rpi-panel-attiny-regulator.c](https://github.com/torvalds/linux/blob/master/drivers/regulator/rpi-panel-attiny-regulator.c)).
+- The register range 0x80..0x9F of the Raspberry Pi panel's ATtiny it follows ([Linux
+  rpi-panel-attiny-regulator.c](https://github.com/torvalds/linux/blob/master/drivers/regulator/rpi-panel-attiny-regulator.c)).
 
 ## Correctness
 

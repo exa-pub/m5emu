@@ -14,8 +14,4 @@ maker unknown microphone, analog.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (1 families, 1 variants)
-
-[labplus/mpython_v3](../../../../../devices/labplus/src/mpython_v3)
+- No datasheet from the maker is linked.

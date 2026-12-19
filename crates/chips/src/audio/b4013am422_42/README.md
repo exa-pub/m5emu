@@ -14,8 +14,4 @@ maker unknown microphone, analog.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (1 families, 1 variants)
-
-[espressif/sparkbot](../../../../../devices/espressif/src/sparkbot)
+- No datasheet from the maker is linked.

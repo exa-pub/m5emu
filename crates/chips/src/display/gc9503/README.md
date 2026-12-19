@@ -2,7 +2,8 @@
 
 GalaxyCore display controller, RGB (a MIPI-DSI variant also exists).
 
-Modelled in m5emu: [mod.rs](mod.rs) (3-wire commands, the RGB stream; the vendor tables are accepted and ignored).
+Modelled in m5emu: [mod.rs](mod.rs) (3-wire commands, the RGB stream; the vendor tables are accepted
+and ignored).
 
 ## For the model
 
@@ -19,15 +20,10 @@ Modelled in m5emu: [mod.rs](mod.rs) (3-wire commands, the RGB stream; the vendor
 
 ## Datasheets
 
-- [GC9503CV DataSheet V1.2.pdf](https://dl.espressif.com/AE/esp-dev-kits/GC9503CV%20DataSheet%20V1.2.pdf) (dl.espressif.com copy, from the research)
+- [GC9503CV DataSheet V1.2.pdf](https://dl.espressif.com/AE/esp-dev-kits/GC9503CV%20DataSheet%20V1.2.pdf) (dl.espressif.com copy)
 - [GC9503NP datasheet V1.7 (esp-dev-kits copy)](https://github.com/espressif/esp-dev-kits/blob/master/docs/_static/esp32-s3-lcd-ev-board/datasheets/3.95_480x480_SmartDisplay/GC9503NP_DataSheet_V1.7.pdf)
-- No official datasheet from the maker linked yet (the copies above are mirrors).
 
 ## Reference drivers
 
 - [esp-bsp: esp_lcd_gc9503](https://github.com/espressif/esp-bsp/tree/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_gc9503)
 - [esp-iot-solution: esp_lcd_gc9503_mipi](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_gc9503_mipi)
-
-## Devices using it (2 families, 2 variants)
-
-[espressif/esp32_s3_lcd_ev_board](../../../../../devices/espressif/src/esp32_s3_lcd_ev_board), [kevin/yuying_313lcd](../../../../../devices/kevin/src/yuying_313lcd)

@@ -6,12 +6,15 @@ Modelled in m5emu: [mod.rs](mod.rs) (register file, reset, the I2C-controlled PW
 
 ## For the model
 
-- ENABLE 0x00 (bit 6 master enable), PWM B/G/R/W 0x02/0x03/0x04/0x0E, CONFIG 0x08, RESET 0x0D (0xFF), ENG_SEL 0x70 ([linux leds-lp5562.c](https://github.com/torvalds/linux/blob/master/drivers/leds/leds-lp5562.c)).
+- ENABLE 0x00 (bit 6 master enable), PWM B/G/R/W 0x02/0x03/0x04/0x0E, CONFIG 0x08, RESET 0x0D
+  (0xFF), ENG_SEL 0x70 ([linux leds-lp5562.c](https://github.com/torvalds/linux/blob/master/drivers/leds/leds-lp5562.c)).
 - The AtomS3R drives its LCD backlight from W (xiaozhi `m5stack/atoms3r-echo-base`).
 
 ## Known discrepancies
 
-- The engines are not modelled: a channel mapped to an engine is off. The PWM is taken as linear (the logarithmic curve of ENABLE bit 7 is not applied) and the current registers do not scale the brightness (guesses).
+- The engines are not modelled: a channel mapped to an engine is off. The PWM is taken as linear
+  (the logarithmic curve of ENABLE bit 7 is not applied) and the current registers do not scale the
+  brightness (guesses).
 
 ## Correctness
 

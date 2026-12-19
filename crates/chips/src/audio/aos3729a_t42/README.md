@@ -14,8 +14,4 @@ maker unknown microphone, analog.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (2 families, 2 variants)
-
-[spotpear/ball](../../../../../devices/spotpear/src/ball), [spotpear/tv](../../../../../devices/spotpear/src/tv)
+- No datasheet from the maker is linked.

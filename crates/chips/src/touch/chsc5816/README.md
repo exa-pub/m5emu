@@ -1,6 +1,7 @@
 # CHSC5816
 
-Chipsemi touch controller, I2C. Modelled in [mod.rs](mod.rs): the boot handshake, the one-point event, sleep.
+Chipsemi touch controller, I2C. Modelled in [mod.rs](mod.rs): the boot handshake, the one-point
+event, sleep.
 Documented as the nearest relative with a driver of the [CHSC5432](../chsc5432/README.md); whether
 they share a register map is unverified.
 
@@ -32,7 +33,7 @@ Guesses of the model:
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- No datasheet from the maker is linked.
 
 ## Reference drivers
 

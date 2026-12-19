@@ -4,9 +4,12 @@ Jadard display controller, MIPI-DSI.
 
 ## For the model
 
-- Paged vendor registers (E0h selects the page); the driver reads RDDID (04h) and fails its init without an answer ([waveshare esp_lcd_jd9365](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/display/lcd/esp_lcd_jd9365)).
-- Waveshare ESP32-P4-WIFI6-Touch-LCD-8 and -10.1 (800x1280), -3.4C (800x800) and -4C (720x720), driven as DPI (video-mode) panels.
-- m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream; the RDDID bytes are a guess.
+- Paged vendor registers (E0h selects the page); the driver reads RDDID (04h) and fails its init
+  without an answer ([waveshare esp_lcd_jd9365](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/display/lcd/esp_lcd_jd9365)).
+- Waveshare ESP32-P4-WIFI6-Touch-LCD-8 and -10.1 (800x1280), -3.4C (800x800) and -4C (720x720),
+  driven as DPI (video-mode) panels.
+- m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream; the RDDID bytes are a
+  guess.
 
 ## Correctness
 
@@ -20,7 +23,7 @@ Jadard display controller, MIPI-DSI.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- No datasheet from the maker is linked.
 
 ## Reference drivers
 

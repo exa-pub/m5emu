@@ -18,14 +18,10 @@ MEMSIC IMU / motion, I2C, I2C address 0x30.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
+- No datasheet from the maker is linked.
 
 ## Reference drivers
 
 - [Mixly: mmc5603.py](https://github.com/mixly/Mixly_Arduino/blob/af671a5c115076833956c56b04acbfd58424205c/boards/default/micropython/build/lib/mmc5603.py) (the MixGo vendor driver)
 - [Adafruit_MMC56x3](https://github.com/adafruit/Adafruit_MMC56x3/blob/1ebfd46b75a37cf9b414067ca8cffbb6ef27c339/Adafruit_MMC56x3.cpp)
 - [linux: magnetometer/mmc5633.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/magnetometer/mmc5633.c)
-
-## Devices using it (2 families, 2 variants)
-
-[labplus/mpython_v3](../../../../../devices/labplus/src/mpython_v3), [mixgo/nova](../../../../../devices/mixgo/src/nova)

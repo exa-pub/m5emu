@@ -14,8 +14,4 @@ maker unknown PMIC / charger / gauge, no data bus.
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (1 families, 1 variants)
-
-[kevin/yuying_313lcd](../../../../../devices/kevin/src/yuying_313lcd)
+- No datasheet from the maker is linked.

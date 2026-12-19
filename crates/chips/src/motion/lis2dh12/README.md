@@ -2,7 +2,8 @@
 
 STMicroelectronics IMU / motion, I2C, I2C address 0x18 or 0x19.
 
-Modelled in m5emu: [mod.rs](mod.rs), with the LIS3DH (same WHO_AM_I 0x33) and the SC7A20 as variants.
+Modelled in m5emu: [mod.rs](mod.rs), with the LIS3DH (same WHO_AM_I 0x33) and the SC7A20 as
+variants.
 
 ## For the model
 
@@ -13,7 +14,8 @@ Modelled in m5emu: [mod.rs](mod.rs), with the LIS3DH (same WHO_AM_I 0x33) and th
 ## Known discrepancies
 
 - Normal mode has 10 bits and low-power mode 8, the lower bits reading 0 (guess).
-- ZYXDA sets at the ODR and clears when OUT_X_L is read; the temperature is the host's motion temperature (guess).
+- ZYXDA sets at the ODR and clears when OUT_X_L is read; the temperature is the host's motion
+  temperature (guess).
 - FIFO, interrupts, click and activity detection are not modelled.
 
 ## Correctness
@@ -34,7 +36,3 @@ Modelled in m5emu: [mod.rs](mod.rs), with the LIS3DH (same WHO_AM_I 0x33) and th
 
 - [esp-iot-solution: imu/lis2dh12](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/sensors/imu/lis2dh12/lis2dh12.c)
 - [linux: accel/st_accel_core.c](https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/accel/st_accel_core.c)
-
-## Devices using it (2 families, 2 variants)
-
-[magiclick/magiclick_2p4](../../../../../devices/magiclick/src/magiclick_2p4), [magiclick/magiclick_2p5](../../../../../devices/magiclick/src/magiclick_2p5)

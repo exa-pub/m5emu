@@ -4,7 +4,8 @@ maker unknown amplifier, analog (GPIO enable).
 
 ## For the model
 
-- Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is needed beyond the enable pin.
+- Analog amplifier with a GPIO enable at most: nothing for firmware to talk to, so no model is
+  needed beyond the enable pin.
 
 ## Correctness
 
@@ -15,8 +16,4 @@ maker unknown amplifier, analog (GPIO enable).
 
 ## Datasheets
 
-- No official datasheet from the maker linked yet.
-
-## Devices using it (1 families, 1 variants)
-
-[alientek/atk_dnesp32s3](../../../../../devices/alientek/src/atk_dnesp32s3)
+- No datasheet from the maker is linked.

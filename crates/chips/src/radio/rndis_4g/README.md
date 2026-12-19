@@ -20,21 +20,19 @@ to RNDIS by an AT command), USB 2.0 full speed.
   INITIALIZE, QUERY of its OID list, SET of the packet filter (non-zero starts the data path),
   KEEPALIVE, RESET, HALT, each completion announced by RESPONSE_AVAILABLE; PACKET_MSGs with a
   44-byte header, one per bulk transfer.
-- Guesses: registered and connected from power-on; 10 Mbit/s link speed; the LTE data
-  connection's MTU is 1400 bytes and the module clamps the MSS of TCP SYNs to it (without a
-  smaller path MSS, iot_usbh_rndis 0.3.1's 1536-byte OUT buffer cannot take lwIP's default
-  1440-byte segments); made-up MAC (02:2C:7C:09:03:01), strings and power draw.
+
+## Known discrepancies
+
+- Guesses: registered and connected from power-on, the signal and operator fixed; 10 Mbit/s link
+  speed; the LTE data connection's MTU is 1400 bytes and the module clamps the MSS of TCP SYNs to
+  it (without a smaller path MSS, iot_usbh_rndis 0.3.1's 1536-byte OUT buffer cannot take lwIP's
+  default 1440-byte segments); the VID:PID, from Espressif's example log; made-up MAC
+  (02:2C:7C:09:03:01), strings and power draw.
 
 ## Reference drivers
 
 - [espressif/iot_usbh_rndis 0.3.1](https://components.espressif.com/components/espressif/iot_usbh_rndis/versions/0.3.1) (xiaozhi's RNDIS boards)
 - [Linux rndis_host.c](https://github.com/torvalds/linux/blob/v6.12/drivers/net/usb/rndis_host.c)
-
-## Known discrepancies
-
-- Answers and registration are immediate, the signal and operator fixed, the identities made up. The
-  VID:PID is from Espressif's example log; the data connection's MTU (1400 bytes, to which it clamps
-  the MSS of TCP SYNs) and link speed are guesses.
 
 ## Correctness
 
@@ -44,7 +42,3 @@ to RNDIS by an AT command), USB 2.0 full speed.
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
-
-## Devices using it (1 family, 1 variant)
-
-[espressif/esp32_s3_korvo_2](../../../../../devices/espressif/src/esp32_s3_korvo_2) (on the USB pins)

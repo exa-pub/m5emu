@@ -25,7 +25,3 @@ guess is at its top.
 ## Datasheets
 
 - [Si5351-B (M5Stack's copy)](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1214/Si5351-B.pdf)
-
-## Devices using it
-
-[m5stack/atoms3r_echo_pyramid](../../../../../devices/m5stack/src/atoms3r_echo_pyramid)
