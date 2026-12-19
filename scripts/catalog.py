@@ -262,8 +262,9 @@ def proof_checks(p):
     """What a proof checks, as short words, read from its screen, script, options and console
     lines: screen (the screen matches the golden picture), touch, keys, serial (scripted input),
     audio (the console shows the audio path at work), wifi (it joins the access point),
-    wifi-setup (it reaches its Wi-Fi setup or soft-AP mode), camera, ble, sensors (the world's
-    values), coprocessor (a second SoC runs beside it), console (other console lines)."""
+    wifi-setup (it reaches its Wi-Fi setup or soft-AP mode), cellular (a modem on the board joins
+    its network), camera, ble, sensors (the world's values), coprocessor (a second SoC runs beside
+    it), console (other console lines)."""
     console = " ".join(p.get("console", []))
     verbs = {}
     for line in p.get("script", "").splitlines():
@@ -288,6 +289,8 @@ def proof_checks(p):
     elif re.search(r"access point|config AP|beacon|Wi-?Fi Configuration Mode|WiFi config mode|WIFI:T:|wifi_configuring",
                    console, re.I):
         out.append("wifi-setup")
+    if re.search(r"Detected modem|PDP Context", console):
+        out.append("cellular")
     if re.search(r"camera|sc2336|/9j/|take_photo|摄像头", console, re.I):
         out.append("camera")
     if "ble" in verbs.get("world", []) or re.search(r"\bBLE\b|GATT", console):
@@ -461,7 +464,7 @@ def firmware_docs(families, images):
              "  given as its name, what it checks and the emulated seconds it runs: `screen` (the screen",
              "  matches its golden picture), `touch`, `keys`, `serial` (scripted input), `audio` (the console",
              "  shows the audio path or speech recognition at work), `wifi` (joins the access point), `wifi-setup` (reaches its",
-             "  Wi-Fi setup or soft-AP mode), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC",
+             "  Wi-Fi setup or soft-AP mode), `cellular` (a modem on the board joins its network), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC",
              "  runs beside it), `console` (other console lines). Read from the proof; its notes, in the",
              "  JSON, say more.",
              "- **partial**: it runs, but stops short in the emulator (where and why are given).",

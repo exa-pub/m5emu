@@ -95,8 +95,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "faf3166764db527568e5cdf57a9e3152c62dcce7606b858dca96b14faadf1c56"
 size = 1949534
 notes = "zip holds merged-binary.bin (8949709 B, sha256 c3c831b832c64bb42dfda2d371f9288c53f6a443b77a01c7af9fd7a81490d3d3), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "boots and waits for its 4G module (the ML307 has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-ml307-128x64"
@@ -108,8 +112,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread
 sha256 = "a3f4a7acfbcd05b9f28c4a9e88cca79587717409a4e0d3a95d9636e96a23191e"
 size = 1949567
 notes = "zip holds merged-binary.bin (8949709 B, sha256 75615adf10e8c683b54d8beca85d9d5f022cd66163772fdce08acc7f713a4614), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "boots and waits for its 4G module (the ML307 has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 bread-compact-nt26"

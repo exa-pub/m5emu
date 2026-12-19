@@ -170,6 +170,10 @@ Known discrepancies:
   library, where one shift (from +0xCA0) is a guess; BLE and 802.15.4 are not modelled.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.
+- Cellular modems (the ML307R): answers and registration are immediate, the signal and operator
+  fixed, the IMEI and ICCID made up; the module's TLS is not modelled, so an HTTPS request or TLS
+  socket through it fails its handshake; its network's NAT to the host is not recorded by
+  `--record`.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a
   replay needs the page server on (the default), as the recording had, and ignores input from it.
 - WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the

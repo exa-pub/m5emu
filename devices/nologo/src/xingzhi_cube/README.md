@@ -7,9 +7,10 @@ Research records: `nologo-xingzhi-cube--1-54-tft-wi-fi-4g-builds`, `nologo-xingz
 INMP441 microphone and MAX98357A amplifier on I2S, the WS2812, BOOT and volume keys, the
 charger's status on GPIO 38. Proven with the xiaozhi v2.6.0 Wi-Fi builds of all three: each
 boots to the Wi-Fi configuration screen and plays its prompt; on the 1.54" volume + raises the
-volume.
+volume. The ML307R on GPIO 11/12 runs the 4G builds of all three: each finds the module,
+registers, and makes its OTA check through the module's HTTP client.
 
-Known discrepancies: the ML307R has no model (the 4G builds wait for it); the board is taken to
+Known discrepancies: the ML307R's guesses ([its README](../../../../crates/chips/src/radio/ml307/README.md)); the board is taken to
 be on USB and charging (GPIO 38 high; the power latch on GPIO 21 does not switch it off); the
 battery ADC is not modelled; the NV3023 is a stub (RAM size from drivers) and the 0.85" glass's
 row direction and colour order are inferred from xiaozhi's MADCTL settings; the cube's size and

@@ -17,16 +17,20 @@
 //! Pins from xiaozhi-esp32 v2.6.0 `main/boards/alientek/atk-dnesp32s3-box2-wifi` (config.h L14-69;
 //! the `.cc` L150-428: the expander's outputs set with mask 0x3F18, the panel on the i80 bus
 //! inverted in RGB order, its MADCTL left at 00h by the driver's mirror and swap calls, the ES8389
-//! with MCLK) and the `-4g` build, which shares them.
+//! with MCLK) and the `-4g` build, which shares them and puts the ML307 on GPIO 43 (the SoC's TX)
+//! and 44 (its RX), its supply switched by P1.4 (`atk-dnesp32s3-box2-4g/config.h` L43, L77-78:
+//! `XIO_EN_4G`, `Module_4G_TX_PIN`, `Module_4G_RX_PIN`; the `.cc` L169 sets P1.4 high).
 //!
 //! Guesses (README, known discrepancies): the amplifier behind P1.1 is not named and is modelled as
 //! the speaker's enable; the SC7A20 the unit carries is not used by the image and not modelled; the
-//! battery is not modelled; the 4G edition (an ML307, which has no model) is not.
+//! battery is not modelled; the modem is fitted (the 4G edition), and the Wi-Fi build leaves it
+//! switched off.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es8389::Es8389;
 use chips::display::st7789::ST7789;
 use chips::io_expander::xl9555::{self, Pca953x};
 use chips::io_expander::IoExpander;
+use chips::radio::ml307::Ml307;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
@@ -39,12 +43,15 @@ pub const PIN_I2S_OUT: u8 = 41;
 pub const PIN_I2C_SCL: u8 = 47;
 pub const PIN_I2C_SDA: u8 = 48;
 pub const PIN_LCD_DATA: [u8; 8] = [13, 9, 8, 7, 6, 5, 4, 3];
+pub const PIN_MODEM_TX: u8 = 43;
+pub const PIN_MODEM_RX: u8 = 44;
 /// XL9555 pins (P1.n = 8 + n)
 const IO_KEY_L: u8 = 5;
 const IO_KEY_Q: u8 = 6;
 const IO_KEY_M: u8 = 7;
 const IO_SPK_EN: u8 = 9;
 const IO_SYS_POW: u8 = 10;
+const IO_EN_4G: u8 = 12;
 const IO_CHRG: u8 = 15;
 
 /// The family's descriptions, from `device.toml`.
@@ -64,6 +71,8 @@ impl Wiring for Box2Wiring {
     }
     fn watched_pins(&self) -> u64 { 1 << PIN_BACKLIGHT }
     fn load_ma(&self, r: &Rails) -> f64 { 120.0 + 80.0 * r.backlight }
+    /// P1.4 switches the 4G module's supply.
+    fn uart_power(&self, _: &Rails) -> bool { self.io.lock().unwrap().output(IO_EN_4G) == Some(true) }
     /// Keys Q and M read high while pressed; the charger reports USB (CHRG low).
     fn key(&mut self, id: &str, down: bool) -> bool {
         let n = match id { "q" => IO_KEY_Q, "m" => IO_KEY_M, _ => return false };
@@ -89,7 +98,7 @@ pub fn board() -> Board {
     Board::new(family().device("atk-dnesp32s3-box2"), Box2Wiring { io: io.clone() })
         .with_key("r", PIN_BOOT).with_expander_key("l", &io, IO_KEY_L)
         .with_audio_chip_out(PIN_I2S_OUT, &codec).with_audio_chip_in(PIN_I2S_IN, &codec)
-        .with_i2c(i2c).with_spi(lcd).ready()
+        .with_i2c(i2c).with_spi(lcd).with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new())).ready()
 }
 
 pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atk-dnesp32s3-box2"), build: board }] }

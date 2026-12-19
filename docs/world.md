@@ -551,6 +551,16 @@ and each one is listed in the README's known discrepancies when it ships.
     `battery 25` makes `M5.Power.getBatteryLevel()` 25. The microphone tone has no firmware
     proof yet.
   - **Cost**: one comparison per scheduling round while nothing changes.
+- **Cellular networks** (built). A part that carries its own TCP/IP and offers sockets (a
+  modem driven by AT commands, `chips::radio::ml307`) is a station on a `VirtualNet` of its
+  own, the operator's, through `world::net::stack`: DNS lookups, TCP connections (the peer's
+  window honoured, no retransmission: the link is a cable) and UDP datagrams, as events. The
+  network has the world's clock and endpoints; with `--internet` and neither `--record` nor
+  `--replay`, a NAT of its own to the host (not recorded). `BoardModel::networks` hands these
+  networks to the emulator.
+  - **Proof**: the xiaozhi ML307 builds (Bread Compact, Xingzhi Cube, ATK-DNESP32S3-BOX2) make
+    their OTA check through the module's HTTP client: the name resolves, the connection is
+    refused on the closed network, and with the host's network it connects and fails at TLS.
 
 ## Principles
 

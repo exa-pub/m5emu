@@ -28,9 +28,11 @@
 //! release builds the 128 × 32 and the 128 × 64 SSD1306), `bread-compact-wifi-lcd/config.h` and
 //! `bread-compact-wifi-s3cam/config.h` (`CONFIG_LCD_ST7789_240X320`: SPI mode 0, RGB order,
 //! inverted, no mirror); the parts from the research README (the kit's wiring guide). The ML307
-//! and NT26 builds use the OLED board's pins with a 4G module on GPIO 11 and 12.
+//! and NT26 builds use the OLED board's pins with a 4G module on GPIO 11 and 12: the OLED boards
+//! carry an ML307R there, the SoC's TX on GPIO 12 and RX on 11 (`bread-compact-ml307/config.h`
+//! L52-53, passed as `DualNetworkBoard(ML307_TX_PIN, ML307_RX_PIN)`).
 //!
-//! Not modelled: the lamp output (GPIO 18 on the OLED build), the 4G modules. Guesses (in the
+//! Not modelled: the lamp output (GPIO 18 on the OLED build), the NT26. Guesses (in the
 //! README's discrepancies): the S3 CAM's camera is taken to be an OV2640 (the board README's;
 //! the kit is sold with others); the touch key's chip pulls its output low while touched.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
@@ -38,10 +40,14 @@ use chips::audio::{inmp441, max98357a, Src};
 use chips::camera::ov2640::Ov2640;
 use chips::display::ssd1306::{Oled, SSD1306, SSD1306_128X32};
 use chips::display::st7789::ST7789;
+use chips::radio::ml307::Ml307;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
 pub const PIN_LED: u8 = 48;
+/// The 4G module's UART on the OLED boards: the SoC's TX and RX.
+pub const PIN_MODEM_TX: u8 = 12;
+pub const PIN_MODEM_RX: u8 = 11;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Model { Oled32, Oled64, Lcd, Cam }
@@ -88,7 +94,7 @@ fn build(model: Model) -> Board {
         Model::Oled32 | Model::Oled64 => {
             let oled = shared(Oled::new(if model == Model::Oled32 { SSD1306_128X32 } else { SSD1306 }));
             b.with_key("touch", 47).with_key("vol+", 40).with_key("vol-", 39).with_display(&oled)
-                .with_i2c(I2cBus::new(41, 42).chip(0x3c, &oled)).ready()
+                .with_i2c(I2cBus::new(41, 42).chip(0x3c, &oled)).with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new())).ready()
         }
         Model::Lcd => b.with_spi(SpiBus::new(21, 47, None).panel(panel, 41, 40)).ready(),
         Model::Cam => {

@@ -109,7 +109,7 @@ change that removes or renames a member raises it, members may be added without.
   `devices[]` (`id`, `status` on that device, `proofs` by name) and `proofs[]` (`device`, `name`,
   `role`: `main`, or `coprocessor` with the `firmware` it runs beside, `seconds`, `checks`,
   `console`, `absent`, `golden` (picture or null), `notes`). `checks` are read from the proof:
-  `screen`, `touch`, `keys`, `serial`, `audio`, `wifi`, `wifi-setup`, `camera`, `ble`, `sensors`,
+  `screen`, `touch`, `keys`, `serial`, `audio`, `wifi`, `wifi-setup`, `cellular`, `camera`, `ble`, `sensors`,
   `coprocessor`, `console` (explained at the top of docs/firmware.md).
 
 ## Adding a device

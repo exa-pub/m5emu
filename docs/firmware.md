@@ -12,7 +12,7 @@ What an image does in the emulator, on a device:
   given as its name, what it checks and the emulated seconds it runs: `screen` (the screen
   matches its golden picture), `touch`, `keys`, `serial` (scripted input), `audio` (the console
   shows the audio path or speech recognition at work), `wifi` (joins the access point), `wifi-setup` (reaches its
-  Wi-Fi setup or soft-AP mode), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC
+  Wi-Fi setup or soft-AP mode), `cellular` (a modem on the board joins its network), `camera`, `ble`, `sensors`, `coprocessor` (a second SoC
   runs beside it), `console` (other console lines). Read from the proof; its notes, in the
   JSON, say more.
 - **partial**: it runs, but stops short in the emulator (where and why are given).
@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 406 proven, 17 partial, 26 firmware bug, 5 not run, 12 not emulated.
+466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 412 proven, 11 partial, 26 firmware bug, 5 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 37 | 37 |  |  |  |  |
 | esp32p4 | 51 | 30 | 4 | 16 | 1 |  |
-| esp32s3 | 300 | 265 | 12 | 7 | 4 | 12 |
+| esp32s3 | 300 | 271 | 6 | 7 | 4 | 12 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -44,7 +44,7 @@ What an image does in the emulator, on a device:
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 187 | 10 | 24 |  | 6 |
+| [xiaozhi](#xiaozhi) | 227 | 193 | 4 | 24 |  | 6 |
 
 ## By kind
 
@@ -405,7 +405,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3) | 2.6.0 | [alientek/atk_dnesp32s3](#alientekatk_dnesp32s3) | `atk-dnesp32s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box) | 2.6.0 | [alientek/atk_dnesp32s3_box](#alientekatk_dnesp32s3_box) | `atk-dnesp32s3-box` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box0) | 2.6.0 | [alientek/atk_dnesp32s3_box0](#alientekatk_dnesp32s3_box0) | `atk-dnesp32s3-box0` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g) | 2.6.0 | [alientek/atk_dnesp32s3_box2](#alientekatk_dnesp32s3_box2) | `atk-dnesp32s3-box2` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g) | 2.6.0 | [alientek/atk_dnesp32s3_box2](#alientekatk_dnesp32s3_box2) | `atk-dnesp32s3-box2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-wifi) | 2.6.0 | [alientek/atk_dnesp32s3_box2](#alientekatk_dnesp32s3_box2) | `atk-dnesp32s3-box2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box3) | 2.6.0 | [alientek/atk_dnesp32s3_box3](#alientekatk_dnesp32s3_box3) | `atk-dnesp32s3-box3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (atk-dnesp32s3m-wifi), built | v2.6.0 | [alientek/atk_dnesp32s3m](#alientekatk_dnesp32s3m) | `atk-dnesp32s3m` | **proven** |
@@ -418,8 +418,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 cyberai-cyber-vocat-v2.1 | 2.6.0 | [cyberai/vocat](#cyberaivocat) | `cyber-vocat-v2.1` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (dfrobot-df-s3-ai-cam) | 2.6.0 | [dfrobot/esp32_s3_ai_camera](#dfrobotesp32_s3_ai_camera) | `dfrobot-esp32-s3-ai-camera` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (dfrobot-df-k10) | 2.6.0 | [dfrobot/unihiker_k10](#dfrobotunihiker_k10) | `unihiker-k10` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 bread-compact-ml307 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **partial** |
-| esp32s3 | xiaozhi v2.6.0 bread-compact-ml307-128x64 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-128x64` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 bread-compact-ml307 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 bread-compact-ml307-128x64 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-128x64` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-nt26 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **partial** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-wifi | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 bread-compact-wifi-128x64 | 2.6.0 | [diy/bread_compact_esp32_s3](#diybread_compact_esp32_s3) | `bread-compact-s3-128x64` | **proven** |
@@ -491,11 +491,11 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 movecall-moji-esp32s3 | 2.6.0 | [movecall/moji](#movecallmoji) | `movecall-moji` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-abs-2.0 | 2.6.0 | [nologo/xingzhi_abs_2_0](#nologoxingzhi_abs_2_0) | `xingzhi-abs-2.0` | **proven** |
 | esp32s3 | TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06 | 2.0.5.06 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-1.54tft` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.85tft` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.85tft` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-wifi | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.85tft` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.96oled` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.96oled` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-wifi | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-0.96oled` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-1.54tft` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307 | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-1.54tft` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi | 2.6.0 | [nologo/xingzhi_cube](#nologoxingzhi_cube) | `xingzhi-cube-1.54tft` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nologo-xingzhi-metal-1.54-wifi | 2.6.0 | [nologo/xingzhi_metal_1_54](#nologoxingzhi_metal_1_54) | `xingzhi-metal-1.54` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 nulllab-ai-vox-v3 | 2.6.0 | [nulllab/ai_vox_v3](#nulllabai_vox_v3) | `nulllab-ai-vox-v3` | **proven** |
@@ -607,7 +607,7 @@ Alientek ATK-DNESP32S3-BOX2: [firmware.toml](../devices/alientek/src/atk_dnesp32
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-4g.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `ca420978c38b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: boots and waits for its 4G module ("Detecting module..."; the ML307 has no model) ([note](../devices/alientek/src/atk_dnesp32s3_box2/README.md)) |
+| [xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-4g.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `ca420978c38b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 | [xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-wifi)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `49e1a57ad307…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### alientek/atk_dnesp32s3_box3
@@ -755,7 +755,7 @@ Bread Compact ESP32-S3 (DIY breadboard): [firmware.toml](../devices/diy/src/brea
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `ba384f56cb52…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
-| [xiaozhi v2.6.0 bread-compact-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `faf3166764db…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: boots and waits for its 4G module (the ML307 has no model) ([note](../devices/diy/src/bread_compact_esp32_s3/README.md)) |
+| [xiaozhi v2.6.0 bread-compact-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `faf3166764db…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 | [xiaozhi v2.6.0 bread-compact-nt26](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-nt26.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.5 MB | `03d1ae36d689…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: boots and waits for its 4G module (the NT26 has no model) ([note](../devices/diy/src/bread_compact_esp32_s3/README.md)) |
 
 ##### `bread-compact-s3-128x64` Bread Compact ESP32-S3 (0.96" OLED) (esp32s3)
@@ -763,7 +763,7 @@ Bread Compact ESP32-S3 (DIY breadboard): [firmware.toml](../devices/diy/src/brea
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-wifi-128x64](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-128x64.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `127397d74e46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
-| [xiaozhi v2.6.0 bread-compact-ml307-128x64](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307-128x64.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `a3f4a7acfbcd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: boots and waits for its 4G module (the ML307 has no model) ([note](../devices/diy/src/bread_compact_esp32_s3/README.md)) |
+| [xiaozhi v2.6.0 bread-compact-ml307-128x64](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307-128x64.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `a3f4a7acfbcd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 
 ##### `bread-compact-s3-lcd` Bread Compact ESP32-S3 (2.0" LCD) (esp32s3)
 
@@ -2093,7 +2093,7 @@ Nologo Xingzhi Cube (无名科技星智): [firmware.toml](../devices/nologo/src/
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `b18edef5a65b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: waits for its 4G module (the ML307R has no model) ([note](../devices/nologo/src/xingzhi_cube/README.md)) |
+| [xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `b18edef5a65b…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 | [xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-1.54tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `cba97e37e1d9…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 | [TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/releases/download/v2.0.5.06/xingzhi_cube_1.54tft_v2.0.5.06.bin) | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin | 9.5 MB | `80fc8d766118…` | [GitHub TienHuyIoT/xiaozhi-esp32_vietnam release v2.0.5.06](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/releases/tag/v2.0.5.06) | **proven**: `xiaozhi-vietnam` screen, 10 s |
 
@@ -2101,14 +2101,14 @@ Nologo Xingzhi Cube (无名科技星智): [firmware.toml](../devices/nologo/src/
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.85tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `a790889dcfae…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: waits for its 4G module (the ML307R has no model) ([note](../devices/nologo/src/xingzhi_cube/README.md)) |
+| [xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.85tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `a790889dcfae…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 | [xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.85tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `c3fbdd3e6e9f…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 
 ##### `xingzhi-cube-0.96oled` Nologo Xingzhi Cube 0.96" OLED (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.96oled-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `43a642d533b1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: waits for its 4G module (the ML307R has no model) ([note](../devices/nologo/src/xingzhi_cube/README.md)) |
+| [xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.96oled-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `43a642d533b1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `4g` screen, cellular, 4 s |
 | [xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nologo-xingzhi-cube-0.96oled-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `4f94f69a81cd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 
 #### nologo/xingzhi_metal_1_54

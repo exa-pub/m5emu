@@ -11,8 +11,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nolog
 sha256 = "a790889dcfae57d47392c048a1e2448652bb603abe7d91a7c6e14f931bfb56db"
 size = 1928398
 notes = "zip holds merged-binary.bin (9603233 B, sha256 d68b49e26e8ca0c0eab6ace14844017553fe243adac9b68c9cc32144b00a38bc), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "waits for its 4G module (the ML307R has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.85tft-wifi"
@@ -39,8 +43,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nolog
 sha256 = "43a642d533b1a6915c7f7c7ccf2c53e54eed529d5be501f8e8276b59c00fd5f4"
 size = 1960625
 notes = "zip holds merged-binary.bin (8949709 B, sha256 a2f594b740b9f992411904b4d7f4f81ffc1bfd16bf1118ab317eba331d120858), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "waits for its 4G module (the ML307R has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-wifi"
@@ -67,8 +75,12 @@ url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_nolog
 sha256 = "b18edef5a65b2a8beec4c80ec106db71f612b844b0f04c571bfc9916245cf49a"
 size = 2807894
 notes = "zip holds merged-binary.bin (10164289 B, sha256 5ea3c8fb7aa3e04d8474f5b81677fa6a8a204adb30a00ea754cb31af7d3a815a), flash from 0x0, bootloader at 0x0, 16 MB flash"
-status = "partial"
-status_notes = "waits for its 4G module (the ML307R has no model)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-wifi"

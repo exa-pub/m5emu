@@ -10,7 +10,7 @@
 //! | 18   | LCD reset (TFT)               | 15, 16, 7 | amplifier BCLK, LRCK, data        |
 //! | 13   | backlight (PWM, high = lit)   | 0, 40, 39 | BOOT, volume up, volume down      |
 //! | 21   | power latch (high = hold on)  | 38   | charger status (high = charging)      |
-//! | 48   | WS2812                        | 11, 12 | ML307 RX, TX (UART)                 |
+//! | 48   | WS2812                        | 11, 12 | ML307R: the SoC's RX, TX (UART)     |
 //! | 17   | battery (ADC2_CH6)            |      |                                       |
 //!
 //! Pins from xiaozhi-esp32 `main/boards/nologo/xingzhi-cube-{1.54tft,0.85tft,0.96oled}-wifi/
@@ -19,8 +19,11 @@
 //! inverted; the NV3023 in BGR order, not inverted, mirrored in Y; the SSD1306 at 0x3C mirrored in
 //! both axes. Every build reads the charger on GPIO 38 (`power_manager.h`) and holds GPIO 21 high.
 //!
-//! Not modelled: the ML307R (the 4G builds wait for it; a double click of BOOT moves them to Wi-Fi)
-//! and the battery's ADC. Guesses (in the README's discrepancies): the board is taken to be on USB
+//! The ML307R sits on GPIO 12 (the SoC's TX) and 11 (its RX): `xingzhi-cube-*-ml307/config.h`
+//! (`ML307_TX_PIN`, `ML307_RX_PIN`, passed as `Ml307Board(ML307_TX_PIN, ML307_RX_PIN)`). The
+//! Wi-Fi builds leave those pins alone.
+//!
+//! Not modelled: the battery's ADC. Guesses (in the README's discrepancies): the board is taken to be on USB
 //! with the charger charging, so GPIO 38 reads high and the latch does not switch it off; the
 //! 0.85" glass's gate lines and colour filter run as xiaozhi's MY and BGR settings imply.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
@@ -29,6 +32,7 @@ use chips::display::nv3023::NV3023;
 use chips::display::ssd1306::{Oled, SSD1306};
 use chips::display::st7789::ST7789_240X240;
 use chips::display::PanelSpec;
+use chips::radio::ml307::Ml307;
 use std::sync::OnceLock;
 
 pub const PIN_BOOT: u8 = 0;
@@ -48,6 +52,8 @@ pub const PIN_VOL_UP: u8 = 40;
 pub const PIN_OLED_SDA: u8 = 41;
 pub const PIN_OLED_SCL: u8 = 42;
 pub const PIN_LED: u8 = 48;
+pub const PIN_MODEM_RX: u8 = 11;
+pub const PIN_MODEM_TX: u8 = 12;
 
 /// The 0.85" glass: its gate lines run bottom to top and its colour filter is BGR, which is why
 /// xiaozhi sets MADCTL.MY and the BGR order for it with zero offsets.
@@ -82,7 +88,8 @@ fn build(model: Model) -> Board {
     let mut b = Board::new(family().device(model.id()), CubeWiring)
         .with_key("boot", PIN_BOOT).with_strip("led", PIN_LED, 1)
         .with_audio_chip_out(PIN_SPK_DATA, &shared(max98357a::new(Src::Left)))
-        .with_audio_chip_in(PIN_MIC_DATA, &shared(inmp441::new(false)));
+        .with_audio_chip_in(PIN_MIC_DATA, &shared(inmp441::new(false)))
+        .with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new()));
     if model != Model::Tft085 { b = b.with_key("vol+", PIN_VOL_UP).with_key("vol-", PIN_VOL_DOWN); }
     match model {
         Model::Tft154 => b.with_spi(SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_240X240, PIN_LCD_CS, PIN_LCD_DC)),

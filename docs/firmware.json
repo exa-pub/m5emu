@@ -7,8 +7,8 @@
   "families": 176,
   "boards_documented": 6,
   "status": {
-   "proven": 406,
-   "partial": 17,
+   "proven": 412,
+   "partial": 11,
    "firmware-bug": 26,
    "not-run": 5,
    "not-emulated": 12
@@ -56,8 +56,8 @@
    },
    "esp32s3": {
     "images": 300,
-    "proven": 265,
-    "partial": 12,
+    "proven": 271,
+    "partial": 6,
     "firmware-bug": 7,
     "not-run": 4,
     "not-emulated": 12
@@ -138,8 +138,8 @@
    },
    "xiaozhi": {
     "images": 227,
-    "proven": 187,
-    "partial": 10,
+    "proven": 193,
+    "partial": 4,
     "firmware-bug": 24,
     "not-run": 0,
     "not-emulated": 6
@@ -4074,17 +4074,40 @@
    "size": 2819249,
    "parts": [],
    "notes": "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)",
-   "status": "partial",
-   "status_notes": "boots and waits for its 4G module (\"Detecting module...\"; the ML307 has no model)",
-   "status_link": "devices/alientek/src/atk_dnesp32s3_box2/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "atk-dnesp32s3-box2",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "atk-dnesp32s3-box2",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/atk-dnesp32s3-box2/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "alientek/atk_dnesp32s3_box2/v2.6.0_alientek-atk-dnesp32s3-box2-wifi.zip",
@@ -5286,17 +5309,40 @@
    "size": 1949534,
    "parts": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 c3c831b832c64bb42dfda2d371f9288c53f6a443b77a01c7af9fd7a81490d3d3), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "boots and waits for its 4G module (the ML307 has no model)",
-   "status_link": "devices/diy/src/bread_compact_esp32_s3/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "bread-compact-s3",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "bread-compact-s3",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/bread-compact-s3/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "diy/bread_compact_esp32_s3/v2.6.0_bread-compact-ml307-128x64.zip",
@@ -5320,17 +5366,40 @@
    "size": 1949567,
    "parts": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 75615adf10e8c683b54d8beca85d9d5f022cd66163772fdce08acc7f713a4614), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "boots and waits for its 4G module (the ML307 has no model)",
-   "status_link": "devices/diy/src/bread_compact_esp32_s3/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "bread-compact-s3-128x64",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "bread-compact-s3-128x64",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/bread-compact-s3-128x64/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "diy/bread_compact_esp32_s3/v2.6.0_bread-compact-nt26.zip",
@@ -17503,17 +17572,40 @@
    "size": 1928398,
    "parts": [],
    "notes": "zip holds merged-binary.bin (9603233 B, sha256 d68b49e26e8ca0c0eab6ace14844017553fe243adac9b68c9cc32144b00a38bc), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "waits for its 4G module (the ML307R has no model)",
-   "status_link": "devices/nologo/src/xingzhi_cube/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "xingzhi-cube-0.85tft",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "xingzhi-cube-0.85tft",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/xingzhi-cube-0.85tft/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "nologo/xingzhi_cube/v2.6.0_nologo-xingzhi-cube-0.85tft-wifi.zip",
@@ -17587,17 +17679,40 @@
    "size": 1960625,
    "parts": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 a2f594b740b9f992411904b4d7f4f81ffc1bfd16bf1118ab317eba331d120858), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "waits for its 4G module (the ML307R has no model)",
-   "status_link": "devices/nologo/src/xingzhi_cube/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "xingzhi-cube-0.96oled",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "xingzhi-cube-0.96oled",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/xingzhi-cube-0.96oled/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "nologo/xingzhi_cube/v2.6.0_nologo-xingzhi-cube-0.96oled-wifi.zip",
@@ -17671,17 +17786,40 @@
    "size": 2807894,
    "parts": [],
    "notes": "zip holds merged-binary.bin (10164289 B, sha256 5ea3c8fb7aa3e04d8474f5b81677fa6a8a204adb30a00ea754cb31af7d3a815a), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "partial",
-   "status_notes": "waits for its 4G module (the ML307R has no model)",
-   "status_link": "devices/nologo/src/xingzhi_cube/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "xingzhi-cube-1.54tft",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "xingzhi-cube-1.54tft",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/xingzhi-cube-1.54tft/4g.png",
+     "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
   },
   {
    "id": "nologo/xingzhi_cube/v2.6.0_nologo-xingzhi-cube-1.54tft-wifi.zip",

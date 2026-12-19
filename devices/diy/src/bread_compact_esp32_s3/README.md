@@ -8,11 +8,13 @@ Research records: `diy-bread-compact-s3--wi-fi-lcd-camera`, `diy-bread-compact-s
 the OLED builds the touch and volume keys, on the CAM build the camera. Proven with the xiaozhi
 v2.6.0 Wi-Fi builds of each (`bread-compact-wifi`, `-wifi-128x64`, `-wifi-lcd`, `-wifi-s3cam`):
 each boots to the Wi-Fi configuration screen and plays its prompt, the CAM build finds its camera
-and streams frames; BOOT starts the audio test. The ML307 and NT26 builds run on the OLED boards
-and wait for their (unmodelled) 4G module.
+and streams frames; BOOT starts the audio test. The OLED boards carry an ML307R on GPIO 11/12: both ML307
+builds find it, register and make their OTA check through the module's HTTP client. The NT26
+build waits for its (unmodelled) module.
 
 Known discrepancies: the CAM build's camera is taken to be an OV2640; the lamp output on GPIO 18
-and the 4G modules are not modelled; the breadboard layout is an estimate.
+and the NT26 are not modelled; the ML307R's guesses ([its README](../../../../crates/chips/src/radio/ml307/README.md));
+the breadboard layout is an estimate.
 
 ## Variants
 
