@@ -1,7 +1,14 @@
-//! UART: TX to the host console, RX from it through the 128-byte receive FIFO; the transmit
-//! side reads as idle (its FIFO count is 0 and TXFIFO_EMPTY/TX_DONE stay raised). The register
+//! UART: TX to the host console, RX from it through the 128-byte receive FIFO. The register
 //! map differs a little between the chips — field widths, where rxfifo_rst sits — so the chip
 //! crate picks a [`UartLayout`].
+//!
+//! The transmit side reads as idle (its FIFO count is 0 and TXFIFO_EMPTY/TX_DONE stay raised)
+//! unless the chip crate gives the UART its source clock ([`Uart::set_tx_clock`]): then each byte
+//! written takes its frame's time on the line (start bit, CONF0 `bit_num` data bits, the parity
+//! bit, `stop_bit_num` stop bits) at the baud of CLKDIV and CLKDIV_FRAG, STATUS `txfifo_cnt`
+//! (bits 16 and up on every chip) counts the bytes not yet sent, TXFIFO_EMPTY is raised while
+//! that count is at or under CONF1 `txfifo_empty_thrhd`, and TX_DONE once the line is idle — so a
+//! console that polls `txfifo_cnt` waits for the FIFO as on silicon.
 use std::collections::VecDeque;
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
@@ -38,9 +45,43 @@ impl UartLayout {
 
 // ------------------------------------------------------------------ UART
 #[derive(emu_snap::Snap)]
-pub struct Uart { pub tx_out: Vec<u8>, pub int_raw: u32, pub int_ena: u32, layout: UartLayout, rx: VecDeque<u8>, ram: RegRam }
+pub struct Uart {
+    pub tx_out: Vec<u8>, pub int_raw: u32, pub int_ena: u32, layout: UartLayout, rx: VecDeque<u8>, ram: RegRam,
+    /// (UART source clock, rate of the `Systimer` clock domain) in Hz, when transmission takes time
+    tx_clock: Option<(u64, u64)>,
+    /// `Systimer` ticks until the bytes in the transmit FIFO have left, and each byte's share
+    tx_busy: u64, tx_byte_ticks: u64,
+}
 impl Uart {
-    pub fn new(layout: UartLayout) -> Self { Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new() } }
+    pub fn new(layout: UartLayout) -> Self {
+        Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new(), tx_clock: None, tx_busy: 0, tx_byte_ticks: 0 }
+    }
+    /// Transmission takes time from now on: `sclk_hz` is the UART's source clock after the
+    /// chip's divider, `tick_hz` the rate of the `Systimer` clock domain the bus ticks it in.
+    pub fn set_tx_clock(&mut self, sclk_hz: u64, tick_hz: u64) { self.tx_clock = (sclk_hz > 0 && tick_hz > 0).then_some((sclk_hz, tick_hz)); }
+    /// `Systimer` ticks one byte takes on the line: the frame (start, data, parity and stop bits
+    /// of CONF0) at sclk × 16 / (CLKDIV × 16 + CLKDIV_FRAG).
+    fn byte_ticks(&self) -> u64 {
+        let Some((sclk, tick)) = self.tx_clock else { return 0 };
+        let div = self.ram.read(0x14);
+        let div16 = (div & 0xfff) as u64 * 16 + ((div >> 20) & 15) as u64;
+        if div16 == 0 { return 0; }
+        let conf0 = self.ram.read(0x20);
+        // half bits: start, 5..8 data bits, parity, 1 / 1.5 / 2 stop bits
+        let stop = match (conf0 >> 4) & 3 { 2 => 3, 3 => 4, _ => 2 };
+        let half_bits = 2 + 2 * (5 + ((conf0 >> 2) & 3) as u64) + 2 * ((conf0 >> 1) & 1) as u64 + stop;
+        (half_bits * tick * div16).div_ceil(2 * 16 * sclk)
+    }
+    /// Bytes in the transmit FIFO not yet on the line.
+    fn tx_count(&self) -> u32 { if self.tx_byte_ticks == 0 { 0 } else { self.tx_busy.div_ceil(self.tx_byte_ticks).min(RX_FIFO_SIZE as u64) as u32 } }
+    /// TXFIFO_EMPTY and TX_DONE as the transmit FIFO stands.
+    fn tx_raw(&self) -> u32 {
+        if self.tx_clock.is_none() { return INT_ALWAYS; }
+        let thrhd = (self.ram.read(0x24) >> self.layout.thrhd_mask.count_ones()) & self.layout.thrhd_mask;
+        let n = self.tx_count();
+        (if n <= thrhd { INT_TXFIFO_EMPTY } else { 0 }) | (if n == 0 { INT_TX_DONE } else { 0 })
+    }
+    fn raw(&self) -> u32 { self.int_raw & !INT_ALWAYS | self.tx_raw() }
     /// Bytes from the host into the receive FIFO; what does not fit is dropped and flagged RXFIFO_OVF.
     pub fn host_input(&mut self, data: &[u8]) {
         for &b in data {
@@ -87,17 +128,21 @@ impl Uart {
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
             0x0 => self.rx.pop_front().map(|b| b as u32).unwrap_or(0),
-            0x4 => self.int_raw,
-            0x8 => self.int_raw & self.int_ena,
+            0x4 => self.raw(),
+            0x8 => self.raw() & self.int_ena,
             0xc => self.int_ena,
-            0x1c => 0xe000_c000 | (self.rx.len() as u32 & self.layout.rxfifo_cnt_mask),   // STATUS: rxfifo_cnt, tx count 0, TXD/RTSN/DSRN idle levels as on silicon
+            0x1c => 0xe000_c000 | (self.rx.len() as u32 & self.layout.rxfifo_cnt_mask) | self.tx_count() << 16,   // STATUS: rxfifo_cnt, txfifo_cnt, TXD/RTSN/DSRN idle levels as on silicon
             0x98 => 0,                              // REG_UPDATE (C6 and later): the driver sets it and spins until hardware clears it
             _ => self.ram.read(off),
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
-            0x0 => self.tx_out.push(v as u8),
+            0x0 => {
+                self.tx_out.push(v as u8);
+                let t = self.byte_ticks();
+                if t > 0 { self.tx_byte_ticks = t; self.tx_busy = (self.tx_busy + t).min(t * RX_FIFO_SIZE as u64); }
+            }
             0xc => self.int_ena = v,
             0x10 => { self.int_raw &= !v | INT_ALWAYS; self.refresh_rx_full(); }
             0x20 => { if v & self.layout.rxfifo_rst != 0 { self.rx.clear(); } self.ram.write(off, v); }   // CONF0 rxfifo_rst
@@ -105,12 +150,23 @@ impl Uart {
             _ => self.ram.write(off, v),
         }
     }
-    pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
+    pub fn irq(&self) -> bool { self.raw() & self.int_ena != 0 }
 }
 impl Device for Uart {
     fn read(&mut self, off: u32) -> u32 { Uart::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Uart::write(self, off, v); WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
+    fn clock(&self) -> Option<emu_core::ClockDomain> { (self.tx_busy > 0).then_some(emu_core::ClockDomain::Systimer) }
+    fn tick(&mut self, ticks: u64) { self.tx_busy = self.tx_busy.saturating_sub(ticks); }
+    /// Only while a transmit interrupt is enabled: polled output needs no deadline.
+    fn has_deadline(&self) -> bool { self.tx_busy > 0 && self.int_ena & INT_ALWAYS != 0 }
+    /// When TXFIFO_EMPTY (the count falls to the threshold) or TX_DONE (the line falls idle) next rises.
+    fn next_deadline(&self) -> Option<u64> {
+        if self.tx_busy == 0 { return None; }
+        let thrhd = ((self.ram.read(0x24) >> self.layout.thrhd_mask.count_ones()) & self.layout.thrhd_mask) as u64;
+        let empty_at = self.tx_busy.saturating_sub(thrhd * self.tx_byte_ticks);
+        Some(if self.int_ena & INT_TXFIFO_EMPTY != 0 && empty_at > 0 { empty_at } else { self.tx_busy })
+    }
 }
 
 #[cfg(test)]
@@ -182,5 +238,31 @@ mod tests {
         let _ = u.read(0x0);                      // the driver drains the byte
         u.write(0x10, INT_RXFIFO_TOUT);
         assert!(!u.irq());
+    }
+
+    /// With a source clock, 8N1 at 115200 baud from 80 MHz (CLKDIV 694, FRAG 7: 80e6 × 16 / 11111 =
+    /// 115202) takes 86.8 µs a byte: the FIFO count rises with each byte written and falls as
+    /// device time passes, TXFIFO_EMPTY follows the threshold and TX_DONE the idle line.
+    #[test]
+    fn transmission_takes_its_time_on_the_line() {
+        let mut u = Uart::new(UartLayout::C6);
+        u.write(0x14, 694 | 7 << 20); u.write(0x20, 3 << 2 | 1 << 4); u.write(0x24, 2 << 8);
+        u.write(0x0, b'a' as u32);
+        assert_eq!(u.read(0x1c) >> 16 & 0xff, 0, "no clock given: the line is instant");
+        u.set_tx_clock(80_000_000, 16_000_000);
+        for &b in b"hello" { u.write(0x0, b as u32); }
+        assert_eq!(u.tx_byte_ticks, 1389, "10 bits at 115202 baud in 16 MHz ticks");
+        assert_eq!(u.read(0x1c) >> 16 & 0xff, 5);
+        assert_eq!(u.read(0x4) & INT_ALWAYS, 0);
+        Device::tick(&mut u, 3 * 1389);
+        assert_eq!(u.read(0x1c) >> 16 & 0xff, 2);
+        assert_eq!(u.read(0x4) & INT_ALWAYS, INT_TXFIFO_EMPTY);
+        u.write(0xc, INT_TXFIFO_EMPTY);
+        assert!(u.irq() && !Device::has_deadline(&Uart::new(UartLayout::C6)));
+        assert_eq!(Device::next_deadline(&u), Some(2 * 1389));
+        Device::tick(&mut u, 2 * 1389);
+        assert_eq!(u.read(0x1c) >> 16 & 0xff, 0);
+        assert_eq!(u.read(0x4) & INT_ALWAYS, INT_ALWAYS);
+        assert_eq!(u.tx_out, b"ahello");
     }
 }

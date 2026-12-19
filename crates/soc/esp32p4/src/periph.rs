@@ -119,6 +119,19 @@ impl Device for ClkRst {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.write(off, v); WriteEffect::NONE }
 }
 
+/// The source clock UART `n` (0 or 1) transmits with, after its divider: the source select
+/// (UART0 PERI_CLK_CTRL110 [25:24], UART1 CTRL111 [25:24]: 0 XTAL, 1 RC_FAST, 2 PLL_F80M) and
+/// `sclk_div_num` + 1 (UART0 CTRL111 [7:0], UART1 CTRL112 [7:0]); both reset to 0, XTAL undivided
+/// (`hp_sys_clkrst_reg.h`; `uart_ll_set_sclk` and `uart_ll_get_baudrate` in ESP-IDF v5.5.4's
+/// `components/hal/esp32p4/include/hal/uart_ll.h`, 735507283d5b). RC_FAST is about 17.5 MHz
+/// (`SOC_CLK_RC_FAST_FREQ_APPROX`).
+pub fn uart_sclk_hz(clkrst: &ClkRst, n: usize) -> u64 {
+    let sel = (clkrst.ram.read(0x68 + 4 * n as u32) >> 24) & 3;
+    let div = (clkrst.ram.read(0x6c + 4 * n as u32) & 0xff) as u64 + 1;
+    let src: u64 = match sel { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => return 0 };
+    src / div
+}
+
 /// The always-on LP blocks as one device, each 4 KB block at its own offset: LP_SYS (0x0000,
 /// software reset in `SYS_CTRL` bit 1, core 1's boot address at 0x164, the scratch registers),
 /// LP_CLKRST (0x1000, the reset cause of both HP cores at 0x10 bits 12:7 and 19:14), LP_TIMER
@@ -379,7 +392,8 @@ impl DeviceSet for Peripherals {
 impl Peripherals {
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
-            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            uart: [0, 1].map(|n| { let mut u = Uart::new(UartLayout::C6); u.set_tx_clock(uart_sclk_hz(&ClkRst::new(), n), CPU_HZ / 22); u }),
+            usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             // RTC_FAST, LP I2C's default source (`LP_I2C_SCLK_DEFAULT`, `clk_tree_defs.h`), is
             // RC_FAST, about 17.5 MHz (`SOC_CLK_RC_FAST_FREQ_APPROX`)
@@ -461,6 +475,10 @@ impl Peripherals {
         // The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
         // PLL_F160M) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at 0x38/0x3C.
         // The P4's source 0 is XTAL, 1 APLL (not modelled), 3 PLL_F160M (`i2s_ll_get_clk_src`).
+        // HP_SYS_CLKRST_PERI_CLK_CTRL110..112 (0x68..0x70): UART0's and UART1's source and divider
+        if (0x500E_6068..=0x500E_6070).contains(&addr) {
+            for n in 0..2 { let hz = uart_sclk_hz(&self.clkrst, n); self.uart[n].set_tx_clock(hz, CPU_HZ / 22); }
+        }
         if (0x500E_6050..=0x500E_605C).contains(&addr) {
             let r = |p: &mut Self, o: u32| p.clkrst.read(o);
             let (c14, c15, c16, c17) = (r(self, 0x50), r(self, 0x54), r(self, 0x58), r(self, 0x5c));
@@ -493,6 +511,15 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The UARTs' source clocks follow HP_SYS_CLKRST: XTAL undivided at reset.
+    #[test]
+    fn uart_source_clock_follows_hp_sys_clkrst() {
+        let mut c = ClkRst::new();
+        assert_eq!(uart_sclk_hz(&c, 0), 40_000_000);
+        Device::write(&mut c, 0x68, 2 << 24);
+        Device::write(&mut c, 0x6c, 1 | 1 << 24);
+        assert_eq!((uart_sclk_hz(&c, 0), uart_sclk_hz(&c, 1)), (40_000_000, 17_500_000), "PLL_F80M / 2 for UART0; RC_FAST for UART1 (CTRL111 [25:24])");
+    }
     #[test]
     fn the_axi_dma_layout_reaches_the_ahb_model() {
         // OUT ch0 as ESP-IDF's SPI driver programs it: PERI_SEL, LINK2 (the address), LINK1 START
