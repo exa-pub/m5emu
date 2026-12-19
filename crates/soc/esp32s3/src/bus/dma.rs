@@ -1004,11 +1004,36 @@ impl SocBus {
         let before = self.periph.usb_otg.core.irq();
         while self.periph.usb_otg.frames_due > 0 {
             self.periph.usb_otg.frames_due -= 1;
+            if self.periph.usb_otg.core.host_mode() { self.usb_host_frame(); continue; }
             self.usb_dma();
             self.periph.usb_otg.frame();
             self.usb_dma();
         }
         self.irq_dirty |= before != self.periph.usb_otg.core.irq();
+    }
+
+    /// A frame of the core in host mode: its scatter/gather DMA reaches memory as the CPU's
+    /// unpriced accesses do; the device is the one on the pins while the core has the transceiver.
+    fn usb_host_frame(&mut self) {
+        struct Mem<'a>(&'a mut SocBus);
+        impl esp_periph::dwc2::DmaMem for Mem<'_> {
+            fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+                let mut ok = true;
+                for (i, b) in buf.iter_mut().enumerate() { *b = self.0.read8_unpriced(addr.wrapping_add(i as u32)).unwrap_or_else(|_| { ok = false; 0 }); }
+                ok
+            }
+            fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+                data.iter().enumerate().all(|(i, &b)| self.0.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok())
+            }
+        }
+        let now_us = self.now_us();
+        let wired = self.periph.usb_otg.wired();
+        let mut core = std::mem::take(&mut self.periph.usb_otg.core);
+        let mut dev = self.periph.usb_otg.device.take();
+        let port = if wired { dev.as_deref_mut().map(|d| -> &mut (dyn esp_periph::UsbPort + Send) { d }) } else { None };
+        core.host_frame(&mut Mem(self), port, now_us);
+        self.periph.usb_otg.core = core;
+        self.periph.usb_otg.device = dev;
     }
 
     fn usb_dma(&mut self) {

@@ -190,6 +190,10 @@ pub trait BoardModel: emu_snap::Snap {
     /// as the host sees it. Asked whenever the chip's peripherals are made anew (power-on, reset):
     /// the sockets and their cards are the board's and outlive both.
     fn sd_cards(&self) -> Vec<(esp_periph::sdmmc::SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> { Vec::new() }
+    /// A USB device on the SoC's USB pins (D+ and D-), where the board has one there rather than
+    /// a connector for a computer's cable: its OTG controller in host mode finds it. Asked, like
+    /// the cards, whenever the chip's peripherals are made anew; the device is the board's.
+    fn usb_device(&self) -> Option<Box<dyn esp_periph::UsbPort + Send>> { None }
     /// A second chip with its own firmware on the board (a Wi-Fi co-processor), and how it is wired.
     fn coprocessor(&self) -> Option<crate::coproc::CoprocessorWiring> { None }
     /// The level of the co-processor's enable where the board drives it rather than a pin of
