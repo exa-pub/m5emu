@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-473 images for 249 devices in 181 families and for 2 boards documented but not emulated yet: 434 proven, 2 partial, 29 firmware bug, 3 not run, 5 not emulated.
+473 images for 251 devices in 181 families and for 2 boards documented but not emulated yet: 436 proven, 2 partial, 29 firmware bug, 1 not run, 5 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 52 | 36 |  | 16 |  |  |
-| esp32s3 | 303 | 284 | 1 | 10 | 3 | 5 |
+| esp32s3 | 303 | 286 | 1 | 10 | 1 | 5 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -39,7 +39,7 @@ What an image does in the emulator, on a device:
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
 | [demo](#demo) | 52 | 50 | 1 |  | 1 |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
-| [factory](#factory) | 117 | 114 |  |  | 2 | 1 |
+| [factory](#factory) | 117 | 116 |  |  |  | 1 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
@@ -238,8 +238,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Official firmware v1.2.0 | 1.2.0 | [seeed/reterminal_sticky](#seeedreterminal_sticky) | `reterminal-sticky` | **proven** |
 | esp32s3 | Factory firmware V1.1.7 | 1.1.7 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
 | esp32s3 | Ball v1 xiaozhi V5 1.6.2 | 1.6.2 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **proven** |
-| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
-| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
+| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v3-low` | **proven** |
+| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v3` | **proven** |
 | esp32s3 | 1.28 Box xiaozhi V5 (OTA on) |  | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | 1.54 MUMA xiaozhi V5.2 (OTA on) | 5.2 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | Factory firmware (EN) |  | [spotpear/tv](#spotpeartv) | `spotpear-tv` | **proven** |
@@ -509,7 +509,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 rymcu-bigsmart | 2.6.0 | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800) | 2.6.0 | [seeed/respeaker_xvf3800](#seeedrespeaker_xvf3800) | `respeaker-xvf3800` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (sensecap-watcher) | 2.6.0 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1`, `spotpear-ball-v3`, `spotpear-ball-v3-low` | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0 | 2.5.0 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **proven** |
@@ -2350,8 +2350,20 @@ Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Ball v1 xiaozhi V5 1.6.2](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/1.28-%E5%8D%8A%E7%90%83-CN-V5-250430-1.6.2.bin) | factory | 1.6.2 | esp32s3 | merged-bin | 4.6 MB | `a54678c179b2…` | cdn.static.spotpear.cn | **proven**: `factory` screen, wifi-setup, 8 s |
-| [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **not run**: built for the Ball v3 (SKU sp-esp32-s3-1.28-cam-low: a camera, an ES8311 and an SD card), which is not modelled; on the v1 it finds none of them ([note](../devices/spotpear/src/ball/README.md)) |
-| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **not run**: built for the Ball v3 with an OV5640 (a camera, an ES8311 and an SD card), which is not modelled ([note](../devices/spotpear/src/ball/README.md)) |
+| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
+
+##### `spotpear-ball-v3` Spotpear Ball v3 (1.28" round, OV5640 camera) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, wifi-setup, camera, 10 s |
+| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
+
+##### `spotpear-ball-v3-low` Spotpear Ball v3 (1.28" round, GC0308 camera) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **proven**: `factory` screen, audio, wifi-setup, camera, 10 s |
 | [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
 
 #### spotpear/esp32_s3_ai_driver_board

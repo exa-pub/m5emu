@@ -7,10 +7,15 @@ the GC9A01 round panel (its glass mirrored in X, as the image draws it), the I2S
 amplifier and BOOT. Proven with Spotpear's v1 image (xiaozhi 1.6.2 on the bread-compact board
 code: its Wi-Fi setup screen in Chinese). v2 is Spotpear's ESP32-S3 AI driver board, emulated as
 `--device sp-esp32-s3-1.28-box` ([esp32_s3_ai_driver_board](../esp32_s3_ai_driver_board)), where
-xiaozhi's `spotpear-sp-esp32-s3-1.28-box` image is proven.
+xiaozhi's `spotpear-sp-esp32-s3-1.28-box` image is proven. v3 is emulated as
+`--device spotpear-ball-v3` (OV5640, ES8311 + ES7210) and `spotpear-ball-v3-low` (GC0308, ES8311):
+the GC9A01, the codecs and NS4150B, the camera on the codec's I2C bus, the microSD on a one-bit SD
+bus; Spotpear's two v3 images are proven (camera, SD card, codecs, Wi-Fi setup screen). Pins from
+Spotpear's xiaozhi 2.1.0 source (Google Drive archive linked from the v3 wiki) and the schematic.
 
-Known discrepancies: v3 (with a GC0308 or OV5640 camera) is not modelled; v1's microphone and
-amplifier are generic parts.
+Known discrepancies: v1's microphone and amplifier are generic parts; that the 0.3 MP v3 SKU has
+no ES7210 is taken from its build (which uses the ES8311 alone) and RealDeco's v3-low YAML; v3's
+touch FPC, its MP2636 and the GPIO 3 latch are not modelled.
 
 ## Summary
 
@@ -45,7 +50,7 @@ Other parts: WS2812B (RGB LED GPIO48); TF slot (v2/v3; SPI on v3) (storage); XC6
 - firmware: [ESPHome YAMLs (RealDeco, Ball v1/v2; v3 under development)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Spotpear%20Balls)
 - firmware: [xiaozhi upstream board spotpear/sp-esp32-s3-1.28-box (v2 hardware)](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box)
 - firmware: [Spotpear wiki, v1 (no-legs) firmware, menuconfig 'ESP32-S3-1.28-AI'](https://spotpear.cn/wiki/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-1.28-inch-LCD.html)
-- firmware: [Spotpear wiki, v3 camera version, menuconfig 'Spotpear ESP32-S3-1.28-CAM' / '-CAM-LOW'](https://spotpear.com/index.php/wiki/ESP32-S3-1.28-inch-Camera-LCD-Display-Deepseek.html)
+- firmware: [Spotpear wiki, v3 camera version, menuconfig 'Spotpear ESP32-S3-1.28-CAM' / '-CAM-LOW'](https://spotpear.com/index.php/wiki/ESP32-S3-1.28-inch-Camera-LCD-Display-Deepseek.html); its [xiaozhi 2.1.0 source](https://drive.google.com/file/d/1WIrLLpS7OxHll7KD5v6kePZM50hAtzlf/view) (`main/boards/sp-esp32-s3-1.28-cam{,-low}`)
 - sources: [xiaozhi-esphome: HW/ball_v1_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v1_hw.yaml), [xiaozhi-esphome: HW/ball_v2_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v2_hw.yaml), [xiaozhi-esphome: HW/ball_v3-sendspin_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v3-sendspin_hw.yaml), [xiaozhi-esphome: HW/ball_v3-low-sendspin_hw.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/HW/ball_v3-low-sendspin_hw.yaml), [xiaozhi-esp32: sp-esp32-s3-1.28-box/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/spotpear/sp-esp32-s3-1.28-box/config.h)
 - runnable images: [firmware.toml](firmware.toml)
 

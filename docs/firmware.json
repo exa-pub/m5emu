@@ -3,14 +3,14 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 473,
-  "devices": 249,
+  "devices": 251,
   "families": 181,
   "boards_documented": 2,
   "status": {
-   "proven": 434,
+   "proven": 436,
    "partial": 2,
    "firmware-bug": 29,
-   "not-run": 3,
+   "not-run": 1,
    "not-emulated": 5
   },
   "soc": {
@@ -56,10 +56,10 @@
    },
    "esp32s3": {
     "images": 303,
-    "proven": 284,
+    "proven": 286,
     "partial": 1,
     "firmware-bug": 10,
-    "not-run": 3,
+    "not-run": 1,
     "not-emulated": 5
    },
    "esp32s31": {
@@ -98,10 +98,10 @@
    },
    "factory": {
     "images": 117,
-    "proven": 114,
+    "proven": 116,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 2,
+    "not-run": 0,
     "not-emulated": 1
    },
    "sscma": {
@@ -2777,6 +2777,16 @@
     {
      "id": "spotpear-ball-v1",
      "title": "Spotpear Ball v1 (1.28\" round)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "spotpear-ball-v3",
+     "title": "Spotpear Ball v3 (1.28\" round, OV5640 camera)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "spotpear-ball-v3-low",
+     "title": "Spotpear Ball v3 (1.28\" round, GC0308 camera)",
      "soc": "esp32s3"
     }
    ],
@@ -20364,18 +20374,42 @@
    "size": 16777216,
    "parts": [],
    "members": [],
-   "notes": "Variant v3 GC0308.",
-   "status": "not-run",
-   "status_notes": "built for the Ball v3 (SKU sp-esp32-s3-1.28-cam-low: a camera, an ES8311 and an SD card), which is not modelled; on the v1 it finds none of them",
-   "status_link": "devices/spotpear/src/ball/README.md",
+   "notes": "Variant v3 GC0308 (xiaozhi 2.1.0 fork, board sp-esp32-s3-1.28-cam-low).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v1",
-     "status": "not-run",
-     "proofs": []
+     "id": "spotpear-ball-v3-low",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "spotpear-ball-v3-low",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
+     ],
+     "console": [
+      "SD card mounted successfully",
+      "Detected Camera sensor PID=0x9b",
+      "Es8311AudioCodec initialized",
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/spotpear-ball-v3-low/factory.png",
+     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/ball/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin",
@@ -20399,18 +20433,41 @@
    "size": 16777216,
    "parts": [],
    "members": [],
-   "notes": "Variant v3 OV5640.",
-   "status": "not-run",
-   "status_notes": "built for the Ball v3 with an OV5640 (a camera, an ES8311 and an SD card), which is not modelled",
-   "status_link": "devices/spotpear/src/ball/README.md",
+   "notes": "Variant v3 OV5640 (xiaozhi 2.1.0 fork, board sp-esp32-s3-1.28-cam).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v1",
-     "status": "not-run",
-     "proofs": []
+     "id": "spotpear-ball-v3",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "spotpear-ball-v3",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "camera"
+     ],
+     "console": [
+      "SD card mounted successfully",
+      "Detected Camera sensor PID=0x5640",
+      "ES7210: Enable ES7210_INPUT_MIC1",
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/spotpear-ball-v3/factory.png",
+     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/ball/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip",
@@ -20441,6 +20498,16 @@
    "devices": [
     {
      "id": "spotpear-ball-v1",
+     "status": "firmware-bug",
+     "proofs": []
+    },
+    {
+     "id": "spotpear-ball-v3",
+     "status": "firmware-bug",
+     "proofs": []
+    },
+    {
+     "id": "spotpear-ball-v3-low",
      "status": "firmware-bug",
      "proofs": []
     }
