@@ -90,6 +90,7 @@ const ATOMICS: &str = "40380537 10050513 4595 c10c 1005262f 061d 18c526af 18c527
 #[test]
 fn atomics_reserve_swap_and_combine() {
     let (mut cpu, mut ram) = machine(&asm(ATOMICS), "lui a0,0x40380");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAC;
     for _ in 0..16 { step(&mut cpu, &mut ram).unwrap(); }
     let word = |ram: &FlatRam| u32::from_le_bytes(ram.mem[0x100..0x104].try_into().unwrap());
     assert_eq!(cpu.x[12], 12, "lr.w read the stored 5, then +7");
@@ -108,7 +109,12 @@ fn atomics_reserve_swap_and_combine() {
     assert_eq!(d(0x64f52e2f), "amoand.w.aq t3,a5,(a0)");
     assert_eq!(d(0x1005262f), "lr.w a2,(a0)");
     assert_eq!(d(0x18c526af), "sc.w a3,a2,(a0)");
-    assert_eq!(cpu.read_csr(csr::MISA), 0x4000_1104, "the default core still reports RV32IMC");
+    assert_eq!(riscv_rv32::Cpu::new().read_csr(csr::MISA), 0x4000_1104, "the default (C3) core reports RV32IMC");
+    let mut c3 = riscv_rv32::Cpu::new();
+    c3.pc = BASE + 12;
+    c3.x[10] = BASE + 0x100;
+    step(&mut c3, &mut ram).ok();
+    assert_eq!((c3.mcause, c3.mepc), (2, BASE + 12), "and refuses lr.w (no A extension)");
     assert_eq!(riscv_rv32::Cpu::new_rv32imac().read_csr(csr::MISA), 0x4000_1105, "the C6 core reports RV32IMAC");
 }
 
@@ -210,6 +216,7 @@ fn single_precision_needs_fs_and_computes() {
 #[test]
 fn zcmp_push_and_popret_round_trip() {
     let (mut cpu, mut ram) = machine(&asm("441d 44a5 11100093 b866 4401 4481 be66"), "li s0,7");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAFC;   // the P4's extensions: illegal on the C3 (Cpu::new)
     cpu.x[2] = BASE + 0x1000;
     for _ in 0..4 { step(&mut cpu, &mut ram).unwrap(); }
     assert_eq!(cpu.x[2], BASE + 0x1000 - 32);
@@ -237,6 +244,7 @@ fn hardware_loop_repeats_its_body() {
 #[test]
 fn bit_manipulation() {
     let (mut cpu, mut ram) = machine(&asm("20c5c533 60059693 6985d713 4835d793 40c5f833 60261893"), "sh2add a0,a1,a2");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAFC;   // the P4's extensions: illegal on the C3 (Cpu::new)
     cpu.x[11] = 0x0012_3408; cpu.x[12] = 0xf0;
     for _ in 0..6 { step(&mut cpu, &mut ram).unwrap(); }
     assert_eq!(cpu.x[10], 0x0012_3408 * 4 + 0xf0);

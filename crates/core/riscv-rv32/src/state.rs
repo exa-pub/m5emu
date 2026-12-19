@@ -270,7 +270,7 @@ impl Cpu {
     pub fn write_csr(&mut self, n: u32, v: u32) {
         use csr::*;
         match n {
-            MSTATUS => self.mstatus = if self.has_f() { v & !mstatus::SD } else { v & !(mstatus::FS | mstatus::SD) },
+            MSTATUS => self.mstatus = self.mstatus_write(v),
             MIE => self.mie = v,
             FFLAGS if self.has_f() => { self.fcsr = (self.fcsr & !0x1f) | (v & 0x1f); self.fpu_dirty(); }
             FRM if self.has_f() => { self.fcsr = (self.fcsr & !0xe0) | (v & 7) << 5; self.fpu_dirty(); }
@@ -306,6 +306,21 @@ impl Cpu {
             MISA | MIP | MVENDORID | MARCHID | MIMPID | MHARTID | CYCLE | CYCLEH | INSTRET | INSTRETH => {}   // read-only
             _ => { self.csr_other.insert(n, v); }
         }
+    }
+
+    /// The bits of `mstatus` a write keeps (WARL): on the C3 MIE, MPIE, MPP and TW; on the C6 also
+    /// UIE and UPIE; the rest is hardwired 0 on silicon
+    /// (espressif/qemu esp-develop-9.2.2-20261109, target/riscv/esp_cpu.h
+    /// `ESP32C3_MSTATUS_WARL_MASK`, `ESP32C6_MSTATUS_WARL_MASK`). The C5 and P4 keep every bit
+    /// but SD (a guess: QEMU models them as generic RISC-V cores); without F, FS is zero.
+    pub fn mstatus_write(&self, v: u32) -> u32 {
+        const TW: u32 = 1 << 21;
+        // MPP is WARL: machine (3) and user (0) mode exist, the others keep the old value
+        // (QEMU target/riscv/csr.c `legalize_mpp`; these cores have no supervisor mode)
+        let v = if matches!((v & mstatus::MPP) >> 11, 1 | 2) { v & !mstatus::MPP | self.mstatus & mstatus::MPP } else { v };
+        if self.misa == MISA_RV32IMC { v & (mstatus::MIE | mstatus::MPIE | mstatus::MPP | TW) }
+        else if self.misa == MISA_RV32IMAC && !self.clic { v & (mstatus::MIE | mstatus::MPIE | mstatus::MPP | TW | 1 | 1 << 4) }
+        else if self.has_f() { v & !mstatus::SD } else { v & !(mstatus::FS | mstatus::SD) }
     }
 
     /// Enter the trap handler. `cause` has bit 31 set for interrupts; `tval` goes to `mtval`.

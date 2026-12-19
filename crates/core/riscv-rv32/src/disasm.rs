@@ -44,6 +44,11 @@ fn csr_name(n: u32) -> String {
         0xf11 => "mvendorid", 0xf12 => "marchid", 0xf13 => "mimpid", 0xf14 => "mhartid",
         0x3a0..=0x3af => return format!("pmpcfg{}", n - 0x3a0),
         0x3b0..=0x3ef => return format!("pmpaddr{}", n - 0x3b0),
+        0xb03..=0xb1f => return format!("mhpmcounter{}", n - 0xb00),
+        0xb83..=0xb9f => return format!("mhpmcounter{}h", n - 0xb80),
+        0x323..=0x33f => return format!("mhpmevent{}", n - 0x320),
+        0xc03..=0xc1f => return format!("hpmcounter{}", n - 0xc00),
+        0xc83..=0xc9f => return format!("hpmcounter{}h", n - 0xc80),
         _ => return format!("{:#x}", n),
     };
     s.to_string()
@@ -53,6 +58,11 @@ fn csr_name(n: u32) -> String {
 /// so that is what `format` does; `format_compressed` gives the literal `c.*` form instead.
 pub fn format(i: &Insn) -> String {
     use Op::*;
+    // the HINTs of c.addi (no immediate) and the RV32 shifts by 0, as objdump names them
+    if i.comp == Comp::Addi && i.imm == 0 { return format!("addi\t{},{},0", r(i.rd), r(i.rd)); }
+    if matches!(i.comp, Comp::Slli | Comp::Srli | Comp::Srai) && i.imm == 0 {
+        return format!("c.{}64\t{}", match i.comp { Comp::Slli => "slli", Comp::Srli => "srli", _ => "srai" }, r(i.rd));
+    }
     // HINT encodings have no 32-bit alias to print, so objdump keeps them in their `c.*` form
     if matches!(i.comp, Comp::Li | Comp::Slli | Comp::Mv | Comp::Add | Comp::Lui) && i.rd == 0 { return format_compressed(i); }
     if i.comp == Comp::Nop && i.imm != 0 { return format_compressed(i); }
@@ -122,11 +132,13 @@ pub fn format(i: &Insn) -> String {
             (1, 0) => format!("jalr\t{}", rs1),
             (1, _) => format!("jalr\t{}({})", i.imm, rs1),
             (0, _) => format!("jr\t{}({})", i.imm, rs1),
+            (_, 0) => format!("jalr\t{},{}", rd, rs1),
             _ => format!("jalr\t{},{}({})", rd, i.imm, rs1),
         },
         Beq | Bne | Blt | Bge | Bltu | Bgeu => {
             let n = match i.op { Beq => "beq", Bne => "bne", Blt => "blt", Bge => "bge", Bltu => "bltu", _ => "bgeu" };
-            if i.rs2 == 0 {
+            // (bge zero,zero is blez zero to objdump, blt zero,zero bltz zero)
+            if i.rs2 == 0 && !(i.op == Bge && i.rs1 == 0) {
                 let z = match i.op { Beq => Some("beqz"), Bne => Some("bnez"), Blt => Some("bltz"), Bge => Some("bgez"), _ => None };
                 if let Some(z) = z { return format!("{}\t{},{:x}", z, rs1, i.imm as u32); }
             }
@@ -157,7 +169,8 @@ pub fn format(i: &Insn) -> String {
         Slli => format!("slli\t{},{},{:#x}", rd, rs1, i.imm),
         Srli => format!("srli\t{},{},{:#x}", rd, rs1, i.imm),
         Srai => format!("srai\t{},{},{:#x}", rd, rs1, i.imm),
-        Add => if i.rs1 == 0 { format!("mv\t{},{}", rd, rs2) } else { format!("add\t{},{},{}", rd, rs1, rs2) },
+        // c.mv expands to add rd, x0, rs2, which objdump prints as mv; a 32-bit one stays add
+        Add => if i.rs1 == 0 && i.comp == Comp::Mv { format!("mv\t{},{}", rd, rs2) } else { format!("add\t{},{},{}", rd, rs1, rs2) },
         Sub => if i.rs1 == 0 { format!("neg\t{},{}", rd, rs2) } else { format!("sub\t{},{},{}", rd, rs1, rs2) },
         Sltu => if i.rs1 == 0 { format!("snez\t{},{}", rd, rs2) } else { format!("sltu\t{},{},{}", rd, rs1, rs2) },
         Sll => format!("sll\t{},{},{}", rd, rs1, rs2),

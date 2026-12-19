@@ -93,7 +93,7 @@ pub fn step_outcome<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
             return StepOutcome { pc, next_pc: cpu.pc, bytes: None, length: 0, kind: StepKind::TrapBefore(Trap::Exception(exc::INSN_ACCESS_FAULT)), control: None };
         }
     };
-    let i = decode(pc, bytes);
+    let i = decode_for(cpu, pc, bytes);
     cpu.insn_count += 1; cpu.cycle_count += 1;
     let control = if i.op == Op::FenceI {
         Some(ControlEvent { kind: ControlEventKind::Cache(CacheOperation::FenceInstruction), address: 0 })
@@ -177,6 +177,13 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         // still holds it: on a chip with two cores the other one may have stored there in between
         // (the cores run in turns). This is how QEMU implements SC (a compare-and-swap against the
         // LR value); it lets an A-B-A change through, which no lock built on LR/SC can observe.
+        // An LR/SC or AMO address must be aligned: else the address-misaligned exception, which
+        // for SC and the AMOs is the store/AMO one (6), as are their access faults (7)
+        // (Unprivileged ISA 20191213 § 8.2, 8.4; Privileged ISA table 3.6).
+        LrW | ScW | AmoSwapW | AmoAddW | AmoXorW | AmoAndW | AmoOrW | AmoMinW | AmoMaxW | AmoMinuW | AmoMaxuW if a & 3 != 0 => {
+            let cause = if i.op == LrW { exc::LOAD_MISALIGNED } else { exc::STORE_MISALIGNED };
+            cpu.trap(cause, a, pc); return Err(Trap::Exception(cause));
+        }
         LrW => { let v = ld!(cpu, bus, read32, a, pc); cpu.reservation = Some((a, v)); cpu.set(i.rd, v); }
         ScW => {
             let held = match cpu.reservation { Some((ra, v)) if ra == a => bus.read32(a).ok() == Some(v), _ => false };
@@ -184,7 +191,10 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
             cpu.reservation = None;
         }
         AmoSwapW | AmoAddW | AmoXorW | AmoAndW | AmoOrW | AmoMinW | AmoMaxW | AmoMinuW | AmoMaxuW => {
-            let old = ld!(cpu, bus, read32, a, pc);
+            let old = match bus.read32(a) {
+                Ok(v) => v,
+                Err(_) => { cpu.trap(exc::STORE_ACCESS_FAULT, a, pc); return Err(Trap::Exception(exc::STORE_ACCESS_FAULT)); }
+            };
             let new = match i.op {
                 AmoSwapW => b, AmoAddW => old.wrapping_add(b), AmoXorW => old ^ b, AmoAndW => old & b, AmoOrW => old | b,
                 AmoMinW => if (old as i32) < (b as i32) { old } else { b },
@@ -206,18 +216,23 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         FmaddS | FmsubS | FnmsubS | FnmaddS | FaddS | FsubS | FmulS | FdivS | FsqrtS | FsgnjS | FsgnjnS | FsgnjxS | FminS | FmaxS
         | FcvtSW | FcvtSWu | FmvWX => {
             let (fa, fb, fc) = (cpu.f[i.rs1 as usize], cpu.f[i.rs2 as usize], cpu.f[((immu >> 8) & 31) as usize]);
+            // the rounding mode: the instruction's, or frm for DYN (7); 5 and 6, and DYN with an
+            // frm above 4, are reserved: illegal (Unprivileged ISA 20191213 § 11.2)
+            let rm = match immu & 7 { 7 => (cpu.fcsr >> 5) & 7, rm => rm };
+            let rounds = !matches!(i.op, FsgnjS | FsgnjnS | FsgnjxS | FminS | FmaxS | FmvWX);
+            if rounds && rm > 4 { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
             let (r, flags) = match i.op {
-                FmaddS => fpu::fma(fa, fb, fc, false, false),
-                FmsubS => fpu::fma(fa, fb, fc, false, true),
-                FnmsubS => fpu::fma(fa, fb, fc, true, false),
-                FnmaddS => fpu::fma(fa, fb, fc, true, true),
-                FaddS => fpu::add(fa, fb), FsubS => fpu::sub(fa, fb), FmulS => fpu::mul(fa, fb), FdivS => fpu::div(fa, fb),
-                FsqrtS => fpu::sqrt(fa),
+                FmaddS => fpu::fma(fa, fb, fc, false, false, rm),
+                FmsubS => fpu::fma(fa, fb, fc, false, true, rm),
+                FnmsubS => fpu::fma(fa, fb, fc, true, false, rm),
+                FnmaddS => fpu::fma(fa, fb, fc, true, true, rm),
+                FaddS => fpu::add(fa, fb, rm), FsubS => fpu::sub(fa, fb, rm), FmulS => fpu::mul(fa, fb, rm), FdivS => fpu::div(fa, fb, rm),
+                FsqrtS => fpu::sqrt(fa, rm),
                 FsgnjS => ((fa & 0x7fff_ffff) | (fb & 0x8000_0000), 0),
                 FsgnjnS => ((fa & 0x7fff_ffff) | (!fb & 0x8000_0000), 0),
                 FsgnjxS => (fa ^ (fb & 0x8000_0000), 0),
                 FminS => fpu::min(fa, fb, false), FmaxS => fpu::min(fa, fb, true),
-                FcvtSW => fpu::from_int(a, true), FcvtSWu => fpu::from_int(a, false),
+                FcvtSW => fpu::from_int(a, true, rm), FcvtSWu => fpu::from_int(a, false, rm),
                 _ => (a, 0),                                         // fmv.w.x
             };
             cpu.f[i.rd as usize] = r; cpu.fpu_dirty(); cpu.fflags(flags);
@@ -225,6 +240,7 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         FcvtWS | FcvtWuS | FmvXW | FeqS | FltS | FleS | FclassS => {
             let (fa, fb) = (cpu.f[i.rs1 as usize], cpu.f[i.rs2 as usize]);
             let rm = match immu & 7 { 7 => (cpu.fcsr >> 5) & 7, rm => rm };
+            if matches!(i.op, FcvtWS | FcvtWuS) && rm > 4 { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
             let (r, flags) = match i.op {
                 FcvtWS => fpu::to_int(fa, rm, true), FcvtWuS => fpu::to_int(fa, rm, false),
                 FeqS => fpu::compare(fa, fb, fpu::Compare::Eq), FltS => fpu::compare(fa, fb, fpu::Compare::Lt), FleS => fpu::compare(fa, fb, fpu::Compare::Le),
@@ -323,6 +339,11 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
             cpu.ext_ill |= EXT_ILL_FPU;
             cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
         }
+        // a write to a read-only CSR (number bits 11:10 = 3) is an illegal instruction, also
+        // csrrs/csrrc with a non-zero source (Privileged ISA 20211203 § 2.1, 2.2)
+        Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci if immu >> 10 == 3 && (matches!(i.op, Csrrw | Csrrwi) || i.rs1 != 0) => {
+            cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
+        }
         Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci => {
             let n = immu;
             let src = if matches!(i.op, Csrrwi | Csrrsi | Csrrci) { i.rs1 as u32 } else { a };
@@ -352,6 +373,34 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         }
     }
     Ok(())
+}
+
+/// `decode` for a core: the C3 is RV32IMC (its TRM's CPU chapter; ESP-IDF v5.5, 8489484d,
+/// tools/cmake/toolchain-esp32c3.cmake builds it with -march=rv32imc_zicsr_zifencei, and
+/// components/riscv/include/riscv/rv_utils.h falls back from LR/SC when `__riscv_atomic` is
+/// unset), so the A extension and the Zcb, Zcmp, Zcmt and Zb* encodings of the later cores are
+/// illegal there, which QEMU's esp32c3 machine runs (blocks decode through this too, so compiled
+/// code agrees).
+#[inline]
+pub fn decode_for(cpu: &Cpu, pc: u32, bytes: [u8; 4]) -> Insn { decode_core(cpu.misa == crate::state::MISA_RV32IMC, pc, bytes) }
+
+/// `decode_for` with the core named: `c3` for the RV32IMC core.
+#[inline]
+pub fn decode_core(c3: bool, pc: u32, bytes: [u8; 4]) -> Insn {
+    let i = decode(pc, bytes);
+    if c3 && p4_only(&i) { Insn { op: Op::Illegal, comp: crate::decode::Comp::None, ..i } } else { i }
+}
+
+/// The A, Zcb, Zcmp, Zcmt, Zba, Zbb and Zbs instructions.
+#[inline]
+fn p4_only(i: &Insn) -> bool {
+    use crate::decode::Comp;
+    use Op::*;
+    matches!(i.comp, Comp::Lbu | Comp::Lhu | Comp::Lh | Comp::Sb | Comp::Sh | Comp::ZextB | Comp::SextB | Comp::ZextH | Comp::SextH | Comp::Not | Comp::Mul)
+        || matches!(i.op, LrW | ScW | AmoSwapW | AmoAddW | AmoXorW | AmoAndW | AmoOrW | AmoMinW | AmoMaxW | AmoMinuW | AmoMaxuW
+            | CmPush | CmPop | CmPopret | CmPopretz | CmMvsa01 | CmMva01s | CmJt | CmJalt
+            | Sh1add | Sh2add | Sh3add | Andn | Orn | Xnor | Clz | Ctz | Cpop | Max | Maxu | Min | Minu | SextB | SextH | ZextH
+            | Rol | Ror | Rori | OrcB | Rev8 | Bclr | Bclri | Bext | Bexti | Binv | Binvi | Bset | Bseti)
 }
 
 /// So the SoC can report a bus error without knowing the trap encoding.

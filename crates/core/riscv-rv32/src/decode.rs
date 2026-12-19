@@ -278,7 +278,9 @@ fn decode_compressed(pc: u32, c: u32) -> Insn {
             if imm == 0 { return Insn { raw: c, ..ILL2 }; }
             mk(Op::Addi, 2, 2, 0, imm, Comp::Addi16sp)
         }
-        (1, 3) if rd != 0 => {
+        // c.lui: nzimm = 0 is reserved; rd = x0 is a HINT, which runs as a no-op (RISC-V
+        // Unprivileged ISA 20191213 § 16.7, table 16.3)
+        (1, 3) => {
             let imm = sext((((c >> 12) & 1) << 17) | (((c >> 2) & 0x1f) << 12), 18);
             if imm == 0 { return Insn { raw: c, ..ILL2 }; }
             mk(Op::Lui, rd, 0, 0, imm, Comp::Lui)
@@ -318,8 +320,9 @@ fn decode_compressed(pc: u32, c: u32) -> Insn {
             mk(Op::Lw, rd, 2, 0, imm, Comp::Lwsp)
         }
         (2, 4) => match ((c >> 12) & 1, rd, rs2) {
-            (0, 0, _) => Insn { raw: c, ..ILL2 },
+            (0, 0, 0) => Insn { raw: c, ..ILL2 },
             (0, _, 0) => mk(Op::Jalr, 0, rd, 0, 0, Comp::Jr),
+            // c.mv with rd = x0 is a HINT (no-op)
             (0, _, _) => mk(Op::Add, rd, 0, rs2, 0, Comp::Mv),
             (1, 0, 0) => mk(Op::Ebreak, 0, 0, 0, 0, Comp::Ebreak),
             (1, _, 0) => mk(Op::Jalr, 1, rd, 0, 0, Comp::Jalr),
