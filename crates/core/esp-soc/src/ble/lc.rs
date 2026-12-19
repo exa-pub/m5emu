@@ -6,6 +6,15 @@
 //! 0x3fc00000 | (entry & 0x3ffff) << 2, and the two ROMs' `em_base_reg_lut` (S3 0x3ff1f526,
 //! C3 0x3ff1f518) are byte for byte the same. Only the CPU clock and where DRAM sits in SRAM
 //! differ ([`Layout`]). Fields remain inferred unless explicitly marked checked on C3 rev v0.3.
+//!
+//! Inferred, not read from the ROM (the code marks each): that the core hops 37, 38, 39 from one
+//! scan window to the next, and the active-scan flag; in a connection, that the core listens for
+//! twice the window field, inferred from what the ROM does not do (its sequence numbers in
+//! TXRXCNTL, TXDESCPTR moving on acknowledgement, the done bit, the CSA #2 select bit and SN_ERR
+//! for a repeated PDU are the BLE 5.0 core's registers as RivieraWaves' headers describe them);
+//! as a central, that the core answers only its target's connectable PDU and moves the
+//! CONNECT_IND's WinOffset on by the time since the event's start (rounded as software rounds).
+//! A PDU that acknowledges nothing is not flagged NESN_ERR. Encryption (pairing) is not modelled.
 use std::collections::VecDeque;
 use std::marker::PhantomData;
 use emu_core::ClockDomain;

@@ -3,8 +3,7 @@
 //! Nothing here is copied from the S3: the C6 has its own modem subsystem (baseband at
 //! `0x600A0000`, the 802.15.4 MAC at `0x600A3000` in `radio.rs`, the WiFi MAC further up), and
 //! every register below is here because the closed PHY/WiFi library was seen waiting on it, with
-//! the waiting code named. The specimen is `examples/c6-wifi-station`; the plan and the order of
-//! work are in `docs/wifi-c6-plan.md`.
+//! the waiting code named.
 use esp_periph::{Device, RegRam, WriteEffect};
 
 /// The modem baseband block (`0x600A0000`). Register RAM, plus the handshakes the PHY library

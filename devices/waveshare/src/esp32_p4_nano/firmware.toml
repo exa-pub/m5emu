@@ -13,7 +13,7 @@ size = 3360206
 notes = "Variant P4 rev<3 + 10.1-DSI-TOUCH-A. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-nano-10.1-a"

@@ -4,6 +4,17 @@
 //! the boot exercises). Frames move between the guest's descriptors in HP SRAM and the world's
 //! air (`world::wifi::Station`), as on the C6: TX complete when the exchange on the air is over, RX one frame in flight,
 //! behind the C6's 92-byte receive control header.
+//!
+//! Where the C5's library was read instead (ESP-IDF's `libpp`/`libphy`):
+//! - the 64-byte receive header of MAC version 3 (`esp_wifi_rxctrl_t` in ESP-IDF's
+//!   `esp_wifi_he_types.h`);
+//! - the transmit result word at 0x600A_5514 - 120 × queue (`hal_mac_get_txq_complete`);
+//! - the PLCP1 word's format bits 26:25 (1 HT, 2 HE, 3 VHT; `mac_tx_set_plcp1`);
+//! - the HT Control field of a +HTC frame, which the MAC inserts after QoS Control (the
+//!   descriptor's frame has none; the C6's has it);
+//! - the channel the radio is on: the carrier frequency `phy_nrx_freq_set` (libphy) writes as
+//!   round((2^31 - 1) / f / 8) into 0x600A_7848 at every channel change, 2.4 and 5 GHz
+//!   (`rf_channel`). ESP-IDF v5.5's `tcp_upload` associates in HE20 on channel 36.
 use crate::bus::SocBus;
 use riscv_rv32::bus::Bus;
 use world::{Air, RxMeta, RxView, TxVector};

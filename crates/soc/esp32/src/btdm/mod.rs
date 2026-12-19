@@ -39,6 +39,26 @@
 //!   bit 2 of the interrupts rises (`r_rwbt_isr` → `r_rwip_wakeup`). The low-power clock is
 //!   DPORT_BT_LPCK_DIV_FRAC's source over DPORT_BT_LPCK_DIV_INT + 1 (ESP-IDF v5.5
 //!   soc/esp32/register/soc/dport_reg.h; `btdm_lpclk_select_src`, `btdm_lpclk_set_div`).
+//!
+//! The BLE half's event table advertises on the world's air, scans it, initiates and runs
+//! connections as a slave and as a master; its control structures and descriptors are laid out
+//! as RivieraWaves' BLE 4.2 core keeps them (`reg_ble_em_cs.h`, `reg_ble_em_rx_desc.h` of
+//! Beken's BK3435 SDK, the same IP; see the crate's README for the pinned links).
+//!
+//! Guesses (the code marks each): a register clock sample (SLOTCLK bit 31) and the resets
+//! complete at once; the BLE half counts the same clock as the BR/EDR half; the gross timer
+//! counts 16-slot units; in deep sleep the native clock keeps counting and the software's
+//! correction on waking is not applied; the low-power clock ignores the divider's fractional
+//! part; an event table entry runs at the start of its slot (a connection event FCNTOFFSET µs
+//! into it) and is marked done (status 2) after it; advertising PDUs follow each other ADVTIM µs
+//! apart and the event ends 150 µs after the last one's receive window; a scan hops 37, 38, 39
+//! from window to window; the RX interrupt comes every CS+4[15:12] PDUs and CS+0x54 counts the
+//! event's PDUs; a receive descriptor's RSSI is in dBm. In a connection the core takes a PDU's
+//! time 40 µs after its first bit, opens a slave's window 33 µs after the event's start, sets MD
+//! when the transmit descriptor links to another one not yet done, and as an initiator moves
+//! WINOFFSET on by the 1.25 ms units from the event's start to the CONNECT_IND's end, rounded up;
+//! an initiator under filter policy 1 (the accept list) answers nobody. The BR/EDR half's
+//! guesses are in `bredr.rs`.
 use emu_core::ClockDomain;
 use esp_periph::{Device, RegRam, WriteEffect};
 

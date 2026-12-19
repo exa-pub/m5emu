@@ -49,7 +49,7 @@ size = 2236624
 notes = "image: merged-binary.bin (8949709 bytes, sha256 d50f5228c98bf6ff..., merged, bootloader at 0x2000)"
 status = "firmware-bug"
 status_notes = "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board)"

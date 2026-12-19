@@ -7,6 +7,13 @@
 //! entry is valid with bit 12 and holds its page in bits 10:0, a PSRAM entry bit 11 and 9:0
 //! (`SOC_MMU_FLASH_VALID`, `SOC_MMU_PSRAM_VALID`). L2MEM and PSRAM are also seen uncached
 //! 0x4000_0000 higher (`SOC_NON_CACHEABLE_OFFSET_*`), which is the same memory here.
+//! The ROM keeps its stack and data at the top of L2MEM. HP peripherals sit at
+//! 0x5000_0000..0x5010_0000, LP peripherals at 0x5011_0000..0x5013_0000, the CPU's own blocks
+//! (cache controller, trace, bus monitor) at 0x3FF0_0000.
+//!
+//! The board's parts catch up with device time when one of them is due, at least every 100 µs
+//! (`BOARD_STEP`) and at every read of GPIO_IN, and the next deadline of theirs bounds device
+//! time. A Wi-Fi co-processor on the SD host (`esp_soc::coproc`) runs in turns with this machine.
 
 use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
 use emu_core::bus::{FastMem, TlbEntry};

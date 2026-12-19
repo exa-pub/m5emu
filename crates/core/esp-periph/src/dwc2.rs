@@ -20,6 +20,11 @@
 //! the incomplete-isochronous interrupts (GINTSTS.IISOIXFR, INCOMPISOOUT) are never raised.
 //! Device-mode scatter/gather DMA is not modelled. Host mode, with the scatter/gather DMA it
 //! uses, is in `host.rs`.
+//!
+//! Guesses, the registers being undocumented (the code marks each): a SETUP makes EP0 NAK in both
+//! directions until software re-arms it, a core soft reset keeps only GUSBCFG, the FIFO size
+//! registers leave reset at the full 256 words, and an isochronous IN endpoint with nothing to
+//! send in a frame answers with a zero-length packet.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use crate::usb::{Handshake, UsbPort};

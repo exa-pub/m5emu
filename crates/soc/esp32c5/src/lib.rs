@@ -7,7 +7,9 @@
 //! PLIC/INTPRI (the core takes its interrupts with levels and hardware vectors, see
 //! `riscv_rv32::state::clic_irq`), the interrupt matrix that routes 84 sources onto 48 CLIC
 //! lines, the GPIO matrix's new register layout, the cache controller, PCR's clock fields, the
-//! analog I2C master and the eFuse block's chip-revision fields.
+//! analog I2C master and the eFuse block's chip-revision fields (and its PSRAM capacity).
+//! The interrupt matrix's routes are 6 bits wide. GP-SPI2 uses the AHB DMA, whose descriptor
+//! addresses are registers of their own; I2S0 (`i2s.rs`) and LEDC take their clocks from PCR.
 pub mod bus;
 pub mod bt;
 mod i2s;

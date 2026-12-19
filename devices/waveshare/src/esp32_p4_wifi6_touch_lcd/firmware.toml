@@ -224,7 +224,7 @@ size = 3367357
 notes = "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.4c"
@@ -251,7 +251,7 @@ size = 3367844
 notes = "Variant 4B, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4b"
@@ -284,7 +284,7 @@ size = 3367329
 notes = "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c"
@@ -317,7 +317,7 @@ size = 3376071
 notes = "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4.3"
@@ -349,7 +349,7 @@ size = 3369154
 notes = "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-5"
@@ -381,7 +381,7 @@ size = 3367568
 notes = "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7"
@@ -414,7 +414,7 @@ size = 3368282
 notes = "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b"
@@ -446,7 +446,7 @@ size = 3367066
 notes = "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-8"
@@ -473,7 +473,7 @@ size = 3367419
 notes = "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
 status = "firmware-bug"
 status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
-status_link = "crates/soc/esp32p4/README.md#state"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-10.1"

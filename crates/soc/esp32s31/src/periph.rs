@@ -3,6 +3,15 @@
 //! numbered from 0x2000_0000. The blocks are the ESP32-P4's and the C5/C6's IP; where the S31
 //! moved registers inside a block (the cache controller, the GPIO matrix, the LP system and
 //! clock/reset blocks, the interrupt matrix's 169 sources) the model here says so.
+//!
+//! Blocks of `reg_base.h`: the P4's system blocks (HP_SYS 0x2058_6000, HP_SYS_CLKRST, LP_SYS
+//! 0x2070_0000, LP_AONCLKRST, the flash and PSRAM MSPI at 0x2050_0000 and 0x2050_2000, an
+//! interrupt matrix per core at 0x2058_5000 and +0x800), with the S3's LCD_CAM and RMT, USB OTG
+//! HS, USB-Serial/JTAG at 0x2039_1000, UART0 at 0x2038_A000, the systimer at 0x2039_9000, the
+//! eFuse at 0x2071_5000, the AHB DMA (`S31AhbDma`) and the AXI DMA at 0x2034_8000 (the P4's
+//! layout; GP-SPI2 is its peripheral 1, GP-SPI3 2, `hal/gdma_channel.h`), and the modem: the front
+//! end's calibration handshakes (the C5's `modem.rs`, the same IP), the analog I2C master and the
+//! 802.11 MAC (`S31WifiMac`). The trace and bus-monitor blocks read back as written.
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};

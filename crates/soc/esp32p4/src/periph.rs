@@ -1,6 +1,16 @@
 //! ESP32-P4 peripherals, at the addresses of `register/hw_ver1/soc/reg_base.h`: the HP
 //! peripherals in 0x5000_0000..0x5010_0000 and the LP ones in 0x5011_0000..0x5013_0000, one 4 KB
 //! block each, numbered from 0x5000_0000.
+//!
+//! Beside the shared models: HP_SYS's software interrupts, HP_SYS_CLKRST's update strobes, PLL
+//! calibration and the clocks of the UARTs, I2S and LEDC (mirrored into their models), the LP
+//! blocks (`LpAon`), the cache controller's operations and sizes, the flash and PSRAM MSPI (the
+//! HEX PSRAM's mode registers, both MMUs), the GPIO matrix's layout (`P4Gpio`), GP-SPI2 with its
+//! data through the AXI DMA (`esp32c5::periph::AxiDma`, the C5's GDMA model behind the AXI
+//! layout of `axi_dma_reg.h`), I2C0/1 and LP I2C, the RMT's transmitters (`P4Rmt`), the SAR and
+//! LP SAR ADCs (`Adc`, `LpAdc`), the SD/MMC host (`esp_periph::sdmmc`), the USB OTG HS core (the
+//! shared DWC2 model), and the display and camera blocks (`dsi.rs`, `dma2d.rs`, `ppa.rs`,
+//! `csi.rs`).
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};

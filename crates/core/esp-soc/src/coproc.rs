@@ -2,6 +2,12 @@
 //! on SDIO (ESP-Hosted). The board says how it is wired (`CoprocessorWiring`); the run loop builds
 //! the chip and the main chip's bus advances it in turns by emulated time, so a run is as
 //! deterministic with two chips as with one.
+//!
+//! The enable is a GPIO of the main chip or, with `BOARD_ENABLE`, a line the board drives (an IO
+//! expander's output, `BoardModel::coprocessor_enable`, asked each time the board's parts catch
+//! up). Its rising edge is a power-on reset: the chip's SDIO slave keeps its link to the host
+//! with the card started over, its LP domain clears, and the ROM's variables go back to what the
+//! ROM boots with (`Machine::reboot`).
 use crate::{Machine, RunUntil, Soc, SocBus as _, Stop};
 
 /// How a co-processor hangs on the board.

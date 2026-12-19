@@ -36,6 +36,14 @@
 //! header, +4 the payload header, +6 the ACL buffer, +8 the LMP buffer (`ld_acl_tx` 0x4002ffdc
 //! writes them from EM 0x23BA). Interrupts: bit 1 a packet received when TXRXCNTL's threshold
 //! asks for it (`r_ld_fm_rx_isr`), bit 14 the frame's end (`r_ld_fm_frame_isr`, which hands it to the frame's callback).
+//!
+//! Guesses (the code marks each): the clock interrupt comes once a slot; a frame ends (its
+//! interrupt) on the slot boundary after its last packet; a slave listens BITOFF µs into its
+//! native slot, the receive window centred there; the core fills the native clock into the
+//! inquiry response's FHS; an event table entry is taken when its frame starts and marked
+//! skipped (SKET) when the radio is busy; the RX interrupt follows TXRXCNTL's RXTHR as on
+//! RivieraWaves' 10.x core. The ESP32 as a BR/EDR master (inquiry, page, SSP, sniff, SCO) is not
+//! modelled.
 
 use super::*;
 use world::bt::{Packet, FHS, NULL, POLL, SLOT_US};
