@@ -60,6 +60,15 @@ components = ["nv3041a", "gt911", "sdcard"]
 look = { touch = [480, 272] }
 
 [[device]]
+id = "jc4827w543r"
+aliases = ["guition-jc4827w543r"]
+title = "Guition JC4827W543 (resistive touch)"
+summary = "ESP32-S3, NV3041A 480x272 on QSPI, XPT2046, NS4168, microSD"
+parts = ["power", "touch", "sd", "speaker", "wifi"]
+components = ["nv3041a", "xpt2046", "sdcard"]
+look = { touch = [480, 272] }
+
+[[device]]
 id = "jc4827w543n"
 aliases = ["guition-jc4827w543n"]
 title = "Guition JC4827W543 (no touch)"

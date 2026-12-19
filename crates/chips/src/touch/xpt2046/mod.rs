@@ -105,6 +105,17 @@ impl Xpt2046 {
     pub fn int_low(&self) -> bool { self.penirq && self.fingers.any() }
 }
 
+/// On an SPI controller's bus: a transfer is clocked while CS is low, the select going high
+/// ends it.
+impl crate::SpiDevice for Xpt2046 {
+    fn transfer(&mut self, tx: &[u8], rx_len: usize, full_duplex: bool) -> Vec<u8> {
+        self.select(true);
+        let rx = self.exchange(tx);
+        if full_duplex { rx } else { self.exchange(&vec![0; rx_len]) }
+    }
+    fn deselect(&mut self) { self.select(false); }
+}
+
 impl crate::TouchPanel for Xpt2046 {
     fn touch(&mut self, id: usize, x: u16, y: u16, down: bool) { Xpt2046::touch(self, id, x, y, down); }
     fn int_low(&self) -> bool { Xpt2046::int_low(self) }
@@ -172,5 +183,21 @@ mod tests {
         let r = t.exchange(&[0x80 | 5 << 4 | 0x08, 0, 0]);
         assert_eq!((u16::from_be_bytes([r[1], r[2]]) >> 7) as u8, (3900 >> 4) as u8);
         t.select(false);
+    }
+
+    /// On an SPI controller: a full-duplex transfer of a control byte and two fillers returns
+    /// the reading, a half-duplex one reads it after the control byte; the select going high
+    /// abandons what was left.
+    #[test]
+    fn answers_through_an_spi_controller() {
+        use crate::SpiDevice;
+        let mut t = Xpt2046::new(320, 240);
+        t.touch(0, 319, 0, true);
+        let r = t.transfer(&[0xd0, 0, 0], 3, true);
+        assert_eq!(u16::from_be_bytes([r[1], r[2]]) >> 3, 3900);
+        SpiDevice::deselect(&mut t);
+        let r = t.transfer(&[0xd0], 2, false);
+        assert_eq!(u16::from_be_bytes([r[0], r[1]]) >> 3, 3900);
+        SpiDevice::deselect(&mut t);
     }
 }
