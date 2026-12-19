@@ -250,6 +250,16 @@ mod tests {
         assert_eq!(out.data, vec![1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6]);
     }
 
+    /// The largest scale both ways (255 + 15/16) of a 300 × 300 picture: bounded output.
+    #[test]
+    fn srm_output_is_bounded() {
+        let mut p = Ppa::default();
+        p.write(SR_COLOR_MODE, 1 | 1 << 4);
+        p.write(SR_SCAL_ROTATE, 0xff | 0xf << 8 | 0xff << 12 | 0xf << 20 | SR_START);
+        let out = p.process(1, &[pic(vec![7; 300 * 300 * 3], 300, 300, 6)]);
+        assert!(out.w <= 0x3fff && out.h <= 0x3fff && out.w * out.h <= MAX_OUT_PIXELS, "{} x {}", out.w, out.h);
+    }
+
     #[test]
     fn blend_puts_the_foreground_over_the_background_and_fill_repeats_a_pixel() {
         let mut p = Ppa::default();
