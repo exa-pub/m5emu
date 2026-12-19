@@ -138,7 +138,9 @@ impl Ble {
         ] { next.symbols.insert(name, get(name)?); }
         next.kinds.insert(base + INIT_NEXT, Hook::InitNext);
         next.kinds.insert(base + TASK_NEXT, Hook::TaskNext);
+        // in address order, not the hash map's, so that a snapshot of the same run is the same file
         next.hooks = next.kinds.keys().copied().collect();
+        next.hooks.sort_unstable();
         *self = next;
         Ok(())
     }
