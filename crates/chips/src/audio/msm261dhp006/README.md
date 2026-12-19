@@ -17,7 +17,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: none: no proof runs on a device that carries it.
+- E4: none: no proof runs on a device that carries it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit tests of the shared model ([pdm_mic](../pdm_mic)); none for this variant.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

@@ -15,7 +15,7 @@ CST816D, CST820 and CST716, told apart by the chip ID (`Variant`).
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 67 firmware proofs (42 with console checks, 54 with a golden picture) on 29 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 42 firmware proofs reached it (21 with console checks, 40 with a golden picture) on 27 devices, of 67 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 7 unit tests in this directory; whether their expected values come from the datasheet or from the model is not reviewed yet.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 6 entries under [Known discrepancies](#known-discrepancies).

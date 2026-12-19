@@ -4024,6 +4024,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3/xiaozhi.png",
      "notes": "The OV2640 answers through esp_video; BOOT starts the audio test."
@@ -4081,6 +4082,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box/xiaozhi.png",
      "notes": "The ST7789 comes up over the i80 bus (LCD_CAM, IDF v6.1's esp_lcd, which mounts a DMA buffer even for its dummy-only start); P0.5 reads high, so xiaozhi takes the ES8311; K0 (BOOT) starts the audio test."
@@ -4138,6 +4140,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box0/xiaozhi.png",
      "notes": "The middle key (active high) starts the audio test."
@@ -4196,6 +4199,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box2/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -4253,6 +4257,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box2/xiaozhi.png",
      "notes": "Wi-Fi setup screen; M starts the audio test."
@@ -4310,9 +4315,10 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3-box3/xiaozhi.png",
-     "notes": "Wi-Fi setup screen; K0 (BOOT) starts the audio test."
+     "notes": "Wi-Fi setup screen. The audio test starts 2.1 s in without any input, before K0 (BOOT) is clicked at 6 s, and the run with the keys mutated dead is the same: either a key reads pressed at start or the firmware enters the test by itself (open, docs/audit/evidence.md); the click proves nothing yet."
     }
    ]
   },
@@ -4368,6 +4374,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atk-dnesp32s3m/xiaozhi.png",
      "notes": "Boots to the Wi-Fi configuration screen and plays its prompt; BOOT starts the audio test."
@@ -4426,6 +4433,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/assistantcore-1.83-2mic/xiaozhi.png",
      "notes": "Boots to the Wi-Fi configuration screen (the fork's dark theme) and plays its prompt; BOOT starts the audio test."
@@ -4485,6 +4493,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/assistantcore-2.0-touch/xiaozhi.png",
      "notes": "Boots to the Wi-Fi configuration screen (the fork's dark theme) and plays its prompt; BOOT starts the audio test."
@@ -4542,6 +4551,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/chd-esp32-s3-box/xiaozhi.png",
      "notes": "The 2.8\" build: Wi-Fi setup screen; BOOT starts the audio test."
@@ -4599,6 +4609,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/chd-esp32-s3-box-lcd35/xiaozhi.png",
      "notes": "The 3.5\" build: Wi-Fi setup screen; BOOT starts the audio test."
@@ -4656,6 +4667,7 @@
       "chd camera fb get OK",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/chd-esp32s3-eye/xiaozhi.png",
      "notes": null
@@ -4713,6 +4725,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cyber-vocat-v2.0/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -4770,6 +4783,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cyber-vocat-v2.1/xiaozhi.png",
      "notes": "No BOOT key on v2.1: a tap on the screen starts the audio test."
@@ -4826,6 +4840,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."
@@ -4877,6 +4892,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/unihiker-k10/xiaozhi.png",
      "notes": null
@@ -4934,6 +4950,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-esp32/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -4991,6 +5008,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-esp32-128x32/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5048,6 +5066,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-esp32-lcd/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5100,7 +5119,9 @@
       "console"
      ],
      "console": [
-      "GAP procedure initiated: advertise",
+      "GAP procedure initiated: advertise"
+     ],
+     "log": [
       "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 name=\"blehr_sensor_1.0\" flags=0x06",
       "channel=39 type=ADV_IND",
       "advertising PDUs sent"
@@ -5122,10 +5143,12 @@
      ],
      "console": [
       "connection established; status=0",
+      "subscribe event; cur_notify=1"
+     ],
+     "log": [
       "service start=0x000e end=0x0013 uuid=180d",
       "read handle=0x0003 value=626c6568725f73656e736f725f312e30 text=\"blehr_sensor_1.0\"",
       "read handle=0x0013 value=01",
-      "subscribe event; cur_notify=1",
       "notification handle=0x0010"
      ],
      "absent": [
@@ -5187,6 +5210,7 @@
       "heard c0:4d:e5:b1:00:02 rssi -71",
       "reports from 2 advertisers"
      ],
+     "log": [],
      "absent": [
       "ASSERT_PARAM"
      ],
@@ -5246,6 +5270,7 @@
       "Peer doesn't support the Supported New Alert Category characteristic",
       "disconnect; reason=534"
      ],
+     "log": [],
      "absent": [
       "ASSERT_PARAM",
       "reason=574"
@@ -5300,16 +5325,18 @@
       "console"
      ],
      "console": [
-      "inquiry: found 24:0a:c4:4d:35:03 class 0x001f00",
-      "name \"ESP_SPP_ACCEPTOR\"",
-      "sdp: serial port on RFCOMM channel 1",
       "Input pin code: 1234",
       "authentication success: m5emu phone",
       "ESP_SPP_SRV_OPEN_EVT status:0",
-      "spp: connected on channel 1",
       "speed(7.284415s ~ 10.284415s)",
-      "link ended: reason 0x13",
       "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"
+     ],
+     "log": [
+      "inquiry: found 24:0a:c4:4d:35:03 class 0x001f00",
+      "name \"ESP_SPP_ACCEPTOR\"",
+      "sdp: serial port on RFCOMM channel 1",
+      "spp: connected on channel 1",
+      "link ended: reason 0x13"
      ],
      "absent": [
       "ASSERT",
@@ -5369,7 +5396,9 @@
       "A2DP audio stream configuration, codec type: 0",
       "A2DP audio state: Started",
       "Audio packet count: 300",
-      "A2DP audio state: Suspended",
+      "A2DP audio state: Suspended"
+     ],
+     "log": [
       "(loudest 440 Hz at -6.2 dBFS)"
      ],
      "absent": [
@@ -5432,6 +5461,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5489,6 +5519,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3-128x64/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5546,6 +5577,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3-lcd/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5605,6 +5637,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3cam/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5663,6 +5696,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -5721,6 +5755,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3-128x64/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -5780,6 +5815,7 @@
       "Network event: Connecting -> Connected",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/bread-compact-s3-nt26/4g.png",
      "notes": "The NT26K answers on the framed UART (AT and Ethernet frames, MRDY/SRDY handshake): it registers, its data device comes up after the handshake frame, the SoC's netif gets its address by DHCP from the operator's network, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries."
@@ -5837,6 +5873,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/electron-bot/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -5903,6 +5940,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/otto-robot/xiaozhi.png",
      "notes": "GPIO 15 and 16 read low: the plain board; BOOT starts the audio test."
@@ -5924,6 +5962,7 @@
       "Detected GC2145 camera",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/otto-robot-cam/xiaozhi.png",
      "notes": "The SCCB pull-ups hold GPIO 15 and 16 high: the CAM board; the GC2145 is found; BOOT starts the audio test."
@@ -5980,6 +6019,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No display: the talk key (BUTTON3) starts the audio test."
@@ -6037,6 +6077,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/du-chatx/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -6097,6 +6138,7 @@
       "Command ID7, phrase 7: da kai zi deng",
       "ESP32-Korvo V1.1 Firmware V0.1"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "Past the bootloader: the APLL's calibration ends, the ES7210 and ES8311 are set up, WakeNet5 (\"Hi Lexin\") and MultiNet load and the banner prints; I2S0 and I2S1 run at 16 kHz on the APLL. The firmware logs nothing more until it hears its wake word."
@@ -6113,6 +6155,7 @@
       "ESP32-Korvo V1.1 Firmware V0.1",
       "Wake-up word detected."
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "ESP-Skainet's own recording of \"Hi Lexin\" reaches the three microphones (MIC1, MIC2, MIC4 of the ES7210, read as 16-bit TDM slots in 32-bit words) while MIC3 hears the speaker (the AEC reference): WakeNet5 detects it and the LED ring answers."
@@ -6128,6 +6171,7 @@
      "console": [
       "ESP32-Korvo V1.1 Firmware V0.1"
      ],
+     "log": [],
      "absent": [
       "Wake-up word detected."
      ],
@@ -6192,9 +6236,10 @@
       "GT911: TouchPad_ID:0x39,0x31,0x31",
       "Successfully initialized LCD touch"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-function-ev-board/chatbot.png",
-     "notes": "The board's devices start (the GT911 of the LCD sub-board among them) and the chatbot's clock is on the panel: LVGL draws in PSRAM, the 2D-DMA copies each area into the frame buffer through a pair of sibling channels, and the DSI bridge shows it. Without a co-processor the Wi-Fi link stays down."
+     "notes": "The board's devices start (the GT911 of the LCD sub-board among them) and the chatbot's clock is on the panel: LVGL draws in PSRAM, the 2D-DMA copies each area into the frame buffer through a pair of sibling channels, and the DSI bridge shows it. Without a co-processor the Wi-Fi link stays down. The golden is blank (black): the clock is too small to survive the 96-pixel picture, so the console lines carry the proof."
     }
    ]
   },
@@ -6254,11 +6299,12 @@
       "sc2336: Detected Camera sensor PID=0xcb3a",
       "CSI camera initialized successfully"
      ],
+     "log": [],
      "absent": [
       "Timed out waiting for LCD draw completion"
      ],
      "golden": "tests/golden/esp32-p4x-function-ev-board/chatbot.png",
-     "notes": "The clock on the panel, drawn through v3's third 2D-DMA RX channel; the SC2336 module on the MIPI-CSI connector is found and opened."
+     "notes": "The clock on the panel, drawn through v3's third 2D-DMA RX channel; the SC2336 module on the MIPI-CSI connector is found and opened. The golden is blank (black): the clock is too small to survive the 96-pixel picture, so the console lines carry the proof."
     }
    ]
   },
@@ -6347,7 +6393,7 @@
      "device": "esp32-p4x-function-ev-board",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 3,
+     "seconds": 0.45,
      "checks": [
       "console"
      ],
@@ -6356,9 +6402,10 @@
       "ek79007: version",
       "LcdDisplay: Initialize LVGL library"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
-     "notes": "The EK79007 is set up over MIPI-DSI and LVGL starts; its rotation buffer does not fit yet (crates/soc/esp32p4/README.md)."
+     "notes": "The EK79007 is set up over MIPI-DSI and LVGL starts; its rotation buffer does not fit yet (crates/soc/esp32p4/README.md). The proof ends at LVGL's start: right after it the port's flush works on the freed display and the firmware asserts (xQueueSemaphoreTake), which the strict verdict would rightly fail."
     }
    ]
   },
@@ -6414,7 +6461,9 @@
       "WifiManager: Starting config AP",
       "Access Point started with SSID Xiaozhi-3501",
       "WifiBoard: WiFi config mode entered",
-      "Alert [gear] Wi-Fi Configuration Mode",
+      "Alert [gear] Wi-Fi Configuration Mode"
+     ],
+     "log": [
       "beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'",
       "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01",
       "RX -> desc"
@@ -6475,6 +6524,7 @@
       "wifi:connected with M5EMU, aid = 1, channel 6",
       "wifi station: got ip:10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
@@ -6529,6 +6579,7 @@
       "wifi:connected with M5EMU, aid = 1, channel 6",
       "wifi station: got ip:10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The flash MMU's 32 KB pages: with 64 KB pages only, the app faults loading its data before Wi-Fi starts."
@@ -6580,7 +6631,9 @@
       "console"
      ],
      "console": [
-      "upload: connected to the sink",
+      "upload: connected to the sink"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 52.0: "
      ],
      "absent": [],
@@ -6639,6 +6692,7 @@
       "Access Point started with SSID Xiaozhi-",
       "Alert [gear] Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s31-korvo-1/xiaozhi.png",
      "notes": "The 4.3\" RGB panel through LCD_CAM's RGB mode (bounce buffers refilled on the AXI DMA's EOF interrupts, frames at VSYNC) shows Wi-Fi configuration mode; the configuration prompt plays through the ES8389. The camera is not detected (not modelled)."
@@ -6690,6 +6744,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/factory.png",
      "notes": null
@@ -6741,6 +6796,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/demo.png",
      "notes": "ESP-BOX's demo screen (\"Touch to return\")."
@@ -6795,6 +6851,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -6849,6 +6906,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/esphome.png",
      "notes": "ESPHome's voice assistant, idle (its waiting picture)."
@@ -6907,6 +6965,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory.png",
      "notes": null
@@ -6920,6 +6979,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3-tt21100/factory.png",
      "notes": null
@@ -6976,6 +7036,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory-test.png",
      "notes": "The factory test's menu (main board, dock, bracket, sensor tests)."
@@ -7032,6 +7093,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/lv-demos.png",
      "notes": "LVGL's widgets demo."
@@ -7091,6 +7153,7 @@
      "console": [
       "DHCP server started on interface WIFI_AP_DEF"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/chatbot.png",
      "notes": "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
@@ -7147,6 +7210,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/xiaozhi.png",
      "notes": null
@@ -7207,6 +7271,7 @@
       "Setting MADCTL for rotation 0, value C8",
       "setup() finished successfully!"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/esphome.png",
      "notes": "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."
@@ -7258,6 +7323,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/factory.png",
      "notes": null
@@ -7347,6 +7413,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/esphome.png",
      "notes": "ESPHome's voice assistant, idle. Its S3BOXLITE display model, like xiaozhi's build, writes 320 columns without swapping the axes of the BSP's portrait ST7789, so its picture comes out turned and cut (the golden shows that)."
@@ -7398,6 +7465,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/esp-who.png",
      "notes": null
@@ -7449,6 +7517,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/factory.png",
      "notes": "The camera's picture (the model's test pattern) on the LCD."
@@ -7504,6 +7573,7 @@
       "detect start",
       "ESP32-S3-Korvo V4.0 Firmware V0.1"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No screen and only spoken commands for input: the speech models load and detection starts, the LED string is refreshed."
@@ -7555,6 +7625,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/chatbot.png",
      "notes": null
@@ -7606,6 +7677,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/xiaozhi.png",
      "notes": null
@@ -7664,6 +7736,7 @@
       "Application: Network connected",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/rndis.png",
      "notes": "The S3's OTG controller in host mode (ESP-IDF's USB host stack, scatter/gather DMA) enumerates the RNDIS 4G dongle on the USB pins; iot_usbh_rndis initializes it, queries its OIDs and sets the packet filter, the netif gets its address by DHCP from the operator's network through RNDIS packet messages, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries. With the host's network it gets through to the activation code."
@@ -7727,6 +7800,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/lvgl-demos.png",
      "notes": null
@@ -7743,6 +7817,7 @@
      "console": [
       "bsp_probe: Detect sub_board3 with 800x480 LCD (ST7262), Touch (GT1151)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-2/lvgl-demos.png",
      "notes": "The BSP finds sub board 3 by its GT1151 at 0x14 and runs the music player demo on the 800 x 480 glass."
@@ -7804,6 +7879,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/86box.png",
      "notes": "The 86-box smart panel's home page."
@@ -7860,6 +7936,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-v1.4/xiaozhi.png",
      "notes": null
@@ -7919,6 +7996,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the v1.5 sub-board."
@@ -7984,6 +8062,7 @@
       "gt1151: IC version: GT1151",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-2/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the ST7262's 800 x 480 glass; the GT1151 answers at 0x14."
@@ -8041,6 +8120,7 @@
       "Menu APP Inited",
       "icon_keyboard.jpg"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-usb-otg/factory.png",
      "notes": "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."
@@ -8098,6 +8178,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-hi/xiaozhi.png",
      "notes": "The dog's face; BOOT starts the audio test (whose microphone, the C3's continuous ADC, is not modelled: its reads time out)."
@@ -8149,7 +8230,9 @@
       "ble"
      ],
      "console": [
-      "connection established; status=0",
+      "connection established; status=0"
+     ],
+     "log": [
       "service start=0x000e end=0x001a uuid=1811",
       "discovery complete",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
@@ -8213,6 +8296,7 @@
       "CST9220 touch controller initialized",
       "Alert [gear] Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-mosaico/xiaozhi.png",
      "notes": "V1.2 by its eFuse user data; the CO5300 AMOLED on GP-SPI2 in QSPI mode, its chip select and two data lines on pads above 48, shows Wi-Fi configuration mode."
@@ -8269,6 +8353,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "A touch released on the CST816D starts the audio test. The screen stays black: the emote engine rejects the layout of the image's own assets ('Invalid layout item: missing required fields') and draws nothing, so there is no picture to check."
@@ -8326,6 +8411,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No screen: the KEY (active high) starts the audio test."
@@ -8380,6 +8466,7 @@
      "console": [
       "set_qrcode_data: WIFI:T:nopass;S:ESP-AP-3502"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-vocat/chatbot.png",
      "notes": "The chatbot opens its provisioning access point and shows its QR code (the SD card it looks for is absent)."
@@ -8434,6 +8521,7 @@
      "console": [
       "set_qrcode_data: WIFI:T:nopass;S:ESP-AP-3502"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-vocat-v1.0/chatbot.png",
      "notes": "The chatbot opens its provisioning access point and shows its QR code."
@@ -8499,6 +8587,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-vocat/xiaozhi.png",
      "notes": "With GPIO 48 low the switched codec does not answer, so xiaozhi takes the board for a V1.2; BOOT starts the audio test."
@@ -8519,6 +8608,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-vocat-v1.0/xiaozhi.png",
      "notes": "The codec answers with GPIO 48 low: a V1.0."
@@ -8578,6 +8668,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp-sparkbot/xiaozhi.png",
      "notes": "The OV2640 answers on the codec's bus; BOOT starts the audio test."
@@ -8636,6 +8727,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/ai-passport/xiaozhi.png",
      "notes": "The fuel gauge is woken from sleep; OK on the ADC ladder starts the audio test."
@@ -8707,6 +8799,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-1.14/lvgl.png",
      "notes": "The five-way switch's right step turns the app carousel from the light to the camera."
@@ -8733,7 +8826,20 @@
    "page": "https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3",
    "sha256": "5689a93473bb8b6704bedd14bd2a947107956042555378e83a8652b15787e6ce",
    "size": 1482752,
-   "parts": [],
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/bootloader.bin",
+     "file": "openai-bootloader.bin",
+     "sha256": "4eb8dc19e91b8c71a139ae5747beb4e723b0dcc8f00f30c25c04f587bfa35cb1"
+    },
+    {
+     "offset": 32768,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/1.14inch/bin/partition-table.bin",
+     "file": "openai-partition-table.bin",
+     "sha256": "655cd209ba03a1c8b6108ac5762de3ca6e2610f23a4fbf2e99792d3894a610cf"
+    }
+   ],
    "members": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
    "status": "proven",
@@ -8758,6 +8864,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-1.14/openai.png",
      "notes": "The OpenAI demo's set-up page (connect to its \"OpenAI\" soft AP)."
@@ -8829,6 +8936,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/lvgl.png",
      "notes": "The demo's menu (camera, music, ...); the five-way switch's right moves the selection."
@@ -8855,7 +8963,20 @@
    "page": "https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3",
    "sha256": "69e30cfef431f03a5d0f702089d7e6752a64ef3dd417366370f24e705742788c",
    "size": 1483136,
-   "parts": [],
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/bootloader.bin",
+     "file": "openai-bootloader.bin",
+     "sha256": "4eb8dc19e91b8c71a139ae5747beb4e723b0dcc8f00f30c25c04f587bfa35cb1"
+    },
+    {
+     "offset": 32768,
+     "url": "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/partition-table.bin",
+     "file": "openai-partition-table.bin",
+     "sha256": "655cd209ba03a1c8b6108ac5762de3ca6e2610f23a4fbf2e99792d3894a610cf"
+    }
+   ],
    "members": [],
    "notes": "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000",
    "status": "proven",
@@ -8880,6 +9001,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/openai.png",
      "notes": "Its set-up page: the green band asking to join its access point and open 192.168.4.1. It drives the ST7796 through esp_lcd's ST7789 driver with MADCTL 20h, the LVGL demo's orientation (28h) but RGB order, so the page shows it the way up the demo is; the band runs along the long side of the glass."
@@ -8937,6 +9059,7 @@
       "State changed from STARTING to DETECTING_WAKE_WORD",
       "Creating Improv service"
      ],
+     "log": [],
      "absent": [
       "aht10.sensor was marked as failed"
      ],
@@ -8995,6 +9118,7 @@
       "setup() finished successfully!",
       "[I][wifi:1329]: Connected"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/aicoders3/esphome.png",
      "notes": "Boots, joins the M5EMU access point and shows its idle illustration (\"Gwen\") on the ST7789V while it waits for Home Assistant."
@@ -9046,6 +9170,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/hu-087/xiaozhi.png",
      "notes": null
@@ -9097,6 +9222,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/lc-s3-wifi-1.54tft/xiaozhi.png",
      "notes": null
@@ -9152,6 +9278,7 @@
       "wifi cleared Warning flag",
       "api set Warning flag: waiting for client connection"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/minispeaker-0.96/esphome.png",
      "notes": "Boots, joins the M5EMU access point (its log level shows warnings only) and draws its eyes on the SH1106 while it waits for Home Assistant."
@@ -9209,6 +9336,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/surfer-c3-1.14tft/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -9260,6 +9388,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/genjutech-s3-1.54tft/xiaozhi.png",
      "notes": null
@@ -9317,6 +9446,7 @@
       "GT911: TouchPad_ID:0x39,0x31,0x31",
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/home.png",
      "notes": "The launcher's home screen on the JD9165; the P4 brings the C6 up over SDIO (ESP-Hosted) and starts Wi-Fi."
@@ -9334,6 +9464,7 @@
      "console": [
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/settings.png",
      "notes": "A tap on Settings opens it (Wi-Fi, Audio, Display, About Device): the GT911's points land where the launcher's icons are."
@@ -9392,6 +9523,7 @@
       "GT911: TouchPad_ID:0x39,0x31,0x31",
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/home.png",
      "notes": "The launcher's home screen on the JD9165; the P4 brings the C6 up over SDIO (ESP-Hosted) and starts Wi-Fi."
@@ -9409,6 +9541,7 @@
      "console": [
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/settings.png",
      "notes": "A tap on Settings opens it (Wi-Fi, Audio, Display, About Device): the GT911's points land where the launcher's icons are."
@@ -9428,9 +9561,10 @@
       "rpc_wrap: Received Slave ESP Init",
       "WifiConfigurationAp: Access Point started with SSID Xiaozhi-"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/xiaozhi.png",
-     "notes": "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt."
+     "notes": "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt. The golden is blank (white): the configuration page's text is too small for the 96-pixel picture, so the console lines carry the proof."
     }
    ]
   },
@@ -9485,9 +9619,10 @@
       "rpc_wrap: Received Slave ESP Init",
       "WifiConfigurationAp: Access Point started with SSID Xiaozhi-"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc1060p470/xiaozhi.png",
-     "notes": "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt."
+     "notes": "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt. The golden is blank (white): the configuration page's text is too small for the 96-pixel picture, so the console lines carry the proof."
     }
    ]
   },
@@ -9541,6 +9676,7 @@
       "[I][wifi:1822]: Connected",
       "api set Warning flag: waiting for client connection"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc3636k718c/esphome.png",
      "notes": "Boots, joins the M5EMU access point and shows its clock screen on the round ST77916 (no time yet: Home Assistant is not there), the LED ring running."
@@ -9592,6 +9728,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543/stock.png",
      "notes": null
@@ -9647,6 +9784,7 @@
       "x:185",
       "y:70"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543r/stock.png",
      "notes": "The XPT2046 on the microSD's bus: a touch on the launcher's second icon reaches the firmware at the same point (it prints it) and opens that demo."
@@ -9698,6 +9836,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543n/stock.png",
      "notes": null
@@ -9749,6 +9888,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543/xiaozhi.png",
      "notes": null
@@ -9803,6 +9943,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543/xiaozhi-ext-amp.png",
      "notes": "Wi-Fi setup screen, upside down as the other xiaozhi build (see the README)."
@@ -9861,9 +10002,10 @@
       "Backlight: Set brightness to 75",
       "STATE: starting"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4880p443/xiaozhi.png",
-     "notes": "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated)."
+     "notes": "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated). The golden is blank (grey): the starting screen's text is too small for the 96-pixel picture, so the console lines carry the proof."
     }
    ]
   },
@@ -9920,6 +10062,7 @@
       "main: setup done",
       "ov02c10: Stream=1"
      ],
+     "log": [],
      "absent": [
       "Camera init timeout",
       "assert failed"
@@ -9982,9 +10125,10 @@
       "Backlight: Set brightness to 75",
       "STATE: starting"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jc4880p443/xiaozhi.png",
-     "notes": "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated)."
+     "notes": "Brings up the ST7701S over MIPI-DSI (its ID read back), LVGL and the backlight, and shows its starting screen (in Chinese). It goes no further within 10 s: the ESP-Hosted link to the C6 does not come up (not investigated). The golden is blank (grey): the starting screen's text is too small for the 96-pixel picture, so the console lines carry the proof."
     },
     {
      "device": "jc4880p443",
@@ -10003,6 +10147,7 @@
       "main: setup done",
       "ov02c10: Stream=1"
      ],
+     "log": [],
      "absent": [
       "Camera init timeout",
       "assert failed"
@@ -10063,6 +10208,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/taiji-pi-s3/xiaozhi.png",
      "notes": "A short tap starts the audio test."
@@ -10120,6 +10266,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/taiji-pi-s3-pdm/xiaozhi.png",
      "notes": "The PDM microphone build; a short tap starts the audio test."
@@ -10177,6 +10324,7 @@
       "Wi-Fi Configuration Mode",
       "Volume up button pressed"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/jiuchuan-s3/xiaozhi.png",
      "notes": "Boots to the Wi-Fi configuration screen; volume + (GPIO 6) raises the volume."
@@ -10234,6 +10382,7 @@
       "AtUart: Detecting baud rate",
       "Set output volume to"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/kevin-box-1/xiaozhi.png",
      "notes": "The board's only network is the (unmodelled) ML307: xiaozhi starts its codecs and waits for the modem, showing that it is detecting it; volume + raises the volume."
@@ -10292,6 +10441,7 @@
       "Wi-Fi Configuration Mode",
       "Set output volume to 80"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/kevin-box-2/xiaozhi.png",
      "notes": "Starts on the (unmodelled) 4G module; a double click of BOOT switches to Wi-Fi and reboots into its configuration; volume + raises the volume."
@@ -10350,6 +10500,7 @@
       "wifi_configuring -> audio_testing",
       "audio_testing -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No display: it burns VDD_SPI_AS_GPIO, enters Wi-Fi configuration; holding BOOT runs the audio test."
@@ -10401,7 +10552,9 @@
       "console"
      ],
      "console": [
-      "upload: connected to the sink",
+      "upload: connected to the sink"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 26.0: "
      ],
      "absent": [],
@@ -10464,6 +10617,7 @@
       "wifi_configuring -> audio_testing",
       "audio_testing -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/kevin-sp-v4-dev/xiaozhi.png",
      "notes": "The OV2640 answers on the codec's bus; holding BOOT runs the audio test, releasing it ends it."
@@ -10521,6 +10675,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/kevin-yuying-313lcd/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the bar panel; BOOT starts the audio test."
@@ -10615,6 +10770,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/ledong-v2/xiaozhi.png",
      "notes": "Boots on quad PSRAM to the Wi-Fi configuration screen and plays its prompt; key A starts the audio test."
@@ -10709,6 +10865,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/mpython-v3/xiaozhi.png",
      "notes": "Boots on quad PSRAM to the Wi-Fi configuration screen and plays its prompt; key A starts the audio test."
@@ -10766,6 +10923,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/es3c28p/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -10824,6 +10982,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/es3c35p/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -10878,6 +11037,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/es3c35p/xiaozhi-quandong.png",
      "notes": "Wi-Fi setup screen."
@@ -10933,6 +11093,7 @@
       "Initialize touch controller FT6336U",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/es3c40p/xiaozhi.png",
      "notes": null
@@ -10991,6 +11152,7 @@
       "wifi_configuring -> audio_testing",
       "audio_testing -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/eda-robot-pro/xiaozhi.png",
      "notes": "Holding the touch key runs the audio test; releasing it ends it."
@@ -11047,6 +11209,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -11105,6 +11268,7 @@
       "State: starting -> wifi_configuring",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/eda-tv-pro/xiaozhi.png",
      "notes": "Boots from the 8 MB layout to the Wi-Fi configuration screen; BOOT starts the audio test."
@@ -11197,6 +11361,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/szpi-esp32c3/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -11256,6 +11421,7 @@
       "wifi_configuring -> audio_testing",
       "self.camera.take_photo"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/szpi-esp32s3/xiaozhi.png",
      "notes": "The GC0308 answers (the camera tool registers); BOOT starts the audio test."
@@ -11307,6 +11473,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3/factory.png",
      "notes": null
@@ -11358,6 +11525,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3-v1.2/factory.png",
      "notes": null
@@ -11409,6 +11577,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3/xiaozhi.png",
      "notes": null
@@ -11463,6 +11632,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3-v1.2/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -11513,7 +11683,8 @@
      "checks": [
       "audio"
      ],
-     "console": [
+     "console": [],
+     "log": [
       "audio out on GPIO39"
      ],
      "absent": [
@@ -11573,6 +11744,7 @@
      "console": [
       "CST816D initialization successfully"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3/original-test-touch.png",
      "notes": "The test reads the CST816D's ID, then a touch on Next Test finishes the touch page."
@@ -11624,6 +11796,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3-v1.1/factory.png",
      "notes": "The original test's touch page."
@@ -11674,7 +11847,8 @@
      "checks": [
       "audio"
      ],
-     "console": [
+     "console": [],
+     "log": [
       "audio out on GPIO6",
       "dBFS"
      ],
@@ -11732,6 +11906,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -11786,6 +11961,7 @@
      "console": [
       "WifiConfigurationAp: Access Point started"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3-v1.1/xiaozhi.png",
      "notes": "xiaozhi reaches its WiFi configuration screen and plays its prompt through the MAX98357A."
@@ -11837,6 +12013,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-deck/factory.png",
      "notes": "The factory finds the SX1262 and draws its touch navigation guide."
@@ -11894,6 +12071,7 @@
       "Key pressed : 0x68",
       "Key pressed : 0x69"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-deck/unittest-keys.png",
      "notes": "The UnitTest finds the GT911, the SX1262 and the SD card; h and i typed on the keyboard reach it through the C3's protocol, the trackball moves its pointer."
@@ -11951,6 +12129,7 @@
       "InitHi8561Touch success",
       "LilygoBox initialized on T-Display-P4"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/welcome.png",
      "notes": "LilygoBox's first-boot welcome page. It reaches the XL9535 through the P4's LP I2C controller, finds the HI8561's touch half by its section tables (I2C 0x68, reset through the expander's IO3) and fades the backlight in with an LEDC gamma fade, whose end it waits for."
@@ -11967,6 +12146,7 @@
      "console": [
       "LilygoBox initialized on T-Display-P4"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/home.png",
      "notes": "A tap on \"Get started\", read from the HI8561's coordinate report, opens the home screen (clock, battery from the BQ27220, the apps)."
@@ -12024,6 +12204,7 @@
       "transport: Identified slave [esp32c6]",
       "Provisioning AP active: esp-claw-000000"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/edge-agent.png",
      "notes": "The agent's screen with the C6 up: the XL9535 drives the C6's enable high (IO14), ESP-Hosted finds the C6 on SD slot 1 and the C6 opens the provisioning access point. Its slave reset is \"GPIO 100\", an expander pin the firmware does not link to a driver, so the C6 is not pulsed."
@@ -12081,6 +12262,7 @@
       "transport: Identified slave [esp32c6]",
       "Provisioning AP active: esp-claw-000000"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/edge-agent.png",
      "notes": "The agent's screen with the C6 up: the XL9535 drives the C6's enable high (IO14), ESP-Hosted finds the C6 on SD slot 1 and the C6 opens the provisioning access point. Its slave reset is \"GPIO 100\", an expander pin the firmware does not link to a driver, so the C6 is not pulsed."
@@ -12139,6 +12321,7 @@
       "InitHi8561Touch success",
       "InitXl9535 success"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/lvgl-touch-test.png",
      "notes": "LILYGO's touch test page over MIPI-DSI, untouched; its driver finds the HI8561's touch half by its section tables."
@@ -12155,9 +12338,10 @@
      "console": [
       "InitHi8561Touch success"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/lvgl-touch-draw.png",
-     "notes": "A finger drawn across the page and held: the test reads whole frames of the HI8561's coordinate report and draws the trace, a marker and the contact's coordinates."
+     "notes": "A finger drawn across the page and held: the test reads whole frames of the HI8561's coordinate report and draws the trace, a marker and the contact's coordinates. The trace is thin and light: at 96 pixels it is under 1 % of the picture, so the proof allows 0.3 % (without a finger the screen differs by 0.85 %)."
     }
    ]
   },
@@ -12210,6 +12394,7 @@
       "hi8561: panel_hi8561 display on",
       "Application: STATE: configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/xiaozhi.png",
      "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Run without a C6 image (which ESP-Hosted version this build carries is not known), ESP-Hosted's card init fails."
@@ -12270,6 +12455,7 @@
       "1: M5EMU (-40)*",
       "Connecting to xinyuandianzi"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3/factory.png",
      "notes": "esp_lcd's i80 driver brings the ST7789 up through LCD_CAM; LVGL shows the WiFi scan, then the connection attempt to the factory's built-in network."
@@ -12326,6 +12512,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [
       "Not find touch device!"
      ],
@@ -12389,6 +12576,7 @@
      "console": [
       "[boot] certification: board=2 touch=0"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-amoled/factory.png",
      "notes": "The factory finds no touch controller, takes the board for the 1.91\" without touch and draws its watch face."
@@ -12405,6 +12593,7 @@
      "console": [
       "[boot] certification: board=2 touch=1"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-amoled-touch/factory.png",
      "notes": "The factory finds the CST816T and draws its watch face."
@@ -12461,9 +12650,10 @@
       "scan done",
       "Connecting to xinyuandianzi"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-amoled/colour-test.png",
-     "notes": "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in."
+     "notes": "The colour test waits on its red screen for BOOT (button 1, `test_screen_color` in examples/factory/factory.ino) and steps through green, blue, white and black with each click; then the Wi-Fi test scans, finds the access point and tries the SSID compiled in. The run ends on the black step with the Wi-Fi test's few lines: a blank golden; the console lines carry the proof."
     }
    ]
   },
@@ -12512,6 +12702,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/factory.png",
      "notes": null
@@ -12563,6 +12754,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/xiaozhi.png",
      "notes": null
@@ -12613,7 +12805,8 @@
      "checks": [
       "audio"
      ],
-     "console": [
+     "console": [],
+     "log": [
       "audio out on GPIO11"
      ],
      "absent": [
@@ -12670,13 +12863,15 @@
       "audio"
      ],
      "console": [
-      "inquiry: found 24:0a:c4:4d:35:03 class 0x240414",
-      "name \"M5_SPEAKER_T1\"",
-      "pairing: the device's SRES matches: paired",
       "A2DP audio state: Started",
       "AVRC conn_state evt: state 1",
       "Audio packet count 300",
-      "A2DP audio state: Suspended",
+      "A2DP audio state: Suspended"
+     ],
+     "log": [
+      "inquiry: found 24:0a:c4:4d:35:03 class 0x240414",
+      "name \"M5_SPEAKER_T1\"",
+      "pairing: the device's SRES matches: paired",
       "(loudest 1000 Hz at -6.2 dBFS)"
      ],
      "absent": [
@@ -12736,6 +12931,7 @@
       "setup() finished successfully!",
       "State changed from STARTING to DETECTING_WAKE_WORD"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -12790,6 +12986,7 @@
       "M5STACK Atom Echo with ESP32",
       ">>>"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "MicroPython's prompt on the console."
@@ -12843,6 +13040,7 @@
      "console": [
       "usbd_uac: USB mounted"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The USB audio class device, enumerated by the host."
@@ -12896,6 +13094,7 @@
      "console": [
       "main_task: Calling app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -12949,6 +13148,7 @@
      "console": [
       "[I][app:130]: setup() finished successfully!"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "ESPHome's voice satellite sets up."
@@ -13003,6 +13203,7 @@
       "M5STACK Atom EchoS3R with ESP32-S3-PICO-1",
       ">>>"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "MicroPython's prompt on the console."
@@ -13057,6 +13258,7 @@
       "Atom Matrix Factory test",
       "Wifi scan start"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The matrix test starts and scans for Wi-Fi."
@@ -13113,6 +13315,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The face key starts the audio test."
@@ -13164,6 +13367,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3/userdemo.png",
      "notes": null
@@ -13215,6 +13419,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -13269,6 +13474,7 @@
       "MicroPython v1.27.0",
       "print(6*7)\r\n42\r\n"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The REPL on the USB CDC port answers."
@@ -13320,6 +13526,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/userdemo.png",
      "notes": null
@@ -13371,6 +13578,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -13422,6 +13630,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3-echo-base/userdemo.png",
      "notes": null
@@ -13473,6 +13682,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3-echo-base/xiaozhi.png",
      "notes": null
@@ -13523,7 +13733,8 @@
      "checks": [
       "camera"
      ],
-     "console": [
+     "console": [],
+     "log": [
       "uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous",
       "uvc: frame 1, 1920x1080,",
       "uvc: frame 5, 1920x1080,"
@@ -13594,6 +13805,7 @@
       "Camera initialized",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No screen and no key in xiaozhi's board: the camera is found and configured, the Echo Base answers, and it starts the Wi-Fi setup access point."
@@ -13612,6 +13824,7 @@
       "Camera initialized",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -13667,6 +13880,7 @@
       "Config loaded successfully",
       "setup() finished successfully!"
      ],
+     "log": [],
      "absent": [
       "Guru Meditation"
      ],
@@ -13720,6 +13934,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/userdemo.png",
      "notes": null
@@ -13771,6 +13986,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/xiaozhi.png",
      "notes": null
@@ -13825,6 +14041,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/esphome.png",
      "notes": "ESPHome's voice satellite, idle."
@@ -13876,6 +14093,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-pyramid/user-demo.png",
      "notes": "The user demo's Wi-Fi scan page."
@@ -13970,6 +14188,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-pyramid/xiaozhi.png",
      "notes": "All five Pyramid parts answer; the screen key starts the audio test."
@@ -14024,6 +14243,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-pyramid/esphome.png",
      "notes": "ESPHome's voice satellite, idle."
@@ -14085,6 +14305,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/m5go/uiflow2.png",
      "notes": null
@@ -14181,6 +14402,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/fire/uiflow2-release.png",
      "notes": "UIFlow2's start page."
@@ -14239,6 +14461,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-basic/factory.png",
      "notes": null
@@ -14252,6 +14475,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-gray/factory.png",
      "notes": null
@@ -14303,6 +14527,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/m5go/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page. On the IPS glass it reverses the scan in B6h and sends MADCTL C8h."
@@ -14354,6 +14579,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/fire/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page."
@@ -14410,6 +14636,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-basic/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -14461,6 +14688,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/fire/uiflow2.png",
      "notes": null
@@ -14512,6 +14740,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-basic/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page."
@@ -14564,6 +14793,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/userdemo.png",
      "notes": "A key starts the launcher (SCAN, RECORD, CHAT). M5GFX sends each 204 x 109 canvas as one GDMA chain in two transactions, the first ending inside a descriptor; the second used to find the chain short and send nothing."
@@ -14618,6 +14848,7 @@
      "console": [
       "[Autodetect] board_M5CardputerADV"
      ],
+     "log": [],
      "absent": [
       "init tca8418 failed"
      ],
@@ -14671,6 +14902,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/xiaozhi.png",
      "notes": null
@@ -14725,6 +14957,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer-adv/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -14776,6 +15009,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/uiflow2.png",
      "notes": null
@@ -14827,6 +15061,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer-adv/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -14882,6 +15117,7 @@
       "[Launcher] on open",
       "M5PM1 initialized at address 0x6E"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/chain-captain/userdemo.png",
      "notes": "The launcher's carousel on Chain IoT; NEXT turns it to the Pomodoro Timer."
@@ -14949,6 +15185,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.3/uiflow2.png",
      "notes": null
@@ -14962,6 +15199,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.1/uiflow2.png",
      "notes": null
@@ -14976,7 +15214,9 @@
      ],
      "console": [
       "CONNECTED True 10.0.2.15",
-      "UPLOADED True",
+      "UPLOADED True"
+     ],
+     "log": [
       "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"
      ],
      "absent": [],
@@ -14995,6 +15235,7 @@
       "CONNECTED True 10.0.2.15",
       "LAST 2 S AT 100 M True"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "An upload to the world's sink while the device walks from 2 to 100 m at 10 m/s keeps going: the library steps its rate down from 72.2 Mbit/s (MCS 7) as the ACKs' SNR (the transmit result word's bits 23:16) and its retries tell it, and moves over 200 kB in its last 2 s at 100 m."
@@ -15009,7 +15250,9 @@
      ],
      "console": [
       "CONNECTED True 10.0.2.15",
-      "BEFORE True AFTER True",
+      "BEFORE True AFTER True"
+     ],
+     "log": [
       "data at 21.6 Mbit/s"
      ],
      "absent": [],
@@ -15026,7 +15269,9 @@
      ],
      "console": [
       "CONNECTED True 10.0.2.15",
-      "BEFORE True AFTER True",
+      "BEFORE True AFTER True"
+     ],
+     "log": [
       "(openwrt-mt7915)"
      ],
      "absent": [],
@@ -15090,6 +15335,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.3/uiflow2-release.png",
      "notes": "UIFlow2's start page."
@@ -15146,6 +15392,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.0/factory.png",
      "notes": null
@@ -15207,6 +15454,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.3/uiflow1.png",
      "notes": "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."
@@ -15262,6 +15510,7 @@
       "[Autodetect] M5StackCoreInk",
       "createSprite success"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-ink/factory.png",
      "notes": "M5GFX finds the GDEW0154M09 by its revision read (70h) and the clock page shows the BM8563's time."
@@ -15317,6 +15566,7 @@
       "Corink startup",
       "Flow Launch"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-ink/uiflow2.png",
      "notes": "MicroPython starts and draws UIFlow's start page with the MAC address."
@@ -15371,6 +15621,7 @@
      "console": [
       "BOARD NAME: M5STACK-COREINK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/core-ink/uiflow1.png",
      "notes": "UIFlow 1 opens its access point and shows how to reach it."
@@ -15429,6 +15680,7 @@
       "st7102: LCD ID: 71 02 00",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
      "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet."
@@ -15446,6 +15698,7 @@
       "transport: Received INIT event from ESP32 peripheral",
       "transport: Identified slave [esp32c6]"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
@@ -15501,6 +15754,7 @@
       "transport: Received INIT event from ESP32 peripheral",
       "transport: Identified slave [esp32c6]"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
@@ -15557,6 +15811,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/uiflow2-release.png",
      "notes": "UIFlow2's start page."
@@ -15608,6 +15863,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/userdemo.png",
      "notes": null
@@ -15659,6 +15915,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cores3-se/userdemo.png",
      "notes": null
@@ -15715,6 +15972,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/xiaozhi.png",
      "notes": null
@@ -15774,6 +16032,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/esphome.png",
      "notes": "ESPHome's voice assistant, idle."
@@ -15836,6 +16095,7 @@
       "GOT 200083",
       "ADV True"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "WiFi and BLE together: with MicroPython's gap_scan running, a 200 kB download from the world's HTTP server completes and the scan reports the world's beacon. ESP-IDF's coexistence puts the station into power save for the BLE slices and wakes it at the MAC's TBTT interrupt."
@@ -15896,6 +16156,7 @@
       "coex: with scan: 100083 bytes",
       "coex: done"
      ],
+     "log": [],
      "absent": [
       "with scan: -1 bytes"
      ],
@@ -15954,7 +16215,9 @@
       "ble"
      ],
      "console": [
-      "connection established; status=0",
+      "connection established; status=0"
+     ],
+     "log": [
       "service start=0x000e end=0x001a uuid=1811",
       "discovery complete",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
@@ -16023,6 +16286,7 @@
       "Peer doesn't support the Supported New Alert Category characteristic",
       "disconnect; reason=534"
      ],
+     "log": [],
      "absent": [
       "BLE assert",
       "reason = 0x3e"
@@ -16078,6 +16342,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/dial/uiflow2.png",
      "notes": "A step of the encoder turns to the settings page."
@@ -16133,6 +16398,7 @@
       "M5EPD initializing...",
       "OK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/paper/factory.png",
      "notes": "M5EPD brings the IT8951 up and the launcher draws its icons and the 16-level picture, portrait."
@@ -16187,6 +16453,7 @@
      "console": [
       "WiFi initialized"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/paper/uiflow2.png",
      "notes": "M5GFX finds the M5Paper by the IT8951's HRDY and device info; UIFlow's start page with the MAC."
@@ -16241,6 +16508,7 @@
      "console": [
       "BOARD NAME: M5STACK-PAPER"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/paper/uiflow1.png",
      "notes": "UIFlow 1 opens its access point and shows the Wi-Fi configuration."
@@ -16296,6 +16564,7 @@
       "[SETUP] on create",
       "[Setup-Startup] start servo test"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stackchan/userdemo.png",
      "notes": "The welcome screen; Start leads to the servo test's instructions."
@@ -16352,6 +16621,7 @@
       "servo power on",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stackchan/xiaozhi.png",
      "notes": "The base's PY32 answers and powers the servos (which are not modelled: the neck carries on without their position); the face on the Wi-Fi setup screen."
@@ -16406,6 +16676,7 @@
      "console": [
       "[I][app:"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stackchan/esphome.png",
      "notes": "ESPHome's satellite: StackChan's face, starting."
@@ -16460,6 +16731,7 @@
       "MicroPython v1.27.0",
       "print(6*7)\r\n42\r\n"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The REPL on the USB CDC port answers."
@@ -16511,6 +16783,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2-release.png",
      "notes": "UIFlow2's start page."
@@ -16562,6 +16835,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc/uiflow2-release.png",
      "notes": "UIFlow2's start page."
@@ -16616,6 +16890,7 @@
      "console": [
       "M5StickCPlus initializing...OK"
      ],
+     "log": [],
      "absent": [
       "ASSERT_PARAM"
      ],
@@ -16673,6 +16948,7 @@
      "console": [
       "M5StickC initializing...OK"
      ],
+     "log": [],
      "absent": [
       "ASSERT_PARAM"
      ],
@@ -16688,7 +16964,8 @@
       "screen",
       "console"
      ],
-     "console": [
+     "console": [],
+     "log": [
       "[ble-config] SCAN_RSP name=\"M5-135\"",
       "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 flags=0x06",
       "channel=39 type=ADV_IND",
@@ -16745,6 +17022,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -16796,6 +17074,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page."
@@ -16847,6 +17126,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/userdemo.png",
      "notes": null
@@ -16898,6 +17178,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -16949,6 +17230,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page."
@@ -17000,6 +17282,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/walkie-talkie.png",
      "notes": "The walkie-talkie demo, scanning for its peer."
@@ -17051,6 +17334,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi.png",
      "notes": null
@@ -17102,6 +17386,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/uiflow2.png",
      "notes": null
@@ -17153,6 +17438,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi-m5burner.png",
      "notes": "xiaozhi's Wi-Fi setup screen."
@@ -17204,6 +17490,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/user-demo.png",
      "notes": "The watch face."
@@ -17259,6 +17546,7 @@
       "[HAL] show guide",
       "[LuckyWheel] on create"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/userdemo.png",
      "notes": "The first-start guide asks for a long press of A and B; holding both leaves it for the launcher's carousel."
@@ -17317,6 +17605,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/xiaozhi.png",
      "notes": "KEY A starts the audio test."
@@ -17368,6 +17657,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/uiflow2.png",
      "notes": "UIFlow2's start page."
@@ -17425,6 +17715,7 @@
       "GT911: TouchPad_ID:0x39,0x31,0x31",
       "Installing USB Host"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/factory.png",
      "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
@@ -17494,6 +17785,7 @@
       "ST712x not found at 0x55",
       "StateMachine: State: unknown -> starting"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
@@ -17512,6 +17804,7 @@
       "ST7123 display initialized with resolution 720x1280",
       "Max.X: 720, Max.Y: 1280, Max.Touchs: 10"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5-st7123/xiaozhi.png",
      "notes": "The same build on the ST7123 revision: it finds the TDDI's touch half at 0x55, drives the panel with its ST7123 init table and reaches Wi-Fi configuration mode."
@@ -17529,6 +17822,7 @@
       "Detected ST7121 panel (touch firmware version 1)",
       "ST7121 display initialized with resolution 720x1280"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5-st7121/xiaozhi.png",
      "notes": "The same build on the ST7121 revision, told apart by the touch half's firmware version."
@@ -17584,6 +17878,7 @@
       "ST712x not found at 0x55",
       "StateMachine: State: unknown -> starting"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5-p4x/xiaozhi.png",
      "notes": "The v3 build: Wi-Fi configuration mode on the panel."
@@ -17638,6 +17933,7 @@
      "console": [
       "setup() finished successfully!"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/esphome.png",
      "notes": "ESPHome's Home Assistant panel: LVGL's home page on the ILI9881C. Its setup hashes through the SHA accelerator in DMA mode (the AXI DMA feeding it), which must finish for the main loop to run."
@@ -17692,6 +17988,7 @@
      "console": [
       "setup() finished successfully!"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5-st7123/esphome.png",
      "notes": "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
@@ -17746,6 +18043,7 @@
      "console": [
       "setup() finished successfully!"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5-st7121/esphome.png",
      "notes": "ESPHome's Home Assistant panel on the ST7121: a tap on Rooms opens that page."
@@ -17798,6 +18096,7 @@
       "coprocessor"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/uiflow2.png",
      "notes": "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
@@ -17865,6 +18164,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/uiflow2.png",
      "notes": "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
@@ -17956,6 +18256,7 @@
       "Start DFU mode",
       "NV3023 initialization."
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-2p4/tinyuf2.png",
      "notes": "The factory loader finds no app in ota_0 and shows its UF2 screen. (xiaozhi v2.6.0 panics in the board's own SetupUI: a firmware bug.)"
@@ -18021,6 +18322,7 @@
       "Wi-Fi Configuration Mode",
       "Set output volume to"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-2p5/xiaozhi.png",
      "notes": "The strap on GPIO 3 reads low: PCB 2.5A, the GC9107; boots to the Wi-Fi configuration screen; the right key raises the volume."
@@ -18038,6 +18340,7 @@
       "Using ST7735 screen",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-2p5a1/xiaozhi.png",
      "notes": "The strap on GPIO 3 reads high: PCB 2.5A1, the ST7735; boots to the Wi-Fi configuration screen."
@@ -18094,6 +18397,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-2p5/circuitpython.png",
      "notes": "CircuitPython's start screen."
@@ -18220,6 +18524,7 @@
       "STATE: configuring",
       "STATE: audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-c3/xiaozhi.png",
      "notes": "The Wi-Fi setup screen; the key starts the audio test."
@@ -18276,6 +18581,7 @@
       "STATE: configuring",
       "STATE: audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/magiclick-c3-v2/xiaozhi.png",
      "notes": "The Wi-Fi setup screen; the key starts the audio test."
@@ -18330,6 +18636,7 @@
      "console": [
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/maza-ai-esp32-s3/xiaozhi.png",
      "notes": null
@@ -18386,6 +18693,7 @@
       "Access Point started with SSID Xiaozhi-",
       "Alert [gear] Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/maza-ai-esp32-s31/xiaozhi.png",
      "notes": "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, shows the configuration prompt (xiaozhi's main loop goes on once the WS2812 on GPIO 5 has been refreshed through the RMT)."
@@ -18444,6 +18752,7 @@
       "Wi-Fi Configuration Mode",
       "Set output volume to 80"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/minsi-k08-dual/xiaozhi.png",
      "notes": "Starts on the (unmodelled) 4G module; a double click of BOOT switches to Wi-Fi and reboots into its configuration; volume + raises the volume."
@@ -18501,6 +18810,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/mixgo-nova/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -18558,6 +18868,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/movecall-cuican/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -18615,6 +18926,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/movecall-moji/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -18672,6 +18984,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/movecall-moji2/xiaozhi.png",
      "notes": "The round Wi-Fi setup screen; BOOT starts the audio test."
@@ -18729,6 +19042,7 @@
       "Improv service",
       "AWAITING_AUTHORIZATION"
      ],
+     "log": [],
      "absent": [
       "Communication with Voice Kit failed",
       "Updating..."
@@ -18783,6 +19097,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-abs-2.0/xiaozhi.png",
      "notes": null
@@ -18841,6 +19156,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.85tft/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -18892,6 +19208,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.85tft/xiaozhi.png",
      "notes": null
@@ -18950,6 +19267,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.96oled/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -19001,6 +19319,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.96oled/xiaozhi.png",
      "notes": null
@@ -19059,6 +19378,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/4g.png",
      "notes": "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
@@ -19110,6 +19430,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi.png",
      "notes": null
@@ -19161,6 +19482,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi-vietnam.png",
      "notes": "Wi-Fi setup screen of the Vietnamese build."
@@ -19212,6 +19534,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-metal-1.54/xiaozhi.png",
      "notes": null
@@ -19269,6 +19592,7 @@
       "Wi-Fi Configuration Mode",
       "Set output volume to 80"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/nulllab-ai-vox-v3/xiaozhi.png",
      "notes": null
@@ -19326,6 +19650,7 @@
       "starting -> wifi_configuring",
       "Set output volume to 80"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/nulllab-ai-vox-v3/vendor.png",
      "notes": null
@@ -19383,6 +19708,7 @@
       "'Disable wake word': Sending initial state OFF",
       "'Disable wake word': Sending state ON"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "Boots the satellite (LEDs, media player, voice assistant waiting for Home Assistant); sliding the mute switch disables the wake word."
@@ -19442,6 +19768,7 @@
       "starting -> wifi_configuring",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [
       "Guru Meditation"
      ],
@@ -19495,6 +19822,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/mangacast/factory.png",
      "notes": "The OLED's Playing screen with the volume bar."
@@ -19549,6 +19877,7 @@
       "setup() finished successfully!",
       "Set up speaker media player"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -19605,6 +19934,7 @@
       "State changed from STARTING to DETECTING_WAKE_WORD",
       "hardware unmute"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -19623,6 +19953,7 @@
       "Effect: 'pulse'",
       "State changed from STARTING to DETECTING_WAKE_WORD"
      ],
+     "log": [],
      "absent": [
       "Guru Meditation"
      ],
@@ -19676,6 +20007,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/muse-radio/factory.png",
      "notes": "The setup screen (Improv over serial and BLE, Wi-Fi AP), the landscape picture on the turned glass."
@@ -19735,6 +20067,7 @@
       "wifi_configuring -> audio_testing",
       "self.camera.take_photo"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/rymcu-bigsmart/xiaozhi.png",
      "notes": "The GC0308 answers (the camera tool registers); BOOT starts the audio test."
@@ -19791,6 +20124,7 @@
       "Created SD card directory: /sdcard/music",
       "Launch SettingsNetwork total="
      ],
+     "log": [],
      "absent": [
       "Failed to mount SD card"
      ],
@@ -19844,6 +20178,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/rymcu-bigsmart/brookesia.png",
      "notes": "The set-up page with the QR code for its soft AP."
@@ -19898,6 +20233,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/rymcu-bigsmart/xiaozhi-merged.png",
      "notes": "Wi-Fi setup screen."
@@ -19955,6 +20291,7 @@
       "BLE server setup successfully",
       "AWAITING_AUTHORIZATION"
      ],
+     "log": [],
      "absent": [
       "Updating..."
      ],
@@ -20049,6 +20386,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No screen: the XIAO's BOOT key starts the audio test."
@@ -20103,6 +20441,7 @@
       "[I][app:130]: setup() finished successfully!",
       "Respeaker XVF3800 Satellite"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "ESPHome's satellite sets up."
@@ -20160,6 +20499,7 @@
       "board: init complete",
       "boot: app view init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/reterminal-sticky/factory.png",
      "notes": "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, refreshes the e-paper with its start screen and starts its app view."
@@ -20242,6 +20582,7 @@
       "app-wifi: Not config wifi, Entry wifi config screen",
       "deviceinfo: Got Himax fw version"
      ],
+     "log": [],
      "absent": [
       "access beyond 16 MB is not supported"
      ],
@@ -20313,6 +20654,7 @@
       "Iot Knob Config Succeed",
       "Please set openai api key and wifi ssid and password via cmdline"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sensecap-watcher/openai-realtime.png",
      "notes": "Seeed's OpenAI realtime example brings up the SPD2010, the touch, the knob and the codecs and scrolls its configuration hint (the scrolling text moves a few pixels)."
@@ -20372,6 +20714,7 @@
       "MCP: Add tool: self.camera.take_photo",
       "WifiConfigurationAp: Access Point started"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sensecap-watcher/xiaozhi.png",
      "notes": "xiaozhi brings up the SPD2010 and the codecs, connects its SSCMA client to the HX6538 (whose availability reads are full-duplex DMA transactions with no out-link: GP-SPI underflows and completes), reads the device info, registers its camera tool and shows its WiFi configuration screen."
@@ -20462,6 +20805,7 @@
       "\"name\": \"ID?\", \"code\": 0",
       "\"name\": \"SAMPLE\", \"code\": 0, \"data\": {\"count\": 1, \"image\": \"/9j/"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The AT server detects the OV5640 over SCCB and returns a JPEG of the camera's picture."
@@ -20479,6 +20823,7 @@
       "Detected OV3660 camera",
       "\"image\": \"/9j/"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -20496,6 +20841,7 @@
       "Detected OV2640 camera",
       "\"image\": \"/9j/"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": null
@@ -20511,6 +20857,7 @@
      "console": [
       "AT server is ready to use"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "Without the Sense board the AT server starts and finds no camera."
@@ -20565,6 +20912,7 @@
      "console": [
       "Access Point started with SSID"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v1/factory.png",
      "notes": "Spotpear's v1 build (xiaozhi 1.6.2 on the bread-compact board code): its Wi-Fi setup screen."
@@ -20624,6 +20972,7 @@
       "Es8311AudioCodec initialized",
       "State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3-low/factory.png",
      "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
@@ -20682,6 +21031,7 @@
       "ES7210: Enable ES7210_INPUT_MIC1",
       "State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3/factory.png",
      "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
@@ -20778,6 +21128,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/factory.png",
      "notes": "Wi-Fi setup screen."
@@ -20829,6 +21180,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/factory.png",
      "notes": "Wi-Fi setup screen."
@@ -20883,6 +21235,7 @@
      "console": [
       "Failed to open /video1.mjpeg file for reading"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/sd-video.png",
      "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
@@ -20934,6 +21287,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/clock.png",
      "notes": null
@@ -20985,6 +21339,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/clock.png",
      "notes": null
@@ -21036,6 +21391,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/xiaozhi.png",
      "notes": null
@@ -21087,6 +21443,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/xiaozhi.png",
      "notes": null
@@ -21138,6 +21495,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-tv/factory.png",
      "notes": null
@@ -21189,6 +21547,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-1.69/factory.png",
      "notes": null
@@ -21243,6 +21602,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-1.69/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -21296,7 +21656,9 @@
      ],
      "console": [
       "GAP procedure initiated: extended advertise",
-      "connection established; status=0",
+      "connection established; status=0"
+     ],
+     "log": [
       "service start=0x000e end=0x001a uuid=1811",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
      ],
@@ -21314,8 +21676,10 @@
      ],
      "console": [
       "GAP procedure initiated: extended advertise",
+      "connection established; status=0"
+     ],
+     "log": [
       "advertising service=cdab service=1118",
-      "connection established; status=0",
       "service start=0x000e end=0x001a uuid=1811",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
      ],
@@ -21377,6 +21741,7 @@
       "heard c0:4d:e5:b1:00:02",
       "reports from 3 advertisers"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The packet-level controller (`--ble`) scans the world's air for the C5: NimBLE hears the world's beacon and iBeacon, and the peer the packet-level controller brings along (`esp32sim`)."
@@ -21396,6 +21761,7 @@
       "heard c0:4d:e5:b1:00:02",
       "reports from 2 advertisers"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The C5's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
@@ -21449,7 +21815,9 @@
      ],
      "console": [
       "phy mode HE20, channel 6, access point 11ax 1",
-      "upload: connected to the sink",
+      "upload: connected to the sink"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 86.0: "
      ],
      "absent": [],
@@ -21468,7 +21836,9 @@
       "connected with M5EMU, aid = 1, channel 36",
       "phy mode HE20, channel 36, access point 11ax 1",
       "upload: connected to the sink",
-      "rssi -47",
+      "rssi -47"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 86.0: "
      ],
      "absent": [],
@@ -21517,15 +21887,16 @@
      "device": "esp32-c5-touch-lcd-2.8",
      "name": "factory",
      "role": "main",
-     "seconds": 10,
+     "seconds": 11.5,
      "checks": [
       "screen",
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-2.8/factory.png",
-     "notes": "The launcher's first page after the CH32V003 has released the panel's reset and set the backlight; a tap opens Touch Test."
+     "notes": "The launcher's first page after the CH32V003 has released the panel's reset and set the backlight; a tap opens Touch Test; two strokes on its canvas draw a red cross."
     }
    ]
   },
@@ -21581,6 +21952,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-2.8/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -21627,15 +21999,16 @@
      "device": "esp32-c5-touch-lcd-3.5",
      "name": "factory",
      "role": "main",
-     "seconds": 10,
+     "seconds": 11.5,
      "checks": [
       "screen",
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-3.5/factory.png",
-     "notes": "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test."
+     "notes": "The launcher's first page (Settings, AIChats, Touch Test, Photos), the microSD card mounted, no camera; a tap opens Touch Test; two strokes on its canvas draw a red cross."
     }
    ]
   },
@@ -21691,6 +22064,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-3.5/xiaozhi.png",
      "notes": "Wi-Fi setup screen (the camera is not found: the kit without one); BOOT starts the audio test."
@@ -21742,6 +22116,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-epaper-1.54/factory.png",
      "notes": "Clock, temperature, humidity and the microSD card's test."
@@ -21799,6 +22174,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-epaper-1.54/xiaozhi.png",
      "notes": "Wi-Fi setup screen after the panel's three full refreshes; BOOT starts the audio test."
@@ -21853,6 +22229,7 @@
      "console": [
       "factory: BOOT KEY BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-lcd-0.85/factory.png",
      "notes": "The colour test, then BOOT leads to the next page."
@@ -21908,6 +22285,7 @@
       "State: starting -> wifi_configuring",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-lcd-0.85/xiaozhi.png",
      "notes": "xiaozhi starts its configuration access point and shows it."
@@ -21964,6 +22342,7 @@
       "Adev_Codec: Open codec device OK",
       "factory: BOOT KEY BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-lcd-1.69/factory.png",
      "notes": "The colour test's red screen; BOOT leads to the system page: the die temperature, 160 MHz, the battery through its divider, the PCF85063A's time."
@@ -22019,6 +22398,7 @@
       "State: starting -> wifi_configuring",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-lcd-1.69/xiaozhi.png",
      "notes": "xiaozhi starts its configuration access point; the ES8311 plays the prompt through I2S."
@@ -22072,7 +22452,9 @@
      ],
      "console": [
       "GAP procedure initiated: extended advertise",
-      "connection established; status=0",
+      "connection established; status=0"
+     ],
+     "log": [
       "service start=0x000e end=0x001a uuid=1811",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
      ],
@@ -22090,8 +22472,10 @@
      ],
      "console": [
       "GAP procedure initiated: extended advertise",
+      "connection established; status=0"
+     ],
+     "log": [
       "advertising service=cdab service=1118",
-      "connection established; status=0",
       "service start=0x000e end=0x001a uuid=1811",
       "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""
      ],
@@ -22152,6 +22536,7 @@
       "heard c0:4d:e5:b1:00:02 rssi -71",
       "reports from 3 advertisers"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The packet-level controller (`--ble`) scans the world's air for the C6: NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm (and the world's central)."
@@ -22171,6 +22556,7 @@
       "heard c0:4d:e5:b1:00:02",
       "reports from 2 advertisers"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The C6's own BLE controller on the modelled baseband (`esp32c6::ble_bb`), without `--ble`: its scan windows take the world's beacon and iBeacon into the receive buffers and NimBLE reports both."
@@ -22225,7 +22611,9 @@
      "console": [
       "phy:ax",
       "phy mode HE20, channel 6, access point 11ax 1",
-      "upload: connected to the sink",
+      "upload: connected to the sink"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 86.0: ",
       "the access point's data MPDUs delivered by rate (Mbit/s): 86.0: "
      ],
@@ -22243,7 +22631,9 @@
      ],
      "console": [
       "phy mode HT20, channel 6, access point 11ax 0",
-      "upload: connected to the sink",
+      "upload: connected to the sink"
+     ],
+     "log": [
       "the station's data frames by rate (Mbit/s): 72.2: "
      ],
      "absent": [],
@@ -22297,6 +22687,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/factory.png",
      "notes": "The backlight test screen."
@@ -22348,6 +22739,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi-2.0.4.png",
      "notes": "Wi-Fi setup screen of Waveshare's build."
@@ -22405,6 +22797,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -22458,6 +22851,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.43/factory.png",
      "notes": "BOOT opens the touch test, which shows where the finger is."
@@ -22515,6 +22909,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.43/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -22566,6 +22961,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.8/factory.png",
      "notes": "ESP-Brookesia's phone launcher (DrawPanel, SpecAnalyzer, MusicPlayer). Its start-up sets the brightness while the LVGL task draws its first frame; with I2C transfers that took no time the two met inside a polling SPI transaction and no frame was drawn."
@@ -22623,6 +23019,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.8/xiaozhi.png",
      "notes": "The SH8601 build; BOOT starts the audio test."
@@ -22680,6 +23077,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.8-v2/xiaozhi.png",
      "notes": "The CO5300 build; BOOT starts the audio test."
@@ -22731,6 +23129,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/factory.png",
      "notes": "The launcher's first page (DrawPanel, AIChats)."
@@ -22782,6 +23181,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi-251028.png",
      "notes": "The launcher of Waveshare's build."
@@ -22839,6 +23239,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -22896,6 +23297,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.16/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -22956,6 +23358,7 @@
       "bsp_sdcard: Filesystem mounted",
       "factory: BOOT KEY BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.54/factory.png",
      "notes": "The SD card mounts over SPI with DMA; the colour test's red screen, then BOOT leads to the Wi-Fi page."
@@ -23014,6 +23417,7 @@
      "console": [
       "qmi8658_example: Gyro:"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The QMI8658 example prints its readings."
@@ -23070,6 +23474,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.54/brookesia.png",
      "notes": "ESP-Brookesia's launcher."
@@ -23132,6 +23537,7 @@
       "State: starting -> wifi_configuring",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.54/xiaozhi.png",
      "notes": "xiaozhi starts its configuration access point and shows it."
@@ -23149,6 +23555,7 @@
       "State: starting -> wifi_configuring",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-lcd-1.54/xiaozhi.png",
      "notes": "The board without the touch panel: the same build runs (its touch set-up fails quietly)."
@@ -23200,6 +23607,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.83/factory.png",
      "notes": "esp-brookesia's launcher with its Music and Setting apps, the AXP2101's battery in the status bar."
@@ -23255,6 +23663,7 @@
       "State: starting -> wifi_configuring",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.83/xiaozhi.png",
      "notes": "xiaozhi starts its configuration access point and shows it."
@@ -23307,6 +23716,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/factory.png",
      "notes": "The launcher's first page (Display Test, Settings, AIChats, Touch Test) after the CH32V003 has released the panel's reset and set the backlight."
@@ -23315,15 +23725,16 @@
      "device": "esp32-c6-touch-lcd-2.8",
      "name": "touch",
      "role": "main",
-     "seconds": 10,
+     "seconds": 11.5,
      "checks": [
       "screen",
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/touch.png",
-     "notes": "A tap on Touch Test opens it: the CST3530 answers at 0x58, where Waveshare's driver looks for it."
+     "notes": "A tap on Touch Test opens it: the CST3530 answers at 0x58, where Waveshare's driver looks for it; two strokes on its canvas draw a red cross."
     }
    ]
   },
@@ -23378,6 +23789,7 @@
       "st7703",
       "GT911: TouchPad_ID:0x39,0x31,0x31"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-86-panel/factory.png",
      "notes": "The 4B's factory image on the same main board: its home screen, with ESP-Hosted up between the P4 and the C6."
@@ -23435,6 +23847,7 @@
       "st7703",
       "GT911: TouchPad_ID:0x39,0x31,0x31"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-86-panel/factory.png",
      "notes": "The 4B's factory image on the same main board: its home screen, with ESP-Hosted up between the P4 and the C6."
@@ -23561,6 +23974,7 @@
       "Backlight brightness set to",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-nano-10.1-a/xiaozhi.png",
      "notes": "Wi-Fi configuration mode on the 10.1-inch display, its backlight set through the display's microcontroller. Without the C6's image (Waveshare publishes none); with an ESP-Hosted 2.13.1 slave the link comes up, and then the host cannot allocate its SDIO receive buffers in internal DMA-capable RAM, as xiaozhi's v3 builds run short of it on the P4X Function EV board too."
@@ -23617,6 +24031,7 @@
      "console": [
       "FACTORY READY"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/factory.png",
      "notes": null
@@ -23637,6 +24052,7 @@
       "wifi:connected with M5EMU",
       "got ip:10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/wifi.png",
      "notes": "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates and the P4 gets its address over ESP-Hosted"
@@ -23733,6 +24149,7 @@
      "console": [
       "FACTORY READY"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/factory.png",
      "notes": null
@@ -23753,6 +24170,7 @@
       "wifi:connected with M5EMU",
       "got ip:10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/wifi.png",
      "notes": "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates and the P4 gets its address over ESP-Hosted"
@@ -23860,6 +24278,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.4c/home.png",
      "notes": "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -23881,6 +24300,7 @@
       "WIFI_SEL: IP event: got IP",
       "SNTP time synced"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.4c/wifi.png",
      "notes": "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates, the P4 gets its address over ESP-Hosted and the time by SNTP"
@@ -23901,6 +24321,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/home.png",
      "notes": "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -23920,6 +24341,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -23940,6 +24362,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-8/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -23960,6 +24383,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-10.1/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24065,6 +24489,7 @@
       "StateMachine: State: starting -> wifi_configuring",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/xiaozhi-p4x.png",
      "notes": "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
@@ -24083,6 +24508,7 @@
       "transport: Base transport is set-up",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/xiaozhi-p4x.png",
      "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
@@ -24104,6 +24530,7 @@
       "Access Point started with SSID Xiaozhi-",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4.3/xiaozhi.png",
      "notes": "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
@@ -24124,6 +24551,7 @@
       "Access Point started with SSID Xiaozhi-",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
@@ -24142,6 +24570,7 @@
       "transport: Base transport is set-up",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/xiaozhi-p4x.png",
      "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
@@ -24201,6 +24630,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.4c/home.png",
      "notes": "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24222,6 +24652,7 @@
       "WIFI_SEL: IP event: got IP",
       "SNTP time synced"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.4c/wifi.png",
      "notes": "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates, the P4 gets its address over ESP-Hosted and the time by SNTP"
@@ -24280,6 +24711,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/home.png",
      "notes": "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24337,6 +24769,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24395,6 +24828,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-8/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24453,6 +24887,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-10.1/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
@@ -24615,6 +25050,7 @@
       "StateMachine: State: starting -> wifi_configuring",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4b/xiaozhi-p4x.png",
      "notes": "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
@@ -24706,6 +25142,7 @@
       "transport: Base transport is set-up",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4c/xiaozhi-p4x.png",
      "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
@@ -24800,6 +25237,7 @@
       "Access Point started with SSID Xiaozhi-",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-4.3/xiaozhi.png",
      "notes": "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
@@ -24893,6 +25331,7 @@
       "Access Point started with SSID Xiaozhi-",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
@@ -24984,6 +25423,7 @@
       "transport: Base transport is set-up",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/xiaozhi-p4x.png",
      "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
@@ -25065,7 +25505,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-7b",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 3,
+     "seconds": 0.5,
      "checks": [
       "console"
      ],
@@ -25074,9 +25514,10 @@
       "ek79007: version",
       "LcdDisplay: Initialize LVGL library"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
-     "notes": "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board."
+     "notes": "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board. The proof ends at LVGL's start: right after it the firmware takes a store access fault on the freed display, which the strict verdict would rightly fail."
     }
    ]
   },
@@ -25271,6 +25712,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/factory.png",
      "notes": "The Brookesia home screen, drawn over SPI2 through the AXI DMA; the C6 runs an ESP-Hosted 1.4.7 slave (built: the image carries the 1.x host and Waveshare publishes no C6 image)."
@@ -25328,6 +25770,7 @@
       "transport: Base transport is set-up",
       "main_task: Returned from app_main()"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/factory.png",
      "notes": "The Brookesia home screen, drawn over SPI2 through the AXI DMA; the C6 runs an ESP-Hosted 1.4.7 slave (built: the image carries the 1.x host and Waveshare publishes no C6 image)."
@@ -25385,6 +25828,7 @@
       "StateMachine: State: starting -> wifi_configuring",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/xiaozhi-p4x.png",
      "notes": "The board with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
@@ -25477,6 +25921,7 @@
       "StateMachine: State: starting -> wifi_configuring",
       "WifiBoard: WiFi config mode entered"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-3.5/xiaozhi-p4x.png",
      "notes": "The board with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
@@ -25533,6 +25978,7 @@
       "AFE Pipeline: [input] -> |AEC(SR_LOW_COST)|",
       "MN_COMMAND: ---------------------SPEECH COMMANDS"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The image is the demo for the add-on LCD (README): on the board without it, it drives a JD9853 that is not there and logs I2C errors from the AXS5106 touch it polls, as on the board, while its ES7210/ES8311 audio path and the ESP-SR pipeline (AEC, VAD, WakeNet \"Hi ESP\", MultiNet) start."
@@ -25586,6 +26032,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "Waveshare's build reaches Wi-Fi setup; the OV5640 it looks for is not fitted."
@@ -25642,6 +26089,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "No display: the console shows the Wi-Fi setup and BOOT starting the audio test."
@@ -25695,6 +26143,7 @@
      "console": [
       "WiFi connecting"
      ],
+     "log": [],
      "absent": [
       "Camera init failed"
      ],
@@ -25748,6 +26197,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-1.83/factory.png",
      "notes": "The launcher on the 1.83 inch module."
@@ -25799,6 +26249,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2/factory.png",
      "notes": "The launcher on the 2 inch module."
@@ -25850,6 +26301,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2.8/factory.png",
      "notes": "The launcher on the 2.8 inch module."
@@ -25901,6 +26353,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-3.5/factory.png",
      "notes": "The launcher on the 3.5 inch module."
@@ -25958,6 +26411,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-1.83/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the 1.83 inch module; BOOT starts the audio test."
@@ -26015,6 +26469,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the 2 inch module; BOOT starts the audio test."
@@ -26072,6 +26527,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2.8/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the 2.8 inch module; BOOT starts the audio test."
@@ -26129,6 +26585,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-3.5/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the 3.5 inch module; BOOT starts the audio test."
@@ -26180,6 +26637,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/factory.png",
      "notes": null
@@ -26235,6 +26693,7 @@
       "esp_psram: Found 2MB PSRAM device",
       "esp_psram: SPI SRAM memory test OK"
      ],
+     "log": [],
      "absent": [
       "Guru Meditation",
       "abort()"
@@ -26289,6 +26748,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v1/xiaozhi.png",
      "notes": null
@@ -26340,6 +26800,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/xiaozhi.png",
      "notes": null
@@ -26391,6 +26852,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/factory.png",
      "notes": "The launcher (portrait, a quarter turn on the landscape glass), drawn in one full refresh."
@@ -26477,6 +26939,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi-xs.png",
      "notes": "Wi-Fi setup screen of Waveshare's xs build."
@@ -26534,6 +26997,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -26582,12 +27046,17 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "keys"
      ],
-     "console": [],
+     "console": [
+      "st7735: send init commands success",
+      "factory: BOOT KEY BUTTON_SINGLE_CLICK"
+     ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-0.85/factory.png",
-     "notes": "The factory screen (the network page; the microSD card is not found)."
+     "notes": "The factory UI's first tile fills the screen with red, green and blue in turn, a second each (`rgb_tile.c`); a click of BOOT moves the tileview on to the page with the IP address. The microSD card is not found."
     }
    ]
   },
@@ -26639,6 +27108,7 @@
       "Right Button event: BUTTON_SINGLE_CLICK",
       "Middle Button event: BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
@@ -26693,6 +27163,7 @@
       "example: LED ON!",
       "example: LED OFF!"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The LED ring blinks."
@@ -26749,6 +27220,7 @@
       "Read from file: 'Nihao EMUSD!'",
       "Card unmounted"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
@@ -26800,6 +27272,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-0.85/lvgl.png",
      "notes": "\"Hello LVGL\"."
@@ -26857,6 +27330,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-0.85/xiaozhi.png",
      "notes": "Wi-Fi setup screen; PWR starts the audio test (BOOT is volume down here)."
@@ -26916,6 +27390,7 @@
       "QMI8658: QMI8658 initialized successfully",
       "PCF85063A: inited at 0x51"
      ],
+     "log": [],
      "absent": [
       "sdmmc_card_init failed"
      ],
@@ -26932,6 +27407,7 @@
       "keys"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rgb-matrix/imu.png",
      "notes": "BOOT turns to the second page, the QMI8658's acceleration and rotation (the board lying flat: 1 g on z)."
@@ -26988,6 +27464,7 @@
       "GdmaDma: Descriptor-chain DMA transfer started - running continuously",
       "ES7210: Enable TDM mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rgb-matrix/xiaozhi-2.1.0.png",
      "notes": "Waveshare's xiaozhi 2.1.0: the FM6126A's two configuration registers bit-banged on the HUB75 pins, then the panel streamed from LCD_CAM; LVGL shows the Wi-Fi setup screen (its status line scrolls)."
@@ -27044,6 +27521,7 @@
       "HUB75: Driver started successfully",
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rgb-matrix/xiaozhi.png",
      "notes": "xiaozhi v2.6.0 (ESP-IDF v6.1) on the panel: the Wi-Fi setup screen with its hotspot name."
@@ -27111,6 +27589,7 @@
       "Removing all.",
       "Ada"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "WLED boots to the end of its setup from octal flash. Its panel stays dark, as on a board fresh from flashing: WLED builds its HUB75 output only from LED settings saved in its web UI (with no cfg.json its default buses need DATA_PINS, which the Waveshare build does not define, wled00/cfg.cpp), and the emulated world cannot reach the web UI on the board's own access point."
@@ -27178,6 +27657,7 @@
       "Removing all.",
       "Ada"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "As the 64x32 build: WLED boots; its panel stays dark until LED settings are saved in its web UI."
@@ -27233,6 +27713,7 @@
      "console": [
       "GATTC_DEMO: scan start success"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/factory.png",
      "notes": "Three BLE peers in the world: the scan counts them (BLE : 3) through the S3's own controller."
@@ -27250,6 +27731,7 @@
      "console": [
       "GATTC_DEMO: scan start success"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/ambient.png",
      "notes": "The world's air warms to 35 °C and 70 %: the SHTC3 reads it and the screen shows 30° and 69 % (the firmware takes 5 °C off)."
@@ -27301,6 +27783,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/xiaozhi.png",
      "notes": null
@@ -27352,6 +27835,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.32/factory.png",
      "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
@@ -27409,6 +27893,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.32/xiaozhi.png",
      "notes": "Wi-Fi setup screen, upright on the half-turned glass; BOOT starts the audio test."
@@ -27455,15 +27940,16 @@
      "device": "esp32-s3-touch-amoled-1.43c",
      "name": "factory",
      "role": "main",
-     "seconds": 10,
+     "seconds": 11.5,
      "checks": [
       "screen",
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/factory.png",
-     "notes": "The launcher; a tap opens Touch Test."
+     "notes": "The launcher; a tap opens Touch Test; two strokes on its canvas draw a red cross."
     }
    ]
   },
@@ -27512,6 +27998,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi-2.2.6.png",
      "notes": "Wi-Fi setup screen of Waveshare's build."
@@ -27569,6 +28056,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -27621,6 +28109,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/factory.png",
      "notes": null
@@ -27637,6 +28126,7 @@
      "console": [
       "1024-point FFT and Hann window initialized"
      ],
+     "log": [],
      "absent": [
       "Guru Meditation"
      ],
@@ -27690,6 +28180,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75c/factory.png",
      "notes": null
@@ -27741,6 +28232,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/xiaozhi.png",
      "notes": null
@@ -27795,6 +28287,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75c/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -27847,6 +28340,7 @@
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.8-v2/factory.png",
      "notes": "The Brookesia launcher; tapping Calculator opens it."
@@ -27904,6 +28398,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.8/xiaozhi.png",
      "notes": "The SH8601 build; BOOT starts the audio test."
@@ -27961,6 +28456,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.8-v2/xiaozhi.png",
      "notes": "The CO5300 build; BOOT starts the audio test."
@@ -28013,6 +28509,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/factory.png",
      "notes": null
@@ -28027,6 +28524,7 @@
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/vibration.png",
      "notes": "The Vibration app counts a held press (\"Pulses sent: 1\"): its touch is read on the FT3168's interrupt, which rises again once the driver has found TD_STATUS empty after the lift-up that opened the app."
@@ -28078,6 +28576,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/xiaozhi.png",
      "notes": null
@@ -28129,6 +28628,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
      "notes": "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
@@ -28186,6 +28686,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/xiaozhi.png",
      "notes": "Wi-Fi setup screen, a quarter turn round (the driver leaves MADCTL 00h); BOOT starts the audio test."
@@ -28237,6 +28738,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.46/factory.png",
      "notes": "The Onboard parameter page."
@@ -28294,6 +28796,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.46/xiaozhi.png",
      "notes": "Wi-Fi setup screen; BOOT starts the audio test."
@@ -28355,6 +28858,7 @@
      "console": [
       "PLUS KEY BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/factory.png",
      "notes": "The image cycles red, green and blue until the + key leaves the colour test for its pages."
@@ -28371,6 +28875,7 @@
      "console": [
       "PLUS KEY BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-1.54/factory.png",
      "notes": "The image cycles red, green and blue until the + key leaves the colour test for its pages."
@@ -28430,6 +28935,7 @@
       "Right Button event: BUTTON_SINGLE_CLICK",
       "Middle Button event: BUTTON_SINGLE_CLICK"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
@@ -28488,6 +28994,7 @@
      "console": [
       "ACCEL--x: 0.00 y: 0.00 z: 1.00"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The QMI8658 example prints the board lying flat."
@@ -28549,6 +29056,7 @@
       "Read from file: 'Nihao EMUSD!'",
       "Card unmounted"
      ],
+     "log": [],
      "absent": [],
      "golden": null,
      "notes": "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
@@ -28605,6 +29113,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/brookesia.png",
      "notes": "ESP-Brookesia's launcher."
@@ -28661,6 +29170,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/xiaozhi.png",
      "notes": null
@@ -28712,6 +29222,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/factory.png",
      "notes": null
@@ -28763,6 +29274,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/xiaozhi.png",
      "notes": null
@@ -28828,6 +29340,7 @@
      "console": [
       "CST816: IC id: 180"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85/factory.png",
      "notes": "The Onboard tab: flash size, the cell's voltage through the divider on GPIO 8, the QMI8658's angles; the CST816 answers on its own bus (GPIO 1, 3). No microSD: the SDMMC slot is not modelled."
@@ -28842,6 +29355,7 @@
       "touch"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85/music.png",
      "notes": "A tap on the music tab opens it (no MP3 without a card)."
@@ -28897,6 +29411,7 @@
       "500 mAh battery profile applied and verified",
       "bsp_1_85B: BQ27220 ready"
      ],
+     "log": [],
      "absent": [
       "BQ27220 unavailable"
      ],
@@ -28950,6 +29465,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/factory.png",
      "notes": null
@@ -29001,6 +29517,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-2.2.6.png",
      "notes": "Wi-Fi setup screen of Waveshare's build."
@@ -29067,6 +29584,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-1.85.png",
      "notes": "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
@@ -29083,6 +29601,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the board the build is for; its prompt plays through the PCM5101A."
@@ -29137,6 +29656,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85b/xiaozhi.png",
      "notes": "Wi-Fi setup screen."
@@ -29188,6 +29708,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi.png",
      "notes": null
@@ -29247,6 +29768,7 @@
      "console": [
       "scan: (3,1)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/factory.png",
      "notes": "Three BLE peers in the world: the scan counts them (BLE_Scan : 3) through the S3's own controller."
@@ -29303,6 +29825,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi-1.9.1.png",
      "notes": "Wi-Fi setup screen of Waveshare's build."
@@ -29354,6 +29877,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi.png",
      "notes": null
@@ -29405,6 +29929,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49-v2/xiaozhi.png",
      "notes": null
@@ -29456,6 +29981,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5/factory.png",
      "notes": "The launcher's first page."
@@ -29507,6 +30033,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/factory.png",
      "notes": "The launcher's first page on the AXS15231B."
@@ -29564,6 +30091,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5/xiaozhi.png",
      "notes": "Wi-Fi setup screen, the rows and columns exchanged; BOOT starts the audio test."
@@ -29621,6 +30149,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/xiaozhi.png",
      "notes": "Wi-Fi setup screen, turned in software; BOOT starts the audio test."
@@ -29672,6 +30201,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/factory.png",
      "notes": "The launcher's first page on the RGB panel."
@@ -29727,6 +30257,7 @@
      "console": [
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the RGB panel."
@@ -29778,6 +30309,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4b/factory.png",
      "notes": null
@@ -29829,6 +30361,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4b/xiaozhi.png",
      "notes": null
@@ -29880,6 +30413,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-7c/factory.png",
      "notes": "The launcher's first page on the 7 inch RGB panel."
@@ -29934,6 +30468,7 @@
      "console": [
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-7c/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the RGB panel."
@@ -29985,6 +30520,7 @@
       "screen"
      ],
      "console": [],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-touch-lcd-3.5/factory.png",
      "notes": "The launcher's first page."
@@ -30042,6 +30578,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-touch-lcd-3.5/xiaozhi.png",
      "notes": "Wi-Fi setup screen, the rows and columns exchanged; BOOT starts the audio test."
@@ -30099,6 +30636,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-cgc/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -30156,6 +30694,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-cgc-144/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -30216,6 +30755,7 @@
       "eh_init_evt: slave chip id: 0x17 (esp32c5)",
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/wtp4c5mp07s/factory.png",
      "notes": "The home screen; the C5 finishes its BT init, and ESP-Hosted comes up between the two chips."
@@ -30236,6 +30776,7 @@
       "wifi:connected with M5EMU",
       "sta ip: 10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/wtp4c5mp07s/wifi.png",
      "notes": "Settings -> Wi-Fi, the switch on, M5EMU from the C5's scan, the passphrase on the keyboard (its first key is typed twice: the firmware drops the first tap after the keyboard opens), the C5 associates and the P4 gets its address through ESP-Hosted."
@@ -30296,6 +30837,7 @@
       "eh_init_evt: slave chip id: 0x17 (esp32c5)",
       "EUI_Setting: wifi_init done"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/wtp4c5mp07s/factory.png",
      "notes": "The home screen; the C5 finishes its BT init, and ESP-Hosted comes up between the two chips."
@@ -30316,6 +30858,7 @@
       "wifi:connected with M5EMU",
       "sta ip: 10.0.2.15"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/wtp4c5mp07s/wifi.png",
      "notes": "Settings -> Wi-Fi, the switch on, M5EMU from the C5's scan, the passphrase on the keyboard (its first key is typed twice: the firmware drops the first tap after the keyboard opens), the C5 associates and the P4 gets its address through ESP-Hosted."
@@ -30373,6 +30916,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/wk-esp32-s3-dev/xiaozhi.png",
      "notes": "Wi-Fi setup on the OLED; BOOT starts the audio test."
@@ -30423,13 +30967,16 @@
      "checks": [
       "screen",
       "keys",
+      "audio",
       "wifi-setup"
      ],
      "console": [
       "SKU=xiaozhi-ai-iot-vietnam-dtd",
       "Access Point started with SSID TienHuyIoT-",
-      "STATE: configuring"
+      "STATE: configuring",
+      "AudioCodec: Set output volume to 80"
      ],
+     "log": [],
      "absent": [
       "assert failed"
      ],
@@ -30482,13 +31029,16 @@
      "checks": [
       "screen",
       "keys",
+      "audio",
       "wifi-setup"
      ],
      "console": [
       "SKU=xiaozhi-ai-iot-vietnam-vnt",
       "Access Point started with SSID TienHuyIoT-",
-      "STATE: configuring"
+      "STATE: configuring",
+      "AudioCodec: Set output volume to 80"
      ],
+     "log": [],
      "absent": [
       "assert failed"
      ],
@@ -30541,13 +31091,16 @@
      "checks": [
       "screen",
       "keys",
+      "audio",
       "wifi-setup"
      ],
      "console": [
       "SKU=xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307",
       "Access Point started with SSID TienHuyIoT-",
-      "STATE: configuring"
+      "STATE: configuring",
+      "AudioCodec: Set output volume to 80"
      ],
+     "log": [],
      "absent": [
       "assert failed"
      ],
@@ -30607,6 +31160,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xmini-c3/xiaozhi.png",
      "notes": "BOOT starts the audio test."
@@ -30663,6 +31217,7 @@
       "Wi-Fi Configuration Mode",
       "Set output enable to true"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xmini-c3-v3/xiaozhi.png",
      "notes": "Boots to the Wi-Fi configuration and plays its prompt. Its BOOT button runs in iot_button's power-save mode (woken from light sleep by GPIO), which the C3 model does not wake yet."
@@ -30718,6 +31273,7 @@
       "Ml307Board: Detecting modem",
       "AtUart: Detecting baud rate"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/xmini-c3-4g/xiaozhi.png",
      "notes": "The 4G edition boots and waits for its ML307R, which has no model."
@@ -30775,6 +31331,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/aipi-lite/xiaozhi.png",
      "notes": "The right (talk) key starts the audio test."
@@ -30832,6 +31389,7 @@
       "Wi-Fi Configuration Mode",
       "wifi_configuring -> audio_testing"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/yunliao-s3/xiaozhi.png",
      "notes": "A click of the key starts the audio test."
@@ -30886,6 +31444,7 @@
      "console": [
       "State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/zectrix-note4/xiaozhi.png",
      "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
@@ -30940,6 +31499,7 @@
      "console": [
       "board initialized rtc=1"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/zectrix-note4/demo.png",
      "notes": "Zectrix's showcase: its menu on a full refresh, DOWN moving the selection through a partial one in the SSD2683's 83h window."
@@ -30996,6 +31556,7 @@
       "Detected GC0308 camera",
       "Wi-Fi Configuration Mode"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/zhengchen-cam/xiaozhi.png",
      "notes": null
@@ -31050,6 +31611,7 @@
      "console": [
       "StateMachine: State: starting -> wifi_configuring"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/zhengchen-1.54tft/xiaozhi.png",
      "notes": "The Wi-Fi setup screen (in Chinese, the release's default language)."
@@ -31108,6 +31670,7 @@
       "HTTP request error: Connection to server failed",
       "Check new version failed, retry in 10 seconds (1/10)"
      ],
+     "log": [],
      "absent": [],
      "golden": "tests/golden/zhengchen-1.54tft/4g.png",
      "notes": "The ML307 answers on the UART: it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."

@@ -878,7 +878,7 @@ Espressif ESP32-P4/P4X-Function-EV-Board: [firmware.toml](../devices/espressif/s
 | [Brookesia chatbot (P4)](https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin) | demo |  | esp32p4 | merged-bin | 11.3 MB | `847ca8b7b821…` | GitHub Pages espressif.github.io | **not run** |
 | [Brookesia chatbot (P4X)](https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin) | demo |  | esp32p4 | merged-bin | 15.3 MB | `03afb227fd93…` | GitHub Pages espressif.github.io | **proven**: `chatbot` screen, camera, 4 s |
 | [xiaozhi v2.6.0 (espressif-esp32-p4-function-ev-board)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4-function-ev-board.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 2.1 MB | `bbf3cf23f734…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: stops in ESP-Hosted's start (sdio_mempool_create: "mempool create failed: no mem"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board ([note](../crates/soc/esp32p4/README.md#state)) |
-| [xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4x-function-ev-board.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 2.1 MB | `892a680e94fd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 3 s |
+| [xiaozhi v2.6.0 (espressif-esp32-p4x-function-ev-board)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-p4x-function-ev-board.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 2.1 MB | `892a680e94fd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 0.45 s |
 
 #### espressif/esp32_s31_function_coreboard_1
 
@@ -2427,7 +2427,7 @@ Waveshare ESP32-C5-Touch-LCD-2.8: [firmware.toml](../devices/waveshare/src/esp32
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin) | factory | 20261024 | esp32c5 | merged-bin | 12.2 MB | `e577a5451b58…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) | **proven**: `factory` screen, touch, 10 s |
+| [ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/raw/main/firmware/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin) | factory | 20261024 | esp32c5 | merged-bin | 12.2 MB | `e577a5451b58…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) | **proven**: `factory` screen, touch, 11.5 s |
 | [xiaozhi v2.6.0 c5-touch-lcd-2.8](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-2.8.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.3 MB | `6145e5962a85…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_c5_touch_lcd_3_5
@@ -2438,7 +2438,7 @@ Waveshare ESP32-C5-Touch-LCD-3.5: [firmware.toml](../devices/waveshare/src/esp32
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin) | factory | 20261022 | esp32c5 | merged-bin | 8.2 MB | `4aaac1808cfc…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-3.5](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5) | **proven**: `factory` screen, touch, 10 s |
+| [ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/raw/main/firmware/ESP32-C5-Touch-LCD-3.5_FactoryOnly_20261022.bin) | factory | 20261022 | esp32c5 | merged-bin | 8.2 MB | `4aaac1808cfc…` | [GitHub waveshareteam/ESP32-C5-Touch-LCD-3.5](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5) | **proven**: `factory` screen, touch, 11.5 s |
 | [xiaozhi v2.6.0 c5-touch-lcd-3.5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c5-touch-lcd-3.5.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.4 MB | `61decb753511…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_c6_epaper_1_54
@@ -2580,7 +2580,7 @@ Waveshare ESP32-C6-Touch-LCD-2.8: [firmware.toml](../devices/waveshare/src/esp32
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin) | factory | 20261029 | esp32c6 | merged-bin | 12.2 MB | `7ce3d1d39bf1…` | [GitHub waveshareteam/ESP32-C6-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8) | **proven**: `factory` screen, 10 s; `touch` screen, touch, 10 s |
+| [ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8/raw/main/firmware/ESP32-C6-Touch-LCD-2.8_FactoryOnly_20261029.bin) | factory | 20261029 | esp32c6 | merged-bin | 12.2 MB | `7ce3d1d39bf1…` | [GitHub waveshareteam/ESP32-C6-Touch-LCD-2.8](https://github.com/waveshareteam/ESP32-C6-Touch-LCD-2.8) | **proven**: `factory` screen, 10 s; `touch` screen, touch, 11.5 s |
 
 #### waveshare/esp32_p4_86_panel
 
@@ -2703,7 +2703,7 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD (3.4C/4B/4C/4.3/5/7/7B/8/10.1): [firmware.tom
 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **not run** |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
 | [xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `b316a97a39fd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: "mempool create failed: no mem") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board ([note](../crates/soc/esp32p4/README.md#state)) |
-| [xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `0c38d51a4efc…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 3 s |
+| [xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `0c38d51a4efc…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 0.5 s |
 
 #### waveshare/esp32_p4_wifi6_touch_lcd_3_5
 
@@ -2808,7 +2808,7 @@ Waveshare ESP32-S3-LCD-0.85: [firmware.toml](../devices/waveshare/src/esp32_s3_l
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-LCD-0.85_FactoryOnly_20260320](https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/ESP32-S3-LCD-0.85_FactoryOnly_20260320.bin) | factory | 20260320 | esp32s3 | merged-bin | 1.2 MB | `5221f67c0609…` | [GitHub waveshareteam/ESP32-S3-LCD-0.85](https://github.com/waveshareteam/ESP32-S3-LCD-0.85) | **proven**: `factory` screen, 8 s |
+| [ESP32-S3-LCD-0.85_FactoryOnly_20260320](https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/ESP32-S3-LCD-0.85_FactoryOnly_20260320.bin) | factory | 20260320 | esp32s3 | merged-bin | 1.2 MB | `5221f67c0609…` | [GitHub waveshareteam/ESP32-S3-LCD-0.85](https://github.com/waveshareteam/ESP32-S3-LCD-0.85) | **proven**: `factory` screen, keys, 8 s |
 | [02_button_example](https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/02_button_example.bin) | demo |  | esp32s3 | merged-bin | 282 KB | `c407afaa748d…` | [GitHub waveshareteam/ESP32-S3-LCD-0.85](https://github.com/waveshareteam/ESP32-S3-LCD-0.85) | **proven**: `buttons` keys, 3 s |
 | [03_ws2812b_example](https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/03_ws2812b_example.bin) | demo |  | esp32s3 | merged-bin | 272 KB | `62bc8297db87…` | [GitHub waveshareteam/ESP32-S3-LCD-0.85](https://github.com/waveshareteam/ESP32-S3-LCD-0.85) | **proven**: `ws2812b` console, 3 s |
 | [04_sd_card_test](https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/04_sd_card_test.bin) | demo |  | esp32s3 | merged-bin | 349 KB | `2f92a7fadeb1…` | [GitHub waveshareteam/ESP32-S3-LCD-0.85](https://github.com/waveshareteam/ESP32-S3-LCD-0.85) | **proven**: `sd-card` console, 4 s |
@@ -2859,7 +2859,7 @@ Waveshare ESP32-S3-Touch-AMOLED-1.43C: [firmware.toml](../devices/waveshare/src/
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027.bin) | factory | 20261027 | esp32s3 | merged-bin | 7.3 MB | `522d14b3a207…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-1.43C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C) | **proven**: `factory` screen, touch, 10 s |
+| [ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027.bin) | factory | 20261027 | esp32s3 | merged-bin | 7.3 MB | `522d14b3a207…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-1.43C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C) | **proven**: `factory` screen, touch, 11.5 s |
 | [ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6.bin) | xiaozhi | 2.2.6 | esp32s3 | merged-bin | 7.5 MB | `cc44e627f9c2…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-1.43C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C) | **proven**: `xiaozhi-2.2.6` screen, 10 s |
 | [xiaozhi v2.6.0 s3-touch-amoled-1.43c](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.43c.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `80e01a5dc191…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
@@ -3133,7 +3133,7 @@ Xiaozhi AI-IoT Vietnam DTD: [firmware.toml](../devices/xiaozhi_vietnam/src/dtd/f
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/nvt
 
@@ -3143,7 +3143,7 @@ Xiaozhi AI-IoT Vietnam NVT: [firmware.toml](../devices/xiaozhi_vietnam/src/nvt/f
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-vnt), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-nvt xiaozhi-ai-iot-vietnam-vnt`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### xiaozhi_vietnam/s3_lcd_2_4_ml307
 
@@ -3153,7 +3153,7 @@ Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307: [firmware.toml](../devices/xiaozhi_viet
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, wifi-setup, 8 s |
+| xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | xiaozhi | 2.0.5.06 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307 xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307`: github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 ### Xmini (`xmini`)
 

@@ -17,7 +17,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 Evidence by [level](../../../../../docs/audit/evidence.md#levels), baseline of the phase-1 audit (2026-12-19):
 
-- E4: 8 firmware proofs (4 with console checks, 6 with a golden picture) on 3 devices that carry it ([catalog](../../../../../docs/catalog.md#chips)). Not instrumented: a proof may never address the chip, and goldens were recorded from the emulator.
+- E4: 4 firmware proofs reached it (2 with console checks, 2 with a golden picture) on 3 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)): transfers of each proof's run that reached the model, recorded by `scripts/regress.py --coverage`.
 - E3: 1 unit tests of the shared model ([pdm_mic](../pdm_mic)); none for this variant.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
