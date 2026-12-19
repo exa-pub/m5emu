@@ -61,6 +61,11 @@ impl Chip for esp32s3::S3 {
             let v = u32::from_str_radix(id, 16).map_err(|_| format!("flash_id {id}: not a hex JEDEC ID"))?;
             m.bus.set_flash_id([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
         }
+        match chip.flash.as_deref() {
+            None | Some("quad") => {}
+            Some("octal") => m.bus.set_flash_octal(),
+            Some(other) => return Err(format!("chip.flash {other:?}: quad or octal")),
+        }
         m.bus.board = Box::new(board);
         m.bus.clear_i2c_devices();
         m.bus.attach_board_devices();
@@ -181,7 +186,7 @@ fn user_data(hex: &str) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, psram: None, flash_id: None, efuse_user_data: None } }
+    fn info(soc: &str, psram_mb: u32) -> ChipInfo { ChipInfo { soc: soc.into(), package: String::new(), module: None, flash_mb: 4, psram_mb, psram: None, flash: None, flash_id: None, efuse_user_data: None } }
     fn board() -> Board { (crate::devices::find("cores3").unwrap().build)() }
 
     #[test]
