@@ -731,6 +731,11 @@ impl Board {
     }
 }
 
+
+/// The kinds (`t`) of board command a board takes (`{"t":"board","cmd":{...}}`), each described
+/// in `api/openapi.yaml` (`BoardCommand`); a test holds the two together.
+pub const BOARD_COMMANDS: &[&str] = &["power", "battery", "key", "encoder", "imu", "touch", "env", "light", "mag", "rtc", "sd", "lcd", "camera"];
+
 impl BoardModel for Board {
     fn name(&self) -> &'static str { &self.info.id }
 
@@ -1003,6 +1008,7 @@ impl BoardModel for Board {
 
     fn host_command(&mut self, cmd: &Json) -> Result<(), String> {
         let kind = cmd.get("t").and_then(Json::as_str).unwrap_or_default().to_string();
+        if !BOARD_COMMANDS.contains(&kind.as_str()) { return Err(format!("unknown board command {kind:?}")); }
         let id: &'static str = &self.info.id;
         let no = move |part: &str| format!("{id} has no {part}");
         match kind.as_str() {
@@ -1123,7 +1129,7 @@ impl BoardModel for Board {
                     other => return Err(format!("camera: unknown source {other:?}")),
                 }
             }
-            other => return Err(format!("unknown board command {other:?}")),
+            other => return Err(format!("board command {other:?} is listed but not handled")),
         }
         self.refresh();
         Ok(())
@@ -1287,6 +1293,19 @@ mod tests {
         for (x, y) in [(0, 0), (319, 239), (10, 200)] { let (px, py) = t.panel_point(x, y); assert!(px < 240 && py < 320); assert_eq!(t.display_point(px, py), (x as u16, y as u16)); }
     }
 
+
+    /// Every listed board command reaches its handler: a board without the part says so, none
+    /// is refused as unknown or unhandled.
+    #[test]
+    fn every_listed_board_command_is_handled() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).ready();
+        for kind in BOARD_COMMANDS {
+            let r = b.host_command(&parse_json(&format!(r#"{{"t":"{kind}"}}"#)).unwrap());
+            assert!(!r.as_ref().is_err_and(|e| e.contains("unknown board command") || e.contains("not handled")), "{kind}: {r:?}");
+        }
+        assert_eq!(b.host_command(&parse_json(r#"{"t":"fly"}"#).unwrap()), Err("unknown board command \"fly\"".into()));
+    }
 
     const TOML: &str = r##"
 [[device]]

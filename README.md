@@ -52,7 +52,9 @@ hears from the device), 10.0.2.101 takes everything, 10.0.2.102 echoes, and 10.0
 
 The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
 machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
-to pages on localhost or HTTPS.
+to pages on localhost or HTTPS. The emulator answers requests addressed to `localhost` or an IP
+address; to reach it by another name, start it with `--allow-host NAME`. Files the page or the
+API name (a card image, a camera picture) come only from the directory given with `--files DIR`.
 
 ## Firmware
 
@@ -394,5 +396,7 @@ curl -d '{"t":"touch","x":160,"y":120,"down":1}' http://127.0.0.1:8080/api/comma
 curl -d '{"t":"board","cmd":{"t":"key","name":"power","down":true}}' http://127.0.0.1:8080/api/command
 curl --data-binary @firmware.bin http://127.0.0.1:8080/api/firmware
 ```
+
+A command the emulator cannot apply is answered with an error and the reason.
 
 Development and releases: [CONTRIBUTING.md](CONTRIBUTING.md). Licences: [THIRD_PARTY.md](THIRD_PARTY.md).

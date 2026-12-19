@@ -233,7 +233,12 @@ A new SoC is a crate in `crates/soc`, an `impl Chip` in
 and `crates/m5emu/build.rs`. The protocol between the page and the emulator is
 documented at the top of `crates/core/esp-soc/src/machine/web.rs`; the HTTP API accepts the same
 messages and is described in `api/openapi.yaml`. Keep that file in step with the code: a new
-message, endpoint or member of the state belongs in it.
+message, endpoint or member of the state belongs in it, and `crates/m5emu/src/api_spec.rs`
+fails until it is there (it compares the file with `esp_soc::web::ROUTES`,
+`esp_soc::protocol::MESSAGES`, `board_kit::BOARD_COMMANDS`, and the state and description every
+device writes). A message kind is added to `MESSAGES` with the members it requires, a board
+command to `BOARD_COMMANDS`. A board command member named `path` is a file on the host: from
+the page or the API it is confined to `--files DIR` (`Machine::confine_paths`).
 
 ## Where the core came from
 
