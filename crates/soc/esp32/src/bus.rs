@@ -115,6 +115,9 @@ pub struct SocBus {
     pub pin_audio: crate::pinaudio::PinAudio,
     /// audio the host has not collected yet is bounded to this many samples
     pub audio_keep: usize,
+    /// the phone's GATT client (`ble connect|discover|read ...`): the world's central connects to
+    /// the chip's own controller on the air
+    pub air_host: esp_soc::ble::peer::AirHost,
 }
 
 impl SocBus {
@@ -125,7 +128,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
             tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
-            audio_keep: 48_000 * 2 * 60,
+            audio_keep: 48_000 * 2 * 60, air_host: Default::default(),
         };
         b.set_flash_jedec();
         b.rebuild_page_table();
@@ -918,6 +921,11 @@ impl SocBus {
             self.periph.btcore.service(&mut self.dram[em..em + 0x8000], &mut self.periph.wifi.air);
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x71);
             self.irq_dirty = true;
+        }
+        if self.periph.btcore.enabled() {
+            let cycles = self.cycles;
+            self.air_host.pump(&mut self.periph.wifi.air, cycles / (CPU_HZ / 1_000_000));
+            for line in self.air_host.drain_log() { eprintln!("[ble] t={:.6}s {line}", cycles as f64 / CPU_HZ as f64); }
         }
     }
 
