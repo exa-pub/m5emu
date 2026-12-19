@@ -46,6 +46,26 @@ pub(super) struct Spi2DmaCompletion {
 /// way: a guess).
 const LCD_FIFO_BYTES: usize = 17 * 2;
 
+/// Words of an always-out LCD stream moved per step at least: at a 20 MHz pixel clock 25 µs,
+/// the most a GDMA interrupt of the stream is late.
+const LCD_STREAM_BATCH: u64 = 512;
+/// The most bytes of one step the board gets (after a long idle stretch): their start.
+const LCD_STREAM_MAX_BYTES: usize = 1 << 21;
+
+/// The words on the LCD's data signals from the bytes GDMA hands it (IDF v5.5.2
+/// soc/esp32s3/register/soc/lcd_cam_struct.h, LCD_USER): two bytes a cycle with LCD_2BYTE_EN, the
+/// first on D7..D0 unless LCD_BYTE_ORDER; LCD_8BITS_ORDER swaps each pair of bytes, LCD_BIT_ORDER
+/// mirrors the lines.
+fn lcd_words(user: u32, mut bytes: Vec<u8>) -> Vec<u16> {
+    let wide = user & (1 << 23) != 0;
+    if user & (1 << 19) != 0 { for pair in bytes.chunks_exact_mut(2) { pair.swap(0, 1); } }
+    let mut words: Vec<u16> = if wide {
+        bytes.chunks(2).map(|c| { let (a, b) = (c[0] as u16, c.get(1).copied().unwrap_or(0) as u16); if user & (1 << 22) != 0 { a << 8 | b } else { b << 8 | a } }).collect()
+    } else { bytes.iter().map(|&b| b as u16).collect() };
+    if user & (1 << 21) != 0 { for w in &mut words { *w = if wide { w.reverse_bits() } else { (*w as u8).reverse_bits() as u16 }; } }
+    words
+}
+
 /// Bound work even when guest descriptors make no progress. Streaming rings are valid: the
 /// bound applies to one pump call, not the lifetime of an I2S or LCD channel.
 #[derive(emu_snap::Snap)]
@@ -832,14 +852,30 @@ impl SocBus {
         // esp_lcd (IDF v6.1 esp_lcd_panel_io_i80.c `lcd_periph_trigger_quick_trans_done_event`)
         // mounts a 4-byte buffer for its dummy-only start and expects the descriptor back.
         let dout = user & (1 << 24) != 0;
+        // LCD_ALWAYS_OUT_EN: the data phase runs until LCD_START is cleared or LCD_RESET set (IDF
+        // v5.5.2 soc/esp32s3/register/soc/lcd_cam_struct.h L131-134); on a descriptor chain that
+        // loops it never ends, so it streams at the pixel clock (`lcd_stream_step`). A chain with
+        // an end ends the phase there (esp_lcd and LovyanGFX put EOF on their last descriptor).
+        if dout && user & (1 << 13) != 0 && self.lcd_chain_loops() {
+            let pins = self.periph.lcd_i80_pins();
+            if !phases.is_empty() {
+                let views: Vec<esp_soc::board::I80Phase> = phases.iter().map(|(dc, words)| esp_soc::board::I80Phase { dc: *dc, words }).collect();
+                self.board.i80_transfer(&esp_soc::board::I80Transfer { pins, width: if wide { 16 } else { 8 }, phases: &views });
+            }
+            let cam = &mut self.periph.lcd_cam;
+            let lead = cycles - 1;                                     // the front blank cycle, command, dummy
+            cam.i80_transfers += 1;
+            cam.i80_stream = true;
+            cam.stream_start = self.cycles + (lead as f64 * crate::periph::CPU_HZ as f64 / cam.pclk_hz().max(1.0)).ceil() as u64;
+            cam.stream_words = 0;
+            cam.stream_pins = pins;
+            if cam.lcd_log { eprintln!("[lcd] i80 always-out data phase on a looping chain: streaming at {:.0} Hz", cam.pclk_hz()); }
+            return;
+        }
         let limit = if !dout { LCD_FIFO_BYTES } else if user & (1 << 13) != 0 { 1 << 24 } else { ((user & 0x1fff) as usize + 1) * if wide { 2 } else { 1 } };
-        let mut bytes = self.lcd_dma_fetch(limit, !dout);
+        let bytes = self.lcd_dma_fetch(limit, !dout);
         if dout {
-            if user & (1 << 19) != 0 { for pair in bytes.chunks_exact_mut(2) { pair.swap(0, 1); } }
-            let mut words: Vec<u16> = if wide {
-                bytes.chunks(2).map(|c| { let (a, b) = (c[0] as u16, c.get(1).copied().unwrap_or(0) as u16); if user & (1 << 22) != 0 { a << 8 | b } else { b << 8 | a } }).collect()
-            } else { bytes.iter().map(|&b| b as u16).collect() };
-            if user & (1 << 21) != 0 { for w in &mut words { *w = if wide { w.reverse_bits() } else { (*w as u8).reverse_bits() as u16 }; } }
+            let words = lcd_words(user, bytes);
             cycles += words.len() as u64;
             phases.push((level(28), words));
         }
@@ -888,9 +924,86 @@ impl SocBus {
         bytes
     }
 
+    /// Whether the descriptor chain of the GDMA out-channel bound to LCD_CAM comes back to a
+    /// descriptor it passed (a ring) rather than ending, read without moving the channel.
+    fn lcd_chain_loops(&mut self) -> bool {
+        let Some(ch) = self.periph.gdma.out_channel_for(5) else { return false };
+        let mut desc = self.periph.gdma.out[ch].desc;
+        let mut seen = HashSet::new();
+        for _ in 0..GDMA_DESCRIPTOR_STEP_BUDGET {
+            if desc == 0 { return false; }
+            if !seen.insert(desc) { return true; }
+            match self.try_dma_desc(desc) { Ok((_, d)) => desc = d.next, Err(_) => return false }
+        }
+        true
+    }
+
+    /// The always-out data phase on a looping chain: the words the pixel clock has sent since the
+    /// last call leave the GDMA channel, `LCD_STREAM_BATCH` at a time or more. Each descriptor
+    /// emptied completes as in hardware (owner written back with OUT_AUTO_WRBACK, OUT_DONE,
+    /// OUT_EOF with OUT_EOF_DES_ADDR for a descriptor marked EOF, OUT_DSCR_ERR for one not owned
+    /// under OUT_CHECK_OWNER), at most a batch later than on silicon. The board gets the words
+    /// while it samples them (`lcd_stream_wanted`); otherwise only the descriptors are read. A
+    /// chain that ends after all ends the phase with LCD_TRANS_DONE; a stopped channel leaves
+    /// the LCD's FIFO empty and the clock runs on with nothing (guess: the lines hold).
+    fn lcd_stream_step(&mut self) {
+        let cam = &self.periph.lcd_cam;
+        if self.cycles < cam.stream_start { return; }
+        let cycles_per_word = crate::periph::CPU_HZ as f64 / cam.pclk_hz().max(1.0);
+        let due = ((self.cycles - cam.stream_start) as f64 / cycles_per_word) as u64;
+        let words = due.saturating_sub(cam.stream_words);
+        if words < LCD_STREAM_BATCH { return; }
+        let user = cam.lcd_user;
+        let width = if user & (1 << 23) != 0 { 2 } else { 1 };
+        self.periph.lcd_cam.stream_words = due;
+        let wanted = self.board.lcd_stream_wanted(self.cycles);
+        let mut want = words as usize * width;
+        let mut bytes = Vec::with_capacity(if wanted { want.min(LCD_STREAM_MAX_BYTES) } else { 0 });
+        let mut idle = 0usize;                                      // descriptors passed without data
+        let mut ended = false;
+        while want > 0 {
+            let Some(ch) = self.periph.gdma.out_channel_for(5) else { break };
+            let c = self.periph.gdma.out[ch];
+            if c.desc == 0 { break; }
+            let Ok((control, d)) = self.try_dma_desc(c.desc) else { self.fail_dma_out(ch); break };
+            if c.conf1 & (1 << 12) != 0 && !d.owner_dma { self.fail_dma_out(ch); break; }
+            let remaining = d.length.saturating_sub(c.buf_pos) as usize;
+            let take = remaining.min(want);
+            if take > 0 {
+                idle = 0;
+                if wanted && bytes.len() < LCD_STREAM_MAX_BYTES && self.append_mapped_bytes(d.buf.wrapping_add(c.buf_pos), take, &mut bytes).is_err() { self.fail_dma_out(ch); break; }
+                want -= take;
+                self.periph.gdma.out[ch].buf_pos += take as u32;
+                if take < remaining { break; }
+            } else {
+                idle += 1;
+                if idle > GDMA_DESCRIPTOR_STEP_BUDGET { break; }    // a ring of empty descriptors
+            }
+            if c.conf0 & (1 << 2) != 0 && self.write32_unpriced(c.desc, control & !(1 << 31)).is_err() { self.fail_dma_out(ch); break; }
+            let r = &mut self.periph.gdma.out[ch];
+            r.int_raw |= 1 << 0;
+            if d.eof { r.int_raw |= 1 << 1; r.eof_desc = c.desc; }
+            r.buf_pos = 0;
+            self.irq_dirty = true;
+            if d.next == 0 { r.running = false; r.desc = 0; r.int_raw |= 1 << 3; ended = true; break; }
+            r.desc = d.next;
+        }
+        if wanted && !bytes.is_empty() {
+            let words = lcd_words(user, bytes);
+            let pins = self.periph.lcd_cam.stream_pins;
+            self.board.lcd_stream(self.cycles, &pins, &words);
+        }
+        if ended {
+            let cam = &mut self.periph.lcd_cam;
+            cam.i80_stream = false;
+            cam.i80_until = Some(self.cycles + cycles_per_word.ceil() as u64);   // the back blank cycle
+        }
+    }
+
     /// Ends the running i80 transaction once its time is over.
     pub(super) fn lcd_i80_step(&mut self) {
         if self.periph.lcd_cam.i80_start { self.lcd_i80_start(); }
+        if self.periph.lcd_cam.i80_stream { self.lcd_stream_step(); }
         if self.periph.lcd_cam.i80_until.is_some_and(|t| self.cycles >= t) {
             self.periph.lcd_cam.i80_done();
             self.irq_dirty = true;
@@ -1004,11 +1117,36 @@ impl SocBus {
         let before = self.periph.usb_otg.core.irq();
         while self.periph.usb_otg.frames_due > 0 {
             self.periph.usb_otg.frames_due -= 1;
+            if self.periph.usb_otg.core.host_mode() { self.usb_host_frame(); continue; }
             self.usb_dma();
             self.periph.usb_otg.frame();
             self.usb_dma();
         }
         self.irq_dirty |= before != self.periph.usb_otg.core.irq();
+    }
+
+    /// A frame of the core in host mode: its scatter/gather DMA reaches memory as the CPU's
+    /// unpriced accesses do; the device is the one on the pins while the core has the transceiver.
+    fn usb_host_frame(&mut self) {
+        struct Mem<'a>(&'a mut SocBus);
+        impl esp_periph::dwc2::DmaMem for Mem<'_> {
+            fn read(&mut self, addr: u32, buf: &mut [u8]) -> bool {
+                let mut ok = true;
+                for (i, b) in buf.iter_mut().enumerate() { *b = self.0.read8_unpriced(addr.wrapping_add(i as u32)).unwrap_or_else(|_| { ok = false; 0 }); }
+                ok
+            }
+            fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+                data.iter().enumerate().all(|(i, &b)| self.0.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok())
+            }
+        }
+        let now_us = self.now_us();
+        let wired = self.periph.usb_otg.wired();
+        let mut core = std::mem::take(&mut self.periph.usb_otg.core);
+        let mut dev = self.periph.usb_otg.device.take();
+        let port = if wired { dev.as_deref_mut().map(|d| -> &mut (dyn esp_periph::UsbPort + Send) { d }) } else { None };
+        core.host_frame(&mut Mem(self), port, now_us);
+        self.periph.usb_otg.core = core;
+        self.periph.usb_otg.device = dev;
     }
 
     fn usb_dma(&mut self) {

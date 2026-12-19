@@ -7,7 +7,8 @@ README (rev 3, iMike78/nest-mini-drop-in-pcb at 17d3002e, 2026-12-08) says the d
 validated on hardware, that the ESP32-P4's audio firmware (the microphones reach the S3 only
 through it) is still being written, and that the ESPHome configuration `MiciMike.yaml` targeted the
 earlier revision with an XMOS XU316 — and that file is no longer in the repository. Nothing can be
-built for the current board, so it waits for the maker's firmware.
+built for the current board, so it waits for the maker's firmware (checked again 2026-12-19: no
+commit and no release since 17d3002e).
 
 ## Summary
 

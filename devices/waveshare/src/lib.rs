@@ -25,6 +25,7 @@ pub mod esp32_s3_cam;
 pub mod esp32_s3_epaper_1_54;
 pub mod esp32_s3_epaper_3_97;
 pub mod esp32_s3_lcd_0_85;
+pub mod esp32_s3_rgb_matrix;
 pub mod esp32_s3_rlcd_4_2;
 pub mod esp32_s3_touch_amoled_1_32;
 pub mod esp32_s3_touch_amoled_1_43c;
@@ -69,6 +70,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_epaper_1_54::devices());
     v.extend(esp32_s3_epaper_3_97::devices());
     v.extend(esp32_s3_lcd_0_85::devices());
+    v.extend(esp32_s3_rgb_matrix::devices());
     v.extend(esp32_s3_rlcd_4_2::devices());
     v.extend(esp32_s3_touch_amoled_1_32::devices());
     v.extend(esp32_s3_touch_amoled_1_43c::devices());

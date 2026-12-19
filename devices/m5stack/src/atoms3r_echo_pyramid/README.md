@@ -12,7 +12,7 @@ MCLK, boots to the Wi-Fi setup screen, and the screen key starts the audio test.
 Known discrepancies: where the LED strings and touch pads sit on the pyramid is an estimate (no
 drawing is published) and the LEDs are shown in register order; the Si5351's clock does not
 drive the codecs; the PT2042AD4 touch chips are behind the STM32 and not modelled themselves;
-the BT Audio demo is for an ESP32 ATOM and is not run here.
+the BT Audio demo is for an ESP32 ATOM and is not run here (on an ESP32 Atom it would need the classic Bluetooth controller, which is not modelled).
 
 ## Summary
 

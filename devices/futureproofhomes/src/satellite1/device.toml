@@ -1,0 +1,78 @@
+# FutureProofHomes Satellite1 (Core board + HAT). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "FutureProofHomes"
+name = "Satellite1 (Core board + HAT)"
+docs = ["https://docs.futureproofhomes.net/satellite1-introduction/",
+        "https://github.com/FutureProofHomes/Satellite1-Hardware"]
+
+[[device]]
+id = "satellite1"
+aliases = ["futureproofhomes-satellite1", "satellite1-dev-kit"]
+title = "FutureProofHomes Satellite1"
+summary = "ESP32-S3 N16R8 with an XMOS XU316 on SPI, PCM5122 line out, TAS2780 speaker amplifier, AHT20, LTR-303ALS, 24-LED ring, four keys and a mute switch"
+parts = ["speaker", "mic", "leds", "env", "light", "wifi"]
+components = ["xu316", "pcm5122", "tas2780", "aht20", "ltr_303als"]
+passive = ["WS2812E-1313 x24", "FUSB302B", "CMM-4030DT-261280 x4"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# The round HAT seen from above (the docs: a round HAT on a rectangular Core board), the ring of 24
+# LEDs near its edge, the keys and the mute switch inside the ring, USB-C on the Core board below
+# it. No dimensions are published (the boards are KiCad/STEP files): an 80 mm disc, positions
+# estimated.
+[device.look]
+width = 80.0
+height = 80.0
+corner = 40.0
+color = "#1d2b22"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "up", label = "UP", kind = "push", at = [52.0, 34.0, 7.0, 5.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [52.0, 42.0, 7.0, 5.0] },
+  { id = "action", label = "ACTION", kind = "push", at = [21.0, 38.0, 7.0, 5.0] },
+  { id = "mute", label = "MUTE", kind = "push", at = [36.0, 14.0, 8.0, 4.0] },
+]
+holes = [
+  { kind = "mic", at = [26.0, 24.0, 1.5, 1.5], label = "mic" },
+  { kind = "mic", at = [52.5, 24.0, 1.5, 1.5], label = "mic" },
+  { kind = "mic", at = [26.0, 55.0, 1.5, 1.5], label = "mic" },
+  { kind = "mic", at = [52.5, 55.0, 1.5, 1.5], label = "mic" },
+]
+ports = [
+  { id = "usb", label = "USB-C (ESP)", kind = "usb-c", at = [26.0, 80.0, 9.0, 0.6] },
+  { id = "usb-xmos", label = "USB-C (XMOS)", kind = "usb-c", at = [45.0, 80.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [38.8, 5.8, 2.4, 2.4] },
+  { source = "strip:ring:1", at = [47.3, 6.9, 2.4, 2.4] },
+  { source = "strip:ring:2", at = [55.3, 10.2, 2.4, 2.4] },
+  { source = "strip:ring:3", at = [62.1, 15.5, 2.4, 2.4] },
+  { source = "strip:ring:4", at = [67.4, 22.3, 2.4, 2.4] },
+  { source = "strip:ring:5", at = [70.7, 30.3, 2.4, 2.4] },
+  { source = "strip:ring:6", at = [71.8, 38.8, 2.4, 2.4] },
+  { source = "strip:ring:7", at = [70.7, 47.3, 2.4, 2.4] },
+  { source = "strip:ring:8", at = [67.4, 55.3, 2.4, 2.4] },
+  { source = "strip:ring:9", at = [62.1, 62.1, 2.4, 2.4] },
+  { source = "strip:ring:10", at = [55.3, 67.4, 2.4, 2.4] },
+  { source = "strip:ring:11", at = [47.3, 70.7, 2.4, 2.4] },
+  { source = "strip:ring:12", at = [38.8, 71.8, 2.4, 2.4] },
+  { source = "strip:ring:13", at = [30.3, 70.7, 2.4, 2.4] },
+  { source = "strip:ring:14", at = [22.3, 67.4, 2.4, 2.4] },
+  { source = "strip:ring:15", at = [15.5, 62.1, 2.4, 2.4] },
+  { source = "strip:ring:16", at = [10.2, 55.3, 2.4, 2.4] },
+  { source = "strip:ring:17", at = [6.9, 47.3, 2.4, 2.4] },
+  { source = "strip:ring:18", at = [5.8, 38.8, 2.4, 2.4] },
+  { source = "strip:ring:19", at = [6.9, 30.3, 2.4, 2.4] },
+  { source = "strip:ring:20", at = [10.2, 22.3, 2.4, 2.4] },
+  { source = "strip:ring:21", at = [15.5, 15.5, 2.4, 2.4] },
+  { source = "strip:ring:22", at = [22.3, 10.2, 2.4, 2.4] },
+  { source = "strip:ring:23", at = [30.3, 6.9, 2.4, 2.4] },
+  { source = "led", at = [39.0, 62.0, 2.0, 2.0], color = "#3b82f6" },
+]

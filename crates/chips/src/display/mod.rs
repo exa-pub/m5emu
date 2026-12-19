@@ -9,9 +9,13 @@
 //! - `ssd1306::Oled` — the page-addressed monochrome OLED drivers SSD1306 and SH1106 (I2C or SPI);
 //! - `ssd1681::Epaper` — the SSD16xx e-paper drivers with their BUSY pin and refresh cycle;
 //! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD;
-//! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677) with BUSY_N;
-//! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory.
+//! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677, SSD2683) with BUSY_N;
+//! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory;
+//! - `hub75::Hub75Panel` — HUB75 LED matrices: shift-register column drivers (FM6126A) fed a
+//!   parallel bit stream.
 pub mod dcs;
+pub mod fm6126a;
+pub mod hub75;
 pub mod ek79007;
 pub mod hx8394;
 pub mod ili9881c;
@@ -19,6 +23,8 @@ pub mod jd9165;
 pub mod jd9365;
 pub mod hi8561;
 pub mod st7102;
+pub mod st7121;
+pub mod st7123;
 pub mod st7703;
 
 pub mod axs15231b;
@@ -43,6 +49,7 @@ pub mod ssd1677;
 pub mod ssd1681;
 pub mod ssd16xx;
 pub mod ssd2677;
+pub mod ssd2683;
 pub mod st7305;
 pub mod uc81xx;
 pub mod jd79653a;
@@ -78,6 +85,8 @@ pub enum Controller {
     Uc81xx,
     /// IT8951 e-paper timing controller: preamble words, image memory, LUT engines (`it8951::It8951`)
     It8951,
+    /// HUB75 LED matrix: column shift registers, row address, latch and output enable (`hub75::Hub75Panel`)
+    Hub75,
 }
 
 /// How the controller hears the SoC.
@@ -96,6 +105,8 @@ pub enum Interface {
     I2c,
     /// MIPI-DSI: DCS commands as packets from the SoC's DSI host, pixels as its video stream.
     Dsi,
+    /// HUB75: six colour lines, a row address, CLK, LAT and OE, a bit stream with no commands.
+    Hub75,
 }
 
 /// What distinguishes one controller-and-glass combination from another.
@@ -276,13 +287,14 @@ pub fn build(spec: PanelSpec) -> Box<dyn Display> {
         Controller::St7305 => Box::new(st7305::Rlcd::new(spec)),
         Controller::Uc81xx => Box::new(uc81xx::Epaper::new(spec)),
         Controller::It8951 => Box::new(it8951::It8951::new(spec)),
+        Controller::Hub75 => Box::new(hub75::Hub75Panel::single(spec.name, hub75::ShiftDriver::Generic, spec.width, spec.height)),
     }
 }
 
 /// Every spec the chip directories define, for selection by name.
 pub fn specs() -> Vec<PanelSpec> {
     let mut v = vec![ILI9342C, ILI9342E, ILI9342C_TN, ST7735S_80X160, st7735s::ST7735S_128X128];
-    for list in [ek79007::SPECS, hx8394::SPECS, hi8561::SPECS, st7102::SPECS, ili9881c::SPECS, jd9165::SPECS, jd9365::SPECS, jd9853::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
+    for list in [ek79007::SPECS, hx8394::SPECS, hi8561::SPECS, st7102::SPECS, st7121::SPECS, st7123::SPECS, ili9881c::SPECS, jd9165::SPECS, jd9365::SPECS, jd9853::SPECS, st7703::SPECS, st7789::SPECS, st7796::SPECS, gc9a01::SPECS, gc9d01n::SPECS, ili9341::SPECS, gc9107::SPECS, co5300::SPECS, sh8601::SPECS, st77916::SPECS,
                  axs15231b::SPECS, nv3023::SPECS, nv3030b::SPECS, nv3041a::SPECS, rm67162::SPECS, spd2010::SPECS, st7701s::SPECS, st7262::SPECS, st77922::SPECS, gc9309na::SPECS, gc9503::SPECS, ssd1306::SPECS, ssd1681::SPECS, st7305::SPECS, uc81xx::SPECS, it8951::SPECS] {
         v.extend_from_slice(list);
     }

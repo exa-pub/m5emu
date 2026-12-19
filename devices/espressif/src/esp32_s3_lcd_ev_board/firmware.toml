@@ -2,19 +2,6 @@
 # firmware/espressif/esp32_s3_lcd_ev_board/; the fields are described in devices/README.md.
 
 [[firmware]]
-name = "Factory 1.0.3"
-kind = "factory"
-format = "merged-bin"
-offset = 0x0
-url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
-sha256 = "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352"
-size = 3493888
-notes = "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml"
-status = "not-run"
-status_notes = "the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo (\"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have"
-status_link = "https://dl.espressif.com/AE/esp-dev-kits/config.toml"
-
-[[firmware]]
 name = "LVGL demos"
 kind = "demo"
 format = "merged-bin"

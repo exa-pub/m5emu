@@ -38,7 +38,8 @@ src/<family>/
   vendor and the documentation, `[common]` is merged into every `[[device]]` (tables member by
   member, other values replaced). A device has `id`, `aliases`, `title`, `summary`, `chip`
   (`soc` = `esp32`, `esp32s3`, `esp32c3`, `esp32c6`, `esp32c5` or `esp32p4`, `package`, `module`, `flash_mb`, `psram_mb`, and `psram` = `quad` or `octal` where the part
-  numbers do not tell the PSRAM's line mode, `flash_id`, the flash chip's JEDEC ID where firmware
+  numbers do not tell the PSRAM's line mode, `flash` = `octal` for an octal flash the eFuses mark
+  as such (an ESP32-S3-WROOM-2; it then needs the part's `flash_id`), `flash_id`, the flash chip's JEDEC ID where firmware
   picks its driver by it, `efuse_user_data`, the eFuse user-data block in hex where the board's
   maker programs a hardware revision into it; the S31 reads it),
   `parts` (the controls the page offers), `panels`, `expansion` (free GPIOs), `components` and

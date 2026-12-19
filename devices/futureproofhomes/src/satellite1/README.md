@@ -2,22 +2,19 @@
 
 ESP32-S3 board without a display; audio: PCM5122 + TAS2780.
 
-Research records: `futureproofhomes-satellite1` (fit ideal). Not emulated yet: its ESP32-S3
-controls the XU316 over SPI (and flashes it that way), which the
-[xu316](../../../../crates/chips/src/dsp/xu316) model, built for the I2C control of the Home
-Assistant Voice PE and the ReSpeaker Lite, does not have; its ESPHome image also enables BLE,
-whose controller the S3 emulates only with the application ELF.
+Research records: `futureproofhomes-satellite1` (fit ideal). Emulated as `--device satellite1`
+([mod.rs](mod.rs), [device.toml](device.toml)): the XU316 controlled over SPI as the Satellite1
+XMOS firmware is (status frames, version, flash serial, GPIO ports with the Up/Down keys and the
+mute switch; [xu316](../../../../crates/chips/src/dsp/xu316)), driving the I2S clocks; the
+PCM5122, TAS2780, AHT20, LTR-303ALS, the 24-LED ring, the Action key and the status LED. Proven
+with Satellite1-ESPHome v0.2.2-beta.2: it finds the XMOS at the version it embeds (v1.1.0), so it
+does not reflash it, runs wake-word detection and offers Improv over BLE. Pins from its configs
+(`core_board.yaml`, `satellite1.base.yaml`, `speaker.yaml`, `voice_assistant.yaml`).
 
-What a model needs (the image is v0.2.2-beta.2, ESPHome 2026.10.2, for XMOS firmware v1.1.0;
-`satellite1.h` L12-54, `satellite1.cpp` L256-326, L387-530 of FutureProofHomes/Satellite1-ESPHome):
-an SPI slave on CLK 12, MOSI 11, MISO 13, CS 10 (mode 3), reset on GPIO 4, that answers each
-full-duplex frame `[resource, command, length, payload…]` with 7 (busy) or a status report
-`[1, 0, status ×10]` (byte 0 = 1 ready, bytes 1..3 the GPIO ports: the Up/Down keys and the
-mute switch), reads in a second frame answered `[23, 0, payload…]`, the protocol version (resource
-0, 80h → 11h) and a 5-byte firmware version equal to the image's embedded one — otherwise the
-image erases and rewrites the XMOS's boot flash over the same bus; then the I2S port with the
-XMOS as clock source (MCLK 16, BCLK 8, LRCK 7), the PCM5122 (0x4D), TAS2780 (0x3F), AHT20,
-LTR-303, FUSB302B (no model) and the 24-LED ring on GPIO 21.
+Known discrepancies: the XMOS's DSP and its flash are not modelled (an image embedding another
+XMOS version would erase and rewrite it over SPI); the FUSB302B does not answer; the TAS2780's
+SAR supply readings are not modelled, so the firmware returns it to shutdown; the body is drawn
+as an 80 mm disc (no dimensions published), keys placed by guess.
 
 ## Summary
 

@@ -285,6 +285,36 @@ pub struct Board {
     /// parts on the SoC's UARTs, and whether they are supplied (`Wiring::uart_power`)
     pub uarts: Vec<UartLink>,
     uart_powered: bool,
+    /// a part on the SoC's USB pins (`with_usb`), supplied while the board is
+    pub usb: Option<Shared<dyn chips::radio::UsbPart>>,
+    /// a HUB75 LED matrix on the SoC's pins
+    pub hub75: Option<Hub75Port>,
+}
+
+/// A HUB75 LED matrix and the SoC pins its lines are on (`chips::display::hub75::line` order:
+/// R1 G1 B1 R2 G2 B2, A..E, LAT, OE, CLK; `NO_PIN` for a line the board leaves unconnected). It
+/// hears the LCD controller's stream when the GPIO matrix routes the LCD's data signals and WR
+/// to those pins, and the pins' levels when the firmware drives them as GPIOs.
+#[derive(emu_snap::Snap)]
+pub struct Hub75Port {
+    pub panel: Shared<chips::display::hub75::Hub75Panel>,
+    pub pins: [u8; chips::display::hub75::line::COUNT],
+    /// the lines' levels as the GPIO outputs last set them
+    levels: u16,
+}
+
+/// The SoC's USB pins as its controller sees them: the part the board has there.
+struct UsbWires(Shared<dyn chips::radio::UsbPart>);
+impl esp_periph::UsbPort for UsbWires {
+    fn attached(&self) -> bool { self.0.lock().unwrap().attached() }
+    fn reset_begin(&mut self) { self.0.lock().unwrap().reset_begin() }
+    fn reset_end(&mut self) { self.0.lock().unwrap().reset_end() }
+    fn sof(&mut self, frame: u16) { self.0.lock().unwrap().sof(frame) }
+    fn idle(&mut self) { self.0.lock().unwrap().idle() }
+    fn setup(&mut self, addr: u8, p: [u8; 8]) -> esp_periph::Handshake { self.0.lock().unwrap().setup(addr, p) }
+    fn out(&mut self, addr: u8, ep: u8, d: &[u8]) -> esp_periph::Handshake { self.0.lock().unwrap().out(addr, ep, d) }
+    fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, esp_periph::Handshake> { self.0.lock().unwrap().input(addr, ep) }
+    fn clock(&mut self, now_us: u64) { self.0.lock().unwrap().clock(now_us) }
 }
 
 /// A part on a UART of the SoC: the SoC's TX pin it hears, the SoC's RX pin it answers on.
@@ -331,7 +361,7 @@ impl Board {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
-                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true }
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -356,6 +386,13 @@ impl Board {
     /// A display reached some other way than through an SPI bus of the board (an OLED on I2C:
     /// put it on its bus too). It is the one the board shows.
     pub fn with_display<T: Display + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Display> = chip.clone(); self.display_chip = Some(c); self }
+    /// A HUB75 LED matrix on `pins` (`Hub75Port`); it is the display the board shows.
+    pub fn with_hub75(mut self, panel: &Shared<chips::display::hub75::Hub75Panel>, pins: [u8; chips::display::hub75::line::COUNT]) -> Self {
+        let shown: Shared<dyn Display> = panel.clone();
+        self.display_chip = Some(shown);
+        self.hub75 = Some(Hub75Port { panel: panel.clone(), pins, levels: chips::display::hub75::line::OE });
+        self
+    }
     /// The glass is mounted `n` quarter turns clockwise from its controller's own scan (a
     /// portrait panel in a landscape device): the page shows the picture turned that way.
     pub fn with_display_turns(mut self, n: u8) -> Self { self.display_turns = n % 4; self }
@@ -455,6 +492,15 @@ impl Board {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
         p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
         self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
+        self
+    }
+    /// A part on the SoC's USB pins in place of a connector for a computer (a cellular dongle),
+    /// which the SoC's USB controller in host mode drives; supplied while the board is.
+    /// `--debug modem` makes it say what it does.
+    pub fn with_usb<T: chips::radio::UsbPart + 'static>(mut self, part: &Shared<T>) -> Self {
+        let p: Shared<dyn chips::radio::UsbPart> = part.clone();
+        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.usb = Some(p);
         self
     }
     /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
@@ -605,6 +651,7 @@ impl Board {
             let (audio_in, audio_out) = (rails.powered && rails.audio_in_power, rails.powered && rails.audio_out_power);
             if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
+            if old.powered != rails.powered { if let Some(u) = &self.usb { u.lock().unwrap().set_powered(rails.powered); } }
         }
         let uart = self.rails.powered && self.wiring.uart_power(&self.rails);
         if uart != self.uart_powered {
@@ -690,6 +737,13 @@ impl BoardModel for Board {
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
         for &(pin, level) in changes { self.pin_change(pin, level); }
+        if let Some(port) = &mut self.hub75 {
+            for &(pin, level) in changes {
+                let Some(j) = port.pins.iter().position(|&p| p == pin) else { continue };
+                port.levels = if level { port.levels | 1 << j } else { port.levels & !(1 << j) };
+                port.panel.lock().unwrap().lines(port.levels);
+            }
+        }
         if self.uarts.iter().any(|u| !u.lines.is_empty()) {
             let now = ns(self.cycle) / 1000;
             for &(pin, level) in changes {
@@ -806,6 +860,24 @@ impl BoardModel for Board {
     fn i80_transfer(&mut self, t: &esp_soc::board::I80Transfer) {
         let alive = self.alive();
         for bus in &mut self.spi { if bus.exchange_i80(t, alive) { break; } }
+    }
+    /// The LCD controller's endless stream reaches a HUB75 matrix whose CLK is on its WR: each
+    /// word is one clock, its data signals mapped to the panel's lines by the pins they reach.
+    fn lcd_stream(&mut self, cycle: VirtualCycle, pins: &esp_soc::board::I80Pins, words: &[u16]) {
+        if !self.alive().panel { return; }
+        let Some(port) = &self.hub75 else { return };
+        let clk = port.pins[chips::display::hub75::line::COUNT - 1];
+        if clk >= 64 || pins.wr & (1u64 << clk) == 0 { return; }
+        // which data signal each line hears
+        let from: Vec<(u32, u16)> = port.pins[..chips::display::hub75::line::COUNT - 1].iter().enumerate()
+            .filter_map(|(j, &pin)| pins.data.iter().position(|&p| p == pin && p != u8::MAX).map(|k| (k as u32, 1u16 << j))).collect();
+        // a line no data signal reaches keeps the level its pin has as a GPIO
+        let rest = port.levels & !from.iter().fold(0, |m, &(_, bit)| m | bit);
+        let lines: Vec<u16> = words.iter().map(|&w| from.iter().fold(rest, |v, &(k, bit)| if w >> k & 1 != 0 { v | bit } else { v })).collect();
+        port.panel.lock().unwrap().stream(ns(cycle), &lines);
+    }
+    fn lcd_stream_wanted(&mut self, cycle: VirtualCycle) -> bool {
+        self.alive().panel && self.hub75.as_ref().is_some_and(|p| p.panel.lock().unwrap().wants_stream(ns(cycle)))
     }
 
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
@@ -1159,6 +1231,7 @@ impl BoardModel for Board {
         if !pwm.is_empty() { s += &format!("\n[emu] pwm: {}", pwm.join(", ")); }
         if let Some(c) = &self.camera { s += &format!("\n[emu] camera {}: {} frames", c.chip.lock().unwrap().chip(), c.frames); }
         for u in &self.uarts { s += &format!("\n[emu] uart on GPIO{}/{}: {}; {} bytes heard, {} sent", u.soc_tx, u.soc_rx, u.part.lock().unwrap().summary(), u.heard, u.sent); }
+        if let Some(u) = &self.usb { s += &format!("\n[emu] usb: {}", u.lock().unwrap().summary()); }
         s
     }
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
@@ -1184,6 +1257,10 @@ impl BoardModel for Board {
     }
     fn networks(&mut self, f: &mut dyn FnMut(&mut world::net::VirtualNet)) {
         for u in &self.uarts { if let Some(n) = u.part.lock().unwrap().network() { f(n); } }
+        if let Some(u) = &self.usb { if let Some(n) = u.lock().unwrap().network() { f(n); } }
+    }
+    fn usb_device(&self) -> Option<Box<dyn esp_periph::UsbPort + Send>> {
+        self.usb.as_ref().map(|u| Box::new(UsbWires(u.clone())) as Box<dyn esp_periph::UsbPort + Send>)
     }
 }
 

@@ -166,7 +166,10 @@ The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chi
 in [devices/README.md](devices/README.md); which devices and chips exist is in
 [docs/catalog.md](docs/catalog.md). The computer on the other end of a USB cable is `crates/core/esp-soc/src/usb_host.rs`: it
 enumerates whatever device controller model implements `esp_periph::UsbPort` and binds class
-drivers to the functions it finds — CDC-ACM and the video class (`usb_host/uvc.rs`) now, HID or mass storage go there too. The world around a device (the access point and the network
+drivers to the functions it finds — CDC-ACM and the video class (`usb_host/uvc.rs`) now, HID or mass storage go there too. The
+other way round, a USB device a board has on the SoC's pins (`Board::with_usb`, a
+`chips::radio::UsbPart`) is driven by the OTG controller in host mode (`esp-periph/src/dwc2/host.rs`);
+`esp_periph::usb::ControlPipe` answers a device model's standard requests. The world around a device (the access point and the network
 behind it, the NAT to the host, the seed and the epoch) is `crates/world`; it knows no chip, and a
 chip's WiFi MAC model talks to it only through its `Air` trait ([docs/world.md](docs/world.md)).
 A new SoC is a crate in `crates/soc`, an `impl Chip` in

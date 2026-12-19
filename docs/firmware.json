@@ -2,16 +2,16 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 473,
-  "devices": 241,
-  "families": 176,
-  "boards_documented": 6,
+  "images": 477,
+  "devices": 252,
+  "families": 182,
+  "boards_documented": 1,
   "status": {
-   "proven": 429,
-   "partial": 1,
-   "firmware-bug": 26,
-   "not-run": 5,
-   "not-emulated": 12
+   "proven": 447,
+   "partial": 0,
+   "firmware-bug": 29,
+   "not-run": 1,
+   "not-emulated": 0
   },
   "soc": {
    "esp32": {
@@ -47,20 +47,20 @@
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 51,
-    "proven": 34,
+    "images": 52,
+    "proven": 36,
     "partial": 0,
     "firmware-bug": 16,
-    "not-run": 1,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 300,
-    "proven": 276,
-    "partial": 1,
-    "firmware-bug": 7,
-    "not-run": 4,
-    "not-emulated": 12
+    "images": 303,
+    "proven": 292,
+    "partial": 0,
+    "firmware-bug": 10,
+    "not-run": 1,
+    "not-emulated": 0
    },
    "esp32s31": {
     "images": 7,
@@ -82,27 +82,27 @@
    },
    "demo": {
     "images": 56,
-    "proven": 54,
+    "proven": 55,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
-    "not-emulated": 1
+    "not-emulated": 0
    },
    "esphome": {
-    "images": 23,
-    "proven": 21,
+    "images": 24,
+    "proven": 23,
     "partial": 0,
     "firmware-bug": 1,
-    "not-run": 1,
+    "not-run": 0,
     "not-emulated": 0
    },
    "factory": {
     "images": 117,
-    "proven": 111,
+    "proven": 117,
     "partial": 0,
     "firmware-bug": 0,
-    "not-run": 3,
-    "not-emulated": 3
+    "not-run": 0,
+    "not-emulated": 0
    },
    "sscma": {
     "images": 1,
@@ -130,19 +130,19 @@
    },
    "wled": {
     "images": 2,
-    "proven": 0,
+    "proven": 2,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
-    "not-emulated": 2
+    "not-emulated": 0
    },
    "xiaozhi": {
-    "images": 227,
-    "proven": 196,
-    "partial": 1,
-    "firmware-bug": 24,
+    "images": 230,
+    "proven": 203,
+    "partial": 0,
+    "firmware-bug": 27,
     "not-run": 0,
-    "not-emulated": 6
+    "not-emulated": 0
    }
   }
  },
@@ -785,6 +785,25 @@
   {
    "vendor": "espressif",
    "vendor_name": "Espressif",
+   "family": "esp32_s3_usb_otg",
+   "title": "Espressif ESP32-S3-USB-OTG",
+   "dir": "devices/espressif/src/esp32_s3_usb_otg",
+   "readme": "devices/espressif/src/esp32_s3_usb_otg/README.md",
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-usb-otg",
+     "title": "Espressif ESP32-S3-USB-OTG",
+     "soc": "esp32s3"
+    }
+   ],
+   "socs": [
+    "esp32s3"
+   ]
+  },
+  {
+   "vendor": "espressif",
+   "vendor_name": "Espressif",
    "family": "esp_hi",
    "title": "Espressif ESP-HI",
    "dir": "devices/espressif/src/esp_hi",
@@ -960,13 +979,19 @@
   },
   {
    "vendor": "futureproofhomes",
-   "vendor_name": "futureproofhomes",
+   "vendor_name": "FutureProofHomes",
    "family": "satellite1",
    "title": "FutureProofHomes Satellite1 (Core board + HAT)",
    "dir": "devices/futureproofhomes/src/satellite1",
    "readme": "devices/futureproofhomes/src/satellite1/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "satellite1",
+     "title": "FutureProofHomes Satellite1",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -1135,6 +1160,11 @@
     {
      "id": "jc4827w543",
      "title": "Guition JC4827W543 (capacitive touch)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "jc4827w543r",
+     "title": "Guition JC4827W543 (resistive touch)",
      "soc": "esp32s3"
     },
     {
@@ -1444,8 +1474,14 @@
    "title": "LCEDA Course Example EDA-TV-Pro (EDA 课程案例)",
    "dir": "devices/lceda/src/eda_tv_pro",
    "readme": "devices/lceda/src/eda_tv_pro/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "title": "LCEDA EDA-TV-Pro",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -2151,6 +2187,16 @@
      "id": "tab5-p4x",
      "title": "M5Stack Tab5 (v3 chip, ILI9881C panel)",
      "soc": "esp32p4"
+    },
+    {
+     "id": "tab5-st7123",
+     "title": "M5Stack Tab5 (v1.x chip, ST7123 panel)",
+     "soc": "esp32p4"
+    },
+    {
+     "id": "tab5-st7121",
+     "title": "M5Stack Tab5 (v1.x chip, ST7121 panel)",
+     "soc": "esp32p4"
     }
    ],
    "socs": [
@@ -2732,6 +2778,16 @@
      "id": "spotpear-ball-v1",
      "title": "Spotpear Ball v1 (1.28\" round)",
      "soc": "esp32s3"
+    },
+    {
+     "id": "spotpear-ball-v3",
+     "title": "Spotpear Ball v3 (1.28\" round, OV5640 camera)",
+     "soc": "esp32s3"
+    },
+    {
+     "id": "spotpear-ball-v3-low",
+     "title": "Spotpear Ball v3 (1.28\" round, GC0308 camera)",
+     "soc": "esp32s3"
     }
    ],
    "socs": [
@@ -3300,8 +3356,14 @@
    "title": "Waveshare ESP32-S3-RGB-Matrix",
    "dir": "devices/waveshare/src/esp32_s3_rgb_matrix",
    "readme": "devices/waveshare/src/esp32_s3_rgb_matrix/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "title": "Waveshare ESP32-S3-RGB-Matrix (64 × 64 panel)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3852,13 +3914,19 @@
   },
   {
    "vendor": "zectrix",
-   "vendor_name": "zectrix",
+   "vendor_name": "Zectrix",
    "family": "s3_epaper_4_2",
    "title": "Zectrix S3 ePaper 4.2",
    "dir": "devices/zectrix/src/s3_epaper_4_2",
    "readme": "devices/zectrix/src/s3_epaper_4_2/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "title": "Zectrix Note 4 (S3 ePaper 4.2)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -3889,8 +3957,14 @@
    "title": "Zhengchen 1.54\" TFT (征辰科技)",
    "dir": "devices/zhengchen/src/tft_1_54",
    "readme": "devices/zhengchen/src/tft_1_54/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "title": "Zhengchen 1.54\" TFT",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -7561,62 +7635,40 @@
    "parts": [],
    "members": [],
    "notes": "image: merged-binary.bin (10052877 bytes, sha256 0c2680c6da00b17f..., merged, bootloader at 0x0)",
-   "status": "partial",
-   "status_notes": "shows \"Initializing...\" and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model",
-   "status_link": "devices/espressif/src/esp32_s3_korvo_2/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-korvo-2",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "rndis"
+     ]
     }
    ],
-   "proofs": []
-  },
-  {
-   "id": "espressif/esp32_s3_lcd_ev_board/factory-esp32s3-1.0.3-v4.4.bin",
-   "vendor": "espressif",
-   "family": "esp32_s3_lcd_ev_board",
-   "name": "Factory 1.0.3",
-   "kind": "factory",
-   "version": "1.0.3",
-   "chips": [
-    "esp32s3"
-   ],
-   "format": "merged-bin",
-   "offset": 0,
-   "file": "factory-esp32s3-1.0.3-v4.4.bin",
-   "url": "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin",
-   "build": null,
-   "source": null,
-   "origin": "dl.espressif.com",
-   "page": null,
-   "sha256": "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352",
-   "size": 3493888,
-   "parts": [],
-   "members": [],
-   "notes": "from ESP Launchpad config https://dl.espressif.com/AE/esp-dev-kits/config.toml",
-   "status": "not-run",
-   "status_notes": "the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo (\"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have",
-   "status_link": "https://dl.espressif.com/AE/esp-dev-kits/config.toml",
-   "devices": [
+   "proofs": [
     {
-     "id": "esp32-s3-lcd-ev-board",
-     "status": "not-run",
-     "proofs": []
-    },
-    {
-     "id": "esp32-s3-lcd-ev-board-v1.4",
-     "status": "not-run",
-     "proofs": []
-    },
-    {
-     "id": "esp32-s3-lcd-ev-board-2",
-     "status": "not-run",
-     "proofs": []
+     "device": "esp32-s3-korvo-2",
+     "name": "rndis",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "RNDIS device found: VID: 2C7C, PID: 0903, IFNUM: 0",
+      "RNDIS connected success",
+      "ETHIP:10.0.2.15",
+      "Application: Network connected",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-korvo-2/rndis.png",
+     "notes": "The S3's OTG controller in host mode (ESP-IDF's USB host stack, scatter/gather DMA) enumerates the RNDIS 4G dongle on the USB pins; iot_usbh_rndis initializes it, queries its OIDs and sets the packet filter, the netif gets its address by DHCP from the operator's network through RNDIS packet messages, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries. With the host's network it gets through to the activation code."
     }
-   ],
-   "proofs": []
+   ]
   },
   {
    "id": "espressif/esp32_s3_lcd_ev_board/lvgl_demos-esp32s3-v5.5.bin",
@@ -7935,6 +7987,63 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-2/xiaozhi.png",
      "notes": "Wi-Fi setup screen on the ST7262's 800 x 480 glass; the GT1151 answers at 0x14."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_usb_otg/factory-esp32s3-1.0.3-v4.4.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_usb_otg",
+   "name": "Factory 1.0.3",
+   "kind": "factory",
+   "version": "1.0.3",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "factory-esp32s3-1.0.3-v4.4.bin",
+   "url": "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin",
+   "build": null,
+   "source": null,
+   "origin": "dl.espressif.com",
+   "page": null,
+   "sha256": "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352",
+   "size": 3493888,
+   "parts": [],
+   "members": [],
+   "notes": "ESP Launchpad's [factory] entry (https://dl.espressif.com/AE/esp-dev-kits/config.toml): \"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-usb-otg",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-usb-otg",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [
+      "Board: Using SDIO Interface",
+      "Board Info: ESP32_S3_USB_OTG_EV",
+      "Menu APP Inited",
+      "icon_keyboard.jpg"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-usb-otg/factory.png",
+     "notes": "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."
     }
    ]
   },
@@ -8800,11 +8909,41 @@
    "parts": [],
    "members": [],
    "notes": "ESPHome; XMOS firmware from FutureProofHomes/Satellite1-XMOS",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "satellite1",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "satellite1",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 20,
+     "checks": [
+      "audio"
+     ],
+     "console": [
+      "XMOS Control Protocol Version: 0x11",
+      "XMOS Firmware Version: v1.1.0",
+      "setup() finished successfully!",
+      "State changed from STARTING to DETECTING_WAKE_WORD",
+      "Creating Improv service"
+     ],
+     "absent": [
+      "aht10.sensor was marked as failed"
+     ],
+     "golden": null,
+     "notes": "The XMOS answers on SPI (status frames, protocol version 0x11, the firmware version the image embeds, so it does not reflash it); the sensors set up, wake-word detection runs on the XMOS's I2S stream and Improv waits on BLE for Wi-Fi credentials. The FUSB302B does not answer and the TAS2780 goes back to shutdown (no supply readback)."
+    }
+   ]
   },
   {
    "id": "generic/aicoders3/esphome-aicoders3.bin",
@@ -9482,11 +9621,37 @@
    "parts": [],
    "members": [],
    "notes": "Variant R (resistive).",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "jc4827w543r",
+     "status": "proven",
+     "proofs": [
+      "stock"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "jc4827w543r",
+     "name": "stock",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "x:185",
+      "y:70"
+     ],
+     "absent": [],
+     "golden": "tests/golden/jc4827w543r/stock.png",
+     "notes": "The XPT2046 on the microSD's bus: a touch on the launcher's second icon reaches the firmware at the same point (it prints it) and opens that demo."
+    }
+   ]
   },
   {
    "id": "guition/jc4827w543/JC4827W543N_I.bin",
@@ -10889,6 +11054,64 @@
    ]
   },
   {
+   "id": "lceda/eda_tv_pro/xiaozhi-v2.6.0-eda-tv-pro-8m.bin",
+   "vendor": "lceda",
+   "family": "eda_tv_pro",
+   "name": "xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built)",
+   "kind": "xiaozhi",
+   "version": "v2.6.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "xiaozhi-v2.6.0-eda-tv-pro-8m.bin",
+   "url": null,
+   "build": "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 lceda-course-examples/eda-tv-pro eda-tv-pro CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/8m.csv\"",
+   "source": "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)",
+   "origin": "built by scripts/xiaozhi/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "The board's own README (main/boards/lceda-course-examples/eda-tv-pro/README.md) says its module has 8 MB of flash and the build must use partitions/v2/8m.csv; its config.json does not, so the release is laid out for 16 MB. This is the tag's build with the flash size and partition table the README asks for (needs docker).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-tv-pro",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "keys",
+      "audio",
+      "wifi-setup"
+     ],
+     "console": [
+      "The assets map size is 576 KB (partition 2048 KB)",
+      "State: starting -> wifi_configuring",
+      "wifi_configuring -> audio_testing"
+     ],
+     "absent": [],
+     "golden": "tests/golden/eda-tv-pro/xiaozhi.png",
+     "notes": "Boots from the 8 MB layout to the Wi-Fi configuration screen; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
    "id": "lceda/eda_tv_pro/v2.6.0_lceda-course-examples-eda-tv-pro.zip",
    "vendor": "lceda",
    "family": "eda_tv_pro",
@@ -10911,10 +11134,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (8949709 B, sha256 2066d9c6bf6eaabf6a11fd6b958931a644043dfae88f66c165e9d4d53bfa32f8), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "laid out for 16 MB of flash (its assets partition at 0x800000..0xFFFFFF) while the board's module has 8 MB, as the board's README in the source says: it cannot be written to the board, and on its 8 MB it does not start",
+   "status_link": "devices/lceda/src/eda_tv_pro/README.md",
+   "devices": [
+    {
+     "id": "eda-tv-pro",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -13677,7 +13906,7 @@
    "members": [],
    "notes": "Variant ESP32 Atom controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)",
    "status": "not-run",
-   "status_notes": "built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models",
+   "status_notes": "built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models; tried on the ESP32 Atom Echo, it restarts while it starts the classic Bluetooth controller (BTDM_INIT), which the ESP32 model does not have, as the Atom Echo's own BT Audio image does",
    "status_link": "devices/m5stack/src/atoms3r_echo_pyramid/README.md",
    "devices": [
     {
@@ -17235,6 +17464,20 @@
      "proofs": [
       "xiaozhi"
      ]
+    },
+    {
+     "id": "tab5-st7123",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    },
+    {
+     "id": "tab5-st7121",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
     }
    ],
    "proofs": [
@@ -17254,6 +17497,41 @@
      "absent": [],
      "golden": "tests/golden/tab5/xiaozhi.png",
      "notes": "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
+    },
+    {
+     "device": "tab5-st7123",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected ST7123 panel (touch firmware version 3)",
+      "ST7123 display initialized with resolution 720x1280",
+      "Max.X: 720, Max.Y: 1280, Max.Touchs: 10"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7123/xiaozhi.png",
+     "notes": "The same build on the ST7123 revision: it finds the TDDI's touch half at 0x55, drives the panel with its ST7123 init table and reaches Wi-Fi configuration mode."
+    },
+    {
+     "device": "tab5-st7121",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected ST7121 panel (touch firmware version 1)",
+      "ST7121 display initialized with resolution 720x1280"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7121/xiaozhi.png",
+     "notes": "The same build on the ST7121 revision, told apart by the touch half's firmware version."
     }
    ]
   },
@@ -17389,17 +17667,90 @@
    "parts": [],
    "members": [],
    "notes": "M5Stack esphome-yaml 2026.11.0",
-   "status": "not-run",
-   "status_notes": "for the ST7123 panel revision, which is not modelled (the device has the ILI9881C)",
-   "status_link": "devices/m5stack/src/tab5/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "tab5",
-     "status": "not-run",
-     "proofs": []
+     "id": "tab5-st7123",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "tab5-st7123",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7123/esphome.png",
+     "notes": "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/tab5/tab5-hmi-st7121.factory.bin",
+   "vendor": "m5stack",
+   "family": "tab5",
+   "name": "ESPHome HMI (ST7121 panel)",
+   "kind": "esphome",
+   "version": "2026.11.0",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "tab5-hmi-st7121.factory.bin",
+   "url": "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7121.factory.bin",
+   "build": null,
+   "source": null,
+   "origin": "GitHub m5stack/esphome-yaml release 2026.11.0",
+   "page": "https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0",
+   "sha256": "6824c22c5fe491177d2e50d8717a9d4243aa111aeb81c931473ea47fd7e1417d",
+   "size": 5705408,
+   "parts": [],
+   "members": [],
+   "notes": "M5Stack esphome-yaml 2026.11.0; built for the v1.x chip (on v3 silicon it faults at start), as are the other panels' builds",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "tab5-st7121",
+     "status": "proven",
+     "proofs": [
+      "esphome"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "tab5-st7121",
+     "name": "esphome",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "setup() finished successfully!"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5-st7121/esphome.png",
+     "notes": "ESPHome's Home Assistant panel on the ST7121: a tap on Rooms opens that page."
+    }
+   ]
   },
   {
    "id": "m5stack/tab5/m5burner_uiflow2.0_v2.5.5.bin",
@@ -17489,6 +17840,16 @@
     },
     {
      "id": "tab5-p4x",
+     "status": "not-run",
+     "proofs": []
+    },
+    {
+     "id": "tab5-st7123",
+     "status": "not-run",
+     "proofs": []
+    },
+    {
+     "id": "tab5-st7121",
      "status": "not-run",
      "proofs": []
     }
@@ -20232,18 +20593,42 @@
    "size": 16777216,
    "parts": [],
    "members": [],
-   "notes": "Variant v3 GC0308.",
-   "status": "not-run",
-   "status_notes": "built for the Ball v3 (SKU sp-esp32-s3-1.28-cam-low: a camera, an ES8311 and an SD card), which is not modelled; on the v1 it finds none of them",
-   "status_link": "devices/spotpear/src/ball/README.md",
+   "notes": "Variant v3 GC0308 (xiaozhi 2.1.0 fork, board sp-esp32-s3-1.28-cam-low).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v1",
-     "status": "not-run",
-     "proofs": []
+     "id": "spotpear-ball-v3-low",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "spotpear-ball-v3-low",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
+     ],
+     "console": [
+      "SD card mounted successfully",
+      "Detected Camera sensor PID=0x9b",
+      "Es8311AudioCodec initialized",
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/spotpear-ball-v3-low/factory.png",
+     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/ball/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin",
@@ -20267,18 +20652,41 @@
    "size": 16777216,
    "parts": [],
    "members": [],
-   "notes": "Variant v3 OV5640.",
-   "status": "not-run",
-   "status_notes": "built for the Ball v3 with an OV5640 (a camera, an ES8311 and an SD card), which is not modelled",
-   "status_link": "devices/spotpear/src/ball/README.md",
+   "notes": "Variant v3 OV5640 (xiaozhi 2.1.0 fork, board sp-esp32-s3-1.28-cam).",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
-     "id": "spotpear-ball-v1",
-     "status": "not-run",
-     "proofs": []
+     "id": "spotpear-ball-v3",
+     "status": "proven",
+     "proofs": [
+      "factory"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "spotpear-ball-v3",
+     "name": "factory",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup",
+      "camera"
+     ],
+     "console": [
+      "SD card mounted successfully",
+      "Detected Camera sensor PID=0x5640",
+      "ES7210: Enable ES7210_INPUT_MIC1",
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/spotpear-ball-v3/factory.png",
+     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
+    }
+   ]
   },
   {
    "id": "spotpear/ball/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip",
@@ -20309,6 +20717,16 @@
    "devices": [
     {
      "id": "spotpear-ball-v1",
+     "status": "firmware-bug",
+     "proofs": []
+    },
+    {
+     "id": "spotpear-ball-v3",
+     "status": "firmware-bug",
+     "proofs": []
+    },
+    {
+     "id": "spotpear-ball-v3-low",
      "status": "firmware-bug",
      "proofs": []
     }
@@ -26468,11 +26886,57 @@
    "parts": [],
    "members": [],
    "notes": "flash 32 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "status": "proven",
+     "proofs": [
+      "factory",
+      "imu"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "factory",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "spi_flash: detected chip: mxic (opi)",
+      "HUB75: Panel: 64x64, Layout: 1x1",
+      "HUB75: Driver started successfully",
+      "QMI8658: QMI8658 initialized successfully",
+      "PCF85063A: inited at 0x51"
+     ],
+     "absent": [
+      "sdmmc_card_init failed"
+     ],
+     "golden": "tests/golden/esp32-s3-rgb-matrix/factory.png",
+     "notes": "Waveshare's factory test, an octal-flash build (ESP-IDF switches the flash to OPI by the eFuse): esp-hub75 streams the panel from LCD_CAM over a descriptor ring and the first page shows the SHTC3's temperature and humidity; the microSD card mounts."
+    },
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "imu",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-rgb-matrix/imu.png",
+     "notes": "BOOT turns to the second page, the QMI8658's acceleration and rotation (the board lying flat: 1 g on z)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rgb_matrix/ESP32-S3-RGB-Matrix-xiaozhi.bin",
@@ -26497,11 +26961,38 @@
    "parts": [],
    "members": [],
    "notes": "flash 32 MB (image header)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi-2.1.0"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "xiaozhi-2.1.0",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "FM6126A: FM6126A initialized successfully",
+      "GdmaDma: Descriptor-chain DMA transfer started - running continuously",
+      "ES7210: Enable TDM mode"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-rgb-matrix/xiaozhi-2.1.0.png",
+     "notes": "Waveshare's xiaozhi 2.1.0: the FM6126A's two configuration registers bit-banged on the HUB75 pins, then the panel streamed from LCD_CAM; LVGL shows the Wi-Fi setup screen (its status line scrolls)."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rgb_matrix/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip",
@@ -26526,11 +27017,38 @@
    "parts": [],
    "members": [],
    "notes": "image inside: merged-binary.bin (merged, flash 16 MB)",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "GdmaDma: LCD_CAM + GDMA initialized successfully",
+      "HUB75: Driver started successfully",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-rgb-matrix/xiaozhi.png",
+     "notes": "xiaozhi v2.6.0 (ESP-IDF v6.1) on the panel: the Wi-Fi setup screen with its hotspot name."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rgb_matrix/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin",
@@ -26552,14 +27070,52 @@
    "page": "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix",
    "sha256": "47910717ffa71ed6fd002ca415e4528185876fc3d3a87bf8555ad60e9d9efd6f",
    "size": 1254672,
-   "parts": [],
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/bootloaders/esp32-s3/bootloader_s3_opi.bin",
+     "file": "wled-bootloader_s3_opi.bin",
+     "sha256": "518116b84935f596739487c979281f56e2efe09b989dea5ffa8a40ff9b414578"
+    },
+    {
+     "offset": 32768,
+     "url": "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/partitions/partitions_s3_32m.bin",
+     "file": "wled-partitions_s3_32m.bin",
+     "sha256": "089d41f177902b9d9cdbcbcc7cde598a412d84edf20f29acc92e84ad19005fd3"
+    }
+   ],
    "members": [],
-   "notes": "Variant 64x32 panel. WLED app image only (no bootloader); the 64x64, 80x40 and 96x48 files in the repo are byte-identical; flash over a WLED ESP32-S3 install; header flash 32 MB",
-   "status": "not-emulated",
+   "notes": "Variant 64x32 panel. WLED app image only; the 64x64, 80x40 and 96x48 files in the repo are byte-identical; the bootloader and partition table are those WLED's web installer flashes with its Waveshare HUB75 build (app.js `HUB75_LAYOUTS`, id waveshare); header flash 32 MB",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "status": "proven",
+     "proofs": [
+      "wled-64x32"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "wled-64x32",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Removing all.",
+      "Ada"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "WLED boots to the end of its setup from octal flash. Its panel stays dark, as on a board fresh from flashing: WLED builds its HUB75 output only from LED settings saved in its web UI (with no cfg.json its default buses need DATA_PINS, which the Waveshare build does not define, wled00/cfg.cpp), and the emulated world cannot reach the web UI on the board's own access point."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rgb_matrix/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin",
@@ -26581,14 +27137,52 @@
    "page": "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix",
    "sha256": "ae67d370db472c2492616311414a568cfc7f2b3d1e5bec851285980361f180d1",
    "size": 1254720,
-   "parts": [],
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/bootloaders/esp32-s3/bootloader_s3_opi.bin",
+     "file": "wled-bootloader_s3_opi.bin",
+     "sha256": "518116b84935f596739487c979281f56e2efe09b989dea5ffa8a40ff9b414578"
+    },
+    {
+     "offset": 32768,
+     "url": "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/partitions/partitions_s3_32m.bin",
+     "file": "wled-partitions_s3_32m.bin",
+     "sha256": "089d41f177902b9d9cdbcbcc7cde598a412d84edf20f29acc92e84ad19005fd3"
+    }
+   ],
    "members": [],
-   "notes": "Variant 96x48 panel V2. WLED app image only (no bootloader); flash over a WLED ESP32-S3 install; header flash 32 MB",
-   "status": "not-emulated",
+   "notes": "Variant 96x48 panel V2. WLED app image only, flashed with the same bootloader and partition table as the 64x32 one; header flash 32 MB",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "esp32-s3-rgb-matrix",
+     "status": "proven",
+     "proofs": [
+      "wled-96x48"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rgb-matrix",
+     "name": "wled-96x48",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "Removing all.",
+      "Ada"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "As the 64x32 build: WLED boots; its panel stays dark until LED settings are saved in its web UI."
+    }
+   ]
   },
   {
    "id": "waveshare/esp32_s3_rlcd_4_2/ESP32-S3-RLCD-4.2_FactoryOnly_20261208.bin",
@@ -30267,11 +30861,36 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (11289221 B, sha256 14ca6054bbde6b5bee6d4faf45774a0540fa36ba46734788d54640a8daa3eda0), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zectrix-note4",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zectrix-note4/xiaozhi.png",
+     "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
+    }
+   ]
   },
   {
    "id": "zectrix/s3_epaper_4_2/zectrix-note4-epd-demo-v1.0.0.bin",
@@ -30296,11 +30915,36 @@
    "parts": [],
    "members": [],
    "notes": "vendor e-paper/hardware reference demo; bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "status": "proven",
+     "proofs": [
+      "demo"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zectrix-note4",
+     "name": "demo",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [
+      "board initialized rtc=1"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zectrix-note4/demo.png",
+     "notes": "Zectrix's showcase: its menu on a full refresh, DOWN moving the selection through a partial one in the SSD2683's 83h window."
+    }
+   ]
   },
   {
    "id": "zhengchen/ai_camera/v2.6.0_zhengchen-cam.zip",
@@ -30359,6 +31003,118 @@
    ]
   },
   {
+   "id": "zhengchen/tft_1_54/v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "vendor": "zhengchen",
+   "family": "tft_1_54",
+   "name": "xiaozhi v2.2.6 zhengchen-1.54tft-wifi",
+   "kind": "xiaozhi",
+   "version": "2.2.6",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "zip",
+   "offset": 0,
+   "file": "v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "url": "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-wifi.zip",
+   "build": null,
+   "source": null,
+   "origin": "GitHub 78/xiaozhi-esp32 release v2.2.6",
+   "page": "https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6",
+   "sha256": "dc1fce47d06b03927f17350d3974f18c079255b73e833c68349f36e9bcd81cdc",
+   "size": 2673691,
+   "parts": [],
+   "members": [],
+   "notes": "zip holds merged-binary.bin (9981049 B, sha256 12ab098e89b56443c0bf32d031c8b36183733102a6529b2942d784750626cf0e), flash from 0x0, bootloader at 0x0, 16 MB flash",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zhengchen-1.54tft",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zhengchen-1.54tft/xiaozhi.png",
+     "notes": "The Wi-Fi setup screen (in Chinese, the release's default language)."
+    }
+   ]
+  },
+  {
+   "id": "zhengchen/tft_1_54/v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "vendor": "zhengchen",
+   "family": "tft_1_54",
+   "name": "xiaozhi v2.2.6 zhengchen-1.54tft-ml307",
+   "kind": "xiaozhi",
+   "version": "2.2.6",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "zip",
+   "offset": 0,
+   "file": "v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "url": "https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-ml307.zip",
+   "build": null,
+   "source": null,
+   "origin": "GitHub 78/xiaozhi-esp32 release v2.2.6",
+   "page": "https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6",
+   "sha256": "752b9fcacb1dd632d0af1338bf6b2dc50609b1985fd395777e7a3d7c736a1db4",
+   "size": 2714965,
+   "parts": [],
+   "members": [],
+   "notes": "zip holds merged-binary.bin (9981049 B, sha256 30f69a6da029816ae5e836d40bea3eb33015ab1c45310b897a6645d2a567ce73), flash from 0x0, bootloader at 0x0, 16 MB flash",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "proven",
+     "proofs": [
+      "4g"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zhengchen-1.54tft",
+     "name": "4g",
+     "role": "main",
+     "seconds": 4,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "Detected modem: ML307R-DL-MBRH0S00",
+      "PDP Context 1 IP: 10.0.2.15",
+      "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net",
+      "HTTP request error: Connection to server failed",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zhengchen-1.54tft/4g.png",
+     "notes": "The ML307 answers on the UART: it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+    }
+   ]
+  },
+  {
    "id": "zhengchen/tft_1_54/v2.6.0_zhengchen-1.54tft-ml307.zip",
    "vendor": "zhengchen",
    "family": "tft_1_54",
@@ -30381,10 +31137,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (10052877 B, sha256 72a6444fcda7fd98ef9d543074e71a7eb1ed33ed3399baf18568a8bbdb1ff1c1), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)",
+   "status_link": "devices/zhengchen/src/tft_1_54/README.md",
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   },
   {
@@ -30410,10 +31172,16 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (10052877 B, sha256 277fe2cda1e4fb321bc57224499732eb9593a926dbcdd3f9ced1cd9c47a91c90), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
-   "status_notes": null,
-   "status_link": null,
-   "devices": [],
+   "status": "firmware-bug",
+   "status_notes": "restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too)",
+   "status_link": "devices/zhengchen/src/tft_1_54/README.md",
+   "devices": [
+    {
+     "id": "zhengchen-1.54tft",
+     "status": "firmware-bug",
+     "proofs": []
+    }
+   ],
    "proofs": []
   }
  ]

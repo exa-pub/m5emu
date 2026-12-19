@@ -18,7 +18,7 @@ seconds = 10
 
 [[firmware]]
 name = "Stock firmware (resistive touch)"
-devices = []
+devices = ["jc4827w543r"]
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
@@ -26,6 +26,16 @@ url = "https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_bo
 sha256 = "08cd16198feaeaeecf708cb6357785eb7ffb9f80ba465a361830fe7095a6cc9d"
 size = 2144960
 notes = "Variant R (resistive)."
+
+[[firmware.proof]]
+name = "stock"
+seconds = 8
+script = """
+6.0 touch 185 70 1
+6.3 touch 185 70 0
+"""
+console = ["x:185", "y:70"]
+notes = "The XPT2046 on the microSD's bus: a touch on the launcher's second icon reaches the firmware at the same point (it prints it) and opens that demo."
 
 [[firmware]]
 name = "Stock firmware (no touch)"

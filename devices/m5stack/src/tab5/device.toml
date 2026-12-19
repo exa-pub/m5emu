@@ -46,3 +46,17 @@ title = "M5Stack Tab5 (v3 chip, ILI9881C panel)"
 summary = "The Tab5 with ESP32-P4 v3 silicon (the `tab5-p4x` firmware builds)"
 chip.package = "ESP32-P4X"
 components = ["ili9881c", "gt911", "es8388", "es7210", "bmi270", "rx8130ce", "ina226", "pi4ioe5v6408"]
+
+[[device]]
+id = "tab5-st7123"
+aliases = ["m5stack-tab5-st7123"]
+title = "M5Stack Tab5 (v1.x chip, ST7123 panel)"
+summary = "The Tab5 with the ST7123 TDDI panel (units from 2025-10): its touch half on I2C 0x55 in place of the GT911"
+components = ["st7123", "es8388", "es7210", "bmi270", "rx8130ce", "ina226", "pi4ioe5v6408"]
+
+[[device]]
+id = "tab5-st7121"
+aliases = ["m5stack-tab5-st7121"]
+title = "M5Stack Tab5 (v1.x chip, ST7121 panel)"
+summary = "The Tab5 with the ST7121 TDDI panel (units from 2026-04-28): its touch half on I2C 0x55 in place of the GT911"
+components = ["st7121", "es8388", "es7210", "bmi270", "rx8130ce", "ina226", "pi4ioe5v6408"]

@@ -11,9 +11,13 @@ on SPI; audio: ES8311 + ES7210 + NS4150.
 Emulated: the esp-brookesia chatbot (esp-board-manager) boots to its UI with the LCD selected,
 reset and lit through the TCA9554, and the touch interrupt read through it. xiaozhi v2.6.0 is
 built for the LCD board with an ST7789 280 x 240 (its default Kconfig choice) and draws turned and
-offset on the modelled panel. Guesses: the panel is taken as an ILI9342C (the ADF guide says
+offset on the modelled panel. Its RNDIS build finds an [RNDIS 4G dongle](../../../../crates/chips/src/radio/rndis_4g)
+on the S3's USB pins (GPIO19/20, "Reserve" in the ADF guide) with the OTG controller as a host,
+gets its address by DHCP through it and reaches the network (`rndis` proof; with the host's
+network, the activation code). Guesses: the panel is taken as an ILI9342C (the ADF guide says
 ILI9341, but every driver treats it as 320 columns wide and sends the ILI9342's C8h); the key
-ladder rests at 3.3 V; 8 MB PSRAM. Not modelled: the camera connector, the microSD slot (SDMMC).
+ladder rests at 3.3 V; 8 MB PSRAM; the dongle is supplied with the board (its VBUS source is not
+documented). Not modelled: the camera connector, the microSD slot (SDMMC).
 
 ## Summary
 
@@ -38,6 +42,7 @@ ladder rests at 3.3 V; 8 MB PSRAM. Not modelled: the camera connector, the micro
 | power | [AP5056](../../../../crates/chips/src/power/ap5056) | none |
 | power | [ADC081C02x](../../../../crates/chips/src/power/adc081c02x) | I2C |
 | ioexp | [TCA9554](../../../../crates/chips/src/io_expander/tca9554) | I2C |
+| modem | [RNDIS 4G dongle](../../../../crates/chips/src/radio/rndis_4g) | USB host (GPIO19/20) |
 
 Other parts: CP2102N (USB-UART bridge); microSD slot (1-bit) (storage)
 

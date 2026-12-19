@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-473 images for 241 devices in 176 families and for 6 boards documented but not emulated yet: 429 proven, 1 partial, 26 firmware bug, 5 not run, 12 not emulated.
+477 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 447 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,21 +30,21 @@ What an image does in the emulator, on a device:
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 13 | 13 |  |  |  |  |
 | esp32c6 | 39 | 39 |  |  |  |  |
-| esp32p4 | 51 | 34 |  | 16 | 1 |  |
-| esp32s3 | 300 | 276 | 1 | 7 | 4 | 12 |
+| esp32p4 | 52 | 36 |  | 16 |  |  |
+| esp32s3 | 303 | 292 |  | 10 | 1 |  |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
-| [demo](#demo) | 56 | 54 |  |  | 1 | 1 |
-| [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
-| [factory](#factory) | 117 | 111 |  |  | 3 | 3 |
+| [demo](#demo) | 56 | 55 |  |  | 1 |  |
+| [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
+| [factory](#factory) | 117 | 117 |  |  |  |  |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
-| [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 227 | 196 | 1 | 24 |  | 6 |
+| [wled](#wled) | 2 | 2 |  |  |  |  |
+| [xiaozhi](#xiaozhi) | 230 | 203 |  | 27 |  |  |
 
 ## By kind
 
@@ -59,7 +59,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32c6 | LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged) | 2.12.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
-| esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | 2.13.1 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-p4x` | **proven** |
+| esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | 2.13.1 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-p4x`, `tab5-st7123`, `tab5-st7121` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta) | 3.0.10 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | 1.4.7 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b`, `esp32-p4-wifi6-touch-lcd-3.4c`, `esp32-p4-wifi6-touch-lcd-4c`, `esp32-p4-wifi6-touch-lcd-7`, `esp32-p4-wifi6-touch-lcd-8`, `esp32-p4-wifi6-touch-lcd-10.1`, `esp32-p4-wifi6-touch-lcd-4.3`, `esp32-p4-wifi6-touch-lcd-5`, `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
@@ -123,7 +123,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 03_qmi8658_example |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | 04_sd_card_test |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | 06_esp-brookesia |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
-| esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
+| esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | `zectrix-note4` | **proven** |
 | esp32s31 | ESP-IDF v6.1 TCP upload (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
@@ -137,7 +137,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32 | esphomeLuxe (merged) |  | [raspiaudio/muse_luxe](#raspiaudiomuse_luxe) | `muse-luxe` | **proven** |
 | esp32 | esphomeProto microWakeWord (merged) |  | [raspiaudio/muse_proto](#raspiaudiomuse_proto) | `muse-proto` | **proven** |
 | esp32p4 | ESPHome HMI (ILI9881C panel) | 2026.11.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
-| esp32p4 | ESPHome HMI (ST7123 panel) | 2026.11.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **not run** |
+| esp32p4 | ESPHome HMI (ST7121 panel) | 2026.11.0 | [m5stack/tab5](#m5stacktab5) | `tab5-st7121` | **proven** |
+| esp32p4 | ESPHome HMI (ST7123 panel) | 2026.11.0 | [m5stack/tab5](#m5stacktab5) | `tab5-st7123` | **proven** |
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box](#espressifesp32_s3_box) | `esp32-s3-box` | **proven** |
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | ESPHome voice assistant | 26.6.1 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **proven** |
@@ -204,11 +205,11 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP-WHO default firmware v0.2.0 (EN, board v2.1) | 0.2.0 | [espressif/esp32_s3_eye](#espressifesp32_s3_eye) | `esp32-s3-eye` | **proven** |
 | esp32s3 | ESP-WHO default firmware v0.2.0 (EN, board v2.2) | 0.2.0 | [espressif/esp32_s3_eye](#espressifesp32_s3_eye) | `esp32-s3-eye` | **proven** |
 | esp32s3 | ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0) |  | [espressif/esp32_s3_korvo_1](#espressifesp32_s3_korvo_1) | `esp32-s3-korvo-1` | **proven** |
-| esp32s3 | Factory 1.0.3 | 1.0.3 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **not run** |
-| esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | — | **not emulated** |
+| esp32s3 | Factory 1.0.3 | 1.0.3 | [espressif/esp32_s3_usb_otg](#espressifesp32_s3_usb_otg) | `esp32-s3-usb-otg` | **proven** |
+| esp32s3 | Satellite1 ESPHome v0.2.2-beta.2 | 0.2.2-beta.2 | [futureproofhomes/satellite1](#futureproofhomessatellite1) | `satellite1` | **proven** |
 | esp32s3 | Stock firmware (capacitive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543` | **proven** |
 | esp32s3 | Stock firmware (no touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543n` | **proven** |
-| esp32s3 | Stock firmware (resistive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | — | **not emulated** |
+| esp32s3 | Stock firmware (resistive touch) |  | [guition/jc4827w543](#guitionjc4827w543) | `jc4827w543r` | **proven** |
 | esp32s3 | Lvgl_UI factory (V1.0-V1.1) |  | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3` | **proven** |
 | esp32s3 | Lvgl_UI factory (V1.2) |  | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3-v1.2` | **proven** |
 | esp32s3 | Original_Test (V1.0) |  | [lilygo/t_circle_s3](#lilygot_circle_s3) | `t-circle-s3` | **proven** |
@@ -241,8 +242,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | Official firmware v1.2.0 | 1.2.0 | [seeed/reterminal_sticky](#seeedreterminal_sticky) | `reterminal-sticky` | **proven** |
 | esp32s3 | Factory firmware V1.1.7 | 1.1.7 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
 | esp32s3 | Ball v1 xiaozhi V5 1.6.2 | 1.6.2 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **proven** |
-| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
-| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **not run** |
+| esp32s3 | Ball v3 camera GC0308 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v3-low` | **proven** |
+| esp32s3 | Ball v3 camera OV5640 V1.1 | 1.1 | [spotpear/ball](#spotpearball) | `spotpear-ball-v3` | **proven** |
 | esp32s3 | 1.28 Box xiaozhi V5 (OTA on) |  | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | 1.54 MUMA xiaozhi V5.2 (OTA on) | 5.2 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | Factory firmware (EN) |  | [spotpear/tv](#spotpeartv) | `spotpear-tv` | **proven** |
@@ -256,7 +257,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-ePaper-1.54_FactoryOnly_20260416 | 20260416 | [waveshare/esp32_s3_epaper_1_54](#waveshareesp32_s3_epaper_1_54) | `esp32-s3-epaper-1.54-v2` | **proven** |
 | esp32s3 | ESP32-S3-ePaper-3.97_FactoryOnly_20260314 | 20260314 | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | ESP32-S3-LCD-0.85_FactoryOnly_20260320 | 20260320 | [waveshare/esp32_s3_lcd_0_85](#waveshareesp32_s3_lcd_0_85) | `esp32-s3-lcd-0.85` | **proven** |
-| esp32s3 | ESP32-S3-RGB-Matrix-Test |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | ESP32-S3-RGB-Matrix-Test |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 | esp32s3 | ESP32-S3-RLCD-4.2_FactoryOnly_20261208 | 20261208 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.32_FactoryOnly_20251103 | 20251103 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_FactoryOnly_20261027 | 20261027 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | `esp32-s3-touch-amoled-1.43c` | **proven** |
@@ -333,8 +334,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
-| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
-| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
+| esp32s3 | WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2 | 16.0.1 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 
 ### xiaozhi
 
@@ -384,7 +385,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32p4 | Guition xiaozhi 2.0.4 for the JC4880P443 | 2.0.4 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
 | esp32p4 | LilyGO xiaozhi v2.0.3 (HI8561 panel) | 2.0.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-corep4x) | 2.6.0 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
-| esp32p4 | xiaozhi v2.6.0 (m5stack-tab5) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
+| esp32p4 | xiaozhi v2.6.0 (m5stack-tab5) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-st7123`, `tab5-st7121` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 (m5stack-tab5-p4x) | 2.6.0 | [m5stack/tab5](#m5stacktab5) | `tab5-p4x` | **proven** |
 | esp32p4 | xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b | 2.6.0 | [waveshare/esp32_p4_86_panel](#waveshareesp32_p4_86_panel) | `esp32-p4-86-panel` | **firmware bug** |
 | esp32p4 | xiaozhi v2.6.0 p4-nano-10.1-a | 2.6.0 | [waveshare/esp32_p4_nano](#waveshareesp32_p4_nano) | `esp32-p4-nano-10.1-a` | **firmware bug** |
@@ -440,7 +441,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-box-3) | 2.6.0 | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3`, `esp32-s3-box-3-tt21100` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-box-lite) | 2.6.0 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **partial** |
+| esp32s3 | xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis) | 2.6.0 | [espressif/esp32_s3_korvo_2](#espressifesp32_s3_korvo_2) | `esp32-s3-korvo-2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2) | 2.6.0 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board`, `esp32-s3-lcd-ev-board-v1.4`, `esp32-s3-lcd-ev-board-2` | **proven** |
@@ -468,7 +469,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 quandong-esp32-s3-spi-4.0 | 2.6.0 | [lcdwiki/es3c40p](#lcdwikies3c40p) | `es3c40p` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro | 2.6.0 | [lceda/eda_robot_pro](#lcedaeda_robot_pro) | `eda-robot-pro` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-super-bear | 2.6.0 | [lceda/eda_super_bear](#lcedaeda_super_bear) | `eda-super-bear` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro | 2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro | 2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | `eda-tv-pro` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built) | v2.6.0 | [lceda/eda_tv_pro](#lcedaeda_tv_pro) | `eda-tv-pro` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 lckfb-lichuang-dev | 2.6.0 | [lckfb/szpi_esp32_s3](#lckfbszpi_esp32_s3) | `szpi-esp32s3` | **proven** |
 | esp32s3 | LilyGO xiaozhi V2.1.0 (V1.2) | 2.1.0 | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3-v1.2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (lilygo-t-cameraplus-s3) | 2.6.0 | [lilygo/t_cameraplus_s3](#lilygot_cameraplus_s3) | `t-cameraplus-s3` | **proven** |
@@ -511,7 +513,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi v2.6.0 rymcu-bigsmart | 2.6.0 | [rymcu/bigsmart](#rymcubigsmart) | `rymcu-bigsmart` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (seeed-xiao-esp32s3-respeaker-xvf3800) | 2.6.0 | [seeed/respeaker_xvf3800](#seeedrespeaker_xvf3800) | `respeaker-xvf3800` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (sensecap-watcher) | 2.6.0 | [seeed/sensecap_watcher](#seeedsensecap_watcher) | `sensecap-watcher` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/ball](#spotpearball) | `spotpear-ball-v1`, `spotpear-ball-v3`, `spotpear-ball-v3-low` | **firmware bug** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.28-box` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma) | 2.6.0 | [spotpear/esp32_s3_ai_driver_board](#spotpearesp32_s3_ai_driver_board) | `sp-esp32-s3-1.54-muma` | **proven** |
 | esp32s3 | ESP32-S3-AUDIO-Board_XiaoZhi_v2.5.0 | 2.5.0 | [waveshare/esp32_s3_audio_board](#waveshareesp32_s3_audio_board) | `esp32-s3-audio-board` | **proven** |
@@ -526,8 +528,8 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3_e-Paper-3.97_xiaozhi-xs |  | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-epaper-3.97 | 2.6.0 | [waveshare/esp32_s3_epaper_3_97](#waveshareesp32_s3_epaper_3_97) | `esp32-s3-epaper-3.97` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-lcd-0.85 | 2.6.0 | [waveshare/esp32_s3_lcd_0_85](#waveshareesp32_s3_lcd_0_85) | `esp32-s3-lcd-0.85` | **proven** |
-| esp32s3 | ESP32-S3-RGB-Matrix-xiaozhi |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 s3-rgb-matrix | 2.6.0 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | — | **not emulated** |
+| esp32s3 | ESP32-S3-RGB-Matrix-xiaozhi |  | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 s3-rgb-matrix | 2.6.0 | [waveshare/esp32_s3_rgb_matrix](#waveshareesp32_s3_rgb_matrix) | `esp32-s3-rgb-matrix` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-rlcd-4.2 | 2.6.0 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 s3-touch-amoled-1.32 | 2.6.0 | [waveshare/esp32_s3_touch_amoled_1_32](#waveshareesp32_s3_touch_amoled_1_32) | `esp32-s3-touch-amoled-1.32` | **proven** |
 | esp32s3 | ESP32-S3-Touch-AMOLED-1.43C_XiaoZhi_v2.2.6 | 2.2.6 | [waveshare/esp32_s3_touch_amoled_1_43c](#waveshareesp32_s3_touch_amoled_1_43c) | `esp32-s3-touch-amoled-1.43c` | **proven** |
@@ -559,10 +561,12 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | 2.0.5.06 | [xiaozhi_vietnam/s3_lcd_2_4_ml307](#xiaozhi_vietnams3_lcd_2_4_ml307) | `xiaozhi-vietnam-s3-lcd-2.4-ml307` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 xorigin-aipi-lite | 2.6.0 | [xorigin/aipi_lite](#xoriginaipi_lite) | `aipi-lite` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 yunliao-s3 | 2.6.0 | [yunliao/yunliao_s3](#yunliaoyunliao_s3) | `yunliao-s3` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | `zectrix-note4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 zhengchen-cam | 2.6.0 | [zhengchen/ai_camera](#zhengchenai_camera) | `zhengchen-cam` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-ml307 | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
-| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-wifi | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-ml307 | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
+| esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-wifi | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
+| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-ml307 | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **firmware bug** |
+| esp32s3 | xiaozhi v2.6.0 zhengchen-1.54tft-wifi | 2.6.0 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **firmware bug** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1) | 2.6.0 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1) | 2.6.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | `esp32-s31-korvo-1` | **proven** |
 | esp32s31 | xiaozhi v2.6.0 (espressif-esp-mosaico) | 2.6.0 | [espressif/esp_mosaico](#espressifesp_mosaico) | `esp-mosaico` | **proven** |
@@ -981,7 +985,7 @@ Espressif ESP32-S3-Korvo-2 V3.0: [firmware.toml](../devices/espressif/src/esp32_
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Brookesia chatbot (Korvo-2 v3)](https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin) | demo |  | esp32s3 | merged-bin | 15.3 MB | `06a0833cc16e…` | GitHub Pages espressif.github.io | **proven**: `chatbot` screen, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `28431bd97de0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
-| [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3-rndis.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `bcf154b2264a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **partial**: shows "Initializing..." and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model ([note](../devices/espressif/src/esp32_s3_korvo_2/README.md)) |
+| [xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32s3-korvo2-v3-rndis.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.3 MB | `bcf154b2264a…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `rndis` screen, cellular, 5 s |
 
 #### espressif/esp32_s3_lcd_ev_board
 
@@ -991,7 +995,6 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **not run**: the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo ("ESP32-S3-USB-OTG All-in-One factory demo", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have ([note](https://dl.espressif.com/AE/esp-dev-kits/config.toml)) |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 955 KB | `f36d87340957…` | dl.espressif.com | **proven**: `lvgl-demos` screen, 10 s |
 | [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **proven**: `86box` screen, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
@@ -1002,7 +1005,6 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **not run**: the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo ("ESP32-S3-USB-OTG All-in-One factory demo", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have ([note](https://dl.espressif.com/AE/esp-dev-kits/config.toml)) |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 955 KB | `f36d87340957…` | dl.espressif.com | **not run** |
 | [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
@@ -1013,10 +1015,19 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **not run**: the launchpad's [factory] entry is the ESP32-S3-USB-OTG's factory demo ("ESP32-S3-USB-OTG All-in-One factory demo", project usb_otg_dev): it drives an ST7789 on SPI and an SD card on GPIO 33-38, which this board does not have ([note](https://dl.espressif.com/AE/esp-dev-kits/config.toml)) |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 955 KB | `f36d87340957…` | dl.espressif.com | **proven**: `lvgl-demos` screen, console, 10 s |
 | [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
+
+#### espressif/esp32_s3_usb_otg
+
+Espressif ESP32-S3-USB-OTG: [firmware.toml](../devices/espressif/src/esp32_s3_usb_otg/firmware.toml), [README](../devices/espressif/src/esp32_s3_usb_otg/README.md).
+
+##### `esp32-s3-usb-otg` Espressif ESP32-S3-USB-OTG (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **proven**: `factory` screen, keys, 10 s |
 
 #### espressif/esp_hi
 
@@ -1123,15 +1134,17 @@ Freenove Media Kit 3.5": [firmware.toml](../devices/freenove/src/media_kit_3_5/f
 | [LVGL demo app (3.5")](https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/lvgl.bin) | demo |  | esp32s3 | app-bin | 1.9 MB | `655e5e29578a…` | [GitHub Freenove/Freenove_Media_Kit_for_ESP32-S3](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3) | **proven**: `lvgl` screen, keys, 10 s |
 | [OpenAI realtime app (3.5")](https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/openai.bin) | demo |  | esp32s3 | app-bin | 1.4 MB | `69e30cfef431…` | [GitHub Freenove/Freenove_Media_Kit_for_ESP32-S3](https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3) | **proven**: `openai` screen, 10 s |
 
-### futureproofhomes (`futureproofhomes`)
+### FutureProofHomes (`futureproofhomes`)
 
 #### futureproofhomes/satellite1
 
-FutureProofHomes Satellite1 (Core board + HAT) (documented, not emulated yet): [firmware.toml](../devices/futureproofhomes/src/satellite1/firmware.toml), [README](../devices/futureproofhomes/src/satellite1/README.md).
+FutureProofHomes Satellite1 (Core board + HAT): [firmware.toml](../devices/futureproofhomes/src/satellite1/firmware.toml), [README](../devices/futureproofhomes/src/satellite1/README.md).
+
+##### `satellite1` FutureProofHomes Satellite1 (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Satellite1 ESPHome v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin) | factory | 0.2.2-beta.2 | esp32s3 | merged-bin | 3.2 MB | `dd3ab35c72a4…` | [GitHub FutureProofHomes/Satellite1-ESPHome release v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/tag/v0.2.2-beta.2) | **not emulated** |
+| [Satellite1 ESPHome v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/download/v0.2.2-beta.2/satellite1.factory.bin) | factory | 0.2.2-beta.2 | esp32s3 | merged-bin | 3.2 MB | `dd3ab35c72a4…` | [GitHub FutureProofHomes/Satellite1-ESPHome release v0.2.2-beta.2](https://github.com/FutureProofHomes/Satellite1-ESPHome/releases/tag/v0.2.2-beta.2) | **proven**: `esphome` audio, 20 s |
 
 ### Generic (`generic`)
 
@@ -1233,17 +1246,17 @@ Guition JC4827W543 4.3-inch ESP32-S3: [firmware.toml](../devices/guition/src/jc4
 | [xiaozhi v2.6.0 (guition-jc4827w543)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.2 MB | `36488c551415…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, 15 s |
 | [xiaozhi v2.6.0 (guition-jc4827w543-ext-amp)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_guition-jc4827w543-ext-amp.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.2 MB | `e70894aa72ff…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi-ext-amp` screen, wifi-setup, 10 s |
 
+##### `jc4827w543r` Guition JC4827W543 (resistive touch) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Stock firmware (resistive touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543R_I.bin) | factory |  | esp32s3 | merged-bin | 2.0 MB | `08cd16198fea…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **proven**: `stock` screen, touch, 8 s |
+
 ##### `jc4827w543n` Guition JC4827W543 (no touch) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Stock firmware (no touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543N_I.bin) | factory |  | esp32s3 | merged-bin | 1.9 MB | `f421774ba3be…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **proven**: `stock` screen, 10 s |
-
-##### For a variant that is not emulated
-
-| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Stock firmware (resistive touch)](https://raw.githubusercontent.com/profi-max/JC4827W543_4.3inch_ESP32S3_board/main/Stock%20firmware/Burn%20files/JC4827W543R_I.bin) | factory |  | esp32s3 | merged-bin | 2.0 MB | `08cd16198fea…` | [GitHub profi-max/JC4827W543_4.3inch_ESP32S3_board](https://github.com/profi-max/JC4827W543_4.3inch_ESP32S3_board) | **not emulated** |
 
 #### guition/jc4880p443
 
@@ -1419,11 +1432,14 @@ LCEDA Course Example EDA-Super-Bear (EDA 课程案例): [firmware.toml](../devic
 
 #### lceda/eda_tv_pro
 
-LCEDA Course Example EDA-TV-Pro (EDA 课程案例) (documented, not emulated yet): [firmware.toml](../devices/lceda/src/eda_tv_pro/firmware.toml), [README](../devices/lceda/src/eda_tv_pro/README.md).
+LCEDA Course Example EDA-TV-Pro (EDA 课程案例): [firmware.toml](../devices/lceda/src/eda_tv_pro/firmware.toml), [README](../devices/lceda/src/eda_tv_pro/README.md).
+
+##### `eda-tv-pro` LCEDA EDA-TV-Pro (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `cdda35ca98c4…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built) | xiaozhi | v2.6.0 | esp32s3 | merged-bin |  |  | built by [scripts/xiaozhi/build.sh](../scripts/xiaozhi/build.sh) `v6.1 78/xiaozhi-esp32@v2.6.0 lceda-course-examples/eda-tv-pro eda-tv-pro CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/8m.csv"`: github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 10 s |
+| [xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.8 MB | `cdda35ca98c4…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: laid out for 16 MB of flash (its assets partition at 0x800000..0xFFFFFF) while the board's module has 8 MB, as the board's README in the source says: it cannot be written to the board, and on its 8 MB it does not start ([note](../devices/lceda/src/eda_tv_pro/README.md)) |
 
 ### LCKFB (`lckfb`)
 
@@ -1671,7 +1687,7 @@ M5Stack AtomS3R + Echo Pyramid: [firmware.toml](../devices/m5stack/src/atoms3r_e
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AtomS3R User Demo v0.3](https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin) | factory | 0.3 | esp32s3 | merged-bin | 5.3 MB | `d3242a0ba536…` | M5Burner | **proven**: `user-demo` screen, 10 s |
-| [Echo Pyramid BT Audio v1.0.0](https://m5burner-cdn.m5stack.com/firmware/86758400b30dd04502130567170e2d92.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.1 MB | `d418e74cc851…` | M5Burner | **not run**: built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models ([note](../devices/m5stack/src/atoms3r_echo_pyramid/README.md)) |
+| [Echo Pyramid BT Audio v1.0.0](https://m5burner-cdn.m5stack.com/firmware/86758400b30dd04502130567170e2d92.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.1 MB | `d418e74cc851…` | M5Burner | **not run**: built for an ESP32 Atom controller on the Pyramid, not the AtomS3R the device models; tried on the ESP32 Atom Echo, it restarts while it starts the classic Bluetooth controller (BTDM_INIT), which the ESP32 model does not have, as the Atom Echo's own BT Audio image does ([note](../devices/m5stack/src/atoms3r_echo_pyramid/README.md)) |
 | [xiaozhi v2.6.0 (m5stack-atoms3r-echo-pyramid)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-pyramid.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `882abb321ffc…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 | [ESPHome voice satellite (GC9107)](https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms3r-voice-pyramid-satellite-gc9107.factory.bin) | esphome | 2026.10.0 | esp32s3 | merged-bin | 3.4 MB | `9c600049e675…` | [GitHub m5stack/esphome-yaml release 2026.10.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.10.0) | **proven**: `esphome` screen, console, 12 s |
 
@@ -1940,7 +1956,6 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | [Tab5 UserDemo v0.4](https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin) | factory | 0.4 | esp32p4 | merged-bin | 5.5 MB | `2d30fa8918ba…` | M5Burner | **proven**: `factory` screen, console, 6 s |
 | [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
 | [ESPHome HMI (ILI9881C panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `2c825bb9d538…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, console, 10 s |
-| [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `852e853570ee…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **not run**: for the ST7123 panel revision, which is not modelled (the device has the ILI9881C) ([note](../devices/m5stack/src/tab5/README.md)) |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | 2.5.5 | esp32p4 | merged-bin | 15.4 MB | `979fb10cf27a…` | M5Burner | **proven**: `uiflow2` screen, coprocessor, 20 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `uiflow2` (as co-processor of UIFlow2.0 v2.5.5) screen, 20 s |
 
@@ -1949,6 +1964,22 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (m5stack-tab5-p4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `2ac9b173cc36…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
+
+##### `tab5-st7123` M5Stack Tab5 (v1.x chip, ST7123 panel) (esp32p4)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
+| [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `852e853570ee…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, touch, 10 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
+
+##### `tab5-st7121` M5Stack Tab5 (v1.x chip, ST7121 panel) (esp32p4)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
+| [ESPHome HMI (ST7121 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7121.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `6824c22c5fe4…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, touch, 10 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
 
 ### MagiClick (`magiclick`)
@@ -2325,8 +2356,20 @@ Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Ball v1 xiaozhi V5 1.6.2](https://cdn.static.spotpear.cn/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/1.28-%E5%8D%8A%E7%90%83-CN-V5-250430-1.6.2.bin) | factory | 1.6.2 | esp32s3 | merged-bin | 4.6 MB | `a54678c179b2…` | cdn.static.spotpear.cn | **proven**: `factory` screen, wifi-setup, 8 s |
-| [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **not run**: built for the Ball v3 (SKU sp-esp32-s3-1.28-cam-low: a camera, an ES8311 and an SD card), which is not modelled; on the v1 it finds none of them ([note](../devices/spotpear/src/ball/README.md)) |
-| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **not run**: built for the Ball v3 with an OV5640 (a camera, an ES8311 and an SD card), which is not modelled ([note](../devices/spotpear/src/ball/README.md)) |
+| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
+
+##### `spotpear-ball-v3` Spotpear Ball v3 (1.28" round, OV5640 camera) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, wifi-setup, camera, 10 s |
+| [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
+
+##### `spotpear-ball-v3-low` Spotpear Ball v3 (1.28" round, GC0308 camera) (esp32s3)
+
+| Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Ball v3 camera GC0308 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-gc0308-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `aef29957c63c…` | cdn.static.spotpear.com | **proven**: `factory` screen, audio, wifi-setup, camera, 10 s |
 | [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
 
 #### spotpear/esp32_s3_ai_driver_board
@@ -2774,15 +2817,17 @@ Waveshare ESP32-S3-LCD-0.85: [firmware.toml](../devices/waveshare/src/esp32_s3_l
 
 #### waveshare/esp32_s3_rgb_matrix
 
-Waveshare ESP32-S3-RGB-Matrix (documented, not emulated yet): [firmware.toml](../devices/waveshare/src/esp32_s3_rgb_matrix/firmware.toml), [README](../devices/waveshare/src/esp32_s3_rgb_matrix/README.md).
+Waveshare ESP32-S3-RGB-Matrix: [firmware.toml](../devices/waveshare/src/esp32_s3_rgb_matrix/firmware.toml), [README](../devices/waveshare/src/esp32_s3_rgb_matrix/README.md).
+
+##### `esp32-s3-rgb-matrix` Waveshare ESP32-S3-RGB-Matrix (64 × 64 panel) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-RGB-Matrix-Test](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-Test.bin) | factory |  | esp32s3 | merged-bin | 1.2 MB | `f9301dfe686a…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [ESP32-S3-RGB-Matrix-xiaozhi](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-xiaozhi.bin) | xiaozhi |  | esp32s3 | merged-bin | 6.3 MB | `917608d32f86…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [xiaozhi v2.6.0 s3-rgb-matrix](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `83809d3303e1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `47910717ffa7…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
-| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `ae67d370db47…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **not emulated** |
+| [ESP32-S3-RGB-Matrix-Test](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-Test.bin) | factory |  | esp32s3 | merged-bin | 1.2 MB | `f9301dfe686a…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `factory` screen, console, 8 s; `imu` screen, keys, 8 s |
+| [ESP32-S3-RGB-Matrix-xiaozhi](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-xiaozhi.bin) | xiaozhi |  | esp32s3 | merged-bin | 6.3 MB | `917608d32f86…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `xiaozhi-2.1.0` screen, console, 10 s |
+| [xiaozhi v2.6.0 s3-rgb-matrix](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.9 MB | `83809d3303e1…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
+| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `47910717ffa7…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `wled-64x32` console, 5 s |
+| [WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin) | wled | 16.0.1 | esp32s3 | app-bin | 1.2 MB | `ae67d370db47…` | [GitHub waveshareteam/ESP32-S3-RGB-Matrix](https://github.com/waveshareteam/ESP32-S3-RGB-Matrix) | **proven**: `wled-96x48` console, 5 s |
 
 #### waveshare/esp32_s3_rlcd_4_2
 
@@ -3158,16 +3203,18 @@ Yunliao S3 (小智云聊): [firmware.toml](../devices/yunliao/src/yunliao_s3/fir
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 yunliao-s3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_yunliao-s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `d05dcd2aaded…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 7 s |
 
-### zectrix (`zectrix`)
+### Zectrix (`zectrix`)
 
 #### zectrix/s3_epaper_4_2
 
-Zectrix S3 ePaper 4.2 (documented, not emulated yet): [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firmware.toml), [README](../devices/zectrix/src/s3_epaper_4_2/README.md).
+Zectrix S3 ePaper 4.2: [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firmware.toml), [README](../devices/zectrix/src/s3_epaper_4_2/README.md).
+
+##### `zectrix-note4` Zectrix Note 4 (S3 ePaper 4.2) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **not emulated** |
+| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 15 s |
+| [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **proven**: `demo` screen, keys, 9 s |
 
 ### Zhengchen (`zhengchen`)
 
@@ -3183,10 +3230,14 @@ Zhengchen AI Camera (征辰科技): [firmware.toml](../devices/zhengchen/src/ai_
 
 #### zhengchen/tft_1_54
 
-Zhengchen 1.54" TFT (征辰科技) (documented, not emulated yet): [firmware.toml](../devices/zhengchen/src/tft_1_54/firmware.toml), [README](../devices/zhengchen/src/tft_1_54/README.md).
+Zhengchen 1.54" TFT (征辰科技): [firmware.toml](../devices/zhengchen/src/tft_1_54/firmware.toml), [README](../devices/zhengchen/src/tft_1_54/README.md).
+
+##### `zhengchen-1.54tft` Zhengchen 1.54" TFT (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `4cb8088ae182…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [xiaozhi v2.6.0 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `bb2f0db1476e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
+| [xiaozhi v2.2.6 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.2.6 | esp32s3 | zip | 2.5 MB | `dc1fce47d06b…` | [GitHub 78/xiaozhi-esp32 release v2.2.6](https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
+| [xiaozhi v2.2.6 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.2.6/v2.2.6_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.2.6 | esp32s3 | zip | 2.6 MB | `752b9fcacb1d…` | [GitHub 78/xiaozhi-esp32 release v2.2.6](https://github.com/78/xiaozhi-esp32/releases/tag/v2.2.6) | **proven**: `4g` screen, cellular, 4 s |
+| [xiaozhi v2.6.0 zhengchen-1.54tft-ml307](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-ml307.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `4cb8088ae182…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too) ([note](../devices/zhengchen/src/tft_1_54/README.md)) |
+| [xiaozhi v2.6.0 zhengchen-1.54tft-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-1.54tft-wifi.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.5 MB | `bb2f0db1476e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: restarts in a loop: the board code builds a popup with LVGL from the main task without the LVGL lock while the LVGL task refreshes on the other core, which reads the screen's child count already raised and its child array not yet allocated (LoadProhibited in layout_update_core); a race, hit at every start here (v2.5.2 too) ([note](../devices/zhengchen/src/tft_1_54/README.md)) |
 

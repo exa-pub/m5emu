@@ -402,6 +402,10 @@ impl SocBus {
     /// The flash chip's JEDEC ID (manufacturer, type, capacity): firmware picks its flash driver
     /// by it, and only some drivers address more than 16 MB.
     pub fn set_flash_id(&mut self, id: [u8; 3]) { self.periph.spi0.jedec = id; self.periph.spi1.jedec = id; }
+    /// The flash is an octal part: EFUSE_FLASH_TYPE (bit 9 of EFUSE_RD_REPEAT_DATA3, IDF v5.5.2
+    /// soc/esp32s3/register/soc/efuse_reg.h L599-605, "1: eight lines") is burnt, which makes
+    /// ESP-IDF switch the flash to OPI (`esp_opiflash_init`).
+    pub fn set_flash_octal(&mut self) { let v = self.periph.efuse.ram.read(0x3c); self.periph.efuse.ram.write(0x3c, v | 1 << 9); }
     /// `attach_board_devices` when replacing a board or rebuilding its device list.
     pub fn clear_i2c_devices(&mut self) {
         for bus in &mut self.periph.i2c { bus.clear_devices(); }
@@ -411,6 +415,7 @@ impl SocBus {
     pub fn attach_board_devices(&mut self) {
         self.uart_pins = self.board.uses_uart_pins();
         self.periph.sdmmc.board_cards = self.board.sd_cards();
+        self.periph.usb_otg.device = self.board.usb_device();
         self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() {
             self.periph.i2c[bus as usize].attach(address, device);

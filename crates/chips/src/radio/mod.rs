@@ -1,7 +1,8 @@
-//! Radios on SPI or UART beside the SoC's own (LoRa transceivers, cellular modems). The
-//! directories with only a README document parts without a model.
+//! Radios on SPI, UART or USB beside the SoC's own (LoRa transceivers, cellular modems and
+//! dongles). The directories with only a README document parts without a model.
 pub mod ml307;
 pub mod nt26;
+pub mod rndis_4g;
 pub mod sx1262;
 
 use std::collections::VecDeque;
@@ -29,6 +30,21 @@ pub trait UartPart: Send + emu_snap::Snap {
     fn summary(&self) -> String { String::new() }
 }
 emu_snap::snap_dyn!(dyn UartPart, dyn UartPart + Send);
+
+/// A part on the SoC's USB pins (a cellular dongle): the device side of the bus
+/// (`esp_periph::UsbPort`), which the SoC's USB controller in host mode drives.
+pub trait UsbPart: esp_periph::UsbPort + Send + emu_snap::Snap {
+    /// Its supply (VBUS) came up or went away.
+    fn set_powered(&mut self, _on: bool) {}
+    /// The network it reaches (the operator's), for the emulator to give a way out to the
+    /// host's network.
+    fn network(&mut self) -> Option<&mut world::net::VirtualNet> { None }
+    /// Print what it is doing (`--debug modem`).
+    fn set_debug(&mut self, _on: bool) {}
+    /// One line for the end of a run.
+    fn summary(&self) -> String { String::new() }
+}
+emu_snap::snap_dyn!(dyn UsbPart, dyn UsbPart + Send);
 
 /// A UART transmitter's line: bytes queued go out one after another, each taking 10 bit times
 /// (8N1) at the baud rate it was queued at; `due` hands over those complete by then.

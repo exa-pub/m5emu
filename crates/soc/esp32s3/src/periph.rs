@@ -350,18 +350,22 @@ pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_
                     pub delivered: u64, pub frame_delivered: u64,
                     /// i80 (8080) mode: LCD_START written with RGB mode off, waiting for the bus to run
                     /// the transaction; when the running one ends (TRANS_DONE); transactions run
-                    pub i80_start: bool, pub i80_until: Option<u64>, pub i80_transfers: u64 }
+                    pub i80_start: bool, pub i80_until: Option<u64>, pub i80_transfers: u64,
+                    /// an always-out data phase on a circular descriptor chain is streaming: the bus
+                    /// cycle its first word goes out, the words sent since, and the pins they reach
+                    pub i80_stream: bool, pub stream_start: u64, pub stream_words: u64, pub stream_pins: esp_soc::board::I80Pins }
 impl Default for LcdCam { fn default() -> Self { Self::new() } }
 
 impl LcdCam {
     pub fn new() -> Self { LcdCam { ram: RegRam::new(), cam_ctrl: 0, cam_ctrl1: 0, int_raw: 0, int_ena: 0, running: false, cam_active: false, cam_clock_active: false, cam_frame: None, clock_enabled: false, frame_dropped: false, frame_start: 0, delivered: 0, frame_delivered: 0, frame_cycles: CPU_HZ / 10, acc: 0, frames: 0, dropped: 0,
                                     lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
-                                    i80_start: false, i80_until: None, i80_transfers: 0 } }
+                                    i80_start: false, i80_until: None, i80_transfers: 0,
+                                    i80_stream: false, stream_start: 0, stream_words: 0, stream_pins: esp_soc::board::I80Pins::default() } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     /// LCD RGB mode running: LCD_START (USER bit 27) with LCD_RGB_MODE_EN (CTRL bit 31).
     pub fn lcd_running(&self) -> bool { self.lcd_user & (1 << 27) != 0 && self.lcd_ctrl & (1 << 31) != 0 }
     /// An i80 transaction is waiting to run or running.
-    pub fn i80_busy(&self) -> bool { self.i80_start || self.i80_until.is_some() }
+    pub fn i80_busy(&self) -> bool { self.i80_start || self.i80_until.is_some() || self.i80_stream }
     /// The pixel clock (WR on an i80 bus), Hz: LCD_CLK_SEL picks XTAL (1), PLL_F240M (2) or
     /// PLL_F160M (3) (IDF v5.5 hal/esp32s3/include/hal/lcd_ll.h `lcd_ll_select_clk_src`); the
     /// module clock is that over DIV_NUM + DIV_B / DIV_A, the pixel clock that over CLKCNT_N + 1,
@@ -400,7 +404,11 @@ impl LcdCam {
         match off {
             0x00 => self.lcd_clock = v,
             0x14 => { let was = self.lcd_running(); self.lcd_user = v;
-                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      // LCD_START cleared ends an always-out data phase (LCD_ALWAYS_OUT_EN, IDF v5.5.2
+                      // soc/esp32s3/register/soc/lcd_cam_struct.h L131-134); guess: it ends as a
+                      // transaction does, with LCD_TRANS_DONE
+                      else if self.i80_stream && v & (1 << 27) == 0 { self.i80_stream = false; self.i80_done(); }
                       // LCD_START with RGB mode off: an i80 transaction, run by the bus (it reads GDMA)
                       if v & (1 << 27) != 0 && v & (1 << 28) == 0 && self.lcd_ctrl & (1 << 31) == 0 && !self.i80_busy() { self.i80_start = true; }
                       if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; }
@@ -572,10 +580,15 @@ const SIG_USB_SRP_BVALID: usize = 60;
 /// only while RTC_CNTL_USB_CONF routes that transceiver to the wrapper instead of to USB
 /// Serial/JTAG (TRM v1.8 §32.3.1). Every millisecond the host gets a frame; the bus runs it
 /// (`frames_due`), because with buffer DMA the core needs memory around the frame's transactions.
+/// A board may put a USB device on the pins instead of the connector (`BoardModel::usb_device`):
+/// then there is no computer, and the core in host mode drives that device.
 #[derive(emu_snap::Snap)]
 pub struct UsbOtg {
     pub core: esp_periph::Dwc2,
     pub host: esp_soc::usb_host::UsbHost,
+    /// the device the board has on the USB pins, if any (its state is the board's)
+    #[snap(skip)]
+    pub device: Option<Box<dyn esp_periph::UsbPort + Send>>,
     wrap_conf: u32, wrap_test: u32, wrap_ram: RegRam,
     /// the internal transceiver is the core's
     pub on_phy: bool,
@@ -599,7 +612,7 @@ impl esp_periph::UsbPort for UsbCable<'_> {
 }
 
 impl UsbOtg {
-    pub fn new() -> Self { UsbOtg { core: esp_periph::Dwc2::new(), host: Default::default(), wrap_conf: WRAP_CONF_RESET, wrap_test: 0, wrap_ram: RegRam::new(), on_phy: false, acc: 0, frames_due: 0 } }
+    pub fn new() -> Self { UsbOtg { core: esp_periph::Dwc2::new(), host: Default::default(), device: None, wrap_conf: WRAP_CONF_RESET, wrap_test: 0, wrap_ram: RegRam::new(), on_phy: false, acc: 0, frames_due: 0 } }
     /// D+ is pulled up on the connector: the transceiver is the core's, its pads are enabled, and
     /// the pull-up is either the core's own (device mode, session valid, not soft-disconnected)
     /// or forced by USB_WRAP_PAD_PULL_OVERRIDE.
@@ -630,8 +643,11 @@ impl UsbOtg {
         (c.iddig, c.avalid, c.bvalid, c.log) = (iddig, avalid, bvalid, log);
         self.wrap_conf = WRAP_CONF_RESET; self.wrap_test = 0; self.wrap_ram = RegRam::new();
     }
-    /// One frame of the host's traffic.
+    /// The core reaches the wires: the transceiver is its and the pads are enabled.
+    pub fn wired(&self) -> bool { self.on_phy && self.wrap_conf & WRAP_PAD_ENABLE != 0 }
+    /// One frame of the host's traffic (no computer is there when the board has a device on the pins).
     pub fn frame(&mut self) {
+        if self.device.is_some() { return; }
         let pullup = self.pullup();
         if !pullup && !self.host.busy() { return; }
         self.host.frame(&mut UsbCable { core: &mut self.core, pullup });
@@ -655,7 +671,7 @@ impl Device for UsbOtg {
     }
     fn has_deadline(&self) -> bool { true }
     /// While anything is attached, device time must not run past the next frame.
-    fn next_deadline(&self) -> Option<u64> { (self.pullup() || self.host.busy()).then(|| USB_FRAME - self.acc) }
+    fn next_deadline(&self) -> Option<u64> { (self.pullup() || self.host.busy() || self.core.host_powered()).then(|| USB_FRAME - self.acc) }
     fn debug(&mut self, on: bool) { self.core.log = on; self.host.log = on; }
 }
 

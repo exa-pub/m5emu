@@ -1,6 +1,5 @@
 # Firmware for this board. `sh scripts/fetch-firmware.sh s3_epaper_4_2` downloads it into
-# firmware/zectrix/s3_epaper_4_2/; the fields are described in devices/README.md. m5emu has no
-# device for the board yet, so nothing here runs in it until one is added.
+# firmware/zectrix/s3_epaper_4_2/; the fields are described in devices/README.md.
 
 [[firmware]]
 name = "xiaozhi v2.6.0 zectrix-s3-epaper-4.2"
@@ -12,6 +11,12 @@ sha256 = "795a3c1d6af3ed0af955caf3549cac395039f0158f991228aae27e9cf676ca5c"
 size = 3017714
 notes = "zip holds merged-binary.bin (11289221 B, sha256 14ca6054bbde6b5bee6d4faf45774a0540fa36ba46734788d54640a8daa3eda0), flash from 0x0, bootloader at 0x0, 16 MB flash"
 
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["State: starting -> wifi_configuring"]
+notes = "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
+
 [[firmware]]
 name = "Zectrix Note4 EPD demo v1.0.0"
 kind = "demo"
@@ -21,3 +26,13 @@ url = "https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.
 sha256 = "a3649af0692987bd21ec815b224166c36bd91aa266657c7628a393cad1318072"
 size = 1074896
 notes = "vendor e-paper/hardware reference demo; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "demo"
+seconds = 9
+script = """
+6.0 board {"t":"key","name":"down","down":true}
+6.15 board {"t":"key","name":"down","down":false}
+"""
+console = ["board initialized rtc=1"]
+notes = "Zectrix's showcase: its menu on a full refresh, DOWN moving the selection through a partial one in the SSD2683's 83h window."

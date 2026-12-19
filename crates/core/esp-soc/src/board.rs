@@ -126,6 +126,13 @@ pub trait BoardModel: emu_snap::Snap {
     }
     /// A transaction of the SoC's parallel (i80) LCD controller.
     fn i80_transfer(&mut self, _t: &I80Transfer) {}
+    /// Words the parallel LCD controller streams without end (its data phase on a circular DMA
+    /// chain, a HUB75 panel's bit planes): `words` on the data signals, one per WR cycle, in the
+    /// order sent, the last one at `cycle`. Delivered only while `lcd_stream_wanted` says so.
+    fn lcd_stream(&mut self, _cycle: VirtualCycle, _pins: &I80Pins, _words: &[u16]) {}
+    /// Whether something on the board samples the stream at `cycle`; when not, the SoC moves its
+    /// DMA on without reading the words.
+    fn lcd_stream_wanted(&mut self, _cycle: VirtualCycle) -> bool { false }
     /// A control message from the host (web UI, API) for what only this board has: its power
     /// supply, sensors, storage. The message is an object with a `t` member naming the action.
     fn host_command(&mut self, _cmd: &crate::json::Json) -> Result<(), String> { Err("this board takes no commands".into()) }
@@ -190,6 +197,10 @@ pub trait BoardModel: emu_snap::Snap {
     /// as the host sees it. Asked whenever the chip's peripherals are made anew (power-on, reset):
     /// the sockets and their cards are the board's and outlive both.
     fn sd_cards(&self) -> Vec<(esp_periph::sdmmc::SdPins, Box<dyn esp_periph::sdmmc::SdCard + Send>)> { Vec::new() }
+    /// A USB device on the SoC's USB pins (D+ and D-), where the board has one there rather than
+    /// a connector for a computer's cable: its OTG controller in host mode finds it. Asked, like
+    /// the cards, whenever the chip's peripherals are made anew; the device is the board's.
+    fn usb_device(&self) -> Option<Box<dyn esp_periph::UsbPort + Send>> { None }
     /// A second chip with its own firmware on the board (a Wi-Fi co-processor), and how it is wired.
     fn coprocessor(&self) -> Option<crate::coproc::CoprocessorWiring> { None }
     /// The level of the co-processor's enable where the board drives it rather than a pin of
