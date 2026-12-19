@@ -13,6 +13,7 @@ pub mod esp32_korvo;
 pub mod esp32_s3_korvo_1;
 pub mod esp32_s3_korvo_2;
 pub mod esp32_s3_lcd_ev_board;
+pub mod esp32_s3_usb_otg;
 pub mod esp_hi;
 pub mod esp_mosaico;
 pub mod esp_sensairshuttle;
@@ -29,6 +30,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(esp32_s3_eye::devices());
     v.extend(esp32_s3_korvo_2::devices());
     v.extend(esp32_s3_lcd_ev_board::devices());
+    v.extend(esp32_s3_usb_otg::devices());
     v.extend(sparkbot::devices());
     v.extend(esp_spot::devices());
     v.extend(esp32_s3_korvo_1::devices());
