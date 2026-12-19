@@ -29,7 +29,7 @@ fn ofdm_ndbps(mbps: u8) -> u64 {
     match mbps { 6 => 24, 9 => 36, 12 => 48, 18 => 72, 24 => 96, 36 => 144, 48 => 192, _ => 216 }
 }
 /// Data bits per symbol of HT MCS 0-7, one stream (IEEE 802.11-2020 tables 19-27, 19-28).
-fn ht_ndbps(mcs: u8, bw40: bool) -> u64 {
+pub(crate) fn ht_ndbps(mcs: u8, bw40: bool) -> u64 {
     const HT20: [u64; 8] = [26, 52, 78, 104, 156, 208, 234, 260];
     const HT40: [u64; 8] = [54, 108, 162, 216, 324, 432, 486, 540];
     (if bw40 { HT40 } else { HT20 })[(mcs & 7) as usize]

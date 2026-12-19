@@ -1,171 +1,560 @@
 //! Rate control of the access point's data to the station.
 //!
-//! **Minstrel-HT** is reimplemented from its documented behaviour (docs/world.md, "Rate
-//! control"; Linux `net/mac80211/rc80211_minstrel_ht.c` is GPL-2.0-only and is not copied):
+//! **Minstrel-HT** as Linux v6.12 runs it (`net/mac80211/rc80211_minstrel_ht.c`, read at
+//! [adc21867](https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/rc80211_minstrel_ht.c);
+//! the file is GPL-2.0-only, so this is a reimplementation of what it does, described in
+//! docs/world.md, "Rate control", not a copy):
 //!
-//! - per rate, attempts and successes in the current interval; every 50 ms
-//!   (`update_interval`) the success ratio enters an EWMA that keeps 75 % of the old value
-//!   (`EWMA_LEVEL` 96/128);
-//! - a rate's throughput is its probability (capped at 90 %, and zero below 10 %) times what it
-//!   moves per unit of airtime;
-//! - the multi-rate retry chain is the two best throughputs and the best probability; each stage
-//!   gets as many tries as fit in 6 ms (`segment_size`), at most `max_rate_tries`, and 2 when its
-//!   probability is under 20 %;
-//! - every 20 ms (`MINSTREL_SAMPLE_INTERVAL`) one transmission samples another rate;
-//! - a missing block-ack counts every subframe as an attempt without success;
-//! - **fast downgrade**: once the best-throughput rate has more than 30 attempts in the interval
-//!   at under 25 % success, it moves down without waiting for the update (the rule as
-//!   docs/world.md states it);
-//! - in 2.4 GHz the CCK rates take part, so the rate can fall to 1 Mbit/s.
+//! - **Groups.** Rates are kept in groups of one modulation family, guard interval and width
+//!   (HT20 long GI, HT20 short GI, HT40 ..., CCK, OFDM), in Linux's group order. A group is
+//!   offered when both sides support it: the short-GI group only for a station whose HT
+//!   capabilities set "Short GI for 20 MHz"; CCK beside HT only on hardware that sets
+//!   `SUPPORTS_HT_CCK_RATES` (ath9k does); OFDM only for a station without HT.
+//! - **Statistics.** Each rate counts attempts and successes. Every 50 ms (`update_interval`,
+//!   checked when a transmission's status arrives) a rate that had attempts feeds its success
+//!   ratio into a second-order low-pass filter (`minstrel_filter_avg_add`, coefficients
+//!   0x1499 and -0x92e in 1/4096); one that never had any takes the best probability of the
+//!   faster rates of its group that had, so an untried slower rate is assumed as good as the
+//!   faster ones.
+//! - **Throughput** of a rate: its probability (zero under 10 %, capped at 90 %) per time of an
+//!   average frame, the frame's share of the PPDU overhead included (`minstrel_ht_get_tp_avg`).
+//! - **The rate table** is the four best throughputs and the best probability: with four
+//!   hardware rates (ath9k `max_rates`), max_tp[0], max_tp[1], max_tp[2], max_prob. When
+//!   nothing has a throughput, every entry is the lowest HT rate (HT MCS 0), which is also where
+//!   a new station starts. max_prob is the most probable rate, or above 75 % the one of those
+//!   with the best throughput; never a CCK rate while max_tp[0] is HT, never a faster rate less
+//!   probable than max_tp[0].
+//! - **Tries** per entry: as many as fit in a 6 ms segment with Minstrel's contention estimate
+//!   (`minstrel_calc_retransmit`), at most `max_rate_tries`; 2 under 20 %; the fallback entries
+//!   take the count computed with RTS/CTS.
+//! - **Sampling.** Every 20 ms, and at once after each update, one frame goes at a sample rate
+//!   with one try, the table's entries 1-3 behind it. Sample rates come in three kinds, taken
+//!   in the order INC, JUMP, INC, JUMP, INC, SLOW: INC the slowest rate of each group faster
+//!   than max_tp[0], JUMP a random rate of a group faster than every table rate, SLOW one
+//!   between the table's fastest and slowest under 95 %. No rate slower than the table's
+//!   slowest is ever sampled: a sudden fall is left to the statistics.
+//! - **Sudden death**: when max_tp[0] (or max_tp[1]) has more than 30 attempts in the interval
+//!   and under a quarter succeeded, it is replaced at once by the best rate of the next lower
+//!   group with no more streams (`minstrel_downgrade_rate`); the group's own slower rates are
+//!   not considered. With one stream that is a step from short GI to long GI, or nothing.
 //!
 //! The **vendor stepper** stands for rate control in firmware (Broadcom, mt7915), whose rules are
 //! not published: see [`super::profile::RateControl::Stepper`].
 
 use crate::air::Phy;
 use crate::clock::SplitMix64;
-use super::phy::airtime_us;
+use super::phy::{airtime_us, SIFS_US};
 
 const UPDATE_US: u64 = 50_000;
 const SAMPLE_US: u64 = 20_000;
 const SEGMENT_US: u64 = 6_000;
-/// The EWMA keeps 96/128 of the old probability.
-const EWMA_OLD: f64 = 0.75;
+/// Probabilities and averages are fractions of 4096 (`MINSTREL_SCALE` 12).
+const ONE: u32 = 1 << 12;
+const fn frac(n: u32, d: u32) -> u32 { (n << 12) / d }
+/// The average A-MPDU's length is an EWMA keeping 96/128 of the old value (`EWMA_LEVEL`).
+const EWMA_KEEP: i64 = 96;
+/// The probability filter's coefficients in 1/4096: input, last output, the one before.
+const FILTER_B: i64 = 0x1499;
+const FILTER_C: i64 = -0x92e;
+const FILTER_A: i64 = ONE as i64 - FILTER_B - FILTER_C;
+/// Rates of a group (`MCS_GROUP_RATES`), sample rates per kind, sample table columns.
+const GROUP_RATES: usize = 10;
+const SAMPLE_RATES: usize = 5;
+const SAMPLE_COLUMNS: usize = 10;
+/// Minstrel's own contention estimate for the tries of a segment: CW 15 doubling to 1023.
+const CW_MIN: u64 = 15;
+const CW_MAX: u64 = 1023;
+const SLOT_US: u64 = 9;
 
 /// The rates an access point may use with a station, slowest first: CCK, then HT MCS 0-7 (one
-/// stream, 20 MHz, long guard interval) for an HT station, else the OFDM rates.
+/// stream, 20 MHz, long guard interval) for an HT station, else the OFDM rates. The vendor
+/// stepper's rate set.
 pub fn rate_set(ht: bool) -> Vec<Phy> {
     let mut v: Vec<Phy> = [10u16, 20, 55, 110].iter().map(|&r| Phy::Dsss { rate_100kbps: r, short_preamble: false }).collect();
     if ht { v.extend((0..8).map(|mcs| Phy::Ht { mcs, sgi: false, bw40: false })); }
     else { v.extend([6u8, 9, 12, 18, 24, 36, 48, 54].iter().map(|&mbps| Phy::Ofdm { mbps })); }
     // CCK 11 Mbit/s is faster than HT MCS 0 (6.5) and OFDM 6 and 9: order by what a full frame
-    // moves per µs, as Minstrel compares them
+    // moves per µs
     v.sort_by_key(|&p| airtime_us(p, 1538));
     v.reverse();
     v
 }
 
+/// What the access point and the station can both do, from the station's (re)association
+/// request: HT at all, the MCS it receives (bit n for MCS n, one stream), short GI in 20 MHz.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, emu_snap::Snap)]
+pub struct StaCaps { pub ht: bool, pub mcs_mask: u8, pub sgi20: bool }
+
 /// One stage of the multi-rate retry chain: an index into the rate set and its tries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub struct Stage { pub rate: usize, pub tries: u32 }
 
+/// A Minstrel group's kind, in Linux's group order (HT groups by width, then guard interval, then
+/// streams; then CCK, then OFDM).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
+enum GroupKind { Ht { sgi: bool, bw40: bool }, Cck, Ofdm }
+
+#[derive(Clone, Debug, emu_snap::Snap)]
+struct Group {
+    kind: GroupKind,
+    /// the flat rate index of each of the group's rates the station supports
+    rates: [Option<usize>; GROUP_RATES],
+    /// where the walk through the sample table is: column and index
+    column: usize,
+    index: usize,
+    max_group_tp: [usize; 4],
+    max_group_prob: usize,
+}
+
 #[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
-struct Stats { attempts: u32, success: u32, prob: Option<f64> }
+struct Stats {
+    attempts: u32, success: u32,
+    /// all attempts and successes so far
+    att_hist: u64, succ_hist: u64,
+    /// the filtered probability and the filter's previous output
+    prob: u32, prob_1: u32,
+    retry_count: u32, retry_count_rts: u32, retry_updated: bool,
+}
+
+/// One kind of sample rates (INC, JUMP, SLOW): the group its search goes on from, the rates
+/// waiting to be sampled.
+#[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
+struct SampleKind { group: usize, rates: [Option<usize>; SAMPLE_RATES] }
+const INC: usize = 0;
+const JUMP: usize = 1;
+const SLOW: usize = 2;
+/// The order in which sample kinds take turns (`minstrel_sample_seq`).
+const SAMPLE_SEQ: [usize; 6] = [INC, JUMP, INC, JUMP, INC, SLOW];
 
 #[derive(emu_snap::Snap)]
 pub struct Minstrel {
+    /// every rate of every group, flat; `group_of` and `idx_of` say where each is
     pub rates: Vec<Phy>,
+    group_of: Vec<usize>,
+    idx_of: Vec<usize>,
+    /// the time of an average frame at each rate, ns (`minstrel_mcs_groups[].duration`)
+    duration_ns: Vec<u64>,
+    groups: Vec<Group>,
     stats: Vec<Stats>,
-    pub max_tp: [usize; 2],
+    pub max_tp: [usize; 4],
     pub max_prob: usize,
     max_rate_tries: u32,
+    /// rates the hardware takes per frame (`hw->max_rates`)
     mrr_rates: usize,
+    ht: bool,
+    /// the rate table the hardware gets
+    table: Vec<Stage>,
     last_update_us: u64,
-    last_sample_us: u64,
-    rng: SplitMix64,
-    /// the average number of MPDUs per PPDU (EWMA), for the throughput of a rate
-    avg_ampdu: f64,
+    sample_time_us: u64,
+    sample_seq: usize,
+    sample: [SampleKind; 3],
+    /// columns of a random permutation of a group's rate indices each (`sample_table`)
+    sample_table: Vec<[u8; GROUP_RATES]>,
+    /// the average A-MPDU length (1/4096) and this interval's PPDUs and MPDUs
+    avg_ampdu: u32,
+    ampdu_mpdus: u32,
+    ampdu_ppdus: u32,
+    /// per-PPDU overhead (µs): preamble, SIFS and ACK for HT; the ACK for CCK and OFDM; with
+    /// RTS/CTS (`mi->overhead*`)
+    overhead_us: u64, overhead_rts_us: u64, overhead_legacy_us: u64, overhead_legacy_rts_us: u64,
     /// the last chain leads with a sampled rate: its PPDU is a rate control probe, sent alone
     pub sampling: bool,
 }
 
+/// `ieee80211_frame_duration`: a frame of `len` bytes (without FCS) at `phy`, SIFS included.
+fn frame_duration_us(phy: Phy, len: usize) -> u64 {
+    // our airtime adds the 6 µs signal extension to ERP-OFDM, which mac80211 counts with SIFS
+    SIFS_US + airtime_us(phy, len + 4)
+}
+
 impl Minstrel {
-    /// Before any statistics, the fastest rates are tried first and the slowest is the fallback.
-    pub fn new(rates: Vec<Phy>, max_rate_tries: u32, mrr_rates: usize, rng: SplitMix64, now_us: u64) -> Self {
+    /// The groups both sides support, the statistics empty, and the first update done: the
+    /// table starts at the lowest rate, and sampling climbs from there.
+    pub fn new(caps: StaCaps, max_rate_tries: u32, mrr_rates: usize, mut rng: SplitMix64, now_us: u64) -> Self {
+        let mut kinds = Vec::new();
+        if caps.ht {
+            kinds.push(GroupKind::Ht { sgi: false, bw40: false });
+            if caps.sgi20 { kinds.push(GroupKind::Ht { sgi: true, bw40: false }); }
+        }
+        kinds.push(GroupKind::Cck);
+        if !caps.ht { kinds.push(GroupKind::Ofdm); }
+        let (mut rates, mut group_of, mut idx_of, mut duration_ns, mut groups) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for &kind in &kinds {
+            let g = groups.len();
+            let mut slots = [None; GROUP_RATES];
+            let members: Vec<(usize, Phy)> = match kind {
+                GroupKind::Ht { sgi, bw40 } => (0..8u8).filter(|m| caps.mcs_mask & (1 << m) != 0).map(|mcs| (mcs as usize, Phy::Ht { mcs, sgi, bw40 })).collect(),
+                GroupKind::Cck => [10u16, 20, 55, 110].iter().enumerate().map(|(i, &r)| (i, Phy::Dsss { rate_100kbps: r, short_preamble: false })).collect(),
+                GroupKind::Ofdm => [6u8, 9, 12, 18, 24, 36, 48, 54].iter().enumerate().map(|(i, &mbps)| (i, Phy::Ofdm { mbps })).collect(),
+            };
+            for (i, phy) in members {
+                slots[i] = Some(rates.len());
+                rates.push(phy); group_of.push(g); idx_of.push(i); duration_ns.push(Self::duration(phy));
+            }
+            // a group the station supports none of is not offered
+            if slots.iter().any(Option::is_some) { groups.push(Group { kind, rates: slots, column: 0, index: 0, max_group_tp: [0; 4], max_group_prob: 0 }); }
+        }
+        let ht = groups.iter().any(|g| matches!(g.kind, GroupKind::Ht { .. }));
+        let sample_table = (0..SAMPLE_COLUMNS).map(|_| {
+            let mut col: [u8; GROUP_RATES] = std::array::from_fn(|i| i as u8);
+            for i in (1..GROUP_RATES).rev() { col.swap(i, rng.below(i as u64 + 1) as usize); }
+            col
+        }).collect();
+        let ofdm6 = Phy::Ofdm { mbps: 6 };
+        let ack = frame_duration_us(ofdm6, 10);
+        let overhead_us = frame_duration_us(ofdm6, 0) + ack;
+        // the station's lowest rate answers legacy frames: 1 Mbit/s, long preamble
+        let ack_legacy = frame_duration_us(Phy::Dsss { rate_100kbps: 10, short_preamble: false }, 10);
         let n = rates.len();
-        Minstrel { stats: vec![Stats::default(); n], max_tp: [n - 1, n.saturating_sub(2)], max_prob: 0, max_rate_tries, mrr_rates,
-                   last_update_us: now_us, last_sample_us: now_us, rng, avg_ampdu: 1.0, sampling: false, rates }
+        let mut m = Minstrel {
+            rates, group_of, idx_of, duration_ns, groups, stats: vec![Stats::default(); n], max_tp: [0; 4], max_prob: 0,
+            max_rate_tries, mrr_rates, ht, table: Vec::new(), last_update_us: now_us, sample_time_us: now_us, sample_seq: 0,
+            sample: [SampleKind::default(); 3], sample_table, avg_ampdu: ONE, ampdu_mpdus: 0, ampdu_ppdus: 0,
+            overhead_us, overhead_rts_us: overhead_us + 2 * ack, overhead_legacy_us: ack_legacy, overhead_legacy_rts_us: 3 * ack_legacy,
+            sampling: false,
+        };
+        m.update_stats(now_us);
+        m.update_rates();
+        m
     }
-    fn prob(&self, i: usize) -> f64 { self.stats[i].prob.unwrap_or(0.0) }
-    /// Bytes per µs a rate moves at its probability, A-MPDUs of the average length.
-    fn throughput(&self, i: usize) -> f64 {
-        let p = self.prob(i);
-        if p < 0.10 { return 0.0; }
-        let n = if matches!(self.rates[i], Phy::Ht { .. }) { self.avg_ampdu.max(1.0) } else { 1.0 };
-        let bytes = 1538.0 * n;
-        p.min(0.90) * bytes / airtime_us(self.rates[i], bytes as usize) as f64
+
+    /// The time of an average frame (1200 bytes) at `phy`, ns: for HT its share of the data
+    /// symbols of an A-MPDU of 16 (the preamble is overhead); for CCK and OFDM the whole frame,
+    /// preamble and SIFS included, as Minstrel's duration tables have them.
+    fn duration(phy: Phy) -> u64 {
+        const AVG_PKT: u64 = 1200;
+        const AVG_AMPDU: u64 = 16;
+        match phy {
+            Phy::Ht { mcs, sgi, bw40 } => {
+                let ndbps = super::phy::ht_ndbps(mcs, bw40);
+                let nsym = (AVG_PKT * AVG_AMPDU * 8).div_ceil(ndbps);
+                nsym * if sgi { 3600 } else { 4000 } / AVG_AMPDU
+            }
+            Phy::Dsss { rate_100kbps, .. } => 1000 * (SIFS_US + 192 + 8 * (AVG_PKT + 4) * 10 / rate_100kbps as u64),
+            Phy::Ofdm { mbps } => 1000 * (16 + 16 + 4 + 4 * ((16 + 8 * (AVG_PKT + 4) + 6) / (4 * mbps as u64))),
+        }
     }
-    /// Tries of an average PPDU that fit in the 6 ms segment, at most `max_rate_tries`, 2 below
-    /// 20 % (`minstrel_calc_retransmit`, `minstrel_ht_set_rate`).
-    fn tries(&self, i: usize) -> u32 {
-        let n = if matches!(self.rates[i], Phy::Ht { .. }) { self.avg_ampdu.max(1.0) } else { 1.0 };
-        let fit = (SEGMENT_US / airtime_us(self.rates[i], (1538.0 * n) as usize).max(1)) as u32;
-        let t = fit.clamp(1, self.max_rate_tries);
-        if self.stats[i].prob.is_some() && self.prob(i) < 0.20 { t.min(2) } else { t }
+
+    fn legacy(&self, i: usize) -> bool { !matches!(self.groups[self.group_of[i]].kind, GroupKind::Ht { .. }) }
+    fn prob(&self, i: usize) -> u32 { self.stats[i].prob }
+    /// The lowest supported rate of group `g` (Linux's `MI_RATE(group, 0)`).
+    fn group_base(&self, g: usize) -> usize { self.groups[g].rates.iter().flatten().copied().next().expect("a group has rates") }
+
+    /// The average A-MPDU length for throughput and tries.
+    fn avg_ampdu_len(&self) -> u64 {
+        if self.avg_ampdu != 0 { return (self.avg_ampdu >> 12) as u64; }
+        if self.legacy(self.max_tp[0]) { return 1; }
+        match self.duration_ns[self.max_tp[0]] { d if d > 400_000 => 2, d if d > 250_000 => 4, d if d > 150_000 => 8, _ => 16 }
     }
-    /// The retry chain for the next PPDU at `now_us`: a sampled rate first every 20 ms.
-    pub fn chain(&mut self, now_us: u64) -> Vec<Stage> {
-        self.update(now_us);
-        let mut chain = Vec::with_capacity(self.mrr_rates);
-        self.sampling = false;
-        if now_us.saturating_sub(self.last_sample_us) >= SAMPLE_US {
-            self.last_sample_us = now_us;
-            // a rate faster than the best one: what might do better
-            let candidates: Vec<usize> = (self.max_tp[0] + 1..self.rates.len()).collect();
-            if !candidates.is_empty() {
-                let i = candidates[self.rng.below(candidates.len() as u64) as usize];
-                chain.push(Stage { rate: i, tries: 1 });
-                self.sampling = true;
+    /// Throughput of rate `i` at probability `prob`, in Minstrel's units (frames per 10 ms).
+    fn tp_at(&self, i: usize, prob: u32) -> u64 {
+        if prob < frac(10, 100) { return 0; }
+        let (overhead, ampdu) = if self.legacy(i) { (self.overhead_legacy_us, 1) } else { (self.overhead_us, self.avg_ampdu_len().max(1)) };
+        let nsecs = 1000 * overhead / ampdu + self.duration_ns[i];
+        let prob = prob.min(frac(90, 100)) as u64;
+        (100 * (prob * 1_000_000 / nsecs)) >> 12
+    }
+    fn tp(&self, i: usize) -> u64 { self.tp_at(i, self.prob(i)) }
+
+    /// Put rate `i` into a list sorted by throughput, then probability (`minstrel_ht_sort_best_tp_rates`).
+    fn sort_into(&self, list: &mut [usize; 4], i: usize) {
+        let (tp, prob) = (self.tp(i), self.prob(i));
+        let mut j = 4;
+        while j > 0 {
+            let other = list[j - 1];
+            let (otp, oprob) = (self.tp(other), self.prob(other));
+            if tp < otp || (tp == otp && prob <= oprob) { break; }
+            j -= 1;
+        }
+        if j < 4 {
+            list.copy_within(j..3, j + 1);
+            list[j] = i;
+        }
+    }
+
+    /// Consider rate `i` for the most probable rate overall (`dest`) and of its group.
+    fn best_prob(&mut self, dest: &mut usize, i: usize) {
+        let g = self.group_of[i];
+        let (dest_prob, dest_tp) = (self.prob(*dest), self.tp(*dest));
+        let top = self.max_tp[0];
+        // a CCK rate does not aggregate: not while the best throughput is HT
+        if self.legacy(i) && !self.legacy(top) { return; }
+        // a rate faster than the best throughput but less probable
+        if self.duration_ns[top] > self.duration_ns[i] && self.prob(i) < self.prob(top) { return; }
+        let gp = self.groups[g].max_group_prob;
+        if self.prob(i) > frac(75, 100) {
+            let tp = self.tp(i);
+            if tp > dest_tp { *dest = i; }
+            if tp > self.tp(gp) { self.groups[g].max_group_prob = i; }
+        } else {
+            if self.prob(i) > dest_prob { *dest = i; }
+            if self.prob(i) > self.prob(gp) { self.groups[g].max_group_prob = i; }
+        }
+    }
+
+    /// The interval's counts into the probability (`minstrel_ht_calc_rate_stats`).
+    fn calc_rate_stats(s: &mut Stats) {
+        if s.attempts > 0 {
+            let input = (frac(1, 1) as u64 * s.success as u64 / s.attempts as u64).max(1) as i64;
+            let (y1, y2) = (s.prob as i64, s.prob_1 as i64);
+            let y = if y1 == 0 { input } else {
+                let v = (FILTER_A * input + FILTER_B * y1 + FILTER_C * y2) >> 12;
+                if v > ONE as i64 { ONE as i64 } else if v < 0 { 1 } else { v }
+            };
+            s.prob_1 = y1 as u32;
+            s.prob = y as u32;
+            s.att_hist += s.attempts as u64;
+            s.succ_hist += s.success as u64;
+        }
+        s.attempts = 0;
+        s.success = 0;
+    }
+
+    /// The update (`minstrel_ht_update_stats`): probabilities, the best rates, the sample rates.
+    fn update_stats(&mut self, now_us: u64) {
+        if self.ampdu_ppdus > 0 {
+            let new = (self.ampdu_mpdus as i64) * ONE as i64 / self.ampdu_ppdus as i64;
+            let old = self.avg_ampdu as i64;
+            self.avg_ampdu = (old + (128 - EWMA_KEEP) * (new - old) / 128) as u32;
+            self.ampdu_mpdus = 0;
+            self.ampdu_ppdus = 0;
+        }
+        let cck = self.groups.iter().position(|g| g.kind == GroupKind::Cck);
+        let ofdm = self.groups.iter().position(|g| g.kind == GroupKind::Ofdm);
+        let legacy_base = self.group_base(cck.or(ofdm).unwrap_or(0));
+        // the lowest HT rate when the station has HT: what everything starts from and falls to
+        let mcs_base = if self.ht { self.group_base(0) } else { self.group_base(cck.or(ofdm).unwrap_or(0)) };
+        let mut tmp_legacy = [legacy_base; 4];
+        let mut tmp_mcs = [mcs_base; 4];
+        for g in 0..self.groups.len() {
+            let mut tmp_group = [self.group_base(g); 4];
+            let into_legacy = self.groups[g].kind == GroupKind::Cck && self.ht;
+            let mut last_prob = 0;
+            for idx in (0..GROUP_RATES).rev() {
+                let Some(i) = self.groups[g].rates[idx] else { continue };
+                let s = &mut self.stats[i];
+                s.retry_updated = false;
+                Self::calc_rate_stats(s);
+                // an untried rate is taken to be as good as the faster ones of its group
+                if s.att_hist > 0 { last_prob = last_prob.max(s.prob); } else { s.prob = s.prob.max(last_prob); }
+                if self.tp(i) == 0 { continue; }
+                if into_legacy { self.sort_into(&mut tmp_legacy, i); } else { self.sort_into(&mut tmp_mcs, i); }
+                self.sort_into(&mut tmp_group, i);
+            }
+            self.groups[g].max_group_tp = tmp_group;
+        }
+        // CCK joins the list only when its best beats the best HT rate
+        if self.tp(tmp_legacy[0]) > self.tp(tmp_mcs[0]) {
+            for r in tmp_legacy { self.sort_into(&mut tmp_mcs, r); }
+        }
+        self.max_tp = tmp_mcs;
+        let mut max_prob = mcs_base;
+        for g in 0..self.groups.len() {
+            self.groups[g].max_group_prob = self.group_base(g);
+            for idx in 0..GROUP_RATES {
+                if let Some(i) = self.groups[g].rates[idx] { self.best_prob(&mut max_prob, i); }
             }
         }
-        for i in [self.max_tp[0], self.max_tp[1], self.max_prob] {
-            if chain.len() < self.mrr_rates && chain.last().is_none_or(|s: &Stage| s.rate != i) { chain.push(Stage { rate: i, tries: self.tries(i) }); }
-        }
-        chain
-    }
-    /// What one series entry did for a PPDU of `ampdu_len` MPDUs: `attempts` (its tries ×
-    /// `ampdu_len`) and the subframes acknowledged at it (the last entry tried; 0 otherwise),
-    /// as `minstrel_ht_tx_status` counts them.
-    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
-        let s = &mut self.stats[i];
-        s.attempts += attempts;
-        s.success += acked;
-        if ampdu_len > 1 { self.avg_ampdu = self.avg_ampdu * EWMA_OLD + ampdu_len as f64 * (1.0 - EWMA_OLD); }
-        // fast downgrade of the best-throughput rate
-        let s = self.stats[i];
-        if i == self.max_tp[0] && s.attempts > 30 && s.success * 4 < s.attempts {
-            self.downgrade();
-        }
-        self.update(now_us);
-    }
-    /// Move the best-throughput rates one step down.
-    fn downgrade(&mut self) {
-        if self.max_tp[0] == 0 { return; }
-        let lower = self.max_tp[0] - 1;
-        let below = |i: usize| i.min(lower);
-        self.max_tp = [lower, below(self.max_tp[1]).min(lower.saturating_sub(1))];
-        self.max_prob = self.max_prob.min(self.max_tp[1]);
-        // the statistics of the rate that failed start again
-        let s = &mut self.stats[lower + 1];
-        let cur = if s.attempts > 0 { s.success as f64 / s.attempts as f64 } else { 0.0 };
-        s.prob = Some(s.prob.map_or(cur, |p| p * EWMA_OLD + cur * (1.0 - EWMA_OLD)));
-        s.attempts = 0; s.success = 0;
-    }
-    /// The 50 ms update: probabilities from the interval's counts, then the chain's rates.
-    fn update(&mut self, now_us: u64) {
-        if now_us.saturating_sub(self.last_update_us) < UPDATE_US { return; }
+        self.max_prob = max_prob;
+        // (Linux then prefers a max_prob with fewer streams; one stream here)
+        self.refill_sample_rates();
         self.last_update_us = now_us;
-        for s in &mut self.stats {
-            if s.attempts == 0 { continue; }
-            let cur = s.success as f64 / s.attempts as f64;
-            s.prob = Some(s.prob.map_or(cur, |p| p * EWMA_OLD + cur * (1.0 - EWMA_OLD)));
-            s.attempts = 0; s.success = 0;
-        }
-        let tested: Vec<usize> = (0..self.rates.len()).filter(|&i| self.stats[i].prob.is_some()).collect();
-        if tested.is_empty() { return; }
-        let mut by_tp = tested.clone();
-        by_tp.sort_by(|&a, &b| self.throughput(b).total_cmp(&self.throughput(a)).then(b.cmp(&a)));
-        // with nothing that moves data, the chain stays as it is
-        if self.throughput(by_tp[0]) > 0.0 {
-            self.max_tp[0] = by_tp[0];
-            self.max_tp[1] = *by_tp.get(1).unwrap_or(&by_tp[0]);
-        }
-        // the best probability, the faster of two above 95 %
-        self.max_prob = *tested.iter().max_by(|&&a, &&b| {
-            let (pa, pb) = (self.prob(a).min(0.95), self.prob(b).min(0.95));
-            pa.total_cmp(&pb).then(a.cmp(&b))
-        }).unwrap();
+        self.sample_time_us = now_us;
     }
-    pub fn probability(&self, i: usize) -> Option<f64> { self.stats[i].prob }
+
+    /// The first supported rate of group `g` faster than `max_ns` per frame.
+    fn group_min_rate_offset(&self, g: usize, max_ns: u64) -> Option<usize> {
+        (0..GROUP_RATES).find(|&idx| self.groups[g].rates[idx].is_some_and(|i| self.duration_ns[i] < max_ns))
+    }
+    fn is_sample(&self, kind: usize, i: usize) -> bool {
+        self.sample[kind].rates.iter().take_while(|r| r.is_some()).any(|&r| r == Some(i))
+    }
+    /// Drop the sample rates of a kind that no longer fit the table, keep the others at the
+    /// front, and return where new ones go (`minstrel_ht_move_sample_rates`). As in Linux, a
+    /// kept rate already in place is not counted, so the next kept one takes its place.
+    fn move_sample_rates(&mut self, kind: usize, fast_ns: u64, slow_ns: u64) -> usize {
+        let mut j = 0;
+        for i in 0..SAMPLE_RATES {
+            let Some(r) = self.sample[kind].rates[i] else { continue };
+            let d = self.duration_ns[r];
+            let valid = if kind == SLOW { d > fast_ns && d < slow_ns } else { d < fast_ns };
+            if !valid { self.sample[kind].rates[i] = None; continue; }
+            if i == j { continue; }
+            self.sample[kind].rates[j] = Some(r);
+            j += 1;
+            self.sample[kind].rates[i] = None;
+        }
+        j
+    }
+    /// INC: going round the groups, the slowest rate of the next group that is faster than
+    /// max_tp[0] and not waiting yet.
+    fn next_inc_rate(&mut self, tp_ns: u64) -> Option<usize> {
+        let n = self.groups.len();
+        let mut g = self.sample[INC].group;
+        let mut found = None;
+        for _ in 0..n {
+            g = (g + 1) % n;
+            let Some(idx) = self.group_min_rate_offset(g, tp_ns) else { continue };
+            let i = self.groups[g].rates[idx].expect("supported");
+            if !self.is_sample(INC, i) { found = Some(i); break; }
+        }
+        self.sample[INC].group = g;
+        found
+    }
+    /// The next rate of group `g` along its walk through the sample table, at or above index
+    /// `offset`.
+    fn next_group_sample_rate(&mut self, g: usize, offset: usize) -> Option<usize> {
+        for _ in 0..GROUP_RATES {
+            let grp = &mut self.groups[g];
+            let idx = self.sample_table[grp.column][grp.index] as usize;
+            grp.index += 1;
+            if grp.index >= GROUP_RATES {
+                grp.index = 0;
+                grp.column = (grp.column + 1) % SAMPLE_COLUMNS;
+            }
+            if idx < offset { continue; }
+            if let Some(i) = grp.rates[idx] { return Some(i); }
+        }
+        None
+    }
+    /// JUMP: a random rate of the next group, faster than the whole table; slower ones found on
+    /// the way (but faster than the table's slowest, under 95 %) fill SLOW while it has room.
+    fn next_jump_rate(&mut self, fast_ns: u64, slow_ns: u64, slow_ofs: &mut usize) -> Option<usize> {
+        let n = self.groups.len();
+        let mut max_ns = if *slow_ofs >= SAMPLE_RATES { fast_ns } else { slow_ns };
+        let mut g = self.sample[JUMP].group;
+        let mut found = None;
+        for _ in 0..n {
+            g = (g + 1) % n;
+            let Some(offset) = self.group_min_rate_offset(g, max_ns) else { continue };
+            let Some(i) = self.next_group_sample_rate(g, offset) else { continue };
+            let d = self.duration_ns[i];
+            let kind = if d < fast_ns { JUMP } else { SLOW };
+            if self.is_sample(kind, i) { continue; }
+            if kind == JUMP { found = Some(i); break; }
+            if *slow_ofs >= SAMPLE_RATES || d >= slow_ns || self.prob(i) > frac(95, 100) { continue; }
+            self.sample[SLOW].rates[*slow_ofs] = Some(i);
+            *slow_ofs += 1;
+            if *slow_ofs >= SAMPLE_RATES { max_ns = fast_ns; }
+        }
+        self.sample[JUMP].group = g;
+        found
+    }
+    /// New sample rates for the table just chosen (`minstrel_ht_refill_sample_rates`).
+    fn refill_sample_rates(&mut self) {
+        let d = |i: usize| self.duration_ns[i];
+        let (prob_ns, tp_ns, tp2_ns) = (d(self.max_prob), d(self.max_tp[0]), d(self.max_tp[1]));
+        let fast_ns = tp_ns.min(tp2_ns).min(prob_ns);
+        let slow_ns = tp_ns.max(tp2_ns).max(prob_ns);
+        let mut i = self.move_sample_rates(INC, fast_ns, slow_ns);
+        while i < SAMPLE_RATES {
+            let Some(r) = self.next_inc_rate(tp_ns) else { break };
+            self.sample[INC].rates[i] = Some(r);
+            i += 1;
+        }
+        let mut i = self.move_sample_rates(JUMP, fast_ns, slow_ns);
+        let mut j = self.move_sample_rates(SLOW, fast_ns, slow_ns);
+        while i < SAMPLE_RATES {
+            let Some(r) = self.next_jump_rate(fast_ns, slow_ns, &mut j) else { break };
+            self.sample[JUMP].rates[i] = Some(r);
+            i += 1;
+        }
+    }
+
+    /// The tries of rate `i` that fit the segment, without and with RTS/CTS
+    /// (`minstrel_calc_retransmit`).
+    fn calc_retransmit(&mut self, i: usize) {
+        if self.prob(i) < frac(1, 10) {
+            let s = &mut self.stats[i];
+            s.retry_count = 1; s.retry_count_rts = 1;
+            return;
+        }
+        let ampdu = self.avg_ampdu_len();
+        let data = self.duration_ns[i] * ampdu / 1000;
+        let (ovh, ovh_rts) = if self.legacy(i) { (self.overhead_legacy_us, self.overhead_legacy_rts_us) } else { (self.overhead_us, self.overhead_rts_us) };
+        let mut cw = CW_MIN;
+        let contention = |cw: &mut u64| { let c = SLOT_US * *cw / 2; *cw = (2 * *cw + 1).min(CW_MAX); c };
+        let first_two = contention(&mut cw) + contention(&mut cw);
+        let (mut t, mut t_rts) = (first_two + 2 * (ovh + data), first_two + 2 * (ovh_rts + data));
+        let (mut count, mut count_rts) = (2, 2);
+        loop {
+            let c = contention(&mut cw);
+            t += c + ovh + data;
+            t_rts += c + ovh_rts + data;
+            if t_rts < SEGMENT_US { count_rts += 1; }
+            if t >= SEGMENT_US { break; }
+            count += 1;
+            if count >= self.max_rate_tries { break; }
+        }
+        let s = &mut self.stats[i];
+        s.retry_count = count; s.retry_count_rts = count_rts; s.retry_updated = true;
+    }
+    /// Table entry `offset` at rate `i` (`minstrel_ht_set_rate`): fallbacks use RTS/CTS.
+    fn set_rate(&mut self, offset: usize, i: usize) -> Stage {
+        if !self.stats[i].retry_updated { self.calc_retransmit(i); }
+        let s = self.stats[i];
+        let (count, count_rts) = if s.prob < frac(20, 100) || s.retry_count == 0 { (2, 2) } else { (s.retry_count, s.retry_count_rts) };
+        Stage { rate: i, tries: if offset > 0 { count_rts } else { count } }
+    }
+    /// The rate table (`minstrel_ht_update_rates`): max_tp[0..], one entry kept for max_prob.
+    fn update_rates(&mut self) {
+        let max_rates = self.mrr_rates.clamp(1, 4);
+        let mut table = vec![self.set_rate(0, self.max_tp[0])];
+        for k in 1..max_rates.saturating_sub(1) { table.push(self.set_rate(k, self.max_tp[k])); }
+        if table.len() < max_rates { let k = table.len(); table.push(self.set_rate(k, self.max_prob)); }
+        self.table = table;
+    }
+
+    /// The retry chain for the next PPDU at `now_us` (`minstrel_ht_get_rate` and mac80211's
+    /// `rate_control_fill_sta_table`): the table, or once the sample time has come a sample rate
+    /// with one try in its first entry.
+    pub fn chain(&mut self, now_us: u64) -> Vec<Stage> {
+        self.sampling = false;
+        if now_us >= self.sample_time_us {
+            self.sample_time_us = now_us + SAMPLE_US;
+            let kind = if self.mrr_rates > 1 { let k = SAMPLE_SEQ[self.sample_seq]; self.sample_seq = (self.sample_seq + 1) % SAMPLE_SEQ.len(); k } else { INC };
+            let taken = self.sample[kind].rates.iter_mut().find(|r| r.is_some()).and_then(Option::take);
+            if let Some(i) = taken {
+                self.sampling = true;
+                let mut chain = vec![Stage { rate: i, tries: 1 }];
+                chain.extend(self.table.iter().skip(1).copied());
+                return chain;
+            }
+        }
+        self.table.clone()
+    }
+
+    /// Replace max_tp[k] by the best of the next lower group (`minstrel_downgrade_rate`).
+    fn downgrade(&mut self, k: usize) {
+        let g = self.group_of[self.max_tp[k]];
+        if g > 0 { self.max_tp[k] = self.groups[g - 1].max_group_tp[k]; }
+    }
+
+    /// The status of a PPDU (`minstrel_ht_tx_status`): `used` the entries tried and how many
+    /// times, `acked` the MPDUs acknowledged at the last of them, out of `ampdu_len`.
+    pub fn tx_status(&mut self, used: &[Stage], acked: u32, ampdu_len: u32, now_us: u64) {
+        self.ampdu_ppdus += 1;
+        self.ampdu_mpdus += ampdu_len;
+        for (k, st) in used.iter().enumerate() {
+            let s = &mut self.stats[st.rate];
+            s.attempts += st.tries * ampdu_len;
+            if k + 1 == used.len() { s.success += acked; }
+        }
+        let mut update = false;
+        if self.mrr_rates > 1 {
+            for k in 0..2 {
+                let s = self.stats[self.max_tp[k]];
+                if s.attempts > 30 && s.success < s.attempts / 4 { self.downgrade(k); update = true; }
+            }
+        }
+        if now_us > self.last_update_us + UPDATE_US {
+            update = true;
+            self.update_stats(now_us);
+        }
+        if update { self.update_rates(); }
+    }
+
+    pub fn probability(&self, i: usize) -> Option<f64> { (self.stats[i].att_hist > 0).then(|| self.stats[i].prob as f64 / ONE as f64) }
 }
 
 /// The vendor model: one current rate, stepped by its packet error rate.
@@ -188,11 +577,15 @@ impl Stepper {
         (0..3).filter_map(|k| self.current.checked_sub(k)).map(|rate| Stage { rate, tries: self.max_rate_tries }).collect()
     }
     fn set(&mut self, i: usize, now_us: u64) { self.current = i; self.failed_run = 0; self.sent = 0; self.lost = 0; self.since_us = now_us; }
-    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
-        if i != self.current { return; }
-        let mpdus = if acked > 0 { ampdu_len } else { attempts };
-        self.sent += mpdus; self.lost += mpdus - acked;
-        self.failed_run = if acked == 0 { self.failed_run + 1 } else { 0 };
+    /// What the PPDU did at the current rate (the chain's first entry): its tries there, and
+    /// whether the MPDUs were acknowledged there.
+    pub fn tx_status(&mut self, used: &[Stage], acked: u32, ampdu_len: u32, now_us: u64) {
+        let Some(first) = used.first() else { return };
+        if first.rate != self.current { return; }
+        let acked_here = if used.len() == 1 { acked } else { 0 };
+        let mpdus = if acked_here > 0 { ampdu_len } else { first.tries * ampdu_len };
+        self.sent += mpdus; self.lost += mpdus - acked_here;
+        self.failed_run = if acked_here == 0 { self.failed_run + 1 } else { 0 };
         let per = self.lost as f64 / self.sent.max(1) as f64;
         if self.current > 0 && (self.failed_run >= self.fail_ppdus || (self.sent >= 10 && per > self.per_down)) {
             self.set(self.current - 1, now_us);
@@ -213,8 +606,10 @@ impl RateCtl {
     pub fn chain(&mut self, now_us: u64, max_rate_tries: u32) -> Vec<Stage> {
         match self { RateCtl::Minstrel(m) => m.chain(now_us), RateCtl::Stepper(s) => s.chain(), RateCtl::Fixed(_) => vec![Stage { rate: 0, tries: max_rate_tries }] }
     }
-    pub fn feedback(&mut self, i: usize, attempts: u32, acked: u32, ampdu_len: u32, now_us: u64) {
-        match self { RateCtl::Minstrel(m) => m.feedback(i, attempts, acked, ampdu_len, now_us), RateCtl::Stepper(s) => s.feedback(i, attempts, acked, ampdu_len, now_us), RateCtl::Fixed(_) => {} }
+    /// A PPDU's status: the entries of its chain tried and how often, the MPDUs acknowledged at
+    /// the last, of `ampdu_len`.
+    pub fn tx_status(&mut self, used: &[Stage], acked: u32, ampdu_len: u32, now_us: u64) {
+        match self { RateCtl::Minstrel(m) => m.tx_status(used, acked, ampdu_len, now_us), RateCtl::Stepper(s) => s.tx_status(used, acked, ampdu_len, now_us), RateCtl::Fixed(_) => {} }
     }
     /// The rate data goes at now (the chain's first stage), for the report.
     pub fn current(&self) -> Phy {
@@ -226,94 +621,174 @@ impl RateCtl {
 mod tests {
     use super::*;
 
-    fn minstrel() -> Minstrel { Minstrel::new(rate_set(true), 10, 4, SplitMix64::new(1), 0) }
-    fn mcs(m: &Minstrel, i: usize) -> Phy { m.rates[i] }
+    const ESP32: StaCaps = StaCaps { ht: true, mcs_mask: 0xff, sgi20: true };
+    fn minstrel() -> Minstrel { Minstrel::new(ESP32, 10, 4, SplitMix64::new(1), 0) }
+    fn ht(mcs: u8, sgi: bool) -> Phy { Phy::Ht { mcs, sgi, bw40: false } }
+    fn index(m: &Minstrel, phy: Phy) -> usize { m.rates.iter().position(|&p| p == phy).unwrap() }
 
-    #[test]
-    fn the_rate_set_has_cck_and_ht_slowest_first() {
-        let r = rate_set(true);
-        assert_eq!(r.len(), 12);
-        assert_eq!(r[0], Phy::Dsss { rate_100kbps: 10, short_preamble: false });
-        assert_eq!(r[11], Phy::Ht { mcs: 7, sgi: false, bw40: false });
-        assert!(r.windows(2).all(|w| airtime_us(w[0], 1538) >= airtime_us(w[1], 1538)));
-    }
-
-    #[test]
-    fn it_starts_fast_and_keeps_a_rate_that_works() {
-        let mut m = minstrel();
-        let top = m.rates.len() - 1;
-        for t in 0..20 {
-            let c = m.chain(t * 5_000);
-            let first = c.iter().find(|s| s.rate == top).copied().expect("the fastest rate in the chain");
-            assert!(first.tries >= 1 && first.tries <= 10);
-            m.feedback(top, 6, 6, 6, t * 5_000);
+    /// One PPDU of `ampdu` MPDUs along the chain at `now`: each try at a rate `works` accepts
+    /// succeeds, the others fail; the status goes back as the driver reports it.
+    fn send(m: &mut Minstrel, now: u64, ampdu: u32, works: &dyn Fn(Phy) -> bool) -> Option<Phy> {
+        let chain = m.chain(now);
+        let mut used = Vec::new();
+        for st in &chain {
+            let ok = works(m.rates[st.rate]);
+            used.push(Stage { rate: st.rate, tries: if ok { 1 } else { st.tries } });
+            if ok { m.tx_status(&used, ampdu, ampdu, now); return Some(m.rates[st.rate]); }
         }
-        assert_eq!(m.max_tp[0], top);
-        assert!(m.probability(top).unwrap() > 0.99);
+        m.tx_status(&used, 0, ampdu, now);
+        None
     }
 
     #[test]
-    fn the_ewma_keeps_three_quarters_of_the_old_probability_every_50_ms() {
-        let mut m = minstrel();
-        let top = m.rates.len() - 1;
-        m.feedback(top, 10, 10, 10, 1_000);
-        m.feedback(top, 1, 1, 1, 50_000);                       // the update: 11/11
-        assert_eq!(m.probability(top), Some(1.0));
-        m.feedback(top, 10, 5, 10, 60_000);
-        m.feedback(top, 10, 5, 10, 99_999);                      // within the interval: no change yet
-        assert_eq!(m.probability(top), Some(1.0));
-        m.feedback(top, 0, 0, 0, 100_000);                      // 10/20 enters at 25 %
-        assert!((m.probability(top).unwrap() - (0.75 + 0.25 * 0.5)).abs() < 1e-9);
+    fn the_groups_follow_the_stations_capabilities_and_linux_order() {
+        let m = minstrel();
+        assert_eq!(m.rates.len(), 8 + 8 + 4, "HT20 long GI, HT20 short GI, CCK");
+        assert_eq!(m.rates[0], ht(0, false));
+        assert_eq!(m.rates[8], ht(0, true));
+        assert_eq!(m.rates[16], Phy::Dsss { rate_100kbps: 10, short_preamble: false });
+        let no_sgi = Minstrel::new(StaCaps { sgi20: false, ..ESP32 }, 10, 4, SplitMix64::new(1), 0);
+        assert_eq!(no_sgi.rates.len(), 12);
+        let legacy = Minstrel::new(StaCaps::default(), 10, 4, SplitMix64::new(1), 0);
+        assert!(legacy.rates.iter().all(|p| !matches!(p, Phy::Ht { .. })) && legacy.rates.len() == 12, "CCK and OFDM");
     }
 
     #[test]
-    fn missing_block_acks_downgrade_fast_after_30_attempts_under_25_percent() {
+    fn a_new_station_starts_at_mcs0_and_sampling_climbs_to_the_top() {
         let mut m = minstrel();
-        let top = m.rates.len() - 1;
-        // five unanswered A-MPDUs of 6 = 30 attempts: not yet
-        for k in 0..5 { m.feedback(top, 6, 0, 6, 1_000 + k); }
-        assert_eq!(m.max_tp[0], top, "30 attempts are not more than 30");
-        m.feedback(top, 6, 0, 6, 1_010);
-        assert!(m.max_tp[0] < top, "down without waiting for the 50 ms update");
-        assert_eq!(mcs(&m, m.max_tp[0]), Phy::Ht { mcs: 6, sgi: false, bw40: false });
-        // and again, one A-MPDU set at a time, as long as nothing is answered: down to CCK
-        let mut t = 2_000;
-        while m.max_tp[0] > 0 { let r = m.max_tp[0]; for _ in 0..6 { m.feedback(r, 6, 0, 6, t); t += 1; } }
-        assert_eq!(mcs(&m, 0), Phy::Dsss { rate_100kbps: 10, short_preamble: false }, "1 Mbit/s at the bottom");
-        assert!(t < 50_000, "all within one update interval");
+        assert_eq!(m.rates[m.max_tp[0]], ht(0, false));
+        assert_eq!(m.table.len(), 4);
+        assert!(m.table.iter().all(|s| s.rate == m.max_tp[0] && s.tries == 2), "nothing known: MCS 0, two tries each");
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|_| true); t += 1_000; }
+        assert_eq!(m.rates[m.max_tp[0]], ht(7, true), "72.2 Mbit/s when everything works");
+        assert!(m.table[0].tries > 2 && m.table[0].tries <= 10);
     }
 
     #[test]
-    fn a_rate_under_20_percent_gets_two_tries() {
+    fn probabilities_go_through_the_second_order_filter_in_intervals_with_attempts() {
         let mut m = minstrel();
-        let i = 5;
-        m.feedback(i, 10, 1, 10, 1_000);
-        m.chain(60_000);
-        assert!(m.tries(i) <= 2);
-        assert!(m.tries(m.rates.len() - 1) <= 10);
+        let i = index(&m, ht(3, false));
+        m.tx_status(&[Stage { rate: i, tries: 1 }], 1, 1, 1_000);
+        m.tx_status(&[], 0, 1, 51_001);                         // the update: 1/1 -> 100 %
+        assert_eq!(m.stats[i].prob, ONE);
+        m.tx_status(&[], 0, 1, 102_002);                        // no attempts: unchanged
+        assert_eq!(m.stats[i].prob, ONE);
+        // failures (the input is 1, not 0): with the filter's older output still 0 the first
+        // stays clamped at 4096; then (1173 + 5273 * 4096 - 2350 * 4096) >> 12 = 2923, 1413, 142
+        let mut expect = [4096u32, 2923, 1413, 142].into_iter();
+        let mut t = 102_002;
+        for _ in 0..4 {
+            m.tx_status(&[Stage { rate: i, tries: 1 }], 0, 1, t + 1);
+            t += 51_000;
+            m.tx_status(&[], 0, 1, t);
+            assert_eq!(m.stats[i].prob, expect.next().unwrap());
+        }
     }
 
     #[test]
-    fn a_sample_rate_leads_the_chain_every_20_ms() {
+    fn untried_slower_rates_are_taken_as_good_as_the_faster_ones() {
         let mut m = minstrel();
-        m.max_tp = [5, 4];
-        let a = m.chain(1_000);
-        let b = m.chain(25_000);
-        assert!(a.len() <= 4 && b.len() <= 4);
-        assert_eq!(b[0].tries, 1, "the sample is tried once");
+        let top = index(&m, ht(7, false));
+        m.tx_status(&[Stage { rate: top, tries: 1 }], 1, 1, 1_000);
+        m.tx_status(&[], 0, 1, 51_001);
+        for mcs in 0..7 { assert_eq!(m.stats[index(&m, ht(mcs, false))].prob, ONE, "MCS {mcs}"); }
+        assert_eq!(m.probability(index(&m, ht(3, false))), None, "inherited, not measured");
+    }
+
+    #[test]
+    fn the_table_is_three_throughputs_and_the_best_probability_and_a_sample_leads_with_one_try() {
+        let mut m = minstrel();
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|p| p != ht(7, true)); t += 1_000; }
+        assert_eq!(m.table.iter().map(|s| s.rate).collect::<Vec<_>>(), vec![m.max_tp[0], m.max_tp[1], m.max_tp[2], m.max_prob]);
+        assert_eq!(m.rates[m.max_tp[0]], ht(7, false));
+        // the sample time has come again: a sample first, the table's entries 1-3 behind it
+        let c = m.chain(t + SAMPLE_US);
+        if m.sampling {
+            assert_eq!(c[0].tries, 1);
+            assert_eq!(&c[1..], &m.table[1..]);
+        }
+        let c = m.chain(t + SAMPLE_US + 1);
+        assert!(!m.sampling && c == m.table, "then not again before 20 ms");
+    }
+
+    #[test]
+    fn sudden_death_of_the_short_gi_group_falls_to_the_long_gi_groups_best() {
+        let mut m = minstrel();
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|_| true); t += 1_000; }
+        assert_eq!(m.rates[m.max_tp[0]], ht(7, true));
+        // unanswered A-MPDUs of 8 at the top rate within the interval, until under a quarter of
+        // its attempts succeeded
+        let top = m.max_tp[0];
+        let t = m.last_update_us + 1;
+        while m.stats[top].success >= m.stats[top].attempts / 4 { assert_eq!(m.max_tp[0], top); m.tx_status(&[Stage { rate: top, tries: 1 }], 0, 8, t); }
+        assert_eq!(m.rates[m.max_tp[0]], ht(7, false), "the long-GI group's best, not a slower rate");
+        // and from the long-GI group there is no lower group of one stream: it stays
+        let top = m.max_tp[0];
+        for _ in 0..8 { m.tx_status(&[Stage { rate: top, tries: 1 }], 0, 8, t); }
+        assert_eq!(m.rates[m.max_tp[0]], ht(7, false));
+    }
+
+    #[test]
+    fn sampling_never_goes_below_the_tables_slowest_rate() {
+        let mut m = minstrel();
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|_| true); t += 1_000; }
+        let slowest = m.table.iter().map(|s| m.duration_ns[s.rate]).max().unwrap();
+        for _ in 0..200 {
+            t += SAMPLE_US;
+            let c = m.chain(t);
+            if m.sampling { assert!(m.duration_ns[c[0].rate] < slowest, "{:?}", m.rates[c[0].rate]); }
+        }
+    }
+
+    #[test]
+    fn after_a_sudden_move_the_statistics_walk_the_table_down_to_what_works() {
+        let mut m = minstrel();
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|_| true); t += 1_000; }
+        // from here only MCS 0 and 1 and CCK get through: every 5 ms one frame
+        let works = |p: Phy| matches!(p, Phy::Ht { mcs: 0..=1, .. } | Phy::Dsss { .. });
+        let start = t;
+        let mut first_ok = None;
+        while t < start + 2_000_000 {
+            let r = send(&mut m, t, 1, &works);
+            if std::env::var("MINSTREL_TRACE").is_ok() { eprintln!("{} {:?} {:?} {:?}", t - start, r, m.table.iter().map(|s| (m.rates[s.rate], s.tries)).collect::<Vec<_>>(), m.sampling); }
+            if r.is_some() && first_ok.is_none() { first_ok = Some(t - start); }
+            t += 5_000;
+        }
+        let first_ok = first_ok.expect("a frame got through");
+        // the table walks down a rate or two per update with attempts: MCS 1 after about 400 ms
+        assert!(first_ok <= 600_000, "{first_ok} us");
+        assert!(works(m.rates[m.max_tp[0]]), "settled on {:?}", m.rates[m.max_tp[0]]);
+    }
+
+    #[test]
+    fn tries_fit_the_segment_and_are_two_under_20_percent() {
+        let mut m = minstrel();
+        let mut t = 0;
+        while t < 1_000_000 { send(&mut m, t, 8, &|_| true); t += 1_000; }
+        let i = m.max_tp[0];
+        m.calc_retransmit(i);
+        let s = m.stats[i];
+        assert!(s.retry_count > 2 && s.retry_count <= 10 && s.retry_count_rts <= s.retry_count, "{s:?}");
+        m.stats[i].prob = frac(15, 100);
+        assert_eq!(m.set_rate(0, i).tries, 2);
     }
 
     #[test]
     fn the_stepper_steps_down_on_failures_and_probes_up_later() {
         let mut s = Stepper::new(rate_set(true), 2, 0.30, 0.10, 100_000, 7, 0);
         let top = s.current;
-        s.feedback(top, 4, 0, 4, 1_000);
+        s.tx_status(&[Stage { rate: top, tries: 4 }], 0, 1, 1_000);
         assert_eq!(s.current, top);
-        s.feedback(top, 4, 0, 4, 2_000);
+        s.tx_status(&[Stage { rate: top, tries: 4 }], 0, 1, 2_000);
         assert_eq!(s.current, top - 1, "two failed PPDUs in a row");
-        s.feedback(top - 1, 4, 4, 4, 50_000);
+        s.tx_status(&[Stage { rate: top - 1, tries: 1 }], 4, 4, 50_000);
         assert_eq!(s.current, top - 1);
-        s.feedback(top - 1, 4, 4, 4, 102_000);
+        s.tx_status(&[Stage { rate: top - 1, tries: 1 }], 4, 4, 102_000);
         assert_eq!(s.current, top, "100 ms clean: one up");
     }
 }

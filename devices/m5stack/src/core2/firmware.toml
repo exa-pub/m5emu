@@ -35,7 +35,7 @@ script = """
 11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
 11.5 serial b=bytes(1460); t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.101', 5001)); exec("for i in range(200):\\n s.write(b)"); s.close(); print('UPLOADED', time.ticks_diff(time.ticks_ms(), t) < 2000)
 """
-console = ["CONNECTED True 10.0.2.15", "UPLOADED True", "data frames by rate (Mbit/s): 19.5: 10, 13.0: 205, 6.0: 31"]
+console = ["CONNECTED True 10.0.2.15", "UPLOADED True", "data frames by rate (Mbit/s): 19.5: 55, 13.0: 205, 6.0: 33"]
 screen = false
 notes = "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
 
@@ -57,6 +57,43 @@ script = """
 console = ["CONNECTED True 10.0.2.15", "LAST 2 S AT 100 M True"]
 screen = false
 notes = "An upload to the world's sink while the device walks from 2 to 100 m at 10 m/s keeps going: the library steps its rate down from 72.2 Mbit/s (MCS 7) as the ACKs' SNR (the transmit result word's bits 23:16) and its retries tell it, and moves over 200 kB in its last 2 s at 100 m."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "downlink-jump"
+seconds = 21
+script = """
+0.0 world device at 2,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.2 serial b=bytearray(1460); s=socket.socket(); s.connect(('10.0.2.100', 5001)); T=time.ticks_ms; D=time.ticks_diff
+11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 8000:\\n x=s.readinto(b)\\n n+=x\\n if D(T(), t0) > 4000: m+=x"); print('BEFORE', n - m > 1000000, 'AFTER', m > 30000)
+13.0 world device at 90,0
+"""
+console = ["CONNECTED True 10.0.2.15", "BEFORE True AFTER True", "data at 21.6 Mbit/s"]
+screen = false
+notes = "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions and the transfer resumes 1.9 s after the jump, at 21.6 Mbit/s (MCS 2, short GI) as at 90 m from the start."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uplink-jump"
+seconds = 21
+script = """
+0.0 world device at 2,0
+0.1 world ap LAB ssid=Lab psk=m5emu-lab profile=openwrt-mt7915 at 0,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('Lab', 'm5emu-lab')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.2 serial b=bytes(1460); s=socket.socket(); s.connect(('10.0.2.101', 5001)); T=time.ticks_ms; D=time.ticks_diff
+11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 8000:\\n s.write(b)\\n n+=1460\\n if D(T(), t0) > 4000: m+=1460"); print('BEFORE', n - m > 1000000, 'AFTER', m > 1000000)
+13.0 world device at 90,0
+"""
+console = ["CONNECTED True 10.0.2.15", "BEFORE True AFTER True", "(openwrt-mt7915)"]
+screen = false
+notes = "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (firmware rate control, the vendor stepper, which sees every aggregate), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station again 1.2 s after the jump and the upload goes on at about 300 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world.md, Rate control as Linux runs it)."
 
 [[firmware]]
 name = "UIFlow2 v2.5.5 (GitHub release)"

@@ -278,6 +278,9 @@ pub struct VirtualAp {
     /// it takes (bytes), from its HT capabilities' A-MPDU parameters
     pub sta_qos: bool,
     pub sta_ampdu_max: Option<usize>,
+    /// what of HT the station and the access point share (its HT capabilities: MCS it receives,
+    /// short GI in 20 MHz; this access point sets short GI 20 itself), for the rate control
+    pub sta_caps: rate::StaCaps,
     /// the next sequence number of QoS data, TID 0
     pub seq_tid0: u16,
     /// the block-ack agreement for TID 0: None, requested (dialog token), or its window size
@@ -344,7 +347,7 @@ impl VirtualAp {
         }
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0, tim_unicast: false, tim_group: false, dtim_sent: false,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, sta_caps: rate::StaCaps::default(), seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
                     name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0, btm_token: 0, btm_status: None, btm_disassoc_at: None }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
@@ -592,6 +595,10 @@ impl VirtualAp {
                 self.sta_qos = offered.iter().any(|(id, d)| *id == 221 && d.starts_with(&[0x00, 0x50, 0xf2, 2, 0]));
                 // HT capabilities: A-MPDU parameters bits 1:0 are the exponent, 2^(13 + e) - 1 bytes
                 self.sta_ampdu_max = offered.iter().find(|(id, d)| *id == 45 && d.len() >= 3).filter(|_| self.sta_qos).map(|(_, d)| (1usize << (13 + (d[2] & 3))) - 1);
+                // HT Capabilities Information bit 5 short GI 20; the Supported MCS Set's first
+                // byte the MCS 0-7 it receives (9.4.2.55.2, 9.4.2.55.4)
+                self.sta_caps = offered.iter().find(|(id, d)| *id == 45 && d.len() >= 4)
+                    .map_or(rate::StaCaps::default(), |(_, d)| rate::StaCaps { ht: true, mcs_mask: d[3], sgi20: d[0] & 0x20 != 0 });
                 self.ba = BaState::None;
                 // a reassociation request is answered with a reassociation response
                 let mut r = self.hdr(if st == 2 { 3 << 4 } else { 1 << 4 }, &a2, &self.cfg.bssid.clone());

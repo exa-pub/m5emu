@@ -186,6 +186,10 @@ Known discrepancies:
   has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
   agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
 - WiFi access point profiles:
+  - `openwrt-ath9k` runs Minstrel-HT and ath9k's retries as Linux v6.12 has them, but sends the
+    fallback entries without the RTS/CTS Minstrel asks for, leaves out the short-preamble CCK
+    rates, draws Minstrel's sample table from the seed, and aggregates within the station's
+    block-ack window where ath9k takes 64 frames from its A-MPDU length.
   - The vendor ones (`openwrt-mt7915`, `consumer-broadcom`, `enterprise`) are guesses
     throughout: rate stepping, retries, queue size, packet lifetime.
   - `keenetic-kn1011` (also `bench`) takes the tries and the rate table from what mt76 shows of

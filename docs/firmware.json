@@ -13930,7 +13930,9 @@
      "proofs": [
       "uiflow2",
       "uplink",
-      "uplink-walk"
+      "uplink-walk",
+      "downlink-jump",
+      "uplink-jump"
      ]
     },
     {
@@ -13984,7 +13986,7 @@
      "console": [
       "CONNECTED True 10.0.2.15",
       "UPLOADED True",
-      "data frames by rate (Mbit/s): 19.5: 10, 13.0: 205, 6.0: 31"
+      "data frames by rate (Mbit/s): 19.5: 55, 13.0: 205, 6.0: 33"
      ],
      "absent": [],
      "golden": null,
@@ -14005,6 +14007,40 @@
      "absent": [],
      "golden": null,
      "notes": "An upload to the world's sink while the device walks from 2 to 100 m at 10 m/s keeps going: the library steps its rate down from 72.2 Mbit/s (MCS 7) as the ACKs' SNR (the transmit result word's bits 23:16) and its retries tell it, and moves over 200 kB in its last 2 s at 100 m."
+    },
+    {
+     "device": "core2-v1.3",
+     "name": "downlink-jump",
+     "role": "main",
+     "seconds": 21,
+     "checks": [
+      "serial"
+     ],
+     "console": [
+      "CONNECTED True 10.0.2.15",
+      "BEFORE True AFTER True",
+      "data at 21.6 Mbit/s"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions and the transfer resumes 1.9 s after the jump, at 21.6 Mbit/s (MCS 2, short GI) as at 90 m from the start."
+    },
+    {
+     "device": "core2-v1.3",
+     "name": "uplink-jump",
+     "role": "main",
+     "seconds": 21,
+     "checks": [
+      "serial"
+     ],
+     "console": [
+      "CONNECTED True 10.0.2.15",
+      "BEFORE True AFTER True",
+      "(openwrt-mt7915)"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (firmware rate control, the vendor stepper, which sees every aggregate), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station again 1.2 s after the jump and the upload goes on at about 300 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world.md, Rate control as Linux runs it)."
     }
    ]
   },
