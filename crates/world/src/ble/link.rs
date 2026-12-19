@@ -37,6 +37,10 @@ const OWN_SCA_PPM: u64 = 50;
 /// table 2.17).
 const SCA_PPM: [u64; 8] = [500, 250, 150, 100, 75, 50, 30, 20];
 
+/// The reason a link ends when a procedure's instant has already passed (Instant Passed, Core
+/// v5.4 Vol 1 Part F; `ble.h` `BLE_ERR_INSTANT_PASSED`).
+pub const INSTANT_PASSED: u8 = 0x28;
+
 /// Data channel PDU header bits (Vol 6 Part B 2.4; `ble_ll.h` `BLE_LL_DATA_HDR_*`).
 pub const LLID_CONTINUATION: u8 = 1;
 pub const LLID_START: u8 = 2;
@@ -48,6 +52,7 @@ const MD: u8 = 0x10;
 /// LL control opcodes (Vol 6 Part B 2.4.2; `ble_ll_ctrl.h`).
 pub mod op {
     pub const CONNECTION_UPDATE_IND: u8 = 0x00;
+    pub const CHANNEL_MAP_IND: u8 = 0x01;
     pub const TERMINATE_IND: u8 = 0x02;
     pub const UNKNOWN_RSP: u8 = 0x07;
     pub const FEATURE_REQ: u8 = 0x08;
@@ -124,8 +129,14 @@ impl ConnParams {
             channel_map, hop: pdu[35] & 0x1f, sca: pdu[35] >> 5, csa2: pdu[0] & 0x20 != 0, phy: 1, aux: false,
         }))
     }
-    fn used(&self) -> Vec<u8> { (0..37u8).filter(|&c| self.channel_map[c as usize / 8] & 1 << (c % 8) != 0).collect() }
+    fn used(&self) -> Vec<u8> { used_channels(&self.channel_map) }
+    /// How many data channels the map uses: a peripheral refuses a CONNECT_IND with fewer than
+    /// two (`ble_ll_conn_periph_start`: `chan_map_used < 2` → `err_periph_start`).
+    pub fn used_channels(&self) -> usize { self.used().len() }
 }
+
+/// The data channels a map uses (bit n of byte n/8 for channel n, 0..36).
+fn used_channels(map: &[u8; 5]) -> Vec<u8> { (0..37u8).filter(|&c| map[c as usize / 8] & 1 << (c % 8) != 0).collect() }
 
 /// Whether `aa` may be a connection's access address (Vol 6 Part B 2.1.2, as
 /// `ble_ll_utils_verify_aa` checks it, including its rules for the coded PHY).
@@ -157,9 +168,19 @@ impl Channels {
                    channel_id: ((p.access_address >> 16) ^ (p.access_address & 0xffff)) as u16, last_unmapped: 0 }
     }
     fn is_used(&self, c: u8) -> bool { self.map[c as usize / 8] & 1 << (c % 8) != 0 }
+    /// A new channel map from the event of its instant on (Vol 6 Part B 5.1.2); Algorithm #1
+    /// goes on from the last unmapped channel.
+    fn set_map(&mut self, map: [u8; 5]) {
+        self.map = map;
+        self.map[4] &= 0x1f;
+        self.used = used_channels(&self.map);
+    }
     /// The channel of event `counter`. Algorithm #1 depends on the last event's unmapped channel,
     /// so it must be asked once per event, in order.
     fn next(&mut self, counter: u16) -> u8 {
+        // a link never runs on fewer than two used channels (`ble_ll_conn_periph_start` and the
+        // channel map update refuse them); an empty map must still not divide by zero
+        if self.used.is_empty() { return counter as u8 % 37 }
         if self.csa2 { return csa2(counter, self.channel_id, &self.used, &self.map) }
         // Vol 6 Part B 4.5.8.2: (lastUnmappedChannel + hopIncrement) mod 37, remapped by
         // unmappedChannel mod numUsedChannels when unused (`ble_ll_conn_calc_dci_csa1`)
@@ -225,11 +246,13 @@ enum Step {
 pub struct Link {
     pub role: Role,
     pub params: ConnParams,
-    /// the anchor of event `base_event` under the current parameters, µs
+    /// the anchor of the event numbered `base_count` under the current parameters, µs
     base_us: u64,
-    base_event: u16,
-    /// the current event and its channel
+    base_count: u64,
+    /// the current event (connEventCounter, which wraps at 65,536) and its channel; `count`
+    /// numbers the events without wrapping, so that anchors far from the base stay right
     pub event: u16,
+    count: u64,
     pub channel: u8,
     channels: Channels,
     step: Step,
@@ -249,6 +272,8 @@ pub struct Link {
     pub established: bool,
     /// a connection update taking effect at an instant: (instant, interval, latency, timeout, offset)
     update: Option<(u16, u16, u16, u16, u16)>,
+    /// a channel map taking effect at an instant (Vol 6 Part B 5.1.2)
+    map_update: Option<(u16, [u8; 5])>,
     /// the remote ended the link (LL_TERMINATE_IND), with this reason, once acknowledged
     terminating: Option<u8>,
     pub closed: Option<u8>,
@@ -281,9 +306,9 @@ impl Link {
         let delay = if params.aux { 2 * UNIT_US } else { UNIT_US };
         let base_us = end_us + delay + params.win_offset as u64 * UNIT_US;
         let mut l = Link {
-            role, params, base_us, base_event: 0, event: 0, channel, channels, step: Step::Idle, sn: false, nesn: false,
+            role, params, base_us, base_count: 0, event: 0, count: 0, channel, channels, step: Step::Idle, sn: false, nesn: false,
             unacked: None, control: VecDeque::new(), data: VecDeque::new(), rx: Vec::new(), reply: None,
-            last_rx_us: base_us, established: false, update: None, terminating: None, closed: None,
+            last_rx_us: base_us, established: false, update: None, map_update: None, terminating: None, closed: None,
             events: VecDeque::new(), max_tx: 27, awaiting_feature: false, version_sent: false,
             peer_features: None, peer_version: None, sent: 0, received: 0, drift_ppm: 0, sent_md: false,
         };
@@ -302,10 +327,11 @@ impl Link {
     pub fn interval_us(&self) -> u64 { self.params.interval as u64 * UNIT_US }
     /// The airtime of a PDU of `len` bytes on the link's PHY.
     pub fn airtime_us(&self, len: usize) -> u64 { super::airtime_phy_us(len, self.params.phy) }
-    /// The anchor of event `k` (from the current parameters' base event on), as this end's clock
-    /// counts the intervals.
+    /// The anchor of event `k` (connEventCounter, within 32,767 events of the current one), as
+    /// this end's clock counts the intervals from the current parameters' base event.
     pub fn anchor_us(&self, k: u16) -> u64 {
-        let span = k.wrapping_sub(self.base_event) as i64 * self.interval_us() as i64;
+        let n = self.count as i64 + k.wrapping_sub(self.event) as i16 as i64 - self.base_count as i64;
+        let span = n * self.interval_us() as i64;
         (self.base_us as i64 + span + span * self.drift_ppm as i64 / 1_000_000) as u64
     }
     /// A peripheral's window widening for event `k`: both ends' sleep clock accuracy times the
@@ -358,14 +384,25 @@ impl Link {
             if instant == next {
                 // the new parameters' first anchor: the old anchor of the instant + WinOffset
                 self.base_us = self.anchor_us(next) + offset as u64 * UNIT_US;
-                self.base_event = next;
+                self.base_count = self.count + 1;
                 self.params.interval = interval;
                 self.params.latency = latency;
                 self.params.timeout = timeout;
                 self.update = None;
             }
         }
+        // the new map from the instant's event on; an instant already behind (received in its
+        // own event) takes effect at once, as NimBLE does (`ble_ll_conn_next_event`:
+        // `(int16_t)(chanmap_instant - event_cntr) <= 0`)
+        if let Some((instant, map)) = self.map_update {
+            if instant.wrapping_sub(next) as i16 <= 0 {
+                self.channels.set_map(map);
+                self.params.channel_map = self.channels.map;
+                self.map_update = None;
+            }
+        }
         self.event = next;
+        self.count += 1;
         self.channel = self.channels.next(next);
         if now_us.saturating_sub(self.last_rx_us) >= self.supervision_us() {
             self.close(if self.established { 0x08 } else { 0x3e });
@@ -445,7 +482,7 @@ impl Link {
             // the central's first PDU of an event is the anchor the peripheral synchronises to
             // (in the transmit window, the connection's first)
             self.base_us = start_us;
-            self.base_event = self.event;
+            self.base_count = self.count;
         }
         let md = self.receive(pdu, start_us);
         let end = start_us + self.airtime_us(pdu.len());
@@ -541,6 +578,29 @@ impl Link {
         self.control.push_back(p);
         self.update = Some((instant, interval, latency, timeout, 0));
     }
+    /// Central: LL_CHANNEL_MAP_IND, the new map used from its instant on: the current event
+    /// plus the peripheral latency plus seven, as NimBLE's central picks it
+    /// (`ble_ll_ctrl_chanmap_req_make`: `event_cntr + periph_latency + 6 + 1`). A map of fewer
+    /// than two channels is not sent (Vol 6 Part B 5.1.2: at least two used channels).
+    pub fn channel_map_update(&mut self, map: [u8; 5]) {
+        let mut map = map;
+        map[4] &= 0x1f;
+        if self.map_update.is_some() || used_channels(&map).len() < 2 { return }
+        let instant = self.event.wrapping_add(self.params.latency).wrapping_add(7);
+        let mut p = vec![op::CHANNEL_MAP_IND];
+        p.extend_from_slice(&map);
+        p.extend_from_slice(&instant.to_le_bytes());
+        self.control.push_back(p);
+        self.map_update = Some((instant, map));
+    }
+    /// Peripheral: whether a procedure's instant is behind the current event, which ends the
+    /// link (Vol 6 Part B 5.1.1, 5.1.2; `ble_ll_ctrl_rx_conn_update`, `_rx_chanmap_req`:
+    /// `(instant - event_cntr) & 0xFFFF >= 32767` → `BLE_ERR_INSTANT_PASSED`).
+    fn instant_passed(&mut self, instant: u16) -> bool {
+        let passed = instant.wrapping_sub(self.event) >= 32767;
+        if passed { self.terminating = None; self.close(INSTANT_PASSED); }
+        passed
+    }
     fn control_pdu(&mut self, p: &[u8]) {
         match p[0] {
             op::TERMINATE_IND if p.len() == 2 => self.terminating = Some(p[1]),
@@ -569,7 +629,20 @@ impl Link {
             op::UNKNOWN_RSP | op::REJECT_IND | op::REJECT_EXT_IND | op::LENGTH_RSP | op::PING_RSP => {}
             op::CONNECTION_UPDATE_IND if self.role == Role::Peripheral && p.len() == 12 => {
                 let w = |i: usize| u16::from_le_bytes([p[i], p[i + 1]]);
-                self.update = Some((w(10), w(4), w(6), w(8), w(2)));
+                let (instant, offset) = (w(10), w(2));
+                if self.instant_passed(instant) { return }
+                // an instant equal to the current event: NimBLE (after the errata) applies the
+                // update at the next event without WinOffset (`ble_ll_ctrl_rx_conn_update`)
+                let (instant, offset) = if instant == self.event { (instant.wrapping_add(1), 0) } else { (instant, offset) };
+                self.update = Some((instant, w(4), w(6), w(8), offset));
+            }
+            op::CHANNEL_MAP_IND if self.role == Role::Peripheral && p.len() == 8 => {
+                let instant = u16::from_le_bytes([p[6], p[7]]);
+                let mut map: [u8; 5] = p[1..6].try_into().unwrap();
+                map[4] &= 0x1f;
+                // **guess**: a map of fewer than two channels, which a central must not send, is
+                // ignored (NimBLE takes it and would divide by zero)
+                if !self.instant_passed(instant) && used_channels(&map).len() >= 2 { self.map_update = Some((instant, map)); }
             }
             other => self.control.push_back(vec![op::UNKNOWN_RSP, other]),
         }
@@ -766,6 +839,82 @@ mod tests {
         assert_eq!(c.anchor_us(400) - (UNIT_US + 400 * 30_000), 240);
         assert!(c.closed.is_none() && r.closed.is_none());
         assert_eq!(r.widening_us(r.event), (50 + 50) * 30_000 / 1_000_000 + WIDENING_US, "one interval since the last anchor");
+    }
+
+    /// Run a world central and a world peripheral on an ideal air for `events` events, calling
+    /// `each` with both after every event.
+    fn run(c: &mut Link, r: &mut Link, events: u32, mut each: impl FnMut(&mut Link, &mut Link)) -> u32 {
+        let mut t = 0u64;
+        let mut n = 0;
+        while n < events {
+            let Some((start, ch, pdu)) = c.central_tx(t, t + 1_000_000) else { break };
+            r.peripheral_rx(ch, &pdu, start);
+            let end = start + super::super::airtime_us(pdu.len());
+            let Some((s, answer)) = r.peripheral_tx(ch, end, end + 1_000) else { break };
+            c.central_rx(ch, &answer, s);
+            t = s + super::super::airtime_us(answer.len());
+            n += 1;
+            each(c, r);
+        }
+        n
+    }
+
+    /// connEventCounter wraps at 65,536; the central's anchors must not (7.5 ms intervals: past
+    /// 65,536 events is 8 minutes 12 s).
+    #[test]
+    fn a_link_outlives_the_event_counter_wrap() {
+        let mut p = params(false);
+        p.interval = 6;
+        let mut c = Link::new(Role::Central, p.clone(), 0).with_drift(15);
+        let mut r = Link::new(Role::Peripheral, p, 0).with_drift(-15);
+        assert_eq!(run(&mut c, &mut r, 70_000, |_, _| {}), 70_000);
+        assert!(c.closed.is_none() && r.closed.is_none(), "{:?} {:?}", c.closed, r.closed);
+        assert_eq!((c.event, r.event), ((70_000u32 % 65_536) as u16, (70_000u32 % 65_536) as u16));
+        // 70,000 intervals of 7.5 ms at +15 ppm: 7,875 µs later than nominal
+        assert_eq!(c.anchor_us(c.event) - (UNIT_US + 70_000 * 7_500), 7_875);
+    }
+
+    /// LL_CHANNEL_MAP_IND (Vol 6 Part B 5.1.2): both ends move to the new map at its instant
+    /// and keep hopping alike; a map whose instant has passed ends the link.
+    #[test]
+    fn a_channel_map_update_takes_effect_at_its_instant() {
+        for csa2 in [false, true] {
+            let p = params(csa2);
+            let mut c = Link::new(Role::Central, p.clone(), 0);
+            let mut r = Link::new(Role::Peripheral, p, 0);
+            assert_eq!(run(&mut c, &mut r, 20, |_, _| {}), 20);
+            let map = [0x0f, 0x00, 0x00, 0x00, 0x10]; // channels 0-3 and 36
+            c.channel_map_update(map);
+            let instant = c.event.wrapping_add(7);
+            let mut seen = Vec::new();
+            run(&mut c, &mut r, 60, |c, r| {
+                assert_eq!(c.channel, r.channel, "both ends hop alike at event {}", c.event);
+                if c.event.wrapping_sub(instant) < 1000 { seen.push(c.channel); }
+            });
+            assert!(c.closed.is_none() && r.closed.is_none());
+            assert_eq!(r.params.channel_map, map);
+            assert!(seen.len() > 40 && seen.iter().all(|ch| [0, 1, 2, 3, 36].contains(ch)), "{seen:?}");
+        }
+        // the instant is behind the peripheral's event counter
+        let mut r = Link::new(Role::Peripheral, params(false), 0);
+        r.event = 100;
+        let mut pdu = vec![op::CHANNEL_MAP_IND, 0xff, 0, 0, 0, 0];
+        pdu.extend_from_slice(&99u16.to_le_bytes());
+        r.control_pdu(&pdu);
+        assert_eq!(r.closed, Some(INSTANT_PASSED));
+    }
+
+    #[test]
+    fn an_empty_channel_map_hops_without_dividing_by_zero() {
+        let mut p = params(false);
+        p.channel_map = [0; 5];
+        assert_eq!(p.used_channels(), 0);
+        let mut c = Channels::new(&p);
+        for k in 0..40 { assert!(c.next(k) < 37); }
+        p.csa2 = true;
+        let mut c = Channels::new(&p);
+        for k in 0..40 { assert!(c.next(k) < 37); }
+        assert_eq!(csa1_remap(5, &[0; 5]), 5);
     }
 
     #[test]

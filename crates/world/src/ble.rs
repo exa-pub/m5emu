@@ -424,6 +424,9 @@ impl Ble {
     /// advertising connectably and hears it becomes the peripheral of a link.
     fn device_connects(&mut self, medium: &mut Medium, channel: u8, pdu: &[u8], start_us: u64) {
         let Some((_, adv_a, mut params)) = link::ConnParams::parse(pdu) else { return };
+        // a peripheral does not enter a connection on fewer than two data channels (NimBLE
+        // `ble_ll_conn_periph_start`); the device's link layer then finds no answer and gives up
+        if params.used_channels() < 2 { return }
         // Algorithm #2 only if the advertiser set ChSel too (Vol 6 Part B 4.5.8.1); the world's
         // peers do not
         params.csa2 = false;
