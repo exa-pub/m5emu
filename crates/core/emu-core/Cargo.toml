@@ -11,3 +11,5 @@ emu-snap.workspace = true
 [features]
 # the run-loop phase profiler (`prof`)
 profile = []
+# Espressif's QEMU through its GDB stub, for the CPU crates' differential tests
+oracle = []

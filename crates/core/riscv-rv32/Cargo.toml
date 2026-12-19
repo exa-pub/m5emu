@@ -12,3 +12,6 @@ emu-core.workspace = true
 [features]
 # phase marks for the run-loop profiler (emu_core::prof)
 profile = ["emu-core/profile"]
+
+[dev-dependencies]
+emu-core = { workspace = true, features = ["oracle"] }

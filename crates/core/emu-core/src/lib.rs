@@ -7,6 +7,9 @@ pub mod bus;
 pub mod clock;
 pub mod core;
 pub mod pagemap;
+/// Espressif's QEMU as a differential oracle for the CPU crates' ignored tests.
+#[cfg(feature = "oracle")]
+pub mod oracle;
 #[cfg(feature = "profile")]
 pub mod prof;
 /// Marks the rest of the enclosing scope as a phase of `prof` when the calling crate's
