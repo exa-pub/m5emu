@@ -429,8 +429,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x06 "RMT" (rmt) => [src::RMT];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
     0x0c "I2S0" (i2s) => [src::I2S];
-    0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
-    0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x08 "TIMG0" (timg[0]) => [src::TG0_T0, NO_SOURCE, src::TG0_WDT];
+    0x09 "TIMG1" (timg[1]) => [src::TG1_T0, NO_SOURCE, src::TG1_WDT];
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
     0x10 "INTMTX" (intmtx) => [];
@@ -485,7 +485,7 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
+            timg: [TimerGroup::with_wdt_bit(1), TimerGroup::with_wdt_bit(1)], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
@@ -575,7 +575,15 @@ impl Peripherals {
 
     /// Advance every clocked device by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB-domain
     /// timers, the RTC slow clock), with delivered-tick accounting so a slow clock never drifts.
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.lpsys.sw_reset { self.lpsys.sw_reset = true; self.lpsys.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
 
     /// CPU cycles until the earliest device deadline (systimer, TIMG, the radio's air-time and
     /// timer countdowns, a running RMT channel), conservative by one device tick;

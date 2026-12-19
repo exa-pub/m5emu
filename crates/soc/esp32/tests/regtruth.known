@@ -1037,6 +1037,8 @@
 3ff5f024 reserved-written in-model TIMG0.T1CONFIG bits=000003ff got=ffffffff
 3ff5f028 ro-written in-model TIMG0.T1LO bits=ffffffff got=ffffffff
 3ff5f02c ro-written in-model TIMG0.T1HI bits=ffffffff got=ffffffff
+3ff5f048 reserved-written in-model TIMG0.WDTCONFIG0 bits=00003fff got=ffffffff
+3ff5f04c reserved-written in-model TIMG0.WDTCONFIG1 bits=0000ffff got=ffffffff
 3ff5f068 reset in-model TIMG0.RTCCALICFG bits=0001b000 got=00008000
 3ff5f068 reserved-written in-model TIMG0.RTCCALICFG bits=00000fff got=ffffffff
 3ff5f070 reset in-model TIMG0.LACTCONFIG bits=00000300 got=60002000
@@ -1051,6 +1053,8 @@
 3ff60024 reserved-written in-model TIMG1.T1CONFIG bits=000003ff got=ffffffff
 3ff60028 ro-written in-model TIMG1.T1LO bits=ffffffff got=ffffffff
 3ff6002c ro-written in-model TIMG1.T1HI bits=ffffffff got=ffffffff
+3ff60048 reserved-written in-model TIMG1.WDTCONFIG0 bits=00003fff got=ffffffff
+3ff6004c reserved-written in-model TIMG1.WDTCONFIG1 bits=0000ffff got=ffffffff
 3ff60068 reset in-model TIMG1.RTCCALICFG bits=0001b000 got=00008000
 3ff60068 reserved-written in-model TIMG1.RTCCALICFG bits=00000fff got=ffffffff
 3ff60070 reset in-model TIMG1.LACTCONFIG bits=00000300 got=60002000

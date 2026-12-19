@@ -802,8 +802,8 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), 
     0x90 "USB_OTG" alias (usb_otg) delta 0x10000 => [];
     0x39 "USB_WRAP" alias (usb_otg) delta 0x40000 => [];
     0x23 "SYSTIMER" (systimer) => [SRC_SYSTIMER_T0, SRC_SYSTIMER_T1, SRC_SYSTIMER_T2];
-    0x1f "TIMG0" (timg[0]) => [SRC_TG0_T0, SRC_TG0_T1];
-    0x20 "TIMG1" (timg[1]) => [SRC_TG1_T0, SRC_TG1_T1];
+    0x1f "TIMG0" (timg[0]) => [SRC_TG0_T0, SRC_TG0_T1, SRC_TG0_WDT];
+    0x20 "TIMG1" (timg[1]) => [SRC_TG1_T0, SRC_TG1_T1, SRC_TG1_WDT];
     0x19 "LEDC" optional (ledc) => [SRC_LEDC];
     0x1e "MCPWM0" optional (mcpwm[0]) => [SRC_PWM0];
     0x2c "MCPWM1" optional (mcpwm[1]) => [SRC_PWM1];
@@ -1015,6 +1015,12 @@ impl Peripherals {
     /// ticks), then route GPIO input edges to the pulse counters.
     pub fn tick(&mut self, cycles: u64) -> bool {
         let mut irq_changed = Dispatch::tick(self, cycles);
+        // a timer group's watchdog that reset the chip: the reset the SoC takes next
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
         if !self.gpio.input_changes.is_empty() {
             let before = self.pcnt.irq();
             let gpio = &mut self.gpio;

@@ -613,8 +613,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x508 "AES" (aes) => [];
     0x509 "SHA" (sha) => [];
     0x50a "RSA" (rsa) => [];
-    0x580 "TIMG0" (timg[0]) => [src::TG0_T0];
-    0x581 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x580 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
+    0x581 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
     0x582 "IO_MUX" (io_mux) => [];
     0x583 "GPIO" (gpio_s31) => [src::GPIO];
     0x585 "INTMTX" (intmtx) => [];
@@ -707,7 +707,15 @@ impl Peripherals {
         }
     }
 
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.lp.sw_reset { self.lp.sw_reset = true; self.lp.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
 
     /// The LCD clock, Hz (`HP_SYS_CLKRST_LCDCAM_LCD_CTRL0` 0x150, `lcd_ll_select_clk_src` and
     /// `lcd_ll_set_group_clock_coeff` of ESP-IDF v6.1): source 0 XTAL (40 MHz), 1 PLL_F160M, 2 the

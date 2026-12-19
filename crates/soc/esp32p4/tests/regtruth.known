@@ -626,6 +626,10 @@
 500c2024 reserved-written in-model TIMG0.T1CONFIG bits=000009ff got=ffffffff
 500c2024 wo-echo in-model TIMG0.T1CONFIG bits=00001000 got=ffffffff
 500c2030 rw-lost fallback TIMG0.T1UPDATE bits=80000000 got=00000000
+500c2048 reserved-written in-model TIMG0.WDTCONFIG0 bits=00000fff got=ffffffff
+500c2048 wo-echo in-model TIMG0.WDTCONFIG0 bits=00400000 got=ffffffff
+500c204c reserved-written in-model TIMG0.WDTCONFIG1 bits=0000fffe got=ffffffff
+500c204c wo-echo in-model TIMG0.WDTCONFIG1 bits=00000001 got=ffffffff
 500c2068 reset fallback TIMG0.RTCCALICFG bits=00019000 got=00008000
 500c2068 reserved-written fallback TIMG0.RTCCALICFG bits=00000fff got=ffffffff
 500c2070 reserved-written in-model TIMG0.INT_ENA_TIMERS bits=fffffff8 got=ffffffff
@@ -639,6 +643,10 @@
 500c3024 reserved-written in-model TIMG1.T1CONFIG bits=000009ff got=ffffffff
 500c3024 wo-echo in-model TIMG1.T1CONFIG bits=00001000 got=ffffffff
 500c3030 rw-lost fallback TIMG1.T1UPDATE bits=80000000 got=00000000
+500c3048 reserved-written in-model TIMG1.WDTCONFIG0 bits=00000fff got=ffffffff
+500c3048 wo-echo in-model TIMG1.WDTCONFIG0 bits=00400000 got=ffffffff
+500c304c reserved-written in-model TIMG1.WDTCONFIG1 bits=0000fffe got=ffffffff
+500c304c wo-echo in-model TIMG1.WDTCONFIG1 bits=00000001 got=ffffffff
 500c3068 reset fallback TIMG1.RTCCALICFG bits=00019000 got=00008000
 500c3068 reserved-written fallback TIMG1.RTCCALICFG bits=00000fff got=ffffffff
 500c3070 reserved-written in-model TIMG1.INT_ENA_TIMERS bits=fffffff8 got=ffffffff

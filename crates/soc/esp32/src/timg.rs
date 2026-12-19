@@ -78,15 +78,18 @@ pub struct TimerGroup {
     pub t: [Timer; 3],
     pub int_raw: u32,
     pub int_ena: u32,
+    /// the watchdog, WDTCONFIG0..WDTWPROTECT at 0x48..0x64 (`esp_periph::mwdt`)
+    pub wdt: esp_periph::mwdt::Mwdt,
+    /// a watchdog stage reset the chip (true: the system, false: the CPU), for the SoC to take
+    pub wdt_reset: Option<bool>,
 }
 
 impl Default for TimerGroup { fn default() -> Self { Self::new() } }
 
 impl TimerGroup {
     pub fn new() -> Self {
-        let mut g = TimerGroup { ram: RegRam::new(), t: [Timer::default(); 3], int_raw: 0, int_ena: 0 };
+        let mut g = TimerGroup { ram: RegRam::new(), t: [Timer::default(); 3], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_reset: None };
         for t in &mut g.t { t.config = 0x6000_2000; }                         // increasing, autoreload, divider 1
-        g.ram.write(0x64, 0x50d8_3aa1);                                       // WDTWPROTECT: locked
         g
     }
     fn slot(off: u32) -> Option<(usize, u32)> {
@@ -104,7 +107,8 @@ impl TimerGroup {
                 let hz = match (cfg >> 13) & 3 { 1 => 8_500_000 / 256, 2 => 32_768, _ => RTC_SLOW_HZ };
                 ((((cfg >> 16) & 0x7fff) as u64 * XTAL_HZ / hz) as u32) << 7
             }
-            0x98 => self.int_ena, 0x9c => self.int_raw, 0xa0 => self.int_raw & self.int_ena,
+            0x48..=0x64 => self.wdt.read(off - 0x48).unwrap_or(0),
+            0x98 => self.int_ena, 0x9c => self.raw(), 0xa0 => self.raw() & self.int_ena,
             0xf8 => 0x1604_290,
             _ => self.ram.fallback_read(off),
         }
@@ -112,8 +116,9 @@ impl TimerGroup {
     pub fn write(&mut self, off: u32, v: u32) {
         if let Some((i, o)) = Self::slot(off) { self.t[i].write(o, v); return; }
         match off {
+            0x48..=0x64 => { self.wdt.write(off - 0x48, v); }
             0x98 => self.int_ena = v,
-            0xa4 => self.int_raw &= !v,
+            0xa4 => { self.int_raw &= !v; if v & (1 << 2) != 0 { self.wdt.int_raw = false; } }
             0x68 => self.ram.write(off, v),                                   // RTCCALICFG: used by the read of RTCCALICFG1
             _ => self.ram.fallback_write(off, v),
         }
@@ -122,7 +127,10 @@ impl TimerGroup {
         for (i, bit) in [(0usize, 0u32), (1, 1), (2, 3)] {
             if self.t[i].tick(apb) { self.int_raw |= 1 << bit; }
         }
+        if let Some(system) = self.wdt.tick(apb) { self.wdt_reset.get_or_insert(system); }
     }
+    /// INT_RAW: T0, T1, the watchdog (bit 2), LACT.
+    fn raw(&self) -> u32 { self.int_raw | (self.wdt.int_raw as u32) << 2 }
 }
 
 impl Device for TimerGroup {
@@ -135,12 +143,13 @@ impl Device for TimerGroup {
     /// silicon. ESP-IDF sets both, so either condition raises the line here.
     fn irq_sources(&self) -> u64 {
         let level = |i: usize, bit: u32| if self.t[i].config & (1 << 11) != 0 { 1u32 << bit } else { 0 };
-        (self.int_raw & (self.int_ena | level(0, 0) | level(1, 1) | level(2, 3)) & 0xf) as u64
+        let wdt_level = if self.wdt.config[0] & (1 << 21) != 0 { 1 << 2 } else { 0 };   // WDT_LEVEL_INT_EN
+        (self.raw() & (self.int_ena | level(0, 0) | level(1, 1) | level(2, 3) | wdt_level) & 0xf) as u64
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Apb) }
     fn tick(&mut self, apb: u64) { TimerGroup::tick(self, apb) }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.t.iter().filter_map(Timer::until_alarm).min() }
+    fn next_deadline(&self) -> Option<u64> { self.t.iter().filter_map(Timer::until_alarm).chain(self.wdt.apb_ticks_until().map(|t| t.max(1))).min() }
 }
 
 #[cfg(test)]

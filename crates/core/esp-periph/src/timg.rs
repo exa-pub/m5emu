@@ -1,4 +1,5 @@
-//! Timer group: two 54-bit timers on APB with prescaler and alarm, plus the RTC calibration register.
+//! Timer group: two 54-bit timers on APB with prescaler and alarm, the watchdog (`mwdt`), and the
+//! RTC calibration register.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use crate::{RTC_SLOW_HZ, XTAL_HZ};
@@ -10,11 +11,20 @@ pub struct TimerGroup {
     ram: RegRam,
     pub t: [Timer; 2],
     pub int_raw: u32, pub int_ena: u32,
+    /// WDTCONFIG0..WDTWPROTECT at 0x48..0x64
+    pub wdt: crate::mwdt::Mwdt,
+    /// its bit in INT_RAW/ST/ENA/CLR: 2 after T0 and T1, 1 on the C3 and C6, which have one timer
+    wdt_bit: u32,
+    /// a watchdog stage reset the chip (true: the system, false: the CPU), for the SoC to take
+    pub wdt_reset: Option<bool>,
 }
 #[derive(Default, Clone, Copy, emu_snap::Snap)]
 pub struct Timer { pub config: u32, pub count: u64, pub latch: u64, pub alarm: u64, pub load: u64, pub prescale_acc: u64 }
 impl TimerGroup {
-    pub fn new() -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::default(); 2], int_raw: 0, int_ena: 0 } }
+    pub fn new() -> Self { Self::with_wdt_bit(2) }
+    /// A group whose watchdog interrupt is bit `wdt_bit` of INT_RAW (the SVDs' INT_RAW_TIMERS).
+    pub fn with_wdt_bit(wdt_bit: u32) -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::default(); 2], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_bit, wdt_reset: None } }
+    fn raw(&self) -> u32 { self.int_raw | (self.wdt.int_raw as u32) << self.wdt_bit }
     pub fn tick(&mut self, apb_ticks: u64) {
         for i in 0..2 {
             let t = &mut self.t[i];
@@ -38,6 +48,7 @@ impl TimerGroup {
             }
             t.count = if inc { t.count.wrapping_add(steps) } else { t.count.wrapping_sub(steps) } & COUNT_MASK;
         }
+        if let Some(system) = self.wdt.tick(apb_ticks) { self.wdt_reset.get_or_insert(system); }
     }
     pub fn read(&mut self, off: u32) -> u32 {
         let (i, o) = if off < 0x24 { (0usize, off) } else if off < 0x48 { (1usize, off - 0x24) } else { (2, off) };
@@ -48,7 +59,8 @@ impl TimerGroup {
         match off {
             0x68 => (self.ram.read(off) & !(1 << 15)) | (1 << 15),                       // RTCCALICFG: always RDY
             0x6c => { let n = (self.ram.read(0x68) >> 16) & 0x7fff; ((n as u64 * XTAL_HZ / RTC_SLOW_HZ) as u32) << 7 }   // RTCCALICFG1 value
-            0x70 => self.int_ena, 0x74 => self.int_raw, 0x78 => self.int_raw & self.int_ena,
+            0x48..=0x64 => self.wdt.read(off - 0x48).unwrap_or(0),
+            0x70 => self.int_ena, 0x74 => self.raw(), 0x78 => self.raw() & self.int_ena,
             0xf8 => 0x2006191,
             _ => self.ram.fallback_read(off),
         }
@@ -68,7 +80,9 @@ impl TimerGroup {
             return;
         }
         match off {
-            0x70 => self.int_ena = v, 0x7c => self.int_raw &= !v,
+            0x48..=0x64 => { self.wdt.write(off - 0x48, v); }
+            0x70 => self.int_ena = v,
+            0x7c => { self.int_raw &= !v; if v & (1 << self.wdt_bit) != 0 { self.wdt.int_raw = false; } }
             _ => self.ram.fallback_write(off, v),
         }
     }
@@ -96,13 +110,17 @@ impl Default for TimerGroup { fn default() -> Self { Self::new() } }
 impl Device for TimerGroup {
     fn read(&mut self, off: u32) -> u32 { TimerGroup::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { TimerGroup::write(self, off, v); WriteEffect::NONE }
-    fn irq_sources(&self) -> u64 { (self.int_raw & self.int_ena & 3) as u64 }
+    /// Sources in table order: T0, T1, WDT.
+    fn irq_sources(&self) -> u64 {
+        let wdt = self.wdt.int_raw && self.int_ena & (1 << self.wdt_bit) != 0;
+        (self.int_raw & self.int_ena & 3 & !(1 << self.wdt_bit)) as u64 | (wdt as u64) << 2
+    }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Apb) }
     fn tick(&mut self, apb_ticks: u64) { TimerGroup::tick(self, apb_ticks) }
     /// APB ticks until the earliest armed alarm.
     fn has_deadline(&self) -> bool { true }
     fn next_deadline(&self) -> Option<u64> {
-        let mut best: Option<u64> = None;
+        let mut best: Option<u64> = self.wdt.apb_ticks_until().map(|t| t.max(1));
         for t in &self.t {
             if t.config & (1 << 31) == 0 || t.config & (1 << 10) == 0 { continue; }
             // due at the next step of the prescaler when the alarm fires at once

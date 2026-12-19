@@ -20,6 +20,7 @@ pub mod ledc;
 pub mod mcpwm;
 pub mod rtc_cntl;
 pub mod rwdt;
+pub mod mwdt;
 pub mod analog;
 pub mod sar_adc;
 pub mod efuse;

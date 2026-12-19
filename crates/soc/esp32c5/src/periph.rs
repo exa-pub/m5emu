@@ -567,8 +567,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x0e "APB_SARADC" (adc) => [];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
     0x0c "I2S0" (i2s) => [src::I2S];
-    0x08 "TIMG0" (timg[0]) => [src::TG0_T0];
-    0x09 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0x08 "TIMG0" (timg[0]) => [src::TG0_T0, NO_SOURCE, src::TG0_WDT];
+    0x09 "TIMG1" (timg[1]) => [src::TG1_T0, NO_SOURCE, src::TG1_WDT];
     0x0a "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x0f "USB_SERIAL_JTAG" (usb) => [src::USB_SERIAL_JTAG];
     0x10 "INTMTX" (intmtx) => [];
@@ -697,7 +697,15 @@ impl Peripherals {
         if (CLIC_BASE..CLIC_END).contains(&addr) { self.clic.write(addr - CLIC_BASE, v) } else { self.clint.write(addr - CLINT_BASE, v) }
     }
 
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.lpsys.0.sw_reset { self.lpsys.0.sw_reset = true; self.lpsys.0.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
     pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
 
     /// Re-derive the CLIC's external lines from the sources; true if the hart's input may differ.

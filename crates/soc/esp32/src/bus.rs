@@ -433,14 +433,16 @@ impl SocBus {
     /// on a read, those the model keeps itself (not its fallback storage, which `mmio::read32`
     /// completes from the register description); on a write, the transaction setup (ADDR..PIN)
     /// and the data buffer.
-    /// None while register accesses are being logged, censused or observed.
+    /// None while register accesses are being logged or observed.
     #[inline(always)]
     fn spi_storage(&self, a: u32, write: bool) -> Option<usize> {
         let (block, off) = (a.wrapping_sub(PERIPH_BASE) >> 12, a & 0xfff);
         let i = match block { 0x64 => 2, 0x65 => 3, _ => return None };
         if write && !matches!(off, 0x04..=0x34 | 0x80..=0xbc) { return None; }
         if !write && !matches!(off, 0x00..=0x08 | 0x10 | 0x18..=0x2c | 0x34 | 0x38 | 0x80..=0xbc | 0x104 | 0x108 | 0x114 | 0x3fc) { return None; }
-        if self.periph.misc.log_all || self.periph.misc.log_unknown || self.periph.misc.mmio_log.is_some() { return None; }
+        // not under `--log-periph`, which must not change timing (the bypass skips `flush_ticks`):
+        // the census misses fallback writes to SPI2/SPI3 here
+        if self.periph.misc.log_all || self.periph.misc.mmio_log.is_some() { return None; }
         Some(i)
     }
 

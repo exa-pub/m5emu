@@ -766,7 +766,16 @@ impl Peripherals {
             if held { self.gpio.g.set_input(pin, false); } else { self.gpio.g.release_input(pin); }
         }
     }
-    pub fn tick(&mut self, cycles: u64) -> bool { Dispatch::tick(self, cycles) }
+    pub fn tick(&mut self, cycles: u64) -> bool {
+        let irq = Dispatch::tick(self, cycles);
+        // a timer group's watchdog that reset the chip: the reset the SoC takes next
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+        irq
+    }
     pub fn cycles(&self) -> u64 { self.clock.cycles() }
     pub fn source_status(&self) -> [u32; 4] { Dispatch::source_status(self) }
     pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }

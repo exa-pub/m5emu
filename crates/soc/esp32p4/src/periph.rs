@@ -436,8 +436,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x90 "AES" (aes) => [];
     0x91 "SHA" (sha) => [];
     0x92 "RSA" (rsa) => [];
-    0xc2 "TIMG0" (timg[0]) => [src::TG0_T0];
-    0xc3 "TIMG1" (timg[1]) => [src::TG1_T0];
+    0xc2 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
+    0xc3 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
     0xc4 "I2C0" (i2c) => [src::I2C0];
     0xc5 "I2C1" (i2c1) => [src::I2C0 + 1];
     0x122 "LP_I2C" (lp_i2c) => [src::LP_I2C];
@@ -597,7 +597,15 @@ impl Peripherals {
         }
     }
 
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); }
+    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
+    fn take_wdt_resets(&mut self) {
+        for g in 0..2 {
+            if let Some(system) = self.timg[g].wdt_reset.take() {
+                if !self.lp.sw_reset { self.lp.sw_reset = true; self.lp.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+            }
+        }
+    }
 
     /// The LEDC at reset: it counts in the bus's APB ticks (a quarter of the CPU clock).
     fn ledc() -> Ledc { let mut l = Ledc::new(LedcLayout::P4); l.tick_hz = CPU_HZ / 4; l }
