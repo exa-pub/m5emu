@@ -5,13 +5,26 @@
 name = "Factory firmware V1.1.7"
 kind = "factory"
 format = "zip"
-offset = 0x110000
+offset = 0x0
 url = "https://github.com/Seeed-Studio/SenseCAP-Watcher-Firmware/releases/download/fw-v1.1.7/V1.1.7.zip"
 sha256 = "a34f1d381b2923a559d4b3ff3e0ade6425c7bc3c4960b8eff0719043db88f349"
 size = 3521052
-notes = "app-bin factory_firmware.bin at 0x110000; bootloader.bin 0x0, partition-table.bin 0x8000, ota_data_initial.bin 0x10d000, srmodels.bin 0x1910000, storage.bin 0x1a10000 (32 MB flash)"
-status = "partial"
-status_notes = "keeps data above 16 MB, which ESP-IDF reaches only through a flash chip driver with 32-bit addresses, chosen by the JEDEC ID; which 32 MB part the board carries is not known (its schematic says only \"Nor Flash\"), so the model answers with a generic ID and IDF refuses (\"access beyond 16 MB is not supported for this flash model\")"
+notes = "six images, merged into one at their offsets (32 MB flash): the bootloader, the partition table, the OTA data, the application factory_firmware.bin at 0x110000, the speech models and the SPIFFS storage above 16 MB"
+members = [
+    { offset = 0x0, file = "V1.1.7/bootloader/bootloader.bin" },
+    { offset = 0x8000, file = "V1.1.7/partition_table/partition-table.bin" },
+    { offset = 0x10d000, file = "V1.1.7/ota_data_initial.bin" },
+    { offset = 0x110000, file = "V1.1.7/factory_firmware.bin" },
+    { offset = 0x1910000, file = "V1.1.7/srmodels/srmodels.bin" },
+    { offset = 0x1a10000, file = "V1.1.7/storage.bin" },
+]
+
+[[firmware.proof]]
+name = "factory"
+seconds = 43
+console = ["spi_flash: detected chip: winbond", "deviceinfo: spiffs total 5581 KiB", "app-wifi: Not config wifi, Entry wifi config screen", "deviceinfo: Got Himax fw version"]
+absent = ["access beyond 16 MB is not supported"]
+notes = "First start: the flash's Winbond ID lets ESP-IDF reach the SPIFFS storage above 16 MB; the image loads its animations from it (about 35 s), reads the HX6538's firmware version and shows its setup screen (Connect to App, Skip)."
 
 [[firmware]]
 name = "OpenAI realtime example app"
