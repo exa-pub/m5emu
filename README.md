@@ -165,6 +165,13 @@ Known discrepancies:
   documented; the ML307R's own TLS is not modelled, so an HTTPS
   request or TLS socket through it fails its handshake (the NT26K carries the SoC's own TLS); a
   modem network's NAT to the host is not recorded by `--record`.
+- TCP through the NAT to the host's network, and to the closed world's servers behind the same
+  relay, is a small stack of its own: a guest segment that starts before or after the next byte
+  it expects is dropped whole (an overlap that also carries new bytes, or one that arrives out
+  of order, waits for the guest's retransmission); its own retransmission timer is a fixed 300 ms
+  that never backs off and never gives up; with all 64 flows busy a new connection's SYN gets no
+  answer; no window scaling, SACK or congestion control. Throughput is the relay's, not a real
+  path's.
 - `--record` keeps what the page and the API send in, but not the Ethernet relay's frames; a
   replay needs the page server on (the default), as the recording had, and ignores input from it.
 - WiFi: the link to the access point is fixed (`--wifi ...,rssi=-40,rate=54`); the rate the
