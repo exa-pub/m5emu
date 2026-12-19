@@ -66,7 +66,7 @@ and each one is listed in the README's known discrepancies when it ships.
   it](#rate-control-as-linux-runs-it) below.)
   QoS sequence numbers are assigned when a frame first leaves the queue, so queue and AQM drops
   leave no hole. `rate=` or `mcs=` fixes the rate. `--debug air` prints rate changes, the retry
-  series, missing block-acks and subframes given up.
+  series, missing block-acks, subframes given up and BlockAckReqs without an ACK.
 
   Retries follow ath9k's split (`drivers/net/wireless/ath/ath9k/xmit.c`): an aggregate goes to
   the hardware with the rate series the rate control chose when it was formed (`ath_buf_set_rate`:
@@ -76,7 +76,10 @@ and each one is listed in the README's known discrepancies when it ships.
   attempts per entry and the acknowledged subframes as successes of the last (`ath_tx_rc_status`,
   `minstrel_ht_tx_status`), and every unacknowledged subframe adds the series' tries to its
   retries (`ath_tx_set_retry`) and goes into a later aggregate until `ATH_MAX_SW_RETRIES` (30),
-  then is given up with a BlockAckReq to one past the last given up (`ath_send_bar`). An aggregate
+  then is given up with a BlockAckReq to one past the last given up (`ath_send_bar`). The
+  BlockAckReq gets the single-frame tries; if none is acknowledged, mac80211 keeps its sequence
+  number and sends it again after the next acknowledged frame of the TID (`failed_bar_ssn`,
+  [status.c][mac80211-status-612]), and the data goes on meanwhile. An aggregate
   is formed only when every series rate is HT and the PPDU is no Minstrel probe, and it must fit
   4 ms at the slowest series rate (`ath_lookup_rate`). Frames outside an agreement get no
   software retry.
@@ -109,12 +112,20 @@ and each one is listed in the README's known discrepancies when it ships.
   | `openwrt-ath9k`, 20 ms | 19.5 Mbit/s | 2 (2) | 0.86 s | 2.9 MB/s | 48 | 39 / 26 Mbit/s, 24-26 (18), 1.0 s, 3.0 MB/s |
   | `openwrt-ath9k`, 30 ms | 21.6 Mbit/s | 3 (3) | 0.77 s | 3.4 MB/s | 23 | 19.5 / 39 Mbit/s, 27-28 (14-16), 0.59 s, 2.9 MB/s |
 
+  Run again after the fixes of December 19 ([below](#where-the-keenetics-numbers-come-from); host
+  runs, so which regime a row falls into is chance): `keenetic-kn1011` at 15, 20 and 30 ms fell
+  to 2, 2 and 6.5 Mbit/s, gave up 7 (3 BARs), 6 (3) and 15 (3) subframes, was back at the top
+  rate after 1.76, 1.84 and 1.15 s and downloaded at 2.4, 2.4 and 2.3 MB/s with 44, 37 and 30
+  holds: all three in the regime of many holds. `openwrt-ath9k`: 21.6, 26 and 21.6 Mbit/s; 0, 0
+  and 3 (2); 0.88, 0.86 and 0.86 s; 3.1, 3.4 and 2.9 MB/s; 60, 44 and 29 holds, as before.
+
   (The first table of December 14 was `bench` when it stood for ath9k; both its rows and the
   later `openwrt-ath9k` ones are under "Before".) What changed, row by row:
-  - **Keenetic.** Nothing of the Keenetic profile changed (its stepper, window and tries are
-    those of December 14; against the world's HTTP server its runs are byte for byte the same
-    before and after). The row at 15 ms fell into the regime of many holds, as all three did on
-    December 14, and looks like them; the rows at 20 and 30 ms fell into the other one. The
+  - **Keenetic.** Nothing of the Keenetic profile changed in that re-run (its stepper, window and
+    tries are those of December 14; against the world's HTTP server its runs are byte for byte
+    the same before and after; the fixes of December 19 came after it,
+    [below](#where-the-keenetics-numbers-come-from)). The row at 15 ms fell into the regime of
+    many holds, as all three did on December 14, and looks like them; the rows at 20 and 30 ms fell into the other one. The
     Minstrel rewrite gave the vendor profiles ath9k's rule of checking a subframe's retries
     before adding a series' tries, so a subframe goes up to 24 times where the MT7915's MAC
     stops at 15 (`MT_TXD3_REM_TX_COUNT`; before the rewrite: 12). Counting to 15 was tried: with
@@ -142,37 +153,100 @@ and each one is listed in the README's known discrepancies when it ships.
   hardware 23 of 102 did, with an internet download at 0.7-0.85 MB/s). Per stall that met the
   ring, median/maximum over the six:
 
-  | Stall | Hardware (`bench`): lowest rate; given up (ms after the first unanswered try); legacy rates after the release | `keenetic-kn1011` | `openwrt-ath9k` |
-  |---|---|---|---|
-  | 20 ms | 6 Mbit/s; none; 11 / 12 ms | 52 Mbit/s; none; none | 52 Mbit/s; none; none |
-  | 30 ms | 1 Mbit/s; none; 103 / 496 ms | 52 Mbit/s; none; none | 57.7 Mbit/s; none; none |
-  | 50 ms | 1 Mbit/s; 2 (24, 30 ms); 57 / 439 ms | 39 Mbit/s; none; none, 65 again after 203 / 328 ms | 58.5 Mbit/s; none; none |
-  | 100 ms | 1 Mbit/s; 1 (46 ms); 102 / 132 ms | 39 Mbit/s; 6 (46-57 ms); none, 300 / 439 ms | 57.7 Mbit/s; 2 (96-99 ms); none |
-  | 200 ms | 1 Mbit/s; 5 (36-201 ms); 149 / 181 ms | 39 Mbit/s; 6 (46-58 ms); none, 107 / 313 ms | 57.7 Mbit/s; 6 (97-102 ms); none |
+  | Stall | Hardware (`bench`): lowest rate; given up (ms after the first unanswered try); legacy rates after the release | `keenetic-kn1011` before the fixes below | `keenetic-kn1011` now | `openwrt-ath9k` (now, where it changed) |
+  |---|---|---|---|---|
+  | 20 ms | 6 Mbit/s; none; 11 / 12 ms | 52 Mbit/s; none; none | 39 Mbit/s; none; none | 52 Mbit/s; none; none |
+  | 30 ms | 1 Mbit/s; none; 103 / 496 ms | 52 Mbit/s; none; none | 39 Mbit/s; none; none | 57.7 Mbit/s; none; none |
+  | 50 ms | 1 Mbit/s; 2 (24, 30 ms); 57 / 439 ms | 39 Mbit/s; none; none, 65 again after 203 / 328 ms | 39 Mbit/s; none; none, 65 again after 0 / 203 ms | 58.5 Mbit/s; none; none |
+  | 100 ms | 1 Mbit/s; 1 (46 ms); 102 / 132 ms | 39 Mbit/s; 6 (46-57 ms); none, 300 / 439 ms | 26 Mbit/s; 6 (48-57 ms); none, 298 / 406 ms | 57.7 Mbit/s; 2 (96-99 ms); none |
+  | 200 ms | 1 Mbit/s; 5 (36-201 ms); 149 / 181 ms | 39 Mbit/s; 6 (46-58 ms); none, 107 / 313 ms | 13 Mbit/s; 7 (44-137 ms); none, 2 / 401 ms | 43.3 Mbit/s; 8 (97-195 ms); none (before: 57.7 Mbit/s; 6 (97-102 ms)) |
 
   The hardware made 4-8 unanswered A-MPDU attempts in a row (median 6) over 4-26 ms, each behind
   an RTS at 12, 6 or 24 Mbit/s, fell to MCS 0 within the first 2-4, then sent the frames singly
-  at 6 and then 1 Mbit/s, up to 10 visible transmissions of one frame. The Keenetic profile makes
-  13-36 attempts about 1.3 ms apart at 65, 58.5 and 52 Mbit/s (its stepper one rate lower after
-  each two failed series) and gives up after 24; ath9k 12-60 at its table's rates (52-72.2
-  Mbit/s), its Minstrel hearing nothing until a subframe completes.
+  at 6 and then 1 Mbit/s, up to 10 visible transmissions of one frame. The Keenetic profile made
+  13-36 attempts about 1.3 ms apart at 65, 58.5 and 52 Mbit/s and gave up after 24; now 11-82
+  at 65 down to 13 Mbit/s, each behind an RTS, and gives up after 32 (below). ath9k makes 12-116
+  at its table's rates (43.3-72.2 Mbit/s), its Minstrel hearing nothing until a subframe
+  completes.
   - **The new Minstrel cannot close the Keenetic gap:** the Keenetic runs the vendor stepper,
     which the rewrite did not touch. ath9k with the new Minstrel is further from the hardware
     than the Keenetic profile in a held ring: it reports nothing while a hold lasts.
   - **What the capture settles.** The retry budget is per frame and counts transmissions: 4-9
     A-MPDU attempts plus up to 10 single ones, about the 15 of `MT_TXD3_REM_TX_COUNT`, and the
-    time to a give-up grows as the rate falls (24-201 ms); the profile's 24 tries at high rates
-    give up after 46-58 ms. It contradicts the guessed rate table (mt7615's 4 HT
+    time to a give-up grows as the rate falls (24-201 ms); the profile's 32 tries at high rates
+    give up after 44-57 ms. It contradicts the guessed rate table (mt7615's 4 HT
     rates with 2 slots of 2 tries): the MT7915's firmware falls through MCS 0 (short GI) to
     legacy single frames at 6 and 1 Mbit/s within one frame's budget, sends RTS before every
-    A-MPDU attempt, and keeps legacy rates for tens to hundreds of ms after the release. Taking
-    that table over, with the count of 15, is the next step for the profile, from the capture
-    rather than tuned.
+    A-MPDU attempt, and keeps legacy rates for tens to hundreds of ms after the release.
   - **What it does not settle.** The sniffing ESP32 decoded data only at MCS 0-1 and legacy
     rates (at -64 to -69 dBm), so the table's upper entries and the steps by which the firmware
     climbs back above MCS 1 are not in it. A monitor-mode capture with radiotap rates for every
     MCS (a Linux card next to the station) during the same stalls would give the full fallback
     table and the climb.
+
+  <a id="where-the-keenetics-numbers-come-from"></a>**Where the Keenetic's numbers come from**
+  (December 19, the 200 ms stall traced with `--debug air` and set beside the capture). Before the
+  fixes, the first A-MPDU of a stall (4 MPDUs) went as one hardware series of 12 tries, 1.0-1.6 ms
+  apart and without RTS: 4 at 65, 4 at 58.5, 4 at 52 Mbit/s. The stepper heard of it once, at the
+  end of the series, and did not step: one failed series of the two it needs, and its error rate
+  was counted since it had reached 65 Mbit/s seconds before, about 0 %. The second series went
+  the same way; after it the stepper stepped to 58.5 and the subframes, at 24 tries (ath9k's
+  rule: their 12 were under 15 before the second series), were given up 46 ms into the stall.
+  The BlockAckReq then went at 1 Mbit/s again and again until the release, and nothing else could
+  go. So the lowest rate of a stall was the bottom entry of a series, and the first give-up
+  came after two series. The router, per frame: 4-9 A-MPDU attempts each behind an RTS, MCS 0
+  within 2-4, then the frames one by one at 6 and 1 Mbit/s, about 15 transmissions, and the
+  frames of one A-MPDU given up one at a time (36, 81 and 201 ms in one 200 ms stall).
+
+  The divergences, and what each one is:
+
+  | | Model before | The router (capture, sources) | Kind | Now |
+  |---|---|---|---|---|
+  | Error rate of the stepper | counted since the rate last changed: never reset at the top rate | the firmware rates per interval (500 ms, 100 ms quick: `DEF_RA_TIME_INTRVAL` and `DEF_QUICK_RA_TIME_INTERVAL` in [mt_wifi][mtwifi-ra], `interval` and `fast_interval` in mt76's `BSS_INFO_RA` [mt7915/mcu.c][mt7915-mcu-612]) | bug | counted over windows of `up_after_us` (100 ms) |
+  | Rates in a series | 3 whatever the profile said | the profile says 4 (mt7615's table) | bug | `mrr_rates`: 4 × 4 tries |
+  | A BlockAckReq without an ACK | sent again without limit, holding up all data | mac80211 drops it after the single-frame tries and sends it again after the next acknowledged frame of the TID (`failed_bar_ssn`, [status.c][mac80211-status-612]); the router went on with the next frames | bug | the same, for every profile (for the MT7915's own BARs, `MT_AGG_MRCR_BAR_CNT_LIMIT`, a **guess**) |
+  | RTS/CTS | none | before every PPDU of 2 MPDUs or more: packet-count threshold 2 (`DEFAULT_RTS_PKT_THLD` in [mt_wifi][mtwifi-comm], `mt76_connac_mcu_set_rts_thresh` in [mt76][mt76-connac-612], called from [mt7915/main.c][mt7915-main-612]); RTS at 12 Mbit/s in 81-83 % of the capture, else 6 or 24 | missing mechanism | before every A-MPDU try at 12 Mbit/s (`openwrt-mt7915` too) |
+  | Fallback table | neighbouring HT MCS, long GI | through MCS 0 (6.5 and 7.2 Mbit/s seen, so the GI changes) to OFDM 6 and CCK 1 Mbit/s, sent singly; mt76 gives the firmware the station's CCK and OFDM rates and its short GI (`mt7915_mcu_sta_rate_ctrl_tlv`); the table itself is in the firmware (MediaTek's AGBS rate adaptation, `RATE_ALG_AGBS`, whose tables mt_wifi only declares) | wrong guess | unchanged: proposal 1 |
+  | Transmissions of a frame | ath9k's rule (retries checked before a series' tries are added): 24, now 32 | 15 per MPDU, A-MPDU tries and single ones together (`MT_TXD3_REM_TX_COUNT` 15 in [mt76][mt76-connac-mac-612], `MT_TX_LONG_RETRY` 0x0f for every frame that wants an ACK in MediaTek's own driver, [mac/mt_fmac.c][mtwifi-fmac]) | guess kept on purpose | unchanged: proposal 1 |
+  | Rate steps between frames | down after 2 failed series or 30 % lost, up one rate after 100 ms under 10 % | legacy rates 11-149 ms after the release, the climb above MCS 1 not seen | guess | unchanged |
+  | Attempt spacing, give-ups | 1.0-1.6 ms, every subframe of an A-MPDU given up together | 2-5 ms (slower rates), one frame at a time at legacy rates | consequence of the table | |
+
+  The block-ack window (the station's 6), the longest A-MPDU (5.3 ms: three full MPDUs at MCS 0
+  with short GI, as the capture's MCS 0 A-MPDUs carried), the ESP32's missing block-ack and its
+  CTS in a full ring agree with the capture. With the fixes the Keenetic falls further in a
+  stall (to 39 Mbit/s at 20-50 ms, 13-26 at 100-200 ms) and goes on trying after a give-up, but
+  it still never leaves HT and gives a whole A-MPDU up at once: what is left is the table.
+
+  **The hardware and the driver.** The KN-1011 is an MT7621A with one MT7915DAN and an MT7975DN
+  ([Keenetic's specification sheet][keenetic-spec], [iXBT's review][ixbt-kn1011]), and runs
+  MediaTek's proprietary driver ("Wi-Fi wireless driver ... version 7.5.0.0" in the [KeeneticOS
+  3.7 notes][keenetic-37]). That driver, `mt_wifi`, is the one MediaTek gives router makers; its
+  7.x releases drive the MT7915 and other makers' firmware trees carry its source (version
+  7.3.0.1 for the MT7915 in [the Padavan tree][mtwifi-fmac]). No source of KeeneticOS's own
+  driver was found. In `mt_wifi`, as in mt76, rate adaptation runs in the chip's firmware (the
+  driver sends the station's rates and the algorithm, AGBS, and reads statistics back), the
+  hardware retries an MPDU up to 15 times at rates the firmware sets (the transmit descriptor
+  names no rate unless the rate is fixed, `TXD_FR`), and RTS protects every A-MPDU. What neither driver shows is the table: the rates the firmware puts in
+  it and how many tries each gets. For the MT7615, which mt76 drives with mac80211's Minstrel,
+  mt76 writes that table itself (8 slots, 2 tries each, `mt7615_mac_set_rates`); the profile's
+  "4 rates × 2 slots × 2 tries" is that, and the capture shows the MT7915's firmware writes a
+  steeper one.
+
+  **Proposals** (not made: the evidence for the upper entries is missing):
+  1. *A MediaTek MAC for the vendor profiles.* One hardware series per MPDU instead of ath9k's
+     series per aggregate plus software retries: 15 transmissions counted per MPDU across
+     A-MPDU and single tries; entries at legacy rates go as single frames (no aggregation below
+     HT); the table from the capture: the start rate and lower HT rates for the first 2-4
+     attempts, MCS 0 for about 3, OFDM 6 Mbit/s for about 2, CCK 1 Mbit/s for the rest. Expected:
+     MCS 0 within 2-4 attempts and 6 Mbit/s in 20 ms stalls, 1 Mbit/s from 30 ms, the first
+     give-up after 24-40 ms of unanswered tries and the frames of an A-MPDU given up one at a
+     time, as the router did (an estimate, not run). The first 2-4 entries are not in the capture (the sniffer decoded
+     nothing above MCS 1), so their rates would be a guess, and so would the climb back.
+  2. *The firmware's stepping after a fall.* Start the next frames at the rate the last one was
+     delivered at (legacy after a held ring) and climb per quick interval (100 ms), as the router
+     stayed at legacy rates 11-149 ms after the release. Needs proposal 1 first.
+  3. *A capture that settles both:* a monitor-mode Linux card beside the station during the same
+     stalls, with radiotap rates for every MCS.
 
 - **Step 4** (built, one access point): `crates/world/src/radio.rs`. The first world command
   (`world <cmd>` in `--script`, `{"t":"world","cmd":...}` on the page and the API) puts the access
@@ -1100,7 +1174,7 @@ firmware, which matters to firmware that reorders itself, as MicroStation does.
 | Subframe retries | software, 30 per subframe, then drop + BAR ([ath9k.h][ath9k-h], [xmit.c][ath9k-xmit]) | **guess** 15 | **guess** 7–15 | **guess** |
 | Max A-MPDU duration | 4 ms ([xmit.c][ath9k-xmit]) | **guess** 5.3 ms (`aPPDUMaxTime`) | **guess** 4 ms | **guess** |
 | Block-ack window | 8 << the station's A-MPDU exponent, half of it per A-MPDU ([main.c][ath9k-main-612]) | the station's Buffer Size ([mt76_connac_mcu.c][mt76-connac-612]) | the station's **guess** | **guess** |
-| RTS/CTS | before each try at a fallback entry, 1 Mbit/s ([rc80211_minstrel_ht.c][minstrel-612], [xmit.c][ath9k-xmit-612]) | none **guess** | none **guess** | none **guess** |
+| RTS/CTS | before each try at a fallback entry, 1 Mbit/s ([rc80211_minstrel_ht.c][minstrel-612], [xmit.c][ath9k-xmit-612]) | before every A-MPDU (packet-count threshold 2, [mt76_connac_mcu.c][mt76-connac-612]), at 12 Mbit/s **guess** | none **guess** | none **guess** |
 | Queue (all stations) | fq: 4096 flows, 8192 packets, 16 MB (4 MB without VHT), quantum 300 ([fq_impl.h][fq], [tx.c][tx]) | same | **guess** 512–1024 packets per station | **guess** |
 | AQM / lifetime | CoDel target 20 ms, interval 100 ms, ECN ([tx.c][tx]); no MSDU lifetime | same | lifetime **guess** 200–500 ms, no AQM | **guess** |
 | Airtime limits | AQL 5 ms / 12 ms per station per AC, 24 ms threshold ([cfg80211.h][cfg80211]) | same | ATF **guess** | **guess** |
@@ -1121,7 +1195,12 @@ public, so the profile takes what mainline mt76 shows of the same firmware and M
 - the hardware falls back through 4 rates with 2 slots of 2 tries (mt7615's
   `mt7615_mac_set_rates`; the MT7915's table is the firmware's own, taken to be the same: **guess**,
   which MicroStation's capture contradicts: [the stall experiment](#the-stall-experiment));
-- the hardware sends BARs itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`).
+- the hardware sends BARs itself (`MT_AGG_MRCR_BAR_CNT_LIMIT`);
+- every A-MPDU goes behind RTS/CTS (the packet-count threshold 2 of mt76 and of MediaTek's own
+  driver), at 12 Mbit/s as in the capture.
+
+MediaTek's own driver for the MT7915 (`mt_wifi`) shows the same count, threshold and firmware
+rate adaptation: [Where the Keenetic's numbers come from](#where-the-keenetics-numbers-come-from).
 
 The stepper's thresholds, the queue of 1024 packets, the 300 ms lifetime, DTIM 1 and the
 longest A-MPDU are **guesses**.
@@ -1172,7 +1251,10 @@ from a reading of the source, because the Linux file is GPL-2.0-only and this re
 firmware, and so do Qualcomm ath10k/ath11k and MediaTek mt7915+, which set `HAS_RATE_CONTROL`
 in their Linux drivers. It is modelled as a per-rate
 PER-threshold stepper with these parameters: step down after N consecutive failed PPDUs or PER
-> p_down, probe up after T ms at PER < p_up, and treat a missing BA as all failed. N = 2,
+> p_down, probe up after T ms at PER < p_up, and treat a missing BA as all failed. It hears one
+status per aggregate, once the hardware's series is done with it (so N counts aggregates that
+failed through every try of their series), and counts the PER over windows of T: one starts
+when the rate changes and when T passes without a step up. N = 2,
 p_down = 30 %, p_up = 10 % and T = 100 ms are **guesses**, to be fitted against captures of real
 APs (one sniffer and a test station that withholds BAs).
 
@@ -1359,6 +1441,12 @@ The sources are linked where they are used; the targets are listed here.
 [agg-tx-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/agg-tx.c
 [mt76-connac-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
 [mt7915-mcu-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt7915/mcu.c
+[mt7915-main-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt7915/main.c
+[mt76-connac-mac-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt76_connac_mac.c
+[mac80211-status-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/net/mac80211/status.c
+[mtwifi-fmac]: https://github.com/hanwckf/rt-n56u/blob/23387b278a7cf728748af606760758f5d59d1451/trunk/proprietary/rt_wifi/rtpci/7.3.0.1/mt7915/mac/mt_fmac.c "MediaTek mt_wifi 7.3.0.1 for the MT7915"
+[mtwifi-comm]: https://github.com/hanwckf/rt-n56u/blob/23387b278a7cf728748af606760758f5d59d1451/trunk/proprietary/rt_wifi/rtpci/7.3.0.1/mt7915/embedded/include/rtmp_comm.h
+[mtwifi-ra]: https://github.com/hanwckf/rt-n56u/blob/23387b278a7cf728748af606760758f5d59d1451/trunk/proprietary/rt_wifi/rtpci/7.3.0.1/mt7915/include/rate_ctrl/ra_ctrl.h
 [ath9k-xmit-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/xmit.c
 [ath9k-main-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/ath/ath9k/main.c
 [tx]: https://github.com/torvalds/linux/blob/master/net/mac80211/tx.c

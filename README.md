@@ -181,12 +181,13 @@ Known discrepancies:
     seed, and takes the station to answer every RTS (the ESP32 does, even with a full ring).
   - The vendor ones (`openwrt-mt7915`, `consumer-broadcom`, `enterprise`) are guesses
     throughout: rate stepping, retries, queue size, packet lifetime.
-  - `keenetic-kn1011` (also `bench`) takes the tries and the rate table from what mt76 shows of
-    the MT7915. Its firmware's rate stepping, queue and lifetime are guesses, and its rate table
-    is not what MicroStation's capture of the real router shows: in a stalled receive ring the
-    router fell through MCS 0 to single frames at 6 and 1 Mbit/s and sent a frame at most about
-    15 times, the profile stays at 39-52 Mbit/s and sends a subframe up to 24 times (see
-    docs/world.md, "The stall experiment").
+  - `keenetic-kn1011` (also `bench`) takes the tries, the rate table and the RTS before every
+    A-MPDU from what mt76 and MediaTek's own driver show of the MT7915. Its firmware's rate
+    stepping, queue and lifetime are guesses, and its rate table is not what MicroStation's
+    capture of the real router shows: in a stalled receive ring the router fell through MCS 0 to
+    single frames at 6 and 1 Mbit/s and sent a frame at most about 15 times, the profile falls to
+    13-39 Mbit/s and sends a subframe up to 32 times (see docs/world.md, "Where the Keenetic's
+    numbers come from").
 - WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
   or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
   sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for
