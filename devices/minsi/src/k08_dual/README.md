@@ -1,21 +1,16 @@
 # Minsi K08 Dual Network (敏思科技)
 
-ESP32-S3 board with a 240x240 TFT LCD (ST7789, SPI) display; audio: MAX98357.
+A K08 'transparent mecha' speaker retrofitted with an ESP32-S3, a 240x240 TFT LCD (ST7789, SPI)
+and an ML307R 4G module beside Wi-Fi; audio: INMP441 and MAX98357.
 
-Research records: `minsi-k08-dual` (fit good). Emulated as `--device minsi-k08-dual` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789
+Emulated as `--device minsi-k08-dual` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789
 (no chip select), the INMP441 and MAX98357 on I2S, the WS2812, BOOT and volume keys, the
-charger's status on GPIO 3. Proven with xiaozhi v2.6.0 (`minsi-k08-dual`): it starts on the 4G
-module and waits for it; a double click of BOOT switches to Wi-Fi and reboots into the Wi-Fi
-configuration screen, which plays its prompt; volume + then raises the volume.
-
-Known discrepancies: the ML307R has no model; the glass's orientation (a quarter turn, source
-lines reversed) is inferred from xiaozhi's swap/mirror/offset settings; the board is taken to be
-on USB and charging (GPIO 3 high); the battery ADC and the lamp on GPIO 18 (which is also the
-microphone's data line in the board code) are not modelled; the looks are estimated (no photo).
+charger's status on GPIO 3. Firmware: [firmware.toml](firmware.toml); it starts on the 4G module,
+and a double click of BOOT switches it to Wi-Fi.
 
 ## Summary
 
-- SoC: ESP32-S3, in ESP32-S3 N16R8 (README: ESP32S3N16R8), 2 cores at 240 MHz; 16 MB flash, 8 MB octal (R8) PSRAM
+- SoC: ESP32-S3 N16R8 (the vendor README), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 240x240 TFT LCD (ST7789, SPI)
 - Audio: MAX98357; mics: 1 x INMP441; duplex full, echo reference software-only
 
@@ -31,18 +26,23 @@ microphone's data line in the board code) are not modelled; the looks are estima
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://item.taobao.com/item.htm?id=889892765588
-- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/minsi-k08-dual)
+- sources: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/minsi-k08-dual)
 
 ## Looks
 
-- inputs: BOOT GPIO0; volume up GPIO47; volume down GPIO46
-- battery: large battery (README, capacity unknown); ADC1 CH0 voltage
+- inputs: BOOT (GPIO 0); volume up (GPIO 47); volume down (GPIO 46)
+- battery: a large battery (the README; capacity unknown); ADC1 CH0 voltage
 
-## Confidence
+## Known discrepancies
 
-medium - Module, amp and mic named in the vendor README; pins from code. It is a retrofitted K08 'transparent mecha' speaker. Battery capacity, speaker and price unverified.
+- The ML307R has no model.
+- The glass's orientation (a quarter turn, source lines reversed) is inferred from xiaozhi's
+  swap, mirror and offset settings.
+- The board is taken to be on USB and charging (GPIO 3 high).
+- The battery ADC and the lamp on GPIO 18 (which is also the microphone's data line in the board
+  code) are not modelled.
+- The looks are estimated (no photo); the battery's capacity and the speaker are unverified.
 
 ## Correctness
 

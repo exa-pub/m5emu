@@ -1,22 +1,21 @@
 # Espressif ESP-Spot (C5; Kconfig also lists Spot-S3)
 
-ESP32-C5 board without a display; audio: ES8311 + NS4150B.
+ESP32-C5 voice puck without a display; audio: ES8311 + NS4150B. The hardware exists in S3
+(ESP32-S3-WROOM-1-N16R8) and C5 versions, merged on one board in V1.3; xiaozhi's config.json
+builds only `esp-spot-c5` (legacy name esp-spot), and this family describes the C5 build.
 
-Research records: `espressif-esp-spot` (fit poor). Emulated as `--device esp-spot` (the C5 build; [mod.rs](mod.rs), [device.toml](device.toml)):
-the ES8311 with the NS4150B, the BMI270, the WS2812, the BOOT key and the KEY (active high), the
-MCU and peripheral supply switches. Proven with xiaozhi v2.6.0 (`espressif-esp-spot-c5`): it
-boots to its Wi-Fi setup access point and the KEY starts the audio test. Bringing it up gave the
-C5 model its RMT (the WS2812) and its SAR ADC (the battery's voltage), both the C6's.
-
-Known discrepancies: the codec and the IMU are taken to hang on the peripheral supply (GPIO 0)
-for their audio paths only; the battery's divider is not documented and not modelled; the
-magnetometer without a part number is left out; the shell's size and places are estimates.
+Emulated as `--device esp-spot` ([mod.rs](mod.rs), [device.toml](device.toml)): the ES8311 with
+the NS4150B, the BMI270, the WS2812, the BOOT key and the KEY (active high), the MCU and
+peripheral supply switches. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32-C5, in ESP32-C5-WROOM-1-N8R8, 1 cores at 240 MHz; 8 MB flash, 8 MB quad PSRAM
+- SoC: ESP32-C5, in ESP32-C5-WROOM-1-N8R8 (per xiaozhi's README; 8 MB flash per its
+  config.json), 1 core at 240 MHz; 8 MB flash, 8 MB quad PSRAM
 - Display: none
-- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216; duplex full, echo reference codec-internal
+- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216
+  ([LCSC](https://lcsc.com/product-detail/MEMS-Microphones_ZILLTEK-ZTS6216_C481302.html));
+  duplex full, echo reference codec-internal
 
 ## Parts
 
@@ -33,19 +32,25 @@ Other parts: WS2812 (RGB status LED)
 ## Links
 
 - product: https://oshwhub.com/esp-college/esp-spot
-- firmware: [xiaozhi board espressif/esp-spot (build esp-spot-c5)](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-spot)
-- firmware: [esp_friends_boards esp32_c5_spot](https://components.espressif.com/components/espressif/esp_friends_boards)
-- sources: [docs.espressif.com](https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp32_c5_spot.html), [lcsc.com](https://lcsc.com/product-detail/MEMS-Microphones_ZILLTEK-ZTS6216_C481302.html)
-- runnable images: [firmware.toml](firmware.toml)
+- board manager: https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp32_c5_spot.html
+  (its "dual ES8311" is one ES8311 declared as ADC and DAC device)
+- firmware: [xiaozhi board espressif/esp-spot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-spot),
+  [esp_friends_boards esp32_c5_spot](https://components.espressif.com/components/espressif/esp_friends_boards)
 
 ## Looks
 
-- inputs: button: KEY (C5 GPIO5) and BOOT (C5 GPIO28); imu: BMI270 (Bosch Sensortec) - INT C5 GPIO3; a 3-axis magnetometer is mentioned without part number; touch: ESP32-S3 touch pads (Espressif) - S3 build only (5 touch channels); ESP32-C5 has no touch sensor
+- inputs: KEY (GPIO 5) and BOOT (GPIO 28); BMI270 (INT on GPIO 3); the S3 build has 5 touch
+  channels, the C5 no touch sensor
 - battery: LiPo 3.7 V 300 mAh (702025)
 
-## Confidence
+## Known discrepancies
 
-medium - Census variant name 'Spot-S3' is a mislabel: config.json builds only esp-spot-c5 (legacy name esp-spot); this entry describes the C5 build. Hardware exists in both S3 (ESP32-S3-WROOM-1-N16R8) and C5 versions; V1.3 merges both on one board. C5 module code from the xiaozhi README (C5-WROOM-1-N8R8), flash 8 MB from config.json. Parts from oshwhub text/BOM; schematic not read. Charger/power ICs, magnetometer part unknown. 'Dual ES8311' in the board-manager doc is one ES8311 declared as ADC and DAC devices.
+- The codec and the IMU are taken to hang on the peripheral supply (GPIO 0) for their audio paths
+  only.
+- The battery's divider is not documented and not modelled.
+- A 3-axis magnetometer is mentioned without a part number and left out.
+- The charger and power ICs are unknown.
+- The shell's size and places are estimates.
 
 ## Correctness
 

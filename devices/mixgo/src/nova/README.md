@@ -1,21 +1,18 @@
 # MixGo Nova (元控·青春)
 
-ESP32-S3 board with a 1.77" 128x160 TFT LCD (ST7735, SPI) display; audio: ES8374.
+ESP32-S3 education board with a 1.77" 128x160 TFT LCD, an ES8374 codec and a set of sensors,
+RFID, IR and keys.
 
-Research records: `mixgo-nova` (fit poor). Emulated as `--device mixgo-nova` ([mod.rs](mod.rs), [device.toml](device.toml)): the 128 x 160
-panel, the ES8374, the four WS2812, BOOT, 8 MB of flash and 2 MB of quad PSRAM. Proven with
-xiaozhi v2.6.0 (`mixgo-nova`): it boots to the Wi-Fi configuration screen and plays its prompt;
-BOOT starts the audio test.
-
-Known discrepancies: the panel's controller is taken to be an ST7735S (132 x 162 RAM, the glass
-at (2, 1), turned half round) from xiaozhi's offsets, mirrors and menuconfig name; the
-MXC6655XA, MMC5603, LTR-553ALS, IR, RFID, touch pads and the other five keys are not modelled;
-the amplifier is taken as always on; the looks are estimates.
+Emulated as `--device mixgo-nova` ([mod.rs](mod.rs), [device.toml](device.toml)): the panel, the
+ES8374, the four WS2812, BOOT, 8 MB of flash and 2 MB of quad PSRAM. Parts from the vendor page,
+the Mixly MicroPython drivers and xiaozhi's board code. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32-S3, 2 cores at 240 MHz; 8 MB flash, 2 MB quad PSRAM. vendor page: 8 MB flash, 2 MB PSRAM; xiaozhi config.json sets CONFIG_SPIRAM_MODE_QUAD and 8 MB flash
-- Display: 1.77" 128x160 TFT LCD (ST7735, SPI)
+- SoC: ESP32-S3, 2 cores at 240 MHz; 8 MB flash, 2 MB quad PSRAM (the vendor page; xiaozhi's
+  config.json sets CONFIG_SPIRAM_MODE_QUAD and 8 MB flash)
+- Display: 1.77" 128x160 TFT LCD (ST7735, SPI; CONFIG_LCD_ST7735_128X160 and Mixly's st7735
+  driver, though xiaozhi drives it with its ST7789 driver)
 - Audio: ES8374; mics: 1 x unnamed; duplex full, echo reference software-only
 
 ## Parts
@@ -32,24 +29,31 @@ the amplifier is taken as always on; the looks are estimates.
 | sensor | [AHT20](../../../../crates/chips/src/sensor/aht20) | I2C |
 | sensor (alt) | [SHTC3](../../../../crates/chips/src/sensor/shtc3) | I2C |
 
-Other parts: RC522 (I2C) (13.56 MHz RFID); WS2812 x4 (RGB LEDs on IO38)
+Other parts: RC522 (13.56 MHz RFID, I2C); WS2812 x4 (RGB LEDs on IO38)
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://mixly.cn/fredqian/mixgo_nova
-- firmware: [xiaozhi board mixgo-nova](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/mixgo-nova)
-- firmware: [Mixly MicroPython board library (mixgo_nova.py)](https://github.com/mixly/Mixly_Arduino/tree/master/boards/default_src/micropython_esp32s3/origin/build/lib)
-- sources: [Mixly_Arduino: lib/mixgo_nova.py](https://github.com/mixly/Mixly_Arduino/blob/master/boards/default_src/micropython_esp32s3/origin/build/lib/mixgo_nova.py), [Mixly_Arduino: lib/mixgo_nova_voice.py](https://github.com/mixly/Mixly_Arduino/blob/master/boards/default_src/micropython_esp32s3/origin/build/lib/mixgo_nova_voice.py), [atta.szlcsc.com](https://atta.szlcsc.com/upload/public/pdf/source/20190124/C365738_8E1D5A7D83D8EEF54D159F3A3D06EC8D.pdf)
+- [xiaozhi board mixgo-nova](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/mixgo-nova)
+- Mixly MicroPython board library: [mixgo_nova.py](https://github.com/mixly/Mixly_Arduino/blob/master/boards/default_src/micropython_esp32s3/origin/build/lib/mixgo_nova.py),
+  [mixgo_nova_voice.py](https://github.com/mixly/Mixly_Arduino/blob/master/boards/default_src/micropython_esp32s3/origin/build/lib/mixgo_nova_voice.py)
+- [datasheet (LCSC C365738)](https://atta.szlcsc.com/upload/public/pdf/source/20190124/C365738_8E1D5A7D83D8EEF54D159F3A3D06EC8D.pdf)
 
 ## Looks
 
-- inputs: 6 buttons (BOOT IO0 + direction keys); 2 capacitive touch pads; MXC6655XA accelerometer; MMC5603 magnetometer; 2x LTR-553ALS light/proximity; IR receive
+- inputs: 6 buttons (BOOT IO0 and direction keys); 2 capacitive touch pads; accelerometer,
+  magnetometer, 2x LTR-553ALS light and proximity; IR receive
 - ports and extras: IR TX/RX, RC522 RFID, 4 Type-C expansion ports, TF slot
 
-## Confidence
+## Known discrepancies
 
-medium - Vendor page confirms 8 MB flash / 2 MB PSRAM, 1.77" 128x160 LCD and the sensor set; parts come from the Mixly MicroPython drivers and xiaozhi code. No schematic: mic part, speaker, battery/charger and module unverified. Census display hint 'ST7789' is the driver used; the panel controller is ST7735 (CONFIG_LCD_ST7735_128X160, Mixly st7735 driver).
+- The panel's controller is taken to be an ST7735S (132 x 162 RAM, the glass at (2, 1), turned
+  half round) from xiaozhi's offsets, mirrors and menuconfig name.
+- The MXC6655XA, MMC5603, LTR-553ALS, IR, RFID, touch pads and the other five keys are not
+  modelled.
+- The amplifier is taken as always on.
+- No schematic: the microphone, speaker, battery, charger and module are unverified.
+- The looks are estimates.
 
 ## Correctness
 

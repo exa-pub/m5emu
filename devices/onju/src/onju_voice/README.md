@@ -1,17 +1,13 @@
 # Onju Voice (Nest Mini drop-in PCB)
 
-ESP32-S3 board without a display; audio: MAX98357A.
+ESP32-S3 drop-in PCB for the Google Nest Mini (2nd gen) without a display: a MAX98357A amplifier,
+two SPH0645 microphones, six RGB LEDs and touch pads.
 
-Research records: `onju-voice` (fit partial). Emulated as `--device onju-voice` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-MAX98357A (SD_MODE on GPIO 21), the SPH0645 microphones on the shared I2S bus, the six SK6812 and
-the mute slide switch. Its firmware is published as source only; proven with ESPHome's build of
-tetele's satellite configuration (`esphome/onju-voice.yaml` at a pinned commit,
-`scripts/esphome/build.sh` with ESPHome 2024.12.4; the `build` entry in [firmware.toml](firmware.toml)):
-it boots its LEDs, media player and voice assistant, and the mute switch disables its wake word.
-
-Known discrepancies: the touch pads are not modelled (the ESP32-S3's touch sensor has no model);
-the mute switch's levels are what the configuration's reading implies; the second microphone hears
-what the first does.
+Emulated as `--device onju-voice` ([mod.rs](mod.rs), [device.toml](device.toml)): the MAX98357A
+(SD_MODE on GPIO 21), the SPH0645 microphones on the shared I2S bus, the six SK6812 and the mute
+slide switch. Parts from the schematic PDF's text layer and ESPHome's pins. The firmware is
+published as source only; the `build` entry in [firmware.toml](firmware.toml) builds tetele's
+satellite configuration with `scripts/esphome/build.sh`.
 
 ## Summary
 
@@ -27,26 +23,32 @@ what the first does.
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [SPH0645LM4H-B](../../../../crates/chips/src/audio/sph0645lm4h_b) | I2S |
 
-Other parts: W25Q128JVSIQ (16 MB flash); SK6812MINI-E x4 + SK6812D-EC3210R x2 (6 RGB LEDs (GPIO11))
+Other parts: W25Q128JVSIQ (16 MB flash); SK6812MINI-E x4 + SK6812D-EC3210R x2 (GPIO 11)
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://www.pcbway.com/project/shareproject/Onju_Voice_d33625a1.html
 - schematic: https://github.com/justLV/onju-voice/blob/master/images/Schematic.pdf
-- firmware: [justLV onju-voice (Arduino firmware + server)](https://github.com/justLV/onju-voice)
-- firmware: [tetele onju-voice-satellite (ESPHome, microWakeWord)](https://github.com/tetele/onju-voice-satellite)
-- sources: [onju-voice-satellite: esphome/onju-voice-microwakeword.yaml](https://github.com/tetele/onju-voice-satellite/blob/main/esphome/onju-voice-microwakeword.yaml)
+- [justLV onju-voice](https://github.com/justLV/onju-voice) (Arduino firmware and server)
+- [tetele onju-voice-satellite](https://github.com/tetele/onju-voice-satellite) (ESPHome) and its
+  [microWakeWord YAML](https://github.com/tetele/onju-voice-satellite/blob/main/esphome/onju-voice-microwakeword.yaml)
 
 ## Looks
 
-- no own case: drop-in PCB for the Google Nest Mini (2nd gen) shell, 98 mm diameter x 42 mm (Google spec); reuses its speaker, touch panels, mute switch and fabric top; LEDs show through the fabric; no mechanical files published ([repo](https://github.com/justLV/onju-voice))
-- inputs: 3 capacitive touch pads (ESP32-S3 touch on GPIO2/3/4: centre, left, right); original Nest Mini mute slide switch
-- ports and extras: USB and debug ribbon for programming
+- no case of its own: it goes into the Nest Mini's shell, 98 mm across and 42 mm high (Google's
+  spec), and reuses its speaker, touch panels, mute switch and fabric top; the LEDs show through
+  the fabric; no mechanical files published ([repo](https://github.com/justLV/onju-voice))
+- inputs: 3 capacitive touch pads (GPIO 2/3/4: centre, left, right); the Nest Mini's mute slide
+  switch
+- ports: USB and a debug ribbon for programming
 
-## Confidence
+## Known discrepancies
 
-high - Parts from the schematic PDF text layer and ESPHome pins. Unverified: speaker (reused Nest Mini part; impedance/power not documented), MAX98357A gain setting.
+- The touch pads are not modelled (the ESP32-S3's touch sensor has no model).
+- The mute switch's levels are what the configuration's reading implies.
+- The second microphone hears what the first does.
+- Unverified: the speaker (the Nest Mini's; impedance and power not documented), the MAX98357A's
+  gain setting.
 
 ## Correctness
 

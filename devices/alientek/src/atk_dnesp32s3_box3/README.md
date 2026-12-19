@@ -1,21 +1,21 @@
 # Alientek ATK-DNESP32S3-BOX3 (正点原子)
 
-ESP32-S3 board with a 2.4" 320x240 TFT LCD (ST7789V2, SPI) display; audio: ES8311 + ES7210 + NS4150B; camera: GC0308.
+ESP32-S3 box with a 2.4" 320x240 TFT LCD (ST7789V2, SPI) and CHSC5432 touch; audio: ES8311 +
+ES7210 + NS4150B; camera: GC0308.
 
-Research records: `alientek-atk-dnesp32s3-box3` (fit ideal). Emulated as `--device atk-dnesp32s3-box3` ([mod.rs](mod.rs), [device.toml](device.toml)):
-the ST7789 on SPI (landscape), the GC0308 camera, the ES8311 with the NS4150B, the ES7210, the
-AW9523B with K1, K2, the amplifier's enable, the backlight and the LEDs, and K0 (BOOT). Proven
-with xiaozhi v2.6.0 (Wi-Fi setup screen; K0 starts the audio test).
-
-Known discrepancies: the backlight is taken to light while the AW9523B's P1.0 is low (the image
-only writes 0 there); the camera's XCLK is not connected; the CHSC5432 touch panel and the SC7A20,
-which the image does not use, are not modelled.
+Emulated as `--device atk-dnesp32s3-box3` ([mod.rs](mod.rs), [device.toml](device.toml)),
+firmware in [firmware.toml](firmware.toml): the ST7789 on SPI (landscape), the GC0308 camera, the
+ES8311 with the NS4150B, the ES7210, the AW9523B with K1, K2, the amplifier's enable, the
+backlight and the LEDs, and K0 (BOOT). Parts from the vendor wiki.
 
 ## Summary
 
-- SoC: ESP32-S3R8, in none: chip-on-board ESP32-S3R8 with Winbond 16 MB flash (product ATK-DNESP32S3B3 V1), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- SoC: ESP32-S3R8 on board with a Winbond 16 MB flash (product ATK-DNESP32S3B3 V1), 2 cores at
+  240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 2.4" 320x240 TFT LCD (ST7789V2, SPI); touch CHSC5432 (I2C 0x2E; maker unverified)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 1 x analog (vendor: 模拟麦克风); duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 1 x analog (vendor: 模拟麦克风); duplex full, echo
+  reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and
+  BoxAudioCodec read it, no schematic read; wired in the model)
 - Camera: GC0308
 
 ## Parts
@@ -37,21 +37,26 @@ which the image does not use, are not modelled.
 - product: https://www.openedv.com/docs/boards/esp32/ATK-DNESP32S3B3.html
 - product: https://www.cnblogs.com/zdyz/p/20271098
 - wiki: https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/start-guide/dnesp32s3-box3-introduction
-- wiki: https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/touch
-- wiki: https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/lcd
-- firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3-box3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box3)
-- firmware: [Alientek BOX3 examples (ESP-IDF), Baidu pan A盘](https://pan.baidu.com/s/1slfQOCkChnzDvnDPGHloVA?pwd=fbcw)
-- sources: [wiki.alientek.com](https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/recoding)
-- runnable images: [firmware.toml](firmware.toml)
+  and its examples [touch](https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/touch),
+  [lcd](https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/lcd),
+  [recoding](https://wiki.alientek.com/docs/Boards/IoT/DNESP32S3B3/example-idf/recoding)
+- [xiaozhi board alientek/atk-dnesp32s3-box3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box3)
+- [Alientek ESP-IDF examples, Baidu pan A盘](https://pan.baidu.com/s/1slfQOCkChnzDvnDPGHloVA?pwd=fbcw)
 
 ## Looks
 
-- inputs: buttons: K0 (GPIO0/BOOT), K1 and K2 on AW9523B P0.0/P0.1, RESET; touch: capacitive touch panel (CHSC5432); imu: SC7A20H 3-axis accelerometer (Silan); other: red/blue LED on AW9523B
-- ports and extras: 2x PH2.0 (5 V, UART/I2C/GPIO), 22-GPIO header (Pmod-style), CA-C03 antenna
+- keys: K0 (GPIO 0, BOOT), K1 and K2 on AW9523B P0.0/P0.1, RESET; red and blue LEDs on the
+  AW9523B; SC7A20H accelerometer (Silan)
+- ports: 2x PH2.0 (5 V, UART/I2C/GPIO), 22-GPIO header (Pmod-style), CA-C03 antenna
 
-## Confidence
+## Known discrepancies
 
-high - Vendor wiki lists SoC, flash, codecs, mic, amp, expander, accelerometer, LCD/touch and camera. Battery presence unclear (charger lines in code, vendor lists USB supply only); touch IC maker and speaker rating unverified.
+- The backlight is taken to light while the AW9523B's P1.0 is low (the image only writes 0
+  there).
+- The camera's XCLK is not connected.
+- The CHSC5432 touch panel and the SC7A20, which the image does not use, are not modelled.
+- Whether there is a battery is unclear (charger lines in the code, the vendor lists USB supply
+  only); the speaker's rating is unverified.
 
 ## Correctness
 

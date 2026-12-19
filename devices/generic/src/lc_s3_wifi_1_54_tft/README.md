@@ -1,15 +1,13 @@
 # LC-S3-WIFI 1.54-inch TFT
 
-ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311.
+ESP32-S3 voice board with a 1.54" 240x240 TFT LCD (ST7789, SPI) and an ES8311 codec, known from
+its xiaozhi code and README only; its
+[pull request](https://github.com/78/xiaozhi-esp32/pull/2293) says it follows
+genjutech-s3-1.54tft.
 
-Research records: `lc-s3-wifi-1.54tft` (fit good). Emulated as `--device lc-s3-wifi-1.54tft` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+Emulated as `--device lc-s3-wifi-1.54tft` ([mod.rs](mod.rs), [device.toml](device.toml)): the
 ST7789, the ES8311 with its amplifier enable, the LED (as the WS2812 xiaozhi drives), BOOT and
-volume keys, the charger's status on GPIO 38. Proven with xiaozhi v2.6.0 (`lc-s3-wifi-1.54tft`):
-it boots to the Wi-Fi configuration screen and plays its prompt; volume + raises the volume.
-
-Known discrepancies: the board is taken to be on USB and charging (GPIO 38 high); the battery ADC
-and the relay LED on GPIO 17 are not modelled; amplifier and microphone are not named; the looks
-are a guess, memory sizes are xiaozhi's defaults.
+volume keys, the charger's status on GPIO 38. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -27,18 +25,20 @@ are a guess, memory sizes are xiaozhi's defaults.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lc-s3-wifi-1.54tft)
-- sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2293)
+- [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lc-s3-wifi-1.54tft)
 
 ## Looks
 
-- inputs: BOOT GPIO0; volume up GPIO40; volume down GPIO39
-- battery: battery on ADC1 CH8, charge-detect GPIO38; capacity unknown
+- inputs: BOOT GPIO 0; volume up GPIO 40; volume down GPIO 39
+- battery: voltage on ADC1 CH8, charge detect GPIO 38; capacity unknown
 
-## Confidence
+## Known discrepancies
 
-low - Code and README only; maker, product page, amp, mic, memory unknown. PR #2293 says it follows genjutech-s3-1.54tft. PSRAM octal and 16 MB flash are only implied by the xiaozhi ESP32-S3 defaults (sdkconfig.defaults.esp32s3: SPIRAM_MODE_OCT; 16m partition table); no hardware source found.
+- The board is taken to be on USB and charging (GPIO 38 high); the battery ADC and the relay LED
+  on GPIO 17 are not modelled.
+- Amplifier and microphone are not named; the maker and a product page are unknown.
+- The looks are a guess; the memory sizes are xiaozhi's defaults (octal PSRAM and 16 MB flash,
+  from sdkconfig.defaults.esp32s3 and the 16m partition table).
 
 ## Correctness
 

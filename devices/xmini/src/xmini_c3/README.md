@@ -1,38 +1,22 @@
 # Xmini C3
 
-ESP32-C3 board with a 0.96" 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + NS4150B. 3 variants below.
+ESP32-C3 board (open hardware by tenclass01) with a 0.96" 128x64 OLED (SSD1306, I2C) and an
+ES8311 codec, in three revisions: the original C3, the C3 V3 and the C3 4G with a modem.
 
-Research records: `xmini-c3--c3-4g-ml307`, `xmini-c3--c3-v3`, `xmini-c3--c3` (fit poor). Emulated as `--device xmini-c3`, `xmini-c3-v3` and `xmini-c3-4g` ([mod.rs](mod.rs),
-[device.toml](device.toml)) on the ESP32-C3: the SSD1306 on the codec's bus, the ES8311 with the
-NS4150B on its enable pin, the WS2812, BOOT, on V3 and 4G a charged cell on the battery ADC.
-Proven with xiaozhi v2.6.0: `xmini-c3` boots to the Wi-Fi configuration screen, plays its prompt
-and BOOT starts the audio test; `xmini-c3-v3` boots to the configuration and plays its prompt;
-`xmini-c3-4g` boots and waits for its modem.
-
-Known discrepancies: on V3 and 4G BOOT runs in iot_button's power-save mode, woken from light
-sleep by a GPIO, which the C3 model does not do yet (the key does not react); the ML307R has no
-model; the charge status line is not modelled; the battery stays at 4.1 V.
-
-## Common to all variants
-
-- Display: 0.96" 128x64 OLED (SSD1306, I2C)
+Emulated as `--device xmini-c3`, `xmini-c3-v3` and `xmini-c3-4g` ([mod.rs](mod.rs),
+[device.toml](device.toml)): the SSD1306 on the codec's bus, the ES8311 with the NS4150B on its
+enable pin, the WS2812, BOOT, on V3 and 4G a charged cell on the battery ADC. Pins from
+xiaozhi's board code. Firmware: [firmware.toml](firmware.toml).
 
 ## Variants
 
-### C3 4G (ML307)
-
-- SoC: ESP32-C3, 1 cores at 160 MHz; 8 MB flash, no PSRAM
-- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216; duplex full, echo reference codec-internal
-
-### C3 V3
-
-- SoC: ESP32-C3, 1 cores at 160 MHz; 16 MB flash, no PSRAM
-- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216; duplex full, echo reference codec-internal
-
-### C3
-
-- SoC: ESP32-C3, 1 cores at 160 MHz; 16 MB flash, no PSRAM
-- Audio: ES8311; mics: 1 x analog; duplex full, echo reference codec-internal
+- C3 4G (ML307): ESP32-C3, 1 core at 160 MHz, 8 MB flash (xiaozhi's config.json overrides to 8
+  MB), no PSRAM; modem ML307, EC801E or NT26 (per the oshwhub page)
+- C3 V3: ESP32-C3, 1 core at 160 MHz, 16 MB flash, no PSRAM (oshwhub: Wi-Fi V3.0/V3.2)
+- C3: ESP32-C3, 1 core at 160 MHz, 16 MB flash (xiaozhi's C3 default), no PSRAM
+- Audio: ES8311 + NS4150B; mics: 1 x ZTS6216; duplex full, echo reference codec-internal (C3:
+  ES8311, 1 x analog microphone)
+- Display: 0.96" 128x64 OLED (SSD1306, I2C)
 
 ## Parts
 
@@ -49,24 +33,29 @@ model; the charge status line is not modelled; the battery stays at 4.1 V.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/tenclass01/xmini_c3_4g
 - product: https://oshwhub.com/tenclass01/xmini_c3
 - pinout: https://docs.xiaozhi.me/en/hardware/boards/xmini-c3.html
-- firmware: xiaozhi boards [xmini-c3-4g](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-4g), [xmini-c3-v3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3-v3), [xmini-c3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xmini/c3)
-- sources: [xiaozhi-esp32: c3-4g/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.h), [xiaozhi-esp32: c3-4g/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.json), [xiaozhi-esp32: c3-v3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/config.h), [xiaozhi-esp32: c3-v3/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/README.md), [xiaozhi-esp32: c3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3/config.h) (+1 more in the research)
+- xiaozhi boards: [c3-4g](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g) ([config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.h),
+  [config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-4g/config.json)), [c3-v3](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3) ([config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/config.h),
+  [README](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3-v3/README.md)), [c3](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3) ([config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/xmini/c3/config.h))
 
 ## Looks
 
-- C3 4G (ML307): inputs: BOOT button GPIO9; LED GPIO3
-- C3 4G (ML307): battery: Li-ion, 300 mAh recommended, 1.25 mm connector (required: no power path)
-- C3 V3: inputs: BOOT button GPIO9; LED GPIO2 (RGB LED per oshwhub)
-- C3 V3: battery: Li-ion, 300 mAh recommended, 1.25 mm connector; reverse-polarity protection (V3.0)
-- C3: inputs: BOOT button GPIO9; LED GPIO2
+- inputs: BOOT (GPIO 9); LED on GPIO 3 (4G) or GPIO 2 (C3, V3; an RGB LED per oshwhub on V3)
+- battery (4G, V3): Li-ion, 300 mAh recommended, 1.25 mm connector; the 4G one requires it (no
+  power path); V3.0 has reverse-polarity protection
+- the 4G's Wi-Fi antenna is not brought out
 
-## Confidence
+## Known discrepancies
 
-C3 4G (ML307): high - Pins from code; ES8311, NS4150B, ZTS6216, 8 MB flash (matches the config.json 8 MB override), modem options from the oshwhub page. Charger IC and exact C3 package not named. Wi-Fi antenna is not brought out.; C3 V3: high - Pins from code; ES8311, NS4150B, ZTS6216 MEMS, 16 MB NOR flash, battery from the oshwhub page (Wi-Fi V3.0/V3.2). Charger and LDO parts not named.; C3: medium - Original (pre-V3) Xmini-C3: ES8311 at 0x18 and OLED verified from code. The oshwhub page now describes V3.x, so mic/amp parts, flash size and battery circuit of this revision are not confirmed (16 MB is only the C3 firmware default). No battery monitor in this board code.
+- On V3 and 4G BOOT runs in iot_button's power-save mode, woken from light sleep by a GPIO, which
+  the C3 model does not do yet (the key does not react).
+- The ML307R has no model.
+- The charge status line is not modelled; the battery stays at 4.1 V.
+- The charger, the LDO and the exact C3 package are not named.
+- The original C3: the oshwhub page now describes V3.x, so its microphone and amplifier, flash
+  size and battery circuit are not confirmed; its board code has no battery monitor.
 
 ## Correctness
 

@@ -1,20 +1,14 @@
 # LILYGO T-Deck
 
-`t-deck`: an ESP32-S3 (16 MB flash, 8 MB PSRAM) in a BlackBerry-style case: a 2.8" 320 × 240
-ST7789 under a GT911, a 35-key keyboard read through an ESP32-C3, a trackball, an ES7210
-microphone ADC, a MAX98357A amplifier, an SX1262 LoRa radio and a microSD slot.
+An ESP32-S3 (16 MB flash, 8 MB PSRAM) in a BlackBerry-style case: a 2.8" 320 × 240 ST7789 under
+a GT911, a 35-key keyboard read through an ESP32-C3, a trackball, an ES7210 microphone ADC, a
+MAX98357A amplifier, an SX1262 LoRa radio and a microSD slot.
 
-- Product page: <https://lilygo.cc/products/t-deck>
-- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
-- Parts on pins and wiring: [mod.rs](mod.rs) (from LILYGO's `examples/UnitTest/utilities.h`)
-
-Emulated: the factory firmware (20261103) finds the SX1262 and draws its touch navigation guide;
-the UnitTest (251113) finds the GT911, the SX1262 and the SD card, takes keys typed on the
-keyboard and moves its pointer with the trackball. Models of this board's parts: the keyboard at
-the protocol of LILYGO's C3 firmware ([t_keyboard](../../../../crates/chips/src/io_expander/t_keyboard)),
-the SX1262 as a stub that is found and sends nothing ([sx1262](../../../../crates/chips/src/radio/sx1262)).
-Not modelled: the backlight driver's 16-step pulse dimming (lit while GPIO42 is high), the
-T-Deck Plus's GPS.
+Emulated as `--device t-deck` ([mod.rs](mod.rs), [device.toml](device.toml)), firmware in
+[firmware.toml](firmware.toml). Pins from LILYGO's `examples/UnitTest/utilities.h`. The keyboard
+is modelled at the protocol of LILYGO's C3 firmware
+([t_keyboard](../../../../crates/chips/src/io_expander/t_keyboard)), the SX1262 as a stub that is
+found and sends nothing ([sx1262](../../../../crates/chips/src/radio/sx1262)).
 
 ## Parts
 
@@ -31,6 +25,7 @@ T-Deck Plus's GPS.
 
 ## Links
 
+- product: https://lilygo.cc/products/t-deck
 - [Xinyuan-LilyGO/T-Deck](https://github.com/Xinyuan-LilyGO/T-Deck): examples, schematic, firmware
 - [Keyboard_ESP32C3](https://github.com/Xinyuan-LilyGO/T-Deck/blob/master/examples/Keyboard_ESP32C3/Keyboard_ESP32C3.ino)
 - [Meshtastic](https://meshtastic.org/) runs on it (not an official LILYGO image)
@@ -39,6 +34,11 @@ T-Deck Plus's GPS.
 
 Dark grey, about 100 × 82 mm (approximate): the glass in landscape at the top, the trackball
 under it, the keyboard below; USB-C and microSD on the sides.
+
+## Known discrepancies
+
+- The backlight driver's 16-step pulse dimming is not modelled (lit while GPIO 42 is high).
+- The T-Deck Plus's GPS is not modelled.
 
 ## Correctness
 

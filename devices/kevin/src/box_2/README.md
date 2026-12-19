@@ -1,25 +1,22 @@
 # Kevin Box 2 (Tudouzi)
 
-ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + ES7210.
+ESP32-S3 voice box with a 128x64 OLED (SSD1306, I2C), an AXP2101 power manager, ES8311 + ES7210
+and an ML307R 4G module. Known from the board code only (no vendor listing or schematic);
+`tudouzi` in the 104gogo fork is the same hardware under its legacy name (byte-identical
+config.h).
 
-Research records: `kevin-box-2` (fit partial). Emulated as `--device kevin-box-2` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306,
+Emulated as `--device kevin-box-2` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306,
 the AXP2101 (power key, battery), the ES8311 with its amplifier enable and the ES7210, the
-WS2812, BOOT and volume keys. Proven with xiaozhi v2.6.0 (`kevin-box-2`): it starts on the 4G
-module and waits for it; a double click of BOOT switches to Wi-Fi and reboots into the Wi-Fi
-configuration screen, which plays its prompt; volume + raises the volume.
-
-Known discrepancies: the ML307R has no model; which AXP2101 output supplies which part is not
-published (all parts are taken to be on the system rail); the OLED is taken to be mounted half
-a turn from its controller's scan (xiaozhi drives it unmirrored, where boards with the usual
-mounting mirror both axes); the amplifier is not named; the looks are guesses (no photo or
-drawing).
+WS2812, BOOT and volume keys. xiaozhi starts on the 4G module and waits for it; a double click of
+BOOT switches to Wi-Fi. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
 - Display: 128x64 OLED (SSD1306, I2C)
-- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
-- Note: Tudouzi config.h is byte-identical to kevin/box-2 (groups 4, 5).
+- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback
+  (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no
+  schematic read; wired in the model)
 
 ## Parts
 
@@ -34,19 +31,24 @@ drawing).
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- firmware: [xiaozhi board kevin/box-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/box-2)
-- firmware: [104gogo xiaozhi fork (tudouzi)](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/tudouzi)
-- sources: [xiaozhi-esp32: box-2/kevin_box_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/kevin_box_board.cc), [xiaozhi-esp32: box-2/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/box-2/config.json), [104gogo/xiaozhi-esp32](https://github.com/104gogo/xiaozhi-esp32), [xiaozhi-esp32: tudouzi/config.h](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/config.h), [xiaozhi-esp32: tudouzi/kevin_box_board.cc](https://github.com/104gogo/xiaozhi-esp32/blob/main/main/boards/tudouzi/kevin_box_board.cc) (+2 more in the research)
+- [xiaozhi board kevin/box-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/box-2)
+- [104gogo xiaozhi fork, tudouzi](https://github.com/104gogo/xiaozhi-esp32/tree/main/main/boards/tudouzi)
 
 ## Looks
 
-- inputs: BOOT button GPIO0; volume up GPIO1; volume down GPIO2; AXP2101 PWRON key (4 s hold = off)
+- inputs: BOOT GPIO 0; volume up GPIO 1; volume down GPIO 2; AXP2101 PWRON key (4 s hold = off)
 - battery: 1S Li-ion (capacity not stated)
 
-## Confidence
+## Known discrepancies
 
-low - Board code only; no vendor listing or schematic found. Module, PSRAM/flash sizes, mic count and amp unverified (empty sdkconfig_append implies octal PSRAM and >=16 MB flash). 'tudouzi' is the same hardware under its legacy name.
+- The ML307R has no model.
+- Which AXP2101 output supplies which part is not published (all parts are taken to be on the
+  system rail).
+- The OLED is taken to be mounted half a turn from its controller's scan (xiaozhi drives it
+  unmirrored, where boards with the usual mounting mirror both axes).
+- The amplifier is not named; the looks are guesses (no photo or drawing).
+- Unverified: the module, the PSRAM and flash sizes (the empty sdkconfig_append implies octal
+  PSRAM and at least 16 MB flash), the microphones' count.
 
 ## Correctness
 

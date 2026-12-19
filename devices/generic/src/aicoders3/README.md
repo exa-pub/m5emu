@@ -1,22 +1,19 @@
 # "AiCoderS3"
 
-ESP32-S3 board with a 240x296 TFT LCD (ST7789V, SPI) display; audio: ES8311.
+An ESP32-S3 board known only from one community ESPHome configuration (RealDeco's, in a
+"testing" folder): a 240x296 TFT LCD (ST7789V, SPI), an ES8311 codec, a WS2812 and a battery
+divider. Its pin map matches no upstream xiaozhi board or listing; product, maker and price are
+unknown.
 
-Research records: `generic-aicoders3` (fit good). Emulated as `--device aicoders3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-240 × 296 ST7789V (backlight on GPIO 13), the ES8311 with the speaker's enable on GPIO 9, BOOT, the
-WS2812 and the battery's divider. Its only firmware is RealDeco's community ESPHome configuration,
-published as source; proven with ESPHome's build of it at a pinned commit (`scripts/esphome/build.sh`
-with ESPHome 2026.1.5, the last release whose voice assistant keeps the timers in the map the
-configuration's lambdas read; the `build` entry in [firmware.toml](firmware.toml)): it joins the
-M5EMU access point and shows its idle illustration.
-
-Known discrepancies: the glass's place in the ST7789V's RAM and its colours without INVON are what
-the configuration implies; the battery's divider (1:2) and the module (N16R8) are guesses; the
-board's look is an estimate (no product, photo or drawing found).
+Emulated as `--device aicoders3` ([mod.rs](mod.rs), [device.toml](device.toml)): the 240 × 296
+ST7789V (backlight on GPIO 13), the ES8311 with the speaker's enable on GPIO 9, BOOT, the WS2812
+and the battery's divider. The configuration is published as source only;
+[firmware.toml](firmware.toml) builds it at a pinned commit with ESPHome 2026.1.5, the last
+release whose voice assistant keeps the timers in the map the configuration's lambdas read.
 
 ## Summary
 
-- SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, PSRAM unknown
+- SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, PSRAM unknown (the YAML sets octal)
 - Display: 240x296 TFT LCD (ST7789V, SPI)
 - Audio: ES8311; mics: 1 x analog; duplex full, echo reference codec-internal
 
@@ -28,21 +25,24 @@ board's look is an estimate (no product, photo or drawing found).
 | codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
 | display | [ST7789](../../../../crates/chips/src/display/st7789) | SPI |
 
-Other parts: WS2812 (RGB LED GPIO48)
+Other parts: WS2812 (GPIO 48)
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- firmware: [RealDeco xiaozhi-esphome AiCoderS3 (testing)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/testing/AiCoderS3.yaml)
+- [RealDeco xiaozhi-esphome AiCoderS3.yaml](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/testing/AiCoderS3.yaml)
 
-## Looks (from the research only)
+## Looks
 
-- inputs: Main button GPIO0
-- battery: battery voltage ADC GPIO10
+- inputs: main key GPIO 0
+- battery: voltage ADC on GPIO 10
 
-## Confidence
+## Known discrepancies
 
-low - Only one community ESPHome YAML in a 'testing' folder. The pin map matches no upstream xiaozhi board or listing we found; flash 16 MB and octal PSRAM come from the YAML, not a datasheet. Product, maker, mic, amp and price unknown.
+- The glass's place in the ST7789V's RAM and its colours without INVON are what the
+  configuration implies.
+- The battery's divider (1:2) and the module (N16R8) are guesses; the flash size and the PSRAM
+  come from the YAML, not a datasheet. The microphone and amplifier are unknown.
+- The board's look is an estimate (no product, photo or drawing found).
 
 ## Correctness
 

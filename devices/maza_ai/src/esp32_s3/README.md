@@ -1,22 +1,21 @@
 # Maza AI ESP32-S3
 
-ESP32-S3 board with a 2.9" 128x296 e-paper (SSD16xx-compatible (command set 0x01/0x0C/0x2C/0x3A/0x3B/0x44/0x45/0x4E/0x4F; exact IC unverified), SPI) display; audio: ES8311 + NS4150B.
+ESP32-S3 board with a 2.9" 128x296 e-paper; audio: ES8311 + NS4150B. Parts from the vendor
+README, xiaozhi's pull request and maza-ai.com.
 
-Research records: `maza-ai-esp32-s3` (fit good). Emulated as `--device maza-ai-esp32-s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+Emulated as `--device maza-ai-esp32-s3` ([mod.rs](mod.rs), [device.toml](device.toml)): the
 e-paper with its BUSY line, the ES8311 with the NS4150B, the WS2812, the control, touch and
-volume keys. Proven with xiaozhi v2.6.0 (`maza-ai-esp32-s3`): it boots to the Wi-Fi
-configuration screen on the e-paper, drawn landscape.
-
-Known discrepancies: which SSD16xx the panel carries is not published (the model is the SSD16xx
-command set at 128x296); the glass is taken to be mounted landscape, a quarter turn clockwise,
-as xiaozhi's e-paper driver draws on it; what GPIO 12 switches is not published; the looks are
-a guess and memory sizes are xiaozhi's defaults.
+volume keys. Pins from xiaozhi's board code. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32-S3, in ESP32-S3 module (part not named), 2 cores at 240 MHz; flash size unknown, PSRAM unknown
-- Display: 2.9" 128x296 e-paper (SSD16xx-compatible (command set 0x01/0x0C/0x2C/0x3A/0x3B/0x44/0x45/0x4E/0x4F; exact IC unverified), SPI)
-- Audio: ES8311 + NS4150B; mics: ? x ZTS6216; duplex full, echo reference codec-internal
+- SoC: ESP32-S3 in a module (part not named), 2 cores at 240 MHz; flash size unknown, PSRAM
+  unknown
+- Display: 2.9" 128x296 e-paper (SSD16xx-compatible: command set
+  0x01/0x0C/0x2C/0x3A/0x3B/0x44/0x45/0x4E/0x4F; exact IC unverified; SPI)
+- Audio: ES8311 + NS4150B; mics: ? x ZTS6216
+  ([LCSC](https://lcsc.com/product-detail/mems-microphones_zilltek-zts6216_C481302.html)); duplex
+  full, echo reference codec-internal
 
 ## Parts
 
@@ -30,19 +29,26 @@ a guess and memory sizes are xiaozhi's defaults.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://maza-ai.com/#board
 - product: https://maza-ai.com/xiaozhi
-- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s3)
-- sources: [github.com](https://github.com/78/xiaozhi-esp32/pull/2185), [lcsc.com](https://lcsc.com/product-detail/mems-microphones_zilltek-zts6216_C481302.html)
+- [xiaozhi board maza-ai/esp32-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s3)
+  and its [pull request](https://github.com/78/xiaozhi-esp32/pull/2185)
 
-## Looks (from the research only)
+## Looks
 
-- inputs: control key GPIO9 (BOOT_BUTTON_GPIO); touch-button GPIO10; volume up GPIO8; volume down GPIO0
+- inputs: control key (GPIO 9, BOOT_BUTTON_GPIO); touch button (GPIO 10); volume up (GPIO 8);
+  volume down (GPIO 0)
 
-## Confidence
+## Known discrepancies
 
-medium - Codec, amp, mic part and panel from the vendor README, PR #2185 and maza-ai.com; pins from code. Module part, PSRAM/flash size, battery, mic count and EPD controller IC not stated. PSRAM octal and 16 MB flash are only implied by the xiaozhi ESP32-S3 defaults (sdkconfig.defaults.esp32s3: SPIRAM_MODE_OCT; 16m partition table); no hardware source found.
+- Which SSD16xx the panel carries is not published (the model is the SSD16xx command set at
+  128x296).
+- The glass is taken to be mounted landscape, a quarter turn clockwise, as xiaozhi's e-paper
+  driver draws on it.
+- What GPIO 12 switches is not published.
+- The memory sizes are xiaozhi's ESP32-S3 defaults (octal PSRAM, 16 MB partition table); the
+  module, the battery and the microphone count are not stated.
+- The looks are a guess.
 
 ## Correctness
 

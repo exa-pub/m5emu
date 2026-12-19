@@ -1,15 +1,12 @@
 # HU-087
 
-ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: unnamed.
+ESP32-S3 board with a 128x64 OLED (SSD1306, I2C), an I2S microphone and amplifier and a touch
+key. Known from xiaozhi's board code and README only; no other source names the HU-087.
+Flashing needs a UART dongle on a header under the battery.
 
-Research records: `hu-087` (fit partial). Emulated as `--device hu-087` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306, the
-I2S microphone and amplifier with its enable, the touch key. Proven with xiaozhi v2.6.0
-(`hu-087`): it boots to the Wi-Fi configuration screen and plays its prompt; holding the touch
-key raises the volume.
-
-Known discrepancies: microphone, amplifier and the touch key's chip are unnamed generic parts;
-the case's size and colour are a guess (the product page does not render), memory sizes are
-xiaozhi's defaults.
+Emulated as `--device hu-087` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306, the
+I2S microphone and amplifier with its enable, the touch key. Firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -28,19 +25,20 @@ xiaozhi's defaults.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- product: https://fr.aliexpress.com/item/1005010207331462.html
-- firmware: [xiaozhi board hu-087](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/hu-087)
-- sources: [xiaozhi-esp32: hu-087/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/config.h), [xiaozhi-esp32: hu-087/hu_087_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/hu_087_board.cc), [xiaozhi-esp32: hu-087/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/README.md)
+- product: https://fr.aliexpress.com/item/1005010207331462.html (does not render)
+- [xiaozhi board hu-087](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/hu-087):
+  [config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/config.h), [hu_087_board.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/hu_087_board.cc), [README](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/hu-087/README.md)
 
 ## Looks
 
-- inputs: touch button GPIO18 (click = chat, long press = volume up)
+- inputs: touch key (GPIO 18: a click chats, a long press raises the volume)
 - battery: Li-ion (glued to the board; capacity not stated)
 
-## Confidence
+## Known discrepancies
 
-low - Code and README only; the AliExpress page did not render and no other source names the HU-087. Flashing needs a UART dongle on a header under the battery. Mic/amp parts, flash, PSRAM unknown (16 MB / octal only firmware-implied).
+- The microphone, the amplifier and the touch key's chip are unnamed generic parts.
+- The case's size and colour are a guess (the product page does not render).
+- The memory sizes are xiaozhi's defaults (16 MB, octal PSRAM only implied by the firmware).
 
 ## Correctness
 

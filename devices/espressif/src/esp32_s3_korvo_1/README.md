@@ -1,22 +1,20 @@
 # ESP32-S3-Korvo-1
 
-ESP32-S3 board without a display; audio: ES8311 + ES7210 + NS4150.
+ESP32-S3 voice development board without a display (not to be confused with the
+ESP32-S31-Korvo-1): a main board with the codecs and a sub-board, identical to the ESP32-Korvo
+v1.1's, with three microphones, keys and an LED ring.
 
-Research records: `espressif-esp32-s3-korvo-1` (fit ideal). Emulated as `--device esp32-s3-korvo-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-ES8311 with the NS4150, the ES7210 on the second I2S port, the 12 WS2812C. Proven with
-ESP-Skainet's default firmware: it loads its wake-word and command models and starts detecting,
-refreshing the LED string (its only input is speech).
-
-Known discrepancies: the function keys' two ADC ladders (pins and voltages not in the sources at
-hand), the microSD card in SDMMC mode, the headphone jack's detection and the battery are not
-modelled; the LED string's pin (GPIO 19) is where the firmware routes the RMT; the sub-board's
-size and the places of its parts are estimates.
+Emulated as `--device esp32-s3-korvo-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+ES8311 with the NS4150, the ES7210 on the second I2S port, the 12 WS2812C. Wiring from the user
+guide and schematics. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32-S3, in ESP32-S3-WROOM-1 with ESP32-S3R8 and 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1 with ESP32-S3R8 and 16 MB flash, 2 cores at 240 MHz; 16 MB
+  flash, 8 MB octal PSRAM
 - Display: none
-- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150; mics: 3 x MSM381A3729H9BPC (the PDM footprint
+  MSM261D4030H1AP is not populated); duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
 ## Parts
 
@@ -29,27 +27,32 @@ size and the places of its parts are estimates.
 | mic | [MSM381A3729H9BPC](../../../../crates/chips/src/audio/msm381a3729h9bpc) | analog |
 | power | [AP5056](../../../../crates/chips/src/power/ap5056) | none |
 
-Other parts: CP2102N (USB-UART bridge); SLG4R44067 (programmable mixed-signal IC on mute path (SLG_MUTE_STATE net)); microSD slot (SPI) (storage); PJ-393-A (headphone jack)
+Other parts: CP2102N (USB-UART bridge); SLG4R44067 (on the mute path, net SLG_MUTE_STATE);
+microSD slot (SPI); PJ-393-A (headphone jack)
 
 ## Links
 
-- product: https://github.com/espressif/esp-skainet/blob/master/docs/en/hw-reference/esp32s3/user-guide-korvo-1.md
+- user guide: https://github.com/espressif/esp-skainet/blob/master/docs/en/hw-reference/esp32s3/user-guide-korvo-1.md
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-Korvo-1_V6_20211201.pdf
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-KORVO-MIC_V1_1_20200316A.pdf
-- firmware: [ESP-Skainet](https://github.com/espressif/esp-skainet)
-- firmware: [esp-bsp esp32_s3_korvo_1](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_korvo_1)
-- firmware: [ESP-Skainet default firmware](https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1) (factory; file has no extension; flash at 0x0)
-- firmware: [ESP-Skainet examples](https://github.com/espressif/esp-skainet/tree/master/examples) (demo)
-- runnable images: [firmware.toml](firmware.toml)
+- firmware: [ESP-Skainet](https://github.com/espressif/esp-skainet) and its
+  [examples](https://github.com/espressif/esp-skainet/tree/master/examples),
+  [esp-bsp esp32_s3_korvo_1](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_korvo_1)
 
 ## Looks
 
-- inputs: button: 6 function buttons on ESP32-Korvo-Mic sub-board (ADC ladders BT_ARRAY_ADC/BT_ARRAY_ADC_2), mic-mute button, Reset, Boot; other: WS2812C (Worldsemi) - 12 addressable RGB LEDs
-- battery: optional Li-ion via 2-pin socket (>1000 mAh recommended)
+- inputs: 6 function keys on the ESP32-Korvo-Mic sub-board (ADC ladders BT_ARRAY_ADC and
+  BT_ARRAY_ADC_2), mic-mute key, Reset, Boot; 12 WS2812C RGB LEDs
+- battery: optional Li-ion through a 2-pin socket (>1000 mAh recommended)
 
-## Confidence
+## Known discrepancies
 
-high - Parts from user guide and schematics; sub-board identical to ESP32-Korvo v1.1 (PDM mic footprint MSM261D4030H1AP not populated). SLG4R44067 maker/function inferred from net names only. Charger maker not identified. Not to be confused with ESP32-S31-Korvo-1.
+- The function keys' two ADC ladders (pins and voltages not in the sources at hand), the microSD
+  card in SDMMC mode, the headphone jack's detection and the battery are not modelled.
+- The LED string's pin (GPIO 19) is where the firmware routes the RMT.
+- The SLG4R44067's maker and function are inferred from net names only; the charger's maker is not
+  identified.
+- The sub-board's size and the places of its parts are estimates.
 
 ## Correctness
 

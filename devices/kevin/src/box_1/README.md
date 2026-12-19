@@ -1,22 +1,20 @@
 # Kevin Box 1
 
-ESP32-S3 board with a 128x64 OLED (SSD1306, I2C) display; audio: ES8311 + ES7210.
+An ESP32-S3 xiaozhi box with a 128x64 OLED (SSD1306, I2C), an ES8311 + ES7210 pair and an ML307
+4G module; known from the board code of a xiaozhi fork only (no vendor page found). Unlike the
+[Box 2](../box_2) it has no PMIC.
 
-Research records: `fork-kevin-box-1` (fit partial). Emulated as `--device kevin-box-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-SSD1306, the ES8311 with its amplifier enable and the ES7210, the WS2812, BOOT and volume keys.
-Proven with xiaozhi v1.9.4 (`kevin-box-1`, the last release with the board): it starts its
-codecs and waits for its 4G module, showing that it is detecting it; volume + raises the volume.
-
-Known discrepancies: the ML307 is not modelled, so the firmware never gets a network. The OLED
-is taken to be mounted half a turn from its controller's scan (xiaozhi drives it unmirrored, as
-on the Box 2); amplifier and microphones are not named; the looks are a guess, memory sizes are
-xiaozhi's defaults.
+Emulated as `--device kevin-box-1` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD1306,
+the ES8311 with its amplifier enable and the ES7210, the WS2812, BOOT and volume keys. Firmware:
+[firmware.toml](firmware.toml) (xiaozhi v1.9.4 is the last release with the board).
 
 ## Summary
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
 - Display: 128x64 OLED (SSD1306, I2C)
-- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
+- Audio: ES8311 + ES7210; mics: ? x analog MEMS; duplex full, echo reference board-loopback
+  (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no
+  schematic read; wired in the model)
 
 ## Parts
 
@@ -30,17 +28,20 @@ xiaozhi's defaults.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- firmware: [Freenove xiaozhi fork kevin-box-1](https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/kevin-box-1)
-- sources: [xiaozhi-esp32: kevin-box-1/kevin_box_board.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/kevin-box-1/kevin_box_board.cc)
+- sources: [Freenove xiaozhi fork kevin-box-1](https://github.com/Freenove/xiaozhi-esp32/tree/main/main/boards/kevin-box-1)
+  ([kevin_box_board.cc](https://github.com/Freenove/xiaozhi-esp32/blob/main/main/boards/kevin-box-1/kevin_box_board.cc))
 
-## Looks (from the research only)
+## Looks
 
-- inputs: BOOT button GPIO0 (push-to-talk); volume up GPIO6; volume down GPIO7
+- inputs: BOOT (GPIO 0, push-to-talk); volume up (GPIO 6); volume down (GPIO 7)
 
-## Confidence
+## Known discrepancies
 
-low - Fork board code only; no vendor page found. Module, PSRAM size and flash size unverified (empty sdkconfig_append implies octal PSRAM and >=16 MB flash under xiaozhi defaults). No PMIC in code, unlike box-2.
+- The ML307 is not modelled, so the firmware never gets a network.
+- The OLED is taken to be mounted half a turn from its controller's scan (xiaozhi drives it
+  unmirrored, as on the Box 2).
+- The amplifier and microphones are not named.
+- The looks are a guess; the memory sizes are xiaozhi's defaults (octal PSRAM, >=16 MB flash).
 
 ## Correctness
 

@@ -1,21 +1,17 @@
 # Alientek ATK-DNESP32S3-BOX0 (正点原子)
 
-ESP32-S3 board with a 1.54" 240x240 IPS LCD (ST7789, SPI) display; audio: ES8311.
+ESP32-S3 pocket AI box, 43 mm in size, with a 1.54" 240x240 IPS LCD (ST7789, SPI), an ES8311
+codec, one mic, a thin speaker and a 500 mAh battery (per the vendor's posts).
 
-Research records: `alientek-atk-dnesp32s3-box0` (fit good). Emulated as `--device atk-dnesp32s3-box0` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-ST7789, the ES8311 (no MCLK) on its switched supply, the L and R keys and the active-high middle
-key, the charger's status on GPIO 48. Proven with xiaozhi v2.6.0 (`alientek-atk-dnesp32s3-box0`):
-it boots to the Wi-Fi configuration screen and plays its prompt; the middle key starts the audio
-test.
-
-Known discrepancies: the board is taken to be on USB (GPIO 48 low), so releasing the power latch
-on GPIO 2 (the firmware does so when the middle key is released during Wi-Fi configuration) does
-not switch it off; the battery ADC and the charge control are not modelled; the amplifier is
-taken as always on; the looks are estimates.
+Emulated as `--device atk-dnesp32s3-box0` ([mod.rs](mod.rs), [device.toml](device.toml)),
+firmware in [firmware.toml](firmware.toml): the ST7789, the ES8311 (no MCLK) on its switched
+supply, the L and R keys and the active-high middle key, the charger's status on GPIO 48. Codec,
+display and pins from xiaozhi's code.
 
 ## Summary
 
-- SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, PSRAM unknown. Empty sdkconfig_append: xiaozhi defaults (16 MB flash, octal PSRAM). PSRAM size and module not confirmed by vendor.
+- SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, PSRAM unknown. Empty sdkconfig_append: xiaozhi
+  defaults (16 MB flash, octal PSRAM). PSRAM size and module not confirmed by vendor.
 - Display: 1.54" 240x240 IPS LCD (ST7789, SPI)
 - Audio: ES8311; mics: 1 x unnamed; duplex full, echo reference codec-internal
 
@@ -32,19 +28,23 @@ taken as always on; the looks are estimates.
 - product: https://www.openedv.com/docs/boards/esp32/ATK-DNESP32S3B0.html
 - product: https://www.cnblogs.com/zdyz/p/18844882
 - wiki: https://www.openedv.com/thread-351780-1-1.html
-- firmware: [xiaozhi-esp32 board config alientek/atk-dnesp32s3-box0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box0)
-- firmware: [Alientek BOX0 materials, Baidu pan A盘](https://pan.baidu.com/s/1fzAOlx1IwVFrRqcjtXqn2g)
-- sources: [cnblogs.com](https://www.cnblogs.com/zdyz/p/19195670), [smzdm.com](https://www.smzdm.com/p/179214786/)
-- runnable images: [firmware.toml](firmware.toml)
+- [xiaozhi board alientek/atk-dnesp32s3-box0](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/alientek/atk-dnesp32s3-box0)
+- [Alientek BOX0 materials (with the schematic), Baidu pan A盘](https://pan.baidu.com/s/1fzAOlx1IwVFrRqcjtXqn2g)
+- [cnblogs.com](https://www.cnblogs.com/zdyz/p/19195670), [smzdm.com](https://www.smzdm.com/p/179214786/)
 
 ## Looks
 
-- inputs: buttons: 3 keys: L (GPIO3), M (GPIO4, power/talk), R (GPIO0/BOOT)
-- battery: 500 mAh Li-ion (vendor), ~2 h use claimed
+- keys: L (GPIO 3), M (GPIO 4, power and talk), R (GPIO 0, BOOT)
+- battery: 500 mAh Li-ion (vendor), about 2 h of use claimed
 
-## Confidence
+## Known discrepancies
 
-medium - Vendor posts confirm 1.54-inch IPS, ESP32-S3, one mic, thin speaker, 500 mAh battery, 43 mm size; codec/display/pins from xiaozhi code. Module, PSRAM size, amp, mic part and charger unverified (schematic only in Baidu pan).
+- The board is taken to be on USB (GPIO 48 low), so releasing the power latch on GPIO 2 (the
+  firmware does so when the middle key is released during Wi-Fi configuration) does not switch
+  it off.
+- The battery ADC and the charge control are not modelled; the amplifier is taken as always on.
+- The looks are estimates.
+- Unverified: the module, the PSRAM size, the amplifier, the mic and the charger.
 
 ## Correctness
 

@@ -1,16 +1,11 @@
 # ElectronBot
 
-ESP32-S3 board with a 240x240 TFT LCD (GC9A01, SPI) display; audio: unnamed.
+Open-hardware ESP32-S3 desk robot with six servo joints and a round 240x240 TFT LCD face (GC9A01,
+SPI); audio: I2S microphone and amplifier, the speaker in the head.
 
-Research records: `electron-bot` (fit partial). Emulated as `--device electron-bot` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01
-face, the I2S microphone and amplifier, BOOT, the charger's status on GPIO 14. Proven with
-xiaozhi v2.6.0 (`electron-bot`): it boots to the Wi-Fi configuration screen, plays its prompt and
-starts its WebSocket control server; BOOT starts the audio test.
-
-Known discrepancies: the six servos are not modelled (their PWM goes nowhere), nor the battery
-ADC; the board is taken to be on USB and charging (GPIO 14 low); the face's row direction is
-what xiaozhi's mirror in Y implies; microphone and amplifier are unnamed generic parts; the
-looks are estimated from xiaozhi's render.
+Emulated as `--device electron-bot` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01
+face, the I2S microphone and amplifier, BOOT, the charger's status on GPIO 14. Firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -29,20 +24,28 @@ looks are estimated from xiaozhi's render.
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/txp666/electronbot-ai
-- firmware: [xiaozhi board electron-bot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/electron-bot)
-- sources: [xiaozhi-esp32: electron-bot/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/config.h), [xiaozhi-esp32: electron-bot/README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/README.md)
+- sources: [xiaozhi board electron-bot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/electron-bot)
+  ([config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/config.h), [README.md](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/electron-bot/README.md))
 
 ## Looks
 
-- desk robot, 6 DOF: arm pitch and roll x2, body rotation, head tilt (2 g servos); speaker in the head; power/charge port at the rear of the base ([OSHWHub](https://oshwhub.com/txp666/electronbot-ai)); size not published
-- inputs: BOOT button GPIO0; 6 PWM servos: right pitch GPIO5, right roll GPIO4, left pitch GPIO7, left roll GPIO15, body GPIO6, head GPIO16
+- 6 DOF: arm pitch and roll x2, body rotation, head tilt (2 g servos); speaker in the head;
+  power and charge port at the rear of the base ([OSHWHub](https://oshwhub.com/txp666/electronbot-ai));
+  size not published
+- inputs: BOOT (GPIO 0); 6 PWM servos: right pitch GPIO 5, right roll GPIO 4, left pitch GPIO 7,
+  left roll GPIO 15, body GPIO 6, head GPIO 16
 - battery: Li-ion (capacity not stated); ADC1 CH2 voltage sense
 
-## Confidence
+## Known discrepancies
 
-low - Board code only for audio/display; oshwhub page says only 'ESP32', PWM-driven servos, speaker in head, no BOM. Mic/amp parts, module, PSRAM and flash unknown (16 MB / octal PSRAM only firmware-implied).
+- The six servos are not modelled (their PWM goes nowhere), nor the battery ADC.
+- The board is taken to be on USB and charging (GPIO 14 low).
+- The face's row direction is what xiaozhi's mirror in Y implies.
+- The microphone and amplifier are unnamed generic parts.
+- The looks are estimated from xiaozhi's render.
+- Known from the board code only (the OSHWHub page says only 'ESP32', no BOM): the module, PSRAM
+  and flash are unknown (16 MB and octal PSRAM only implied by the firmware).
 
 ## Correctness
 

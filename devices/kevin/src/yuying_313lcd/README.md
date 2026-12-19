@@ -1,13 +1,11 @@
 # Kevin Yuying 3.13-inch LCD (鱼鹰科技)
 
-ESP32-S3 board with a 3.13" 376x960 TFT LCD (GC9503V (OSPTEK panel docs say GC9503CV), RGB) display; audio: ES8311.
+ESP32-S3 voice board (OSPTEK devkit ESP32-TPCB313, sold by Spotpear) with a 3.13" 376x960 bar
+LCD (GC9503V, RGB) and an ES8311 codec with an on-board amplifier.
 
-Research records: `kevin-yuying-313lcd` (fit ideal). Emulated as `--device kevin-yuying-313lcd` ([mod.rs](mod.rs), [device.toml](device.toml)):
-the GC9503 bar panel set up over 3-wire SPI and fed by the SoC's RGB interface, the ES8311 with its
-amplifier, BOOT. Proven with xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio test).
-
-Known discrepancies: the GC9503 model shows a 376 × 960 picture (the GC9503CV the OSPTEK docs name
-is specified to 480 × 864); the amplifier is not named; the battery is not modelled.
+Emulated as `--device kevin-yuying-313lcd` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+GC9503 bar panel set up over 3-wire SPI and fed by the SoC's RGB interface, the ES8311 with its
+amplifier, BOOT. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -28,25 +26,27 @@ Other parts: CH343P (USB-UART, up to 6 Mbps, auto-download); I2C sensor connecto
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://spotpear.cn/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-3.13-inch-LCD/ESP32-S3-AI-3.13inch-LCD-EN.html
-- wiki: https://github.com/osptek/devkit-313_voice_lcd
-- schematic: https://github.com/osptek/devkit-313_voice_lcd/blob/main/docs/ESP32-S3-313LCD_%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97_2025.01.22.pdf
-- datasheet: https://github.com/osptek/display-tft-3.13inch-376x960
-- firmware: [xiaozhi board kevin/yuying-313lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/yuying-313lcd)
-- firmware: [Kevincoooool xiaozhi branch yuying_3.13_lcd (gitee)](https://gitee.com/Kevincoooool/xiaozhi-esp32/tree/yuying_3.13_lcd)
-- sources: [xiaozhi-esp32: yuying-313lcd/kevin_yuying_313lcd.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/kevin/yuying-313lcd/kevin_yuying_313lcd.cc)
+- devkit README and pinout: https://github.com/osptek/devkit-313_voice_lcd
+- guide with schematic: https://github.com/osptek/devkit-313_voice_lcd/blob/main/docs/ESP32-S3-313LCD_%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97_2025.01.22.pdf
+- panel: https://github.com/osptek/display-tft-3.13inch-376x960
+- source: [xiaozhi board kevin/yuying-313lcd](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/yuying-313lcd),
+  [Kevincoooool's branch yuying_3.13_lcd (gitee)](https://gitee.com/Kevincoooool/xiaozhi-esp32/tree/yuying_3.13_lcd)
 
 ## Looks
 
-- sold bare or with a 3D-printed case (Case-A / Case-B) ([Spotpear](https://spotpear.cn/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-3.13-inch-LCD/ESP32-S3-AI-3.13inch-LCD-EN.html), dimension drawing image on that page)
-- 3.13" 376x960 bar LCD on an FPC; buttons: Reset, Boot (hold to talk), Power; USB-C; MX1.25 battery and speaker sockets; green power and red charge LEDs
-- inputs: BOOT button GPIO0 (hold to talk); reset button; power switch
+- sold bare or with a 3D-printed case (Case-A or Case-B); a dimension drawing image on the
+  Spotpear page
+- the bar LCD on an FPC; keys Reset, Boot (GPIO 0, hold to talk), Power switch; USB-C; MX1.25
+  battery and speaker sockets; green power and red charge LEDs
 - battery: 1S 3.7 V Li-ion on MX1.25 (not included)
 
-## Confidence
+## Known discrepancies
 
-high - OSPTEK devkit README (board ESP32-TPCB313) gives module, flash/PSRAM, GC9503V RGB display, ES8311, analog mic, on-board amp, ET9742, CH343P and full pinout matching the xiaozhi config. Amp part, mic part and speaker spec not named; vendor guide PDF (with schematic) not machine-readable here.
+- The GC9503 model shows a 376 × 960 picture (the GC9503CV the OSPTEK docs name is specified to
+  480 × 864).
+- The amplifier is not named; the battery is not modelled.
+- Not named either: the microphone part and the speaker's spec.
 
 ## Correctness
 

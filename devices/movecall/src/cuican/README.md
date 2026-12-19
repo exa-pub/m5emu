@@ -1,21 +1,18 @@
 # Movecall CuiCan (璀璨 AI 吊坠)
 
-ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311 + AW8010AFCR.
+ESP32-S3 round AI pendant, double-sided with two 1.28" 240x240 TFT LCDs (GC9A01, SPI); audio:
+ES8311 + AW8010AFCR, published on OSHWHub.
 
-Research records: `movecall-cuican-esp32s3` (fit good). Emulated as `--device movecall-cuican` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-GC9A01, the ES8311 with the amplifier's enable, the WS2812 and BOOT, 8 MB of flash. Proven with
-xiaozhi v2.6.0 (`movecall-cuican-esp32s3`): it boots to the Wi-Fi configuration screen and plays
-its prompt; BOOT starts the audio test.
-
-Known discrepancies: the glass is taken to have its source lines reversed (xiaozhi mirrors X);
-the AW8010 has no model (its enable is taken as the speaker's supply); where the BOOT key sits
-is a guess.
+Emulated as `--device movecall-cuican` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+GC9A01, the ES8311 with the amplifier's enable, the WS2812 and BOOT, 8 MB of flash. Firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
 - SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
 - Display: 1.28" 240x240 TFT LCD (GC9A01, SPI)
-- Audio: ES8311 + AW8010AFCR; mics: 1 x AP2718AT; duplex full, echo reference codec-internal
+- Audio: ES8311 + AW8010AFCR; mics: 1 x AP2718AT; 1609 8 ohm 1 W speaker; duplex full, echo
+  reference codec-internal
 
 ## Parts
 
@@ -27,26 +24,29 @@ is a guess.
 | mic | [AP2718AT](../../../../crates/chips/src/audio/ap2718at) | analog |
 | display | [GC9A01](../../../../crates/chips/src/display/gc9a01) | SPI |
 
-Other parts: status LED (GPIO21 (xiaozhi SingleLed); vendor page says one white indicator)
+Other parts: status LED (GPIO 21, xiaozhi's SingleLed; the vendor page says one white indicator)
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y
-- firmware: [xiaozhi board movecall/cuican-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/cuican-esp32s3)
-- sources: [xiaozhi-esp32: cuican-esp32s3/config.json](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/config.json), [xiaozhi-esp32: cuican-esp32s3/movecall_cuican_esp32s3.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/cuican-esp32s3/movecall_cuican_esp32s3.cc), [blog.csdn.net](https://blog.csdn.net/klandor2008/article/details/146719686)
+- [xiaozhi board movecall/cuican-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/cuican-esp32s3)
+- [CSDN article](https://blog.csdn.net/klandor2008/article/details/146719686)
 
 ## Looks
 
-- case: round pendant, 46.6 mm diameter x 9.6 mm, 23 g, black shell ([OSHWHub](https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y)); 3D files on MakerWorld
-- two 1.28" 240x240 round GC9A01 LCDs on opposite faces; one side button (BOOT); USB-C (5 V, charging); one white LED; 1609 8 ohm 1 W speaker
-- battery 120 mAh per the text, 401725 150 mAh per the BOM; mainboard 34.2 x 35.3 mm
-- inputs: BOOT button GPIO0 (click toggles chat); side button (per vendor page; not in code)
-- battery: 1S Li-ion, 401725 150 mAh in BOM (text says 120 mAh)
+- case: round pendant, 46.6 mm diameter x 9.6 mm, 23 g, black shell; 3D files on MakerWorld;
+  mainboard 34.2 x 35.3 mm
+- a screen on each face; one side key (BOOT); USB-C (5 V, charging); one white LED
+- inputs: BOOT GPIO 0 (click toggles chat); a side key (per the vendor page; not in the code)
+- battery: 1S Li-ion, 401725 150 mAh in the BOM (the text says 120 mAh)
 
-## Confidence
+## Known discrepancies
 
-high - OSHWHub project page names module, display, codec, mic, amp, speaker, battery; flash 8 MB also set by CONFIG_ESPTOOLPY_FLASHSIZE_8MB. Pendant is double-sided with two 1.28in GC9A01 screens but the code drives one panel (wiring of the second, e.g. shared bus, not verified). Mic maker and charger part unknown.
+- The glass is taken to have its source lines reversed (xiaozhi mirrors X).
+- The AW8010 has no model (its enable is taken as the speaker's supply).
+- Where the BOOT key sits is a guess.
+- The code drives one panel; how the second is wired (a shared bus, say) is not verified.
+- The microphone's maker and the charger part are unknown.
 
 ## Correctness
 

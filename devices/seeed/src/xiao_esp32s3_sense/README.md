@@ -5,14 +5,9 @@
 flash, 8 MB octal PSRAM), and with the Sense board on its B2B connector a DVP camera, a PDM
 microphone and a microSD slot.
 
-- Product page: <https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/>
-- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
-- Parts on pins and wiring: [mod.rs](mod.rs) (from the wiki's pin map and esp32-camera's
-  `CAMERA_MODEL_XIAO_ESP32S3`)
-
-Emulated: Seeed's SSCMA AT server v2024.01.10 (the SenseCraft AI firmware) detects each of the
-three sensors over SCCB, answers `AT+ID?` and `AT+INFO?` and returns a JPEG of the camera's
-picture for `AT+SAMPLE=1`.
+Emulated as these four ids ([mod.rs](mod.rs), [device.toml](device.toml)): the module, and with
+the Sense board the camera, the microphone and the microSD. Pins from the wiki's pin map and
+esp32-camera's `CAMERA_MODEL_XIAO_ESP32S3`. Firmware: [firmware.toml](firmware.toml).
 
 ## Parts
 

@@ -1,39 +1,34 @@
 # Espressif ESP32-S3-LCD-EV-Board (1, 2)
 
-`esp32-s3-lcd-ev-board` (main board v1.5) and `esp32-s3-lcd-ev-board-v1.4`, ESP32-S3 devices with
-sub board 2: a 3.95" 480x480 TFT LCD (GC9503CV, RGB); `esp32-s3-lcd-ev-board-2`, the v1.5 main
-board with sub board 3: a 4.3" 800x480 TFT LCD (ST7262E43, RGB) with a GT1151; audio: ES8311 +
-ES7210 + NS4150.
+ESP32-S3 development kit for RGB displays: a main board with a 3.95" 480x480 sub board (2) or,
+as LCD-EV-Board-2, a 4.3" 800x480 sub board (3); audio: ES8311 + ES7210 + NS4150.
 
-- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
-- Parts on pins and wiring: [mod.rs](mod.rs) (from esp-bsp `esp32_s3_lcd_ev_board`)
-
-Emulated with sub board 2: the LVGL demos (v5.5) run on the RGB panel, which they configure over
-a 3-wire SPI bit-banged through the TCA9554, and take touches; xiaozhi v2.6.0 (1p4 build) boots
-to its WiFi configuration screen and plays its prompt. With sub board 3 (LCD-EV-Board-2) the
-LVGL demos find it by its GT1151 and run on the 800 x 480 glass, and xiaozhi's
-`esp-s3-lcd-ev-board-2` build boots to its WiFi configuration screen; that build fails on sub
-board 2, where no GT1151 answers. The looks are approximate (no dimension drawing read). The
-launchpad's "Factory 1.0.3" image is the ESP32-S3-USB-OTG's factory demo; it is listed and proven
-there ([esp32_s3_usb_otg](../esp32_s3_usb_otg)).
-
-Known discrepancies: sub board 3's GT1151 has no reset or interrupt line from the SoC; that it
-answers at 0x14 because of how the sub board straps INT is a guess (the BSP looks for it there).
+Emulated as `--device esp32-s3-lcd-ev-board` (main board v1.5), `esp32-s3-lcd-ev-board-v1.4`
+(both with sub board 2) and `esp32-s3-lcd-ev-board-2` (v1.5 with sub board 3)
+([mod.rs](mod.rs), [device.toml](device.toml)); pins from esp-bsp `esp32_s3_lcd_ev_board`.
+Firmware: [firmware.toml](firmware.toml). The RGB panel is configured over a 3-wire SPI
+bit-banged through the TCA9554; firmware tells the sub boards apart by whether a GT1151 answers,
+so xiaozhi's `esp-s3-lcd-ev-board-2` build does not run on sub board 2. The launchpad's
+"Factory 1.0.3" image is the [ESP32-S3-USB-OTG](../esp32_s3_usb_otg)'s factory demo.
 
 ## Common to all variants
 
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference
+  board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Keys: Boot and Reset; no battery (USB 5 V)
 
 ## Variants
 
 ### LCD-EV-Board (sub-board 1.4/1.5)
 
-- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R16V (MB v1.5) or ESP32-S3-WROOM-1-N16R8 (MB v1.4 and earlier), 2 cores at 240 MHz; 16 MB flash, 16 MB octal PSRAM
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R16V (MB v1.5) or ESP32-S3-WROOM-1-N16R8 (MB v1.4 and
+  earlier), 2 cores at 240 MHz; 16 MB flash, 16 MB octal PSRAM
 - Display: 3.95" 480x480 TFT LCD (GC9503CV, RGB); touch FT5x06
 
 ### LCD-EV-Board-2
 
-- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R16V (MB v1.5), 2 cores at 240 MHz; 16 MB flash, 16 MB octal PSRAM
+- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R16V (MB v1.5), 2 cores at 240 MHz; 16 MB flash, 16 MB
+  octal PSRAM
 - Display: 4.3" 800x480 TFT LCD (ST7262E43, RGB); touch GT1151
 
 ## Parts
@@ -55,30 +50,26 @@ Other parts: CP2102N (USB-UART bridge); PCA9306DCUR (I2C level translator); WS28
 
 ## Links
 
-- product: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-lcd-ev-board/user_guide.html
-- product: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-lcd-ev-board/user_guide_v1.4.html
+- user guide: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-lcd-ev-board/user_guide.html
+- user guide v1.4: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-lcd-ev-board/user_guide_v1.4.html
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5_20231009.pdf
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-LCD-EV-Board-SUB2_V1.3_20231010.pdf
 - schematic: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-LCD-EV-Board-SUB3_V1.1_20230315.pdf
 - datasheet: https://dl.espressif.com/AE/esp-dev-kits/GC9503CV%20DataSheet%20V1.2.pdf
 - datasheet: https://dl.espressif.com/dl/schematics/ST7262E43_V0.1_201905.pdf
-- firmware: [esp-dev-kits examples](https://github.com/espressif/esp-dev-kits/tree/master/examples/esp32-s3-lcd-ev-board)
-- firmware: [esp-bsp esp32_s3_lcd_ev_board](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_lcd_ev_board)
-- firmware: [xiaozhi esp32-s3-lcd-ev-board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board)
-- firmware: [xiaozhi esp32-s3-lcd-ev-board-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board-2)
-- sources: [esp-dev-kits: esp32-s3-lcd-ev-board/user_guide.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/user_guide.rst), [esp-dev-kits: esp32-s3-lcd-ev-board/user_guide_v1.4.rst](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/user_guide_v1.4.rst), [esp-dev-kits: esp32-s3-lcd-ev-board/ordering-info.inc](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/ordering-info.inc), [xiaozhi-esp32: esp32-s3-lcd-ev-board/config.h](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board/config.h), [xiaozhi-esp32: esp32-s3-lcd-ev-board-2/config.h](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board-2/config.h)
-- runnable images: [firmware.toml](firmware.toml)
+- sources: [esp-dev-kits examples](https://github.com/espressif/esp-dev-kits/tree/master/examples/esp32-s3-lcd-ev-board),
+  [esp-bsp esp32_s3_lcd_ev_board](https://github.com/espressif/esp-bsp/tree/master/bsp/esp32_s3_lcd_ev_board),
+  [xiaozhi esp32-s3-lcd-ev-board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board),
+  [xiaozhi esp32-s3-lcd-ev-board-2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s3-lcd-ev-board-2),
+  [ordering info](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-lcd-ev-board/ordering-info.inc)
 
-## Looks
+## Known discrepancies
 
-- LCD-EV-Board (sub-board 1.4/1.5): inputs: button: Boot and Reset; touch: FT5x06 (FocalTech) - capacitive
-- LCD-EV-Board (sub-board 1.4/1.5): battery: none (USB 5 V)
-- LCD-EV-Board-2: inputs: button: Boot and Reset; touch: GT1151 - capacitive
-- LCD-EV-Board-2: battery: none (USB 5 V)
-
-## Confidence
-
-LCD-EV-Board (sub-board 1.4/1.5): high - Module, codecs, amp, mics, display/touch ICs from dev-kit guide (v1.5 and v1.4) and MB schematic. Speaker not included/rated in docs. Panel makers unknown (only spec-sheet part numbers). Census hint 'GC9503' is correct for this kit; xiaozhi supports only the 480x480 SUB2.; LCD-EV-Board-2: high - Module, codecs, amp, mics, display/touch ICs from dev-kit guide (v1.5 and v1.4) and MB schematic. Speaker not included/rated in docs. Panel makers unknown (only spec-sheet part numbers). Price only from a reseller.
+- Sub board 3's GT1151 has no reset or interrupt line from the SoC; that it answers at 0x14
+  because of how the sub board straps INT is a guess (the BSP looks for it there).
+- The looks are approximate (no dimension drawing read).
+- The speaker is not included or rated in the docs; the panel makers are unknown (only spec-sheet
+  part numbers).
 
 ## Correctness
 

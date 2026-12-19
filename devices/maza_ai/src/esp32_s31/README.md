@@ -1,13 +1,18 @@
 # Maza AI ESP32-S31
 
-ESP32-S31 board with a 2.9" 128x296 e-paper (SSD16xx-compatible (shared epd_display driver; exact IC unverified), SPI) display; audio: ES8311 + NS4150B.
+The Maza AI ESP32-S3 board's design on an ESP32-S31: a 2.9" 128x296 e-paper (SPI), an ES8311
+codec with an NS4150B amplifier, a ZTS6216 microphone and four keys.
 
-Research records: `maza-ai-esp32-s31` (fit partial). Emulated as `--device maza-ai-esp32-s31` ([mod.rs](mod.rs), [device.toml](device.toml)): the e-paper on GP-SPI3 (through the S31's AXI DMA), the ES8311 and NS4150B, the keys. xiaozhi reaches Wi-Fi configuration mode with its soft AP on the air. Not modelled: the built-in LED (RMT), the battery.
+Emulated as `--device maza-ai-esp32-s31` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+e-paper on GP-SPI3 (through the S31's AXI DMA), the ES8311 and NS4150B, the keys. Firmware:
+[firmware.toml](firmware.toml); xiaozhi marks the esp32s31 target as a preview needing ESP-IDF
+6.1 or later.
 
 ## Summary
 
-- SoC: ESP32-S31, in ESP32-S31 module (part not named); flash size unknown, PSRAM unknown
-- Display: 2.9" 128x296 e-paper (SSD16xx-compatible (shared epd_display driver; exact IC unverified), SPI)
+- SoC: ESP32-S31, in an ESP32-S31 module (part not named); flash size unknown, PSRAM unknown
+- Display: 2.9" 128x296 e-paper (SSD16xx-compatible (shared epd_display driver; exact IC
+  unverified), SPI)
 - Audio: ES8311 + NS4150B; mics: ? x ZTS6216; duplex full, echo reference codec-internal
 
 ## Parts
@@ -22,18 +27,20 @@ Research records: `maza-ai-esp32-s31` (fit partial). Emulated as `--device maza-
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://maza-ai.com/#board
-- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s31)
-- sources: [maza-ai.com](https://maza-ai.com/xiaozhi), [github.com](https://github.com/78/xiaozhi-esp32/pull/2185), [lcsc.com](https://lcsc.com/product-detail/mems-microphones_zilltek-zts6216_C481302.html)
+- sources: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/maza-ai/esp32-s31),
+  [maza-ai.com/xiaozhi](https://maza-ai.com/xiaozhi),
+  [xiaozhi PR 2185](https://github.com/78/xiaozhi-esp32/pull/2185),
+  [ZTS6216 at LCSC](https://lcsc.com/product-detail/mems-microphones_zilltek-zts6216_C481302.html)
 
-## Looks (from the research only)
+## Looks
 
-- inputs: control key GPIO1; touch-button GPIO12; volume up GPIO4; volume down GPIO61
+- inputs: control key (GPIO 1); touch key (GPIO 12); volume up (GPIO 4); volume down (GPIO 61)
 
-## Confidence
+## Known discrepancies
 
-medium - Same vendor sources as the S3 board. xiaozhi marks the target esp32s31 as preview, needing ESP-IDF >= 6.1. Cores, clock, PSRAM, flash and BLE of the S31 module not stated by any source read.
+- Not modelled: the built-in LED (RMT), the battery.
+- The module's cores, clock, PSRAM, flash and BLE are not stated by any source.
 
 ## Correctness
 

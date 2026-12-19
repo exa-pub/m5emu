@@ -1,14 +1,12 @@
 # DOIT S3 AIBox (四博智联 AI 陪伴盒子)
 
-ESP32-S3 board without a display; audio: unnamed.
+ESP32-S3 companion box without a display: a PDM microphone, an I2S amplifier, a common-anode LED
+and three keys. Known from the board code and its
+[pull request](https://github.com/78/xiaozhi-esp32/pull/309) only; no product page.
 
-Research records: `doit-s3-aibox` (fit partial). Emulated as `--device doit-s3-aibox` ([mod.rs](mod.rs), [device.toml](device.toml)): the PDM
-microphone, the I2S amplifier, the common-anode LED and the three keys. Proven with xiaozhi
-v2.6.0 (`doit-s3-aibox`): it boots into Wi-Fi configuration and plays its prompt; the talk key
-starts the audio test.
-
-Known discrepancies: microphone and amplifier are unnamed generic parts; what GPIO 48 (driven
-high at start) switches is unknown; the looks are guesses (no photo or drawing).
+Emulated as `--device doit-s3-aibox` ([mod.rs](mod.rs), [device.toml](device.toml)): the PDM
+microphone, the I2S amplifier, the common-anode LED and the three keys. Firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -26,17 +24,18 @@ high at start) switches is unknown; the looks are guesses (no photo or drawing).
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- product: https://github.com/78/xiaozhi-esp32/pull/309
-- firmware: [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/doit-s3-aibox)
+- [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/doit-s3-aibox)
 
 ## Looks
 
-- inputs: BUTTON3 GPIO10 (wake/interrupt, also BOOT_BUTTON_GPIO in code); BUTTON1 GPIO15 volume up; BUTTON2 GPIO9 volume down
+- inputs: BUTTON3 GPIO 10 (wake and interrupt, also BOOT_BUTTON_GPIO in the code); BUTTON1
+  GPIO 15 volume up; BUTTON2 GPIO 9 volume down
 
-## Confidence
+## Known discrepancies
 
-low - Board code and PR #309 only (PR says PDM mic, common-anode LED). Mic part, amp part, flash/PSRAM size, battery unknown; no product page found.
+- Microphone and amplifier are unnamed generic parts.
+- What GPIO 48 (driven high at start) switches is unknown.
+- The looks are guesses (no photo or drawing); the memory sizes and the battery are unknown.
 
 ## Correctness
 

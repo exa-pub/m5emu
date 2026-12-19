@@ -1,14 +1,13 @@
 # RaspiAudio Muse Radio
 
-ESP32-S3 board with a 320x240 TFT LCD (ST7789V, SPI) display; audio: ES8388.
+ESP32-S3 internet radio and Home Assistant voice speaker with a 320x240 TFT LCD (ST7789V, SPI),
+an ES8388 codec, two microphones, two clickable rotary encoders, keys, an IR receiver with a
+remote, an SD slot and a headphone jack. No schematic is published.
 
-Research records: `raspiaudio-muse-radio` (fit good). Emulated as `--device muse-radio` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-ST7789V, the ES8388 (the speaker on its second output, as the image routes it with the jack out),
-the DAC mute, the two encoders, the mute and Assist keys and the key ladder. Proven with
-RaspiAudio's ESPHome image (its "Ready for Home Assistant" setup screen).
-
-Known discrepancies: the IR receiver and the battery are not modelled; the ladder's resting
-voltage (3.3 V) is a guess.
+Emulated as `--device muse-radio` ([mod.rs](mod.rs), [device.toml](device.toml); codec, display
+and pins from the vendor's ESPHome YAML): the ST7789V, the ES8388 (the speaker on its second
+output, as the image routes it with the jack out), the DAC mute, the two encoders, the mute and
+Assist keys and the key ladder. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -27,21 +26,23 @@ voltage (3.3 V) is a guess.
 ## Links
 
 - product: https://raspiaudio.com/product/muse-radio/
-- wiki: https://forum.raspiaudio.com/t/muse-radio-installation-documentation/1091
-- firmware: [RASPIAUDIO esphomeRadio (Assist + Music Assistant, AEC)](https://github.com/RASPIAUDIO/esphomeRadio)
-- firmware: [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
-- firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
-- runnable images: [firmware.toml](firmware.toml)
+- documentation: https://forum.raspiaudio.com/t/muse-radio-installation-documentation/1091
+- source: [RASPIAUDIO esphomeRadio](https://github.com/RASPIAUDIO/esphomeRadio) (Assist, Music
+  Assistant, AEC), [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
+- [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
 
 ## Looks
 
-- inputs: 2 clickable rotary encoders; 3 buttons; IR remote receiver (included remote)
-- battery: 2 x 18650, 4000 mAh ("to confirm" on vendor page)
-- ports and extras: SD slot, stereo headphone jack
+- inputs: two clickable rotary encoders; three keys; IR remote receiver
+- battery: 2 x 18650, 4000 mAh ("to confirm" on the vendor page)
+- ports: SD slot, stereo headphone jack
 
-## Confidence
+## Known discrepancies
 
-medium - Codec/display/pins from the vendor ESPHome YAML; memory and power from the product page. Unknown: module part, display size and panel maker, amp part, mic part/type, charger IC. No schematic published.
+- The IR receiver and the battery are not modelled.
+- The ladder's resting voltage (3.3 V) is a guess.
+- Unknown: the module part, the display's size and panel maker, the amplifier, the microphones'
+  part and type, the charger IC.
 
 ## Correctness
 

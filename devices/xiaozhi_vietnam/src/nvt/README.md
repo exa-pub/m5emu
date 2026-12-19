@@ -1,25 +1,19 @@
 # Xiaozhi AI-IoT Vietnam NVT
 
-ESP32-S3 board with a 240x280 TFT LCD (ST7789, SPI) display; audio: unnamed.
+A board of the Vietnamese xiaozhi fork: the [DTD](../dtd/README.md)'s breadboard wiring with
+another LCD (config.json picks an ST7789 240x280) on other pins; not a product. Its build name in
+config.json is `xiaozhi-ai-iot-vietnam-vnt`.
 
-Research records: `fork-xiaozhi-ai-iot-vietnam-nvt` (fit partial). Emulated as `--device xiaozhi-vietnam-nvt` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-DTD's wiring with a 240 × 280 ST7789 (gap 20 rows, inverted, backlight on GPIO 3). The Vietnamese
-fork publishes this board's source but no image; proven with the fork's own build of the board
-(2.0.5.06, build name `xiaozhi-ai-iot-vietnam-vnt`, `scripts/xiaozhi/build.sh`, the `build` entry
-in [firmware.toml](firmware.toml)): it boots to the Wi-Fi configuration screen in Vietnamese and
-plays its prompt.
-
-Known discrepancies: those of the DTD (generic I2S parts, no microSD, lamp or touch, an
-estimated layout); the glass is taken to be rows 20..300 of the ST7789's RAM. BOOT's audio test (in the Wi-Fi configuration mode) aborts in m5emu on all three of the fork's
-boards with a heap assert (`insert_free_block`, "free list cannot have a null entry") found by
-the next `malloc` of the audio input task, under the JIT and the interpreter alike; upstream
-xiaozhi's audio test runs on m5emu's other boards. Whether the fork's build does the same on the
-board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: open.
+Emulated as `--device xiaozhi-vietnam-nvt` ([mod.rs](mod.rs), [device.toml](device.toml)): the
+DTD's wiring with a 240 × 280 ST7789 (gap 20 rows, inverted, backlight on GPIO 3). The fork
+publishes this board's source but no image; [firmware.toml](firmware.toml) has a `build` entry
+for it.
 
 ## Summary
 
 - SoC: ESP32-S3, 2 cores at 240 MHz; flash size unknown, PSRAM unknown
-- Display: 240x280 TFT LCD (ST7789, SPI); touch XPT2046 resistive (optional, CONFIG_TOUCH_PANEL_ENABLE, off in config.json)
+- Display: 240x280 TFT LCD (ST7789, SPI); touch XPT2046 resistive (optional,
+  CONFIG_TOUCH_PANEL_ENABLE, off in config.json)
 - Audio: unnamed; mics: 1 x I2S; duplex full, echo reference software-only
 
 ## Parts
@@ -34,17 +28,19 @@ board (it moved the audio tasks' stacks to PSRAM and shrank them) is not known: 
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
-- firmware: [Vietnam xiaozhi fork: xiaozhi-ai-iot-vietnam-nvt](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt)
-- sources: [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-nvt/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt/config.h), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-nvt/config.json](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt/config.json), [xiaozhi-esp32_vietnam: xiaozhi-ai-iot-vietnam-nvt/xiaozhi_ai_iot_vietnam_ntv.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt/xiaozhi_ai_iot_vietnam_ntv.cc)
+- source: [xiaozhi-ai-iot-vietnam-nvt](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/xiaozhi-ai-iot-vietnam-nvt)
+  in the Vietnamese fork
 
-## Looks (from the research only)
+## Looks
 
-- inputs: BOOT GPIO0; Volume up GPIO2; Volume down GPIO1; optional XPT2046 touch
+- inputs: BOOT GPIO 0; volume up GPIO 2; volume down GPIO 1; optional XPT2046 touch
 
-## Confidence
+## Known discrepancies
 
-low - DIY breadboard-style reference wiring with a selectable SPI LCD (config.h lists ST7789/ILI9341/ILI9488/GC9A01 options; config.json picks ST7789 240x280). Not a product; README only lists sdkconfig steps; the meaning of the name is not given. Differs from DTD only in LCD pins and panel; build name in config.json is 'xiaozhi-ai-iot-vietnam-vnt'.
+- Those of the DTD ([its list](../dtd/README.md#known-discrepancies)): generic I2S parts, no
+  microSD, lamp or touch, an estimated layout, and BOOT's audio test aborting in m5emu with a
+  heap assert (open whether the fork's build does the same on the board).
+- The glass is taken to be rows 20..300 of the ST7789's RAM.
 
 ## Correctness
 

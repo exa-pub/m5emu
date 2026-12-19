@@ -1,15 +1,11 @@
 # DFRobot ESP32-S3 AI Camera Module
 
-ESP32-S3 board without a display; audio: MAX98357; camera: OV3660 (xiaozhi, wiki pin table, Mouser) / GC2145 (wiki spec table, DFRobot product page).
+ESP32-S3 camera module (DFR1154) without a display: a MAX98357 amplifier, a PDM microphone, IR
+LEDs for night vision, a light sensor and an SD card slot.
 
-Research records: `dfrobot-df-s3-ai-cam` (fit partial). Emulated as `--device dfrobot-esp32-s3-ai-camera` ([mod.rs](mod.rs),
-[device.toml](device.toml)): the OV3660 on the DVP port with its SCCB, the MAX98357, the PDM
-microphone, the LED and BOOT. Proven with xiaozhi v2.6.0 (no display: the console shows the Wi-Fi
-setup, and BOOT starting the audio test).
-
-Known discrepancies: the sensor is taken to be the OV3660 the image is built for (DFRobot also
-names a GC2145, which the image would not detect); the LTR-308 light sensor and the IR LEDs are
-not modelled.
+Emulated as `--device dfrobot-esp32-s3-ai-camera` ([mod.rs](mod.rs), [device.toml](device.toml)),
+firmware in [firmware.toml](firmware.toml): the OV3660 on the DVP port with its SCCB, the
+MAX98357, the PDM microphone, the LED and BOOT.
 
 ## Summary
 
@@ -30,26 +26,27 @@ not modelled.
 | power | [HM6245](../../../../crates/chips/src/power/hm6245) | none |
 | sensor | [LTR-308ALS](../../../../crates/chips/src/sensor/ltr_308als) | I2C |
 
-Other parts: LTR-308 (ambient light sensor); IR LEDs (GPIO47) (night-vision illumination); SD card slot (SD card)
+Other parts: IR LEDs (GPIO 47); SD card slot
 
 ## Links
 
 - product: https://www.dfrobot.com/product-2899.html
-- wiki: https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM
+- wiki and Arduino examples: https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM
 - wiki: https://wiki.dfrobot.com.cn/SKU_DFR1154_ESP32_S3_AI_CAM
 - schematic: https://dfimg.dfrobot.com/wiki/21147/DFR1154_esp32-s3-ai-camera-module_schematics_v1.zip
-- firmware: [DFRobot wiki examples (Arduino)](https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM)
-- firmware: [xiaozhi board dfrobot/df-s3-ai-cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/dfrobot/df-s3-ai-cam)
-- sources: [mouser.in](https://www.mouser.in/en/new/dfrobot/dfrobot-dfr1154-camera-module/)
-- runnable images: [firmware.toml](firmware.toml)
+- [xiaozhi board dfrobot/df-s3-ai-cam](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/dfrobot/df-s3-ai-cam)
+- [mouser.in](https://www.mouser.in/en/new/dfrobot/dfrobot-dfr1154-camera-module/)
 
 ## Looks
 
-- inputs: BOOT button (GPIO0); RST button
+- keys: BOOT (GPIO 0), RST
 
-## Confidence
+## Known discrepancies
 
-medium - Camera sensor conflicts between DFRobot's own spec table (GC2145) and pin table/xiaozhi (OV3660). Mic part, PSRAM type beyond 'S3R8', HM6245 function unverified. Price from a search summary, not the page itself.
+- The sensor is taken to be the OV3660 the image is built for (DFRobot also names a GC2145, which
+  the image would not detect).
+- The LTR-308 light sensor and the IR LEDs are not modelled.
+- Unverified: the mic, the PSRAM type beyond 'S3R8', the HM6245's function.
 
 ## Correctness
 

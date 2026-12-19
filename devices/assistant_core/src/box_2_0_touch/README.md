@@ -1,26 +1,24 @@
 # D-Solution 2.0" 2-mic touch box (Assistant Core 2.0" / OSTB Xiaozhi 3ST)
 
-ESP32-S3 board with a 2.0" 296x240 TFT LCD (NV3030B, SPI) display; audio: ES8311 + ES7210 + NS4150.
+ESP32-S3 box with a 2.0" touch screen and two microphones. The Assistant Core fork's config.h
+names its OEM SKU ostb-xiaozhi-3st; the OEM pinout ("Box D-Solution 2.0" 2-Mic") lists the parts
+below.
 
-Research records: `fork-assistantcore-2.0-touch` (fit ideal). Emulated as `--device assistantcore-2.0-touch` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-1.83" box's parts with the 2.0" NV3030B glass (landscape, half a turn) and the CST816S on the
-codecs' bus. Its firmware is the Assistant Core fork's source (and the Vietnam fork's
-`ostb-xiaozhi-3st`) with no image; upstream xiaozhi v2.6.0 has no build of it. Proven with the
-Assistant Core fork's own build of the board (2.6.1, `scripts/xiaozhi/build.sh`, the `build`
-entry in [firmware.toml](firmware.toml)): it reads the touch chip's ID, boots to the Wi-Fi
-configuration screen and plays its prompt; BOOT starts the audio test.
-
-Known discrepancies: the glass's mounting is what the fork's swap and mirrors imply; the touch
-panel's mounting is a guess (the firmware only counts touches); the charger is not modelled; the
-box's size and the places on it are estimates (no drawing or photo with dimensions).
+Emulated as `--device assistantcore-2.0-touch` ([mod.rs](mod.rs), [device.toml](device.toml)):
+the [1.83" box](../box_1_83_2mic)'s parts with the 2.0" NV3030B glass (landscape, half a turn)
+and the CST816S on the codecs' bus. Its firmware is the Assistant Core fork's source (and the
+Vietnam fork's `ostb-xiaozhi-3st`) with no image; upstream xiaozhi v2.6.0 has no build of it, so
+[firmware.toml](firmware.toml) builds it.
 
 ## Summary
 
-- SoC: ESP32-S3, in ESP32-S3-WROOM-1-N16R8 (per OEM sibling ostb-xiaozhi-3st README), 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
-- Display: 2.0" 296x240 TFT LCD (NV3030B, SPI); touch CST816S (I2C 0x15, on the codec bus)
-- Display options: 2.0" 296x240 TFT (NV3030B / NV3023, SPI)
-- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no schematic read; wired in the model)
-- Note: config.h names OEM SKU ostb-xiaozhi-3st (group 5).
+- SoC: ESP32-S3 in ESP32-S3-WROOM-1-N16R8 (per the ostb-xiaozhi-3st README), 2 cores at 240 MHz;
+  16 MB flash, 8 MB octal PSRAM
+- Display: 2.0" 296x240 TFT LCD (NV3030B / NV3023, SPI); touch CST816S (I2C 0x15, on the codec
+  bus)
+- Audio: ES8311 + ES7210 + NS4150; mics: 2 x analog; duplex full, echo reference board-loopback
+  (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no
+  schematic read; wired in the model)
 
 ## Parts
 
@@ -36,22 +34,27 @@ box's size and the places on it are estimates (no drawing or photo with dimensio
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://docs.assistantcore.com/devices/supported-boards
-- product: https://dsolution.vn/
+- product: https://dsolution.vn/ (did not resolve)
 - pinout: https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/PINOUT.md
-- firmware: [Assistant Core xiaozhi fork (board assistantcore-2.0-touch)](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch)
-- firmware: [Vietnam fork: ostb-xiaozhi-3st (same OEM board)](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st)
-- sources: [xiaozhi-esp32: assistantcore-2.0-touch/config.h](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch/config.h), [xiaozhi-esp32: assistantcore-2.0-touch/assistantcore_board.cc](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch/assistantcore_board.cc), [xiaozhi-esp32_vietnam: ostb-xiaozhi-3st/README.md](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/README.md), [xiaozhi-esp32_vietnam: ostb-xiaozhi-3st/config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/config.h), [xiaozhi-esp32_vietnam: ostb-xiaozhi-3st/ostb-xiaozhi-3st.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/ostb-xiaozhi-3st.cc)
+- [Assistant Core fork, board assistantcore-2.0-touch](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch): [config.h](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch/config.h),
+  [assistantcore_board.cc](https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch/assistantcore_board.cc)
+- [Vietnam fork, board ostb-xiaozhi-3st](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st) (the same OEM board): [README](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/README.md),
+  [config.h](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/config.h), [ostb-xiaozhi-3st.cc](https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/ostb-xiaozhi-3st.cc)
 
-## Looks (from the research only)
+## Looks
 
-- inputs: BOOT button GPIO0; Volume up GPIO40; Volume down GPIO39; capacitive touch (tap wakes, double tap toggles chat)
-- battery: LiPo (ADC on GPIO17, ADC2_CH6)
+- inputs: BOOT (GPIO 0), volume up (GPIO 40), volume down (GPIO 39); capacitive touch (a tap
+  wakes, a double tap toggles the chat)
+- battery: LiPo (ADC on GPIO 17, ADC2_CH6)
 
-## Confidence
+## Known discrepancies
 
-medium - config.h says 'OEM SKU: ostb-xiaozhi-3st' and the Assistant Core site confirms it; the OEM pinout (D-Solution 'Box D-Solution 2.0" 2-Mic') states WROOM-1 N16R8, ES8311 + ES7210 + NS4150, NV3030B/NV3023 and CST816S. No schematic, price or listing; dsolution.vn did not resolve. Mic part, speaker, charger unknown.
+- The glass's mounting is what the fork's swap and mirrors imply.
+- The touch panel's mounting is a guess (the firmware only counts touches).
+- The charger is not modelled.
+- The box's size and the places on it are estimates (no drawing or photo with dimensions).
+- No schematic or listing: the microphone part, the speaker and the charger are unknown.
 
 ## Correctness
 

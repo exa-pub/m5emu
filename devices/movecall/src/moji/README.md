@@ -1,14 +1,12 @@
 # Movecall Moji
 
-ESP32-S3 board with a 1.28" 240x240 TFT LCD (GC9A01, SPI) display; audio: ES8311 + NS4150B.
+ESP32-S3 sphere with a 1.28" 240x240 round TFT LCD (GC9A01, SPI); audio: ES8311 + NS4150B. The
+OSHWHub page names the module, display, codec, microphone, amplifier and speaker.
 
-Research records: `movecall-moji-esp32s3` (fit good). Emulated as `--device movecall-moji` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01,
-the ES8311 with the NS4150B on its CTRL pin, the WS2812 and BOOT. Proven with xiaozhi v2.6.0
-(`movecall-moji-esp32s3`): it boots to the Wi-Fi configuration screen and plays its prompt; BOOT
-starts the audio test.
-
-Known discrepancies: the glass is taken to have its source lines reversed (xiaozhi mirrors X);
-where the BOOT key sits on the sphere is a guess.
+Emulated as `--device movecall-moji` ([mod.rs](mod.rs), [device.toml](device.toml)): the GC9A01,
+the ES8311 with the NS4150B on its CTRL pin, the WS2812 and BOOT. Pins from xiaozhi's
+[config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/moji-esp32s3/config.h).
+Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -26,25 +24,27 @@ where the BOOT key sits on the sphere is a guess.
 | mic | [AP2718AT](../../../../crates/chips/src/audio/ap2718at) | analog |
 | display | [GC9A01](../../../../crates/chips/src/display/gc9a01) | SPI |
 
-Other parts: status LED (GPIO21 (xiaozhi SingleLed); vendor page says one white indicator)
+Other parts: status LED (GPIO 21, xiaozhi's SingleLed; the vendor page says one white indicator)
 
 ## Links
 
-- firmware images to test with: [firmware.toml](firmware.toml)
 - product: https://oshwhub.com/movecall/moji-xiaozhi-ai-derivative-editi
-- firmware: [xiaozhi board movecall/moji-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji-esp32s3)
-- sources: [xiaozhi-esp32: moji-esp32s3/config.h](https://github.com/78/xiaozhi-esp32/blob/main/main/boards/movecall/moji-esp32s3/config.h), [makerworld.com.cn](https://makerworld.com.cn/zh/@MoveCall)
+- [xiaozhi board movecall/moji-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji-esp32s3)
+- 3D files: [MakerWorld](https://makerworld.com.cn/zh/@MoveCall)
 
 ## Looks
 
-- case: round, 49.7 mm diameter, 37 g, matte white shell, 0.5 mm clear acrylic front ([OSHWHub](https://oshwhub.com/movecall/moji-xiaozhi-ai-derivative-editi)); 3D files on MakerWorld
-- front: 1.28" 240x240 round GC9A01 LCD and mic port; back: BOOT button and USB-C (5 V, no battery); one white LED; 2828 4 ohm 3 W speaker
-- mainboard 21 x 31.3 mm; 15 mm rubber foot
-- inputs: BOOT button GPIO0
+- case: round, 49.7 mm diameter, 37 g, matte white shell, 0.5 mm clear acrylic front; mainboard
+  21 x 31.3 mm; 15 mm rubber foot
+- front: the round LCD and the microphone port; back: BOOT (GPIO 0) and USB-C (5 V); one white
+  LED; 2828 4 ohm 3 W speaker
 
-## Confidence
+## Known discrepancies
 
-high - OSHWHub page names module, display and panel, codec, mic, amp, speaker. Power section names no parts (USB-C 5 V; whether a battery is fitted is unclear). Mic maker unknown.
+- The glass is taken to have its source lines reversed (xiaozhi mirrors X).
+- Where the BOOT key sits on the sphere is a guess.
+- The power section names no parts (USB-C 5 V; whether a battery is fitted is unclear); the
+  microphone's maker is unknown.
 
 ## Correctness
 

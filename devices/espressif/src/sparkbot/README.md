@@ -1,16 +1,11 @@
 # Espressif SparkBot
 
-ESP32-S3 board with a 1.54" 240x240 TFT LCD (ST7789, SPI) display; audio: ES8311; camera: OV2640.
+ESP32-S3 desk robot head with a 1.54" 240x240 TFT LCD (ST7789, SPI), an OV2640 camera on a
+fold-out arm and an ES8311 codec; it docks onto an optional tracked chassis.
 
-Research records: `espressif-esp-sparkbot` (fit good). Emulated as `--device esp-sparkbot` ([mod.rs](mod.rs), [device.toml](device.toml)): the
-ST7789, the ES8311, the OV2640 on the codec's I2C bus, the BMI270 and the BOOT key. Proven with
-xiaozhi v2.6.0: it finds the camera, boots to the Wi-Fi setup screen, and BOOT starts the audio
-test.
-
-Known discrepancies: xiaozhi gives GPIO 46 to both the backlight and the codec's PA line, and the
-speaker stage is not documented, so the ES8311's output is taken to reach the speaker directly;
-the BMI270's address is the README's; the head's touch pads, the tracked chassis (UART) and the
-battery are not modelled; the head's size and the places of its parts are estimates.
+Emulated as `--device esp-sparkbot` ([mod.rs](mod.rs), [device.toml](device.toml)): the ST7789,
+the ES8311, the OV2640 on the codec's I2C bus, the BMI270 and the BOOT key. Pins from xiaozhi's
+board code. Firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
@@ -30,27 +25,36 @@ battery are not modelled; the head's size and the places of its parts are estima
 | camera | [OV2640](../../../../crates/chips/src/camera/ov2640) | DVP |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
 
-Other parts: ESP32-C2 (tank chassis controller (optional accessory), 2x N20 motors, RGB boards)
+Other parts: ESP32-C2 (controller of the optional tank chassis, with 2x N20 motors and RGB boards)
 
 ## Links
 
-- product: https://oshwhub.com/esp-college/esp-sparkbot
-- wiki: https://developer.espressif.com/blog/2025/04/esp32-s3-sparkbot/
-- firmware: [esp_sparkbot (gitee esp-friends)](https://gitee.com/esp-friends/esp_sparkbot)
-- firmware: [xiaozhi board espressif/esp-sparkbot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-sparkbot)
-- firmware: [esp_sparkbot BSP component](https://components.espressif.com/components/espressif2022/esp_sparkbot)
-- sources: [docs.espressif.com](https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp_sparkbot.html)
-- runnable images: [firmware.toml](firmware.toml)
+- product and hardware design: https://oshwhub.com/esp-college/esp-sparkbot
+- dev blog: https://developer.espressif.com/blog/2025/04/esp32-s3-sparkbot/
+- board manager: https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp_sparkbot.html
+- firmware: [esp_sparkbot (gitee esp-friends)](https://gitee.com/esp-friends/esp_sparkbot),
+  [xiaozhi board espressif/esp-sparkbot](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-sparkbot),
+  [esp_sparkbot BSP component](https://components.espressif.com/components/espressif2022/esp_sparkbot)
 
 ## Looks
 
-- 1.3" 240x240 LCD; OV2640 camera on a fold-out arm on top ([dev blog](https://developer.espressif.com/blog/2025/04/esp32-s3-sparkbot/)); USB-C; about 100 x 90 x 40 mm (estimate from a retailer listing); hardware design on [oshwhub](https://oshwhub.com/esp-college/esp-sparkbot)
-- inputs: touch: ESP32-S3 touch pads (Espressif) - capacitive keys on top and sides via FPC; button: BOOT GPIO0; imu: BMI270 (Bosch Sensortec) - 0x68
-- battery: LiPo 3.7 V (dev blog: 2000 mAh; oshwhub: small cell, low capacity listed as known issue)
+- 1.3" 240x240 LCD (per the dev blog); the camera on its arm on top; USB-C; about 100 x 90 x 40 mm
+  (an estimate from a retailer listing)
+- inputs: capacitive keys on top and sides (ESP32-S3 touch pads through an FPC); BOOT (GPIO 0);
+  BMI270 at 0x68
+- battery: LiPo 3.7 V (dev blog: 2000 mAh; oshwhub lists a small, low-capacity cell as a known
+  issue)
 
-## Confidence
+## Known discrepancies
 
-medium - Module, ES8311, OV2640, mic, speaker, BMI270 from the oshwhub page/BOM text and the Espressif blog; schematic not read. Amp, charger, DC-DC parts and battery capacity unconfirmed (blog 2000 mAh vs oshwhub 'small'). esp_friends_boards definition lists audio as internal ADC / codec 'none', contradicting ES8311 in xiaozhi and the README (maybe a different revision). Census hint camera=false is wrong: xiaozhi enables OV2640.
+- xiaozhi gives GPIO 46 to both the backlight and the codec's PA line, and the speaker stage is
+  not documented, so the ES8311's output is taken to reach the speaker directly. The amplifier,
+  charger and DC-DC parts and the battery's capacity are unconfirmed.
+- The BMI270's address is the README's.
+- The head's touch pads, the tracked chassis (UART) and the battery are not modelled.
+- The head's size and the places of its parts are estimates.
+- esp_friends_boards lists the audio as the internal ADC with no codec, contradicting the ES8311
+  in xiaozhi and the README (perhaps a different revision).
 
 ## Correctness
 

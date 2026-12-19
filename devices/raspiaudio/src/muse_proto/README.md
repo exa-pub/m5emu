@@ -1,23 +1,17 @@
 # RaspiAudio Muse Proto
 
-ESP32 board without a display; audio: MAX98357A.
+ESP32 audio prototyping board without a display: a MAX98357A amplifier with screw terminals for
+an external 3 W speaker, an I2S microphone, a WS2812, a button, a microSD slot and an 18650
+holder.
 
-Research records: `raspiaudio-muse-proto` (fit poor). Emulated as `--device muse-proto`
-([mod.rs](mod.rs), [device.toml](device.toml)): MAX98357A with its mute on GPIO 21, the I2S
-microphone, WS2812 and the button. Proven with RaspiAudio's ESPHome image `proto_microWW.bin`: it
-starts micro wake word on the microphone, unmutes the amplifier and plays its WAV prompt, and
-drives the LED.
-
-Pressing the button stops and restarts wake-word detection and pulses the LED. (It used to end
-in a LoadProhibited panic in `rmt_tx_mark_eof`: the RMT model kept TX_START set, so the driver's
-pointer reset restarted the old data and its TX_END cleared the transaction being encoded.)
-
-Known discrepancies: the microphone part, 8 MB of PSRAM and the amplifier's slot are guesses; the microSD slot and the
-battery ADC are not modelled; the looks are estimated.
+Emulated as `--device muse-proto` ([mod.rs](mod.rs), [device.toml](device.toml)): MAX98357A with
+its mute on GPIO 21, the I2S microphone, WS2812 and the button. Firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32, in ESP32-WROVER (variant not stated), 2 cores at 240 MHz; 4 MB flash, PSRAM unknown
+- SoC: ESP32, in ESP32-WROVER (variant not stated), 2 cores at 240 MHz; 4 MB flash (from the
+  vendor's ESPHome YAML), PSRAM unknown (WROVER modules carry 4 or 8 MB)
 - Display: none
 - Audio: MAX98357A; mics: 1 x I2S; duplex half, echo reference none
 
@@ -29,27 +23,28 @@ battery ADC are not modelled; the looks are estimated.
 | amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |
 | mic | [I2S mic (part not named)](../../../../crates/chips/src/audio/i2s_mic) | I2S |
 
-Other parts: WS2812 (RGB LED (GPIO22))
+Other parts: WS2812 (GPIO 22)
 
 ## Links
 
 - product: https://raspiaudio.com/product/muse-proto/
 - pinout: https://forum.raspiaudio.com/t/muse-proto-board/231
-- firmware: [RASPIAUDIO esphomeProto](https://github.com/RASPIAUDIO/esphomeProto)
-- firmware: [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
-- firmware: [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library)
-- firmware: [ESP-NOW walkie-talkie](https://github.com/RASPIAUDIO/esp32-walkie-talkie)
-- runnable images: [firmware.toml](firmware.toml)
+- source: [RASPIAUDIO esphomeProto](https://github.com/RASPIAUDIO/esphomeProto),
+  [Muse_library (Arduino)](https://github.com/RASPIAUDIO/Muse_library),
+  [ESP-NOW walkie-talkie](https://github.com/RASPIAUDIO/esp32-walkie-talkie)
+- [RaspiAudio USB loader (web)](https://apps.raspiaudio.com)
 
 ## Looks
 
-- inputs: 1 programmable button; battery voltage ADC (GPIO33); SD card detect (GPIO34)
+- inputs: one programmable button; battery voltage ADC (GPIO 33); SD card detect (GPIO 34)
 - battery: 18650 Li-ion (not included), JST-PH 2 mm
-- ports and extras: microSD (SPI), screw terminals for external 3 W speaker
+- ports and extras: microSD (SPI), screw terminals for the speaker
 
-## Confidence
+## Known discrepancies
 
-medium - PSRAM size not stated (WROVER modules carry 4 or 8 MB); flash 4 MB from the vendor ESPHome YAML. Mic part unknown. Product page conflicts on Micro-USB vs USB-C.
+- The microphone part, 8 MB of PSRAM and the amplifier's slot are guesses.
+- The microSD slot and the battery ADC are not modelled.
+- The looks are estimated; the product page conflicts on Micro-USB and USB-C.
 
 ## Correctness
 
