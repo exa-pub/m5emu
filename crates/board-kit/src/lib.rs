@@ -285,6 +285,22 @@ pub struct Board {
     /// parts on the SoC's UARTs, and whether they are supplied (`Wiring::uart_power`)
     pub uarts: Vec<UartLink>,
     uart_powered: bool,
+    /// a part on the SoC's USB pins (`with_usb`), supplied while the board is
+    pub usb: Option<Shared<dyn chips::radio::UsbPart>>,
+}
+
+/// The SoC's USB pins as its controller sees them: the part the board has there.
+struct UsbWires(Shared<dyn chips::radio::UsbPart>);
+impl esp_periph::UsbPort for UsbWires {
+    fn attached(&self) -> bool { self.0.lock().unwrap().attached() }
+    fn reset_begin(&mut self) { self.0.lock().unwrap().reset_begin() }
+    fn reset_end(&mut self) { self.0.lock().unwrap().reset_end() }
+    fn sof(&mut self, frame: u16) { self.0.lock().unwrap().sof(frame) }
+    fn idle(&mut self) { self.0.lock().unwrap().idle() }
+    fn setup(&mut self, addr: u8, p: [u8; 8]) -> esp_periph::Handshake { self.0.lock().unwrap().setup(addr, p) }
+    fn out(&mut self, addr: u8, ep: u8, d: &[u8]) -> esp_periph::Handshake { self.0.lock().unwrap().out(addr, ep, d) }
+    fn input(&mut self, addr: u8, ep: u8) -> Result<Vec<u8>, esp_periph::Handshake> { self.0.lock().unwrap().input(addr, ep) }
+    fn clock(&mut self, now_us: u64) { self.0.lock().unwrap().clock(now_us) }
 }
 
 /// A part on a UART of the SoC: the SoC's TX pin it hears, the SoC's RX pin it answers on.
@@ -331,7 +347,7 @@ impl Board {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
-                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true }
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None }
     }
     // ---------------------------------------------------------------- assembly
     pub fn with_i2c(mut self, bus: I2cBus) -> Self { self.i2c.push(bus); self }
@@ -455,6 +471,15 @@ impl Board {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
         p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
         self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
+        self
+    }
+    /// A part on the SoC's USB pins in place of a connector for a computer (a cellular dongle),
+    /// which the SoC's USB controller in host mode drives; supplied while the board is.
+    /// `--debug modem` makes it say what it does.
+    pub fn with_usb<T: chips::radio::UsbPart + 'static>(mut self, part: &Shared<T>) -> Self {
+        let p: Shared<dyn chips::radio::UsbPart> = part.clone();
+        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.usb = Some(p);
         self
     }
     /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
@@ -605,6 +630,7 @@ impl Board {
             let (audio_in, audio_out) = (rails.powered && rails.audio_in_power, rails.powered && rails.audio_out_power);
             if (old.powered && old.audio_in_power) != audio_in { for p in &self.audio_in { p.chip.lock().unwrap().set_powered(audio_in); } }
             if (old.powered && old.audio_out_power) != audio_out { for p in &self.audio_out { p.chip.lock().unwrap().set_powered(audio_out); } }
+            if old.powered != rails.powered { if let Some(u) = &self.usb { u.lock().unwrap().set_powered(rails.powered); } }
         }
         let uart = self.rails.powered && self.wiring.uart_power(&self.rails);
         if uart != self.uart_powered {
@@ -1159,6 +1185,7 @@ impl BoardModel for Board {
         if !pwm.is_empty() { s += &format!("\n[emu] pwm: {}", pwm.join(", ")); }
         if let Some(c) = &self.camera { s += &format!("\n[emu] camera {}: {} frames", c.chip.lock().unwrap().chip(), c.frames); }
         for u in &self.uarts { s += &format!("\n[emu] uart on GPIO{}/{}: {}; {} bytes heard, {} sent", u.soc_tx, u.soc_rx, u.part.lock().unwrap().summary(), u.heard, u.sent); }
+        if let Some(u) = &self.usb { s += &format!("\n[emu] usb: {}", u.lock().unwrap().summary()); }
         s
     }
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
@@ -1184,6 +1211,10 @@ impl BoardModel for Board {
     }
     fn networks(&mut self, f: &mut dyn FnMut(&mut world::net::VirtualNet)) {
         for u in &self.uarts { if let Some(n) = u.part.lock().unwrap().network() { f(n); } }
+        if let Some(u) = &self.usb { if let Some(n) = u.lock().unwrap().network() { f(n); } }
+    }
+    fn usb_device(&self) -> Option<Box<dyn esp_periph::UsbPort + Send>> {
+        self.usb.as_ref().map(|u| Box::new(UsbWires(u.clone())) as Box<dyn esp_periph::UsbPort + Send>)
     }
 }
 

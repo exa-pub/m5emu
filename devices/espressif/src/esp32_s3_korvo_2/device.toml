@@ -64,5 +64,5 @@ id = "esp32-s3-korvo-2"
 aliases = ["korvo-2", "esp32-s3-korvo-2-v3"]
 title = "ESP32-S3-Korvo-2 V3 with LCD board"
 summary = "ESP32-S3, ES8311 + NS4150, ES7210, TCA9554, six keys on an ADC ladder; the LCD board's 320 x 240 panel and TT21100"
-components = ["es8311", "es7210", "ns4150b", "tca9554", "ili9342c", "tt21100", "ADC081C02x", "AP5056", "CP2102N"]
+components = ["es8311", "es7210", "ns4150b", "tca9554", "ili9342c", "tt21100", "ADC081C02x", "AP5056", "CP2102N", "rndis_4g"]
 passive = ["MSM381A3729H9BPC microphones"]

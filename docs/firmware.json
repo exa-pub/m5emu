@@ -7,8 +7,8 @@
   "families": 181,
   "boards_documented": 2,
   "status": {
-   "proven": 436,
-   "partial": 2,
+   "proven": 437,
+   "partial": 1,
    "firmware-bug": 29,
    "not-run": 1,
    "not-emulated": 5
@@ -56,8 +56,8 @@
    },
    "esp32s3": {
     "images": 303,
-    "proven": 286,
-    "partial": 1,
+    "proven": 287,
+    "partial": 0,
     "firmware-bug": 10,
     "not-run": 1,
     "not-emulated": 5
@@ -138,8 +138,8 @@
    },
    "xiaozhi": {
     "images": 230,
-    "proven": 200,
-    "partial": 1,
+    "proven": 201,
+    "partial": 0,
     "firmware-bug": 27,
     "not-run": 0,
     "not-emulated": 2
@@ -7503,17 +7503,40 @@
    "parts": [],
    "members": [],
    "notes": "image: merged-binary.bin (10052877 bytes, sha256 0c2680c6da00b17f..., merged, bootloader at 0x0)",
-   "status": "partial",
-   "status_notes": "shows \"Initializing...\" and waits for its network: this build reaches the Internet through a USB RNDIS device (a 4G dongle) on the OTG host, which has no model",
-   "status_link": "devices/espressif/src/esp32_s3_korvo_2/README.md",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
    "devices": [
     {
      "id": "esp32-s3-korvo-2",
-     "status": "partial",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "rndis"
+     ]
     }
    ],
-   "proofs": []
+   "proofs": [
+    {
+     "device": "esp32-s3-korvo-2",
+     "name": "rndis",
+     "role": "main",
+     "seconds": 5,
+     "checks": [
+      "screen",
+      "cellular"
+     ],
+     "console": [
+      "RNDIS device found: VID: 2C7C, PID: 0903, IFNUM: 0",
+      "RNDIS connected success",
+      "ETHIP:10.0.2.15",
+      "Application: Network connected",
+      "Check new version failed, retry in 10 seconds (1/10)"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-korvo-2/rndis.png",
+     "notes": "The S3's OTG controller in host mode (ESP-IDF's USB host stack, scatter/gather DMA) enumerates the RNDIS 4G dongle on the USB pins; iot_usbh_rndis initializes it, queries its OIDs and sets the packet filter, the netif gets its address by DHCP from the operator's network through RNDIS packet messages, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries. With the host's network it gets through to the activation code."
+    }
+   ]
   },
   {
    "id": "espressif/esp32_s3_lcd_ev_board/lvgl_demos-esp32s3-v5.5.bin",

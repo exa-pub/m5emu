@@ -572,10 +572,15 @@ const SIG_USB_SRP_BVALID: usize = 60;
 /// only while RTC_CNTL_USB_CONF routes that transceiver to the wrapper instead of to USB
 /// Serial/JTAG (TRM v1.8 §32.3.1). Every millisecond the host gets a frame; the bus runs it
 /// (`frames_due`), because with buffer DMA the core needs memory around the frame's transactions.
+/// A board may put a USB device on the pins instead of the connector (`BoardModel::usb_device`):
+/// then there is no computer, and the core in host mode drives that device.
 #[derive(emu_snap::Snap)]
 pub struct UsbOtg {
     pub core: esp_periph::Dwc2,
     pub host: esp_soc::usb_host::UsbHost,
+    /// the device the board has on the USB pins, if any (its state is the board's)
+    #[snap(skip)]
+    pub device: Option<Box<dyn esp_periph::UsbPort + Send>>,
     wrap_conf: u32, wrap_test: u32, wrap_ram: RegRam,
     /// the internal transceiver is the core's
     pub on_phy: bool,
@@ -599,7 +604,7 @@ impl esp_periph::UsbPort for UsbCable<'_> {
 }
 
 impl UsbOtg {
-    pub fn new() -> Self { UsbOtg { core: esp_periph::Dwc2::new(), host: Default::default(), wrap_conf: WRAP_CONF_RESET, wrap_test: 0, wrap_ram: RegRam::new(), on_phy: false, acc: 0, frames_due: 0 } }
+    pub fn new() -> Self { UsbOtg { core: esp_periph::Dwc2::new(), host: Default::default(), device: None, wrap_conf: WRAP_CONF_RESET, wrap_test: 0, wrap_ram: RegRam::new(), on_phy: false, acc: 0, frames_due: 0 } }
     /// D+ is pulled up on the connector: the transceiver is the core's, its pads are enabled, and
     /// the pull-up is either the core's own (device mode, session valid, not soft-disconnected)
     /// or forced by USB_WRAP_PAD_PULL_OVERRIDE.
@@ -630,8 +635,11 @@ impl UsbOtg {
         (c.iddig, c.avalid, c.bvalid, c.log) = (iddig, avalid, bvalid, log);
         self.wrap_conf = WRAP_CONF_RESET; self.wrap_test = 0; self.wrap_ram = RegRam::new();
     }
-    /// One frame of the host's traffic.
+    /// The core reaches the wires: the transceiver is its and the pads are enabled.
+    pub fn wired(&self) -> bool { self.on_phy && self.wrap_conf & WRAP_PAD_ENABLE != 0 }
+    /// One frame of the host's traffic (no computer is there when the board has a device on the pins).
     pub fn frame(&mut self) {
+        if self.device.is_some() { return; }
         let pullup = self.pullup();
         if !pullup && !self.host.busy() { return; }
         self.host.frame(&mut UsbCable { core: &mut self.core, pullup });
@@ -655,7 +663,7 @@ impl Device for UsbOtg {
     }
     fn has_deadline(&self) -> bool { true }
     /// While anything is attached, device time must not run past the next frame.
-    fn next_deadline(&self) -> Option<u64> { (self.pullup() || self.host.busy()).then(|| USB_FRAME - self.acc) }
+    fn next_deadline(&self) -> Option<u64> { (self.pullup() || self.host.busy() || self.core.host_powered()).then(|| USB_FRAME - self.acc) }
     fn debug(&mut self, on: bool) { self.core.log = on; self.host.log = on; }
 }
 

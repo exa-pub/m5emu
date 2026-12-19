@@ -411,6 +411,7 @@ impl SocBus {
     pub fn attach_board_devices(&mut self) {
         self.uart_pins = self.board.uses_uart_pins();
         self.periph.sdmmc.board_cards = self.board.sd_cards();
+        self.periph.usb_otg.device = self.board.usb_device();
         self.board_edges = self.board.uses_gpio_edges();
         for (bus, address, device) in self.board.i2c_devices() {
             self.periph.i2c[bus as usize].attach(address, device);
