@@ -25,6 +25,7 @@ pub mod observers;
 pub mod picture;
 pub mod pins;
 pub mod png;
+pub mod protocol;
 pub mod rx_ctrl;
 pub mod soc;
 pub mod uart;
