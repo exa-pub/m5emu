@@ -109,7 +109,7 @@ impl Cpu {
 
 #[cfg(test)]
 mod tests {
-    use emu_core::{Bus, CacheOperation, ControlEventKind, Core, Fault, FlatRam, StepKind, TlbOperation, Trap};
+    use emu_core::{Bus, ControlEventKind, Core, Fault, FlatRam, StepKind, TlbOperation, Trap};
     use crate::state::{exc, sr, TIMER_INTERRUPT};
 
     #[test]
@@ -338,14 +338,15 @@ mod tests {
     fn step_facts_report_cache_and_tlb_effective_addresses() {
         let base = 0x4037_0000;
         let mut ram = FlatRam::new(base, 64);
-        ram.mem[..4].copy_from_slice(&[0x52, 0x73, 0x04, 0xaa]); // dhwbi a3, 16
+        // neither core has a data cache: dhwbi a3, 16 is an illegal instruction and no cache event
+        ram.mem[..4].copy_from_slice(&[0x52, 0x73, 0x04, 0xaa]);
         let mut cpu = crate::Cpu::new(0); cpu.pc = base; cpu.ps = 0; cpu.set_ar(3, 0x3f80_0100);
-        let cache = cpu.step(&mut ram).control.unwrap();
-        assert_eq!(cache.kind, ControlEventKind::Cache(CacheOperation::DataHitWritebackInvalidate));
-        assert_eq!(cache.address, 0x3f80_0110);
+        let cache = cpu.step(&mut ram);
+        assert_eq!(cache.control, None);
+        assert_eq!(cache.kind, StepKind::TrapDuring(Trap::Exception(exc::ILLEGAL)));
 
         ram.mem[..4].copy_from_slice(&[0x30, 0x33, 0x50, 0xaa]); // ritlb0 a3, a3
-        ram.ver += 1; cpu.pc = base; cpu.set_ar(3, 0x3c00_1234);
+        ram.touch_all(); cpu.pc = base; cpu.set_ar(3, 0x3c00_1234);
         let tlb = cpu.step(&mut ram).control.unwrap();
         assert_eq!(tlb.kind, ControlEventKind::Tlb(TlbOperation::ReadInstructionEntry0));
         assert_eq!(tlb.address, 0x3c00_1234);

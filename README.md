@@ -302,6 +302,22 @@ Known discrepancies:
   `ee.fft.vst.r32.decp`, `ee.bitrev`, `ee.ldxq.32` / `ee.stxq.32`) follow the TRM's pseudocode;
   their shifts are taken as arithmetic and their intermediate sums and products at full width
   before the result is cut to 16 bits, which the TRM leaves open.
+- Xtensa FPU (ESP32, S3): arithmetic rounds to nearest-even whatever FCR's rounding mode says,
+  and FSR's flags are never set; NaN results are QEMU's (the default NaN 0x7fc00000, which NaN
+  operand propagates), a guess that silicon agrees. The steps of a division or square root
+  (`div0.s`, `recip0.s`, `rsqrt0.s`, `sqrt0.s`, `nexp01.s`, `addexp.s`, `maddn.s`, `divn.s`) do
+  nothing and `mkdadj.s`/`mksadj.s` give the exact quotient or root, as QEMU has them: the final
+  result is the correctly rounded one, the intermediate registers are not silicon's.
+- Xtensa memory protection: the cores' region-protection TLB is not modelled (`ritlb`, `rdtlb`,
+  `pitlb`, `pdtlb` read 0; `witlb`, `wdtlb` change nothing), ATOMCTL is ignored (`s32c1i` always
+  compares and swaps), and an access with no memory behind it raises LoadProhibited or
+  StoreProhibited, which is what ESP-IDF's region protection gives for its illegal regions. The
+  ESP32's DFP-accelerator (`f64addc`, ...) and EXPSTATE (`clrb_expstate`, ..., `rur.expstate`)
+  instructions and the S3's ERACCESS register are illegal here; ESP-IDF uses none of them. A write of LEND whose own next address
+  is the old or the new LEND loops by the new one (the ISA asks for an ISYNC there).
+- RISC-V: a CSR this model does not know reads back what was written instead of raising an
+  illegal-instruction exception. On the C5 and P4, `mstatus` keeps every bit written but SD (on
+  the C3 and C6 only those ESP-IDF's QEMU names); `mie` keeps every bit on every core.
 - ESP32-S3-Korvo-2: its LCD board's panel is modelled as an ILI9342C (the guide says ILI9341;
   the drivers use it 320 columns wide); xiaozhi's release image is built for the ST7789 LCD board.
 - A display's D/C line that firmware has not configured yet reads low (a command): xiaozhi reads

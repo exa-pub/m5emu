@@ -1,6 +1,6 @@
 //! Instruction execution (interpreter) for the LX7 core.
 use crate::bus::Bus;
-use crate::decode::{decode, Insn, Op};
+use crate::decode::{Insn, Op};
 use crate::state::*;
 use emu_core::{CacheOperation, ControlEvent, ControlEventKind, StepKind, StepOutcome, TlbOperation};
 
@@ -137,21 +137,26 @@ impl Cpu {
     pub fn write_sr(&mut self, n: u32, v: u32) -> Option<()> {
         match n {
             sr::LBEG => self.lbeg = v, sr::LEND => self.lend = v, sr::LCOUNT => self.lcount = v, sr::SAR => self.sar = v & 0x3f, sr::BR => self.br = v & 0xffff,
-            sr::SCOMPARE1 => self.scompare1 = v, sr::ACCLO => self.acclo = v, sr::ACCHI => self.acchi = v & 0xff,
+            sr::SCOMPARE1 => self.scompare1 = v, sr::ACCLO => self.acclo = v, sr::ACCHI => self.acchi = v as u8 as i8 as u32,
             32..=35 => self.m[(n - 32) as usize] = v,
             sr::WINDOWBASE => self.windowbase = v & (NUM_WINDOWS - 1), sr::WINDOWSTART => self.windowstart = v & 0xffff,
-            sr::IBREAKENABLE => self.ibreakenable = v & 3, sr::MEMCTL => self.memctl = v, sr::ATOMCTL => self.atomctl = v, sr::DDR => self.ddr = v,
+            // MEMCTL: neither core has a cache (core-isa.h XCHAL_ICACHE_SIZE/XCHAL_DCACHE_SIZE 0), so
+            // the way fields do not exist; the loop buffer's enable and the snoop bits are kept
+            // (QEMU target/xtensa/overlay_tool.h `memctl_mask`); ATOMCTL is three 2-bit fields
+            // (translate.c `wsr.atomctl`, mask 0x3f)
+            sr::IBREAKENABLE => self.ibreakenable = v & 3, sr::MEMCTL => self.memctl = v & 7, sr::ATOMCTL => self.atomctl = v & 0x3f, sr::DDR => self.ddr = v,
             128 | 129 => self.ibreaka[(n - 128) as usize] = v, 144 | 145 => self.dbreaka[(n - 144) as usize] = v, 160 | 161 => self.dbreakc[(n - 160) as usize] = v,
             177..=183 => self.epc[(n - 176) as usize] = v, sr::DEPC => self.depc = v, 194..=199 => self.eps[(n - 192) as usize] = v,
             209..=215 => self.excsave[(n - 208) as usize] = v, sr::CPENABLE => self.cpenable = v & 0xff,
             sr::INTSET => self.interrupt |= v & INTTYPE_SOFTWARE,
             sr::INTCLEAR => self.interrupt &= !(v & (INTTYPE_SOFTWARE | INTTYPE_EDGE | INTTYPE_PROFILING)),
-            sr::INTENABLE => self.intenable = v, sr::PS => self.ps = v & 0x0007_ff3f, sr::VECBASE => self.vecbase = v & !0x3ff,
-            sr::EXCCAUSE => self.exccause = v & 0x3f, sr::DEBUGCAUSE => {}, sr::CCOUNT => self.ccount = v, sr::PRID => {},
+            sr::INTENABLE => self.intenable = v, sr::PS => self.ps = v & 0x0007_0f3f, sr::VECBASE => self.vecbase = v & !0x3ff,
+            sr::EXCCAUSE => self.exccause = v & 0x3f, sr::DEBUGCAUSE => {}, sr::CCOUNT => self.ccount = v,
             sr::ICOUNT => self.icount = v, sr::ICOUNTLEVEL => self.icountlevel = v & 0xf, sr::EXCVADDR => self.excvaddr = v,
             240..=242 => { let i = (n - 240) as usize; self.ccompare[i] = v; self.interrupt &= !(1 << TIMER_INTERRUPT[i]); }
             244..=247 => self.misc[(n - 244) as usize] = v,
-            sr::CONFIGID0 | sr::CONFIGID1 => {}
+            // PRID and the CONFIGIDs are read-only (QEMU raises illegal instruction for
+            // wsr.configid0, which binutils decodes, as for wsr.prid/wsr.configid1, which it does not)
             _ => return None,
         }
         Some(())
@@ -192,18 +197,25 @@ mod tests {
 }
 
 /// Highest AR index an instruction touches (for the window-overflow check).
+/// ENTRY checks its window in `exec_insn` (it depends on PS.CALLINC, and comes after its
+/// illegal-instruction checks), so it has no static check.
 pub(crate) fn max_ar(i: &Insn) -> u8 {
-    i.gpr_effects().max_ar()
+    if i.op == Op::Entry { 0 } else { i.gpr_effects().max_ar() }
 }
 
 #[inline(always)]
 fn f32b(v: u32) -> f32 { f32::from_bits(v) }
 
+/// Float to integer as QEMU's `float32_to_int32` gives it (target/xtensa/fpu_helper.c `ftoi_s`,
+/// fpu/softfloat-parts.c.inc `parts_float_to_sint`): saturating, and a NaN converts to the
+/// largest positive integer.
 fn sat_i32(v: f32) -> u32 {
-    if v.is_nan() { 0x8000_0000 } else if v >= 2147483648.0 { 0x7fff_ffff } else if v <= -2147483648.0 { 0x8000_0000 } else { (v as i32) as u32 }
+    if v.is_nan() { 0x7fff_ffff } else if v >= 2147483648.0 { 0x7fff_ffff } else if v <= -2147483648.0 { 0x8000_0000 } else { (v as i32) as u32 }
 }
+/// UTRUNC.S as QEMU's `ftoui_s` gives it: a NaN or a value too large saturates to all ones; a
+/// negative value converts as a signed one (so -1.0 gives 0xffffffff).
 fn sat_u32(v: f32) -> u32 {
-    if v.is_nan() || v >= 4294967296.0 { 0xffff_ffff } else if v <= 0.0 { 0 } else { v as u32 }
+    if v.is_nan() || v >= 4294967296.0 { 0xffff_ffff } else if v.is_sign_negative() { sat_i32(v) } else { v as u32 }
 }
 
 /// Execute one instruction. Returns `Ok(())` when an instruction completed normally.
@@ -248,7 +260,7 @@ fn step_outcome_inner<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
         if vidx2 != vidx { bus.note_code_page(vidx2); }
         let ver = bus.page_versions().get(vidx as usize).copied().unwrap_or(0);
         let ver2 = bus.page_versions().get(vidx2 as usize).copied().unwrap_or(0);
-        let i = decode(pc, bytes); let m = max_ar(&i);
+        let i = crate::decode::decode_for(cpu.lx6, pc, bytes); let m = max_ar(&i);
         cpu.icache[idx] = crate::decode::CacheEntry { pc, ver, vidx, ver2, vidx2, bytes, insn: i, max_ar: m };
         (i, m, bytes)
     };
@@ -319,9 +331,11 @@ macro_rules! st {
 pub(crate) fn word_access(cpu: &Cpu, i: &Insn) -> Option<u32> {
     use Op::*;
     match i.op {
-        L32i | L32iN | L32ai | S32i | S32iN | S32ri | S32nb | L32e | S32e | S32c1i | Lsi | Lsip | Ssi | Ssip
+        L32i | L32iN | S32i | S32iN | S32nb | L32e | S32e | Lsi | Ssi
             => Some(cpu.get_ar(i.s).wrapping_add(i.imm as u32)),
-        Lsx | Lsxp | Ssx | Ssxp => Some(cpu.get_ar(i.s).wrapping_add(cpu.get_ar(i.t))),
+        L32ai | S32ri | S32c1i => Some(cpu.get_ar(i.s).wrapping_add(i.imm as u32) & !3),
+        Lsx | Ssx => Some(cpu.get_ar(i.s).wrapping_add(cpu.get_ar(i.t))),
+        Lsip | Ssip | Lsxp | Ssxp => Some(cpu.get_ar(i.s)),
         L32r => Some(i.imm as u32),
         _ => None,
     }
@@ -519,7 +533,9 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Rsil => { let old = cpu.ps; cpu.ps = (cpu.ps & !ps::INTLEVEL_MASK) | (immu & 0xf); set!(t, old); }
         Rfe => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
         Rfue => { cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
-        Rfde => { new_pc = if cpu.excm() { cpu.depc } else { cpu.epc[1] }; taken = true; }
+        // both cores have DEPC (XEA2): RFDE returns there whatever PS.EXCM is (QEMU translate.c
+        // `translate_rfde`, `ndepc`)
+        Rfde => { new_pc = cpu.depc; taken = true; }
         Rfi => { let l = (immu & 0xf) as usize; if !(2..=7).contains(&l) { return Err(cpu.raise(exc::ILLEGAL)); } cpu.ps = cpu.eps[l]; new_pc = cpu.epc[l]; taken = true; }
         Rfme => return Err(Trap::Unimplemented(pc, i.raw)),
         Rfwo => { cpu.windowstart &= !bit(cpu.windowbase); cpu.windowbase = (cpu.ps & ps::OWB_MASK) >> ps::OWB_SHIFT; cpu.ps &= !ps::EXCM; new_pc = cpu.epc[1]; taken = true; }
@@ -530,17 +546,23 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Jx => { new_pc = ar!(s); taken = true; }
         Call0 => { set!(0, next); new_pc = immu; taken = true; }
         Callx0 => { let tgt = ar!(s); set!(0, next); new_pc = tgt; taken = true; }
+        // CALLn does not look at PS.WOE (QEMU target/xtensa/translate.c `translate_callw`); only
+        // ENTRY and RETW need the window enabled
         Call4 | Call8 | Call12 | Callx4 | Callx8 | Callx12 => {
-            if !cpu.woe() { return Err(cpu.raise(exc::ILLEGAL)); }
             let n = match i.op { Call4 | Callx4 => 1u32, Call8 | Callx8 => 2, _ => 3 };
             let tgt = match i.op { Callx4 | Callx8 | Callx12 => ar!(s), _ => immu };
             cpu.ps = (cpu.ps & !ps::CALLINC_MASK) | (n << ps::CALLINC_SHIFT);
             set!((n * 4) as u8, (n << 30) | (next & 0x3fff_ffff));
             new_pc = tgt; taken = true;
         }
+        // ENTRY and RETW are illegal unless PS.WOE is set and PS.EXCM clear (QEMU's `cwoe`,
+        // translate.c `test_exceptions_entry`, `test_exceptions_retw`)
         Entry => {
-            if !cpu.woe() || s > 3 { return Err(cpu.raise(exc::ILLEGAL)); }
+            if !cpu.cwoe() || s > 3 { return Err(cpu.raise(exc::ILLEGAL)); }
             let inc = cpu.callinc() as i32;
+            // the callee's frame must be free: ENTRY checks AR[4·CALLINC] for a window overflow
+            // (translate.c `test_overflow_entry`), after the checks above
+            if let Some(t) = cpu.check_overflow((inc * 4) as u8) { return Err(t); }
             let sp = ar!(s).wrapping_sub(immu);
             cpu.rotate(inc);
             cpu.windowstart |= bit(cpu.windowbase);
@@ -548,16 +570,18 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         }
         Ret | RetN => { new_pc = ar!(0); taken = true; }
         Retw | RetwN => {
-            if !cpu.woe() { return Err(cpu.raise(exc::ILLEGAL)); }
+            if !cpu.cwoe() { return Err(cpu.raise(exc::ILLEGAL)); }
             let a0 = ar!(0);
             let n = a0 >> 30;
-            if n == 0 { return Err(cpu.raise(exc::ILLEGAL)); }
+            // illegal when a0 holds no call increment, or when the nearest live frame below is
+            // not the one it names (win_helper.c `test_ill_retw`)
+            let m = (1..=3).find(|&k| cpu.windowstart & bit(cpu.windowbase.wrapping_sub(k)) != 0).unwrap_or(0);
+            if n == 0 || (m != 0 && m != n) { return Err(cpu.raise(exc::ILLEGAL)); }
             let ret = (a0 & 0x3fff_ffff) | (pc & 0xc000_0000);
             let newbase = (cpu.windowbase.wrapping_sub(n)) & (NUM_WINDOWS - 1);
             if cpu.windowstart & bit(newbase) != 0 {
                 cpu.windowstart &= !bit(cpu.windowbase);
                 cpu.windowbase = newbase;
-                cpu.ps = (cpu.ps & !ps::CALLINC_MASK) | (n << ps::CALLINC_SHIFT);
                 new_pc = ret; taken = true;
             } else {
                 cpu.ps = (cpu.ps & !ps::OWB_MASK) | (cpu.windowbase << ps::OWB_SHIFT);
@@ -620,13 +644,17 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         L8ui => { let a = ar!(s).wrapping_add(immu); set!(t, ld!(cpu, bus, read8, a)); }
         L16ui => { let a = ar!(s).wrapping_add(immu); set!(t, ld!(cpu, bus, read16, a)); }
         L16si => { let a = ar!(s).wrapping_add(immu); set!(t, ld!(cpu, bus, read16, a) as u16 as i16 as i32 as u32); }
-        L32i | L32iN | L32ai => { let a = ar!(s).wrapping_add(immu); set!(t, ld!(cpu, bus, read32, a)); }
+        L32i | L32iN => { let a = ar!(s).wrapping_add(immu); set!(t, ld!(cpu, bus, read32, a)); }
+        // the acquire, release and compare-and-swap accesses ignore the two low address bits (no
+        // unaligned-exception option; QEMU translate.c `gen_load_store_alignment` with MO_ALIGN)
+        L32ai => { let a = ar!(s).wrapping_add(immu) & !3; set!(t, ld!(cpu, bus, read32, a)); }
         L32r => { set!(t, ld!(cpu, bus, read32, immu)); }
         S8i => { let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write8, a, ar!(t) as u8); }
         S16i => { let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write16, a, ar!(t) as u16); }
-        S32i | S32iN | S32ri => { let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write32, a, ar!(t)); }
+        S32i | S32iN => { let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write32, a, ar!(t)); }
+        S32ri => { let a = ar!(s).wrapping_add(immu) & !3; st!(cpu, bus, write32, a, ar!(t)); }
         S32c1i => {
-            let a = ar!(s).wrapping_add(immu);
+            let a = ar!(s).wrapping_add(immu) & !3;
             let old = ld!(cpu, bus, read32, a);
             if old == cpu.scompare1 { st!(cpu, bus, write32, a, ar!(t)); }
             set!(t, old);
@@ -703,8 +731,12 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Xsr => {
             let v = ar!(t);
             let old = match cpu.read_sr(immu) { Some(v) => v, None => return Err(cpu.raise(exc::ILLEGAL)) };
-            cpu.write_sr(immu, v);
-            set!(t, old);
+            // AR[t] is the one of the window before the exchange (QEMU translate.c
+            // `translate_xsr_windowbase`: the new base takes effect after the instruction)
+            let p = cpu.phys(t);
+            // a register that is not both readable and writable has no XSR
+            if matches!(immu, sr::CONFIGID0 | sr::INTERRUPT) || cpu.write_sr(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); }
+            cpu.ar[p] = old;
         }
         Rur => { if immu == 232 || immu == 233 { cp0!(); } let v = match cpu.read_ur(immu) { Some(v) => v, None => return Err(cpu.raise(exc::ILLEGAL)) }; set!(r, v); }
         Wur => { if immu == 232 || immu == 233 { cp0!(); } let v = ar!(t); if cpu.write_ur(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); } }
@@ -727,15 +759,21 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Iitlb | Idtlb | Witlb | Wdtlb => {}
 
         // ------------------------------------------------------------ FPU (coprocessor 0)
-        Lsi | Lsip => { cp0!(); let a = ar!(s).wrapping_add(immu); let v = ld!(cpu, bus, read32, a); cpu.fr[t as usize] = v; if i.op == Lsip { set!(s, a); } }
-        Ssi | Ssip => { cp0!(); let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write32, a, cpu.fr[t as usize]); if i.op == Ssip { set!(s, a); } }
-        Lsx | Lsxp => { cp0!(); let a = ar!(s).wrapping_add(ar!(t)); let v = ld!(cpu, bus, read32, a); cpu.fr[r as usize] = v; if i.op == Lsxp { set!(s, a); } }
-        Ssx | Ssxp => { cp0!(); let a = ar!(s).wrapping_add(ar!(t)); st!(cpu, bus, write32, a, cpu.fr[r as usize]); if i.op == Ssxp { set!(s, a); } }
-        AddS => { cp0!(); setf!(r, fr!(s) + fr!(t)); }
-        SubS => { cp0!(); setf!(r, fr!(s) - fr!(t)); }
-        MulS => { cp0!(); setf!(r, fr!(s) * fr!(t)); }
-        MaddS => { cp0!(); setf!(r, fr!(s).mul_add(fr!(t), fr!(r))); }
-        MsubS => { cp0!(); setf!(r, (-fr!(s)).mul_add(fr!(t), fr!(r))); }
+        Lsi => { cp0!(); let a = ar!(s).wrapping_add(immu); let v = ld!(cpu, bus, read32, a); cpu.fr[t as usize] = v; }
+        Ssi => { cp0!(); let a = ar!(s).wrapping_add(immu); st!(cpu, bus, write32, a, cpu.fr[t as usize]); }
+        Lsx => { cp0!(); let a = ar!(s).wrapping_add(ar!(t)); let v = ld!(cpu, bus, read32, a); cpu.fr[r as usize] = v; }
+        Ssx => { cp0!(); let a = ar!(s).wrapping_add(ar!(t)); st!(cpu, bus, write32, a, cpu.fr[r as usize]); }
+        // post-increment: the access is at AR[s], which then moves on by the offset (QEMU
+        // translate.c `translate_ldsti_s`/`translate_ldstx_s` with par[1] = false)
+        Lsip => { cp0!(); let a = ar!(s); let v = ld!(cpu, bus, read32, a); cpu.fr[t as usize] = v; set!(s, a.wrapping_add(immu)); }
+        Ssip => { cp0!(); let a = ar!(s); st!(cpu, bus, write32, a, cpu.fr[t as usize]); set!(s, a.wrapping_add(immu)); }
+        Lsxp => { cp0!(); let a = ar!(s); let inc = ar!(t); let v = ld!(cpu, bus, read32, a); cpu.fr[r as usize] = v; set!(s, a.wrapping_add(inc)); }
+        Ssxp => { cp0!(); let a = ar!(s); let inc = ar!(t); st!(cpu, bus, write32, a, cpu.fr[r as usize]); set!(s, a.wrapping_add(inc)); }
+        AddS => { cp0!(); cpu.fr[r as usize] = crate::fp::add(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        SubS => { cp0!(); cpu.fr[r as usize] = crate::fp::sub(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        MulS => { cp0!(); cpu.fr[r as usize] = crate::fp::mul(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        MaddS => { cp0!(); cpu.fr[r as usize] = crate::fp::muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], false); }
+        MsubS => { cp0!(); cpu.fr[r as usize] = crate::fp::muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], true); }
         // FP divide/sqrt sequences: like QEMU, the seed/iteration steps are no-ops and the
         // exact result is produced at MKDADJ.S (quotient) / MKSADJ.S (sqrt); ADDEXPM.S moves it.
         MaddnS | DivnS => { cp0!(); }
@@ -751,10 +789,11 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         NegS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize] ^ 0x8000_0000; }
         Rfr => { cp0!(); set!(r, cpu.fr[s as usize]); }
         Wfr => { cp0!(); cpu.fr[r as usize] = ar!(s); }
-        ConstS => { cp0!(); setf!(r, match imm { 0 => 0.0, 1 => 1.0, 2 => 2.0, 3 => 0.5, _ => 0.0 }); }
+        // four constants, the immediate taken modulo 4 (QEMU translate.c `translate_const_s`)
+        ConstS => { cp0!(); setf!(r, match imm & 3 { 0 => 0.0, 1 => 1.0, 2 => 2.0, _ => 0.5 }); }
         Div0S | Nexp01S | Recip0S | Rsqrt0S | Sqrt0S | AddexpS => { cp0!(); }
-        MkdadjS => { cp0!(); setf!(r, fr!(s) / fr!(r)); }
-        MksadjS => { cp0!(); setf!(r, fr!(s).sqrt()); }
+        MkdadjS => { cp0!(); cpu.fr[r as usize] = crate::fp::div(cpu.fr[s as usize], cpu.fr[r as usize]); }
+        MksadjS => { cp0!(); cpu.fr[r as usize] = crate::fp::sqrt(cpu.fr[s as usize]); }
         AddexpmS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize]; }
         UnS => { cp0!(); setb!(r, fr!(s).is_nan() || fr!(t).is_nan()); }
         OeqS => { cp0!(); setb!(r, fr!(s) == fr!(t)); }
@@ -777,8 +816,10 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Pie => { crate::pie::exec(cpu, bus, i)?; }
     }
 
-    // zero-overhead loop back-edge (straight-line only, like hardware fetch semantics)
-    if !taken && new_pc == cpu.lend && cpu.lcount != 0 {
+    // zero-overhead loop back-edge (straight-line only, like hardware fetch semantics), not
+    // while PS.EXCM is set (QEMU target/xtensa/cpu.h `cpu_get_tb_cpu_state` generates no
+    // loop-back code then)
+    if !taken && new_pc == cpu.lend && cpu.lcount != 0 && !cpu.excm() {
         cpu.lcount = cpu.lcount.wrapping_sub(1);
         new_pc = cpu.lbeg;
     }
@@ -795,7 +836,8 @@ fn exec_mac16<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
     let hl = |v: u32, hi: bool| -> i64 { if hi { (v >> 16) as u16 as i16 as i64 } else { v as u16 as i16 as i64 } };
     let uhl = |v: u32, hi: bool| -> i64 { if hi { (v >> 16) as i64 } else { (v & 0xffff) as i64 } };
     let acc = |cpu: &Cpu| -> i64 { (((cpu.acchi as i64) << 32 | cpu.acclo as i64) << 24) >> 24 };
-    let set_acc = |cpu: &mut Cpu, v: i64| { cpu.acclo = v as u32; cpu.acchi = ((v >> 32) as u32) & 0xff; };
+    // ACCHI holds bits 39..32 sign-extended (QEMU translate.c `translate_mac16`: ext8s; WSR.ACCHI too)
+    let set_acc = |cpu: &mut Cpu, v: i64| { cpu.acclo = v as u32; cpu.acchi = (v >> 32) as u8 as i8 as u32; };
     // operand sources: .aa = AR[s], AR[t]; .ad = AR[s], MR[2+t[2]]; .da = MR[r[2]], AR[t]; .dd = MR[r[2]], MR[2+t[2]]
     let (x, y) = match op2 {
         7 => (cpu.get_ar(s), cpu.get_ar(t)),
@@ -812,8 +854,9 @@ fn exec_mac16<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         }
         _ => return Err(Trap::Unimplemented(cpu.pc, i.raw)),
     };
-    let xh = half & 2 != 0;
-    let yh = half & 1 != 0;
+    // the first letter of .hl/.lh names the first operand's half (QEMU translate.c MAC16_HX = 1)
+    let xh = half & 1 != 0;
+    let yh = half & 2 != 0;
     let kind_eff = if op2 == 0 || op2 == 1 || op2 == 4 || op2 == 5 { 2 } else { kind };   // *.ldinc/lddec forms are always MULA
     let prod = if kind_eff == 0 { uhl(x, xh) * uhl(y, yh) } else { hl(x, xh) * hl(y, yh) };
     let v = match kind_eff { 0 | 1 => prod, 2 => acc(cpu) + prod, _ => acc(cpu) - prod };

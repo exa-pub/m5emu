@@ -29,7 +29,10 @@ XtensaInstrInfo.td): length from the base class (24 or 32 bits), operands and fi
 operands are named as in the TRM, which LLVM does but for the GPIO instructions' `t`, `s` (an
 output au, inputs as then ax) and TRM_NAMES. Immediates: `offset_R_S` signed or not by their range,
 step S. `ld.qr` and `st.qr` are not in LLVM; their layouts are the ESP32-S3 TRM's (v1.8,
-§ 1.8 "LD.QR", "ST.QR"), written out in TRM_ONLY below. What each instruction does (`Kind`) is
+§ 1.8 "LD.QR", "ST.QR"), written out in TRM_ONLY below, as is `mv.qr`, from the S3 core's
+opcode table that binutils and QEMU share (espressif/qemu esp-develop-9.2.2-20261109,
+target/xtensa/core-esp32s3/xtensa-modules.inc.c `Opcode_mv_qr_Slot_inst_encode`,
+`Field_fld_mv_qr_a/b`). What each instruction does (`Kind`) is
 this project's, by mnemonic (`xtensa_kind`). Rows are sorted by mnemonic."""
 import os, re, sys, urllib.request
 
@@ -353,6 +356,8 @@ def riscv(root, dest):
 TRM_ONLY = [
     ('ld.qr', 3, 0xcf700f, 0xcd2004, [('qu', 'QR', [(20, 1, 2), (15, 0, 1)]), ('as', 'AR', [(4, 0, 4)]), ('imm', 'offset_16_16', [(8, 0, 4)])]),
     ('st.qr', 3, 0xcf700f, 0xcd6004, [('qs', 'QR', [(20, 1, 2), (15, 0, 1)]), ('as', 'AR', [(4, 0, 4)]), ('imm', 'offset_16_16', [(8, 0, 4)])]),
+    # MV.QR qa, qx: 10 qa[2:1] 1111 qa[0] 000 qx[2:1] 0 0 0 qx[0] 0 0100
+    ('mv.qr', 3, 0xcf73df, 0x8f0004, [('qa', 'QR', [(20, 1, 2), (15, 0, 1)]), ('qx', 'QR', [(10, 1, 2), (5, 0, 1)])]),
 ]
 
 
@@ -430,6 +435,7 @@ def xtensa_kind(mn):
     if x := r(r'(ld|st)xq\.32'): return f'Kind::Xq {{ store: {b(x[1] == "st")} }}'
     if r(r'ld\.qr'): return 'Kind::LdQr'
     if r(r'st\.qr'): return 'Kind::StQr'
+    if r(r'mv\.qr'): return 'Kind::MvQr'
     return 'Kind::Unimpl'
 
 
@@ -475,7 +481,8 @@ def xtensa(root, dest):
            f'// (espressif/llvm-project {LLVM_COMMIT}, `llvm/lib/Target/Xtensa/`',
            '// `XtensaS3DSPInstrInfo.td`, the `ee.*` GPIO instructions of `XtensaInstrInfo.td`,',
            '// `XtensaInstrFormats.td`, `XtensaOperands.td`; Apache-2.0 WITH LLVM-exception), and `ld.qr`/`st.qr`',
-           '// from the ESP32-S3 TRM v1.8 § 1.8: the PIE instructions with their mask, value and fields',
+           '// from the ESP32-S3 TRM v1.8 § 1.8 and `mv.qr` from the S3 core\'s opcode table (QEMU',
+           '// target/xtensa/core-esp32s3/xtensa-modules.inc.c): the PIE instructions with their mask, value and fields',
            '// (operand bits hi..lo at instruction bit pos). Do not edit; regenerate.',
            'use crate::pie::*;',
            '#[derive(Clone, Copy, PartialEq, Eq, Debug)]',

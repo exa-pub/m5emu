@@ -7,6 +7,8 @@ fn zero_overhead_loop_does_not_pay_a_taken_branch_penalty() {
     machine.cores[0].lbeg = pc;
     machine.cores[0].lend = pc + 2;
     machine.cores[0].lcount = 1;
+    // out of reset PS.EXCM is set, and the loop does not go back while it is
+    machine.cores[0].ps &= !0x10;
     let model = esp32s3::ApproximateCostModel::default();
     machine.set_cost_model(Box::new(model.clone())).unwrap();
     assert!(matches!(machine.run(2), esp_soc::Stop::MaxInsns));

@@ -39,6 +39,8 @@ pub fn mnemonic(i: &Insn) -> String {
         Pie => return crate::pie::format(i.raw, i.imm as usize),
     };
     match i.op {
+        // SR 226 reads as INTERRUPT and is written as INTSET
+        Wsr if i.imm == 226 => "wsr.intset".to_string(),
         Rsr | Wsr | Xsr => match sr_name(i.imm as u32) { Some(n) => format!("{}.{}", base, n), None => format!("{}.{}", base, i.imm) },
         Rur | Wur => match ur_name(i.imm as u32) { Some(n) => format!("{}.{}", base, n), None => format!("{}.{}", base, i.imm) },
         _ => base.to_string(),

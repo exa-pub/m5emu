@@ -330,6 +330,9 @@ impl Cpu {
     pub fn excm(&self) -> bool { self.ps & ps::EXCM != 0 }
     #[inline(always)]
     pub fn woe(&self) -> bool { self.ps & ps::WOE != 0 }
+    /// PS.WOE set and PS.EXCM clear: ENTRY and RETW may run, windows may overflow.
+    #[inline(always)]
+    pub fn cwoe(&self) -> bool { self.ps & (ps::WOE | ps::EXCM) == ps::WOE }
     #[inline(always)]
     pub fn callinc(&self) -> u32 { (self.ps & ps::CALLINC_MASK) >> ps::CALLINC_SHIFT }
     /// Register offset of the frame a pending `callN` set up: 4·CALLINC, the rotation its `entry` will apply.

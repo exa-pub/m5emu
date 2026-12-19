@@ -101,7 +101,91 @@ fn decode_pie(w: u32) -> Option<Insn> {
     Some(Insn::new(Op::Pie, r, s, t, idx as i32, max_ar as i32, crate::pie::OPS[idx].len, w))
 }
 
-pub fn decode(pc: u32, bytes: [u8; 4]) -> Insn {
+/// Decode the instruction at `pc` from up to 4 bytes, as the ESP32-S3's LX7 has it: an
+/// `Op::Ill`/`Op::IllN` of the right length for reserved encodings, including those whose unused
+/// fields are not zero and special or user registers the core does not have.
+pub fn decode(pc: u32, bytes: [u8; 4]) -> Insn { decode_for(false, pc, bytes) }
+
+/// `decode` for a core: `lx6` is the ESP32's LX6, which has no PIE, no SALT/SALTU and none of the
+/// S3's user registers but the DFP accelerator's F64R_LO, F64R_HI and F64S.
+pub fn decode_for(lx6: bool, pc: u32, bytes: [u8; 4]) -> Insn {
+    let i = decode_fields(pc, bytes);
+    let lx6_ok = !lx6 || !matches!(i.op, Op::Pie | Op::Salt | Op::Saltu);
+    if lx6_ok && encoding_valid(&i) && registers_valid(&i, lx6) { i } else { Insn { op: if i.len == 2 { Op::IllN } else { Op::Ill }, ..i } }
+}
+
+/// Special registers by number, as `xtensa-esp32-elf-objdump` and `xtensa-esp32s3-elf-objdump`
+/// (esp-14.2.0) decode RSR/WSR/XSR (the same set on both cores): readable ones; WSR also takes
+/// MMID (89), INTSET (226) and INTCLEAR (227) but not CONFIGID1 or PRID, nor CONFIGID0, which
+/// binutils decodes but QEMU refuses (an OCD-only write); XSR needs both and excludes INTERRUPT. LITBASE (5) is in the opcode table but the cores have no
+/// extended L32R (`XCHAL_HAVE_ABSOLUTE_LITERALS` 0) and QEMU gates it on that option: illegal here.
+fn sr_readable(n: u32) -> bool {
+    matches!(n, 0..=4 | 12 | 16 | 17 | 32..=35 | 72 | 73 | 96 | 97 | 99 | 104 | 128 | 129 | 144 | 145 | 160 | 161
+        | 176..=183 | 192 | 194..=199 | 208..=215 | 224 | 226 | 228 | 230..=238 | 240..=242 | 244..=247)
+}
+fn sr_writable(n: u32) -> bool { (sr_readable(n) && !matches!(n, 176 | 208 | 235)) || matches!(n, 89 | 227) }
+
+/// User registers (RUR/WUR): THREADPTR, FCR and FSR on both cores; the S3's PIE state (0..=18;
+/// firmware writes SAR_BYTE, 13, with WUR: tests/corpus/hello_world.dis); the ESP32's F64R_LO,
+/// F64R_HI and F64S. The ESP32's EXPSTATE (230) is not modelled. Same sources as `sr_readable`.
+fn ur_valid(n: u32, lx6: bool) -> bool {
+    matches!(n, 231..=233) || if lx6 { matches!(n, 234..=236) } else { n <= 18 }
+}
+
+fn registers_valid(i: &Insn, lx6: bool) -> bool {
+    let n = i.imm as u32;
+    match i.op {
+        Op::Rsr => sr_readable(n),
+        Op::Wsr => sr_writable(n),
+        Op::Xsr => sr_readable(n) && sr_writable(n) && !matches!(n, 176 | 226),
+        Op::Rur | Op::Wur => ur_valid(n, lx6),
+        _ => true,
+    }
+}
+
+/// The fields an instruction does not use must be zero, and the cache instructions do not exist
+/// in either configuration (no data or instruction cache in the ESP32's or the S3's core:
+/// `XCHAL_DCACHE_SIZE`/`XCHAL_ICACHE_SIZE` 0 in their core-isa.h). Checked against
+/// `xtensa-esp32s3-elf-objdump` by `tests/objdump_diff.rs` (`fuzz_decoder_matches_objdump`).
+fn encoding_valid(i: &Insn) -> bool {
+    use Op::*;
+    let (r, s, t) = (i.r, i.s, i.t);
+    match i.op {
+        Isync | Rsync | Esync | Dsync | Excw | Memw | Extw | Nop | Rfme | NopN => s == 0,
+        // RFUE belongs to the older exception architecture (XEA1); both cores are XEA2
+        Rfue => false,
+        Syscall | Simcall | Waiti => t == 0,
+        Ssr | Ssl | Ssa8l | Ssa8b => t == 0,
+        Ssai => t & 0xe == 0,
+        Rotw => s == 0,
+        Iitlb | Idtlb => t == 0,
+        Srl | Sra => s == 0,
+        Sll => t == 0,
+        Dpfr | Dpfw | Dpfro | Dpfwo | Dhwb | Dhwbi | Dhi | Dii | Ipf | Ihi | Iii | Ipfl | Ihu | Iiu | Dpfl | Dhu | Diu => false,
+        Mac16 => mac16_valid(i.raw, r, s, t),
+        _ => true,
+    }
+}
+
+/// MAC16 (op0 4): op2 selects the operand form, op1 the operation (bits 3:2: 0 UMUL, 1 MUL,
+/// 2 MULA, 3 MULS) and halves. Only the AA form has UMUL; the forms that load (LDINC/LDDEC, op2
+/// 0, 1, 4, 5) are MULA only; an m register is r bit 2 or t bit 2, the loaded one r bits 1:0.
+fn mac16_valid(raw: u32, r: u8, s: u8, t: u8) -> bool {
+    let (op1, op2) = ((raw >> 16) & 0xf, (raw >> 20) & 0xf);
+    let kind = op1 >> 2;
+    match op2 {
+        0 | 1 => kind == 2 && r & 8 == 0 && t & !4 == 0,      // mula.dd.*.ldinc/lddec mw, as, mx, my
+        4 | 5 => kind == 2 && r & 8 == 0,                     // mula.da.*.ldinc/lddec mw, as, mx, at
+        2 => kind != 0 && r & !4 == 0 && s == 0 && t & !4 == 0, // .dd mx, my
+        3 => kind != 0 && r == 0 && t & !4 == 0,              // .ad as, my
+        6 => kind != 0 && r & !4 == 0 && s == 0,              // .da mx, at
+        7 => r == 0,                                          // .aa as, at
+        8 | 9 => op1 == 0 && r & !3 == 0 && t == 0,           // ldinc/lddec mw, as
+        _ => false,
+    }
+}
+
+fn decode_fields(pc: u32, bytes: [u8; 4]) -> Insn {
     let b0 = bytes[0];
     let b1 = bytes[1];
     let b2 = bytes[2];
