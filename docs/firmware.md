@@ -22,11 +22,11 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-465 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 401 proven, 17 partial, 16 firmware bug, 19 not run, 12 not emulated.
+466 images for 238 devices in 176 families and for 6 boards documented but not emulated yet: 402 proven, 17 partial, 16 firmware bug, 19 not run, 12 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 46 | 44 | 2 |  |  |  |
+| esp32 | 47 | 45 | 2 |  |  |  |
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 11 | 11 |  |  |  |  |
 | esp32c6 | 36 | 36 |  |  |  |  |
@@ -37,7 +37,7 @@ What an image does in the emulator, on a device:
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 10 | 10 |  |  |  |  |
-| [demo](#demo) | 50 | 45 | 1 |  | 3 | 1 |
+| [demo](#demo) | 51 | 46 | 1 |  | 3 | 1 |
 | [esphome](#esphome) | 23 | 21 |  | 1 | 1 |  |
 | [factory](#factory) | 117 | 105 | 5 |  | 4 | 3 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
@@ -70,6 +70,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
+| esp32 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
 | esp32 | ESP-IDF v5.5 bluetooth/nimble/blehr (built) | 5.5 | [diy/bread_compact_esp32](#diybread_compact_esp32) | `bread-compact-esp32` | **proven** |
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **partial** |
 | esp32c3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [espressif/esp_hi](#espressifesp_hi) | `esp-hi` | **proven** |
@@ -730,8 +731,9 @@ Bread Compact ESP32 DevKit (DIY breadboard): [firmware.toml](../devices/diy/src/
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 bread-compact-esp32](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32.zip) | xiaozhi | 2.6.0 | esp32 | zip | 1.4 MB | `54bd4acd95fe…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
-| ESP-IDF v5.5 bluetooth/nimble/blehr (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blehr esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blehr` console, 3 s |
+| ESP-IDF v5.5 bluetooth/nimble/blehr (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blehr esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blehr` console, 3 s; `blehr-gatt` ble, 5 s |
 | ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
 
 ##### `bread-compact-esp32-128x32` Bread Compact ESP32 (0.91" OLED) (esp32)
 

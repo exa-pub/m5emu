@@ -12,8 +12,12 @@ Espressif SoC.
   registers from 0x000, BLE from 0x200, exchange memory at 0x3FFB_0000) is modelled in
   [btdm.rs](src/btdm.rs) from the mask ROM's link layers (`r_ld_*`, `r_lld_*`, `r_ea_*`) and
   ESP-IDF v5.5's `libbtdm_app`: clock, interrupts, timers, modem sleep, and the BLE half's event
-  table, which advertises on the world's air and scans it. Connections and Bluetooth Classic
-  events are not run.
+  table, which advertises on the world's air, scans it, initiates and runs connections as a slave
+  and as a master. The control structures and descriptors are laid out as RivieraWaves' BLE 4.2
+  core keeps them ([reg_ble_em_cs.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_cs.h),
+  [reg_ble_em_rx_desc.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_rx_desc.h) of Beken's BK3435 SDK: the same IP, with the
+  receive threshold in LINK and the fields from SYNCWL two bytes lower), checked against the
+  structures the controller builds. Bluetooth Classic events are not run.
 
 ## Datasheets
 

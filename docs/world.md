@@ -292,8 +292,8 @@ and each one is listed in the README's known discrepancies when it ships.
   the radio medium of step 4 and a trace of the blob's `lmac` retry path).
 
 - **Step 11, BLE on the medium** (built: advertising, scanning and connections, as a peripheral
-  and as a central, on the S3's and C3's own controller; advertising and scanning on the classic
-  ESP32's; connections through `--ble`'s packet-level one). `crates/world/src/ble.rs`,
+  and as a central, on the S3's, C3's and classic ESP32's own controllers; on the C6 and C5
+  through `--ble`'s packet-level one). `crates/world/src/ble.rs`,
   `crates/world/src/ble/link.rs`.
   - **Peers.** `world ble NAME beacon|ibeacon|sensor|phone [at X,Y] [tx=DBM] [interval=MS] ...`
     puts an advertiser on the medium: its events are `advInterval` + a 0-10 ms `advDelay` apart
@@ -420,9 +420,14 @@ and each one is listed in the README's known discrepancies when it ships.
       ESP32. Without it every ACL response leaked a buffer and the link stalled after ten.
     The C3's link controller now joins its device set at the firmware's first access, as the
     S3's does (it had been enabled only through the machine API).
-    **Inferred** (ROM never reads them): where the core keeps SN/NESN, that it follows the TX
-    descriptors' links itself, marks one done on acknowledgement, computes the CSA #2 channel,
-    that CS+26 is half the window, and that status bit 6 marks a repeated PDU. Proofs
+    Checked since against RivieraWaves' register headers of the same BLE 5.0 core (Atmosic's
+    ATM22xx SDK, [reg_em_ble_cs.h](https://github.com/iarsystems/ewarm-atmosic-example-projects/blob/14987e6f27107f5f7a01ad2e616f07cf26f91832/ATM2/ATM22xx-x1x/include/reg_ble/reg_em_ble_cs.h), [reg_em_ble_rx_desc.h](https://github.com/iarsystems/ewarm-atmosic-example-projects/blob/14987e6f27107f5f7a01ad2e616f07cf26f91832/ATM2/ATM22xx-x1x/include/reg_ble/reg_em_ble_rx_desc.h):
+    90-byte control structures and 20-byte receive descriptors, field for field the C3's): the
+    core keeps SN, NESN and LASTEMPTY in TXRXCNTL (CS+24, bits 13, 12, 14), which
+    `r_lld_con_start` zeroes (C3 0x4001ba6c), and moves TXDESCPTR (CS+28) as descriptors are
+    acknowledged (TXDONE, +0 bit 15); HOPCNTL bit 14 selects CSA #2; status bit 6 is SN_ERR. The
+    model had kept the sequence numbers in a hidden copy and now keeps them there.
+    **Inferred** (ROM never reads it): that CS+26 is half the window. Proofs
     (`cores3/bleprph`, `esp-hi/bleprph`): ESP-IDF v5.5's NimBLE `bleprph` on the S3 and the C3
     without `--ble`: the world's central connects ("connection established; status=0"),
     discovers the four services, their characteristics and descriptors, and reads the device
@@ -469,11 +474,49 @@ and each one is listed in the README's known discrepancies when it ships.
     start to the IMU page (`factory`), and the StickC's BLE page advertises "M5-135"
     (`stickc/ble`); ESP-IDF v5.5's NimBLE blehr advertises on the world's air and the
     `ble_scan` observer hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away
-    at -71 dBm (`bread-compact-esp32/blehr`, `/ble-scan`). Not yet: connections (any other
-    control structure format ends at once with nothing sent), the advertiser's answer to a
-    SCAN_REQ (the world sends the device none), Bluetooth Classic events.
-  - **Not yet.** Connections on the classic ESP32's own controller, the C6's and C5's own
-    controllers (no baseband event scheduler).
+    at -71 dBm (`bread-compact-esp32/blehr`, `/ble-scan`).
+  - **Connections on the classic ESP32's own controller** (built). The BLE half is RivieraWaves'
+    BLE 4.2 core (version 8.0.9), whose exchange memory Beken's BK3435 SDK describes
+    ([reg_ble_em_cs.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_cs.h), [reg_ble_em_rx_desc.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_rx_desc.h),
+    [reg_ble_em_tx_desc.h](https://github.com/Yulong007/bk3435_BLEMesh_DesignKit/blob/ee1069fba8a137ccea16c3a1c247ec8972248e24/sdk/plactform/src/include/reg_ble_em_tx_desc.h), version 8.0.10): the ESP32's 90-byte
+    control structure is that layout with the receive threshold moved into LINK (CS+4 bits
+    15..12) and the fields from SYNCWL two bytes lower, as the values `r_lld_con_start` and
+    `r_lld_evt_move_to_slave` write from a CONNECT_IND show (access address CS+6, CRC
+    initialisation CS+0xa, channel map CS+0x1c..0x20 with 37 good channels, RXMAXBUF 27, event
+    counter CS+0x4a):
+    - an advertising event takes a CONNECT_IND addressed to it T_IFS after a connectable PDU
+      into a receive descriptor and ends; the PDU's sync time goes into BTCNTSYNC0/1 and FCNTSYNC
+      (CS+0x4e..0x52), from which `r_lld_evt_move_to_slave` places the transmit window (936 -
+      FCNTSYNC µs into the slot: the 312 µs of a CONNECT_IND after its access address, so the
+      core times a PDU 40 µs after its first bit);
+    - a connection event (format 3 a slave's, 2 a master's) begins FCNTOFFSET (CS+2) µs into
+      its slot; with FH_EN the core adds the hop increment to HOPCNTL's channel index (CS+0x10)
+      at the start and uses the sum, remapped through the map, as the channel (software steps the
+      index for events that did not happen, `r_lld_evt_channel_next` 0x40046aac); a slave listens
+      33 µs after the start for RXWINCNTL (CS+0x14: µs, or 625 µs slots with bit 15), which
+      `lld_evt_slave_time_compute` (0x40046818) centres on the expected sync; the first PDU
+      sets the sync time and EVTRXOK (FCNTSYNC bit 15), which `r_lld_evt_end` counts for
+      supervision;
+    - SN, NESN and LASTEMPTY live in TXRXCNTL (CS+0x12); the transmit descriptor is the one at
+      TXDESCPTR (CS+0x16, which `r_lld_pdu_tx_prog` points at the first one not done before each
+      event), marked done (+0 bit 15, `r_lld_pdu_check`) when acknowledged; a repeated PDU is
+      stored with SN_ERR (bit 5), which `r_lld_pdu_rx_handler` drops (mask 0x13f), one that
+      acknowledges nothing with NESN_ERR (bit 6); TXRXDESCCNT (CS+0x54) counts the event's
+      received and acknowledged descriptors;
+    - an initiating event (format 15) answers only its target (ADV_BD_ADDR, CS+0x26, under
+      filter policy 0) with the CONNECT_IND whose LLData software put in the transmit descriptor,
+      InitA from BDADDR; it moves WINOFFSET (CS+0x18) on by the 1.25 ms units since the event's
+      start (**guess**: rounded up) into TXWINOFFSET (CS+0x3e), which `r_lld_evt_move_to_master`
+      (0x40047ba0) reads with the advertiser's sync time.
+    Proofs: the world's central connects to NimBLE's `blehr` (`bread-compact-esp32/blehr-gatt`),
+    discovers its services, reads the device name and the body sensor location and, subscribed,
+    gets a heart-rate notification each second; walked to 300 m the link ends after the 5 s
+    supervision timeout ("disconnect; reason=520"). NimBLE's `blecent` on the ESP32 connects to
+    the world's sensor, discovers its GATT and ends the link (`bread-compact-esp32/blecent`, reason
+    534 as on the S3). Not yet: the advertiser's answer to a SCAN_REQ (the world sends the device
+    none), Bluetooth Classic events, encryption.
+  - **Not yet.** The C6's and C5's own controllers (no baseband event scheduler), LE encryption
+    on any own controller.
 
 - **Step 8, interference** (built). `radio::Source`: busy-time processes sampled when a frame
   is sent, never stepped.

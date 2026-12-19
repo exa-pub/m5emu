@@ -129,7 +129,7 @@ downloads a device's into `firmware/`.
 | Chips | AXP192, AXP2101, IP5306, INA3221, AW9523B, FT6336U, GT911, BMI270, MPU6886, ICM-42607-P, BM8563, ES8311, ES7210, SD card, SK6812 |
 | Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
 
-Not emulated: Bluetooth Classic, BLE connections through the ESP32's own controller (it scans and advertises; `--ble` with the application's ELF puts a packet-level controller in its place), RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
+Not emulated: Bluetooth Classic, BLE encryption (pairing) on the chips' own controllers, RMT receive, PCNT, ULP, cards on the SD/MMC host (its slot is empty), flash encryption and secure boot, the analogue
 microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device; on the
 CoreS3 its camera, light sensor, magnetometer, amplifier and microphones (they do not answer on
 the bus). The ESP32-C3 and C6 can be built but no device uses them yet. The ESP32-C5 has WiFi and initialises
@@ -201,11 +201,15 @@ Known discrepancies:
   once; the BLE half counts the same clock as the BR/EDR half; the gross timer counts 16-slot
   units; in deep sleep the native clock keeps counting and the software's correction on waking
   is not applied; the low-power clock ignores the divider's fractional part; an event table
-  entry runs at the start of its slot and is marked done (status 2) after it; advertising PDUs
-  follow each other ADVTIM µs apart and the event ends 150 µs after the last one's receive
-  window; a scan hops 37, 38, 39 from window to window; the RX interrupt comes every CS+4[15:12]
-  PDUs and CS+0x54 counts the event's PDUs; a receive descriptor's RSSI is in dBm. The world
-  sends the device no SCAN_REQ or CONNECT_IND, so it neither answers scans nor takes connections.
+  entry runs at the start of its slot (a connection event FCNTOFFSET µs into it) and is marked
+  done (status 2) after it; advertising PDUs follow each other ADVTIM µs apart and the event ends
+  150 µs after the last one's receive window; a scan hops 37, 38, 39 from window to window; the RX
+  interrupt comes every CS+4[15:12] PDUs and CS+0x54 counts the event's PDUs; a receive
+  descriptor's RSSI is in dBm. In a connection the core takes a PDU's time 40 µs after its first
+  bit, opens a slave's window 33 µs after the event's start, sets MD when the transmit descriptor
+  links to another one not yet done, and as an initiator moves WINOFFSET on by the 1.25 ms units
+  since the event's start, rounded up; an initiator under filter policy 1 (the accept list) answers
+  nobody. The world sends the device no SCAN_REQ, so it does not answer scans.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its
   level holds, and clearing it there has no effect meanwhile (a guess).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
@@ -329,12 +333,13 @@ Known discrepancies:
   sensitivity; the slope of the error curve, a beacon's 0 dBm and the gap between an
   advertiser's three channels are guesses. On the S3's (and C3's) own controller, that the core
   hops 37, 38, 39 from one scan window to the next and the active-scan flag are inferred, not
-  read from the ROM; in a connection, that the core keeps SN/NESN itself, follows the TX
-  descriptors' links, marks one done when it is acknowledged, computes the CSA #2 channel and
-  listens for twice the window field, and which status bit marks a repeated PDU, are inferred
-  from what the ROM does not do; as a central, that the core answers only its target's
-  connectable PDU and moves the CONNECT_IND's WinOffset on by the time since the event's start
-  (rounded as software rounds) are inferred too. The world's central asks for a 30 ms interval and keeps its
+  read from the ROM; in a connection, that the core listens for twice the window field is
+  inferred from what the ROM does not do (its sequence numbers in TXRXCNTL, TXDESCPTR moving on
+  acknowledgement, the done bit, the CSA #2 select bit and SN_ERR for a repeated PDU are the BLE
+  5.0 core's registers as RivieraWaves' headers describe them); as a central, that the core
+  answers only its target's connectable PDU and moves the CONNECT_IND's WinOffset on by the time
+  since the event's start (rounded as software rounds) are inferred too. A PDU that acknowledges
+  nothing is not flagged NESN_ERR on the S3 and C3. The world's central asks for a 30 ms interval and keeps its
   clock exact (no drift, no window widening of its own). With `--ble` an
   extended advertising set goes on the air as the legacy PDU of its kind. With `--ble`, the
   central's link is lost only by distance (its supervision timeout, 5 s); its data are not.

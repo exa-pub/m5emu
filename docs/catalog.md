@@ -25,7 +25,7 @@ Do not edit by hand.
 | `cyber-vocat-v2.1` CyberAI Cyber VoCat v2.1 | [cyberai/vocat](../devices/cyberai/src/vocat) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st77916, cst816, es8311, es7210, bq27220, qma6100p* | 1 |
 | `dfrobot-esp32-s3-ai-camera` DFRobot ESP32-S3 AI Camera Module | [dfrobot/esp32_s3_ai_camera](../devices/dfrobot/src/esp32_s3_ai_camera) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | ov3660, max98357a, pdm_mic | 1 |
 | `unihiker-k10` DFRobot UNIHIKER K10 | [dfrobot/unihiker_k10](../devices/dfrobot/src/unihiker_k10) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ili9341, xl9535, es7243e, gc2145, sc7a20, ltr_303als, aht20, sdcard | 1 |
-| `bread-compact-esp32` Bread Compact ESP32 (0.96" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 3 |
+| `bread-compact-esp32` Bread Compact ESP32 (0.96" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 4 |
 | `bread-compact-esp32-128x32` Bread Compact ESP32 (0.91" OLED) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | ssd1306, inmp441, max98357a | 1 |
 | `bread-compact-esp32-lcd` Bread Compact ESP32 (1.3" LCD) | [diy/bread_compact_esp32](../devices/diy/src/bread_compact_esp32) | esp32 (ESP32-D0WD-V3) | 4 MB / 0 MB | st7789, inmp441, max98357a | 1 |
 | `bread-compact-s3` Bread Compact ESP32-S3 (0.91" OLED) | [diy/bread_compact_esp32_s3](../devices/diy/src/bread_compact_esp32_s3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | ssd1306, inmp441, max98357a | 3 |
@@ -679,6 +679,7 @@ the documented boards (counted in their table) the same way.
 | diy/bread_compact_esp32 | [xiaozhi v2.6.0 bread-compact-esp32-lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-lcd.zip) | xiaozhi | zip | bread-compact-esp32-lcd |
 | diy/bread_compact_esp32 | [ESP-IDF v5.5 bluetooth/nimble/blehr (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
 | diy/bread_compact_esp32 | [ESP-IDF v5.5 NimBLE observer (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
+| diy/bread_compact_esp32 | [ESP-IDF v5.5 bluetooth/nimble/blecent (built)](../scripts/idf-example/build.sh) | demo | merged-bin | bread-compact-esp32 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi.zip) | xiaozhi | zip | bread-compact-s3 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi-128x64](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-128x64.zip) | xiaozhi | zip | bread-compact-s3-128x64 |
 | diy/bread_compact_esp32_s3 | [xiaozhi v2.6.0 bread-compact-wifi-lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-lcd.zip) | xiaozhi | zip | bread-compact-s3-lcd |
