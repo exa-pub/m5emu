@@ -179,7 +179,8 @@ Known discrepancies:
 - ESP32-S31: counted at 320 MHz; its ADC reads 0 (no pad voltage), the APLL as the LCD clock is
   taken at 160 MHz; the Korvo-1's GT1151 answers at 0x14 from power-on (its address strap is a
   guess: no reset or interrupt line reaches it); its Wi-Fi MAC is the C5's with the register offsets of the S31's
-  library, where one shift (from +0xCA0) is a guess; BLE and 802.15.4 are not modelled.
+  library, where one shift (from +0xCA0) is a guess, and inserts the HT Control field of a +HTC
+  frame as the C5's does (not checked on the S31); BLE and 802.15.4 are not modelled.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`)
   are answered as done at once and their results read zero; what they measure is not documented.
 - Cellular modems (the ML307R, the NT26K, the RNDIS 4G dongle): answers and registration are
@@ -200,12 +201,21 @@ Known discrepancies:
   has a FIFO that absorbs a frame or two, is not known. The access point declines block-ack
   agreements the station asks for, so the station never sends A-MPDUs; it queues without limit.
 - WiFi access point profiles:
+  - `openwrt-ath9k` runs Minstrel-HT and ath9k's retries as Linux v6.12 has them, but sends the
+    fallback entries without the RTS/CTS Minstrel asks for, leaves out the short-preamble CCK
+    rates, draws Minstrel's sample table from the seed, and aggregates within the station's
+    block-ack window where ath9k takes 64 frames from its A-MPDU length.
   - The vendor ones (`openwrt-mt7915`, `consumer-broadcom`, `enterprise`) are guesses
     throughout: rate stepping, retries, queue size, packet lifetime.
   - `keenetic-kn1011` (also `bench`) takes the tries and the rate table from what mt76 shows of
     the MT7915. Its firmware's rate stepping, queue and lifetime are guesses. Behind a held
     receive ring it falls to 1 Mbit/s and needs about 1.8 s to climb back, where the real router
     took up to 150 ms.
+- WiFi 802.11ax and 5 GHz: HE SU only, 20 MHz, one stream, no packet extension; no OFDMA, TWT
+  or BSS coloring (no firmware here sets them up). An HE access point (`openwrt-mt7915`)
+  sends to an HE station at the 0.8 µs guard interval, and its HE Capabilities are mt76's for
+  an MT7915 without PPE thresholds; the HT Control field the C5's MAC inserts is sent empty. In
+  5 GHz the 6 µs signal extension of 2.4 GHz is still counted.
 - WiFi radio medium (`world` commands): the receiver's noise figure, the wall materials, the
   adjacent-channel rejection, the shape of the error curve around each rate's sensitivity and
   the station's 7 transmit tries are guesses; both ends send at 20 dBm. Out of range, the ESP32
@@ -213,7 +223,7 @@ Known discrepancies:
   (reason 200).
 - WiFi with several access points: the channel the station listens on is taken from its last
   probe request or from the access point it addresses, because the radio's tuning registers are
-  not decoded. 802.11r is FT-PSK over the air only (no FT over the DS, no FT-EAP or SAE), with
+  not decoded (the ESP32-C5's are: its PHY's carrier frequency in the baseband). 802.11r is FT-PSK over the air only (no FT over the DS, no FT-EAP or SAE), with
   each access point deriving the keys from the passphrase itself.
 - ESP32 Bluetooth core (0x3FF71000), read off the mask ROM's link layers and ESP-IDF's controller
   library, with these guesses: a register clock sample (SLOTCLK bit 31) and the resets complete at

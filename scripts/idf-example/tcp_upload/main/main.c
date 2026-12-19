@@ -25,7 +25,16 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
         xEventGroupClearBits(s_ev, 1);
         esp_wifi_connect();
     }
-    else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) { ESP_LOGI(TAG, "got ip"); xEventGroupSetBits(s_ev, 1); }
+    else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        /* the PHY mode the station associated in, and whether the access point offers 802.11ax */
+        static const char *const modes[] = { "LR", "11b", "11g", "11a", "HT20", "HT40", "HE20", "VHT20" };
+        wifi_phy_mode_t mode = WIFI_PHY_MODE_11B;
+        wifi_ap_record_t ap = { 0 };
+        esp_wifi_sta_get_negotiated_phymode(&mode);
+        esp_wifi_sta_get_ap_info(&ap);
+        ESP_LOGI(TAG, "got ip; phy mode %s, channel %d, access point 11ax %d", (unsigned)mode < 8 ? modes[mode] : "?", ap.primary, ap.phy_11ax);
+        xEventGroupSetBits(s_ev, 1);
+    }
 }
 
 static void report(void *arg)

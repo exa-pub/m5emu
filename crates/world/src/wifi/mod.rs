@@ -36,9 +36,18 @@ pub fn describe(f: &[u8]) -> String {
     let mut s = format!("{} bytes {} ({}/{}) a1={} a2={} a3={}", f.len(), kind, ty, st, mac_str(&f[4..10]), mac_str(&f[10..16]), mac_str(&f[16..22]));
     if ty == 0 && matches!(st, 0..=5 | 8) { for (id, d) in ies(f, mgmt_body_offset(st)) { if id == 0 { s += &format!(" ssid='{}'", String::from_utf8_lossy(d)); } } }
     if ty == 2 && st & 8 != 0 { s += &format!(" seq={}", u16::from_le_bytes([f[22], f[23]]) >> 4); }
-    if ty == 2 && f.len() >= 32 { let off = if st & 8 != 0 { 26 } else { 24 }; if f.len() >= off + 8 && f[off] == 0xaa { let et = u16::from_be_bytes([f[off + 6], f[off + 7]]); s += &format!(" ethertype={:#06x}", et); } }
+    if ty == 2 && f[1] & 0x80 != 0 && st & 8 != 0 { s += " +HTC"; }
+    if ty == 2 && f.len() >= 32 { let off = data_header_len(u16::from_le_bytes([f[0], f[1]])); if f.len() >= off + 8 && f[off] == 0xaa { let et = u16::from_be_bytes([f[off + 6], f[off + 7]]); s += &format!(" ethertype={:#06x}", et); } }
     s
 }
+
+/// A 20 MHz channel this access point can run on: 1-14 in 2.4 GHz; in 5 GHz 36-64 and 100-144
+/// in steps of 4, and 149-177 (149 + 4n; IEEE 802.11-2020 annex E, operating classes 115-125).
+pub fn valid_channel(n: u8) -> bool {
+    (1..=14).contains(&n) || ((36..=64).contains(&n) || (100..=144).contains(&n)) && n % 4 == 0 || (149..=177).contains(&n) && (n - 149) % 4 == 0
+}
+/// A 5 GHz channel: no DSSS/CCK there.
+pub fn band5(channel: u8) -> bool { channel > 14 }
 
 /// True for a beacon frame (management subtype 8).
 pub fn is_beacon(f: &[u8]) -> bool { f.len() >= 2 && f[0] & 0x0c == 0 && (f[0] >> 4) & 0xf == 8 }
@@ -46,6 +55,21 @@ pub fn is_beacon(f: &[u8]) -> bool { f.len() >= 2 && f[0] & 0x0c == 0 && (f[0] >
 /// HT Capabilities (IEEE 802.11-2020 9.4.2.55): 20 MHz, SM power save disabled, short GI in
 /// 20 MHz; A-MPDU up to 65535 bytes, no minimum MPDU spacing; MCS 0-7 received.
 pub const HT_CAPABILITIES_IE: &[u8] = &[45, 26, 0x2c, 0x00, 0x03, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+/// HE Capabilities (IEEE 802.11ax-2021 9.4.2.248, element 255 extension 35) of an MT7915 access
+/// point in 2.4 GHz as mt76 sets them (`mt7915_init_he_caps`, Linux v6.12): MAC +HTC-HE, TWT
+/// responder, BSR, OMI, A-MPDU length exponent extension 3, BQR, A-MSDU in A-MPDU, UL MU data
+/// disable; PHY LDPC, STBC below 80 MHz, DCM QPSK, partial bandwidth extended range, 1024-QAM
+/// in small RUs. Changed here: channel width 20 MHz only (the access point runs 20 MHz) and no
+/// PPE thresholds field; MCS 0-11 on one and two streams.
+pub const HE_CAPABILITIES_IE: &[u8] = &[255, 22, 35,
+    0x05, 0x00, 0x08, 0x1a, 0x44, 0x10,                              // HE MAC capabilities
+    0x00, 0x20, 0x0c, 0x12, 0x00, 0x00, 0x20, 0x00, 0x00, 0x0c, 0x00, // HE PHY capabilities
+    0xfa, 0xff, 0xfa, 0xff];                                        // Rx / Tx HE-MCS map <= 80 MHz
+/// HE Operation (9.4.2.249, extension 36) with hostapd's defaults (`hostapd_config_defaults`,
+/// hostap_2_11): default PE duration 0, TXOP RTS threshold 1023 (none), BSS color disabled (the
+/// color, random in hostapd, is 1 here), basic HE-MCS 0-7 on one stream (0xfffc).
+pub const HE_OPERATION_IE: &[u8] = &[255, 7, 36, 0xf0, 0x3f, 0x00, 0x81, 0xfc, 0xff];
+
 /// WMM Parameter element (WMM specification 2.2.2) with hostapd's defaults for an access point's
 /// stations (hostapd.conf `wmm_ac_*`): BE AIFSN 3, CW 15-1023; BK 7, 15-1023; VI 2, 7-15, TXOP
 /// 3008 µs; VO 2, 3-7, TXOP 1504 µs.
@@ -103,8 +127,8 @@ impl ApConfig {
             match key {
                 "ssid" => cfg.ssid = value.to_string(),
                 "chan" | "channel" | "ch" => {
-                    cfg.channel = value.parse::<u8>().ok().filter(|n| (1..=14).contains(n))
-                        .ok_or_else(|| format!("invalid WiFi channel '{value}': expected 1 through 14"))?;
+                    cfg.channel = value.parse::<u8>().ok().filter(|&n| valid_channel(n))
+                        .ok_or_else(|| format!("invalid WiFi channel '{value}': expected 1 through 14, or a 20 MHz channel of 5 GHz (36-64, 100-144, 149-177)"))?;
                 }
                 "psk" | "password" | "pass" => cfg.psk = Some(value.to_string()),
                 "rssi" => {
@@ -278,6 +302,9 @@ pub struct VirtualAp {
     /// it takes (bytes), from its HT capabilities' A-MPDU parameters
     pub sta_qos: bool,
     pub sta_ampdu_max: Option<usize>,
+    /// what of HT the station and the access point share (its HT capabilities: MCS it receives,
+    /// short GI in 20 MHz; this access point sets short GI 20 itself), for the rate control
+    pub sta_caps: rate::StaCaps,
     /// the next sequence number of QoS data, TID 0
     pub seq_tid0: u16,
     /// the block-ack agreement for TID 0: None, requested (dialog token), or its window size
@@ -344,7 +371,7 @@ impl VirtualAp {
         }
         let beacon_interval_us = cfg.profile.beacon_tu as u64 * 1024;
         VirtualAp { cfg, wpa, state: StaState::Idle, sta: [0; 6], aid: 1, next_beacon_us: 100_000, beacon_interval_us, seq: 0, dtim_count: 0, tim_unicast: false, tim_group: false, dtim_sent: false,
-                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
+                    queue: Vec::new(), pn: 0, log, stats: (0, 0, 0), sta_qos: false, sta_ampdu_max: None, sta_caps: rate::StaCaps::default(), seq_tid0: 0, ba: BaState::None, ba_requested_us: 0,
                     name: "AP1".into(), at: crate::radio::Track::at_origin(), enabled: true, eapol_retry_at: None, eapol_tries: 0, mic_failures: 0, btm_token: 0, btm_status: None, btm_disassoc_at: None }
     }
     fn hdr(&mut self, fc: u16, a1: &[u8; 6], a3: &[u8; 6]) -> Vec<u8> {
@@ -372,17 +399,30 @@ impl VirtualAp {
     /// This access point's R0KH-ID (hostapd.conf `nas_identifier`) and R1KH-ID (its BSSID).
     fn r0kh_id(&self) -> Vec<u8> { format!("{}.m5emu", self.name.to_lowercase()).into_bytes() }
     fn capability(&self) -> u16 { 0x0001 | if self.cfg.psk.is_some() { 0x0010 } else { 0 } | 0x0400 }   // ESS, privacy, short slot
+    /// Supported Rates (`ext` false) or Extended Supported Rates: in 2.4 GHz 1, 2, 5.5 and 11
+    /// (basic), 6, 9, 12, 18, then 24, 36, 48, 54; in 5 GHz the OFDM rates with 6, 12 and 24 basic
+    /// (hostapd's defaults for 802.11g and 802.11a).
+    fn rate_ies(&self, f: &mut Vec<u8>, ext: bool) {
+        match (band5(self.cfg.channel), ext) {
+            (false, false) => f.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]),
+            (false, true) => f.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]),
+            (true, false) => f.extend_from_slice(&[1, 8, 0x8c, 0x12, 0x98, 0x24, 0xb0, 0x48, 0x60, 0x6c]),
+            (true, true) => {}
+        }
+    }
     fn common_ies(&self, f: &mut Vec<u8>) {
         f.push(0); f.push(self.cfg.ssid.len() as u8); f.extend_from_slice(self.cfg.ssid.as_bytes());
-        f.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]);      // supported rates 1 2 5.5 11 (basic) 6 9 12 18
-        f.extend_from_slice(&[3, 1, self.cfg.channel]);                                     // DS parameter set
+        self.rate_ies(f, false);
+        // DS parameter set, which hostapd puts only into 2.4 GHz frames (`hostapd_eid_ds_params`)
+        if !band5(self.cfg.channel) { f.extend_from_slice(&[3, 1, self.cfg.channel]); }
         // TIM (9.4.2.5): DTIM count and period; bitmap control bit 0, group frames buffered (at a
         // DTIM); the partial virtual bitmap from octet 0, the station's AID bit when frames for it
         // wait in the power-save buffer
         let pvb = if self.tim_unicast { 1u8 << (self.aid % 8) } else { 0 };
         f.extend_from_slice(&[5, 4, self.dtim_count, self.cfg.profile.dtim.max(1), u8::from(self.tim_group && self.dtim_count == 0), pvb]);
-        f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 1, 13, 20]);                          // country
-        f.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);                              // extended rates 24 36 48 54
+        // country: channels 1-13 at 20 dBm, or in 5 GHz 36-64 at 23 dBm (**guess** at the triplets)
+        if band5(self.cfg.channel) { f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 36, 8, 23]); } else { f.extend_from_slice(&[7, 6, b'S', b'E', b' ', 1, 13, 20]); }
+        self.rate_ies(f, true);
         if self.cfg.psk.is_some() { f.extend_from_slice(&self.rsn_ie(None)); }              // RSN: WPA2-PSK (and FT-PSK), CCMP
         if self.ft() { f.extend_from_slice(&self.mde()); }
         self.ht_ies(f);
@@ -393,6 +433,7 @@ impl VirtualAp {
     fn ht_ies(&self, f: &mut Vec<u8>) {
         f.extend_from_slice(HT_CAPABILITIES_IE);
         f.extend_from_slice(&[61, 22, self.cfg.channel]); f.extend_from_slice(&[0; 21]);
+        if self.cfg.profile.he { f.extend_from_slice(HE_CAPABILITIES_IE); f.extend_from_slice(HE_OPERATION_IE); }
         f.extend_from_slice(WMM_PARAMETER_IE);
         if self.cfg.profile.roaming {
             f.extend_from_slice(&[70, 5, 0x02, 0, 0, 0, 0]);
@@ -401,6 +442,8 @@ impl VirtualAp {
     }
     #[cfg(test)]
     pub fn clone_ies_for_test(&self, f: &mut Vec<u8>) { self.ht_ies(f) }
+    #[cfg(test)]
+    pub fn common_ies_for_test(&self, f: &mut Vec<u8>) { self.common_ies(f) }
     /// A Neighbor Report element for this access point (IEEE 802.11-2020 9.4.2.36): reachable,
     /// security and key scope as ours, QoS and HT; operating class 81 (2.4 GHz, 20 MHz), PHY type
     /// HT; with `preference`, the BSS Transition Candidate Preference subelement.
@@ -592,11 +635,23 @@ impl VirtualAp {
                 self.sta_qos = offered.iter().any(|(id, d)| *id == 221 && d.starts_with(&[0x00, 0x50, 0xf2, 2, 0]));
                 // HT capabilities: A-MPDU parameters bits 1:0 are the exponent, 2^(13 + e) - 1 bytes
                 self.sta_ampdu_max = offered.iter().find(|(id, d)| *id == 45 && d.len() >= 3).filter(|_| self.sta_qos).map(|(_, d)| (1usize << (13 + (d[2] & 3))) - 1);
+                // HT Capabilities Information bit 5 short GI 20; the Supported MCS Set's first
+                // byte the MCS 0-7 it receives (9.4.2.55.2, 9.4.2.55.4)
+                self.sta_caps = offered.iter().find(|(id, d)| *id == 45 && d.len() >= 4)
+                    .map_or(rate::StaCaps::default(), |(_, d)| rate::StaCaps { ht: true, mcs_mask: d[3], sgi20: d[0] & 0x20 != 0, ..Default::default() });
+                self.sta_caps.band5 = band5(self.cfg.channel);
+                // HE Capabilities (extension 35): the Rx HE-MCS map for one stream, bits 1:0 of
+                // the first map after the MAC (6) and PHY (11) capabilities: 0 MCS 0-7, 1 0-9,
+                // 2 0-11, 3 none (9.4.2.248.4); used when this access point does HE
+                if self.cfg.profile.he {
+                    self.sta_caps.he_mcs_max = offered.iter().find(|(id, d)| *id == 255 && d.len() >= 20 && d[0] == 35)
+                        .and_then(|(_, d)| match d[18] & 3 { 0 => Some(7), 1 => Some(9), 2 => Some(11), _ => None });
+                }
                 self.ba = BaState::None;
                 // a reassociation request is answered with a reassociation response
                 let mut r = self.hdr(if st == 2 { 3 << 4 } else { 1 << 4 }, &a2, &self.cfg.bssid.clone());
                 r.extend_from_slice(&self.capability().to_le_bytes()); r.extend_from_slice(&[0, 0]); r.extend_from_slice(&(0xc000 | self.aid).to_le_bytes());
-                r.extend_from_slice(&[1, 8, 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24]); r.extend_from_slice(&[50, 4, 0x30, 0x48, 0x60, 0x6c]);
+                self.rate_ies(&mut r, false); self.rate_ies(&mut r, true);
                 if let Some(ies) = &ft_ies {
                     r.extend_from_slice(ies);
                 } else if chose_ft {
@@ -640,7 +695,7 @@ impl VirtualAp {
             }
             (2, _) if self.state == StaState::Associated && f[4..10] == self.cfg.bssid => {  // data to the DS
                 if st == 4 || st == 12 { return None; }                                       // null frames (power save)
-                let hdr = if st & 8 != 0 { 26 } else { 24 };
+                let hdr = data_header_len(fc);
                 // Protected frame: the MAC would have encrypted in place, so the descriptor holds
                 // plaintext framed by an 8-byte CCMP header and 8 bytes of MIC space. Take those off.
                 let plain;
@@ -923,10 +978,29 @@ impl VirtualAp {
 }
 
 /// 802.11 data frame (to the DS) -> Ethernet frame.
+/// The MAC header length of a data frame (without address 4): 24, 26 with QoS Control, and 4 more
+/// with an HT Control field, which a QoS data frame carries when its Order bit is set
+/// (IEEE 802.11-2020 9.2.4.1.10; an HE station sends its A-Control there to an access point that
+/// offers +HTC-HE).
+pub fn data_header_len(fc: u16) -> usize {
+    let qos = (fc >> 4) & 8 != 0;
+    if !qos { 24 } else if fc & 0x8000 != 0 { 30 } else { 26 }
+}
+
+/// A MAC that inserts the HT Control field itself (the C5's, MAC version 3): the frame in the
+/// transmit descriptor has the Order bit set but no HT Control, its CCMP header right after QoS
+/// Control (read off the QoS data ESP-IDF v5.5's library queues to an HE access point). The
+/// field goes in after QoS Control as the hardware would put it; its content, the library's
+/// A-Control, is not decoded: an HE variant with nothing in it (**guess**).
+pub fn insert_ht_control(frame: &mut Vec<u8>) {
+    let qos_data = frame.len() >= 26 && frame[0] & 0x0c == 0x08 && frame[0] & 0x80 != 0;
+    if qos_data && frame[1] & 0x80 != 0 && frame[1] & 0x03 != 0x03 { frame.splice(26..26, [0x03, 0, 0, 0]); }
+}
+
 pub fn data_to_eth(f: &[u8]) -> Option<Vec<u8>> {
     if f.len() < 2 { return None; }
-    let fc = u16::from_le_bytes([f[0], f[1]]); let st = (fc >> 4) & 0xf;
-    let hdr = if st & 8 != 0 { 26 } else { 24 };
+    let fc = u16::from_le_bytes([f[0], f[1]]);
+    let hdr = data_header_len(fc);
     if f.len() < hdr + 8 || f[hdr] != 0xaa { return None; }
     let mut e = Vec::with_capacity(f.len());
     e.extend_from_slice(&f[16..22]);   // dst = addr3

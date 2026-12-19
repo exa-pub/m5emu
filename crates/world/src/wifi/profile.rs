@@ -44,6 +44,9 @@ pub struct Profile {
     pub max_rate_tries: u32,
     /// tries of a subframe under a block-ack agreement before it is given up (and a BAR sent)
     pub subframe_tries: u32,
+    /// the rate control hears of an aggregate only once one of its subframes completed
+    /// (acknowledged or given up), as ath9k reports it; vendor firmware sees every one
+    pub status_on_completion: bool,
     /// the longest A-MPDU in airtime
     pub ampdu_max_us: u64,
     /// packets the access point queues for one station and TID; more are dropped
@@ -56,6 +59,9 @@ pub struct Profile {
     /// `ft_over_ds=0`, `ft_psk_generate_local=1`): every access point of the SSID derives the keys
     /// from the passphrase itself
     pub fast_transition: bool,
+    /// 802.11ax: HE Capabilities and HE Operation in beacons and responses, HE SU data to a
+    /// station that offers HE (hostapd.conf `ieee80211ax=1` on a radio that has it)
+    pub he: bool,
 }
 
 const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000 };
@@ -63,10 +69,10 @@ const MAC80211_CODEL: Aqm = Aqm::Codel { target_us: 20_000, interval_us: 100_000
 /// OpenWrt with an ath9k radio: everything in mac80211 and the driver's software.
 pub const OPENWRT_ATH9K: Profile = Profile {
     name: "openwrt-ath9k", beacon_tu: 100, dtim: 2, aifsn: 3, cw_min: 15, cw_max: 63,
-    rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30,
+    rate_control: RateControl::MinstrelHt, mrr_rates: 4, max_rate_tries: 10, subframe_tries: 30, status_on_completion: true,
     ampdu_max_us: 4000,
     // fq's 8192 packets are shared by all stations; with one station they are its own
-    queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false,
+    queue_limit: 8192, aqm: MAC80211_CODEL, roaming: false, fast_transition: false, he: false,
 };
 
 /// OpenWrt with an mt7915: mac80211's queues, the firmware's rate control.
@@ -74,7 +80,11 @@ pub const OPENWRT_MT7915: Profile = Profile {
     name: "openwrt-mt7915",
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
     subframe_tries: 15,         // guess
+    status_on_completion: false,
     ampdu_max_us: 5300,         // guess: aPPDUMaxTime
+    // the MT7915 is an 802.11ax radio (mt76 `mt7915_init_he_caps`); OpenWrt turns HE on with an
+    // HE htmode
+    he: true,
     ..OPENWRT_ATH9K
 };
 
@@ -82,8 +92,8 @@ pub const OPENWRT_MT7915: Profile = Profile {
 pub const CONSUMER_BROADCOM: Profile = Profile {
     name: "consumer-broadcom", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
-    mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, ampdu_max_us: 4000,
-    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
+    mrr_rates: 4, max_rate_tries: 7, subframe_tries: 10, status_on_completion: false, ampdu_max_us: 4000,
+    queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false, he: false,
 };
 
 /// An enterprise access point: like the consumer one (guesses), with 802.11k/v/r.
@@ -108,8 +118,11 @@ pub const ENTERPRISE: Profile = Profile { name: "enterprise", roaming: true, fas
 pub const KEENETIC_KN1011: Profile = Profile {
     name: "keenetic-kn1011", beacon_tu: 100, dtim: 1, aifsn: 3, cw_min: 15, cw_max: 63,
     rate_control: RateControl::Stepper { fail_ppdus: 2, per_down: 0.30, per_up: 0.10, up_after_us: 100_000 },
-    mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, ampdu_max_us: 5300,
+    mrr_rates: 4, max_rate_tries: 4, subframe_tries: 15, status_on_completion: false, ampdu_max_us: 5300,
     queue_limit: 1024, aqm: Aqm::Lifetime { us: 300_000 }, roaming: false, fast_transition: false,
+    // an MT7915 and sold as Wi-Fi 6 (AX1800), but whether KeeneticOS turns HE on in 2.4 GHz is
+    // not known: off, as the measurements were made with an HT station anyway
+    he: false,
 };
 
 /// The access point MicroStation measured on: the Keenetic KN-1011.

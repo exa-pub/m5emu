@@ -20,6 +20,8 @@ pub enum Phy {
     Ofdm { mbps: u8 },
     /// 802.11n HT-mixed, one spatial stream: MCS 0-7, 20 or 40 MHz, long or short guard interval.
     Ht { mcs: u8, sgi: bool, bw40: bool },
+    /// 802.11ax HE SU, one spatial stream, 20 MHz: MCS 0-11, guard interval 800, 1600 or 3200 ns.
+    He { mcs: u8, gi_ns: u16 },
 }
 
 /// What the receiver measured and decoded, for the chip's receive header (`rx_ctrl`).
