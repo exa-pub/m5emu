@@ -376,9 +376,13 @@ and each one is listed in the README's known discrepancies when it ships.
     (transmitWindowDelay 1.25 ms + WinOffset after the CONNECT_IND, then every interval: 4.5.3,
     4.5.1), on the channel of Channel Selection Algorithm #1 or #2 (4.5.8, checked against the
     spec's sample data of Vol 6 Part C 3), acknowledges with SN/NESN and sends an unacknowledged
-    PDU again (4.5.9), goes on within an event while either side has MD set, and loses the link
-    after six intervals without a PDU before it is established (0x3e) and after the supervision
-    timeout after (0x08). It starts the feature exchange and then the version exchange as phones
+    PDU again (4.5.9), goes on within an event while either side set MD in its last PDU
+    (4.5.6), and loses the link after six intervals without a PDU before it is established
+    (0x3e) and after the supervision timeout after (0x08). Its clock runs off the device's by a
+    draw of -20..+20 ppm (**guess** at the spread; it declares 31-50 ppm), so its anchors drift
+    and the device's slave has to follow them; a world peripheral's clock drifts likewise, and
+    it resynchronises to the device's first PDU of every event and widens its window by both
+    sleep clock accuracies times the time since that anchor (4.5.7) plus 32 µs. It starts the feature exchange and then the version exchange as phones
     do, answers feature, version, length and ping requests (LL_UNKNOWN_RSP otherwise), ends the
     link on LL_TERMINATE_IND once acknowledged, and accepts an L2CAP Connection Parameter Update
     Request with LL_CONNECTION_UPDATE_IND six events ahead. Every PDU's loss is the medium's
