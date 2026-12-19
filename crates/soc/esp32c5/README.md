@@ -49,13 +49,16 @@ PCR), I2S0 with DMA (the S3's model), the PHY's calibration handshakes in MODEM0
 
   The PHY handshakes in `src/modem.rs` were read off the PHY library's polling loops.
   Calibration ends with no signal, and the channel switch reports done at once.
-- The BLE controller initialises (`src/bt.rs`): its microsecond clock latched through the
-  baseband block at 0x600A_1000 and the modem's LP timer at 0x600A_D000 that it sleeps by, both
-  read off the controller's own polling loops; the HCI commands that need no radio are answered
-  by the controller itself; its AES engine and resolving-list search (0x600A_9800) are the C6's model (`esp32c6::ble_sec`). ESP-IDF v5.5's `bleprph` example gets through host sync to its first advertising set. Advertising, scanning and connections need the baseband's event
-  scheduler, which is not modelled, so nothing goes on the air from the chip's own controller;
-  `--ble` with the application's ELF puts the packet-level controller at its native transport
-  (the C6's, `esp32c6::ble`), which advertises, scans and connects on the world's air. No 802.15.4, no timing model: one cycle per
+- The BLE controller runs on the C6's baseband model (`esp32c6::ble_bb`; `src/bt.rs`): the
+  same `libble_app` functions drive the same registers and structures on both chips (compared
+  instruction by instruction: `r_ble_phy_isr`, `r_ble_lll_sched_run`, `r_ble_phy_init`, which
+  allocates interrupt source 4 here too), with the C6's guesses (see the C6's README); the
+  modem's LP timer at 0x600A_D000 and the AES engine and resolving-list search (0x600A_9800)
+  are the C6's models as well. ESP-IDF v5.5's `bleprph` advertises with extended PDUs, the
+  world's central connects, discovers and reads (`bleprph-own`), and a NimBLE observer hears the
+  world's advertisers (`ble-scan-own`), without `--ble`; `--ble` with the application's ELF
+  still puts the packet-level controller (the C6's, `esp32c6::ble`) at its native transport.
+  No 802.15.4, no timing model: one cycle per
   instruction at 240 MHz, flash and PSRAM as fast as SRAM.
 
 ## Datasheets

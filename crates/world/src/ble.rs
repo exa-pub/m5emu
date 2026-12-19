@@ -734,6 +734,33 @@ mod link_tests {
     use super::*;
     use link::{ConnParams, GattServer, HostEvent, Link, Role};
 
+    /// An extended advertiser: the central follows the ADV_EXT_IND's AuxPtr to the connectable
+    /// AUX_ADV_IND and answers it with an AUX_CONNECT_REQ on its secondary channel and PHY; the
+    /// link uses CSA #2 and the 2.5 ms transmitWindowDelay.
+    #[test]
+    fn the_central_connects_to_an_extended_advertiser_on_its_secondary_channel() {
+        let mut m = Medium::new(0.0, SplitMix64::new(3));
+        m.shadowing_db = 0.0;
+        let mut b = Ble::default();
+        b.set_clock(&Clock::new(5, 0));
+        b.command(&["central", "at", "3,0"], &m, 0).unwrap();
+        // ADV_EXT_IND: AdvMode 01, ADI and AuxPtr to channel 31 on LE 2M
+        b.device_tx(Some(&mut m), 37, &[0x07, 7, 0x46, 0x18, 0x7b, 0x17, 31, 15, 0x20], 1_000);
+        let mut aux = vec![0x07, 0, 0x49, 0x09, 1, 2, 3, 4, 5, 6, 0x7b, 0x17];
+        aux.extend_from_slice(&[2, 1, 6]);
+        aux[1] = aux.len() as u8 - 2;
+        b.device_tx(Some(&mut m), 31, &aux, 1_500);
+        assert_eq!(b.host_poll(1_500), Some(HostEvent::Advertising(vec![2, 1, 6])));
+        assert!(b.adv_response(&mut m, 37, &[0x07, 7, 0x46, 0x18, 0x7b, 0x17, 31, 15, 0x20], 1_100).is_none(), "nothing to answer on a primary channel");
+        b.host_connect();
+        let end = 1_500 + airtime_phy_us(aux.len(), 2);
+        let req = b.adv_response(&mut m, 31, &aux, end).expect("an AUX_CONNECT_REQ");
+        assert_eq!((req.channel, req.start_us, req.pdu[0] & 0x2f), (31, end + 150, CONNECT_IND));
+        let l = b.central_link.as_ref().unwrap();
+        assert_eq!((l.params.csa2, l.params.phy, l.params.aux), (true, 2, true));
+        assert_eq!(l.anchor_us(0), req.start_us + airtime_phy_us(36, 2) + 2 * link::UNIT_US);
+    }
+
     /// The world's central connects to a device that advertises and reads its name through the
     /// medium; walked out of reach, it loses the link after the supervision timeout.
     #[test]

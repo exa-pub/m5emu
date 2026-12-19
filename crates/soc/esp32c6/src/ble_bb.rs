@@ -1,12 +1,49 @@
 //! The Bluetooth LE baseband of the ESP32-C6 and ESP32-C5 (the modem's block at 0x600A_1000),
-//! as far as Espressif's closed controller (`libble_app.a` of ESP-IDF v5.5, `r_ble_lll_*`,
-//! `r_ble_phy_*`) drives it. There is no register documentation; everything here was read off
-//! the controller's object files (`esp32c6-bt-lib`/`esp32c5-bt-lib` of ESP-IDF v5.5, the two
-//! the same for these functions) and checked against the running bleprph and ble_scan examples.
+//! as far as Espressif's closed controller drives it. There is no register documentation;
+//! everything here was read off the controller's object files in ESP-IDF v5.5's
+//! `esp32c6-bt-lib/esp32c6/libble_app.a` and `esp32c5-bt-lib/libble_app.a` (the functions named
+//! below are the same on both chips; `r_ble_phy_isr`, `r_ble_lll_sched_run`, `r_ble_phy_init`
+//! compared instruction by instruction) and checked against ESP-IDF v5.5's `bleprph` and this
+//! repository's `ble_scan` example running on both. The controller links the whole lower link
+//! layer into the application (no `r_ble_*` code of the mask ROM is used).
 //!
-//! Work design-wise (DRAFT, being reverse engineered):
-//! - scheduler: the lower link layer keeps a time-ordered list of 72-byte schedule items in SRAM
-//!   linked by 20-bit pointers (`r_ble_lll_sched_*`); the hardware executes them.
+//! **The scheduler.** The lower link layer keeps a time-ordered list of 72-byte schedule items
+//! in SRAM (`r_ble_lll_sched_insert_forcibly`), linked through bits 19:0 of +0; every pointer the
+//! hardware follows is 20 bits, completed by the base software writes to +0x844 (0x4080_0000,
+//! `r_ble_phy_init_registers`). An item: +4 its link state, +8 and +12 its start and end in µs
+//! of the block's clock (+0x924; 0 at +12: open-ended), +16 bits 29:28 and 31:30 the transmit
+//! and receive rates (0 LE 1M, 1 LE 2M), +20 bits 14:8 the RF channel in MHz above 2402
+//! (`r_ble_phy_chan_to_freq`), +28 bits 15:0 a connection event's receive window, +32 the state
+//! machine it belongs to, +40 its status (bit 13 set by software at insertion, cleared when the
+//! item ran: `r_ble_lll_recycle_sch_in_task`). Software writes the first item to +0x8FC and 1
+//! to +0x28 when the scheduler is idle (`r_ble_lll_sched_insertion_end`, `r_ble_lll_sched_run`);
+//! +0x2C stops it (`r_ble_phy_disable` then spins on +0x900 bit 31). +0x900 is the scheduler's
+//! state: bit 31 running, bit 29 an item on the air, bits 19:0 the current item; +0x904 the next
+//! one (`r_ble_lll_sched_update_cur_entry`); software swaps the item the hardware points at
+//! with its list's root when it recycles it, so the hardware follows the executed item's link
+//! to the next one (`r_ble_lll_sched_pop_executed_sch`). +0x90C bit 31 with an item is
+//! software's lock, bit 30 the hardware's busy flag it waits on (never set here).
+//!
+//! **Interrupts** (source 4, `r_ble_phy_init` allocates it for `r_ble_phy_isr`): enable, clear
+//! and status registers at +0x304/+0x308/+0x30C and +0x314/+0x318/+0x31C, raw status read at
+//! +0x300/+0x310 (**guess**). ST1 bit 3 ends an item: the ISR recycles it, and with +0x900 bit
+//! 31 clear zeroes +0x8FC and looks for items left. ST0 bits 15, 21, 27, 28 and ST1 bits 7 and
+//! 8 (restore, skipped item, per-packet buffer recycling, two asserts) are never raised.
+//!
+//! **Link state** (120 bytes, `r_ble_lll_adv_reset_link_state`, `_scan_`, `_conn_`): +0 the
+//! transmit cursor and +8 the receive cursor, each the `+4` of a 16-byte buffer header (+4 the
+//! next header's `+4`, +8 the data buffer), with +20 bits 26 and 27 telling whether the cursor's
+//! header is still to be sent or filled (see `receive`, `tx_next`), +48 the access address, +36
+//! the CRC initialisation value, +28 bits 29:28 the own address's kind. Transmit buffers hold
+//! the PDU from +16, receive buffers from +28 (`r_ble_lll_adv_txbuf_pdu_info_get`,
+//! `r_ble_lll_rxpdu_copy`).
+//!
+//! What an item does follows from its link state and buffers, as a link layer would: an
+//! advertising channel access address with an advertising PDU at the transmit cursor
+//! advertises, without one it scans; any other access address is a connection event, run as
+//! the peripheral. Not modelled: active scanning (SCAN_REQ), initiating and the central role,
+//! encryption, LE Coded, the per-packet interrupts, skipped items (an item whose start passed
+//! runs late), direct test mode.
 use emu_core::ClockDomain;
 use esp_periph::{Device, RegRam, WriteEffect};
 
@@ -119,7 +156,7 @@ impl BleBb {
         let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
         let channel = freq_to_chan((w(20) >> 8) & 0x7f);
         self.items += 1;
-        if self.log { self.dump(bus, item, &it, ls, &l, now); }
+        if self.log { eprintln!("[ble-bb] t={now} item={item:#x} start={} end={} channel={channel} link={:#x}", w(8), w(12), ls.unwrap_or(0)); }
         self.ram.write(SCHED_CUR, ACTIVE | IN_PROGRESS | (item & 0xf_ffff));
         self.ram.write(SCHED_NEXT, w(0) & 0xf_ffff);
         let mut end = now + 300;
@@ -132,8 +169,15 @@ impl BleBb {
                 if head_pdu.as_ref().is_some_and(|p| matches!(p[0] & 15, 0 | 1 | 2 | 6 | 7)) {
                     end = self.advertise(bus, &it, ls, &l, head.unwrap(), channel, now);
                 } else {
+                    // the scan window: link state +44 holds what is left of it in µs (software
+                    // lowers it item by item, `r_ble_lll_scan_*`); the item's +12 is only 42 µs
+                    // after its start. The next item in the list cuts it short (**guess**).
                     let window = lw(44) as u64;
                     end = now + if window != 0 { window } else { (w(12).wrapping_sub(w(8)) as u64).max(1) };
+                    if let Some(n) = self.addr(w(0)) {
+                        let left = Self::rd32(bus, n + 8).wrapping_sub(now as u32) as i32;
+                        if left > 0 { end = end.min(now + left as u64); }
+                    }
                     self.scan(bus, &it, ls, &l, channel, now, end);
                 }
             }
@@ -406,29 +450,10 @@ impl BleBb {
         }
     }
 
-    fn dump(&self, bus: &mut dyn BbBus, item: u32, it: &[u8], ls: Option<u32>, l: &[u8], now: u64) {
-        let w = |o: usize| u32::from_le_bytes(it[o..o + 4].try_into().unwrap());
-        let lw = |o: usize| u32::from_le_bytes(l[o..o + 4].try_into().unwrap());
-        eprintln!("[ble-bb] t={now} item={item:#x} start={} end={} freq={} type={} sch={}", w(8), w(12), (w(20) >> 8) & 0x7f, it[53], hex(it));
-        eprintln!("[ble-bb]   link={:#x} {}", ls.unwrap_or(0), hex(l));
-        for (name, cur) in [("tx", lw(0)), ("rx", lw(8))] {
-            let mut p = self.addr(cur);
-            for _ in 0..4 {
-                let Some(a) = p else { break };
-                let h = a - 4;
-                let mut hd = [0u8; 16];
-                bus.bb_read(h, &mut hd);
-                let d = u32::from_le_bytes(hd[8..12].try_into().unwrap());
-                let mut data = [0u8; 48];
-                if let Some(b) = self.addr(d) { bus.bb_read(b, &mut data); }
-                eprintln!("[ble-bb]   {name} hdr={h:#x} {} data={}", hex(&hd), hex(&data));
-                let n = self.addr(u32::from_le_bytes(hd[4..8].try_into().unwrap()));
-                if n == p { break }
-                p = n;
-            }
-        }
-    }
-
+    /// The item is over: its status word (+40) loses bit 13, which software set at insertion and
+    /// checks to tell executed items from skipped ones (`r_ble_lll_sched_insert_forcibly`,
+    /// `r_ble_lll_recycle_sch_in_task`); the scheduler moves on along the item's link, or stops
+    /// at the end of the list; ST1 bit 3 tells software (`r_ble_phy_isr` recycles the item).
     fn end_item(&mut self, bus: &mut dyn BbBus, item: u32) {
         self.current = None;
         let st = Self::rd32(bus, item + 40) & !(1 << 13);
@@ -522,8 +547,120 @@ impl Device for BleBb {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use world::ble::{BleAir, Heard};
+
+    const BASE: u32 = 0x4080_0000;
+    #[derive(Default)]
+    struct Air { sent: Vec<(u8, Vec<u8>, u64)>, heard: Vec<Heard>, central: Vec<Heard> }
+    impl BleAir for Air {
+        fn ble_heard(&mut self, ch: u8, from: u64, to: u64) -> Vec<Heard> { self.heard.iter().filter(|h| h.channel == ch && (from..to).contains(&h.start_us)).cloned().collect() }
+        fn ble_scan_request(&mut self, _: usize, _: u8, _: u64) -> Option<Heard> { None }
+        fn ble_device_tx(&mut self, ch: u8, pdu: &[u8], at: u64) { self.sent.push((ch, pdu.to_vec(), at)); }
+        fn ble_conn_rx(&mut self, ch: u8, from: u64, to: u64) -> Option<Heard> {
+            let i = self.central.iter().position(|h| h.channel == ch && (from..=to).contains(&h.start_us))?;
+            Some(self.central.remove(i))
+        }
+        fn ble_conn_tx(&mut self, ch: u8, pdu: &[u8], at: u64) { self.sent.push((ch, pdu.to_vec(), at)); }
+    }
+    struct Bus { ram: Vec<u8>, air: Air }
+    impl BbBus for Bus {
+        fn bb_read(&mut self, a: u32, b: &mut [u8]) -> bool { let o = (a - BASE) as usize; b.copy_from_slice(&self.ram[o..o + b.len()]); true }
+        fn bb_write(&mut self, a: u32, d: &[u8]) -> bool { let o = (a - BASE) as usize; self.ram[o..o + d.len()].copy_from_slice(d); true }
+        fn bb_air(&mut self) -> &mut dyn BleAir { &mut self.air }
+    }
+    impl Bus {
+        fn new() -> Self { Bus { ram: vec![0; 0x4000], air: Air::default() } }
+        fn w(&mut self, a: u32, v: u32) { self.bb_write(BASE + a, &v.to_le_bytes()); }
+        fn r(&mut self, a: u32) -> u32 { let mut b = [0; 4]; self.bb_read(BASE + a, &mut b); u32::from_le_bytes(b) }
+        /// a buffer header at `h` with data buffer `d` (0: none) and the next header `n`
+        fn hdr(&mut self, h: u32, d: u32, n: u32) { self.w(h + 4, if n != 0 { n + 4 } else { 0 }); self.w(h + 8, d); }
+        /// an item at `it` for link state `ls`, starting at `t` on RF channel `freq`
+        fn item(&mut self, it: u32, ls: u32, t: u32, end: u32, freq: u32) { self.w(it + 4, ls); self.w(it + 8, t); self.w(it + 12, end); self.w(it + 20, freq << 8); self.w(it + 40, 1 << 13); }
+    }
+    fn run(bb: &mut BleBb, bus: &mut Bus, until_us: u64) {
+        while bb.now_us() < until_us {
+            bb.tick(16);
+            if bb.pending { bb.service(bus); }
+        }
+    }
+    fn start(bb: &mut BleBb, item: u32) { bb.write(INT_ENA1, ITEM_END); bb.write(SCHED_HEAD, item); bb.write(START, 1); }
+
     #[test]
     fn channels_and_frequencies_agree() {
         for ch in 0..40u8 { assert_eq!(freq_to_chan(chan_to_freq(ch)), ch); }
+    }
+
+    #[test]
+    fn an_advertising_item_runs_at_its_start_and_ends_with_st1_bit_3() {
+        let (mut bb, mut bus) = (BleBb::new(16), Bus::new());
+        bb.enable_at(0);
+        bb.write(0x80c, 0x4433_2211); bb.write(0x810, 0x6655);
+        // link state at 0x100: transmit cursor on header 0x200 (ADV_IND: header, length 6 + 3,
+        // the AdvData only: the hardware puts AdvA in), the advertising access address
+        bus.w(0x100, 0x204); bus.w(0x100 + 48, world::ble::ADV_ACCESS_ADDRESS);
+        bus.hdr(0x200, 0x300, 0);
+        bus.ram[0x310..0x315].copy_from_slice(&[0x00, 9, 2, 1, 6]);
+        bus.item(0x400, 0x100, 1000, 1500, 0);
+        start(&mut bb, 0x400);
+        run(&mut bb, &mut bus, 999);
+        assert!(bus.air.sent.is_empty());
+        assert_eq!(bb.read(SCHED_CUR) >> 31, 1);
+        run(&mut bb, &mut bus, 2000);
+        assert_eq!(bus.air.sent, vec![(37, vec![0x00, 9, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 2, 1, 6], 1000)]);
+        assert_eq!(bus.r(0x400 + 40) & 1 << 13, 0, "executed");
+        assert_eq!(bb.read(INT_ST1), ITEM_END);
+        assert_eq!(bb.irq_sources(), 1);
+        assert_eq!(bb.read(SCHED_CUR) >> 31, 0, "the list ended");
+        bb.write(INT_CLR1, ITEM_END);
+        assert_eq!(bb.irq_sources(), 0);
+    }
+
+    #[test]
+    fn a_scan_fills_the_buffer_after_the_cursor_and_moves_onto_it() {
+        let (mut bb, mut bus) = (BleBb::new(16), Bus::new());
+        bb.enable_at(0);
+        // receive cursor on an empty head header 0x200; buffers behind 0x210 and 0x220
+        bus.w(0x100 + 8, 0x204); bus.w(0x100 + 48, world::ble::ADV_ACCESS_ADDRESS); bus.w(0x100 + 44, 5000);
+        bus.hdr(0x200, 0, 0x210); bus.hdr(0x210, 0x400, 0x220); bus.hdr(0x220, 0x500, 0);
+        bus.item(0x600, 0x100, 100, 142, 24);
+        bus.ram[0x600 + 32] = 5;
+        for (i, t) in [1000u64, 2000].into_iter().enumerate() {
+            bus.air.heard.push(Heard { pdu: vec![0x42, 6, 1, 2, 3, 4, 5, i as u8], channel: 38, start_us: t, rssi_dbm: -40, peer: 0 });
+        }
+        start(&mut bb, 0x600);
+        run(&mut bb, &mut bus, 6000);
+        assert_eq!(&bus.ram[0x41c..0x424], &[0x42, 6, 1, 2, 3, 4, 5, 0]);
+        assert_eq!(&bus.ram[0x51c..0x524], &[0x42, 6, 1, 2, 3, 4, 5, 1]);
+        assert_eq!(bus.r(0x40c), (-40i8 as u8 as u32) << 24, "intact, RSSI");
+        assert_eq!((bus.r(0x418) & 0xffff, bus.ram[0x41a], bus.ram[0x41b]), (5, 24, 0), "state machine, RF channel, rate");
+        assert_eq!(bus.r(0x108) & 0xf_ffff, 0x224, "the cursor on the last filled header");
+        assert_eq!(bus.r(0x114) & 1 << 27, 0, "which is filled");
+    }
+
+    #[test]
+    fn a_peripheral_answers_the_central_and_moves_its_cursor_when_acknowledged() {
+        let (mut bb, mut bus) = (BleBb::new(16), Bus::new());
+        bb.enable_at(0);
+        let aa = 0x5065_4c6d;
+        // transmit cursor on a placeholder head (its buffer is itself) followed by one PDU
+        bus.w(0x100, 0x204); bus.w(0x100 + 8, 0x284); bus.w(0x100 + 48, aa);
+        bus.hdr(0x200, 0x200, 0x210); bus.hdr(0x210, 0x400, 0);
+        bus.ram[0x410..0x413].copy_from_slice(&[0x03, 1, 0x12]);
+        bus.hdr(0x280, 0, 0x290); bus.hdr(0x290, 0x500, 0);
+        bus.item(0x600, 0x100, 100, 0, 2 * (5 + 1));
+        bus.w(0x600 + 28, 500);
+        // the central's empty PDU (SN 0, NESN 0, more data), then after the answer one acknowledging it
+        bus.air.central.push(Heard { pdu: vec![0x01 | 0x10, 0], channel: 5, start_us: 300, rssi_dbm: -50, peer: 0 });
+        let second = 300 + world::ble::airtime_us(2) + 150 + world::ble::airtime_us(3) + 150;
+        bus.air.central.push(Heard { pdu: vec![0x01 | 0x08 | 0x04, 0], channel: 5, start_us: second, rssi_dbm: -50, peer: 0 });
+        start(&mut bb, 0x600);
+        run(&mut bb, &mut bus, 3000);
+        let answers: Vec<_> = bus.air.sent.iter().map(|(_, p, _)| p.clone()).collect();
+        // the control PDU with NESN 1 and no more data; then an empty one with SN 1, NESN 0
+        assert_eq!(answers, vec![vec![0x03 | 0x04, 1, 0x12], vec![0x01 | 0x08, 0]]);
+        assert_eq!(bus.air.sent[0].2, 300 + world::ble::airtime_us(2) + 150);
+        assert_eq!(bus.r(0x100) & 0xf_ffff, 0x214, "the cursor on the acknowledged header");
+        assert_eq!(bus.r(0x114) & 1 << 26, 0, "which was sent");
+        assert_eq!(bus.r(0x100 + 24), 300, "the event's first PDU from the central");
     }
 }
