@@ -3,15 +3,15 @@
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
   "images": 473,
-  "devices": 246,
-  "families": 178,
-  "boards_documented": 4,
+  "devices": 247,
+  "families": 179,
+  "boards_documented": 3,
   "status": {
-   "proven": 430,
+   "proven": 432,
    "partial": 2,
    "firmware-bug": 29,
    "not-run": 4,
-   "not-emulated": 8
+   "not-emulated": 6
   },
   "soc": {
    "esp32": {
@@ -56,11 +56,11 @@
    },
    "esp32s3": {
     "images": 303,
-    "proven": 280,
+    "proven": 282,
     "partial": 1,
     "firmware-bug": 10,
     "not-run": 4,
-    "not-emulated": 8
+    "not-emulated": 6
    },
    "esp32s31": {
     "images": 7,
@@ -82,11 +82,11 @@
    },
    "demo": {
     "images": 52,
-    "proven": 49,
+    "proven": 50,
     "partial": 1,
     "firmware-bug": 0,
     "not-run": 1,
-    "not-emulated": 1
+    "not-emulated": 0
    },
    "esphome": {
     "images": 24,
@@ -138,11 +138,11 @@
    },
    "xiaozhi": {
     "images": 230,
-    "proven": 199,
+    "proven": 200,
     "partial": 1,
     "firmware-bug": 27,
     "not-run": 0,
-    "not-emulated": 3
+    "not-emulated": 2
    }
   }
  },
@@ -3873,13 +3873,19 @@
   },
   {
    "vendor": "zectrix",
-   "vendor_name": "zectrix",
+   "vendor_name": "Zectrix",
    "family": "s3_epaper_4_2",
    "title": "Zectrix S3 ePaper 4.2",
    "dir": "devices/zectrix/src/s3_epaper_4_2",
    "readme": "devices/zectrix/src/s3_epaper_4_2/README.md",
-   "emulated": false,
-   "devices": [],
+   "emulated": true,
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "title": "Zectrix Note 4 (S3 ePaper 4.2)",
+     "soc": "esp32s3"
+    }
+   ],
    "socs": [
     "esp32s3"
    ]
@@ -30176,11 +30182,36 @@
    "parts": [],
    "members": [],
    "notes": "zip holds merged-binary.bin (11289221 B, sha256 14ca6054bbde6b5bee6d4faf45774a0540fa36ba46734788d54640a8daa3eda0), flash from 0x0, bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zectrix-note4",
+     "name": "xiaozhi",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "wifi-setup"
+     ],
+     "console": [
+      "State: starting -> wifi_configuring"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zectrix-note4/xiaozhi.png",
+     "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
+    }
+   ]
   },
   {
    "id": "zectrix/s3_epaper_4_2/zectrix-note4-epd-demo-v1.0.0.bin",
@@ -30205,11 +30236,36 @@
    "parts": [],
    "members": [],
    "notes": "vendor e-paper/hardware reference demo; bootloader at 0x0, 16 MB flash",
-   "status": "not-emulated",
+   "status": "proven",
    "status_notes": null,
    "status_link": null,
-   "devices": [],
-   "proofs": []
+   "devices": [
+    {
+     "id": "zectrix-note4",
+     "status": "proven",
+     "proofs": [
+      "demo"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "zectrix-note4",
+     "name": "demo",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "screen",
+      "keys"
+     ],
+     "console": [
+      "board initialized rtc=1"
+     ],
+     "absent": [],
+     "golden": "tests/golden/zectrix-note4/demo.png",
+     "notes": "Zectrix's showcase: its menu on a full refresh, DOWN moving the selection through a partial one in the SSD2683's 83h window."
+    }
+   ]
   },
   {
    "id": "zhengchen/ai_camera/v2.6.0_zhengchen-cam.zip",

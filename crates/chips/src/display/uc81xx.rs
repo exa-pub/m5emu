@@ -1,7 +1,7 @@
 //! The UltraChip UC81xx class of e-paper controllers and the parts that copy its command set —
-//! the Fitipower JD79653A of the GDEW0154M09 (M5Stack Core Ink) and the Solomon SSD2677 (Seeed
-//! reTerminal Sticky, second panel version) — one model (`Epaper`), the variant chosen by the
-//! spec's name.
+//! the Fitipower JD79653A of the GDEW0154M09 (M5Stack Core Ink), the Solomon SSD2677 (Seeed
+//! reTerminal Sticky, second panel version) and SSD2683 (Zectrix Note 4) — one model (`Epaper`),
+//! the variant chosen by the spec's name.
 //!
 //! Commands with a D/C line (UC8151D datasheet's command table, which the JD79653A drivers
 //! follow): Panel Setting (00h: REG bit 5 takes the waveform from the LUT registers instead of
@@ -25,6 +25,15 @@
 //! a monochrome byte into 2-bit pairs, 1 → 11b, and a differential frame as old bit then new
 //! bit), two bytes for a horizontal address in 61h, answers 07h to 70h (`epaper_panel.c`
 //! `kSsd2677ChipId`) and picks a waveform by the temperature forced with E6h then A5h.
+//!
+//! The SSD2683 is driven the same way (Zectrix's `zectrix_epd.cc` and xiaozhi's board code, pinned
+//! in its README): 00h, E9h 01h to select the OTP waveform, 40h read back over the data line
+//! turned around, E0h 02h, E6h with a temperature, A5h, 10h with two bits a pixel (a full frame
+//! 00b black and 01b white, a partial one old bit then new bit), 04h, 12h 00h, 02h 00h; its
+//! partial window is 83h (X start, X end, Y start, Y end, two bytes each, then 01h), the data and
+//! the refresh covering it. xiaozhi also sends SSD16xx-style 44h/45h/4Eh/4Fh windows for the whole
+//! glass, which the model ignores. Zectrix's external-waveform and 16-grey modes (01h, 06h, 20h
+//! LUTs, several passes) are taken as black and white by the new bit.
 //!
 //! Guesses, listed in the chips' READMEs: the busy times (JD79653A: PON 206 ms, POF 62 ms, a
 //! refresh with the OTP waveform 924 ms — the times GxEPD2 measured, GxEPD2_154_M09.h L28-31 —
@@ -53,10 +62,16 @@ struct Variant {
     /// Display Refresh takes a parameter and starts with it
     drf_param: bool,
     pon_ms: u64, pof_ms: u64,
+    /// a forced temperature with bit 7 set selects the four-grey waveform (SSD2677)
+    grey_by_temp: bool,
+    /// the partial window is 83h, the last byte turning partial mode on (SSD2683)
+    window_83: bool,
 }
 
-const JD79653A: Variant = Variant { bpp: 1, h_bytes: 1, rev: &[0x00, 0x00, 0xf0, 0x00], drf_param: false, pon_ms: 206, pof_ms: 62 };
-const SSD2677: Variant = Variant { bpp: 2, h_bytes: 2, rev: &[0x07], drf_param: true, pon_ms: 100, pof_ms: 50 };
+const JD79653A: Variant = Variant { bpp: 1, h_bytes: 1, rev: &[0x00, 0x00, 0xf0, 0x00], drf_param: false, pon_ms: 206, pof_ms: 62, grey_by_temp: false, window_83: false };
+const SSD2677: Variant = Variant { bpp: 2, h_bytes: 2, rev: &[0x07], drf_param: true, pon_ms: 100, pof_ms: 50, grey_by_temp: true, window_83: false };
+/// No driver reads its revision (70h answers nothing here).
+const SSD2683: Variant = Variant { bpp: 2, h_bytes: 2, rev: &[], drf_param: true, pon_ms: 100, pof_ms: 50, grey_by_temp: false, window_83: true };
 
 const BASE: PanelSpec = PanelSpec { controller: Controller::Uc81xx, interface: Interface::Spi4, ..PanelSpec::dcs("GDEW0154M09", 200, 200, [0; 3]) };
 /// Good Display GDEW0154M09: 200 × 200 behind a JD79653A (GxEPD2_154_M09.h L5-6, L23-25). Its
@@ -68,9 +83,15 @@ pub const GDEW0154M09: PanelSpec = BASE;
 /// SSD2677_WIDTH / HEIGHT).
 pub const SSD2677_800X480: PanelSpec = PanelSpec { name: "SSD2677", mem_width: 800, mem_height: 480, width: 800, height: 480, ..BASE };
 
-pub const SPECS: &[PanelSpec] = &[GDEW0154M09, SSD2677_800X480];
+/// Solomon SSD2683 behind the 4.2" 400 × 300 glass of the Zectrix Note 4 (`zectrix_epd.h`
+/// ZECTRIX_EPD_PANEL_WIDTH / HEIGHT, xiaozhi's config.h).
+pub const SSD2683_400X300: PanelSpec = PanelSpec { name: "SSD2683", mem_width: 400, mem_height: 300, width: 400, height: 300, ..BASE };
 
-fn variant(spec: &PanelSpec) -> Variant { if spec.name.starts_with("SSD2677") { SSD2677 } else { JD79653A } }
+pub const SPECS: &[PanelSpec] = &[GDEW0154M09, SSD2677_800X480, SSD2683_400X300];
+
+fn variant(spec: &PanelSpec) -> Variant {
+    if spec.name.starts_with("SSD2677") { SSD2677 } else if spec.name.starts_with("SSD2683") { SSD2683 } else { JD79653A }
+}
 
 /// A refresh in progress: the picture it ends with, and the rows and byte columns it covers.
 #[derive(Clone, emu_snap::Snap)]
@@ -171,6 +192,15 @@ impl Epaper {
                 self.window = (vs.min(ve), ve.max(vs), (hs * bpp / 8).min(last), ((he + 1) * bpp / 8 - 1).min(last));
             }
             (0xe6, 1) => self.pending_temp = b,
+            // SSD2683: X start, X end, Y start, Y end (10 bits, high byte first), then 01h (zectrix_epd.cc SetPartialWindow)
+            (0x83, 9) if self.variant.window_83 => {
+                let v = |i: usize| (a[i] as usize & 0x03) << 8 | a[i + 1] as usize;
+                let (hs, he, vs, ve) = (v(0) & !7, v(2) | 7, v(4).min(self.spec.mem_height - 1), v(6).min(self.spec.mem_height - 1));
+                let bpp = self.variant.bpp;
+                let last = self.bytes_per_row() - 1;
+                self.window = (vs.min(ve), ve.max(vs), (hs * bpp / 8).min(last), ((he + 1) * bpp / 8 - 1).min(last));
+                self.partial = b & 0x01 != 0;
+            }
             _ => {}
         }
     }
@@ -196,7 +226,7 @@ impl Epaper {
         let frames: u64 = self.lut_vcom.chunks(7).filter(|g| g.len() >= 6).map(|g| g[1..5].iter().map(|&t| t as u64).sum::<u64>() * g[5] as u64).sum();
         20 * frames + 85
     }
-    fn gray_waveform(&self) -> bool { self.forced_temp.is_some_and(|t| t & 0x80 != 0) }
+    fn gray_waveform(&self) -> bool { self.variant.grey_by_temp && self.forced_temp.is_some_and(|t| t & 0x80 != 0) }
     fn start_refresh(&mut self) {
         let (r0, r1, c0, c1) = self.area();
         let end = self.now + self.refresh_ms() * NS_PER_MS;
@@ -422,5 +452,46 @@ mod tests {
         cmd(&mut e, 0x12, &[0x00]);
         wait_busy(&mut e);
         assert_eq!(&e.frame()[..4], &[0xffff, 0, 0, 0xffff]);
+    }
+
+    /// zectrix_epd.cc: SelectOtp, SetTemperatureForOtp (40h read back), a full frame of 2-bit
+    /// codes (00b black, 01b white) and TriggerOtpRefresh; then a partial window through 83h with
+    /// old/new codes, the refresh changing only it.
+    #[test]
+    fn ssd2683_full_and_partial_frames() {
+        let mut e = Epaper::new(SSD2683_400X300);
+        cmd(&mut e, 0x00, &[0x2f, 0x0e]);
+        cmd(&mut e, 0xe9, &[0x01]);
+        cmd(&mut e, 0x40, &[]);
+        assert_eq!(e.read_bits(8), vec![25]);
+        cmd(&mut e, 0xe0, &[0x02]);
+        cmd(&mut e, 0xe6, &[241]);
+        cmd(&mut e, 0xa5, &[]);
+        wait_busy(&mut e);
+        // the left half black, the right half white (a row is 100 bytes)
+        let row: Vec<u8> = (0..100).map(|i| if i < 50 { 0x00 } else { 0x55 }).collect();
+        let frame: Vec<u8> = (0..300).flat_map(|_| row.clone()).collect();
+        cmd(&mut e, 0x10, &frame);
+        cmd(&mut e, 0x04, &[]); wait_busy(&mut e);
+        cmd(&mut e, 0x12, &[0x00]); wait_busy(&mut e);
+        cmd(&mut e, 0x02, &[0x00]); wait_busy(&mut e);
+        let f = e.frame();
+        assert_eq!((f[0], f[399], f[299 * 400 + 399]), (0, 0xffff, 0xffff));
+        // a partial window x 8..15, y 10..11: old white, new black where it was white
+        e.reset();
+        cmd(&mut e, 0x00, &[0x2f, 0x0e]);
+        cmd(&mut e, 0x83, &[0x00, 0x08, 0x00, 0x0f, 0x00, 0x0a, 0x00, 0x0b, 0x01]);
+        cmd(&mut e, 0x10, &[0x00; 4]);
+        cmd(&mut e, 0x04, &[]); wait_busy(&mut e);
+        cmd(&mut e, 0x12, &[0x00]); wait_busy(&mut e);
+        let f = e.frame();
+        assert_eq!((f[10 * 400 + 8], f[10 * 400 + 15], f[12 * 400 + 8]), (0, 0, 0));
+        // the data went into the window: the right half outside it is untouched
+        assert_eq!((f[10 * 400 + 300], f[11 * 400 + 16]), (0xffff, 0));
+        let mut e2 = Epaper::new(SSD2683_400X300);
+        cmd(&mut e2, 0x83, &[0x00, 0x00, 0x01, 0x8f, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        cmd(&mut e2, 0x10, &[0x55; 100]);
+        cmd(&mut e2, 0x12, &[0x00]); wait_busy(&mut e2);
+        assert_eq!(e2.frame()[200], 0xffff);
     }
 }

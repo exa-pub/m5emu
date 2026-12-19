@@ -9,7 +9,7 @@
 //! - `ssd1306::Oled` — the page-addressed monochrome OLED drivers SSD1306 and SH1106 (I2C or SPI);
 //! - `ssd1681::Epaper` — the SSD16xx e-paper drivers with their BUSY pin and refresh cycle;
 //! - `st7305::Rlcd` — the ST7305 reflective monochrome LCD;
-//! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677) with BUSY_N;
+//! - `uc81xx::Epaper` — the UC81xx-class e-paper drivers (JD79653A, SSD2677, SSD2683) with BUSY_N;
 //! - `it8951::It8951` — the IT8951 e-paper timing controller with its image memory.
 pub mod dcs;
 pub mod ek79007;
@@ -45,6 +45,7 @@ pub mod ssd1677;
 pub mod ssd1681;
 pub mod ssd16xx;
 pub mod ssd2677;
+pub mod ssd2683;
 pub mod st7305;
 pub mod uc81xx;
 pub mod jd79653a;

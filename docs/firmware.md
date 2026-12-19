@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-473 images for 246 devices in 178 families and for 4 boards documented but not emulated yet: 430 proven, 2 partial, 29 firmware bug, 4 not run, 8 not emulated.
+473 images for 247 devices in 179 families and for 3 boards documented but not emulated yet: 432 proven, 2 partial, 29 firmware bug, 4 not run, 6 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,20 +31,20 @@ What an image does in the emulator, on a device:
 | esp32c5 | 12 | 12 |  |  |  |  |
 | esp32c6 | 38 | 38 |  |  |  |  |
 | esp32p4 | 52 | 36 |  | 16 |  |  |
-| esp32s3 | 303 | 280 | 1 | 10 | 4 | 8 |
+| esp32s3 | 303 | 282 | 1 | 10 | 4 | 6 |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
-| [demo](#demo) | 52 | 49 | 1 |  | 1 | 1 |
+| [demo](#demo) | 52 | 50 | 1 |  | 1 |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
 | [factory](#factory) | 117 | 112 |  |  | 3 | 2 |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 |  |  |  |  | 2 |
-| [xiaozhi](#xiaozhi) | 230 | 199 | 1 | 27 |  | 3 |
+| [xiaozhi](#xiaozhi) | 230 | 200 | 1 | 27 |  | 2 |
 
 ## By kind
 
@@ -119,7 +119,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | 03_qmi8658_example |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | 04_sd_card_test |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
 | esp32s3 | 06_esp-brookesia |  | [waveshare/esp32_s3_touch_lcd_1_54](#waveshareesp32_s3_touch_lcd_1_54) | `esp32-s3-touch-lcd-1.54`, `esp32-s3-lcd-1.54` | **proven** |
-| esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
+| esp32s3 | Zectrix Note4 EPD demo v1.0.0 | 1.0.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | `zectrix-note4` | **proven** |
 | esp32s31 | ESP-IDF v6.1 TCP upload (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
@@ -557,7 +557,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307), built | 2.0.5.06 | [xiaozhi_vietnam/s3_lcd_2_4_ml307](#xiaozhi_vietnams3_lcd_2_4_ml307) | `xiaozhi-vietnam-s3-lcd-2.4-ml307` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 xorigin-aipi-lite | 2.6.0 | [xorigin/aipi_lite](#xoriginaipi_lite) | `aipi-lite` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 yunliao-s3 | 2.6.0 | [yunliao/yunliao_s3](#yunliaoyunliao_s3) | `yunliao-s3` | **proven** |
-| esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | — | **not emulated** |
+| esp32s3 | xiaozhi v2.6.0 zectrix-s3-epaper-4.2 | 2.6.0 | [zectrix/s3_epaper_4_2](#zectrixs3_epaper_4_2) | `zectrix-note4` | **proven** |
 | esp32s3 | xiaozhi v2.6.0 zhengchen-cam | 2.6.0 | [zhengchen/ai_camera](#zhengchenai_camera) | `zhengchen-cam` | **proven** |
 | esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-ml307 | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
 | esp32s3 | xiaozhi v2.2.6 zhengchen-1.54tft-wifi | 2.2.6 | [zhengchen/tft_1_54](#zhengchentft_1_54) | `zhengchen-1.54tft` | **proven** |
@@ -3172,16 +3172,18 @@ Yunliao S3 (小智云聊): [firmware.toml](../devices/yunliao/src/yunliao_s3/fir
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 yunliao-s3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_yunliao-s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `d05dcd2aaded…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 7 s |
 
-### zectrix (`zectrix`)
+### Zectrix (`zectrix`)
 
 #### zectrix/s3_epaper_4_2
 
-Zectrix S3 ePaper 4.2 (documented, not emulated yet): [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firmware.toml), [README](../devices/zectrix/src/s3_epaper_4_2/README.md).
+Zectrix S3 ePaper 4.2: [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firmware.toml), [README](../devices/zectrix/src/s3_epaper_4_2/README.md).
+
+##### `zectrix-note4` Zectrix Note 4 (S3 ePaper 4.2) (esp32s3)
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not emulated** |
-| [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **not emulated** |
+| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 15 s |
+| [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **proven**: `demo` screen, keys, 9 s |
 
 ### Zhengchen (`zhengchen`)
 
