@@ -18,9 +18,12 @@ Evidence by [level](../../docs/audit/evidence.md#levels):
   Atom Echo's BR/EDR proofs.
 - E3: 127 tests; BLE channel selection #1 and #2 against the Core specification's sample data;
   NAT tests over real loopback with wall-clock deadlines (may flake under load).
+- E3: `tests/fuzz.rs`, property tests (proptest) that every frame the device can send into the
+  access point, its network, the BLE peers and central and the BR/EDR phone is taken without a
+  panic (60,000 cases a property with overflow checks; it found a short L2CAP frame); BLE links
+  past the event counter's wrap and through a channel map update (`ble/link.rs` tests).
 - E1: 52 guesses in the code (profiles 13, medium 12, station 9, ...), listed in the README's
   known discrepancies.
-- Gaps: malformed PDUs from the device can panic the world (an empty BLE channel map, a short
-  LMP payload); the central's anchors after 65,536 events; unbounded queues; TCP drops partial
-  overlaps ([R4](../../docs/audit/risks.md#r4), [R13](../../docs/audit/risks.md#r13),
-  [R15](../../docs/audit/risks.md#r15), [R19](../../docs/audit/risks.md#r19)).
+- Gaps: unbounded queues ([R15](../../docs/audit/risks.md#r15)); the TCP relay's simplifications
+  ([R19](../../docs/audit/risks.md#r19), the README's known discrepancies); no PHY update or
+  encryption procedure in the world's BLE links.

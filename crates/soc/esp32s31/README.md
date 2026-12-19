@@ -134,6 +134,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 7 proofs (all with console checks).
 - E3: 3 unit tests.
 - E1: 6 guesses in the code; WiFi register offsets partly guessed (README's known discrepancies).
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals.
 - Gaps: RTC_WDT, TSENS and PMS blocks unmodelled ([R8](../../../docs/audit/risks.md#r8)); evidence is thin.
 
 ## Datasheets

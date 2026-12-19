@@ -75,7 +75,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E4: 15 proofs and 2 co-processor roles.
 - E3: 3 unit tests: the CLIC and the AHB/AXI DMA, which the P4 and S31 reuse, are nearly untested.
 - E1: 8 guesses in the code; the entries under Known discrepancies.
-- Gaps: AHB/AXI RESTART differs from GDMA ([R5](../../../docs/audit/risks.md#r5)); timers ([R7](../../../docs/audit/risks.md#r7)).
+- E3 (robustness): `tests/register_fuzz.rs`; IN_LINK RESTART goes on where the channel stopped, as the GDMA's (`periph.rs` test); the DMA walks are `esp_periph`'s.
+- Gaps: OUT_LINK RESTART still reloads the list's head, as the shared GDMA model does, where the TRM says "from the last address" ([R5](../../../docs/audit/risks.md#r5)); timers ([R7](../../../docs/audit/risks.md#r7)).
 
 ## Datasheets
 

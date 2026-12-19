@@ -77,7 +77,7 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 
 - E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both co-processor pairs; branch and snapshot tests.
 - E4: 45 proofs (44 with console checks).
-- E3: 16 unit tests; DSI, CSI, PPA and 2D-DMA have none.
+- E3: 17 unit tests; DSI, CSI and 2D-DMA have none; the PPA's output is bounded (`ppa.rs`). `tests/register_fuzz.rs`: random register traffic into the peripherals.
 - E1: 9 guesses in the code; the P4 entry of the README's known discrepancies.
 - Gaps: shared CLIC and DMA from the C5 crate ([R16](../../../docs/audit/risks.md#r16)); unmodelled PMU and LP registers ([R8](../../../docs/audit/risks.md#r8)).
 

@@ -160,6 +160,33 @@ field is saved unless it is marked `#[snap(skip)]` (a cache, a host handle), and
 board trait object must derive it too; a change to the models or the scheduler is checked with
 `crates/m5emu/tests/snapshot.rs` ([docs/snapshots.md](docs/snapshots.md#serialized-snapshots)).
 
+## Input from the guest
+
+Firmware and the network are untrusted input: whatever a firmware writes to a register, puts in
+a DMA descriptor or sends over a bus or the air must not panic or hang the emulator. Model what
+the hardware does with it (an error bit, a dropped frame, an address that wraps at 32 bits), or
+stop the machine with a diagnostic; never index, slice, divide or allocate by a guest value
+unchecked. Integer arithmetic on guest values says how it overflows: `wrapping_*` where the
+hardware's adder wraps, `saturating_*` for a deadline that is merely far away. DMA walkers are
+bounded per call (`esp_periph::gdma::DESCRIPTOR_BUDGET`, the SD host's 65,536 descriptors a run)
+and follow the owner bit as the TRM says (`GdmaOutCh::pull`, `GdmaInCh::push`).
+
+The checks for it run in `cargo test` and scale up for a campaign:
+
+```sh
+cargo build --profile regress-checked -p m5emu      # overflow checks and debug assertions on
+python3 scripts/regress.py -j 4 --bin target/regress-checked/m5emu   # the proofs on it
+PROPTEST_CASES=100000 cargo test --profile regress-checked -p world -p chips --test fuzz
+M5EMU_REGFUZZ_SEEDS=300 M5EMU_REGFUZZ_OPS=50000 cargo test -p esp32c6 --test register_fuzz
+M5EMU_USBFUZZ_DEVICES=10000 cargo test -p esp-soc --test usb_host_fuzz
+M5EMU_BLEFUZZ_RUNS=2000 cargo test -p esp-soc --test ble_peer_fuzz
+```
+
+`crates/world/tests/fuzz.rs` drives the access point, the network behind it, the BLE and BR/EDR
+peers with random and protocol-shaped frames; `crates/chips/tests/fuzz.rs` every I2C chip, display
+controller, SPI part and modem; `crates/soc/tests/register_fuzz.rs` (included by every SoC crate)
+random register traffic into the peripherals. A new parser, chip or peripheral goes into them.
+
 ## How we know a model works
 
 Every crate, SoC and chip README has a `## Correctness` section: a few lines, one per evidence

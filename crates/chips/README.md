@@ -17,6 +17,7 @@ In sum (phase 1, 2026-12-19):
   asserting the model's answers; datasheet vectors are rare. 45 models have no test.
 - E2: 139 READMEs cite pinned drivers or datasheets for the facts the model uses.
 - E1: 171 guesses in the code.
-- Gaps: commands from firmware that can panic a model (an e-paper window, camera frame sizes)
-  ([R4](../../docs/audit/risks.md#r4)); RTC chips read the host's clock when built
-  ([R9](../../docs/audit/risks.md#r9)).
+- E3 (robustness): `tests/fuzz.rs`, property tests that any I2C transaction to the 75 I2C
+  models, any command stream to every display spec, any SPI transfer and any AT line is taken
+  without a panic (60,000 cases with overflow checks; found a DCS read underflow).
+- Gaps: RTC chips read the host's clock when built ([R9](../../docs/audit/risks.md#r9)).

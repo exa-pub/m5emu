@@ -22,7 +22,8 @@ Evidence by [level](../../../docs/audit/evidence.md#levels), phase-1 audit (2026
 - E5 (manual): lockstep with eager device time on three Xmini C3 boards, Kevin, Surfer and LCKFB ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)); branch test on the Xmini-C3.
 - E4: 12 proofs (all with console checks).
 - E3: 41 tests (pin transport, WiFi, PWM, RTC watchdog, BLE).
-- Gaps: GDMA walker without owner checks ([R5](../../../docs/audit/risks.md#r5)); sub-word register writes ([R6](../../../docs/audit/risks.md#r6)).
+- E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; the GDMA walks of SPI2, AES and I2S are `esp_periph`'s (owner bit and write-back as the TRM says, errors instead of completions, bounded).
+- Gaps: sub-word register writes ([R6](../../../docs/audit/risks.md#r6)).
 
 ## Datasheets
 
