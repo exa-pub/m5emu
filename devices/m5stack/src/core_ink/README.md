@@ -4,19 +4,12 @@ ESP32-PICO-D4 (4 MB flash) with a 1.54" 200 × 200 e-paper (GDEW0154M09, or GDEW
 early units), a BM8563, a three-way switch and two keys, a buzzer, a green LED and a 390 mAh
 battery held on by GPIO12.
 
-`core-ink`: a unit with the GDEW0154M09 panel (its JD79653A controller in the
-[UC81xx model](../../../../crates/chips/src/display/jd79653a)); parts on pins and wiring in
-[mod.rs](mod.rs), the description and looks in [device.toml](device.toml). Emulated: the factory
-test (M5GFX finds the panel by its revision read and shows the clock), UIFlow 2 and UIFlow 1
-reach their start pages.
-
-Not yet: the early units' GDEW0154D67 (an SSD1681, which has a model, but M5GFX tells the two
-apart by a read of 2Fh the model does not answer as the D67 does); the battery reading (the
-ESP32 model's ADC does not take the board's analog levels: the factory test prints a wrong
-voltage); powering down from the battery (the board runs as on USB).
+Emulated as `core-ink`: a unit with the GDEW0154M09 panel, whose JD79653A controller is in the
+[UC81xx model](../../../../crates/chips/src/display/jd79653a); M5GFX finds the panel by its
+revision read. Parts on pins and wiring: [mod.rs](mod.rs); description and looks:
+[device.toml](device.toml); official firmware: [firmware.toml](firmware.toml).
 
 - Product page: <https://docs.m5stack.com/en/core/coreink>
-- Official firmware: [firmware.toml](firmware.toml)
 
 ## Summary
 
@@ -56,6 +49,11 @@ top.
 ## Known discrepancies
 
 - The board runs as with USB connected, whatever the hold pin says; the cell is taken as 3.9 V.
+  Powering down from the battery is not modelled.
+- The battery reading is wrong (the factory test prints a wrong voltage): the ESP32 model's ADC
+  does not take the board's analog levels.
+- The early units' GDEW0154D67 (an SSD1681, which has a model) is not emulated: M5GFX tells the
+  two panels apart by a read of 2Fh that the model does not answer as the D67 does.
 - The e-paper's timing and its refresh look are the model's guesses (see the
   [JD79653A](../../../../crates/chips/src/display/jd79653a/README.md)).
 

@@ -1,25 +1,19 @@
 # M5Stack StackChan (CoreS3 + Feetech SCS servo neck)
 
-ESP32-S3 board with a 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI) display; audio: ES7210 + AW88298; camera: GC0308.
-
-Research records: `m5stack-stackchan` (fit ideal). Emulated as `--device stackchan` ([mod.rs](mod.rs), [device.toml](device.toml)): the head
-is the CoreS3 as `cores3` models it, the base's PY32 is the M5IOE1 model at 0x6F (servo power
-on IO1, the 12 LEDs from its LED RAM, shown on the page). Proven with the StackChan User Demo
-V1.6.2 (welcome screen; Start opens the servo test) and with xiaozhi v2.6.0 (it powers the
-servos and shows its face on the Wi-Fi setup screen).
-
-Known discrepancies: the SCS0009 servos and their serial bus are not modelled (the firmware
-finds no neck), nor the Si12T touch zones, the IR parts, the NFC reader and the base's battery
-and power path; the "StackChan Core" is taken to be a CoreS3 in every respect; the base's
-looks are approximate.
-
-Related: Same main unit as m5stack-core-s3 plus a servo base.
+Emulated as `stackchan`: the head is the CoreS3 as `cores3` models it; the base's PY32 is the
+M5IOE1 model at 0x6F (servo power on IO1, the 12 LEDs from its LED RAM, shown on the page). Parts
+on pins and wiring: [mod.rs](mod.rs); description and looks: [device.toml](device.toml); official
+firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
-- SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
-- Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI); touch FT6336U (FocalTech)
-- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the AW88298's speaker output, per the schematic; wired in the model)
+- SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB
+  flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
+- Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI); touch FT6336U
+  (FocalTech)
+- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference
+  board-loopback (ES7210 MIC3 from the AW88298's speaker output, per the schematic;
+  wired in the model)
 - Camera: GC0308
 
 ## Parts
@@ -42,7 +36,10 @@ Related: Same main unit as m5stack-core-s3 plus a servo base.
 | imu | [BMM150](../../../../crates/chips/src/motion/bmm150) | I2C |
 | touch | [Si12T](../../../../crates/chips/src/touch/si12t) | I2C |
 
-Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI)); PY32L020 (base IO expander MCU (I2C 0x6F/0x71); IO1 = servo power VM_EN); WS2812C x12 (RGB LEDs (base)); ST25R3916 (NFC reader (base, I2C 0x50))
+Other parts in the base: PY32L020 IO expander MCU (I2C 0x6F/0x71; IO1 = servo power VM_EN);
+12 WS2812C RGB LEDs; ST25R3916 NFC reader (I2C 0x50); TPS61088. The PY32L020 and the Si12T are
+known from the docs only (the Ring board's schematic has no text layer). In the head: W25Q128
+(16 MB flash), microSD slot (SPI).
 
 ## Links
 
@@ -58,18 +55,28 @@ Other parts: W25Q128 (16 MB flash); microSD slot (storage (SPI)); PY32L020 (base
 - firmware: [StackChan-BSP (Arduino)](https://github.com/m5stack/StackChan-BSP)
 - firmware: [M5Stack ESPHome stackchan-voice-assistant.factory.yaml](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/stackchan-voice-assistant.factory.yaml)
 - sources: [shop.m5stack.com](https://shop.m5stack.com/products/stackchan-core-esp32-s3)
-- runnable images: [firmware.toml](firmware.toml)
 
 ## Looks
 
-- size 61.5 x 70.5 x 54.0 mm, 187.2 g; CoreS3-style head with 2.0" 320x240 screen and GC0308 camera ([docs](https://docs.m5stack.com/en/StackChan))
-- 3D models: [StackChan STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan/Structures) (body, base, servo parts, light guides)
-- inputs: touch: FT6336U (FocalTech) - capacitive touch panel; imu: BMI270 (Bosch Sensortec) - 6-axis; imu: BMM150 (Bosch Sensortec) - 3-axis magnetometer; sensor: LTR-553ALS-WA (Lite-On) - proximity and ambient light; button: power and reset buttons; no user button; touch: Si12T - 3-zone touch on top of the base (I2C 0x68); ir: IRM-56384 receiver + IR LED - IR TX G5, RX G10 (base); other: SCS0009 x2 (Feetech) - serial-bus feedback servos (pan 360 continuous, tilt 90); TX G6 / RX G7, 1 Mbaud per xiaozhi
-- battery: 550 mAh in the base; host battery not stated for StackChan Core
+- size 61.5 x 70.5 x 54.0 mm, 187.2 g; CoreS3-style head
+  ([docs](https://docs.m5stack.com/en/StackChan))
+- 3D models: [StackChan STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K151_StackChan/Structures)
+  (body, base, servo parts, light guides)
+- inputs in the head: touch panel, BMI270 and BMM150, LTR-553ALS-WA proximity and light sensor,
+  power and reset buttons (no user button)
+- inputs in the base: Si12T 3-zone touch on top (I2C 0x68); IRM-56384 IR receiver and an IR LED
+  (TX G5, RX G10); two Feetech SCS0009 serial-bus servos (pan 360 continuous, tilt 90) on TX G6 /
+  RX G7, 1 Mbaud per xiaozhi
+- battery: 550 mAh in the base; the head's battery is not stated
 
-## Confidence
+## Known discrepancies
 
-medium - Host = CoreS3-class 'StackChan Core' (C156, 16 MB/8 MB per shop); docs say the StackChan app rejects plain CoreS3, so the Core may differ in firmware or a detail not documented. Base parts from the M5 docs page; TPS61088, INA226, ST25R3916, IRM-56384 seen in base schematic text; PY32L020 and Si12T from docs only (Ring board schematic has no text layer). Host battery capacity not stated for StackChan.
+- The SCS0009 servos and their serial bus are not modelled (the firmware finds no neck), nor the
+  Si12T touch zones, the IR parts, the NFC reader and the base's battery and power path.
+- The head, the "StackChan Core" (C156, 16 MB / 8 MB per the shop), is taken to be a CoreS3 in
+  every respect; the docs say the StackChan app rejects a plain CoreS3, so it may differ in
+  firmware or an undocumented detail.
+- The base's looks are approximate.
 
 ## Correctness
 

@@ -1,24 +1,30 @@
 # Waveshare ESP32-S3-Touch-LCD-3.49
 
-ESP32-S3 board with a 3.49" 172x640 IPS LCD (AXS15231B, QSPI) display; audio: ES8311 + ES7210 + NS4150B. 2 variants below.
-
-Research records: `waveshare-esp32-s3-touch-lcd-3.49--v1`, `waveshare-esp32-s3-touch-lcd-3.49--v2` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-3.49` (V1) and `--device esp32-s3-touch-lcd-3.49-v2` ([mod.rs](mod.rs), [device.toml](device.toml)). xiaozhi v2.6.0 (both builds) boots to Wi-Fi configuration on the bar panel (it draws upright, so on the landscape case the text runs sideways, as on the device), reads the touch panel and plays its prompt through the ES8311 and the NS4150B. The factory program shows its colour test and its test screen, with the BLE and Wi-Fi devices its scans find (the world's BLE peers, through the S3's own controller). Not modelled: the battery latch, the cell voltage, the RESET key.
+Emulated as `esp32-s3-touch-lcd-3.49` (V1) and `esp32-s3-touch-lcd-3.49-v2`. Parts on pins and
+wiring: [mod.rs](mod.rs); description and looks: [device.toml](device.toml); official firmware:
+[firmware.toml](firmware.toml). xiaozhi draws upright on the bar panel, so on the landscape case
+its text runs sideways, as on the device.
 
 ## Common to all variants
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 3.49" 172x640 IPS LCD (AXS15231B, QSPI); touch AXS15231B (integrated, I2C 0x3B)
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS (part unlabeled; Waveshare calls them
+  digital, the schematic shows 4-pin mics AC-coupled into the ES7210's differential MIC1/MIC2);
+  duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the
+  schematic; wired in the model)
+- Power: no PMIC (Waveshare's text says "power management chip"; the schematic has an ETA6098
+  and an MP1605); speaker not specified
 
 ## Variants
 
-### V1
+The one published schematic has 0R options for both pinouts and does not say which revision it
+shows.
 
-- no difference recorded in the research
-
-### V2
-
-- no difference recorded in the research
+- V1 (discontinued): backlight PWM on GPIO8, LCD reset on GPIO21, no TP_INT.
+- V2 (silkscreen Rev1.1, all units shipped since 2026-06-08): TP_INT brought out, battery charge
+  current changed, LCD_TE/LCD_RESET and LCD_BL/EXIO_INT swapped (backlight GPIO42, GPIO8 = TCA9554
+  INT, LCD reset through EXIO5).
 
 ## Parts
 
@@ -39,26 +45,26 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SPI storage)
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-3.49.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.49/ESP32-S3-Touch-LCD-3.49-Schematic.pdf
 - firmware: [Waveshare demos (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49)
-- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.49)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.49), [V2](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2)
 - firmware: [ESPHome (RealDeco, community)](https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Waveshare/Waveshare_3.49-Blue.yaml)
-- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2)
 
 ## Looks
 
-- blue case 98.5 x 34.8 mm, glass 92.69 x 28.99 mm, visible 84.00 x 22.58 mm; Case A (18650) 31.8 mm deep, Case B (Li-po) 22.8 mm; top edge: reset, power and backlight(?) buttons, LED, mic hole, two holes; Case A has a speaker grille; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49#dimensions)
-- V1: inputs: BOOT button; PWR button (GPIO16, soft power latch SYS_EN via TCA9554 EXIO6); RESET button; capacitive touch; IMU QMI8658 (QST)
-- V1: battery: 18650 cell (Case A) or 3.7 V Li-po (Case B), MX1.25 2-pin; battery optional per SKU
-- V2: inputs: BOOT button; PWR button (GPIO16, soft power latch SYS_EN via TCA9554 EXIO6); RESET button; capacitive touch; IMU QMI8658 (QST)
-- V2: battery: 18650 cell (Case A) or 3.7 V Li-po (Case B), MX1.25 2-pin; battery optional per SKU
+- blue case 98.5 x 34.8 mm, glass 92.69 x 28.99 mm, visible 84.00 x 22.58 mm; Case A (18650)
+  31.8 mm deep, Case B (Li-po) 22.8 mm; top edge: reset, power and backlight(?) buttons, LED, mic
+  hole, two holes; Case A has a speaker grille;
+  [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49#dimensions)
+- inputs (both): BOOT button; PWR button (GPIO16, soft power latch SYS_EN via TCA9554 EXIO6);
+  RESET button; capacitive touch; IMU QMI8658 (QST)
+- battery (both): 18650 cell (Case A) or 3.7 V Li-po (Case B), MX1.25 2-pin; optional per SKU
 
-## Confidence
+## Known discrepancies
 
-V1: high - V1 (discontinued): backlight PWM GPIO8, LCD reset GPIO21, no TP_INT. One published schematic with 0R options for both pinouts (which revision it shows is not marked). Waveshare calls the mics 'digital'; the schematic shows 4-pin mics (VDD/GND/GND/DAT) AC-coupled into ES7210 MIC1/MIC2 differential inputs, so analog MEMS; part unlabeled. Waveshare text says 'power management chip' but the schematic has no PMIC (ETA6098 + MP1605). Speaker not specified.; V2: high - V2 (silkscreen Rev1.1, all units shipped since 2026-06-08): TP_INT exposed, battery charge current optimized, LCD_TE/LCD_RESET swapped, LCD_BL/EXIO_INT swapped (backlight GPIO8 -> GPIO42, GPIO8 = TCA9554 INT, LCD reset via EXIO5). One published schematic with 0R options for both pinouts (which revision it shows is not marked). Waveshare calls the mics 'digital'; the schematic shows 4-pin mics (VDD/GND/GND/DAT) AC-coupled into ES7210 MIC1/MIC2 differential inputs, so analog MEMS; part unlabeled. Waveshare text says 'power management chip' but the schematic has no PMIC (ETA6098 + MP1605). Speaker not specified.
+- Not modelled: the battery latch, the cell voltage, the RESET key.
 
 ## Correctness
 

@@ -1,21 +1,16 @@
 # Waveshare ESP32-S3-Touch-LCD-1.46
 
-ESP32-S3 board with a 1.46" 412x412 IPS LCD (SPD2010, QSPI) display; audio: PCM5101APWR + NS8002.
-
-Research records: `waveshare-esp32-s3-touch-lcd-1.46` (fit good). Emulated as `--device esp32-s3-touch-lcd-1.46` ([mod.rs](mod.rs),
-[device.toml](device.toml)): the SPD2010 on quad SPI with its touch, the TCA9554 with the resets,
-the PCM5101A and the microphone on their own I2S ports, the QMI8658, the PCF85063A, BOOT and PWR,
-the latch. Proven with Waveshare's factory firmware (its parameter page) and xiaozhi v2.6.0 (Wi-Fi
-setup screen; BOOT starts the audio test).
-
-Known discrepancies: the NS8002 is taken to be always on; the volume potentiometer and the microSD
-card (SDMMC) are not modelled; the latch does not cut the supply; places are estimates.
+Emulated as `esp32-s3-touch-lcd-1.46`. Parts on pins and wiring: [mod.rs](mod.rs); description and
+looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml). The board has
+no codec: the PCM5101A and the microphone have I2S ports of their own. The TCA9554 holds the
+resets.
 
 ## Summary
 
 - SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 1.46" 412x412 IPS LCD (SPD2010, QSPI); touch SPD2010 (integrated touch)
-- Audio: PCM5101APWR + NS8002; mics: 1 x MSM261S4030H0R; duplex full, echo reference software-only
+- Audio: PCM5101APWR + NS8002 (2.4 W); mics: 1 x MSM261S4030H0R; duplex full, echo reference
+  software-only; speaker spec not given
 
 ## Parts
 
@@ -36,8 +31,8 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SD over SPI)
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
-- product: https://www.waveshare.com/esp32-s3-touch-lcd-1.46b.htm
+- product: https://www.waveshare.com/esp32-s3-touch-lcd-1.46b.htm (the old waveshare.net page moved
+  here)
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.46
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.46/ESP32-S3-Touch-LCD-1.46.pdf
 - firmware: [Waveshare demos (Arduino/ESP-IDF)](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.46)
@@ -45,14 +40,21 @@ Other parts: W25Q128JVSI (16 MB SPI flash); TF card slot (SD over SPI)
 
 ## Looks
 
-- bare round module, no case: glass 39.36 x 41.53 mm, visible dia. 36.96 mm, board 42.58 mm tall, 10.65 mm thick; PWR and BOOT on the left edge, USB-C bottom, 2x9 header on the back; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.46#dimensions)
-- inputs: BOOT button (GPIO0); PWR button (GPIO6, power latch GPIO7); volume potentiometer (analog); capacitive touch; IMU QMI8658C (QST)
-- battery: MX1.25 2-pin 3.7 V Li-po header (PH1.25 on schematic), RTC battery header
+- bare round module, no case: glass 39.36 x 41.53 mm, visible dia. 36.96 mm, board 42.58 mm tall,
+  10.65 mm thick; PWR and BOOT on the left edge, USB-C bottom, 2x9 header on the back;
+  [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.46#dimensions)
+- inputs: BOOT button (GPIO0); PWR button (GPIO6, power latch GPIO7); volume potentiometer
+  (analog); capacitive touch; IMU QMI8658C (QST)
+- battery: MX1.25 2-pin 3.7 V Li-po header (PH1.25 on schematic), RTC battery header; battery
+  voltage sensing not verified
 - ports and extras: ceramic antenna, IPEX1 (U.FL) external antenna by resistor change
 
-## Confidence
+## Known discrepancies
 
-high - Schematic with BOM read (U1 ETA6098, U2 PCF85063ATL, U3 W25Q128JVSI, U4 MP1605GTF-Z, U5 ESP32-S3R8, U6 MSM261S4030H0R, U7 NS8002 2.4 W, U9 PCM5101APWR, U10 QMI8658C, U11 TCA9554PWR). Census hint confirmed (no codec, I2S mic + I2S DAC/amp). Battery voltage sensing not verified. Speaker spec not given. Old product URL (waveshare.net) moved to esp32-s3-touch-lcd-1.46b.htm.
+- The NS8002 is taken to be always on.
+- Not modelled: the volume potentiometer and the microSD card (SDMMC).
+- The latch does not cut the supply.
+- Places are estimates.
 
 ## Correctness
 

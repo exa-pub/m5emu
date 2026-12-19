@@ -1,15 +1,21 @@
 # Waveshare ESP32-S3-e-Paper-1.54
 
-ESP32-S3 board with a 1.54" 200x200 e-paper (SSD1681, SPI) display; audio: ES8311 + NS4150B. 2 variants below.
+Emulated as `esp32-s3-epaper-1.54-v2` and `esp32-s3-epaper-1.54-v1`. Parts on pins and wiring:
+[mod.rs](mod.rs); description and looks: [device.toml](device.toml); official firmware:
+[firmware.toml](firmware.toml).
 
-Research records: `waveshare-esp32-s3-epaper-1.54--v2`, `waveshare-esp32-s3-epaper-1.54--v1` (fit ideal, poor). Emulated as `--device esp32-s3-epaper-1.54-v2` and `--device esp32-s3-epaper-1.54-v1` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image draws its test screen (clock, SHTC3 temperature and humidity, card and battery state; the battery level follows a script's `adc 4 <volts>`) and clears the glass for power-off on the PWR key; its microphone test hears the page through the ES8311. xiaozhi v2.6.0 (v2 and v1 builds) boots to Wi-Fi configuration on the e-paper and plays its prompt through the ES8311 and the NS4150B. The microSD slot is wired for SDMMC only and left out.
-
-Related: V1 and V2 share pins, audio, panel, RTC and sensor; only the SoC changes.
+V1 and V2 share the pin map (the BSP's V1 and V2 vendor configs do not differ), audio, panel, RTC
+and sensor. V2 changes the SoC, the charger's ISET (82K to 820K, a different charge current), adds
+two RB521S-30 diodes and draws less in sleep. The battery voltage is read on ADC channel 4 (a
+script sets it with `adc 4 <volts>`).
 
 ## Common to all variants
 
-- Display: 1.54" 200x200 e-paper (SSD1681, SPI)
-- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+- Display: 1.54" 200x200 e-paper (SSD1681, SPI); the controller is inferred from the command set
+  and LUT layout (the panel datasheet does not name it), the panel maker is unverified (often said
+  to be Good Display GDEY0154D67)
+- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS (part unlabeled); duplex full, echo reference
+  codec-internal; no ES7210 on either version
 
 ## Variants
 
@@ -33,11 +39,11 @@ Related: V1 and V2 share pins, audio, panel, RTC and sensor; only the SoC change
 | rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |  |
 | sensor | [SHTC3](../../../../crates/chips/src/sensor/shtc3) | I2C |  |
 
-Other parts: TF-07F (microSD (TF) slot, 1-bit SD)
+Other parts: TF-07F (microSD (TF) slot, 1-bit SD). The touch SKU has an FT6336 per the repository's
+notes; it is not on the schematic.
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-epaper-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-ePaper-1.54
 - schematic: https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/raw/main/04_Hardware/Schematics/ESP32-S3-Touch-ePaper-1.54-Schematic.pdf
@@ -48,16 +54,17 @@ Other parts: TF-07F (microSD (TF) slot, 1-bit SD)
 
 ## Looks
 
-- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top (14.3 mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back: 2x6 female header; [dimensions](https://docs.waveshare.com/ESP32-S3-ePaper-1.54#dimensions)
+- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top
+  (14.3 mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back:
+  2x6 female header; [dimensions](https://docs.waveshare.com/ESP32-S3-ePaper-1.54#dimensions)
 - mechanical: [zip](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/blob/main/04_Hardware/Dimensions/ESP32-S3-ePaper-1.54.zip), [touch zip](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/blob/main/04_Hardware/Dimensions/ESP32-S3-touch-ePaper-1.54.zip)
-- Waveshare ESP32-S3-e-Paper-1.54 V2: inputs: BOOT button; PWR button (battery latch, GPIO18 sense)
-- Waveshare ESP32-S3-e-Paper-1.54 V2: battery: MX1.25 2-pin 3.7 V Li-po header (battery optional by SKU)
-- Waveshare ESP32-S3-e-Paper-1.54 V1: inputs: BOOT button; PWR button (battery latch, GPIO18 sense)
-- Waveshare ESP32-S3-e-Paper-1.54 V1: battery: MX1.25 2-pin 3.7 V Li-po header (battery optional by SKU)
+- inputs (both): BOOT button; PWR button (battery latch, GPIO18 sense)
+- battery (both): MX1.25 2-pin 3.7 V Li-po header (battery optional by SKU)
+- speaker on the board per the docs; its impedance and power are not given
 
-## Confidence
+## Known discrepancies
 
-Waveshare ESP32-S3-e-Paper-1.54 V2: high - Derived from the V1 record: the group-2 agent read both schematics; V2 differs only in the SoC (PICO-1-N8R8: 8 MB flash, 8 MB octal PSRAM), charger ISET and sleep current. MicroStation runs on this board today (boards/epaper-1in54-v2).; Waveshare ESP32-S3-e-Paper-1.54 V1: high - V1 schematic (Wayback copy of the 2025 file, U9 = ESP32-S3FH4R2) and current V2 schematic (U9 = ESP32-S3-PICO-1-N8R8) both read. V1 vs V2: SoC FH4R2 (4 MB flash, 2 MB quad PSRAM) -> PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM); charger ISET 82K -> 820K with a resistor table (charge-current change); two added RB521S-30 diodes and lower sleep current (Waveshare). Same pin map (repo BSP: V1/V2 vendor configs diff empty), same audio, panel, RTC, sensor. NO ES7210 on either version: one analog mic into ES8311, the census note claiming ES8311 + ES7210 on V2 is wrong (MicroStation's own BSP drives ES8311 only). Controller SSD1681 from the vendor command set/LUT layout (Waveshare's panel datasheet omits the IC name); panel maker unverified (often said Good Display GDEY0154D67, not confirmed). Touch SKU uses FT6336 per repo notes, not on the schematic BOM text. Speaker is included on board per docs; ohm/watts not given; mic part unlabeled.
+- The microSD slot is wired for SDMMC only and is left out of the model.
 
 ## Correctness
 

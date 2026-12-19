@@ -1,21 +1,14 @@
 # Waveshare ESP32-C6-e-Paper-1.54
 
-ESP32-C6 board with a 1.54" 200x200 e-paper (SSD1681, SPI) display; audio: ES8311 + NS4150B.
-
-Research records: `waveshare-esp32-c6-epaper-1.54` (fit poor). Emulated as `--device esp32-c6-epaper-1.54` ([mod.rs](mod.rs),
-[device.toml](device.toml)): the SSD1681 e-paper and the microSD card on one SPI bus, the TCA9554
-(the supplies, the amplifier, the LED, the latch), the ES8311 with the NS4150B, the PCF85063A, the
-SHTC3, BOOT and PWR. Proven with Waveshare's factory firmware (clock, temperature and humidity,
-the card's test) and xiaozhi v2.6.0 (Wi-Fi setup screen after three full refreshes; BOOT starts
-the audio test).
-
-Known discrepancies: the LED is taken to light while EXIO4 is high; the latch does not cut the
-supply; places along the case's edge are estimates.
+Emulated as `esp32-c6-epaper-1.54`. Parts on pins and wiring: [mod.rs](mod.rs); description and
+looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml).
 
 ## Summary
 
 - SoC: ESP32-C6, 1 cores at 160 MHz; 16 MB flash, no PSRAM
-- Display: 1.54" 200x200 e-paper (SSD1681, SPI)
+- Display: 1.54" 200x200 e-paper (SSD1681, SPI; the controller is inferred from the 1.54inch
+  e-Paper V2 panel and the SSD1681 commands of the board code, not named in the schematic; the
+  FPC also routes touch nets, but no touch is sold)
 - Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
 
 ## Parts
@@ -32,11 +25,11 @@ supply; places along the case's edge are estimates.
 | rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
 | sensor | [SHTC3](../../../../crates/chips/src/sensor/shtc3) | I2C |
 
-Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI (shared with LCD bus))
+Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI, shared with the
+LCD bus). The IO expander has no part number on the schematic: TCA9554 per the docs and xiaozhi.
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-c6-epaper-1.54.htm
 - wiki: https://docs.waveshare.com/ESP32-C6-ePaper-1.54
 - schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-C6-ePaper-1.54/main/04_Schematic/ESP32-C6-ePaper-1.54-Schematic.pdf
@@ -46,14 +39,18 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash); TF card slot (microSD over SPI (s
 
 ## Looks
 
-- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top (14.3 mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back: 2x6 female header; [dimensions](https://docs.waveshare.com/ESP32-C6-ePaper-1.54#dimensions)
+- white case 39.8 x 53.0 x 16.9 mm, R4.5 corners; 27.8 x 27.8 mm e-paper window near the top (14.3
+  mm margin below); right side: BOOT (gear) and PWR buttons, microSD slot, LED hole; back: 2x6
+  female header; [dimensions](https://docs.waveshare.com/ESP32-C6-ePaper-1.54#dimensions)
 - inputs: BOOT button; PWR button (BAT_KEY GPIO2)
 - battery: MX1.25 2-pin 3.7 V Li-po header
 - ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread)
 
-## Confidence
+## Known discrepancies
 
-high - Schematic read: U10 ES8311, U11 NS4150B, U5 XM25QH128D, U4 ETA6098, U7 EA3036CQBR, U8 PCF85063ATL, U1 SHTC3. The IO expander (U3) has no part number on the schematic: TCA9554 from docs and xiaozhi. Controller SSD1681 inferred from the 1.54inch e-Paper V2 panel and its SSD1681 command set in the board code; not named in the schematic. The FPC also routes EPD touch nets, but no touch is sold.
+- The LED is taken to light while EXIO4 is high.
+- The latch does not cut the supply.
+- Places along the case's edge are estimates.
 
 ## Correctness
 

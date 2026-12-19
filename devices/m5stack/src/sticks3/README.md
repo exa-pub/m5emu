@@ -1,15 +1,12 @@
 # M5Stack StickS3
 
-`sticks3`, an ESP32-S3 device with a 1.14" 135x240 IPS LCD (ST7789P3, SPI); audio: ES8311 + AW8737A.
+`sticks3`, an ESP32-S3 device with a 1.14" 135x240 IPS LCD (ST7789P3, SPI; xiaozhi's README says
+CO5300, but its code drives an ST7789); audio: ES8311 + AW8737A, which the M5PM1's G3 enables.
+The M5PM1 is a PY32L020 running M5Stack's PMIC firmware.
 
 - Product page: <https://docs.m5stack.com/en/core/StickS3>
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and the schematic)
-
-Emulated: UIFlow2 v2.5.5 boots to its screens and pages on KEY1; xiaozhi v2.6.0 boots to WiFi
-configuration and plays its prompt through the ES8311 and AW8737A, which the M5PM1's G3 enables.
-Guesses: the LCD and audio supply (PM1 G2) is taken as on until firmware drives G2 low; the
-M5PM1 is a stub (its power key is not modelled); the looks are approximate.
 
 ## Summary
 
@@ -39,17 +36,20 @@ Other parts: AW32901 (USB input OVP)
 - datasheet: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/M5PM1_Datasheet_EN.pdf
 - firmware: [xiaozhi m5stack/stick-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/stick-s3)
 - firmware: [M5Unified / M5GFX (board_M5StickS3)](https://github.com/m5stack/M5Unified)
-- runnable images: [firmware.toml](firmware.toml)
 
 ## Looks
 
-- size 48.0 x 24.0 x 15.0 mm, 20.0 g; USB-C ([docs](https://docs.m5stack.com/en/core/StickS3)); 3D model: [StickS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K150_StickS3/Structures)
-- inputs: button: KEY1 G11, KEY2 G12, power key via M5PM1; imu: BMI270 (Bosch Sensortec) - 6-axis, interrupt to M5PM1; ir: IR LED + VSOP38338 receiver (schematic) - IR TX G46, RX G42
+- size 48.0 x 24.0 x 15.0 mm, 20.0 g; USB-C ([docs](https://docs.m5stack.com/en/core/StickS3)); 3D
+  model: [StickS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K150_StickS3/Structures)
+- inputs: KEY1 G11, KEY2 G12, power key via the M5PM1; BMI270, its interrupt to the M5PM1; IR LED
+  (TX G46) and VSOP38338 receiver (RX G42)
 - battery: 250 mAh Li-ion
 
-## Confidence
+## Known discrepancies
 
-high - All key parts on the V0.6 schematic. The xiaozhi README names CO5300 as display driver but its code initialises ST7789 and M5 docs say ST7789P3: README is wrong. 'M5PM1' is a PY32L020 MCU running M5Stack PMIC firmware (datasheet + schematic block).
+- The LCD and audio supply (PM1 G2) is taken as on until firmware drives G2 low.
+- The M5PM1 is a stub; its power key is not modelled.
+- The looks are approximate.
 
 ## Correctness
 

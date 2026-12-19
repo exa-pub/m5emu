@@ -4,18 +4,11 @@ ESP32-D0WDQ6-V3 (16 MB flash, 8 MB PSRAM) with a 4.7" 960 × 540 e-paper behind 
 controller, a GT911, an SHT30, a BM8563, three keys on a side switch, a microSD slot and a
 1150 mAh battery.
 
-`paper`: parts on pins and wiring in [mod.rs](mod.rs), the description and looks in
-[device.toml](device.toml), the [IT8951](../../../../crates/chips/src/display/it8951) and the
-[SHT30](../../../../crates/chips/src/sensor/sht30) modelled for it. Emulated: the factory test's
-launcher, UIFlow 2 (M5GFX's autodetect finds the board by the IT8951's HRDY and device info) and
-UIFlow 1 reach their start pages, drawn upright in portrait.
-
-Not yet: the factory test's microSD mount fails (no SPI traffic reaches the card; not
-investigated); the battery reading (the ESP32 model's ADC does not take the board's analog
-levels); powering down from the battery (the board runs as on USB).
+Emulated as `paper`. Parts on pins and wiring: [mod.rs](mod.rs); description and looks:
+[device.toml](device.toml); official firmware: [firmware.toml](firmware.toml). M5GFX's autodetect
+finds the board by the IT8951's HRDY and device info.
 
 - Product page: <https://docs.m5stack.com/en/core/m5paper>
-- Official firmware: [firmware.toml](firmware.toml)
 
 ## Summary
 
@@ -56,6 +49,9 @@ levels); powering down from the battery (the board runs as on USB).
 ## Known discrepancies
 
 - The board runs as with USB connected, whatever GPIO2 says; the cell is taken as 3.9 V.
+  Powering down from the battery is not modelled.
+- The battery reading is wrong: the ESP32 model's ADC does not take the board's analog levels.
+- The factory test's microSD mount fails: no SPI traffic reaches the card (not investigated).
 - The IT8951's timing, its boot time after the supply comes and how a refresh looks are the
   model's guesses (see the [IT8951](../../../../crates/chips/src/display/it8951/README.md)).
 - The page shows the glass turned a quarter (portrait), as the factory firmware and UIFlow draw.

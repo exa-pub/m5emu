@@ -1,21 +1,18 @@
 # M5Stack AtomS3R + Echo Base
 
-`atoms3r-echo-base`, an ESP32-S3 device with a 0.85" 128x128 IPS LCD (ST7735S on the current V1B,
-GC9107 on earlier units: `--lcd GC9107-128x128`); audio: ES8311 + NS4150B on the Atomic Echo Base.
-
-- Product pages: <https://docs.m5stack.com/en/core/AtomS3R>, <https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base>
-- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
-- Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and M5GFX's AtomS3R data)
-
-Emulated: the AtomS3R User Demo v0.3 boots and pages on the screen key; xiaozhi v2.6.0 reads the
-panel's ID, takes it for the ST7735S, boots to WiFi configuration and plays its prompt; the
-backlight is the LP5562's W channel. The looks are approximate.
+Emulated as `atoms3r-echo-base`, with the ST7735S of the current V1B; `--lcd GC9107-128x128` gives
+the GC9107 of earlier units (M5GFX and xiaozhi tell them apart by the panel's ID). The backlight is
+the LP5562's W channel. Parts on pins and wiring: [mod.rs](mod.rs) (from xiaozhi's board and
+M5GFX's AtomS3R data); description and looks: [device.toml](device.toml); official firmware:
+[firmware.toml](firmware.toml).
 
 ## Summary
 
 - SoC: ESP32-S3, in ESP32-S3-PICO-1-N8R8, 2 cores at 240 MHz; 8 MB flash, 8 MB octal PSRAM
-- Display: 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI)
-- Audio: ES8311 + NS4150B; mics: 1 x MSM381A3729H9BPC; duplex full, echo reference codec-internal
+- Display: 0.85" 128x128 IPS LCD (ST7735S (current V1B) or GC9107 (earlier units), SPI; panel
+  maker unknown)
+- Audio: ES8311 + NS4150B (wattage unknown); mics: 1 x MSM381A3729H9BPC; duplex full, echo
+  reference codec-internal
 
 ## Parts
 
@@ -30,7 +27,8 @@ backlight is the LP5562's W channel. The looks are approximate.
 | ioexp | [PI4IOE5V6408](../../../../crates/chips/src/io_expander/pi4ioe5v6408) | I2C |
 | imu | [BMI270](../../../../crates/chips/src/motion/bmi270) | I2C |
 
-Other parts: LP5562 (4-channel LED driver: RGB LED + LCD backlight (W)); NH-B2020RGBA-HF (RGB LED); PMS150G-U6 (small helper MCU (U7))
+Other parts: LP5562 (4-channel LED driver: RGB LED + LCD backlight (W)); NH-B2020RGBA-HF (RGB
+LED); PMS150G-U6 (small helper MCU (U7))
 
 ## Links
 
@@ -46,18 +44,23 @@ Other parts: LP5562 (4-channel LED driver: RGB LED + LCD backlight (W)); NH-B202
 - firmware: [M5Stack ESPHome voice satellite (official)](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/atoms3r-voice-base-satellite.factory.yaml)
 - firmware: [M5Stack ESPHome base package](https://github.com/m5stack/esphome-yaml/blob/main/common/atoms3r-voice-base-satellite.yaml)
 - firmware: [M5Stack HA tutorial](https://docs.m5stack.com/en/homeassistant/applications/voice_assistant/atoms3r_atomic_voice_base)
-- sources: [M5GFX: boards/m5atoms3r.json](https://github.com/m5stack/M5GFX/tree/master/extras/board_spec/boards/m5atoms3r.json), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h), [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc), [shop.m5stack.com](https://shop.m5stack.com/products/atoms3r-ai-chatbot-kit-8mb-psram-v1b)
-- runnable images: [firmware.toml](firmware.toml)
+- sources: [M5GFX: boards/m5atoms3r.json](https://github.com/m5stack/M5GFX/tree/master/extras/board_spec/boards/m5atoms3r.json),
+  [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h),
+  [xiaozhi-esp32: codecs/es8311_audio_codec.cc](https://github.com/78/xiaozhi-esp32/blob/main/main/audio/codecs/es8311_audio_codec.cc),
+  [shop.m5stack.com](https://shop.m5stack.com/products/atoms3r-ai-chatbot-kit-8mb-psram-v1b)
 
 ## Looks
 
-- AtomS3R 24.0 x 24.0 x 12.9 mm, 6.6 g, 128x128 screen on top that is also the button ([docs](https://docs.m5stack.com/en/core/AtomS3R)); Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
-- 3D models: [AtomS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126_AtomS3R/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
-- inputs: button: screen-press user button (G41) + reset; imu: BMI270 (Bosch Sensortec) - 0x68 on SYS I2C (G45/G0); ir: MHS153IRCT (MEIHUA) - IR transmitter (G47)
+- AtomS3R 24.0 x 24.0 x 12.9 mm, 6.6 g, its screen is also the button
+  ([docs](https://docs.m5stack.com/en/core/AtomS3R)); Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
+- 3D models: [AtomS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126_AtomS3R/Structures),
+  [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
+- inputs: screen-press user button (G41) and reset; BMI270 at 0x68 on SYS I2C (G45/G0; no BMM150
+  listed for this AtomS3R, only for CAM/M12); MHS153IRCT IR transmitter (G47)
 
-## Confidence
+## Known discrepancies
 
-high - All key parts on official schematics. Display controller varies by revision: docs/kit spec say ST7735 (V1B), M5GFX and xiaozhi auto-detect ST7735S vs GC9107. BMM150 not listed for the display AtomS3R V1B (only on CAM/M12). Panel maker and amp wattage unknown.
+- The looks are approximate.
 
 ## Correctness
 

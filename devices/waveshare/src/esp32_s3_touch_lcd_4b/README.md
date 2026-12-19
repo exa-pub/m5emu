@@ -1,14 +1,17 @@
 # Waveshare ESP32-S3-Touch-LCD-4B
 
-ESP32-S3 board with a 4.0" 480x480 IPS LCD (ST7701, RGB) display; audio: ES8311 + ES7210 + NS4150B.
-
-Research records: `waveshare-esp32-s3-touch-lcd-4b` (fit ideal). Emulated as `--device esp32-s3-touch-lcd-4b` ([mod.rs](mod.rs), [device.toml](device.toml)). The factory image sets the ST7701S up over the 3-wire SPI it bit-bangs through the TCA9554, boots to its esp-brookesia launcher on the RGB interface, opens its apps by touch (GT911) and its spectrum analyser hears the page's microphone through the ES7210; xiaozhi v2.6.0 boots to Wi-Fi configuration and plays its prompt through the ES8311 and the NS4150B (enabled by the expander's EXIO3). The order of the two side keys is a guess.
+Emulated as `esp32-s3-touch-lcd-4b`. Parts on pins and wiring: [mod.rs](mod.rs); description and
+looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml). Firmware
+sets the ST7701S up over a 3-wire SPI it bit-bangs on TCA9554 pins, then drives it over RGB; the
+expander's EXIO3 enables the NS4150B.
 
 ## Summary
 
 - SoC: ESP32-S3R8, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
 - Display: 4.0" 480x480 IPS LCD (ST7701, RGB); touch GT911
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS (part unlabeled); duplex full, echo
+  reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic;
+  wired in the model)
 
 ## Parts
 
@@ -29,7 +32,6 @@ Other parts: CH343P (USB-UART bridge); EMH4T2R (dual transistor for DTR/RTS auto
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-4b.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4B/ESP32-S3-Touch-LCD-4B.pdf
@@ -38,14 +40,15 @@ Other parts: CH343P (USB-UART bridge); EMH4T2R (dual transistor for DTR/RTS auto
 
 ## Looks
 
-- white 86-type panel 86.5 x 86.5 x 14 mm, visible 71.93 x 71.93 mm; right edge: 2 buttons, 2 USB-C; back: 2x10 header, battery socket; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B#dimensions)
+- white "86 box" wall panel 86.5 x 86.5 x 14 mm, visible 71.93 x 71.93 mm; right edge: 2 buttons,
+  2 USB-C; back: 2x10 header, battery socket; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B#dimensions)
 - inputs: BOOT button; PWRKEY (AXP2101); capacitive touch (5-point); IMU QMI8658A (QST)
 - battery: PH2.0 2-pin 3.7 V Li-po header
 - ports and extras: second USB-C via CH343P USB-UART; 2.0 mm expansion header
 
-## Confidence
+## Known discrepancies
 
-high - Schematic read. ST7701 is initialised over 3-wire SPI bit-banged on TCA9554 pins (xiaozhi). Mic part unlabeled. Smart '86 box' wall-panel form factor.
+- The order of the two side keys is a guess.
 
 ## Correctness
 

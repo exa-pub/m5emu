@@ -10,11 +10,6 @@ without a base. With the Atomic Echo Base under them they are
 - Parts on pins and wiring: [mod.rs](mod.rs) (from the schematics, M5GFX's board data and
   M5Unified's pin tables)
 
-Emulated: the AtomS3 UserDemo v0.1 boots to its WiFi scan page and pages on the screen key; the
-AtomS3R User Demo v0.3 detects an AtomS3R, runs its start-up animation and its demo on the
-ST7735S with the LP5562 lighting the backlight; UIFlow2.0 v2.5.5 for the AtomS3 Lite boots to
-the MicroPython REPL on its USB CDC port, lights the WS2812C and reads the key.
-
 ## Summary
 
 - AtomS3: ESP32-S3FN8 (8 MB flash in the package, no PSRAM); 0.85" 128 × 128 IPS LCD (GC9107,

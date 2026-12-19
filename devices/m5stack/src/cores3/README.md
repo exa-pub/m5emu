@@ -1,19 +1,21 @@
 # M5Stack CoreS3
 
-`cores3`, an ESP32-S3 device with a 2.0" 320x240 IPS LCD (ILI9342C, ILI9342E from 2026-08-07, SPI);
-audio: ES7210 + AW88298; camera: GC0308.
+Emulated as `cores3` and `cores3-se`, the CoreS3 SE, without camera, IMU, magnetometer and light
+sensor (its UserDemo greys those parts out). Parts on pins and wiring, with the pin table at its
+top (taken from M5GFX's CoreS3 support): [mod.rs](mod.rs); description and looks:
+[device.toml](device.toml); official firmware: [firmware.toml](firmware.toml).
 
 - Product page: <https://docs.m5stack.com/en/core/CoreS3>
-- `cores3-se`: the CoreS3 SE, without camera, IMU, magnetometer and light sensor; its UserDemo v0.6
-  boots, greys those parts out and opens its launcher by touch
-- Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
-- Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top; taken from M5GFX's CoreS3 support)
 
 ## Summary
 
-- SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
-- Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI); touch FT6336U (FocalTech)
-- Audio: ES7210 + AW88298; mics: 2 x MSM381A3729H9BPC; duplex full, echo reference board-loopback (ES7210 MIC3 from the AW88298's speaker output, per the schematic; wired in the model)
+- SoC: ESP32-S3, in chip on board: ESP32-S3 + external quad PSRAM (U7 'ESPSRAM') + W25Q128 16 MB
+  flash, 2 cores at 240 MHz; 16 MB flash, 8 MB quad PSRAM
+- Display: 2.0" 320x240 IPS LCD (ILI9342C (ILI9342E from 2026-08-07), SPI; panel maker unknown);
+  touch FT6336U (FocalTech)
+- Audio: ES7210 + AW88298 (speaker impedance not stated); mics: 2 x MSM381A3729H9BPC; duplex full,
+  echo reference board-loopback (ES7210 MIC3 from the AW88298's speaker output, per the
+  schematic; wired in the model)
 - Camera: GC0308
 
 ## Parts
@@ -47,20 +49,21 @@ Other parts: W25Q128 (16 MB flash)
 - firmware: [esp-bsp m5stack_core_s3](https://github.com/espressif/esp-bsp/tree/master/bsp/m5stack_core_s3)
 - firmware: [M5Stack ESPHome voice satellite (cores3.factory.yaml)](https://github.com/m5stack/esphome-yaml/blob/main/examples/voice-assistant/cores3.factory.yaml)
 - firmware: [M5Unified / M5GFX (board_M5StackCoreS3)](https://github.com/m5stack/M5Unified)
-- sources: [esphome-yaml: common/cores3-satellite-base.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/cores3-satellite-base.yaml), [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cores3-esp32s3-iotdevelopment-kit)
-- runnable images: [firmware.toml](firmware.toml)
+- sources: [esphome-yaml: common/cores3-satellite-base.yaml](https://github.com/m5stack/esphome-yaml/blob/main/common/cores3-satellite-base.yaml),
+  [shop.m5stack.com](https://shop.m5stack.com/products/m5stack-cores3-esp32s3-iotdevelopment-kit)
 
 ## Looks
 
-- CoreS3 54.0 x 54.0 x 15.5 mm; with DinBase 69.0 x 54.0 x 31.5 mm; 72.7 g ([docs](https://docs.m5stack.com/en/core/CoreS3))
-- GC0308 camera and LTR-553 proximity sensor above the screen; ports: USB-C, Port A on the unit; DinBase adds Port B, Port C and a DC 9-24 V 5521 jack
-- drawing: [cores3.dxf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/CoreS3/cores3.dxf); 3D models: [CoreS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128_CoreS3/Structures), [SE STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128-SE_CoreS3-SE/Structures)
-- inputs: touch: FT6336U (FocalTech) - capacitive touch panel; imu: BMI270 (Bosch Sensortec) - 6-axis; imu: BMM150 (Bosch Sensortec) - 3-axis magnetometer; sensor: LTR-553ALS-WA (Lite-On) - proximity and ambient light; button: power and reset buttons; no user button
+- CoreS3 54.0 x 54.0 x 15.5 mm; with DinBase 69.0 x 54.0 x 31.5 mm; 72.7 g
+  ([docs](https://docs.m5stack.com/en/core/CoreS3))
+- camera and LTR-553 proximity sensor above the screen; ports: USB-C, Port A on the unit; DinBase
+  adds Port B, Port C and a DC 9-24 V 5521 jack
+- drawing: [cores3.dxf](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/CoreS3/cores3.dxf);
+  3D models: [CoreS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128_CoreS3/Structures),
+  [SE STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K128-SE_CoreS3-SE/Structures)
+- inputs: touch panel, BMI270, BMM150 magnetometer, LTR-553ALS-WA proximity and light sensor;
+  power and reset buttons, no user button
 - battery: 500 mAh Li-ion (internal)
-
-## Confidence
-
-high - All key parts on the v1.0 schematic (ES7210, AW88298, 2x MSM381A3729H9BPC, AXP2101, AW9523B, BM8563, BMM150, W25Q128) and the AEC loop (AW88298 out -> ES7210 MIC3). Speaker impedance not stated; display panel maker unknown. Census hint ILI9341 is wrong: ILI9342C/E.
 
 ## Known discrepancies
 

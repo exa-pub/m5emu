@@ -1,10 +1,9 @@
 # Waveshare ESP32-S3-Touch-LCD-1.85 / 1.85B / 1.85C
 
-ESP32-S3 board with a 1.85" 360x360 TFT LCD (ST77916, QSPI) display; audio: ES8311 + ES7210 + NS4150B. 3 variants below.
-
-Research records: `waveshare-esp32-s3-touch-lcd-1.85--1-85b-es7210-es8311`, `waveshare-esp32-s3-touch-lcd-1.85--1-85c-es7210-es8311-round`, `waveshare-esp32-s3-touch-lcd-1.85--1-85-no-codec-i2s-mic-amp` (fit good, ideal). The 1.85B, 1.85C and the plain 1.85 are emulated as `--device esp32-s3-touch-lcd-1.85b`, `--device esp32-s3-touch-lcd-1.85c` and `--device esp32-s3-touch-lcd-1.85` ([mod.rs](mod.rs), [device.toml](device.toml)). The plain 1.85's factory image (Waveshare's ESP-IDF example) shows its Onboard and music tabs and takes touches from its CST816 on a bus of its own (GPIO 1, 3); xiaozhi's 1.85 build reaches Wi-Fi configuration on it and plays its prompt through the PCM5101A. On the 1.85B and 1.85C that factory image finds no touch controller there and restarts: it is built for the plain 1.85. The 1.85B and 1.85C factory images boot to their UIs and react to touch (the 1.85B's esp-brookesia launcher and its apps, the 1.85C's parameter, music and position tabs); xiaozhi v2.6.0 boots to Wi-Fi configuration on both and plays its prompt through the ES8311 and the NS4150B. The 1.85B factory image writes its battery profile into the BQ27220's data memory once and finds the gauge ready. Open: the 1.85B's PWR key (a power controller) and the SDMMC cards of the 1.85C and the plain 1.85 are not modelled.
-
-Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's ICS-43434 on the right slot (the V1's MSM261S4030H0R answers alike); the APA2068 amplifier is taken as always on, and the power latch (GPIO 7) does not cut the supply.
+Emulated as `esp32-s3-touch-lcd-1.85b`, `esp32-s3-touch-lcd-1.85c` and `esp32-s3-touch-lcd-1.85`
+(the plain 1.85). Parts on pins and wiring: [mod.rs](mod.rs); description and looks:
+[device.toml](device.toml); official firmware: [firmware.toml](firmware.toml). The plain 1.85's
+CST816 sits on an I2C bus of its own (GPIO 1, 3).
 
 ## Common to all variants
 
@@ -15,7 +14,9 @@ Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's
 ### 1.85B (ES7210+ES8311)
 
 - Display: 1.85" 360x360 TFT LCD (ST77916, QSPI); touch CST816S
-- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS (part unlabeled); duplex full, echo
+  reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic;
+  wired in the model); speaker in the case on pads, its spec not given
 
 ### 1.85C (ES7210+ES8311, round)
 
@@ -25,7 +26,8 @@ Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's
 ### 1.85 (no codec, I2S mic+amp)
 
 - Display: 1.85" 360x360 IPS LCD (ST77916, QSPI); touch CST816
-- Audio: PCM5101APWR + APA2068KAI-TRG; mics: 1 x MSM261S4030H0R (V1) / ICS-43434 (V2.1); duplex full, echo reference software-only
+- Audio: PCM5101APWR + APA2068KAI-TRG; mics: 1 x MSM261S4030H0R (V1) / ICS-43434 (V2.1); duplex
+  full, echo reference software-only
 
 ## Parts
 
@@ -48,10 +50,10 @@ Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's
 | amp | [APA2068](../../../../crates/chips/src/audio/apa2068) | analog (GPIO enable) | 1.85 |
 | mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S | 1.85 |
 
+Other parts (1.85B): ECJ23001, its maker and exact function unverified.
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85b.htm
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85c.htm
 - product: https://www.waveshare.com/esp32-s3-touch-lcd-1.85.htm
@@ -69,12 +71,19 @@ Known discrepancies (plain 1.85): the microphone is taken to be the V2.1 board's
 
 ## Looks
 
-- 1.85/1.85C: bare round board, glass dia. 55 mm, active dia. 45.68 mm; PWR/BOOT/RST left, USB-C bottom, microSD right; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C#dimensions); [1.85C-BOX PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/blob/main/hardware/dimensions/ESP32-S3-Touch-LCD-1.85C-dimension.pdf)
-- 1.85B: silver CNC aluminium badge dia. 61.6 x 14.6 mm, visible dia. 46.08 mm; edge: button, 2 mic holes, USB-C; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85B#dimensions)
+- 1.85/1.85C: bare round board, glass dia. 55 mm, active dia. 45.68 mm; PWR/BOOT/RST left, USB-C
+  bottom, microSD right; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C#dimensions);
+  [1.85C-BOX PDF](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/blob/main/hardware/dimensions/ESP32-S3-Touch-LCD-1.85C-dimension.pdf)
+- 1.85B: silver CNC aluminium badge dia. 61.6 x 14.6 mm, visible dia. 46.08 mm; edge: button,
+  2 mic holes, USB-C; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85B#dimensions)
 
-## Confidence
+## Known discrepancies
 
-1.85B (ES7210+ES8311): high - Rev1.1 schematic read (viewed). Mic part unlabeled; speaker is in the case on pads, spec not given; ECJ23001 maker and exact function unverified. No IO expander on ...
+- Plain 1.85: the microphone is taken to be the V2.1 board's ICS-43434 on the right slot (the
+  V1's MSM261S4030H0R answers alike); the APA2068 amplifier is taken as always on, and the power
+  latch (GPIO 7) does not cut the supply.
+- Not modelled: the 1.85B's PWR key (a power controller) and the SDMMC cards of the 1.85C and the
+  plain 1.85.
 
 ## Correctness
 

@@ -8,9 +8,6 @@ a WS1850S RFID reader and a buzzer; 6-36 V DC in, a battery connector, Port A an
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (from the docs' pin map, the schematic and M5GFX)
 
-Emulated: UIFlow2.0 v2.5.5 boots to its start-up screen, turns its pages with the encoder and
-takes touches. Not modelled: the WS1850S (nothing answers at 0x28), powering down through HOLD.
-
 ## Parts
 
 | Function | Part | Bus |
@@ -35,6 +32,11 @@ Other parts: the encoder (A G41, B G40; 16 detents, 64 pulses a turn), the key u
 
 51.0 × 51.0 × 32.3 mm, 46.3 g (docs); a white round body, a light grey knurled ring that turns,
 the round glass in its middle.
+
+## Known discrepancies
+
+- The WS1850S is not modelled: nothing answers at 0x28.
+- Powering down through HOLD is not modelled.
 
 ## Correctness
 

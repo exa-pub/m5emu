@@ -1,27 +1,22 @@
 # Waveshare ESP32-S3-e-Paper-3.97
 
-ESP32-S3 board with a 3.97" 800x480 e-paper (SSD1677, SPI) display; audio: ES8311 + NS4150B.
+Emulated as `esp32-s3-epaper-3.97`. Parts on pins and wiring: [mod.rs](mod.rs); description and
+looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml).
 
-Research records: `waveshare-esp32-s3-epaper-3.97` (fit ideal). Emulated as `--device esp32-s3-epaper-3.97` ([mod.rs](mod.rs), [device.toml](device.toml)):
-the SSD1677 e-paper, the TG28 (as the AXP2101 its driver takes it for), the ES8311 with its
-amplifier, the PCF85063A, the SHTC3, the QMI8658, BOOT, PWR and the dial. Proven with Waveshare's
-factory firmware (its launcher) and xiaozhi v2.6.0 (Wi-Fi setup screen; BOOT starts the audio
-test).
-
-The glass's first gate line is at the bottom: both firmwares write the RAM with Y counting down
-from row 479 (data entry 01h) with the gate scan not reversed (01h TB = 0), as LovyanGFX's driver
-for this panel explains ("Gates are reversed on this panel", `Panel_SSD1677.inl` L285-312); the
-model shows the rows the other way round for it, which makes the factory launcher (portrait, a
-quarter turn on the landscape glass) and xiaozhi's screen (landscape) both read correctly.
-
-Known discrepancies: the TG28 is modelled as an AXP2101; the QMI8658's address; the microSD
-card (SDMMC) and the LEDs are not modelled.
+The PMIC is an X-Powers TG28; xiaozhi drives it with its Axp2101 class (the nets are named
+AXP_SCL/SDA/IRQ), so it is register-compatible. The glass's first gate line is at the bottom: both
+firmwares write the RAM with Y counting down from row 479 (data entry 01h) with the gate scan not
+reversed (01h TB = 0), as LovyanGFX's driver for this panel explains ("Gates are reversed on this
+panel", `Panel_SSD1677.inl` L285-312). The model shows the rows the other way round, so the
+factory launcher (portrait) and xiaozhi (landscape) both read correctly.
 
 ## Summary
 
 - SoC: ESP32-S3R8, in ESP32-S3-WROOM-1-N16R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
-- Display: 3.97" 800x480 e-paper (SSD1677, SPI)
-- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS; duplex full, echo reference codec-internal
+  (Waveshare's product page swaps them; the module and the docs say this)
+- Display: 3.97" 800x480 e-paper (SSD1677, SPI), 4 grey levels; panel maker not stated
+- Audio: ES8311 + NS4150B; mics: 1 x analog MEMS (part unlabeled); duplex full, echo reference
+  codec-internal
 
 ## Parts
 
@@ -40,7 +35,6 @@ Other parts: TF-07F (microSD (TF) slot)
 
 ## Links
 
-- firmware to test with: [firmware.toml](firmware.toml)
 - product: https://www.waveshare.com/esp32-s3-epaper-3.97.htm
 - wiki: https://docs.waveshare.com/ESP32-S3-ePaper-3.97
 - schematic: https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf
@@ -52,13 +46,18 @@ Other parts: TF-07F (microSD (TF) slot)
 
 ## Looks
 
-- bare board 99.5 x 60.0 mm, R2 corners, active area 86.40 x 51.84 mm; rotary dial on the top edge, buttons on the bottom edge; [dimensions](https://www.waveshare.com/img/devkit/LCD/ESP32-S3-ePaper-3.97/ESP32-S3-ePaper-3.97-details-size.jpg); mechanical: [PDF/DXF/STEP zip](https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3-EPAPER-3.97.zip)
-- inputs: BOOT button; PWR button; 3-way rotary/dial navigation switch (up, press, down); IMU QMI8658A (QST)
+- bare board 99.5 x 60.0 mm, R2 corners, active area 86.40 x 51.84 mm; rotary dial on the top
+  edge, buttons on the bottom edge; [dimensions](https://www.waveshare.com/img/devkit/LCD/ESP32-S3-ePaper-3.97/ESP32-S3-ePaper-3.97-details-size.jpg);
+  mechanical: [PDF/DXF/STEP zip](https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3-EPAPER-3.97.zip)
+- inputs: BOOT button; PWR button; 3-way rotary/dial navigation switch (up, press, down); IMU
+  QMI8658A (QST)
 - battery: MX1.25 2-pin 3.7 V Li-po header; MX1.25 RTC backup battery header
 
-## Confidence
+## Known discrepancies
 
-high - Schematic read: PMIC is UP1 = TG28 (X-Powers), not an AXP2101 part number; xiaozhi drives it with its Axp2101 class (net names AXP_SCL/SDA/IRQ), so it is register-compatible. Panel datasheet: Driver IC SSD1677, 800x480, 4 grey levels per Waveshare; panel maker not stated. One mic (MIC2 footprint) into ES8311; mic part unlabeled. Waveshare's product page swaps flash/PSRAM ('8MB Flash and 16MB PSRAM'); the N16R8 module and docs say 16 MB flash, 8 MB PSRAM.
+- The TG28 is modelled as an AXP2101.
+- The QMI8658 is put at 0x6B; 0x6A and 0x6B both appear in the sources.
+- Not modelled: the microSD card (SDMMC) and the LEDs.
 
 ## Correctness
 

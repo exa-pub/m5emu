@@ -9,11 +9,6 @@ three keys and a 200 mAh battery held on by GPIO4.
 - Parts on pins and wiring: [mod.rs](mod.rs) (from the docs' pin table, the schematic, M5GFX and
   M5Unified)
 
-Emulated: the M5StickCPlus2 UserDemo V0.1 starts its microphone, runs its IMU test, moves on to
-the BM8563 clock on key A and beeps the buzzer; UIFlow2.0 v2.5.5 boots to its home screen.
-Not modelled: powering down from the battery (the board runs as with USB connected, which keeps
-it on whatever HOLD says).
-
 ## Parts
 
 | Function | Part | Bus |
@@ -38,6 +33,11 @@ Other parts: a passive buzzer on G2, the red LED and IR emitter on G19.
 48.0 × 24.0 × 13.5 mm, 16.7 g (docs); the orange body of the StickC Plus, the glass above the
 large M5 key, B on the right side, C (power) on the left side, the HAT header on the top edge,
 the Grove port on the bottom.
+
+## Known discrepancies
+
+- Powering down from the battery is not modelled: the board runs as with USB connected, which
+  keeps it on whatever HOLD says.
 
 ## Correctness
 

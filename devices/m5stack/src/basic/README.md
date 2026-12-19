@@ -10,7 +10,7 @@ Gray adds an IMU; M5GO and Fire add ten SK6812 LEDs in the base and an analog mi
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (pin table at its top)
 
-Not in the device research (which covers voice-capable boards).
+## Parts
 
 | Function | Part | Bus |
 | --- | --- | --- |
@@ -23,16 +23,23 @@ Not in the device research (which covers voice-capable boards).
 
 ## Links
 
-- firmware: [M5Unified](https://github.com/m5stack/M5Unified), [M5GFX](https://github.com/m5stack/M5GFX), [M5Stack (legacy Arduino library)](https://github.com/m5stack/M5Stack)
-- runnable images: [firmware.toml](firmware.toml)
+- firmware: [M5Unified](https://github.com/m5stack/M5Unified), [M5GFX](https://github.com/m5stack/M5GFX),
+  [M5Stack (legacy Arduino library)](https://github.com/m5stack/M5Stack)
 
 ## Looks
 
-- Basic 54.0 x 54.0 x 17.0 mm, 49.5 g; Gray 54.0 x 54.0 x 17.0 mm, 47.7 g; M5GO 54.0 x 54.0 x 21.0 mm, 56.4 g; Fire 54.0 x 54.0 x 28.6 mm, 62.6 g ([Basic](https://docs.m5stack.com/en/core/basic), [Fire](https://docs.m5stack.com/en/core/fire))
-- ports: USB-C, Grove Port A (HY2.0-4P), microSD; M5GO/Fire base adds Port B, Port C and ten SK6812 LEDs in two side bars
-- 3D models: [Core STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001/Structures), [Basic v2.7 shell parts STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001-V27_Basic_v2.7/Structures), [M5GO STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K006-V27_M5GO_IoT_Kit_v2.7/Structures), [Fire STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K007-V27_Fire_v2.7/Structures); [size drawing](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/BASIC%20v2.6/module%20size.jpg)
-
-Keys A, B, C under the screen (G39, G38, G37); red power key on the left side, handled by the IP5306 (click on, double click off).
+- Basic 54.0 x 54.0 x 17.0 mm, 49.5 g; Gray 54.0 x 54.0 x 17.0 mm, 47.7 g; M5GO 54.0 x 54.0 x
+  21.0 mm, 56.4 g; Fire 54.0 x 54.0 x 28.6 mm, 62.6 g ([Basic](https://docs.m5stack.com/en/core/basic),
+  [Fire](https://docs.m5stack.com/en/core/fire))
+- ports: USB-C, Grove Port A (HY2.0-4P), microSD; M5GO/Fire base adds Port B, Port C and ten
+  SK6812 LEDs in two side bars
+- 3D models: [Core STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001/Structures),
+  [Basic v2.7 shell parts STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K001-V27_Basic_v2.7/Structures),
+  [M5GO STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K006-V27_M5GO_IoT_Kit_v2.7/Structures),
+  [Fire STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/K007-V27_Fire_v2.7/Structures);
+  [size drawing](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/core/BASIC%20v2.6/module%20size.jpg)
+- keys A, B, C under the screen (G39, G38, G37); red power key on the left side, handled by the
+  IP5306 (click on, double click off)
 
 ## Known discrepancies
 

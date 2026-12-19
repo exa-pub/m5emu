@@ -1,21 +1,18 @@
 # M5Stack AtomS3 + Echo Base
 
 `atoms3-echo-base`, an ESP32-S3 device with a 0.85" 128x128 IPS LCD (GC9107, SPI); audio: ES8311 +
-NS4150B on the Atomic Echo Base.
+NS4150B on the Atomic Echo Base. The AtomS3 is end of life.
 
-- Product pages: <https://docs.m5stack.com/en/core/AtomS3>, <https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base>
 - Description and looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml)
 - Parts on pins and wiring: [mod.rs](mod.rs) (from M5GFX's AtomS3 data, the Echo Base schematic
   and the xiaozhi board)
 
-Emulated: the AtomS3 UserDemo v0.1 boots and pages on the screen key; xiaozhi v2.6.0 reads the
-panel's ID (GC9107), boots to its WiFi configuration screen and plays its prompt through the
-ES8311 and NS4150B.
-
 ## Summary
 
-- SoC: ESP32-S3, in ESP32-S3FN8 (chip on board, 8 MB in-package flash, no PSRAM), 2 cores at 240 MHz; 8 MB flash, no PSRAM
-- Display: 0.85" 128x128 IPS LCD (GC9107, SPI)
+- SoC: ESP32-S3, in ESP32-S3FN8 (chip on board, 8 MB in-package flash, no PSRAM), 2 cores at
+  240 MHz; 8 MB flash, no PSRAM
+- Display: 0.85" 128x128 IPS LCD (GC9107, SPI; panel maker unknown). M5GFX and xiaozhi also probe
+  for an ST7735S on the AtomS3, so some units may carry one.
 - Audio: ES8311 + NS4150B; mics: 1 x MSM381A3729H9BPC; duplex full, echo reference codec-internal
 
 ## Parts
@@ -45,18 +42,18 @@ Other parts: WS2812 (RGB LED (schematic U3))
 - datasheet: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/atom/Atomic%20Echo%20Base/NS4150B.pdf
 - firmware: [xiaozhi m5stack/atoms3-echo-base](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/m5stack/atoms3-echo-base)
 - firmware: [M5Unified / M5GFX (board_M5AtomS3)](https://github.com/m5stack/M5Unified)
-- sources: [M5GFX: m5/esp32s3.inl](https://github.com/m5stack/M5GFX/blob/master/src/board_detect/m5/esp32s3.inl), [shop.m5stack.com](https://shop.m5stack.com/products/atoms3-dev-kit-w-0-85-inch-screen), [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h)
-- runnable images: [firmware.toml](firmware.toml)
+- sources: [M5GFX: m5/esp32s3.inl](https://github.com/m5stack/M5GFX/blob/master/src/board_detect/m5/esp32s3.inl),
+  [shop.m5stack.com](https://shop.m5stack.com/products/atoms3-dev-kit-w-0-85-inch-screen),
+  [esp-adf: include/es8311_codec.h](https://github.com/espressif/esp-adf/blob/master/components/esp_codec_dev/device/include/es8311_codec.h)
 
 ## Looks
 
-- AtomS3 24.0 x 24.0 x 12.9 mm, 6.9 g, 0.85" 128x128 screen on top that is also the button; Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
-- 3D models: [AtomS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C123_AtomS3/Structures), [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
-- inputs: button: screen-press button (G41) + reset; imu: MPU6886 (TDK InvenSense) - 0x68 on G38/G39, shared with the Echo Base I2C
-
-## Confidence
-
-high - Controller confirmed on schematic + spec (ESP32-S3FN8, GC9107, MPU6886). M5GFX and xiaozhi also probe for an ST7735S panel on AtomS3, so some units may carry ST7735S instead of GC9107. Panel maker unknown. Product is EOL.
+- AtomS3 24.0 x 24.0 x 12.9 mm, 6.9 g, its screen is also the button; Atomic Echo Base 24.0 x
+  24.0 x 14.1 mm, 6.5 g
+- 3D models: [AtomS3 STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C123_AtomS3/Structures),
+  [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
+- inputs: screen-press button (G41) and reset; MPU6886 at 0x68 on G38/G39, shared with the Echo
+  Base's I2C
 
 ## Correctness
 
