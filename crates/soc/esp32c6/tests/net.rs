@@ -3,6 +3,7 @@
 //! ignored by default like the other firmware tests.
 #[path = "../../tests/common.rs"]
 mod common;
+use esp32c6::board::NoBoard;
 use esp32c6::net::Network;
 
 fn contiki_dir() -> String {
@@ -33,8 +34,8 @@ fn external_two_motes_exchange_nullnet_broadcasts() {
     // different MACs: Contiki takes its link-layer address from the efuses and drops a frame
     // that looks like its own. Staggered starts: two identical images booted together stay in
     // lockstep and collide forever (see the module docs).
-    net.add([0x02, 0, 0, 0, 0, 1], 2 << 20, 0, 0.0, 0.0, "none").unwrap();
-    net.add([0x02, 0, 0, 0, 0, 2], 2 << 20, 1_300_000_000, 2.0, 0.0, "none").unwrap();
+    net.add([0x02, 0, 0, 0, 0, 1], 2 << 20, 0, 0.0, 0.0, Box::new(NoBoard));
+    net.add([0x02, 0, 0, 0, 0, 2], 2 << 20, 1_300_000_000, 2.0, 0.0, Box::new(NoBoard));
     for i in 0..2 { load(&mut net, i, &rom, &dir); }
     net.boot();
     net.run_until(30_000_000_000);
@@ -51,27 +52,16 @@ fn external_two_motes_exchange_nullnet_broadcasts() {
     assert!(net.nodes[0].rx + net.nodes[1].rx > 0, "no frame was taken by a radio");
 }
 
+/// A node runs on the board it is given (the network names none of its own).
 #[test]
-fn unknown_board_does_not_add_a_node() {
+fn a_node_keeps_the_board_it_was_given() {
+    #[derive(emu_snap::Snap)]
+    struct Probe;
+    impl esp_soc::BoardModel for Probe { fn name(&self) -> &'static str { "probe" } }
     let mut net = Network::new();
-    assert_eq!(net.add([0; 6], 1 << 20, 0, 0.0, 0.0, "none"), Ok(0));
-    for name in ["", "typo", "s3", "atech14"] {
-        let error = net.add([1; 6], 1 << 20, 0, 0.0, 0.0, name).unwrap_err();
-        assert!(error.contains("unknown ESP32-C6 board"), "{error}");
-        assert_eq!(net.nodes.len(), 1);
-    }
-    assert_eq!(net.add([2; 6], 1 << 20, 0, 0.0, 0.0, "bare"), Ok(1));
-}
-
-#[test]
-fn supported_network_board_aliases_keep_the_selected_board() {
-    let mut net = Network::new();
-    for (name, canonical) in [
-        ("none", "none"), ("bare", "none"),
-        ("waveshare-c6-lcd147", "waveshare-c6-lcd147"),
-        ("c6-lcd147", "waveshare-c6-lcd147"), ("lcd147", "waveshare-c6-lcd147"),
-    ] {
-        let index = net.add([0; 6], 1 << 20, 0, 0.0, 0.0, name).unwrap();
-        assert_eq!(net.nodes[index].m.bus.board.name(), canonical);
-    }
+    assert_eq!(net.add([0; 6], 1 << 20, 0, 0.0, 0.0, Box::new(NoBoard)), 0);
+    assert_eq!(net.add([1; 6], 1 << 20, 0, 0.0, 0.0, Box::new(Probe)), 1);
+    assert_eq!(net.nodes[0].m.bus.board.name(), "none");
+    assert_eq!(net.nodes[1].m.bus.board.name(), "probe");
+    assert_eq!(net.led(1), (0, 0), "no LEDs on a probe");
 }

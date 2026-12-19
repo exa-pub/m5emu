@@ -214,7 +214,11 @@ evidence per module, the risk register and the audit plan.
 
 ## Where things go
 
-The layout and its rules are in [CLAUDE.md](CLAUDE.md). Adding a device or a chip is described
+The layout and its rules are in [CLAUDE.md](CLAUDE.md); `crates/m5emu/tests/architecture.rs` checks
+them on every `cargo test`: which layers each crate may depend on, that no core or SoC crate
+implements a board, and that neither they, the board kit nor the page name a device or vendor
+outside comments. A SoC's tests drive generic stand-in boards (`esp32s3/tests/support/boards.rs`),
+not a device. An exception goes into the test's `ALLOWED` list with its reason. Adding a device or a chip is described
 in [devices/README.md](devices/README.md); which devices and chips exist is in
 [docs/catalog.md](docs/catalog.md). The computer on the other end of a USB cable is `crates/core/esp-soc/src/usb_host.rs`: it
 enumerates whatever device controller model implements `esp_periph::UsbPort` and binds class

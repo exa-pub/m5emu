@@ -52,7 +52,6 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Xtensa interpreter | E3 `semantics`, `isa_regressions`, `pie` tests (hand-written vectors); E4 the 368 ESP32 and S3 proofs | medium | no independent oracle for semantics (the JIT is compared with this interpreter, so a shared mistake is invisible); FFT rounding E1; PS.EXCM and loop-back, alignment exception causes unverified |
 | Xtensa JIT x86-64 | E5 `jit_parity` (20,000 random programs per CI run); E5 (manual) lockstep on 9 ESP32/S3 images | high | parity misses L32R literals, the CCOMPARE chain deadline, interrupt lines, stores into code, and does not compare INTERRUPT, INTENABLE, CCOMPARE, EXCSAVE, CPENABLE or PIE state |
 | Xtensa JIT AArch64 | E5 (manual) claimed on Apple hosts; the encoder test compiles only on aarch64 | low | parity is x86-only; CI never runs a test on arm64 yet ships arm64 binaries |
-| Xtensa JIT WASM | none: compiled only for `wasm32`, which nothing builds | E0 | about 9k lines of unbuilt code |
 | RISC-V decoder | E5 `objdump_diff` (C3 and C6 ROM and app corpora); PIE tables generated from Espressif LLVM | high | PIE v2/v3 against objdump manual (`RISCV_PIE`) |
 | RISC-V interpreter | E3 `semantics` (CLIC, Zcmp, atomics, FPU), `fpu`, `core` tests; E4 the 112 C3/C5/C6/P4/S31 proofs (and 26 co-processor roles) | medium | no independent oracle; CSR side effects beyond the tested set |
 | RISC-V JIT x86-64 | E5 `jit_parity` (20,000 programs per CI run, incl. hardware loops, device window, store into its own block); E5 (manual) lockstep eager on C5, P4, P4X, two co-processor pairs, four C3 boards | high | parity never raises `cpu.irq`; MIE, MTVEC, CLIC levels, JVT, PIE and `csr_other` not compared |
@@ -64,9 +63,9 @@ hand), **low** (E4 alone, or mostly E1/E2).
 | Co-processor link | E4 26 co-processor proofs; E5 (manual) branch and snapshot tests with P4+C6 and P4+C5 | medium | the 100 µs turn and the partition table are E1; catch-up silently stops after 1000 yields |
 | `esp-periph` | E3 113 tests (TRM numbers rarely asserted) plus the GDMA walk, SDMMC and SDIO robustness tests and every SoC's register fuzz test, E4 through every proof, E2 for blocks citing headers | medium-low | no tests for `mmio`, `regram`, `timg`, `systimer`, `rtc_cntl`; no reset value or access type checked against SVDs; timer alarm semantics differ from the ESP32's own; OUT_LINK RESTART reloads the head |
 | ESP32 | E4 59 proofs; E3 60 tests; E5 (manual) lockstep on 9 images; 25 guesses in code | medium | BT core 20 guesses (E1); unmodelled registers read 0 |
-| ESP32-S3 | E4 309 proofs; E3 218 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only; board models in the SoC crate |
+| ESP32-S3 | E4 309 proofs; E3 197 tests (DMA tests cite registers) | medium-high | 116 proofs golden-only |
 | ESP32-C3 | E4 12 proofs; E3 41 tests | medium | |
-| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 61 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
+| ESP32-C6 | E4 33 proofs and 24 co-processor roles; E3 57 tests and the register fuzz test; BLE baseband reverse-engineered (E1 list in its README) | medium | |
 | ESP32-C5 | E4 15 proofs and 2 co-processor roles; E3 4 tests and the register fuzz test; 8 guesses | low | CLIC nearly untested |
 | ESP32-P4 | E4 45 proofs (44 with console); E3 16 tests | medium-low | DSI, CSI, PPA, 2D-DMA without tests |
 | ESP32-S31 | E4 7 proofs; E3 3 tests; WiFi offsets partly E1 | low | |
