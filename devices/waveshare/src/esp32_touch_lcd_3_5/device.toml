@@ -25,6 +25,90 @@ package = "ESP32-D0WDR2-V3"
 flash_mb = 16
 psram_mb = 2
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-touch-lcd-3.5` (config.h; the `.cc`:
+# the AXP2101 at 0x34, the expander's pins, the ST7796 driven BGR and inverted with its rows and
+# columns exchanged, the PWR key read high on GPIO36 at L291) and Waveshare's wiki (the Arduino
+# examples' expander pins). TCA9554 (0x20): EXIO0 the LCD's reset, EXIO1 the touch controller's
+# (low = reset), EXIO2 the NS4150B's CTRL (high = on). xiaozhi names GPIO3 (U0RXD) as I2S MCLK; the
+# factory image uses no MCLK, and the ES8311 is taken to clock from BCLK.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 100 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 23, miso = 19 },
+  { id = "i2s", kind = "i2s", bclk = 2, ws = 4, dout = 12, din = 34 },
+]
+key = [{ id = "boot", pin = 0 }]
+# the PWR key reads high on GPIO36 while it is pressed
+input = [{ to = "gpio36", from = { from = "pmic.pwron", active = "low" }, guess = "the PWR key reaches GPIO36 as well as the AXP2101's PWRON" }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+speaker = "io.p2"
+
+# ALDO1 on at 3.3 V from power-on (xiaozhi enables it itself)
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on)"
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+int = 37
+reset = { from = "io.p1", active = "low" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 12
+din = 34
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the IPS glass in front of the ST7796: the firmware inverts it, sets BGR and mirrors X for an
+# upright, true-coloured picture (as on Waveshare's C5 and P4 3.5" boards)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+cs = 5
+dc = 27
+reset = { from = "io.p0", active = "low" }
+backlight = "gpio25"
+glass = { base = "ST7796", name = "ST7796-ESP32-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 15
+
 [device.look]
 width = 95.11
 height = 63.67

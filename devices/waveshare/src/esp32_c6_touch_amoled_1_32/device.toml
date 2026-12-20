@@ -24,6 +24,61 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from Waveshare's ESP-IDF BSP (`waveshare/esp32_c6_touch_amoled_1_32` 2.0.0, header L35-56:
+# the touch panel's INT and RST not connected) and xiaozhi-esp32 v2.6.0
+# `main/boards/waveshare/esp32-c6-touch-amoled-1.32` (config.h; the `.cc`: the column gap of 6,
+# MADCTL C0h, the latch driven high and the start waiting for the PWR key's line to read high),
+# Waveshare's schematic (NS4150B CTRL on GPIO23 with a pull-down). Not modelled: the battery
+# voltage on GPIO0. An AMOLED makes its own light: its brightness is its WRDISBV register.
+[device.wiring]
+outputs = ["speaker", "power latch"]
+load = { base_ma = 110 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "qspi", kind = "spi", sclk = 18, mosi = 19 },
+  { id = "i2s", kind = "i2s", mclk = 15, bclk = 3, ws = 5, dout = 6, din = 4 },
+]
+key = [{ id = "boot", pin = 9 }, { id = "power", pin = 1 }]
+
+[device.wiring.lines]
+# the NS4150B's CTRL (high = on)
+speaker = { all = ["gpio23"] }
+# high keeps the board running on the cell
+"power latch" = { all = ["gpio2"], guess = "the latch is shown but does not cut the supply" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 6
+din = 4
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst820"
+bus = "i2c"
+address = 0x15
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the round glass, mounted half a turn from the CO5300's scan (xiaozhi turns its picture with
+# MADCTL C0h); the controller is taken to scan 478 sources and 466 gates so that the mirrors turn
+# the picture within the glass, as on the ESP32-S3-Touch-AMOLED-1.32
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 22
+reset = { from = "gpio21", active = "low" }
+glass = { base = "CO5300-466x466", name = "CO5300-466x466-C6-1.32", width = 466, height = 466, x = 6, mem_width = 478, mem_height = 466, upside_down = true }
+guess = "the glass is mounted half a turn from the CO5300's scan and the controller scans 478 x 466, as on the ESP32-S3 sibling"
+
 [device.look]
 width = 36.5
 height = 36.5

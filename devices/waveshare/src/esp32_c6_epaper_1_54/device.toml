@@ -25,6 +25,89 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from Waveshare's wiki (docs.waveshare.com/ESP32-C6-ePaper-1.54, the pin table) and
+# schematic (the EA3036's EN pins on EXIO0 and EXIO1) and xiaozhi-esp32 v2.6.0
+# `main/boards/waveshare/esp32-c6-epaper-1.54` (config.h; `board_power_bsp.cc` L25-42: EXIO0, 1
+# and 5 high, EXIO3 with the audio's supply, the LED blinked on EXIO4; `custom_lcd_display.cc`:
+# the SSD1681's set-up, BUSY high while busy; the start waiting while GPIO2 reads low). TCA9554
+# (0x20): EXIO0 the e-paper's supply and EXIO1 the audio's (an EA3036's enables, high = on), EXIO2
+# the clock's INT, EXIO3 the NS4150B's CTRL, EXIO4 the green LED, EXIO5 the battery latch (high =
+# keep running). Not modelled: the clock's and the expander's interrupts. The cell is the
+# ETA6098's, read on GPIO0 through its 1:2 divider.
+[device.wiring]
+outputs = ["led", "speaker", "power latch"]
+load = { base_ma = 50 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 8 },
+  { id = "spi", kind = "spi", sclk = 6, mosi = 5, miso = 4 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 21, ws = 22, dout = 23, din = 20 },
+]
+key = [{ id = "boot", pin = 9 }, { id = "pwr", pin = 2 }]
+battery = { pin = 0, ratio = 0.5 }
+
+[device.wiring.lines]
+audio_power = "io.p1"
+led = { from = "io.p4", guess = "the LED lights while EXIO4 is high" }
+# the NS4150B plays while the audio's supply is on and its CTRL is high
+speaker = { all = ["audio_power", "io.p3"] }
+"power latch" = { from = "io.p5", guess = "the latch is shown but does not cut the supply" }
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+din = 20
+supply = "audio_power"
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "charger"
+chip = "eta6098"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# an e-paper has no backlight
+[[device.wiring.part]]
+id = "epd"
+chip = "ssd1681"
+bus = "spi"
+cs = 7
+dc = 15
+busy = 10
+reset = { from = "gpio11", active = "low" }
+supply = "io.p0"
+backlight = "low"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 3
+
 [device.look]
 width = 39.8
 height = 53.0

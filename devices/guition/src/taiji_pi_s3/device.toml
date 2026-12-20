@@ -39,7 +39,7 @@ ports = [
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/taiji-pi-s3` (config.h; `taiji_pi_s3.cc`: the
 # ST77916 mirrored in both axes, the mute line driven high at start, the CST816S polled by a timer,
 # a short tap toggling the chat; config.json: the `-pdm` build for the PDM microphone). The panel
-# is on quad SPI: D0..D3 on GPIO 11..14, no D/C line (255). No schematic is published: the
+# is on quad SPI: D0..D3 on GPIO 11..14, no D/C line. No schematic is published: the
 # amplifier and microphone parts are unnamed (a generic I2S amplifier and microphone stand in).
 # The microSD slot is not modelled.
 [common.wiring]
@@ -56,7 +56,7 @@ part = [
   # GPIO 48 high unmutes the amplifier (low or floating mutes it: a guess for a floating line)
   { id = "amp", chip = "i2s_amp", i2s = "amp", dout = 17, enable = "speaker", guess = "the amplifier is unnamed: a generic I2S amplifier stands in" },
   # the round glass, mounted half a turn (xiaozhi mirrors both axes)
-  { id = "lcd", chip = "st77916", bus = "spi", cs = 10, dc = 255, reset = { from = "gpio47", active = "low" }, backlight = 15, glass = { base = "ST77916", name = "ST77916-taiji", width = 360, height = 360, upside_down = true }, guess = "the glass is taken as mounted half a turn because xiaozhi mirrors both axes" },
+  { id = "lcd", chip = "st77916", bus = "spi", cs = 10, reset = { from = "gpio47", active = "low" }, backlight = 15, glass = { base = "ST77916", name = "ST77916-taiji", width = 360, height = 360, upside_down = true }, guess = "the glass is taken as mounted half a turn because xiaozhi mirrors both axes" },
   { id = "mic", chip = "i2s_mic", i2s = "mic", din = 46, guess = "the microphone is unnamed: a generic I2S or PDM microphone stands in" },
 ]
 key = [{ id = "boot", pin = 0 }]
