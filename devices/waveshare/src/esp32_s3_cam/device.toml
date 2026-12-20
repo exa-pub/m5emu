@@ -43,14 +43,18 @@ ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [14.0, 37.0, 9.0, 1
 # (mirrored in X) with an FT6336 (0x38). Firmware chooses the module when it is built; only the
 # camera is probed. The backlight's PWM is its brightness, as Waveshare's BSP writes it: the board
 # takes LCD_BL straight from the CH32V003's EXIO_PWM1 (schematic Rev1.1), and the LCD module
-# switches its LED cathode with an NPN, so a high level lights it. Not modelled: the latch and the
-# microSD card (SDMMC).
+# switches its LED cathode with an NPN, so a high level lights it. The microSD runs 1-bit SDMMC on
+# the UART0 pads. Not modelled: the latch and the microSD card (its pins are listed).
 [common.wiring]
 outputs = ["speaker", "led"]
 load = { base_ma = 160, terms = [{ of = "backlight", ma = 80 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
   { id = "i2s", kind = "i2s", mclk = 10, bclk = 11, ws = 12, dout = 14, din = 13 },
+  # https://github.com/waveshareteam/waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_s3_cam_ovxxxx/include/bsp/esp32_s3_cam_ovxxxx.h#L113-L124
+  { id = "dvp", kind = "dvp", xclk = 38, pclk = 41, vsync = 17, href = 18, data = [45, 47, 48, 46, 42, 40, 39, 21] },
+  # https://github.com/waveshareteam/waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_s3_cam_ovxxxx/include/bsp/esp32_s3_cam_ovxxxx.h#L131-L133
+  { id = "sd", kind = "sdmmc", clk = 16, cmd = 43, data = [44, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "power", pin = 15 }]
 
@@ -90,7 +94,13 @@ id = "camera"
 chip = "ov5640"
 bus = "i2c"
 address = 0x3c
+dvp = "dvp"
 pwdn = { from = "io.p3", guess = "the camera's PWDN is high while the expander's P3 is an input" }
+
+[[common.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[common.wiring.part]]
 id = "amp"

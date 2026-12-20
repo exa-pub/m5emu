@@ -30,9 +30,9 @@ psram_mb = 8
 # through R7..R217 to the module's GPIOs; sheet 3: the ES7210 with AD1 = AD0 = 0, 0x40;
 # ESP32-KORVO-MIC_V1.1, sheet 3 "KEY Array": the six keys on BT_ARRAY_ADC) and ESP-Skainet's
 # `esp32_korvo_v1_1_board.h` (I2C SDA 19 / SCL 32, I2S1 26/27/36, I2S0 22/25/13, MCLK 0, PA on
-# GPIO 12 high). The ES7210's INT is GPIO 34, the microSD's CLK, CMD, D0, D3 GPIO 5, 18, 21, 23
-# and its detect GPIO 35. Not modelled: the microSD slot's detect and card (the firmware here does
-# not mount one), the earphone jack's switch.
+# GPIO 12 high). The ES7210's INT is GPIO 34, the microSD's detect GPIO 35; the card runs in SPI
+# mode, its pins are not the SDMMC host's. Not modelled: the microSD slot's detect and card (its
+# pins are listed; the firmware here does not mount one), the earphone jack's switch.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 180 }
@@ -40,6 +40,9 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 19, scl = 32 },
   { id = "i2s0", kind = "i2s", mclk = 0, bclk = 25, ws = 22, dout = 13 },
   { id = "i2s1", kind = "i2s", mclk = 0, bclk = 27, ws = 26, din = 36 },
+  # the card's SPI (SPI2): MOSI is its CMD, MISO its D0, CS its D3
+  # https://github.com/espressif/esp-skainet/blob/97885d425d951b41a50747e2c33743d0e233a3e3/components/hardware_driver/boards/include/esp32_korvo_v1_1_board.h#L54-L59
+  { id = "sd_spi", kind = "spi", sclk = 5, mosi = 18, miso = 21 },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s0", dout = 13, guess = "the ES8311 at 0x18, the address ESP-Skainet's driver uses" },
@@ -49,6 +52,7 @@ part = [
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s1", din = 36, echo_of = "codec", echo_inputs = [3] },
   # PA_CTRL: high = amplifier on
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+  { id = "sd", part = "microSD", bus = "sd_spi", cs = 23 },
 ]
 strip = [{ id = "ring", pin = 33, leds = 12 }]
 # the keys and the ladder's voltage with each held (ESP32-KORVO-MIC_V1.1 sheet 3)

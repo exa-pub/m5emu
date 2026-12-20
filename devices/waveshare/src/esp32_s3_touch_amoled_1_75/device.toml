@@ -164,6 +164,8 @@ chip = "pcf85063a"
 bus = "i2c"
 address = 0x51
 
+# the card's CMD, CLK, D0 on GPIO 1, 2, 3 and its D3 (CS) on 41:
+# https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/blob/54816190c194c3a9cf612f85063899c89b18a776/HARDWARE_REFERENCE.md#L127-L136
 [[device.wiring.part]]
 id = "sd"
 chip = "sdcard"

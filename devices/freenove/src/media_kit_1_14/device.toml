@@ -25,8 +25,8 @@ psram_mb = 8
 # `Freenove_Media_Kit_for_ESP32-S3` (`driver_button.h`: the ladder rests at 3.3 V; key 1 at 0 V is
 # Enter, keys 2 and 3 previous and next in the portrait direction, left and right in the landscape
 # one the demos use; keys 4 and 5 are taken to be down and up there). The panel's select is tied
-# low, it has no reset line. The camera's DVP: XCLK 15, VSYNC 6, HREF 7, PCLK 13, D0..D7 11, 9, 8,
-# 10, 12, 18, 17, 16. The microSD (SDMMC, 1-bit) is not modelled: it meets the SoC's empty SD host.
+# low, it has no reset line. The camera has no PWDN or reset pin. The microSD (SDMMC, 1-bit) is
+# listed for its pins, its card not modelled: it meets the SoC's empty SD host.
 [common.wiring]
 load = { base_ma = 110, terms = [{ of = "backlight", ma = 40 }] }
 bus = [
@@ -34,6 +34,11 @@ bus = [
   { id = "sccb", kind = "i2c", sda = 4, scl = 5 },
   { id = "i2s_mic", kind = "i2s", bclk = 3, ws = 14, din = 46 },
   { id = "i2s_spk", kind = "i2s", bclk = 42, ws = 41, dout = 1 },
+  # the ESP32-S3-EYE's map, D0..D7 the sensor's Y2..Y9:
+  # https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/blob/fce6e8009f6289ce4956e2516fd7dfa863fb9db4/Sketches/Sketch_09_1_Camera_TFT_Show/camera_pins.h#L251-L269
+  { id = "dvp", kind = "dvp", xclk = 15, pclk = 13, vsync = 6, href = 7, data = [11, 9, 8, 10, 12, 18, 17, 16] },
+  # https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/blob/fce6e8009f6289ce4956e2516fd7dfa863fb9db4/Sketches/Sketch_06_Play_MP3/Sketch_06_Play_MP3.ino#L15-L17
+  { id = "sd", kind = "sdmmc", clk = 39, cmd = 38, data = [40, 255, 255, 255] },
 ]
 ladder = [{ pin = 19, idle_v = 3.3 }]
 key = [
@@ -65,7 +70,13 @@ id = "camera"
 chip = "ov2640"
 bus = "sccb"
 address = 0x30
+dvp = "dvp"
 guess = "Freenove does not name the sensor"
+
+[[common.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 # the 1.14" glass: 135 x 240 at (52, 40) of the ST7789's RAM (xiaozhi's offsets 40 / 53 with X and
 # Y swapped), RGB order, colours inverted as for IPS; drawn landscape as both the LVGL demo (MADCTL

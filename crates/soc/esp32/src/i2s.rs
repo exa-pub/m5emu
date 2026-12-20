@@ -40,6 +40,14 @@ const PDM_TX_EN: u32 = 1 << 0;
 /// (`data_out_sig` in [i2s_periph.c](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_i2s/esp32/i2s_periph.c#L28-L47)):
 /// I2S0O_DATA_OUT23 and I2S1O_DATA_OUT23 ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32/include/soc/gpio_sig_map.h#L308-L352)).
 pub const SIG_DATA_OUT: [u32; 2] = [163, 189];
+/// The clock outputs of both units' sides, (signal, unit, transmit side, kind): I2S0O_BCK_OUT 23,
+/// I2S1O_BCK_OUT 24, I2S0O_WS_OUT 25, I2S1O_WS_OUT 26, I2S0I_BCK_OUT 27, I2S0I_WS_OUT 28,
+/// I2S1I_BCK_OUT 164, I2S1I_WS_OUT 165 ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32/include/soc/gpio_sig_map.h#L61-L72),
+/// L309-L312).
+pub const SIG_CLOCKS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 8] = {
+    use esp_soc::board::I2sClockKind::{Bck, Ws};
+    [(23, 0, true, Bck), (25, 0, true, Ws), (27, 0, false, Bck), (28, 0, false, Ws), (24, 1, true, Bck), (26, 1, true, Ws), (164, 1, false, Bck), (165, 1, false, Ws)]
+};
 
 /// A camera frame on its way into the receiver.
 #[derive(Default, emu_snap::Snap)]
@@ -175,6 +183,18 @@ impl I2s {
         if self.pdm_conf() & 2 != 0 { return (bck / if self.pdm_conf() & (1 << 24) != 0 { 128.0 } else { 64.0 }).round() as u32; }
         let bits = ((s >> 18) & 0x3f).max(8) as f64;
         (bck / (bits * 2.0)).round() as u32
+    }
+    /// A side's setup as the board sees it on the pins: PDM (PDM_CONF TX_PDM_EN, RX_PDM_EN),
+    /// slave (CONF TX_SLAVE_MOD bit 6, RX_SLAVE_MOD bit 7), loopback (CONF SIG_LOOPBACK bit 18,
+    /// `soc/i2s_struct.h`), its frame rate
+    /// and its bit clock, CLKM / BCK_DIV (in PDM receive the PDM clock).
+    pub fn side(&self, tx: bool) -> esp_soc::board::I2sSide {
+        let s = self.ram.read(0xb0);
+        let div = if tx { s & 0x3f } else { (s >> 6) & 0x3f }.max(1) as f64;
+        let pdm = self.pdm_conf() & if tx { 1 } else { 2 } != 0;
+        let slave = self.conf() & if tx { 1 << 6 } else { 1 << 7 } != 0;
+        let other_master = self.conf() & if tx { 1 << 7 } else { 1 << 6 } == 0;
+        esp_soc::board::I2sSide { pdm, slave, loopback: self.conf() & (1 << 18) != 0 && other_master, rate: if tx { self.tx_rate() } else { self.rx_rate() }, bck_hz: (self.clkm_hz() / div).round() as u32 }
     }
     /// (bytes per sample word in memory, channels per frame in memory) for a FIFO mode:
     /// 0 = 16-bit dual, 1 = 16-bit single, 2 = 32-bit dual, 3 = 32-bit single.

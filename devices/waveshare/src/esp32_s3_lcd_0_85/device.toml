@@ -39,6 +39,7 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 42, scl = 41 },
   { id = "spi", kind = "spi", sclk = 38, mosi = 39 },
   { id = "i2s", kind = "i2s", mclk = 8, bclk = 9, ws = 10, dout = 12, din = 11 },
+  # https://github.com/waveshareteam/ESP32-S3-LCD-0.85/blob/6fc190a0d5e89e4f4d5d5069c331311337f40f2e/example/ESP-IDF-5.5.1/01_factory/ESP32-S3-LCD-0.85/components/esp_bsp/bsp_sdcard.h#L9-L14
   { id = "sdmmc", kind = "sdmmc", clk = 16, cmd = 15, data = [17, 18, 13, 14] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "plus", pin = 4 }, { id = "pwr", pin = 5 }]

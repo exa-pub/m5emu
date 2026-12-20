@@ -22,9 +22,9 @@ psram = "octal"
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/cyberai/cyber-vocat-v2.0` and `-v2.1` (config.h;
 # `cyber_vocat.cc`: the QMI8658 probed at 0x6A then 0x6B and checked for ID 05h, the QMA6100P at
 # 0x12 for ID 90h, the fuel gauge at 0x55, a touch released toggling the chat, the latch preset to
-# its running level). The LCD's reset also resets the touch panel. Not modelled: the power
-# latch's cut of the supply (it is shown only), the microSD slot (v2.0) and the ML307 modem
-# footprint.
+# its running level). The LCD's reset also resets the touch panel. The microSD slot runs 1-bit
+# SDMMC. Not modelled: the power latch's cut of the supply (it is shown only), the microSD card
+# (its pins are listed) and the ML307 modem footprint.
 [common.wiring]
 outputs = ["speaker", "speaking", "power latch"]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
@@ -112,6 +112,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 2, scl = 1 },
   { id = "qspi", kind = "spi", sclk = 14, mosi = 13 },
   { id = "i2s", kind = "i2s", mclk = 42, bclk = 40, ws = 39, dout = 41, din = 38 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/cyberai/cyber-vocat-v2.0/config.h#L92-L95
+  { id = "sd", kind = "sdmmc", clk = 48, cmd = 45, data = [47, 255, 255, 255] },
 ]
 # the head sensor drives its line high while touched
 key = [{ id = "boot", pin = 0 }, { id = "head", pin = 8, active = "high" }, { id = "power", hook = "power_key" }]
@@ -149,6 +151,11 @@ id = "power_key"
 hook = "power_key"
 
 [[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
+
+[[device.wiring.part]]
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
@@ -172,6 +179,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 2, scl = 1 },
   { id = "qspi", kind = "spi", sclk = 21, mosi = 14 },
   { id = "i2s", kind = "i2s", mclk = 5, bclk = 15, ws = 7, dout = 6, din = 16 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/cyberai/cyber-vocat-v2.1/config.h#L93-L96
+  { id = "sd", kind = "sdmmc", clk = 48, cmd = 45, data = [39, 255, 255, 255] },
 ]
 # the head sensor drives its line high while touched
 key = [{ id = "head", pin = 20, active = "high" }, { id = "power", pin = 40, active = "high" }]
@@ -201,6 +210,11 @@ cs = 10
 te = 12
 reset = { from = "gpio47", active = "low" }
 backlight = 3
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "imu"

@@ -30,9 +30,9 @@ psram_mb = 8
 # xiaozhi v2.6.0 `main/boards/waveshare/esp32-s3-touch-amoled-2.16` (config.h; the `.cc`: the
 # AXP2101 programmed at 0x34 with ALDO1 enabled, the CST9217 driver, the ES8311 and ES7210 through
 # `BoxAudioCodec`), the schematic (no expander; the QMI8658 at 0x6B; the PWR key on the AXP2101's
-# PWRON) and the wiki's pin table; the README's research (KEY on GPIO 18). Not modelled: the
-# microSD card in SDMMC mode. An AMOLED makes its own light: its brightness is its WRDISBV
-# register.
+# PWRON) and the wiki's pin table; the README's research (KEY on GPIO 18). The microSD slot runs
+# 1-bit SDMMC; its D3 (SDCS) reaches GPIO 41. Not modelled: the microSD card (its pins are
+# listed). An AMOLED makes its own light: its brightness is its WRDISBV register.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 160 }
@@ -40,6 +40,10 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "qspi", kind = "spi", sclk = 38, mosi = 4 },
   { id = "i2s", kind = "i2s", mclk = 42, bclk = 9, ws = 45, dout = 8, din = 10 },
+  # CLK, CMD, D0 (the BSP's) and D3 (the schematic's SDCS on GPIO41,
+  # https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.16/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf)
+  # https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/bsp/esp32_s3_touch_amoled_2_16/include/bsp/esp32_s3_touch_amoled_2_16.h#L58-L60
+  { id = "sd", kind = "sdmmc", clk = 2, cmd = 1, data = [3, 255, 255, 41] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "key", pin = 18 }]
 
@@ -56,6 +60,11 @@ bus = "i2c"
 address = 0x34
 otp = [[0x90, 0x01], [0x92, 0x1c]]
 guess = "the AXP2101's start-up programming (ALDO1 on)"
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "codec"

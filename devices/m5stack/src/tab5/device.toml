@@ -33,6 +33,9 @@ bus = [
   { id = "dsi", kind = "dsi" },
   { id = "i2s", kind = "i2s", dout = 26, din = 28 },
   { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+  # the camera's XCLK (12 MHz from the clock router or LEDC): https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/tab5/config.h#L32-L34,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/tab5/m5stack_tab5.cc#L521-L540
+  { id = "csi", kind = "csi", xclk = 36 },
 ]
 part = [
   { id = "io1", chip = "pi4ioe5v6408", bus = "i2c", address = 0x43 },
@@ -49,6 +52,10 @@ part = [
   { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], latched = 0x14, int = 23, reset = { from = "io1.p5", active = "low" }, guess = "the board straps the GT911's INT high (from the firmware's behaviour; the schematic's pull is not read)" },
   { id = "lcd", chip = "ili9881c", bus = "dsi", panel = "ILI9881C", reset = { from = "io1.p4", active = "low" } },
   { id = "card", chip = "sdcard", bus = "sd" },
+  # the MIPI-CSI camera, listed for its pins (not modelled); its SCCB is the internal bus, its
+  # reset expander 0x43's P6 (xiaozhi's "CAM RST", esp-bsp's `BSP_CAMERA_EN`):
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/m5stack_tab5/include/bsp/m5stack_tab5.h#L115-L117
+  { id = "camera", part = "sc2356", bus = "i2c", reset = { from = "io1.p6", active = "low" }, guess = "the sensor's name is M5Stack's product page's" },
 ]
 # the same strap when the firmware resets the touch without driving INT
 pull = [{ pin = 23, level = "high" }]

@@ -21,9 +21,8 @@ psram_mb = 8
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/chd/chd-esp32s3-box` (config.h L11-134: the 2.8"
 # ST7789 not inverted, RGB, X and Y exchanged and X mirrored; the 3.5" ST7796 inverted, BGR, X and
 # Y exchanged; the `.cc` L336-810: the FT5x06 probed at 0x38, a GT911 at 0x5D the fallback). Not
-# modelled: the camera port (XCLK 39, PCLK 14, VSYNC 42, HREF 41, D0..D7 12, 10, 9, 11, 13, 21, 38,
-# 40: esp32-camera detects the sensor, which is not named, so the port is left empty), the
-# battery, the 4G edition's ML307 (RX 44, TX 43).
+# modelled: the camera port (listed for its pins: esp32-camera detects the sensor, which is not
+# named, so the port is left empty), the battery, the 4G edition's ML307 (RX 44, TX 43).
 [common.wiring]
 outputs = ["speaker"]
 load = { base_ma = 130, terms = [{ of = "backlight", ma = 90 }] }
@@ -31,9 +30,16 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 8, scl = 18 },
   { id = "spi", kind = "spi", sclk = 7, mosi = 6 },
   { id = "i2s", kind = "i2s", mclk = 2, bclk = 17, ws = 45, dout = 15, din = 16 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/chd/chd-esp32s3-box/config.h#L95-L125
+  { id = "dvp", kind = "dvp", xclk = 39, pclk = 14, vsync = 42, href = 41, data = [12, 10, 9, 11, 13, 21, 38, 40] },
 ]
 key = [{ id = "boot", pin = 0 }]
 input = [{ to = "gpio48", from = "low", guess = "on USB the charger says charging (low)" }]
+
+[[common.wiring.part]]
+id = "camera"
+part = "camera port"
+dvp = "dvp"
 
 # the amplifier's enable (high = on)
 [common.wiring.lines]

@@ -26,7 +26,8 @@ psram_mb = 8
 # `variants/unihiker_k10/pins_arduino.h` (P5 = expander 12 is key A, P11 = expander 2 is key B,
 # SPI MISO 41 and SS 40) and `libraries/unihiker_k10` (backlight on the expander); MicroPythonOS
 # `board/unihiker_k10.py` (P0.0 backlight active high, P0.1 camera reset active low, sensor
-# addresses). Camera XCLK 7, VSYNC 4, HREF 5, PCLK 17.
+# addresses). The camera's SCCB is the board's I2C bus (`init_sccb = false`; config.h's SIOD 20
+# and SIOC 19 are not used).
 #
 # The I2S clock pins differ between xiaozhi (BCLK 0, WS 38) and MicroPythonOS (40, 41) and do
 # not matter to the model: they are left out. The library's amplifier gain switch (`eAmp_Gain`,
@@ -38,6 +39,9 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 21, miso = 41 },
   { id = "i2s", kind = "i2s", mclk = 3, dout = 45, din = 39 },
+  # D0..D7 are config.h's D2..D9: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-k10/config.h#L44-L72,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-k10/df_k10_board.cc#L176-L192
+  { id = "dvp", kind = "dvp", xclk = 7, pclk = 17, vsync = 4, href = 5, data = [8, 10, 11, 9, 18, 16, 15, 6] },
 ]
 part = [
   { id = "io", chip = "xl9535", bus = "i2c", address = 0x20 },
@@ -45,7 +49,7 @@ part = [
   { id = "imu", chip = "sc7a20", bus = "i2c", address = 0x19 },
   { id = "light", chip = "ltr_303als", bus = "i2c", address = 0x29 },
   { id = "env", chip = "aht20", bus = "i2c", address = 0x38 },
-  { id = "camera", chip = "gc2145", bus = "i2c", address = 0x3c, reset = { from = "io.p1", active = "low" } },
+  { id = "camera", chip = "gc2145", bus = "i2c", address = 0x3c, dvp = "dvp", reset = { from = "io.p1", active = "low" } },
   # both xiaozhi (`DISPLAY_MIRROR_Y`) and DFRobot's Arduino library (TFT_eSPI rotation 2) set
   # MADCTL.MY alone (0x88 with BGR) for an upright portrait picture: the gate lines are reversed
   { id = "lcd", chip = "ili9341", bus = "spi", cs = 14, dc = 13, backlight = "io.p0", glass = { base = "ILI9341", name = "ILI9341", width = 240, height = 320, rows_reversed = true } },

@@ -26,19 +26,22 @@ psram_mb = 8
 # Pins from the fork's `main/boards/xiaozhi-ai-iot-vietnam-dtd/config.h` (simplex I2S; the 4-bit
 # SDMMC slot) and `config.json` (`CONFIG_LCD_ILI9341_240X320_NO_IPS`: the ILI9341 in SPI mode 0,
 # BGR order, not inverted, X mirrored, no swap, no gap; the XPT2046 touch left off). The LCD's
-# MISO (GPIO 18) is not modelled. Not modelled: the microSD slot (CLK 40, CMD 39, D0..D3 41, 42,
-# 45, 38), the lamp (GPIO 8, the MCP test), the optional XPT2046. The WS2812 on GPIO 48 is taken
-# to be the dev board's.
+# MISO (GPIO 18) is not modelled. Not modelled: the microSD card (its pins are listed), the lamp
+# (GPIO 8, the MCP test), the optional XPT2046. The WS2812 on GPIO 48 is taken to be the dev
+# board's.
 [device.wiring]
 load = { base_ma = 110, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "spi", kind = "spi", sclk = 11, mosi = 12 },
   { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
   { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+  # https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/blob/a1153367d186ab924efa5cbeb17d884a90af0b97/main/boards/xiaozhi-ai-iot-vietnam-dtd/config.h#L10-L16
+  { id = "sd", kind = "sdmmc", clk = 40, cmd = 39, data = [41, 42, 45, 38] },
 ]
 part = [
   { id = "amp", chip = "i2s_amp", i2s = "i2s_spk", dout = 7, guess = "the kit's usual MAX98357A-like amplifier, left slot" },
   { id = "mic", chip = "i2s_mic", i2s = "i2s_mic", din = 6, guess = "the kit's usual INMP441-like microphone, left slot" },
+  { id = "sd", part = "microSD", bus = "sd" },
   # the 240 x 320 ILI9341, portrait; its glass's sources run the other way (xiaozhi mirrors X)
   { id = "lcd", chip = "ili9341", bus = "spi", cs = 21, dc = 13, reset = { from = "gpio14", active = "low" }, backlight = 10, glass = { base = "ILI9341", name = "ILI9341-DTD", width = 240, height = 320, cols_reversed = true } },
 ]

@@ -370,6 +370,7 @@ impl SocBus {
         let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { return };
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
+        if pin.is_some() { self.i2s_pins(which, false); }
         let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
@@ -379,6 +380,19 @@ impl SocBus {
             r.running = false;
         }
         self.irq_dirty = true;
+    }
+
+    /// Tell the board which side of controller `which` moves data and which I2S clocks the GPIO
+    /// matrix puts on the pins (`esp_soc::board::I2sPins`): I2S0O_BCK_OUT 22, I2S0O_WS_OUT 24,
+    /// I2S0I_BCK_OUT 26, I2S0I_WS_OUT 27, I2S1O_BCK_OUT 28, I2S1O_WS_OUT 29, I2S1I_BCK_OUT 31,
+    /// I2S1I_WS_OUT 32 ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32s3/include/soc/gpio_sig_map.h#L50-L71)).
+    fn i2s_pins(&mut self, which: usize, tx: bool) {
+        use esp_soc::board::I2sClockKind::{Bck, Ws};
+        const SIGNALS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 8] =
+            [(22, 0, true, Bck), (24, 0, true, Ws), (26, 0, false, Bck), (27, 0, false, Ws), (28, 1, true, Bck), (29, 1, true, Ws), (31, 1, false, Bck), (32, 1, false, Ws)];
+        let (sel, units) = (&self.periph.gpio.func_out_sel, [&self.periph.i2s0, &self.periph.i2s1]);
+        let pins = esp_soc::board::I2sPins::of(which as u8, tx, 49, |p| sel[p as usize] & 0x1ff, &SIGNALS, |u, t| units[u as usize].side(t));
+        self.board.i2s_pins(&pins);
     }
 
     /// Move I2S TX data for controller `which` (0 = I2S0 on GDMA trigger 3, 1 = I2S1 on trigger 4)
@@ -420,6 +434,7 @@ impl SocBus {
         // them, and the host takes that as it plays (`take_audio`)
         bytes.truncate(bytes.len() / bpf * bpf);
         let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
+        if pin.is_some() { self.i2s_pins(which, true); }
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
@@ -675,6 +690,15 @@ impl SocBus {
                 }
             }
             let frame = if self.periph.lcd_cam.cam_active() { self.board.camera_frame() } else { None };
+            let frame = match self.board.camera_dvp() {
+                None => frame,
+                Some(dvp) => match (dvp_seen(&self.periph.gpio, &dvp), frame) {
+                    (DvpSeen::NoVsync, _) | (_, None) => None,
+                    (DvpSeen::NoData, Some((w, h, _))) => Some((w, h, std::sync::Arc::new(Vec::new()))),
+                    (DvpSeen::Data(None), f) => f,
+                    (DvpSeen::Data(Some(lut)), Some((w, h, f))) => Some((w, h, std::sync::Arc::new(f.iter().map(|&b| lut[b as usize]).collect()))),
+                },
+            };
             if self.debug.has("camera") {
                 let cam = &self.periph.lcd_cam;
                 match &frame {
@@ -1207,4 +1231,56 @@ impl OutStream {
         let mut b = Vec::with_capacity(4);
         self.bytes(bus, 4, &mut b).then(|| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
+}
+
+/// What LCD_CAM's camera side sees of a sensor on `dvp` through the GPIO matrix: its frame sync,
+/// its pixel clock and line valid, and which of its data lines each CAM_DATA_IN bit reads.
+#[derive(Debug, PartialEq)]
+pub(super) enum DvpSeen {
+    /// CAM_V_SYNC does not come from the sensor's VSYNC: no frame starts
+    NoVsync,
+    /// CAM_PCLK or CAM_H_ENABLE does not come from the sensor: frames start, no byte is taken
+    NoData,
+    /// the bytes as captured: `None` as the sensor sends them, else through the table
+    Data(Option<Box<[u8; 256]>>),
+}
+
+/// CAM_DATA_IN0_IDX 133 .. CAM_DATA_IN7_IDX 140, CAM_PCLK_IDX 149, CAM_H_ENABLE_IDX 150,
+/// CAM_V_SYNC_IDX 152 (ESP-IDF components/soc/esp32s3/include/soc/gpio_sig_map.h L235-L273);
+/// GPIO_FUNCn_IN_SEL_CFG: the pin in bits 0..5 (0x38 a constant high, 0x3C low), the inversion in
+/// bit 6, routed through the matrix while bit 7 is set (the S3 TRM, GPIO chapter). The camera
+/// signals have no IO MUX path: a signal the matrix does not route reads its constant. In VH/DE
+/// mode, as esp32-camera and esp_cam_ctlr_dvp set it up, CAM_H_SYNC is tied high and not used.
+/// Not modelled: the inversion bits of the sync and clock inputs (the sensors' polarities are not
+/// modelled either); a data bit read from a pin the sensor does not drive keeps the level that pin
+/// had at VSYNC.
+pub(super) fn dvp_seen(gpio: &esp_periph::Gpio, dvp: &esp_soc::board::DvpPins) -> DvpSeen {
+    let route = |sig: usize| -> (Option<u8>, bool) {
+        let sel = gpio.func_in_sel[sig];
+        let inv = sel & 0x40 != 0;
+        if sel & 0x80 == 0 { return (None, inv); }
+        let pin = (sel & 0x3f) as u8;
+        ((pin < 49).then_some(pin), inv)
+    };
+    if route(152).0 != Some(dvp.vsync) { return DvpSeen::NoVsync; }
+    if route(149).0 != Some(dvp.pclk) || route(150).0 != Some(dvp.href) { return DvpSeen::NoData; }
+    // each captured bit: the sensor's bit on the pin it reads, else that pin's level or the constant
+    let bits: Vec<(Result<usize, bool>, bool)> = (0..8).map(|i| {
+        let sel = gpio.func_in_sel[133 + i];
+        let (pin, inv) = route(133 + i);
+        let src = match pin {
+            Some(p) => dvp.data.iter().position(|&d| d == p).ok_or_else(|| gpio.level(p)),
+            None => Err(sel & 0x80 != 0 && sel & 0x3f == 0x38),
+        };
+        (src, inv)
+    }).collect();
+    if bits.iter().enumerate().all(|(i, (s, inv))| *s == Ok(i) && !inv) { return DvpSeen::Data(None); }
+    let mut lut = Box::new([0u8; 256]);
+    for (v, out) in lut.iter_mut().enumerate() {
+        *out = bits.iter().enumerate().fold(0u8, |acc, (i, (s, inv))| {
+            let bit = match s { Ok(j) => v >> j & 1 != 0, Err(level) => *level };
+            acc | (((bit ^ inv) as u8) << i)
+        });
+    }
+    DvpSeen::Data(Some(lut))
 }

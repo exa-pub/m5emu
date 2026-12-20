@@ -41,6 +41,7 @@ load = { base_ma = 80, terms = [{ of = "backlight", ma = 40 }] }
 bus = [
   { id = "spi", kind = "spi", sclk = 6, mosi = 7 },
   # the slot in SD mode (BSP_SD_*)
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_s3_usb_otg/include/bsp/esp32_s3_usb_otg.h#L87-L93
   { id = "sd", kind = "sdmmc", clk = 36, cmd = 35, data = [37, 38, 33, 34] },
 ]
 part = [

@@ -54,17 +54,20 @@ components = ["st7796", "gt911", "es8311", "es7210", "ov5640"]
 # `spotpear-tv_hw.yaml`, which matches it. The panel's and the camera's reset lines are RC /
 # pull-ups, not SoC pins; the touch panel's INT and RST reach only its connector (INT with the
 # pull-up R25), so nothing on the SoC side selects the GT911's address; the camera's PWDN is
-# pulled low. The camera's DVP port: XCLK 41, VSYNC 39, HREF 40, PCLK 38, D0..D7 12, 4, 11, 17, 18,
-# 3, 1, 2. The power key goes to a SAM8108 load switch, not to the SoC. The factory firmware drives
-# the microSD through the SDMMC host (the SoC's SD host is a stub with an empty slot), so no card
-# is modelled; its SPI-mode wiring (SD_CS GP13, SD_MISO GP21, SCLK and MOSI through 0R options) is
-# not put on the bus either. The WS2812B's data pin is not known and the LED is not modelled.
+# pulled low. The power key goes to a SAM8108 load switch, not to the SoC. The microSD is not in
+# the data: its SD_CS (D3) and SD_MISO (D0) reach GPIO 13 and 21, but SD_CLK and SD_MOSI (CMD)
+# reach GPIO 43 and 44 only through 0R options (R65, R66) beside those of the 4G header and of
+# PA_CTRL on 43, which the factory firmware uses as the amplifier's enable: those options are not
+# the fitted ones. The WS2812B's data pin is not known and the LED is not modelled.
 [device.wiring]
 load = { base_ma = 140, terms = [{ of = "backlight", ma = 120 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "spi", kind = "spi", sclk = 46, mosi = 48 },
   { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+  # the schematic's CAM_* nets:
+  # https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/ESP32S3-3.5inch-AI-1.pdf
+  { id = "dvp", kind = "dvp", xclk = 41, pclk = 38, vsync = 39, href = 40, data = [12, 4, 11, 17, 18, 3, 1, 2] },
 ]
 part = [
   { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8, guess = "the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults" },
@@ -73,7 +76,7 @@ part = [
   # echo reference: the ES8311's OUTP through R44 (2.2k) and the AEC divider, C106 (0.22 µF) into
   # ADC3_MICP, the ES7210's MIC3P
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "dac", echo_inputs = [3] },
-  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, guess = "the camera fitted is the OV5640 of the 5 MP SKU: the factory firmware probes only a 16-bit-register sensor and resets the board without one" },
+  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, dvp = "dvp", guess = "the camera fitted is the OV5640 of the 5 MP SKU: the factory firmware probes only a 16-bit-register sensor and resets the board without one" },
   # the factory firmware probes 0x5D and 0x14 but then drives the default address
   { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], size = [480, 320], guess = "the GT911 answers at 0x5D, although INT is pulled up while its RC reset ends" },
   # The 3.5" IPS glass, landscape in the case, in front of the portrait ST7796S: the factory

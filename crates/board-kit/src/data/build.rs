@@ -72,7 +72,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok(b)
     };
     for b in &spec.bus {
-        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
+        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75", "dvp", "csi"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
+        if b.kind == "dvp" && (b.data.len() != 8 || b.pclk.is_none() || b.vsync.is_none() || b.href.is_none()) { return Err(format!("bus {}: a DVP bus has pclk, vsync, href and 8 data lines", b.id)); }
+    }
+    for p in &spec.part {
+        if let Some(d) = &p.dvp {
+            if !spec.bus.iter().any(|b| &b.id == d && b.kind == "dvp") { return Err(format!("{}: dvp {d:?}: no such dvp bus", p.id)); }
+        }
     }
 
     // ---------------------------------------------------------------- the parts
@@ -279,6 +285,10 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut spi: Vec<(usize, SpiBus)> = Vec::new();
     for (j, b) in spec.bus.iter().enumerate() {
         let need = |v: Option<u8>, n: &str| v.ok_or_else(|| format!("bus {}: no {n}", b.id));
+        // a bus only parts listed for their pins sit on (a socket or camera not modelled) is built
+        // as nothing, as they are
+        let on: Vec<&PartSpec> = spec.part.iter().filter(|p| p.bus.as_deref() == Some(&b.id) || p.spi.as_deref() == Some(&b.id)).collect();
+        if !on.is_empty() && on.iter().all(|p| p.chip.is_empty() && p.hook.is_none()) { continue; }
         match b.kind.as_str() {
             "i2c" => i2c.push((j, I2cBus::new(need(b.sda, "sda")?, need(b.scl, "scl")?))),
             "spi" => {
@@ -368,7 +378,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             board = board.with_touch_shared(c.clone(), p.int, w, h);
             if let Some(mt) = p.mount { board = board.touch_mounted(TouchMount { swap_xy: mt.swap_xy, mirror_x: mt.mirror_x, mirror_y: mt.mirror_y }); }
         }
-        if let Some(c) = &m.camera { board = board.with_camera_shared(c.clone(), m.type_name, camera_pins.0, camera_pins.1); }
+        if let Some(c) = &m.camera {
+            board = board.with_camera_shared(c.clone(), m.type_name, camera_pins.0, camera_pins.1);
+            if let Some(b) = p.dvp.as_ref().and_then(|id| spec.bus.iter().find(|b| &b.id == id)) {
+                let data: [u8; 8] = b.data.clone().try_into().map_err(|_| format!("bus {}: a DVP bus has 8 data lines", b.id))?;
+                board = board.camera_on_dvp(esp_soc::board::DvpPins { pclk: b.pclk.unwrap_or(NO_PIN), vsync: b.vsync.unwrap_or(NO_PIN), href: b.href.unwrap_or(NO_PIN), data });
+            }
+        }
         if let Some(u) = &m.uart {
             let b = &spec.bus[bus_of(p, "uart")?];
             let need = |v: Option<u8>, n: &str| v.ok_or_else(|| format!("bus {}: no {n}", b.id));
@@ -393,6 +409,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 Some(Made { chip_in: Some(f), ptr, .. }) => { let (s, name) = f(); board.with_audio_in_shared(din, s, name).chip_side_at(*ptr, true, din) }
                 _ => return Err(format!("{}: {} has no capture side for din", p.id, p.chip)),
             };
+            board = board.with_audio_clock(din, true, port_clock(spec, p)?);
         }
         if let Some(dout) = p.dout {
             let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && q.hook.is_none())
@@ -406,6 +423,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 }
                 _ => return Err(format!("{}: {} has no playback side for dout", p.id, p.chip)),
             };
+            board = board.with_audio_clock(dout, false, port_clock(spec, p)?);
         }
         if let Some(a) = &p.after {
             let q = spec.part.iter().find(|q| &q.id == a).ok_or_else(|| format!("{}: after {a:?}: no such part", p.id))?;
@@ -455,4 +473,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     for (_, b) in i2c { board = board.with_i2c(b); }
     for (_, b) in spi { board = board.with_spi(b); }
     Ok(board.ready())
+}
+
+/// The clock pins a part on an I2S line takes from its bus (`i2s`): a PDM microphone
+/// (`registry::PDM_MICROPHONES`) its clock from the WS pin, any other part BCLK and WS.
+fn port_clock(spec: &WiringSpec, p: &PartSpec) -> Result<crate::audio_clock::PortClock, String> {
+    let Some(id) = &p.i2s else { return Ok(Default::default()) };
+    let b = spec.bus.iter().find(|b| &b.id == id && b.kind == "i2s").ok_or_else(|| format!("{}: i2s {id:?}: no such I2S bus", p.id))?;
+    let pdm = registry::PDM_MICROPHONES.contains(&p.chip.as_str());
+    Ok(crate::audio_clock::PortClock { ws: b.ws, bclk: if pdm { None } else { b.bclk }, pdm })
 }

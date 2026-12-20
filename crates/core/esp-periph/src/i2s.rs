@@ -25,6 +25,8 @@
 //! [18:14], HALF_SAMPLE_BITS [26:19] (8 bits), TDM_CHAN_BITS [31:27], MONO is bit 6 of CONF,
 //! and PDM-to-PCM has a register of its own (ESP-IDF 2ef4b3a9 `components/soc/<chip>/register/
 //! soc/i2s_struct.h`; the C6 keeps the S3's layout).
+//!
+//! And for every SoC, what the board needs to know of the I2S clocks on the pins (`I2sPins`).
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
@@ -169,6 +171,27 @@ impl I2s {
         let fs = (src * a * per + denom / 2) / denom;
         if !(1_000..=400_000).contains(&fs) { return None; }
         Some(fs as u32)
+    }
+
+    /// A side's setup as the board sees it on the pins: PDM (TX_CONF / RX_CONF PDM_EN, bit 20),
+    /// slave (SLAVE_MOD, bit 3), loopback (TX_CONF SIG_LOOPBACK, bit 27, or 30 in the moved
+    /// layout, with the other side a master; `soc/<chip>/register/soc/i2s_struct.h`), its frame
+    /// rate and bit clock (in PDM receive the PDM clock: 64 or 128 a frame).
+    pub fn side(&self, tx: bool) -> I2sSide {
+        let shared = self.tx_conf & (1 << if self.moved_layout() { 30 } else { 27 }) != 0;
+        let slave = |conf: u32| conf & (1 << 3) != 0;
+        if tx {
+            // in PDM through the filter the bit clock is the PDM clock, 64 x FP / FS a frame
+            let bck_hz = match self.tx_pdm_upsampling() {
+                Some((fp, fs)) => (self.sample_rate as u64 * 64 * fp / fs).min(u32::MAX as u64) as u32,
+                None => self.sample_rate.saturating_mul(2 * self.geometry(self.tx_conf, self.tx_conf1).2 as u32),
+            };
+            I2sSide { pdm: self.tx_pdm(), slave: slave(self.tx_conf), loopback: shared && !slave(self.rx_conf), rate: self.sample_rate, bck_hz }
+        } else {
+            let frame_bits = match self.rx_pdm_filter() { Some(true) => 128, Some(false) => 64, None => 2 * self.geometry(self.rx_conf, self.rx_conf1).2 as u32 };
+            let rate = self.rx_rate();
+            I2sSide { pdm: self.rx_pdm(), slave: slave(self.rx_conf), loopback: shared && !slave(self.tx_conf), rate, bck_hz: rate.saturating_mul(frame_bits) }
+        }
     }
 
     // ------------------------------------------------------------------ receive
@@ -368,11 +391,86 @@ pub fn take_host_audio<'a>(ports: impl IntoIterator<Item = &'a mut I2s>) -> Opti
     (!b.pcm.is_empty()).then(|| (std::mem::take(&mut b.pcm), b.sample_rate, b.pcm_channels))
 }
 
+// ------------------------------------------------------------------ the clocks on the pins
+
+/// Which clock of an I2S unit a pin carries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum I2sClockKind { Bck, Ws }
+
+/// An I2S clock on a pin: the unit and side (`tx`) whose clock signal the GPIO matrix routes
+/// to the pin's output, and what is on the wire. In PDM mode the side's WS signal carries the
+/// PDM clock (ESP-IDF routes a PDM microphone's clock to the WS signal, `i2s_pdm_rx_set_gpio`
+/// in [i2s_pdm.c](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/esp_driver_i2s/i2s_pdm.c#L428-L439)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct I2sClock {
+    pub unit: u8,
+    pub tx: bool,
+    pub kind: I2sClockKind,
+    /// the side is in PDM mode
+    pub pdm: bool,
+    /// the side's frame rate (in PDM, the PCM rate its filter makes)
+    pub rate: u32,
+    /// the signal's frequency on the pin
+    pub hz: u32,
+}
+
+/// One side of an I2S unit as its registers set it up: PDM or not, slave (its clocks come from
+/// the pins) or master, `loopback` (the unit's sides share one WS and BCK and this one, a slave,
+/// takes the other side's, a master's, inside the unit), its frame rate, its bit clock (in PDM
+/// the PDM clock).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct I2sSide { pub pdm: bool, pub slave: bool, pub loopback: bool, pub rate: u32, pub bck_hz: u32 }
+
+/// What the board needs to know besides the data of an I2S transfer
+/// (`esp_soc::board::BoardModel::i2s_pins`): the side that moves it (`unit`, `tx`, its setup) and every pin that carries an I2S clock now.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct I2sPins { pub unit: u8, pub tx: bool, pub side: I2sSide, pub clocks: Vec<(u8, I2sClock)> }
+
+impl I2sPins {
+    /// The pins of a transfer by side `tx` of `unit`: `out_sel(pin)` is the signal the output
+    /// select of each of `pins` pins names (`GPIO_FUNCn_OUT_SEL`), `signals` the SoC's I2S clock
+    /// signals as (signal, unit, transmit side, kind) from its `gpio_sig_map.h`, `side(unit, tx)`
+    /// a side's setup. Only master sides drive their clock signals out.
+    pub fn of(unit: u8, tx: bool, pins: u8, out_sel: impl Fn(u8) -> u32, signals: &[(u32, u8, bool, I2sClockKind)], side: impl Fn(u8, bool) -> I2sSide) -> Self {
+        let mut clocks = Vec::new();
+        for pin in 0..pins {
+            let sig = out_sel(pin);
+            let Some(&(_, u, t, kind)) = signals.iter().find(|s| s.0 == sig) else { continue };
+            let s = side(u, t);
+            if s.slave { continue; }
+            let hz = match kind { I2sClockKind::Bck => s.bck_hz, I2sClockKind::Ws if s.pdm => s.bck_hz, I2sClockKind::Ws => s.rate };
+            clocks.push((pin, I2sClock { unit: u, tx: t, kind, pdm: s.pdm, rate: s.rate, hz }));
+        }
+        I2sPins { unit, tx, side: side(unit, tx), clocks }
+    }
+    /// The clock on `pin`, if one is.
+    pub fn on(&self, pin: u8) -> Option<I2sClock> { self.clocks.iter().find(|c| c.0 == pin).map(|c| c.1) }
+}
+
 #[cfg(test)]
 mod frame_tests {
+    use super::*;
+
+    #[test]
+    fn sides_and_the_clocks_on_the_pins() {
+        let mut i = I2s::new(240_000_000);
+        i.write(0x20, 3 << 20);                                   // RX: PDM with the PDM-to-PCM filter
+        i.write(0x24, (1 << 27) | (1 << 3));                      // TX: slave, SIG_LOOPBACK
+        let (rx, tx) = (i.side(false), i.side(true));
+        assert!(rx.pdm && !rx.slave && !rx.loopback);
+        assert_eq!(rx.bck_hz, rx.rate * 64, "the PDM clock is 64 a frame");
+        assert!(tx.slave && tx.loopback, "the slave transmitter takes the receiver's clocks");
+        // pin 4 carries the receiver's WS, pin 5 the slave transmitter's BCK, which it does not drive
+        let sel = |p: u8| match p { 4 => 27, 5 => 22, _ => 0x100 };
+        let signals = [(22, 0, true, I2sClockKind::Bck), (27, 0, false, I2sClockKind::Ws)];
+        let pins = I2sPins::of(0, false, 8, sel, &signals, |_, t| i.side(t));
+        assert_eq!(pins.clocks.len(), 1);
+        assert_eq!(pins.on(4).map(|c| (c.kind, c.pdm, c.hz)), Some((I2sClockKind::Ws, true, rx.bck_hz)));
+    }
+
     /// An S3-layout transmitter with 16-bit samples and the slots of `tdm` (TX_TDM_CTRL).
     fn tx16(tdm: u32, conf: u32) -> super::I2s {
-        let mut i = super::I2s::new(240_000_000);
+        let mut i = I2s::new(240_000_000);
         i.write(0x2c, 15 << 13);
         i.write(0x54, tdm);
         i.write(0x24, conf);

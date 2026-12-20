@@ -31,9 +31,8 @@ psram_mb = 8
 # AW9523B (0x59; P1.n is pN with N = 8 + n): P0.0 K1 (low = pressed), P0.1 K2, P0.5 the
 # amplifier's enable (high = on), P1.0 the backlight (low = lit), P1.1/P1.2 red and blue LEDs (low
 # = lit), P1.3 VDD3V3, P1.4 VBAT, P1.5 VDDA, P1.6 the 2.8 V rail, P1.7 the touch panel's and
-# camera's reset; its INT is GPIO 42. The camera's DVP port: D0..D7 7, 8, 9, 10, 11, 12, 4, 5,
-# VSYNC 6, HREF 46, PCLK 45; its XCLK is not connected (the module's own oscillator, a guess). The
-# CHSC5432 touch panel and the SC7A20 the image does not use are not modelled.
+# camera's reset; its INT is GPIO 42. The camera's XCLK is not connected (the module's own
+# oscillator, a guess). The CHSC5432 touch panel and the SC7A20 the image does not use are not modelled.
 [device.wiring]
 outputs = ["speaker", "red", "blue"]
 load = { base_ma = 150, terms = [{ of = "backlight", ma = 80 }] }
@@ -41,6 +40,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 3, scl = 2 },
   { id = "spi", kind = "spi", sclk = 15, mosi = 16, miso = 17 },
   { id = "i2s", kind = "i2s", mclk = 21, bclk = 38, ws = 39, dout = 40, din = 41 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/alientek/atk-dnesp32s3-box3/config.h#L74-L89
+  { id = "dvp", kind = "dvp", pclk = 45, vsync = 6, href = 46, data = [7, 8, 9, 10, 11, 12, 4, 5] },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 40 },
@@ -48,7 +49,8 @@ part = [
   # 1, the ES7210's MIC3)
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 41, echo_of = "codec", echo_inputs = [3], guess = "the echo reference: no schematic is published" },
   { id = "io", chip = "aw9523b", bus = "i2c", address = 0x59 },
-  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  # the camera's reset is P1.7 (`XIO_TP_CAM_RESET`, config.h L68), which the image pulses low
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp", reset = { from = "io.p15", active = "low" } },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   # the ST7789's 240 x 320 mounted landscape (xiaozhi exchanges X and Y and mirrors X), as on
   # Alientek's first box

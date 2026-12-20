@@ -55,6 +55,8 @@ part = [
   { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32 },
   { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "st7102", bus = "dsi", panel = "ST7102" },
+  # the card's CLK, MOSI (CMD), MISO (D0), CS (D3) in M5Unified's SD pin table:
+  # https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L239
   { id = "card", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 35 }]

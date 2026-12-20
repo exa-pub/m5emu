@@ -11,6 +11,17 @@ const GDMA_I2S0: u32 = 3;
 const SIG_I2S_SD: u32 = 15;
 
 impl SocBus {
+    /// Tell the board which side moves data and which I2S clocks the GPIO matrix puts on the pins
+    /// (`esp_soc::board::I2sPins`): I2SO_BCK_OUT 13, I2SO_WS_OUT 14, I2SI_BCK_OUT 16, I2SI_WS_OUT 17
+    /// ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32c3/include/soc/gpio_sig_map.h)).
+    fn i2s_pins(&mut self, tx: bool) {
+        use esp_soc::board::I2sClockKind::{Bck, Ws};
+        const SIGNALS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 4] = [(13, 0, true, Bck), (14, 0, true, Ws), (16, 0, false, Bck), (17, 0, false, Ws)];
+        let (sel, i2s) = (&self.periph.gpio.func_out_sel, &self.periph.i2s);
+        let pins = esp_soc::board::I2sPins::of(0, tx, sel.len() as u8, |p| sel[p as usize] & 0x1ff, &SIGNALS, |_, t| i2s.side(t));
+        self.board.i2s_pins(&pins);
+    }
+
     pub(crate) fn i2s_step(&mut self, cycles: u64) {
         if !self.periph.i2s.tx_running() && !self.periph.i2s.rx_running() { return; }
         self.i2s_tx(cycles);
@@ -28,6 +39,7 @@ impl SocBus {
         self.periph.gdma.state.out[ch] = c;
         if c.int_raw != int_before { self.irq_dirty = true; }
         let pin = self.periph.gpio.pin_for_signal(SIG_I2S_SD);
+        if pin.is_some() { self.i2s_pins(true); }
         esp_soc::audio::i2s_transmit(&mut self.periph.i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
@@ -39,6 +51,7 @@ impl SocBus {
         let sel = self.periph.gpio.func_in_sel[SIG_I2S_SD as usize];
         let routed = self.periph.gpio.input_select;
         let pin = (sel & routed != 0).then_some((sel & (routed - 1)) as u8).filter(|&p| p < 22);
+        if pin.is_some() { self.i2s_pins(false); }
         let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
         let data = self.periph.i2s.rx_pack(&wire);
         self.scatter_in(ch, &data, eof);

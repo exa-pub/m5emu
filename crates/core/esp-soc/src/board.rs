@@ -86,6 +86,8 @@ pub struct I80Transfer<'a> {
     pub phases: &'a [I80Phase<'a>],
 }
 
+pub use esp_periph::i2s::{I2sClock, I2sClockKind, I2sPins, I2sSide};
+
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
@@ -149,6 +151,10 @@ pub trait BoardModel: emu_snap::Snap {
     fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
     /// Sound from the host's microphone: mono samples at `rate`, for whatever on the board listens.
     fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    /// Before an I2S transfer (`i2s_input`, `i2s_output`): the mode of the side that moves the
+    /// data and the I2S clocks on the pins, so that each part hears only what its clock pins
+    /// let it. A SoC that never calls it leaves every part taken as clocked.
+    fn i2s_pins(&mut self, _pins: &I2sPins) {}
     /// What drives the SoC's I2S data input `pin`: `frames` frames of `slots` interleaved
     /// samples at `rate`, the SoC's clocks. `None` when nothing drives the pin (it reads zeros).
     fn i2s_input(&mut self, _pin: u8, _rate: u32, _slots: u8, _frames: usize) -> Option<Vec<i16>> { None }
@@ -189,6 +195,9 @@ pub trait BoardModel: emu_snap::Snap {
     fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> { None }
     /// Small RGB preview of what the camera is looking at (for the UI), if a picture is loaded.
     fn camera_preview(&self, _w: u32, _h: u32) -> Option<Vec<u8>> { None }
+    /// The SoC pins the camera drives its DVP port on, where the board says (None: the frames
+    /// reach the SoC's camera interface however its pins are routed).
+    fn camera_dvp(&self) -> Option<DvpPins> { None }
     /// A complete frame from the LCD_CAM RGB interface (RGB565 little-endian, `w`x`h`).
     fn lcd_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
     /// A packet from the SoC's MIPI-DSI host: its data type and payload (the two parameter bytes
@@ -305,3 +314,8 @@ impl BoardModel for NoBoard {
     fn name(&self) -> &'static str { "none" }
     fn uses_gpio_edges(&self) -> bool { false }
 }
+
+/// A camera's DVP port on the SoC's pins: the pixel clock, frame sync, line valid and D0..D7 (the
+/// sensor's eight upper bits, as esp32-camera numbers them).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DvpPins { pub pclk: u8, pub vsync: u8, pub href: u8, pub data: [u8; 8] }

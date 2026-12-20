@@ -29,9 +29,9 @@ psram_mb = 8
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-epaper-3.97` (config.h L9-40; the
 # `.cc` L22-53: the power chip at 0x34 programmed through the AXP2101 class, DC1 and ALDO1..3 at
 # 3.3 V; L138 the PWR key read active high; `custom_lcd_display.cc` L117-313: the SSD1677's set-up,
-# BUSY high while busy) and Waveshare's wiki (the dial, the LEDs, the sensors). Not modelled: the
-# microSD card (SDMMC), the LEDs (on the UART pins), the TG28's IRQ (GPIO38), the charge status
-# (GPIO2), the RTC's INT (GPIO45).
+# BUSY high while busy) and Waveshare's wiki (the dial, the LEDs, the sensors). The microSD slot
+# has all four data lines. Not modelled: the microSD card (its pins are listed), the LEDs (on the
+# UART pins), the TG28's IRQ (GPIO38), the charge status (GPIO2), the RTC's INT (GPIO45).
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 70 }
@@ -39,6 +39,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
   { id = "spi", kind = "spi", sclk = 11, mosi = 12 },
   { id = "i2s", kind = "i2s", mclk = 13, bclk = 14, ws = 47, dout = 48, din = 21 },
+  # https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/blob/b7275c245e490c8534782af95d8943ebc240c7c2/examples/arduino/examples/05_SD_Test/05_SD_Test.ino#L14-L19
+  { id = "sd", kind = "sdmmc", clk = 16, cmd = 17, data = [15, 7, 8, 18] },
 ]
 key = [
   { id = "boot", pin = 0 },
@@ -80,6 +82,11 @@ id = "env"
 chip = "shtc3"
 bus = "i2c"
 address = 0x70
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "imu"

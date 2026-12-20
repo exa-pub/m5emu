@@ -28,18 +28,22 @@ psram_mb = 8
 # (ESP32-S3R8, 16 MB flash, ES8311, NS4150B, WS2812B, SD card, the header with GPIO 43, 44, 42,
 # 48, 4, 3, 2, 1), `ai_vox3_board.cc` (ST7789 in SPI mode 0, RGB order, inverted, no reset line;
 # a `DualNetworkBoard` starting on Wi-Fi) and `power_manager.h` (GPIO 47 high = charging). Not
-# modelled: the ML307R (GPIO 43, 44 in the 4G build), the microSD slot (its pins are not in the
-# board code), the battery's ADC (GPIO 18) and the power key's circuit.
+# modelled: the ML307R (GPIO 43, 44 in the 4G build), the microSD card (its pins, from NullLab's
+# own SD example, are listed), the battery's ADC (GPIO 18) and the power key's circuit.
 [device.wiring]
 load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 13, scl = 12 },
   { id = "spi", kind = "spi", sclk = 17, mosi = 21 },
   { id = "i2s", kind = "i2s", mclk = 11, bclk = 10, ws = 8, dout = 7, din = 9 },
+  # the AI-VOX3's SD example, in 1-bit mode:
+  # https://github.com/nulllaborg/esp32-s3-audio-dev-board/blob/aaf01eff3322fcd12e56fe7a9f41afd5a1419959/demo/esp8311_sdmmc_test/esp8311_sdmmc_test.ino#L15-L17
+  { id = "sd", kind = "sdmmc", clk = 39, cmd = 38, data = [40, 255, 255, 255] },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 9, dout = 7, guess = "the NS4150B has no enable pin in the board code and is taken as always on" },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 15, dc = 14, backlight = 16 },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 input = [{ to = "gpio47", from = "high", guess = "on USB the charger's status output says charging" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 46 }, { id = "vol-", pin = 45 }]

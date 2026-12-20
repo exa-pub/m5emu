@@ -28,17 +28,25 @@ psram_mb = 8
 # Pins from xiaozhi-esp32 (commit 2aadcea) `main/boards/quandong/esp32-s3-spi-4.0/config.h` and its
 # `.cc` (the ST7796 in SPI mode 0, BGR order, inverted, mirrored in X; the touch panel through the
 # FT5x06 driver, unmirrored; "IO1 is the audio enable, active low"), which the vendor's schematic
-# matches (see the README). Not modelled: the touch panel's reset (GPIO 18), the microSD slot
-# (SDIO), the battery.
+# matches (see the README). Not modelled: the touch panel's reset (GPIO 18), the microSD card
+# (4-bit SDMMC, its pins are listed), the battery.
 [device.wiring]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 140 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 16, scl = 15 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
   { id = "i2s", kind = "i2s", mclk = 4, bclk = 5, ws = 7, dout = 8, din = 6 },
+  # Freenove's SDMMC sketch for the 4.0" (FNK0104S) board:
+  # https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/90004f874ed567b3c09d534d021172cb716e61a1/Tutorial_With_Touch/Sketches/Sketch_06.1_SDMMC_Test/Sketch_06.1_SDMMC_Test.ino#L20-L26
+  { id = "sd", kind = "sdmmc", clk = 38, cmd = 40, data = [39, 41, 48, 47] },
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 42, leds = 1 }]
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "codec"

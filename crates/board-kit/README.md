@@ -9,6 +9,7 @@ code here.
 `data` builds a board from the `wiring` of its `device.toml` ([docs/wiring.md](../../docs/wiring.md)):
 `registry` makes chips by name with the roles their traits give them, `wiring` is the generic
 `Wiring` that reads lines from SoC pins and chip outputs, `build` assembles the `Board`.
+`audio_clock` decides what a part on an I2S line makes of the clocks the SoC puts on its pins.
 
 ## Known discrepancies
 
@@ -24,6 +25,7 @@ code here.
   published schematic are wired as their xiaozhi configuration reads the reference (unverified, said
   in their READMEs).
 - The page's microphone is the sound the board's microphones hear.
+- What a part makes of the I2S clocks on its pins is partly guessed: `audio_clock` lists how.
 - A board built from data reads its `input` and camera lines from chips only: a level the
   board derives from a SoC pin needs a hook (the data refuses it).
 

@@ -641,3 +641,25 @@ fn transmitted_frames_reach_the_amplifier_and_the_host() {
     assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((FRAMES.map(|v| v / 2).to_vec(), 16_000, 2)), "the host hears the amplifier");
     assert_eq!(esp_soc::SocBus::take_audio(&mut bus), None, "once");
 }
+
+#[test]
+fn camera_sees_its_frames_only_through_the_pins_the_matrix_routes() {
+    use super::dma::{dvp_seen, DvpSeen};
+    let dvp = esp_soc::board::DvpPins { pclk: 13, vsync: 6, href: 7, data: [11, 9, 8, 10, 12, 18, 17, 16] };
+    let mut gpio = esp_periph::Gpio::new();
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::NoVsync, "nothing routed");
+    gpio.func_in_sel[152] = 0x80 | 6;
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::NoData, "VSYNC alone");
+    gpio.func_in_sel[149] = 0x80 | 13;
+    gpio.func_in_sel[150] = 0x80 | 7;
+    for (i, &p) in dvp.data.iter().enumerate() { gpio.func_in_sel[133 + i] = 0x80 | p as u32; }
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::Data(None), "every line as the sensor drives it");
+    // D0 and D1 exchanged, D7 inverted, D6 tied to the constant high
+    gpio.func_in_sel[133] = 0x80 | 9;
+    gpio.func_in_sel[134] = 0x80 | 11;
+    gpio.func_in_sel[140] = 0xc0 | 16;
+    gpio.func_in_sel[139] = 0x80 | 0x38;
+    let DvpSeen::Data(Some(lut)) = dvp_seen(&gpio, &dvp) else { panic!("a table") };
+    assert_eq!(lut[0b0000_0001], 0b1100_0010);
+    assert_eq!(lut[0b1000_0000], 0b0100_0000);
+}

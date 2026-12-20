@@ -16,6 +16,17 @@ impl SocBus {
     /// The pad input `signal` takes (`GPIO_FUNCm_IN_SEL_CFG` at 0x158 + 4m, pad in bits 5:0).
     fn pad_for_input(&mut self, signal: u32) -> Option<u8> { let v = self.periph.gpio.read(0x158 + 4 * signal) & 0x3f; (v < 57).then_some(v as u8) }
 
+    /// Tell the board which side of port `port` moves data and which I2S clocks the GPIO matrix
+    /// puts on the pads (`esp_soc::board::I2sPins`): I2Sn_O_BCK 25 + 6n, I2Sn_O_WS 27 + 6n,
+    /// I2Sn_I_BCK 29 + 6n, I2Sn_I_WS 30 + 6n ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32p4/include/soc/gpio_sig_map.h#L57-L92)).
+    fn i2s_pins(&mut self, port: usize, tx: bool) {
+        use esp_soc::board::I2sClockKind::{Bck, Ws};
+        const SIGNALS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 12] = [(25, 0, true, Bck), (27, 0, true, Ws), (29, 0, false, Bck), (30, 0, false, Ws), (31, 1, true, Bck), (33, 1, true, Ws), (35, 1, false, Bck), (36, 1, false, Ws), (37, 2, true, Bck), (39, 2, true, Ws), (41, 2, false, Bck), (42, 2, false, Ws)];
+        let sel: Vec<u32> = (0..57).map(|n: u8| self.periph.gpio.read(0x558 + 4 * n as u32) & 0x1ff).collect();
+        let pins = esp_soc::board::I2sPins::of(port as u8, tx, sel.len() as u8, |p| sel[p as usize], &SIGNALS, |u, t| self.periph.i2s[u as usize].side(t));
+        self.board.i2s_pins(&pins);
+    }
+
     pub(crate) fn i2s_step(&mut self, cycles: u64) {
         for port in 0..3 {
             self.i2s_tx(port, cycles);
@@ -34,6 +45,7 @@ impl SocBus {
         self.periph.ahb_dma.inner.gdma.out[ch] = c;
         if c.int_raw != int_before { self.irq_dirty = true; }
         let pin = self.pad_for_output(SIG_SD[port]);
+        if pin.is_some() { self.i2s_pins(port, true); }
         esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port], &bytes, pin, &mut *self.board, &mut self.speaker, self.cycles);
     }
 
@@ -43,6 +55,7 @@ impl SocBus {
         let (rate, slots, eof) = (self.periph.i2s[port].rx_rate(), self.periph.i2s[port].rx_slots(), self.periph.i2s[port].rx_eof_bytes());
         let Some(ch) = self.periph.ahb_dma.inner.gdma.in_channel_for(3 + port as u32) else { return };
         let pin = self.pad_for_input(SIG_SD[port]);
+        if pin.is_some() { self.i2s_pins(port, false); }
         let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
         let data = self.periph.i2s[port].rx_pack(&wire);
         self.scatter_in(ch, &data, eof);
