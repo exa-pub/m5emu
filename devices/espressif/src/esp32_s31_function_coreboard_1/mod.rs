@@ -27,12 +27,15 @@ pub const PIN_I2S_DOUT: u8 = 56;
 pub const PIN_I2S_DIN: u8 = 54;
 /// the WS2812 (`BUILTIN_LED_GPIO` of xiaozhi's board code)
 pub const PIN_LED: u8 = 60;
+/// the BOOT key (`BOOT_BUTTON_GPIO`, xiaozhi-esp32 2aadcead `main/boards/espressif/esp32-s31-function-coreboard-1/config.h` L23,
+/// <https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-s31-function-coreboard-1/config.h#L23>)
+pub const PIN_BOOT: u8 = 61;
 
 pub fn board() -> Board {
     let codec = shared(Es8311::new());
     let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(es8311::address(false), &codec);
     Board::new(family().device("esp32-s31-function-coreboard-1"), CoreBoardWiring).with_i2c(i2c)
-        .with_strip("led", PIN_LED, 1)
+        .with_strip("led", PIN_LED, 1).with_key("boot", PIN_BOOT)
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_chip_in(PIN_I2S_DIN, &codec).ready()
 }
 

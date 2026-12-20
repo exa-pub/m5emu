@@ -39,12 +39,12 @@ LED, GPIO 60); TPS2051C (USB power switch)
 ## Looks
 
 - bare board: dimensions [DXF](https://dl.espressif.com/schematics/esp32-s31-function-coreboard-1-dimensions.dxf), [PDF](https://dl.espressif.com/schematics/esp32-s31-function-coreboard-1-dimensions.pdf)
-- inputs: BOOT (GPIO 61), RESET
+- inputs: BOOT (GPIO 61, [xiaozhi config.h L23](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-s31-function-coreboard-1/config.h#L23)), RESET
 - battery: none (USB 5 V)
 
 ## Known discrepancies
 
-- The BOOT key, the NS4150B and the Ethernet PHY are not modelled.
+- The NS4150B and the Ethernet PHY are not modelled.
 - The module's ordering code is inferred: the guide's 16 MB flash and 16 MB PSRAM match only
   N16R16V in the WROOM-3 datasheet's table.
 - The mic capsule's part is unknown.
