@@ -24,6 +24,27 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins and parts from xiaozhi-esp32 `main/boards/nulllab-ai-vox-v3/config.h` and its README
+# (ESP32-S3R8, 16 MB flash, ES8311, NS4150B, WS2812B, SD card, the header with GPIO 43, 44, 42,
+# 48, 4, 3, 2, 1), `ai_vox3_board.cc` (ST7789 in SPI mode 0, RGB order, inverted, no reset line;
+# a `DualNetworkBoard` starting on Wi-Fi) and `power_manager.h` (GPIO 47 high = charging). Not
+# modelled: the ML307R (GPIO 43, 44 in the 4G build), the microSD slot (its pins are not in the
+# board code), the battery's ADC (GPIO 18) and the power key's circuit.
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 13, scl = 12 },
+  { id = "spi", kind = "spi", sclk = 17, mosi = 21 },
+  { id = "i2s", kind = "i2s", mclk = 11, bclk = 10, ws = 8, dout = 7, din = 9 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 9, dout = 7, guess = "the NS4150B has no enable pin in the board code and is taken as always on" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 15, dc = 14, backlight = 16 },
+]
+input = [{ to = "gpio47", from = "high", guess = "on USB the charger's status output says charging" }]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 46 }, { id = "vol-", pin = 45 }]
+strip = [{ id = "led", pin = 41, leds = 1 }]
+
 # The bare board seen from the component side with the 1.54" module on its connector drawn over
 # its upper half; the keys along the bottom edge, the 8-pin header on the right, USB-C at the
 # bottom. The vendor documents the parts and the LEGO-pin compatible outline but no dimensions:
