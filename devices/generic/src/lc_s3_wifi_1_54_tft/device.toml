@@ -38,7 +38,6 @@ key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin =
 strip = [{ id = "led", pin = 46, leds = 1 }]
 input = [{ to = "gpio38", from = "high", guess = "the board is taken to be on USB with the charger charging" }]
 
-# GPIO 8 enables the amplifier; as the codec's supply it also holds the codec in reset while low
 [[device.wiring.part]]
 id = "codec"
 chip = "es8311"
@@ -47,7 +46,13 @@ address = 0x18
 i2s = "i2s"
 dout = 1
 din = 3
-supply = 8
+
+# the amplifier has no model: GPIO 8 switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = 8
 
 [[device.wiring.part]]
 id = "lcd"
