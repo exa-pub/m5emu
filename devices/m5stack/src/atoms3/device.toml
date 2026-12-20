@@ -80,6 +80,8 @@ wiring.outputs = ["ir"]
 wiring.key = [{ id = "screen", pin = 41 }]
 wiring.strip = [{ id = "led", pin = 35, leds = 1 }]
 wiring.lines.ir = "gpio4"
+# as the AtomS3's wiring it shared in Rust: a backlight on GPIO16 though there is no glass
+wiring.lines.backlight = "gpio16"
 [device.look]
 color = "#e7e7e4"
 screen = [0.0, 0.0, 0.0, 0.0]
