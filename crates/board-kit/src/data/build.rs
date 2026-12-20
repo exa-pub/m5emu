@@ -189,8 +189,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     }).collect::<Result<Vec<_>, String>>()?;
     let mut held = Vec::new();
     for k in &held_keys {
-        let pin = if k.toggle { k.pin.unwrap_or(NO_PIN) } else { k.pin.ok_or_else(|| format!("key {}: active high needs a pin", k.id))? };
-        held.push((pin, false));
+        // without a pin the key reaches the board only through `key.<id>`
+        held.push((k.pin.unwrap_or(NO_PIN), false));
     }
     let toggles: Vec<bool> = held_keys.iter().map(|k| k.toggle).collect();
     let hook_keys = spec.key.iter().filter_map(|k| k.hook.as_ref().map(|h| (k, h))).map(|(k, h)| {
@@ -251,7 +251,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             let dev = m.on_aux.as_ref().ok_or_else(|| format!("{}: {} is no I2C chip", p.id, p.chip))?;
             attach(p.address.ok_or_else(|| format!("{}: no address", p.id))?, dev());
         } else if let Some(m) = &made[i] {
-            if let Some(put) = &m.i2c {
+            // on I2C where it has an address (an XU316 can be an SPI slave alone)
+            if let (Some(put), true) = (&m.i2c, p.address.is_some() || !p.addresses.is_empty() || m.spi.is_none()) {
                 let b = bus_of(p, "i2c")?;
                 let addr = p.address.or(p.addresses.first().copied()).ok_or_else(|| format!("{}: no address", p.id))?;
                 let slot = i2c.iter_mut().find(|x| x.0 == b).unwrap();

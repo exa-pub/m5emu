@@ -388,7 +388,11 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             });
             let mut m = Made::of(&c).i2c(&c).audio(&c);
             let (r, q) = (c.clone(), c.clone());
-            m.inputs = vec![("reset", Box::new(move |on| AudioChip::set_reset(&mut *r.lock().unwrap(), on))), ("mic_mute", Box::new(move |on| q.lock().unwrap().set_mic_muted(on)))];
+            let (u, d) = (c.clone(), c.clone());
+            // `up`, `down`: the buttons on its port A (asserted while pressed)
+            m.inputs = vec![("reset", Box::new(move |on| AudioChip::set_reset(&mut *r.lock().unwrap(), on))), ("mic_mute", Box::new(move |on| q.lock().unwrap().set_mic_muted(on))),
+                            ("up", Box::new(move |on| u.lock().unwrap().set_port_key(chips::dsp::xu316::PORT_A_UP, on))),
+                            ("down", Box::new(move |on| d.lock().unwrap().set_port_key(chips::dsp::xu316::PORT_A_DOWN, on)))];
             if p.version.len() == 5 { m.spi(&c) } else { m }
         }
         // ------------------------------------------------ touch
