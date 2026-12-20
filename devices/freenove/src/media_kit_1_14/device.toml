@@ -1,5 +1,6 @@
 # Freenove Media Kit for ESP32-S3, 1.14" media board. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Freenove"
@@ -18,6 +19,64 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Sources: Freenove's xiaozhi fork `main/boards/freenove-media-kit-1.14-lcd/config.h` and its
+# board `.cc` (ADC keys at 0, 660, 1320, 1980 and 2640 mV +- 100), the Arduino sketches of
+# `Freenove_Media_Kit_for_ESP32-S3` (`driver_button.h`: the ladder rests at 3.3 V; key 1 at 0 V is
+# Enter, keys 2 and 3 previous and next in the portrait direction, left and right in the landscape
+# one the demos use; keys 4 and 5 are taken to be down and up there). The panel's select is tied
+# low, it has no reset line. The camera's DVP: XCLK 15, VSYNC 6, HREF 7, PCLK 13, D0..D7 11, 9, 8,
+# 10, 12, 18, 17, 16. The microSD (SDMMC, 1-bit) is not modelled: it meets the SoC's empty SD host.
+[common.wiring]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 47, mosi = 21 },
+  { id = "sccb", kind = "i2c", sda = 4, scl = 5 },
+  { id = "i2s_mic", kind = "i2s", bclk = 3, ws = 14, din = 46 },
+  { id = "i2s_spk", kind = "i2s", bclk = 42, ws = 41, dout = 1 },
+]
+ladder = [{ pin = 19, idle_v = 3.3 }]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "enter", ladder = 19, volts = 0.0 },
+  { id = "left", ladder = 19, volts = 0.66, guess = "which direction of the five-way switch each ladder step is" },
+  { id = "right", ladder = 19, volts = 1.32 },
+  { id = "down", ladder = 19, volts = 1.98 },
+  { id = "up", ladder = 19, volts = 2.64 },
+]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
+[[common.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 1
+guess = "an unnamed part taken to play the left slot"
+
+[[common.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 46
+guess = "an unnamed part taken to answer in the left slot"
+
+[[common.wiring.part]]
+id = "camera"
+chip = "ov2640"
+bus = "sccb"
+address = 0x30
+guess = "Freenove does not name the sensor"
+
+# the 1.14" glass: 135 x 240 at (52, 40) of the ST7789's RAM (xiaozhi's offsets 40 / 53 with X and
+# Y swapped), RGB order, colours inverted as for IPS; drawn landscape as both the LVGL demo (MADCTL
+# 68h) and xiaozhi (swap XY, mirror X) draw on it, which shows RAM column 134 at the top
+[[common.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+dc = 45
+backlight = 2
+glass = { base = "ST7789", name = "ST7789-135x240", width = 135, height = 240, x = 52, y = 40, swap_xy = true, rows_reversed = true }
 
 # The red 1.14" media board from the front, as in Freenove's kit picture but turned a quarter to
 # the left, the way its firmware draws (landscape): the glass at the left, the five-way switch to

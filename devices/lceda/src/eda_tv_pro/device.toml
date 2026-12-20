@@ -1,5 +1,6 @@
 # LCEDA course example EDA-TV-Pro. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCEDA"
@@ -23,6 +24,42 @@ package = "ESP32-S3R8"
 module = "LCKFB-ESP32S3R8N8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/lceda-course-examples/eda-tv-pro/config.h` (v2.6.0), the
+# panel's set-up from `eda-tv-pro.cc` (SPI mode 2, RGB order, inverted, no offsets), the parts from
+# the course's hardware page (see the README). The firmware uses only BOOT of the keys.
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 50 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 12, mosi = 11 },
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "touch", pin = 40 }, { id = "asr", pin = 21 }]
+strip = [{ id = "led", pin = 2, leds = 1 }]
+
+[[device.wiring.part]]
+id = "amp"
+chip = "max98357a"
+i2s = "i2s_spk"
+dout = 7
+guess = "the module plays the left slot, as xiaozhi configures it"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "inmp441"
+i2s = "i2s_mic"
+din = 6
+guess = "the module answers in the left slot, as xiaozhi configures it"
+
+# the panel's CS is tied low: it takes every transfer on its bus
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+dc = 47
+reset = { from = "gpio48", active = "low" }
+backlight = 38
 
 # The printed cream box of the course's photo (the xiaozhi image on the introduction page): the
 # 1.3" glass on the left with its flex below it, the speaker's eight holes and three slots on the
