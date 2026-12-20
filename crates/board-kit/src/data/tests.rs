@@ -198,3 +198,70 @@ fn parts_beyond_i2c_and_lines_that_read_soc_pins() {
     assert!(!board.wiring.coprocessor_enable());
     assert_eq!(board.wiring.watched_pins(), 1 << 4 | 1 << 22, "the select's and the input's SoC pins");
 }
+
+const AMP_TOML: &str = r##"
+[common]
+chip = { soc = "esp32s3", package = "ESP32-S3", flash_mb = 8, psram_mb = 0 }
+look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 0.0, 0.0], pixels = [0, 0] }
+
+[common.wiring]
+bus = [{ id = "i2c", kind = "i2c", sda = 1, scl = 2 }, { id = "i2s", kind = "i2s", bclk = 3, ws = 4, dout = 10, din = 11 }]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 10, din = 11 },
+  { id = "amp", after = "codec", enable = 5 },
+]
+
+[[device]]
+id = "a"
+title = "A"
+summary = "a codec and an amplifier without a model"
+
+[[device]]
+id = "b"
+title = "B"
+summary = "an I2S DAC and an amplifier with a supply"
+wiring.part = [{ id = "codec", chip = "max98357a", bus = "", address = 0 }, { id = "amp", supply = 6 }]
+"##;
+
+/// An amplifier's enable switches what comes out of it, never the codec before it: the codec
+/// keeps its registers, its supply and its capture side.
+#[test]
+fn an_amplifier_s_lines_never_reset_the_codec() {
+    use esp_periph::i2c::I2cDevice;
+    let family: &'static Family = Box::leak(Box::new(Family::parse(AMP_TOML).unwrap()));
+    let mut board = build(&family.devices[0], &[]).unwrap();
+    let mut codec = board.i2c_devices().into_iter().find(|d| d.1 == 0x18).unwrap().2;
+    let reg = |d: &mut Box<dyn I2cDevice>, r: u8, v: Option<u8>| -> u8 {
+        assert!(d.start(false));
+        d.write(r);
+        let out = match v { Some(v) => { d.write(v); v } None => { d.start(true); d.read() } };
+        d.stop();
+        out
+    };
+    reg(&mut codec, 0x17, Some(0xab));
+    let pin = |board: &mut crate::Board, level: bool| {
+        board.lines.out_enable |= 1 << 5;
+        if level { board.lines.out_level |= 1 << 5 } else { board.lines.out_level &= !(1 << 5) }
+        board.refresh();
+    };
+    pin(&mut board, true);
+    pin(&mut board, false);
+    assert!(board.rails.audio_out_power && board.rails.audio_in_power, "the codec stays supplied");
+    assert_eq!(reg(&mut codec, 0x17, None), 0xab, "and keeps its registers");
+
+    // a DAC that plays at once: the amplifier's enable and supply decide what is heard
+    let mut board = build(&family.devices[1], &[]).unwrap();
+    let play = |board: &mut crate::Board| { let mut s = [1000i16, 1000]; board.i2s_output(10, 16_000, 2, &mut s); s[0] };
+    assert_eq!(play(&mut board), 0, "the enable floats: the amplifier is off");
+    pin(&mut board, true);
+    assert_eq!(play(&mut board), 0, "enabled, but GPIO 6 does not supply it");
+    board.lines.out_enable |= 1 << 6;
+    board.lines.out_level |= 1 << 6;
+    board.refresh();
+    assert_eq!(play(&mut board), 1000, "supplied and enabled: the DAC's sound goes through");
+    // a PWM signal on the enable is at the level it has most of the period
+    board.pwm_changed(5, Some((1000.0, 0.25)));
+    assert_eq!(play(&mut board), 0);
+    board.pwm_changed(5, Some((1000.0, 1.0)));
+    assert_eq!(play(&mut board), 1000, "full duty is on");
+}

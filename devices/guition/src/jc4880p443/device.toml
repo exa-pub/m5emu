@@ -62,8 +62,8 @@ key = [{ id = "boot", pin = 35 }]
 coprocessor = { soc = "esp32c6", enable = 54, sdio_slot = 1, flash_mb = 4 }
 
 [device.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [11] }
+# the amplifier's enable (high = on)
+speaker = 11
 
 [device.look]
 width = 66.0

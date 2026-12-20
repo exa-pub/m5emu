@@ -326,12 +326,13 @@ impl DataWiring {
             Src::Gpio(_) | Src::Line(_) => None,
         }
     }
-    /// The line's level: what it is driven to, else its pull; `None` while it floats.
+    /// The line's level: what it is driven to (a pin carrying PWM, the level it has most of the
+    /// period: `Lines::level`), else its pull; `None` while it floats.
     pub fn level(&self, l: &CLine, lines: &Lines) -> Option<bool> {
         if !l.all.is_empty() { return Some(l.all.iter().all(|c| self.asserted(c, lines))); }
         if !l.any.is_empty() { return Some(l.any.iter().any(|c| self.asserted(c, lines))); }
         match l.src.as_ref()? {
-            Src::Gpio(p) => lines.driven(*p).or(l.pull),
+            Src::Gpio(p) => lines.level(*p).or(l.pull),
             Src::Line(i) => Some(self.asserted_named(*i, lines)),
             src => match self.out(src)? {
                 Out::Mv(mv) => Some(mv >= l.min_mv),

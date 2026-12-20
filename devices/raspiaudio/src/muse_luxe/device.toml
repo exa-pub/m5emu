@@ -65,12 +65,12 @@ bus = [
 part = [
   { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", din = 35, dout = 26, guess = "the microphone is on the codec's first input pair" },
   { id = "pmic", chip = "ip5306", bus = "i2c", address = 0x75, guess = "the IP5306 is the I2C variant the firmware reads" },
-  # the amplifier has no model: GPIO 21 high lets it play, which gates the codec's playback (and,
-  # as in the Rust wiring, holds the codec in reset while off)
+  # the amplifier has no model: GPIO 21 high lets it play; off, it silences the
+  # speaker while the codec keeps its registers and its microphone input
   { id = "amp", after = "codec", enable = "speaker", guess = "the amplifier follows the ES8388's OUT1 (LOUT1 / ROUT1); its part is not named" },
 ]
 key = [{ id = "play", pin = 12 }, { id = "vol+", pin = 19 }, { id = "vol-", pin = 32 }]
 strip = [{ id = "led", pin = 22, leds = 1 }]
 
 [device.wiring.lines]
-speaker = { all = [21] }
+speaker = 21

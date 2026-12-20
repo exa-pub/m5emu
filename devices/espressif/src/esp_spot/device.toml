@@ -57,7 +57,7 @@ strip = [{ id = "led", pin = 27, leds = 1 }]
 periph = { from = "gpio0", guess = "the codec and the IMU hang on the peripheral supply (GPIO 0)" }
 speaker = { all = ["periph", 23] }
 # the MCU's supply latch, high = on
-"power latch" = { all = [2] }
+"power latch" = 2
 
 [device.look]
 width = 40.0

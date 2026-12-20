@@ -37,7 +37,7 @@ input = [{ to = "gpio48", from = "low", guess = "on USB the charger says chargin
 
 # the amplifier's enable (high = on)
 [common.wiring.lines]
-speaker = { all = [46] }
+speaker = 46
 
 [[common.wiring.part]]
 id = "codec"

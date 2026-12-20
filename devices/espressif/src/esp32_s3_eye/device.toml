@@ -92,4 +92,4 @@ key = [
 # has loaded, and that GPIO3 must be open drain because pulling it up may burn the LED: the LED is
 # fed from the 3.3 V rail and GPIO3 shorts it when low.
 [device.wiring.lines]
-led = { any = [{ from = "gpio3", pull = "up" }] }
+led = { from = "gpio3", pull = "up" }

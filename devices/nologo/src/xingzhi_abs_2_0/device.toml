@@ -38,8 +38,8 @@ bus = [
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 17, dout = 15 },
-  # the amplifier has no model: GPIO 21 switches it on, which gates the codec's playback (and, as
-  # in the Rust wiring, holds the codec in reset while off)
+  # the amplifier has no model: GPIO 21 switches it on; off, it silences the
+  # speaker while the codec keeps its registers and its microphone input
   { id = "amp", after = "codec", enable = 21, guess = "the amplifier is not named" },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13 },
   { id = "sd", chip = "sdcard", bus = "sd_spi", cs = 46 },

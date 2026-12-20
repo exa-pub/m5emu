@@ -39,7 +39,7 @@ part = [
   # the touch SKUs
   { id = "touch", chip = "cst816", variant = "cst816d", bus = "tp", address = 0x15, int = 12, reset = { from = "gpio6", active = "low" } },
   # the amplifier is not named; GPIO 46 enables it (high = on)
-  { id = "amp", after = "codec", enable = 46 },
+  { id = "amp", after = "codec", enable = 46, guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on" },
   # GPIO 42 low lights the panel (xiaozhi's DISPLAY_BACKLIGHT_OUTPUT_INVERT)
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, reset = { from = "gpio38", active = "low" }, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },

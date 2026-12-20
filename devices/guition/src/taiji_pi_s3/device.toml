@@ -62,8 +62,8 @@ part = [
 key = [{ id = "boot", pin = 0 }]
 
 [common.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [48] }
+# the amplifier's enable (high = on)
+speaker = 48
 
 [[device]]
 id = "taiji-pi-s3"

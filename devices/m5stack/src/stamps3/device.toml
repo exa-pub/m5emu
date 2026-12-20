@@ -27,8 +27,6 @@ psram_mb = 0
 [device.wiring]
 key = [{ id = "G0", pin = 0 }]
 strip = [{ id = "led", pin = 21, leds = 1 }]
-# the Rust board reported a full backlight (and its load) on this display-less module: kept
-lines = { backlight = "high" }
 
 # 24.0 x 18.0 x 4.7 mm (docs), the module seen from the front in its orange cover: the key and
 # the RGB LED beside it, the pads round the edges. Positions approximate, from the product

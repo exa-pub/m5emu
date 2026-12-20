@@ -77,6 +77,13 @@ impl Default for Lines { fn default() -> Self { Lines { out_enable: 0, out_level
 impl Lines {
     /// The level the SoC drives `pin` to; `None` while it does not drive it.
     pub fn driven(&self, pin: u8) -> Option<bool> { (self.out_enable & (1u64 << pin) != 0).then_some(self.out_level & (1u64 << pin) != 0) }
+    /// The level a logic input on `pin` sees: the level the SoC drives it to, or, while it carries
+    /// a PWM signal, the level the signal has most of the period (high while the duty is above
+    /// one half, as `chips::power::Out::Duty` reads); `None` while it is not driven. An enable,
+    /// reset or latch reads this; a lamp's brightness, a dimmer, a load reads `average`.
+    pub fn level(&self, pin: u8) -> Option<bool> {
+        match self.pwm.get(pin as usize).copied().flatten() { Some((_, duty)) => Some(duty > 0.5), None => self.driven(pin) }
+    }
     /// The average level of a pin, 0..1: the duty of its PWM signal, or its static level;
     /// `idle` while nothing drives it.
     pub fn average(&self, pin: u8, idle: f64) -> f64 {

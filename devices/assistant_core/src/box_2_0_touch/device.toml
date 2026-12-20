@@ -42,9 +42,9 @@ bus = [
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
 battery = { pin = 17, ratio = 0.5 }
 
-# the NS4150's CTRL, shown as its level (not a PWM duty)
+# the NS4150's CTRL (high = on)
 [device.wiring.lines]
-speaker = { all = [4] }
+speaker = 4
 
 [[device.wiring.part]]
 id = "codec"

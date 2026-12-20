@@ -45,12 +45,13 @@ i2s = "i2s"
 dout = 46
 din = 41
 
-# the amplifier has no model: GPIO 40 switches it on, which gates the codec's playback (and, as
-# in the Rust wiring, holds the codec in reset while off)
+# the amplifier has no model: GPIO 40 switches it on; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
 enable = 40
+guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 [[device.wiring.part]]
 id = "camera"
