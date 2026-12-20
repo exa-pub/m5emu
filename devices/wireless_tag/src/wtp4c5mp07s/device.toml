@@ -41,3 +41,23 @@ aliases = ["wireless-tag-wtp4c5mp07s"]
 title = "Wireless-Tag WTP4C5MP07S (ESP32-P4 + ESP32-C5)"
 summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), EK79007 1024 × 600 on MIPI-DSI, GT911, ES8311, ESP32-C5 co-processor on SDIO (ESP-Hosted, --coprocessor)"
 components = ["ek79007", "gt911", "es8311"]
+
+# The wiring (docs/wiring.md). The SDIO slot and the co-processor's reset pin are the ones the P4
+# image's own log names.
+[common.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8, guess = "the I2C pins are the P4 boards' usual 7/8 until the vendor's BSP is read" },
+  { id = "dsi", kind = "dsi" },
+]
+part = [
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007" },
+  # the touch panel reports both axes reversed against the glass: the vendor image mirrors both
+  # (it also sends MADCTL 03h, which the EK79007 in video mode ignores), and only then do taps
+  # land on what they point at
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], mount = { mirror_x = true, mirror_y = true } },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18 },
+]
+key = [{ id = "boot", pin = 35 }]
+coprocessor = { soc = "esp32c5", enable = 54, sdio_slot = 1, flash_mb = 4 }
+# the backlight is taken as on
+load = { base_ma = 300 }

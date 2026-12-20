@@ -2,7 +2,7 @@
 
 ESP32-P4 board with a 7.0" 1024x600 MIPI-DSI touch display and an ESP32-C5 Wi-Fi co-processor.
 
-Emulated as `--device wtp4c5mp07s` ([mod.rs](mod.rs), [device.toml](device.toml)): the P4 (v1.x),
+Emulated as `--device wtp4c5mp07s` ([device.toml](device.toml), [Wiring](#wiring)): the P4 (v1.x),
 the EK79007 on MIPI-DSI, the GT911 and ES8311, and the ESP32-C5 co-processor on SDIO running the
 vendor's slave image given with `--coprocessor` ([firmware.toml](firmware.toml)); the C5 joins
 the emulated access point and the P4 gets its address over ESP-Hosted. Wiring from the vendor
@@ -56,6 +56,8 @@ Other parts: IP101GRI (Ethernet PHY); CP2102N (USB-UART); SIT3088 (RS-485 transc
 - Unverified: the microphone's maker, the NS4150B's watts (speaker 3 W per the README), the panel
   type (IPS?) and the glass's maker, the P4's clock. The module's PSRAM: the schematic symbol says
   N16R16, the README and the boot log say 32 MB.
+
+## Wiring
 
 ## Correctness
 
