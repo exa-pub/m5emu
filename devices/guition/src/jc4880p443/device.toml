@@ -26,6 +26,45 @@ psram_mb = 32
 
 # The front: the 4.3" glass (56.16 x 93.6 mm active at 480 x 800, portrait) in a frame of about
 # 66 x 110 mm. Sizes are estimates.
+# Pins from the community's hardware-checked map (ultramcu's `guition-jc4880p443c-i-w` README, from
+# the vendor's schematic sheets: backlight a plain GPIO, the C6's SDIO pins 14..19 on slot 1 and
+# reset, the ES8311's I2S and the amplifier's enable) and jtenniswood's `esphome-media-player`
+# device; the panel 480 x 800 portrait. The GT911's reset is GPIO 3 (not wired here), the LED
+# GPIO 26. The camera is an OV02C10 on the MIPI-CSI connector, one data lane, its SCCB on the same
+# I2C bus at 0x36, with no reset or power-down line: Guition's factory demo source
+# (guitionofficial/P4-series c2dfeca9, `JC4880P443C_I_W/.../1-Demo/idf_examples/ESP-IDF_5.5.4/
+# esp_brookesia_phone`: `sdkconfig` `CONFIG_EXAMPLE_MIPI_CSI_SCCB_I2C_SCL_PIN=8`, `_SDA_PIN=7`,
+# `_RESET_PIN=-1`, `_PWDN_PIN=-1`, `CONFIG_CAMERA_OV02C10_MIPI_RAW10_1288X728_30FPS`). The TF
+# socket is on SD slot 0's IO MUX pins, four data lines (`JC4880P443C_I_W/.../5-Schematic/
+# 3_ESP32-P4.png`; the Arduino `mp3_player.ino` L11-16); TF_VCC comes from ESP_LDO_VO4 through an
+# AO3401 whose gate a 10K resistor holds low, GPIO 45's link to it not fitted
+# (`6_CODEC&TFCARD.png`): always on. Not modelled: the RS-485 transceiver, the IP5306, the LED.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 200, terms = [{ of = "backlight", ma = 200 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "i2s", kind = "i2s", mclk = 13, bclk = 12, ws = 10, dout = 9, din = 48 },
+  { id = "dsi", kind = "dsi" },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  # the backlight high = lit
+  { id = "lcd", chip = "st7701s", bus = "dsi", reset = { from = "gpio5", active = "low" }, backlight = 23 },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], guess = "the GT911's interrupt line is left unconnected: no source names it" },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 48, dout = 9 },
+  { id = "camera", chip = "ov02c10", bus = "i2c", address = 0x36, guess = "every board carries the camera: the factory demo expects it; no schematic sheet at hand shows it" },
+  # GPIO 11 enables the amplifier (high = on)
+  { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 35 }]
+coprocessor = { soc = "esp32c6", enable = 54, sdio_slot = 1, flash_mb = 4 }
+
+[device.wiring.lines]
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [11] }
+
 [device.look]
 width = 66.0
 height = 110.0

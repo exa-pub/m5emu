@@ -2,16 +2,12 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod jc1060p470;
-pub mod jc4827w543;
-pub mod jc4880p443;
-
 /// Every Guition device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(jc4827w543::devices());
-    v.extend(jc1060p470::devices());
-    v.extend(jc4880p443::devices());
+    v.extend(board_kit::data_family!("jc4827w543"));
+    v.extend(board_kit::data_family!("jc1060p470"));
+    v.extend(board_kit::data_family!("jc4880p443"));
     v.extend(board_kit::data_family!("jc3636k718c"));
     v.extend(board_kit::data_family!("taiji_pi_s3"));
     v

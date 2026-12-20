@@ -4,7 +4,6 @@ use board_kit::Device;
 
 pub mod esp32_s31_function_coreboard_1;
 pub mod esp32_s3_box_3;
-pub mod esp32_s3_lcd_ev_board;
 pub mod esp_vocat;
 
 /// Every Espressif device the emulator knows.
@@ -15,7 +14,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp32_s3_box_lite"));
     v.extend(board_kit::data_family!("esp32_s3_eye"));
     v.extend(board_kit::data_family!("esp32_s3_korvo_2"));
-    v.extend(esp32_s3_lcd_ev_board::devices());
+    v.extend(board_kit::data_family!("esp32_s3_lcd_ev_board"));
     v.extend(board_kit::data_family!("esp32_s3_usb_otg"));
     v.extend(board_kit::data_family!("sparkbot"));
     v.extend(board_kit::data_family!("esp_spot"));

@@ -2,7 +2,6 @@
 //! the description) and its README; the boards are built from that data.
 use board_kit::Device;
 
-
 /// Every DFRobot device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();

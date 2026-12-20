@@ -50,6 +50,39 @@ holes = [
   { kind = "screw", at = [109.0, 58.5, 3.0, 3.0] },
 ]
 
+# Sources: the vendor pin table (`4.3 inches IO pin distribution.pdf` in profi-max's mirror of the
+# vendor package) and xiaozhi-esp32 `main/boards/guition/jc4827w543/config.h` ("verified on
+# hardware"); the XPT2046's pins from the vendor's Arduino examples (`touch.h` of
+# `3_3-3_TFT-LVGL-Widgets`, profi-max mirror at 089cad41: SCK 12, MISO 13, MOSI 11, CS 38, INT
+# 3). The panel is on quad SPI (D0..D3 on 21, 48, 40, 39, no D/C line) and has no reset line. The
+# NS4168's CTRL is pulled to the battery rail, so it plays whenever the board is powered
+# (xiaozhi's comment). The cell reads on GPIO 5 through its divider; the charger has no model
+# (SW1 only wakes its boost converter). Not modelled: the TE output on GPIO 0, the optional
+# INMP441 on header P3.
+[common.wiring]
+load = { base_ma = 130, terms = [{ of = "backlight", ma = 150 }] }
+bus = [
+  { id = "lcd", kind = "spi", sclk = 47, mosi = 21 },
+  # The vendor table names GPIO 11 "RTP_DIN/TF_MISO" and 13 "RTP_DIO/TF_MOSI"; the
+  # resistive-touch example drives DIN (the controller's input) from 11.
+  { id = "sd", kind = "spi", sclk = 12, mosi = 11, miso = 13, guess = "the card's MOSI is taken to be 11 and its MISO 13" },
+  { id = "i2s", kind = "i2s", bclk = 42, ws = 2, dout = 41 },
+]
+part = [
+  # The NV3041A as the board is drawn: in the vendor's photo, with the panel's flex cable at the
+  # bottom edge, where Guition's stock firmware (Arduino_GFX rotation 2, MADCTL 00h) shows its
+  # picture upright. xiaozhi and Arduino_GFX's rotation 0 (MX | MY) hold the board the other way
+  # up, so their picture appears upside down here, as it would on the board held like the photo
+  # (the vendor's own Arduino LVGL demo, `LvglWidgets.ino` L63, uses rotation 0 as xiaozhi does).
+  # The backlight: GPIO 1's PWM, high = lit.
+  { id = "lcd", chip = "nv3041a", bus = "lcd", cs = 45, backlight = 1, glass = { base = "NV3041A", name = "NV3041A", width = 480, height = 272, upside_down = false } },
+  { id = "card", chip = "sdcard", bus = "sd", cs = 10 },
+  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 41, guess = "the NS4168 is taken to play the left slot" },
+]
+key = [{ id = "boot", pin = 0 }]
+# the cell through the fitted 160k / 220k divider (xiaozhi `config.h` BATTERY_*_RESISTOR)
+battery = { pin = 5, ratio = 0.5789473684210527 }
+
 [[device]]
 id = "jc4827w543"
 aliases = ["jc4827w543c", "guition-jc4827w543", "esp32-4827a043"]
@@ -59,6 +92,11 @@ parts = ["power", "touch", "sd", "speaker", "wifi"]
 components = ["nv3041a", "gt911", "sdcard"]
 look = { touch = [480, 272] }
 
+# the GT911 on its own I2C bus; GPIO 38 low holds it in reset; INT also straps its address
+[device.wiring]
+bus = [{ id = "touch", kind = "i2c", sda = 8, scl = 4 }]
+part = [{ id = "touch", chip = "gt911", bus = "touch", addresses = [0x5d, 0x14], int = 3, reset = { from = "gpio38", active = "low" } }]
+
 [[device]]
 id = "jc4827w543r"
 aliases = ["guition-jc4827w543r"]
@@ -67,6 +105,14 @@ summary = "ESP32-S3, NV3041A 480x272 on QSPI, XPT2046, NS4168, microSD"
 parts = ["power", "touch", "sd", "speaker", "wifi"]
 components = ["nv3041a", "xpt2046", "sdcard"]
 look = { touch = [480, 272] }
+
+# The XPT2046 on the microSD's bus, its select on GPIO 38 (the pin the C variant resets its GT911
+# with), PENIRQ on GPIO 3. Its panel against the picture of the board as drawn: both axes read
+# falling from left to right and top to bottom. Taken from the vendor's stock R image, the only
+# source: it maps X 3790..289 to columns 0..479 and Y 3820..318 to rows 0..271 (measured by
+# touching its launcher).
+[device.wiring]
+part = [{ id = "touch", chip = "xpt2046", bus = "sd", cs = 38, int = 3, calibration = { x_min = 3790, x_max = 289, y_min = 3820, y_max = 318, swap_xy = false }, guess = "the resistive panel's range is the vendor's stock R image's: each panel has its own" }]
 
 [[device]]
 id = "jc4827w543n"
