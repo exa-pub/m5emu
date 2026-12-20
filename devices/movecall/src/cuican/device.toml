@@ -1,5 +1,5 @@
-# Movecall CuiCan (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# Movecall CuiCan (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs and,
+# for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Movecall"
@@ -22,6 +22,27 @@ soc = "esp32s3"
 package = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/movecall/cuican-esp32s3/config.h` and `config.json` (8 MB
+# flash); the panel's set-up from the board's `.cc` (GC9A01 in BGR order, inverted, mirrored in X,
+# as the Moji); the parts from the research README (the OSHWHub project's BOM).
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 6, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 10 },
+  { id = "i2s", kind = "i2s", mclk = 45, bclk = 39, ws = 41, dout = 42, din = 40 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 40, dout = 42 },
+  # the AW8010 has no model: GPIO 17 switches it on, which gates the codec's playback (and, as in
+  # the Rust wiring, holds the codec in reset while off)
+  { id = "amp", part = "aw8010", after = "codec", enable = 17, guess = "the AW8010 has no model and is taken as the speaker's supply" },
+  # the round glass, its source lines reversed: xiaozhi mirrors X for it
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 14, reset = { from = "gpio11", active = "low" }, backlight = 16, glass = { base = "GC9A01", name = "GC9A01-mirrored", width = 240, height = 240, cols_reversed = true }, guess = "the glass has its source lines reversed: what xiaozhi's mirror in X implies" },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 21, leds = 1 }]
 
 # The black pendant seen from the front (46.6 mm across, 9.6 mm thick, OSHWHub; xiaozhi's photo
 # docs/v1/movecall-cuican-esp32s3.jpg): the round glass behind a dark cover that fills the face
