@@ -50,7 +50,8 @@ strip = [{ id = "led", pin = 8, leds = 4 }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL, high = on
-speaker = 3
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [3] }
 "leg FL" = 21
 "leg FR" = 19
 "leg BL" = 20

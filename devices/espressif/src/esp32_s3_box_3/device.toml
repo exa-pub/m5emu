@@ -59,7 +59,8 @@ input = [{ to = "gpio1", from = "mute.status_l" }]
 lcd_reset = 48
 backlight = { from = "gpio47", guess = "the backlight's luminance is the duty of GPIO47" }
 # the NS4150's enable (PA)
-speaker = 46
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [46] }
 power = "high"
 mute = "mute.muted"
 mic_power = { from = "mute.muted", active = "low", guess = "the flip-flop starts unmuted at power-on" }

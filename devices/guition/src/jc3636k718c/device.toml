@@ -59,7 +59,8 @@ strip = [{ id = "ring", pin = 0, leds = 13 }]
 battery = { pin = 6, ratio = 0.5 }
 
 [device.wiring.lines]
-speaker = 46
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [46] }
 
 [device.look]
 width = 60.0

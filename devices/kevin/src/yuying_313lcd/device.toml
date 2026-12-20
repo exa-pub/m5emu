@@ -50,7 +50,8 @@ part = [
 key = [{ id = "boot", pin = 0 }]
 
 [device.wiring.lines]
-speaker = 45
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [45] }
 
 [device.look]
 width = 36.0
