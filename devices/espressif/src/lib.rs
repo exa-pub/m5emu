@@ -2,9 +2,7 @@
 //! on pins and the wiring) and its README; most directories here only document a board.
 use board_kit::Device;
 
-pub mod esp32_s31_function_coreboard_1;
 pub mod esp32_s3_box_3;
-pub mod esp_vocat;
 
 /// Every Espressif device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -22,9 +20,9 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp32_korvo"));
     v.extend(board_kit::data_family!("esp_hi"));
     v.extend(board_kit::data_family!("esp_sensairshuttle"));
-    v.extend(esp_vocat::devices());
+    v.extend(board_kit::data_family!("esp_vocat"));
     v.extend(board_kit::data_family!("esp32_p4_function_ev_board"));
-    v.extend(esp32_s31_function_coreboard_1::devices());
+    v.extend(board_kit::data_family!("esp32_s31_function_coreboard_1"));
     v.extend(board_kit::data_family!("esp32_s31_korvo_1"));
     v.extend(board_kit::data_family!("esp_mosaico"));
     v

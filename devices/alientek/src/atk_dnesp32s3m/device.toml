@@ -51,3 +51,29 @@ holes = [
   { kind = "mic", at = [33.0, 35.0, 2.0, 2.0], label = "MIC" },
 ]
 lamps = [{ source = "led", at = [88.0, 3.0, 1.5, 1.5], color = "#ff3b30" }]
+
+# The wiring (docs/wiring.md), from xiaozhi-esp32 `main/boards/alientek/atk-dnesp32s3m-wifi/config.h`
+# and `atk_dnesp32s3m.cc` (the panel: SPI mode 0 at 60 MHz, BGR order, inverted, X and Y swapped
+# and Y mirrored, gap (1, 26); GPIO 42 set high while GPIO 3 reads high, low when it falls). The
+# 160 x 80 glass is taken to be the usual ST7735S module (132 x 162 RAM, the glass at column 26,
+# row 1: the gap xiaozhi gives it), mounted landscape: its 80 x 160 window turned a quarter, its
+# source lines the other way. The amplifier's part is not known, its enable is GPIO 42 high; the
+# LED on GPIO 1 is a plain LED, high = lit. Not modelled: the headphone detect on GPIO 3.
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 30 }, { of = "amp_on", ma = 20 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 7, ws = 16, dout = 15, din = 17 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 11 },
+]
+part = [
+  { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", dout = 15, din = 17 },
+  { id = "amp", after = "codec", supply = "amp_on", guess = "the amplifier's part is not known; its enable is GPIO 42 high" },
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 39, dc = 40, reset = { from = "gpio38", active = "low" }, backlight = "gpio41", glass = { base = "ST7735S", name = "ST7735S", width = 80, height = 160, x = 26, y = 1, swap_xy = true, upside_down = false, cols_reversed = true }, guess = "the glass is the usual ST7735S 160 x 80 module" },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 48 }, { id = "vol-", pin = 47 }]
+
+[device.wiring.lines]
+amp_on = { all = ["gpio42"] }
+led = { all = ["gpio1"] }
