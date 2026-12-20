@@ -1,5 +1,6 @@
 # Zhengchen AI Camera (Wi-Fi and 4G builds share the board). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Zhengchen"
@@ -22,6 +23,78 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 (commit 2aadcea) `main/boards/zhengchen/cam/config.h` and
+# `zhengchen_cam_board.cc` (the PCA9557 at 0x19 set up with outputs P0..P2: P0 the LCD's select,
+# P1 following the codec's output enable, P2 driven low to power the camera; the ST7789 in SPI
+# mode 0, RGB order, inverted, X and Y swapped and X mirrored in the default landscape mode; the
+# camera's SCCB on the codec's I2C port), `power_manager.h` (charging while GPIO 47 is high). Not
+# modelled: the battery's ADC (GPIO 10), the ML307 of the 4G build.
+[device.wiring]
+load = { base_ma = 130, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
+]
+input = [{ to = "gpio47", from = "high", guess = "on USB the charger's status output says charging" }]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 3 }, { id = "vol-", pin = 46 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
+[[device.wiring.part]]
+id = "io"
+chip = "pca9557"
+bus = "i2c"
+address = 0x19
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+
+# xiaozhi's zhengchen/cam-ml307/config.h sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the
+# reference from TDM slot 1, the ES7210's MIC3
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x41
+i2s = "i2s"
+din = 12
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+# PWDN is the expander's P2, high while it is an input (its pull-up)
+[[device.wiring.part]]
+id = "camera"
+chip = "gc0308"
+bus = "i2c"
+address = 0x21
+pwdn = { from = "io.p2", pull = "up" }
+guess = "the sensor is not named: the GC0308 of the SZPI board whose design this one repeats"
+
+# the expander's P1 is the amplifier's CTRL
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "io.p1"
+guess = "the amplifier is taken to be the SZPI's NS4150B"
+
+# the 2.0" glass: the ST7789's 240 x 320, mounted landscape (xiaozhi swaps X and Y and mirrors X,
+# as on the SZPI board); the select is the expander's P0, the backlight lit by a low level
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = { from = "io.p0", pull = "up" }
+dc = 39
+backlight = { from = "gpio42", active = "low", pull = "up" }
+glass = { base = "ST7789", name = "ST7789-320x240-ZC", width = 240, height = 320, swap_xy = true, rows_reversed = true }
 
 # Nothing about the hardware is published but the board code and a listing title (N16R8, camera,
 # two microphones): drawn as the SZPI board it follows, landscape with the 2.0" glass and the

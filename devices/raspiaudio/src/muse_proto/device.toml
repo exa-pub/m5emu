@@ -17,6 +17,25 @@ module = "ESP32-WROVER"
 flash_mb = 4
 psram_mb = 8
 
+# Pins from RaspiAudio's ESPHome configuration `proto_microWW.yaml`
+# (github.com/RASPIAUDIO/esphomeProto): its `dac_mute` output on GPIO 21 is inverted, the
+# microphone is read in the right slot. Not modelled: the microSD slot (its SPI pins are not in
+# the configuration; card detect on GPIO 34) and the battery ADC (GPIO 33).
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90, terms = [{ of = "speaker", ma = 0, on_ma = 120 }] }
+bus = [{ id = "i2s", kind = "i2s", bclk = 5, ws = 25, dout = 26, din = 35 }]
+part = [
+  # USB or the 18650 supplies the board; GPIO 21 high lets the amplifier play
+  { id = "amp", chip = "max98357a", i2s = "i2s", dout = 26, channel = "mix", supply = "speaker", guess = "the MAX98357A plays the mix of both slots" },
+  { id = "mic", chip = "i2s_mic", i2s = "i2s", din = 35, channel = "right", guess = "a generic I2S MEMS microphone with L/R tied high" },
+]
+key = [{ id = "button", pin = 0 }]
+strip = [{ id = "led", pin = 22, leds = 1 }]
+
+[common.wiring.lines]
+speaker = { all = [21] }
+
 # A bare prototyping board: the WROVER module, the button, the LED, the microphone port, the
 # speaker terminals and the microSD slot. No display. Sizes and positions estimated; RaspiAudio
 # publishes no drawing.
