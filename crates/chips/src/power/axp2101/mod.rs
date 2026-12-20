@@ -14,7 +14,7 @@
 //! | 62h, 64h   | charge current and target voltage                                |
 //! | 80h, 82h.. | DCDC1..5 enables and voltages                                    |
 //! | 90h, 91h   | LDO enables: ALDO1..4, BLDO1..2, CPUSLDO, DLDO1; DLDO2           |
-//! | 92h..9Ah   | LDO voltages, 0.5 V + 0.1 V per step                             |
+//! | 92h..9Ah   | LDO voltages, 0.5 V + 0.1 V per step (CPUSLDO in 98h: 50 mV)     |
 //! | A4h        | battery percentage                                               |
 use crate::power::{Cell, PowerChip, PowerStatus, NS_PER_HOUR};
 use crate::RegPtr;
@@ -84,10 +84,17 @@ impl Axp2101 {
     pub fn discharge_ma(&self) -> f64 { if self.powered && !self.external() && self.cell.present { self.load_ma } else { 0.0 } }
     pub fn battery_mv(&self) -> f64 { self.cell.mv(self.charge_ma(), self.discharge_ma(), self.charge_target_mv()) }
 
-    /// An LDO's output, mV; 0 while it or the chip is off.
+    /// An LDO's output, mV; 0 while it or the chip is off. ALDO1..4, BLDO1..2 and DLDO1 are
+    /// 0.5 V + 100 mV a step; CPUSLDO (98h) is 0.5 V + 50 mV a step up to 1.4 V ([datasheet]
+    /// V1.4 §6.13.2.83, p. 55; XPowersLib's `XPOWERS_AXP2101_CPUSLDO_VOL_STEPS` is 50 too). The
+    /// table's last code, 10011 for 1.40 V, does not fit its own step (1.40 V is 10010); the codes
+    /// above 10010 are taken as 1.4 V, a guess.
+    ///
+    /// [datasheet]: https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/datasheet/AXP2101_Datasheet_V1.4_en.pdf
     pub fn ldo_mv(&self, ldo: Ldo) -> u32 {
         if !self.powered || self.regs[0x90] & (1 << ldo as u8) == 0 { return 0; }
-        500 + 100 * (self.regs[0x92 + ldo as usize] & 0x1f) as u32
+        let code = (self.regs[0x92 + ldo as usize] & 0x1f) as u32;
+        if ldo == Ldo::Cpusldo { 500 + 50 * code.min(0x12) } else { 500 + 100 * code }
     }
     pub fn ldo_on(&self, ldo: Ldo) -> bool { self.ldo_mv(ldo) > 0 }
     /// The power key (on PWRON) is held down: boards that also bring the key to a GPIO read it.
@@ -242,6 +249,11 @@ mod tests {
         assert_eq!(a.ldo_mv(Ldo::Bldo1), 3300);
         write(&mut a, 0x96, 20);
         assert_eq!(a.ldo_mv(Ldo::Bldo1), 2500);
+        // datasheet V1.4 REG 98: 00000 0.50 V, 00001 0.55 V .. 1.40 V
+        write(&mut a, 0x98, 0x01); write(&mut a, 0x90, 0x40);
+        assert_eq!(a.ldo_mv(Ldo::Cpusldo), 550);
+        write(&mut a, 0x98, 0x12);
+        assert_eq!(a.ldo_mv(Ldo::Cpusldo), 1400);
     }
 
     #[test]

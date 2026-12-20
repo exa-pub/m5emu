@@ -99,7 +99,8 @@ part = [
   { id = "amp", chip = "tas2780", bus = "i2c", address = 0x3f, after = "xmos" },
   { id = "env", chip = "aht20", bus = "i2c", address = 0x38 },
   { id = "light", chip = "ltr_303als", bus = "i2c", address = 0x29 },
-  # its playback is not looped into its capture (the XU316 cancels its own echo)
+  # its playback is not looped into its capture: both slots it sends are the microphones after
+  # its echo canceller, whose reference is the ESP32's playback (chips/dsp/xu316)
   { id = "xmos", chip = "xu316", version = [1, 1, 0, 0, 0], bus = "spi", cs = 10, i2s = "i2s", dout = 9, din = 15, loopback = false, chip_inputs = { reset = "gpio4", mic_mute = "key.mute", up = "key.up", down = "key.down" } },
 ]
 key = [
@@ -111,5 +112,5 @@ key = [
 strip = [{ id = "ring", pin = 21, leds = 24 }]
 
 [device.wiring.lines]
-led = { all = ["gpio45"] }
+led = "gpio45"
 mute = "key.mute"

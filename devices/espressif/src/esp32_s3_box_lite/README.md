@@ -93,7 +93,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `pa`: GPIO46
 - `power`: high
-- `speaker`: (pa)
+- `speaker`: pa
 
 Guesses marked in the data:
 

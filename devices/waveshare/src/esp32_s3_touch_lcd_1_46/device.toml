@@ -44,7 +44,7 @@ battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
 # high keeps the board running on the cell
-"power latch" = { all = ["gpio7"], guess = "the latch is shown but does not cut the supply" }
+"power latch" = { from = "gpio7", guess = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "io"

@@ -16,7 +16,8 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   own, `sdcard` for a card socket; any other chip on an SPI or i80 bus but the SPI slaves below is
   a display controller, with `dc` unless it is a QSPI one); `part`, the part on the board where
   `chip` is a generic model; no `chip` for a part the SoC covers (an I2S amplifier), built as
-  nothing, whose `supply`, `reset` and `enable` decide whether its output is heard; `hook`
+  nothing, whose `supply`, `reset` and `enable` decide whether its output is heard, or for an
+  analog stage without a model (`after`), which passes what reaches it unchanged; `hook`
   instead of `chip` for a part in Rust.
 - Where a part's bus puts it: on `i2c` at `address`; on `spi` a display controller (its panel
   from `panel` or `glass`; `te` its tearing-effect output), a `sdcard`, or a slave (a radio, a
@@ -30,7 +31,8 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
 - On a part: `bus` with `address` (I2C) or `cs` (SPI, a pin or a line); `dc`, `busy`, `te`, `int`
   (SoC pins); the lines `reset`, `supply`, `enable` (an amplifier's), `backlight` (a display's),
   `pwdn` (a camera's); for audio `i2s`, `din` (the SoC input it drives), `dout` (the SoC output it
-  plays), `after` (an analog stage after another part), `echo_of` with `echo_inputs` (the inputs,
+  plays), `after` (an analog stage after another part: its `supply`, `reset` and `enable`
+  silence what comes out of it, never the part before it), `echo_of` with `echo_inputs` (the inputs,
   from 1, that hear that part's output); for a display `panel` (a spec name, default the first of
   the device's `panels`) or `glass` (`base`, `name`, `width`, `height`, `x`, `y`, `mem_width`,
   `mem_height` and mounting flags); for a touch panel `size` (default the look's `touch`) and

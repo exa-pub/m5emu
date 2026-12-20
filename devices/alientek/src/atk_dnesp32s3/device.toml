@@ -65,7 +65,7 @@ key = [
 
 # the user LED, high = lit
 [device.wiring.lines]
-led = { all = [1] }
+led = 1
 
 [device.look]
 width = 90.0

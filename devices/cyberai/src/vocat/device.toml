@@ -31,7 +31,7 @@ load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
 
 # the amplifier's enable (PA, high = on)
 [common.wiring.lines]
-speaker = { all = [4] }
+speaker = 4
 
 [[common.wiring.part]]
 id = "codec"
@@ -121,7 +121,7 @@ input = [{ to = "gpio16", from = "power_key.level" }]
 # the "speaking" LED, lit low; the power latch, high to keep running
 [device.wiring.lines]
 speaking = { from = "gpio18", active = "low", pull = "up" }
-"power latch" = { all = [7] }
+"power latch" = 7
 
 [[device.wiring.part]]
 id = "codec"

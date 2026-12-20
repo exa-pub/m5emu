@@ -52,12 +52,13 @@ i2s = "i2s"
 dout = 12
 din = 11
 
-# the amplifier has no model: GPIO 42 switches it on, which gates the codec's playback (and, as
-# in the Rust wiring, holds the codec in reset while off)
+# the amplifier has no model: GPIO 42 switches it on; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
 enable = 42
+guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 # the GC9309NA's 240 x 296 RAM. The driver writes MADCTL 48h (MX, BGR) and ignores the mirror and
 # swap requests, so the picture is upright only when the glass's source lines run the other way

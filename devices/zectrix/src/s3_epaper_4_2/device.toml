@@ -43,8 +43,8 @@ part = [
   # GPIO 42 supplies the audio
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 16, dout = 45, supply = 42 },
   { id = "rtc", chip = "pcf8563", bus = "i2c", address = 0x51 },
-  # GPIO 46 enables the amplifier, which has no model: it gates the codec's playback
-  { id = "amp", after = "codec", enable = 46 },
+  # GPIO 46 enables the amplifier, which has no model: off, it silences the speaker only
+  { id = "amp", after = "codec", enable = 46, guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on" },
   # GPIO 6 supplies the e-paper, GPIO 9 resets it
   { id = "epd", chip = "ssd2683", bus = "spi", cs = 11, dc = 10, busy = 8, supply = 6, reset = { from = "gpio9", active = "low" } },
 ]

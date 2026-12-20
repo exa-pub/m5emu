@@ -106,9 +106,9 @@ key = [
 
 [common.wiring.lines]
 lcd_reset = { from = "io.p2", active = "low" }
-speaker = { all = ["gpio48"] }
-led1 = { all = ["io.p6"] }
-led2 = { all = ["io.p7"] }
+speaker = "gpio48"
+led1 = "io.p6"
+led2 = "io.p7"
 
 [[device]]
 id = "esp32-s3-korvo-2"

@@ -51,7 +51,7 @@ strip = [{ id = "led", pin = 48, leds = 1 }]
 # the lamp is on while GPIO 18 is high; the TC1508's inputs (left forward, left backward, right
 # forward, right backward) are PWM
 [device.wiring.lines]
-lamp = { all = [18] }
+lamp = 18
 left-fwd = 12
 left-back = 13
 right-fwd = 14

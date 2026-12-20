@@ -41,7 +41,7 @@ battery = { pin = 10, ratio = 0.5 }
 
 # the speaker's enable (high = on)
 [device.wiring.lines]
-speaker = { all = [9] }
+speaker = 9
 
 [[device.wiring.part]]
 id = "codec"

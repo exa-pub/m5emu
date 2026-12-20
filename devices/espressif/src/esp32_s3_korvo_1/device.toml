@@ -51,8 +51,8 @@ part = [
 strip = [{ id = "ring", pin = 19, leds = 12 }]
 
 [device.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [38] }
+# the amplifier's enable (high = on)
+speaker = 38
 
 [device.look]
 width = 70.0
