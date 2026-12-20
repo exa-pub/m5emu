@@ -160,24 +160,28 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub megabytes: Option<u32>,
     /// a chip variant, where its model has several (`registry`)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub variant: Option<String>,
-    /// an I2S microphone's or amplifier's channel: `left` or `right`
+    /// an I2S microphone's or amplifier's channel: `left` or `right` (an amplifier: `mix`)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub channel: Option<String>,
+    /// a chip that latches one of several I2C addresses at reset (a GT911): put on the bus at
+    /// each, it answers at the one it latched; `latched` is that address at power-on where it is
+    /// not the chip's default
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub addresses: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub latched: Option<u8>,
+    /// a fuel gauge's cell, mAh (it starts 80 % full)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cell_mah: Option<f64>,
+    /// a power chip's factory programming: (register, value) at power-on
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub otp: Vec<[u8; 2]>,
+    /// a touch controller's key areas, as points it reports (`Cst816::with_key_points`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub key_points: Vec<[u16; 2]>,
+    /// a touch controller whose factory configuration reports this resolution until firmware
+    /// writes its own (`Gt911::with_factory_output`)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub factory_size: Option<[u16; 2]>,
     /// a current monitor's channels: what each measures (`pmic.battery`, `pmic.input`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub measures: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub shunt_mohm: Option<f64>,
-    /// registers a power chip's OTP sets at power-on, where they differ from its datasheet's
-    /// defaults: `[register, value]` (the AXP2101)
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub otp: Vec<(u8, u8)>,
-    /// the cell a fuel gauge or charger starts with
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub cell: Option<CellSpec>,
     /// why a value of this part is a guess (it goes under the README's Known discrepancies)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
-
-/// A cell: its capacity, mAh, and its charge at start, 0..1.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct CellSpec { pub mah: f64, pub level: f64 }
 
 /// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
 /// named `name`, mounted as the flags say; `mem_width` and `mem_height` set the RAM the

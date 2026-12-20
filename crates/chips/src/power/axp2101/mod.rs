@@ -93,6 +93,28 @@ impl Axp2101 {
     /// The power key (on PWRON) is held down: boards that also bring the key to a GPIO read it.
     pub fn key_down(&self) -> bool { self.key_down }
     pub fn dcdc_on(&self, n: usize) -> bool { self.powered && self.regs[0x80] & (1 << (n - 1)) != 0 }
+    /// DCDC`n`'s output (1..5), mV; 0 while it or the chip is off. The voltage codes in 82h..86h
+    /// as XPowersLib decodes them ([getDC1Voltage..getDC5Voltage]): DCDC1 1.5 V + 100 mV a step;
+    /// DCDC2..4 0.5 V + 10 mV up to code 70, then 1.22 V + 20 mV (DCDC3 from code 88 1.6 V +
+    /// 100 mV); DCDC5 1.4 V + 100 mV, code 19h being 1.2 V.
+    ///
+    /// [getDC1Voltage..getDC5Voltage]: https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/XPowersAXP2101.hpp#L1449-L1740
+    pub fn dcdc_mv(&self, n: usize) -> u32 {
+        if !(1..=5).contains(&n) || !self.dcdc_on(n) { return 0; }
+        let v = self.regs[0x81 + n] as u32;
+        let (fine, mid) = (v & 0x7f, |c: u32| 1220 + 20 * (c - 71));
+        match n {
+            1 => 1500 + 100 * (v & 0x1f),
+            2 | 4 => if fine < 71 { 500 + 10 * fine } else { mid(fine) },
+            3 => if fine < 71 { 500 + 10 * fine } else if fine < 88 { mid(fine) } else { 1600 + 100 * (fine - 88) },
+            _ => if v & 0x1f == 0x19 { 1200 } else { 1400 + 100 * (v & 0x1f) },
+        }
+    }
+    /// DLDO2, enabled by bit 0 of 91h, 0.5 V + 100 mV a step in 9Ah ([getDLDO2Voltage]); 0 while
+    /// it or the chip is off.
+    ///
+    /// [getDLDO2Voltage]: https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/XPowersAXP2101.hpp#L2118-L2156
+    pub fn dldo2_mv(&self) -> u32 { if !self.powered || self.regs[0x91] & 1 == 0 { 0 } else { 500 + 100 * (self.regs[0x9a] & 0x1f) as u32 } }
 
     fn raise(&mut self, reg: usize, bit: u8) { self.regs[reg] |= bit; }
 
@@ -128,9 +150,11 @@ impl Axp2101 {
 }
 
 impl PowerChip for Axp2101 {
-    /// The LDOs by their datasheet names (`aldo1`..`aldo4`, `bldo1`, `bldo2`, `cpusldo`,
-    /// `dldo1`), in mV; `pwron`, the key's pin.
+    /// The rails by their datasheet names (`dcdc1`..`dcdc5`, `aldo1`..`aldo4`, `bldo1`, `bldo2`,
+    /// `cpusldo`, `dldo1`, `dldo2`), in mV; `pwron`, the key's pin.
     fn out(&self, name: &str) -> Option<super::Out> {
+        if let Some(n) = name.strip_prefix("dcdc").and_then(|n| n.parse::<usize>().ok()).filter(|n| (1..=5).contains(n)) { return Some(super::Out::Mv(self.dcdc_mv(n))); }
+        if name == "dldo2" { return Some(super::Out::Mv(self.dldo2_mv())); }
         // PWRON: the key's input, pulled up inside, low while the key to ground is held
         if name == "pwron" { return Some(super::Out::Level(Some(!self.key_down))); }
         let ldo = match name {
@@ -140,7 +164,7 @@ impl PowerChip for Axp2101 {
         };
         Some(super::Out::Mv(self.ldo_mv(ldo)))
     }
-    fn out_names(&self) -> &'static [&'static str] { &["aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "pwron"] }
+    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "dcdc4", "dcdc5", "aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "dldo2", "pwron"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;
@@ -260,5 +284,27 @@ mod tests {
         assert!(a.powered);
         write(&mut a, 0x10, 0x31);
         assert!(!a.powered, "software power-off");
+    }
+
+    #[test]
+    fn the_dcdcs_and_dldo2_are_outputs_by_name() {
+        use crate::power::Out;
+        let mut a = Axp2101::new();
+        // power-on: DCDC1 at code 12h (3.3 V) is the only DCDC on; DLDO2 is off
+        assert_eq!(a.out("dcdc1"), Some(Out::Mv(3300)));
+        assert_eq!((a.out("dcdc3"), a.out("dldo2")), (Some(Out::Mv(0)), Some(Out::Mv(0))));
+        write(&mut a, 0x80, 0x1f);
+        // DCDC2 code 14h: 0.5 V + 20 × 10 mV; DCDC3 6Ah: 1.6 V + 18 × 100 mV; DCDC4 1Ch: 0.78 V
+        assert_eq!(a.out("dcdc2"), Some(Out::Mv(700)));
+        assert_eq!(a.out("dcdc3"), Some(Out::Mv(3400)));
+        assert_eq!(a.out("dcdc4"), Some(Out::Mv(780)));
+        write(&mut a, 0x83, 71);
+        assert_eq!(a.out("dcdc2"), Some(Out::Mv(1220)));
+        write(&mut a, 0x86, 0x19);
+        assert_eq!(a.out("dcdc5"), Some(Out::Mv(1200)), "code 19h is 1.2 V");
+        write(&mut a, 0x91, 0x01);
+        assert_eq!(a.out("dldo2"), Some(Out::Mv(500 + 100 * 0x0e)));
+        assert!(a.out_names().iter().all(|n| a.out(n).is_some()));
+        assert_eq!(a.out("dcdc6"), None);
     }
 }

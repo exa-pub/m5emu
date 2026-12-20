@@ -139,7 +139,7 @@ id = "gauge"
 chip = "bq27220"
 bus = "i2c"
 address = 0x55
-cell = { mah = 500, level = 0.8 }
+cell_mah = 500
 
 [[device.wiring.part]]
 id = "amp"
