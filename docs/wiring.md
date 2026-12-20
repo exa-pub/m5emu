@@ -31,9 +31,9 @@ A table has `from` or else `all` / `any` (lists of lines), and `active` (the ass
 it), `min_mv` (a rail is on from it), `curve` (a rail's value 0..1). Curves: `knee` (`from_mv`,
 `to_mv`, `floor`: an LED driver dark below `from_mv`), `proportional` (`full_mv`, `min`).
 
-A line's value is a pin's PWM average (inverted when active low), a rail through its curve, a
-sink's low share, a PWM output's duty, the product of the values of `all` (a dimmer behind an
-enable), else 1 while asserted. The board reads: the display's `supply`, `reset` and
+A line's value is a pin's PWM average (inverted when active low), a rail through its curve, a sink's
+low share, a PWM output's duty, else 1 while asserted; `gate` (a line) holds it at 0 while that line
+is not asserted (a dimmer behind an enable). The board reads: the display's `supply`, `reset` and
 `backlight` (no line: full with a display, none without), the card's `supply`, the touch panel's
 `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable`, a camera's `pwdn` and
 `reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus line from 64

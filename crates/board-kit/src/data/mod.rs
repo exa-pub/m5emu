@@ -242,6 +242,9 @@ pub struct LineSpec {
     /// asserted while all of these are / any of these is
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub all: Vec<Line>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub any: Vec<Line>,
+    /// the line counts only while this one is asserted: its value is 0 otherwise (a dimmer
+    /// behind an enable)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub gate: Option<Box<Line>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 

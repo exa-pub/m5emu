@@ -162,7 +162,7 @@ input = [
 [[device.wiring.part]]
 id = "lcd"
 reset = { from = "gpio21", active = "low" }
-backlight = { all = ["bl_en", { from = "gpio8", active = "low" }] }
+backlight = { from = "gpio8", active = "low", gate = "bl_en" }
 
 [[device]]
 id = "esp32-s3-touch-lcd-3.49-v2"
@@ -182,4 +182,4 @@ input = [
 id = "lcd"
 te = 21
 reset = { from = "io.p5", active = "low" }
-backlight = { all = ["bl_en", { from = "gpio42", active = "low" }] }
+backlight = { from = "gpio42", active = "low", gate = "bl_en" }
