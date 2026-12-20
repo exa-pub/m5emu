@@ -12,6 +12,7 @@ pub mod camera;
 pub mod data;
 pub mod i2c;
 pub mod info;
+pub mod probe;
 pub mod softi2c;
 pub mod spi;
 
