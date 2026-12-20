@@ -42,6 +42,7 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
   { id = "i2s", kind = "i2s", mclk = 13, bclk = 12, ws = 10, dout = 9, din = 11 },
   { id = "dsi", kind = "dsi" },
+  # https://github.com/Guition-JC/Guition/blob/df479feaa903231bcdd60217b66647a6c8fce183/components/board/guition_boards/jc1060p470/board_devices.yaml#L104-L123
   { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
 ]
 part = [

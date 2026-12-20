@@ -64,8 +64,12 @@ load = { base_ma = 130, terms = [{ of = "backlight", ma = 150 }] }
 bus = [
   { id = "lcd", kind = "spi", sclk = 47, mosi = 21 },
   # The vendor table names GPIO 11 "RTP_DIN/TF_MISO" and 13 "RTP_DIO/TF_MOSI"; the
-  # resistive-touch example drives DIN (the controller's input) from 11.
-  { id = "sd", kind = "spi", sclk = 12, mosi = 11, miso = 13, guess = "the card's MOSI is taken to be 11 and its MISO 13" },
+  # resistive-touch example drives DIN (the controller's input) from 11, and the card's CMD is 11,
+  # its D0 13, its D3 (CS) 10 in Arduino_GFX's pin set for the board:
+  # https://github.com/moononournation/Dev_Device_Pins/blob/6dc0a17de6c7a181a14b00eeed967d70f0028392/src/PINS_JC4827W543.h#L8-L13
+  # and in Guition's board support (the card on `spi_touch`, CS 10):
+  # https://github.com/Guition-JC/Guition/blob/df479feaa903231bcdd60217b66647a6c8fce183/components/board/guition_boards/jc4827w543/board_devices.yaml#L135-L148
+  { id = "sd", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
   { id = "i2s", kind = "i2s", bclk = 42, ws = 2, dout = 41 },
 ]
 part = [

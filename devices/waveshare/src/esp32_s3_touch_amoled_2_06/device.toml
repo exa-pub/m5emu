@@ -150,6 +150,7 @@ te = 13
 reset = { from = "gpio8", active = "low" }
 supply = "pmic.aldo2"
 
+# https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06/blob/3de8684cc3b27a8b6aa920157ecf399287528181/examples/arduino/libraries/board_config/pin_config.h#L21-L25
 [[device.wiring.part]]
 id = "sd"
 chip = "sdcard"

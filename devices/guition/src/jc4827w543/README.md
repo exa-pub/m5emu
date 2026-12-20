@@ -59,8 +59,6 @@ Other parts: microSD (SPI mode)
 - The R variant's resistive panel reads as the vendor's stock R image maps it (both axes falling
   left to right and top to bottom; each panel has its own range).
 - The panel's TE on GPIO 0, the charger and the optional INMP441 are not modelled.
-- The microSD's MOSI and MISO are taken from the resistive-touch example; the vendor table labels
-  them the other way round.
 - The NS4168 is taken to play the left slot.
 - The IP5306 is inferred from the vendor's documents, not from a schematic.
 - The vendor spec names the driver 'ST3401A', which conflicts with the NV3041A that all code and

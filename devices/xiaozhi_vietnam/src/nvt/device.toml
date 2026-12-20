@@ -27,17 +27,21 @@ psram_mb = 8
 # `main/boards/xiaozhi-ai-iot-vietnam-nvt/config.h` and `config.json`
 # (`CONFIG_LCD_ST7789_240X280`: SPI mode 0, RGB order, inverted, no swap or mirror, gap 20 rows;
 # the build is named `xiaozhi-ai-iot-vietnam-vnt`); the 1.69" glass is rows 20..300 of the
-# ST7789's RAM (`ST7789-240x280`). Not modelled, as on the DTD: the microSD slot, the lamp.
+# ST7789's RAM (`ST7789-240x280`). Not modelled, as on the DTD: the microSD card (its pins, the
+# DTD's 4-bit SDMMC slot, are listed), the lamp.
 [device.wiring]
 load = { base_ma = 110, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "spi", kind = "spi", sclk = 9, mosi = 10 },
   { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
   { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+  # https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/blob/a1153367d186ab924efa5cbeb17d884a90af0b97/main/boards/xiaozhi-ai-iot-vietnam-nvt/config.h#L10-L16
+  { id = "sd", kind = "sdmmc", clk = 40, cmd = 39, data = [41, 42, 45, 38] },
 ]
 part = [
   { id = "amp", chip = "i2s_amp", i2s = "i2s_spk", dout = 7, guess = "the kit's usual MAX98357A-like amplifier, left slot" },
   { id = "mic", chip = "i2s_mic", i2s = "i2s_mic", din = 6, guess = "the kit's usual INMP441-like microphone, left slot" },
+  { id = "sd", part = "microSD", bus = "sd" },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 12, dc = 46, reset = { from = "gpio11", active = "low" }, backlight = 3, guess = "the glass is the 280 rows from row 20 of the RAM, the gap xiaozhi gives it" },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 2 }, { id = "vol-", pin = 1 }]

@@ -33,6 +33,8 @@ bus = [
 ]
 part = [
   { id = "lcd", chip = "st7789", bus = "lcd", cs = 37, dc = 34, reset = { from = "gpio33", active = "low" }, backlight = 38, turns = 3 },
+  # the card's CLK, MOSI (CMD), MISO (D0), CS (D3) in M5Unified's SD pin table:
+  # https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L226
   { id = "card", chip = "sdcard", bus = "sd", cs = 12 },
 ]
 key = [{ id = "g0", pin = 0 }]

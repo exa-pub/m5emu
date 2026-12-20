@@ -48,10 +48,10 @@ holes = [
 # float. The ES8311's digital side hangs on the 3.3 V rail, so switching A3V3 does not reset its
 # registers; the model takes the amplifier to play only while PAVCC is on and lets the microphone
 # be heard whatever A3V3 does (a simplification). The microSD slot's DAT3/CS is not connected to
-# the SoC, so the card cannot be used in SPI mode and is left out. The cell is the ETA6098's, read
-# on GPIO4 through its 1:2 divider (xiaozhi `waveshare-s3-epaper-1.54.cc` `BatterygetVoltage`:
-# ADC1 channel 3, twice the reading). Not modelled: the battery latch on GPIO17 (USB keeps the
-# board on).
+# the SoC: the card runs 1-bit SDMMC. The cell is the ETA6098's, read on GPIO4 through its 1:2
+# divider (xiaozhi `waveshare-s3-epaper-1.54.cc` `BatterygetVoltage`: ADC1 channel 3, twice the
+# reading). Not modelled: the battery latch on GPIO17 (USB keeps the board on), the microSD card
+# (its pins are listed).
 [common.wiring]
 outputs = ["led", "speaker"]
 load = { base_ma = 60 }
@@ -59,6 +59,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 13 },
   { id = "i2s", kind = "i2s", mclk = 14, bclk = 15, ws = 38, dout = 45, din = 16 },
+  # https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/blob/16ab0e8d8caece4b5e2dbc108aa8b9512952d422/02_Example/ESP-IDF/V2/04_SD_Card/components/sdcard_bsp/sdcard_bsp.c#L13-L15
+  { id = "sd", kind = "sdmmc", clk = 39, cmd = 41, data = [40, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 18 }]
 battery = { pin = 4, ratio = 0.5 }
@@ -92,6 +94,11 @@ id = "env"
 chip = "shtc3"
 bus = "i2c"
 address = 0x70
+
+[[common.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[common.wiring.part]]
 id = "charger"

@@ -29,17 +29,25 @@ psram_mb = 8
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/lcdwiki-es3c35p` (config.h L10-52; the `.cc` L21-70,
 # L228-320: the ST77922 on QSPI (data 0..3 on GPIO 11, 13, 14, 9) with LCDWIKI's initialisation,
 # BGR, not inverted, no rotation; the touch side at 0x55 reset on GPIO48; the amplifier's enable
-# inverted, `pa_inverted`). Not modelled: the battery divider and the microSD card; the touch
-# controller's interrupt line is not read by the image.
+# inverted, `pa_inverted`). Not modelled: the battery divider and the microSD card (4-bit SDMMC,
+# its pins are listed); the touch controller's interrupt line is not read by the image.
 [device.wiring]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 140 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 38, scl = 39 },
   { id = "qspi", kind = "spi", sclk = 12, mosi = 11 },
   { id = "i2s", kind = "i2s", mclk = 17, bclk = 18, ws = 21, dout = 15, din = 16 },
+  # Freenove's SDMMC sketch for the 3.5" (FNK0104N) board:
+  # https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/90004f874ed567b3c09d534d021172cb716e61a1/Tutorial_With_Touch/Sketches/Sketch_06.1_SDMMC_Test/Sketch_06.1_SDMMC_Test.ino#L13-L19
+  { id = "sd", kind = "sdmmc", clk = 5, cmd = 4, data = [6, 7, 2, 3] },
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 40, leds = 1 }]
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "codec"
