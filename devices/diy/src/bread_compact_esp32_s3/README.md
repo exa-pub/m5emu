@@ -6,8 +6,8 @@ Builds vary with the parts the maker bought.
 
 Emulated as `--device bread-compact-s3` (0.91" OLED), `bread-compact-s3-128x64` (0.96" OLED),
 `bread-compact-s3-lcd` (2.0" ST7789), `bread-compact-s3cam` (ST7789 and OV2640) and
-`bread-compact-s3-nt26` (the 0.91" board with an NT26K) ([mod.rs](mod.rs),
-[device.toml](device.toml)): the display, the INMP441 and MAX98357A on I2S, the WS2812, BOOT, on
+`bread-compact-s3-nt26` (the 0.91" board with an NT26K) ([device.toml](device.toml),
+[Wiring](#wiring)): the display, the INMP441 and MAX98357A on I2S, the WS2812, BOOT, on
 the OLED builds the touch and volume keys and an ML307R on GPIO 11/12, on the CAM build the
 camera. Firmware: [firmware.toml](firmware.toml).
 
@@ -79,6 +79,8 @@ camera. Firmware: [firmware.toml](firmware.toml).
   ([ML307](../../../../crates/chips/src/radio/ml307/README.md),
   [NT26](../../../../crates/chips/src/radio/nt26/README.md)).
 - The breadboard layout is an estimate.
+
+## Wiring
 
 ## Correctness
 
