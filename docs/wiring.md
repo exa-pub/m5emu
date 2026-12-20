@@ -35,7 +35,7 @@ sink's low share, else 1 while asserted. The board reads: the display's `supply`
 `backlight` (no line: full with a display, none without), the card's `supply`, the touch panel's
 `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable`, a camera's `pwdn` and
 `reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus line from 64
-up), and a line named `powered`.
+up), a line named `powered`, and on a board without a display a line named `backlight`.
 
 ## Guesses and hooks
 
