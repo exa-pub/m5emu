@@ -31,9 +31,9 @@ efuse_user_data = "0201"
 # by the hardware version in the eFuse user data; V1.0 swaps the panel's clock and reset and has
 # its I2C on GPIO 0/1. The panel is on quad SPI: D0-D3 on GPIO 36, 51, 35, 9, no D/C line;
 # an AMOLED makes its own light (the brightness is its WRDISBV register). GPIO 60 is VCC_PW (the
-# 3.3 V rail, low = on), 57 the power off (open drain). Not modelled: the BMM150 magnetometers of
-# the magnetic module detection, the vibration motor, the camera board, the power switch
-# (SAM8108).
+# 3.3 V rail, low = on), 57 the power off (open drain). The camera board's pins are listed, its
+# OV3640 not modelled. Not modelled: the BMM150 magnetometers of the magnetic module detection, the
+# vibration motor, the power switch (SAM8108).
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 150 }
@@ -41,8 +41,12 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 56, scl = 3 },
   { id = "spi", kind = "spi", sclk = 42, mosi = 36 },
   { id = "i2s", kind = "i2s", mclk = 54, bclk = 37, ws = 49, dout = 52, din = 40 },
+  # the camera board's DVP port (D2 is GPIO 33, also USB Serial/JTAG; its SCCB on GPIO 0 and 1, not
+  # listed: the board's pull-ups are on the camera board): https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp-mosaico/config.h#L74-L97
+  { id = "dvp", kind = "dvp", pclk = 17, vsync = 55, href = 19, data = [16, 15, 33, 4, 14, 12, 18, 13] },
 ]
 part = [
+  { id = "camera", part = "ov3640", dvp = "dvp", pwdn = 48, reset = { from = "gpio53", active = "low" } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x19, i2s = "i2s", din = 40, dout = 52 },
   { id = "touch", chip = "cst9220", bus = "i2c", address = 0x5a, int = 6, guess = "the CO5300 and the touch panel are powered whatever VCC_PW does" },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },

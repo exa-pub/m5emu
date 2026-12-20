@@ -72,7 +72,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok(b)
     };
     for b in &spec.bus {
-        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75", "dvp"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
+        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75", "dvp", "csi"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
         if b.kind == "dvp" && (b.data.len() != 8 || b.pclk.is_none() || b.vsync.is_none() || b.href.is_none()) { return Err(format!("bus {}: a DVP bus has pclk, vsync, href and 8 data lines", b.id)); }
     }
     for p in &spec.part {

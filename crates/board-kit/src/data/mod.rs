@@ -124,7 +124,8 @@ fn origin() -> Vec<[usize; 2]> { vec![[0, 0]] }
 /// `wr`, `data` D0..D7), `rgb` or `dsi` (a display the SoC's LCD or DSI controller drives, no
 /// pins the board follows), `hub75` (`data`: R1 G1 B1 R2 G2 B2, A..E, LAT, OE, CLK; 255 for a
 /// line left open), `dvp` (a camera's parallel port: `xclk`, `pclk`, `vsync`, `href`, `data`
-/// D0..D7 as esp32-camera numbers them, the sensor's eight upper bits); the pins its kind has.
+/// D0..D7 as esp32-camera numbers them, the sensor's eight upper bits), `csi` (a MIPI-CSI camera,
+/// its lanes on dedicated pins: `xclk` where a SoC pin clocks the sensor); the pins its kind has.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusSpec {

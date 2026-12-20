@@ -25,8 +25,7 @@ psram_mb = 8
 
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/dfrobot/df-s3-ai-cam` (config.h L9-61; the `.cc`
 # L34-104: the simplex PDM audio, the LED, the camera with its flip and mirror set): SCCB SDA 8,
-# SCL 9 (OV3660 0x3C), camera XCLK 5, D0..D7 on 16, 18, 21, 17, 14, 7, 6, 4, VSYNC 1, HREF 2,
-# PCLK 15; MAX98357 BCLK 45, LRCK 46, data 42 (its GAIN on 41, not driven); the PDM microphone's
+# SCL 9 (OV3660 0x3C), the camera without PWDN or reset; MAX98357 BCLK 45, LRCK 46, data 42 (its GAIN on 41, not driven); the PDM microphone's
 # CLK 38, data 39; the LED on 3 (high = lit); BOOT on 0 (low = pressed); IR LEDs on 47. The
 # image is built for an OV3660 only (`CONFIG_CAMERA_OV3660=y`; its strings hold no other sensor
 # driver).
@@ -37,9 +36,11 @@ bus = [
   { id = "sccb", kind = "i2c", sda = 8, scl = 9 },
   { id = "i2s", kind = "i2s", bclk = 45, ws = 46, dout = 42 },
   { id = "pdm", kind = "i2s", ws = 38, din = 39 },
+  # D0..D7 are the sensor's Y2..Y9: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-s3-ai-cam/config.h#L25-L40
+  { id = "dvp", kind = "dvp", xclk = 5, pclk = 15, vsync = 1, href = 2, data = [16, 18, 21, 17, 14, 7, 6, 4] },
 ]
 part = [
-  { id = "camera", chip = "ov3660", bus = "sccb", address = 0x3c, guess = "the sensor is an OV3660: DFRobot's pages name a GC2145 too, which this image would not detect" },
+  { id = "camera", chip = "ov3660", bus = "sccb", address = 0x3c, dvp = "dvp", guess = "the sensor is an OV3660: DFRobot's pages name a GC2145 too, which this image would not detect" },
   { id = "mic", chip = "pdm_mic", i2s = "pdm", din = 39 },
   { id = "amp", chip = "max98357a", i2s = "i2s", dout = 42 },
 ]

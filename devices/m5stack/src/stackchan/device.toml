@@ -44,7 +44,8 @@ psram_mb = 8
 # (BUS_OUT_EN), P0_2 = amplifier reset, P1_1 = LCD reset, P1_2 = touch interrupt in, P1_7 = boost
 # enable; all low = asserted. The touch controller's interrupt reaches the SoC through the
 # expander. The GC0308 answers on SCCB at 0x21 on the internal bus (M5GFX takes a board without
-# it for a CoreS3 SE); its PWDN and RESET are not on SoC pins. The BMM150 is reached through the
+# it for a CoreS3 SE); its PWDN and RESET are not on SoC pins, its XCLK comes from a 20 MHz
+# oscillator. The BMM150 is reached through the
 # BMI270's auxiliary interface only.
 [device.wiring]
 outputs = ["speaker", "servo power"]
@@ -53,6 +54,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 12, scl = 11 },
   { id = "spi", kind = "spi", sclk = 36, mosi = 37, miso = 35 },
   { id = "i2s", kind = "i2s", mclk = 0, bclk = 34, ws = 33, dout = 13, din = 14 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/stackchan/config.h#L46-L61
+  { id = "dvp", kind = "dvp", pclk = 45, vsync = 46, href = 38, data = [39, 40, 41, 42, 15, 16, 48, 47] },
 ]
 part = [
   { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34 },
@@ -69,7 +72,7 @@ part = [
   # RAM, RGB565, latched through LED_CFG
   { id = "base", chip = "m5ioe1", bus = "i2c", address = 0x6f, leds = 12, strip = "ring" },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
-  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },
   { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
   { id = "lcd", chip = "ili9342c", bus = "spi", cs = 3, dc = 35, reset = { from = "io.p9", active = "low" }, backlight = "backlight" },

@@ -33,8 +33,7 @@ psram_mb = 8
 # through esp_video with its own SCCB bus); the parts from the research README (Alientek's guide
 # and schematic). XL9555 (P1.n is pN with N = 8 + n): P0.2 the amplifier's enable (low = on), P0.4
 # and P0.5 the camera's PWDN and RESET, P1.0 the LCD's backlight, P1.4..P1.7 KEY3..KEY0 (low =
-# pressed). The camera's DVP port: PCLK 45, VSYNC 47, HREF 48, D0..D7 4, 5, 6, 7, 15, 16, 17, 18;
-# its XCLK has no pin (the module has its own oscillator, a guess).
+# pressed). The camera's XCLK has no pin (the module has its own oscillator, a guess).
 [device.wiring]
 outputs = ["led"]
 load = { base_ma = 150, terms = [{ of = "backlight", ma = 80 }] }
@@ -43,12 +42,14 @@ bus = [
   { id = "sccb", kind = "i2c", sda = 39, scl = 38 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 11 },
   { id = "i2s", kind = "i2s", mclk = 3, bclk = 46, ws = 9, dout = 10, din = 14 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/alientek/atk-dnesp32s3/config.h#L44-L59
+  { id = "dvp", kind = "dvp", pclk = 45, vsync = 47, href = 48, data = [4, 5, 6, 7, 15, 16, 17, 18] },
 ]
 part = [
   { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", din = 14, dout = 10 },
   { id = "io", chip = "xl9555", bus = "i2c", address = 0x20 },
   # PWDN and RESET are inputs at power-on: pulled up
-  { id = "camera", chip = "ov2640", bus = "sccb", address = 0x30, pwdn = { from = "io.p4", pull = "up" }, reset = { from = "io.p5", active = "low" } },
+  { id = "camera", chip = "ov2640", bus = "sccb", address = 0x30, dvp = "dvp", pwdn = { from = "io.p4", pull = "up" }, reset = { from = "io.p5", active = "low" } },
   # the MD8002A, enabled by P0.2 low
   { id = "amp", part = "md8002a", after = "codec", enable = { from = "io.p2", active = "low" }, guess = "what P0.2 and the keys on port 1 are is taken from Alientek's BSP, not the xiaozhi code" },
   # the ATK-MD0240 glass: the ST7789V's 240 x 320 mounted landscape (xiaozhi swaps X and Y,

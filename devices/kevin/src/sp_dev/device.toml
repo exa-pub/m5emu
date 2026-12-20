@@ -26,19 +26,20 @@ psram_mb = 8
 # Pins and parts from xiaozhi-esp32 `main/boards/kevin/sp-v4-dev/config.h` and
 # `kevin-sp-v4_board.cc` (the ST7789 in SPI mode 3, RGB order, inverted, the 240 x 280 glass at
 # row 20; the camera on the codec's I2C bus; BOOT held to talk), the research README (the module,
-# the NS4150B, the OV2640; a CST816S on V4 that xiaozhi does not use). The camera's DVP port:
-# XCLK 15, PCLK 13, VSYNC 6, HREF 7, D0..D7 11, 9, 8, 10, 12, 18, 17, 16. The panel has no reset
-# line. Not modelled: the CST816S touch panel (its pins are not in the board code).
+# the NS4150B, the OV2640; a CST816S on V4 that xiaozhi does not use). The camera has no PWDN or
+# reset pin; the panel no reset line. Not modelled: the CST816S touch panel (its pins are not in the board code).
 [device.wiring]
 load = { base_ma = 130, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
   { id = "spi", kind = "spi", sclk = 21, mosi = 47 },
   { id = "i2s", kind = "i2s", mclk = 42, bclk = 46, ws = 1, dout = 3, din = 2 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/kevin/sp-v4-dev/config.h#L46-L62
+  { id = "dvp", kind = "dvp", xclk = 15, pclk = 13, vsync = 6, href = 7, data = [11, 9, 8, 10, 12, 18, 17, 16] },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 2, dout = 3 },
-  { id = "camera", chip = "ov2640", bus = "i2c", address = 0x30 },
+  { id = "camera", chip = "ov2640", bus = "i2c", address = 0x30, dvp = "dvp" },
   # GPIO 41 is the NS4150B's CTRL (high = on)
   { id = "amp", chip = "ns4150b", after = "codec", enable = 41 },
   # the backlight is GPIO 48's PWM, high = lit

@@ -9,7 +9,8 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   8080 parallel display bus) `wr`, `data` (D0..D7); `hub75` `data` (R1 G1 B1 R2 G2 B2, A..E,
   LAT, OE, CLK; 255 for one left open); `dvp` (a camera's parallel port) `xclk` (none where the
   sensor has an oscillator), `pclk`, `vsync`, `href`, `data` (D0..D7, esp32-camera's numbers);
-  `rgb`, `dsi` (a display the SoC's LCD or DSI controller drives) none. An `spi` bus's `lines` names pins something else drives
+  `csi` (a MIPI-CSI camera) `xclk` where a SoC pin clocks the sensor; `rgb`, `dsi` (a display the
+  SoC's LCD or DSI controller drives) none. An `spi` bus's `lines` names pins something else drives
   (`sclk = "io.p2"`: an expander's outputs as a 3-wire SPI), set after the selects, data before
   clock.
 - `part`, in the order the chips go on their buses: `id`; `chip`, the model by its directory in
