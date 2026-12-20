@@ -67,7 +67,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_i2c(oled_bus).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("kevin-box-1"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("kevin-box-1"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

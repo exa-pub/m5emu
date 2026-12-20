@@ -125,9 +125,9 @@ pub fn board_cam() -> Board { build(Model::Cam) }
 pub fn board_nt26() -> Board { build(Model::Oled32Nt26) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::Oled32.id()), build: board_oled32 }, Device { info: family().device(Model::Oled64.id()), build: board_oled64 },
-         Device { info: family().device(Model::Lcd.id()), build: board_lcd }, Device { info: family().device(Model::Cam.id()), build: board_cam },
-         Device { info: family().device(Model::Oled32Nt26.id()), build: board_nt26 }]
+    vec![Device { info: family().device(Model::Oled32.id()), build: Box::new(board_oled32) }, Device { info: family().device(Model::Oled64.id()), build: Box::new(board_oled64) },
+         Device { info: family().device(Model::Lcd.id()), build: Box::new(board_lcd) }, Device { info: family().device(Model::Cam.id()), build: Box::new(board_cam) },
+         Device { info: family().device(Model::Oled32Nt26.id()), build: Box::new(board_nt26) }]
 }
 
 #[cfg(test)]

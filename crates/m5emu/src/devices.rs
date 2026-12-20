@@ -59,6 +59,16 @@ pub fn find(name: &str) -> Option<Device> {
     all().into_iter().find(|d| d.is_named(name))
 }
 
+/// `m5emu --wiring`: the wiring of device `name` as JSON, or of every device (`all`) as an array.
+pub fn wiring(name: &str) -> Result<String, String> {
+    let value = if name == "all" {
+        serde_json::Value::Array(all().iter().map(|d| board_kit::data::wiring_json(d.info)).collect())
+    } else {
+        board_kit::data::wiring_json(find(name).ok_or_else(|| format!("unknown device {name} (--list-devices)"))?.info)
+    };
+    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+}
+
 pub fn list() -> String {
     all().iter().map(|d| format!("{:<12} {} — {}\n", d.info.id, d.info.title, d.info.summary)).collect()
 }
@@ -79,6 +89,69 @@ mod tests {
             assert!(find(d.id()).is_some());
         }
         assert_eq!(find("CORE2").map(|d| d.id()), Some("core2-v1.3"));
+    }
+
+    /// Every device built from data: its wiring builds, no two chips share an address on a bus,
+    /// every named line is used, every key of its look is wired, and each switched supply or
+    /// reset line, held off or asserted, takes away what it feeds.
+    #[test]
+    fn every_device_built_from_data_holds_its_wiring() {
+        let mut checked = 0;
+        for d in all().iter().filter(|d| d.info.wiring.is_some()) {
+            let (id, spec) = (d.id(), d.info.wiring.as_ref().unwrap());
+            let b = board_kit::data::build(d.info, &[]).or_else(|e| if e.contains("no hook") { Ok((d.build)()) } else { Err(e) }).unwrap_or_else(|e| panic!("{id}: {e}"));
+            for bus in &b.i2c {
+                let mut a = bus.addresses();
+                let n = a.len();
+                a.sort(); a.dedup();
+                assert_eq!(a.len(), n, "{id}: two chips at one address on the bus {}/{}", bus.sda, bus.scl);
+            }
+            // a named line nothing refers to is a mistake in the data
+            let text = format!("{:?}", (&spec.part, &spec.outputs, &spec.input, &spec.load));
+            let used: Vec<&String> = spec.lines.keys().filter(|n| text.contains(&format!("\"{n}\"")) || spec.lines.values().any(|l| format!("{l:?}").contains(&format!("\"{n}\"")))).collect();
+            for n in spec.lines.keys() { assert!(n == "powered" || used.contains(&n), "{id}: line {n} is not used"); }
+            for k in &d.info.look.keys {
+                let wired = spec.key.iter().any(|w| w.id == k.id) || (k.touch.is_some()) || (k.id == "power" && b.pmic.is_some());
+                assert!(wired, "{id}: key {} of the look is not wired", k.id);
+            }
+            for p in &spec.part {
+                for (what, line, asserted) in [("supply", &p.supply, false), ("reset", &p.reset, true)] {
+                    let Some(board_kit::data::Line::Name(name)) = line else { continue };
+                    if !spec.lines.contains_key(name) { continue; }
+                    let mut b = (d.build)();
+                    assert!(b.force_line(name, Some(asserted)), "{id}: {name}");
+                    let r = &b.rails;
+                    let gone = match (what, p.chip.as_str()) {
+                        ("supply", "sdcard") => !r.card_power,
+                        ("reset", _) if b.touch.is_some() && p.id == "touch" => r.touch_reset,
+                        (_, _) if p.dc.is_some() || p.chip == "ssd1306" => if asserted { r.panel_reset } else { !r.panel_power },
+                        (_, _) if p.din.is_some() => !r.audio_in_power,
+                        (_, _) if p.dout.is_some() || p.after.is_some() => !r.audio_out_power,
+                        _ => true,
+                    };
+                    assert!(gone, "{id}: {} {what} {name} held {} but its part still gets it: {r:?}", p.id, if asserted { "asserted" } else { "off" });
+                }
+                if let Some(board_kit::data::Line::Name(name)) = &p.backlight {
+                    if spec.lines.contains_key(name) {
+                        let mut b = (d.build)();
+                        b.force_line(name, Some(false));
+                        assert_eq!(b.rails.backlight, 0.0, "{id}: backlight {name} held off");
+                    }
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked >= 9, "{checked} devices built from data");
+    }
+
+    #[test]
+    fn the_wiring_prints_as_json() {
+        let all: serde_json::Value = serde_json::from_str(&wiring("all").unwrap()).unwrap();
+        assert_eq!(all.as_array().unwrap().len(), super::all().len());
+        let core2: serde_json::Value = serde_json::from_str(&wiring("core2-v1.1").unwrap()).unwrap();
+        let parts = core2["wiring"]["part"].as_array().unwrap();
+        assert!(parts.iter().any(|p| p["chip"] == "axp2101" && p["address"] == 0x34));
+        assert_eq!(core2["wiring"]["lines"]["lcd_reset"]["from"], "pmic.aldo2");
     }
 
     /// A family whose README says its echo reference is "wired in the model" builds at least one

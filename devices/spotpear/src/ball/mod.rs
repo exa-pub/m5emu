@@ -132,9 +132,9 @@ pub fn board_v3() -> Board { build_v3(true) }
 pub fn board_v3_low() -> Board { build_v3(false) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("spotpear-ball-v1"), build: board },
-         Device { info: family().device("spotpear-ball-v3"), build: board_v3 },
-         Device { info: family().device("spotpear-ball-v3-low"), build: board_v3_low }]
+    vec![Device { info: family().device("spotpear-ball-v1"), build: Box::new(board) },
+         Device { info: family().device("spotpear-ball-v3"), build: Box::new(board_v3) },
+         Device { info: family().device("spotpear-ball-v3-low"), build: Box::new(board_v3_low) }]
 }
 
 #[cfg(test)]

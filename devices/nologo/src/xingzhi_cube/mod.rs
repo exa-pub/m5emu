@@ -106,9 +106,9 @@ pub fn board_0_85() -> Board { build(Model::Tft085) }
 pub fn board_0_96() -> Board { build(Model::Oled096) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::Tft154.id()), build: board_1_54 },
-         Device { info: family().device(Model::Tft085.id()), build: board_0_85 },
-         Device { info: family().device(Model::Oled096.id()), build: board_0_96 }]
+    vec![Device { info: family().device(Model::Tft154.id()), build: Box::new(board_1_54) },
+         Device { info: family().device(Model::Tft085.id()), build: Box::new(board_0_85) },
+         Device { info: family().device(Model::Oled096.id()), build: Box::new(board_0_96) }]
 }
 
 #[cfg(test)]

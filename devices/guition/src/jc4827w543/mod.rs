@@ -114,9 +114,9 @@ pub fn board_n() -> Board { build("jc4827w543n", Touch::None) }
 
 pub fn devices() -> Vec<Device> {
     vec![
-        Device { info: family().device("jc4827w543"), build: board_c },
-        Device { info: family().device("jc4827w543r"), build: board_r },
-        Device { info: family().device("jc4827w543n"), build: board_n },
+        Device { info: family().device("jc4827w543"), build: Box::new(board_c) },
+        Device { info: family().device("jc4827w543r"), build: Box::new(board_r) },
+        Device { info: family().device("jc4827w543n"), build: Box::new(board_n) },
     ]
 }
 

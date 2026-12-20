@@ -42,11 +42,33 @@ STATES = {"partial", "firmware-bug", "not-run"}
 errors = []
 
 
-def merge(base, over):
-    """`over` laid onto `base` as board-kit does: tables member by member, other values replaced."""
+def merge(base, over, wiring=False):
+    """`over` laid onto `base` as board-kit does: tables member by member, other values replaced;
+    within `wiring`, lists of tables with an `id` merged by id (`omit = true` removes one) and
+    each named line replaced whole."""
     out = dict(base)
+    by_id = lambda a: isinstance(a, list) and all(isinstance(e, dict) and "id" in e for e in a)
     for k, v in over.items():
-        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+        inner = wiring or k == "wiring"
+        if wiring and k == "lines" and isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = {**out[k], **v}
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merge(out[k], v, inner)
+        elif inner and wiring and by_id(v) and by_id(out.get(k)):
+            items = [dict(e) for e in out[k]]
+            for e in v:
+                e = dict(e)
+                omit = e.pop("omit", False)
+                at = next((i for i, x in enumerate(items) if x["id"] == e["id"]), None)
+                if at is not None and omit:
+                    del items[at]
+                elif at is not None:
+                    items[at] = merge(items[at], e, True)
+                elif not omit:
+                    items.append(e)
+            out[k] = items
+        else:
+            out[k] = v
     return out
 
 
@@ -281,8 +303,156 @@ def count_tests(path):
 
 
 def count_guesses(dir):
-    """Lines of the code that call something a guess (CONTRIBUTING: a guess says so in a comment)."""
-    return sum(1 for f in sorted(dir.rglob("*.rs")) for l in f.read_text().splitlines() if re.search(r"guess", l, re.I))
+    """Lines of the code that call something a guess (CONTRIBUTING: a guess says so in a comment),
+    and the `guess` fields of a device.toml's wiring."""
+    code = sum(1 for f in sorted(dir.rglob("*.rs")) for l in f.read_text().splitlines() if re.search(r"guess", l, re.I))
+    toml = dir / "device.toml"
+    return code + (len(re.findall(r"\bguess = ", toml.read_text())) if toml.exists() and "wiring" in toml.read_text() else 0)
+
+
+# --- the wiring of a family built from data (device.toml's `wiring`) ---------------------------
+
+def line_text(line):
+    """A line of the wiring in words: its source, active level, pull, threshold, curve."""
+    if isinstance(line, int):
+        return f"GPIO{line}"
+    if isinstance(line, str):
+        return line
+    if line.get("all") or line.get("any"):
+        word = " and " if line.get("all") else " or "
+        text = "(" + word.join(line_text(x) for x in line.get("all") or line.get("any")) + ")"
+    else:
+        text = line.get("from", "?")
+    if line.get("active") == "low":
+        text += ", active low"
+    if line.get("pull"):
+        text += f", pulled {'up' if line['pull'] in ('up', 'high') else 'down'}"
+    if line.get("min_mv"):
+        text += f", on from {line['min_mv']} mV"
+    if line.get("curve"):
+        c = dict(line["curve"])
+        text += f", {c.pop('name')} curve (" + ", ".join(f"{k} {v}" for k, v in c.items()) + ")"
+    return text
+
+
+def gpio_of(line):
+    """The SoC pin a line is, when it is a plain pin."""
+    if isinstance(line, int):
+        return line
+    src = line if isinstance(line, str) else line.get("from", "") if isinstance(line, dict) else ""
+    m = re.fullmatch(r"gpio(\d+)", src or "")
+    return int(m.group(1)) if m else None
+
+
+def wiring_rows(w):
+    """{GPIO: [what it is wired to]} and {line: text} of one device's wiring."""
+    pins = {}
+    put = lambda pin, text: pins.setdefault(pin, []).append(text)
+    for b in w.get("bus", []):
+        for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd"):
+            if name in b:
+                put(b[name], f"{b['kind'].upper()} `{b['id']}` {name.upper()}")
+        for i, d in enumerate(b.get("data", [])):
+            put(d, f"{b['kind'].upper()} `{b['id']}` DAT{i}")
+    lines = w.get("lines", {})
+    for p in w.get("part", []):
+        name = f"{p['id']} ({p.get('chip') or p.get('part') or p.get('hook')})"
+        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn"):
+            if key in p:
+                pin = gpio_of(p[key]) if not isinstance(p[key], str) or p[key] not in lines else gpio_of(lines[p[key]])
+                if pin is not None:
+                    put(pin, f"{name} {key.upper() if key in ('cs', 'pwdn') else key}")
+        for key, word in (("dc", "D/C"), ("busy", "BUSY"), ("int", "INT")):
+            if key in p:
+                put(p[key], f"{name} {word}")
+        for key, word in (("din", "data out to the SoC"), ("dout", "data in from the SoC")):
+            if key in p:
+                put(p[key], f"{name} {word}")
+    for n, l in lines.items():
+        pin = gpio_of(l)
+        if pin is not None:
+            put(pin, f"line `{n}`")
+    for k in w.get("key", []):
+        if "pin" in k:
+            put(k["pin"], f"key `{k['id']}`" + (" (high while held)" if k.get("active") == "high" else ""))
+        if "encoder" in k:
+            put(k["encoder"][0], f"encoder `{k['id']}` CLK")
+            put(k["encoder"][1], f"encoder `{k['id']}` DT")
+    for l in w.get("ladder", []):
+        keys = ", ".join(f"{k['id']} {k['volts']} V" for k in w.get("key", []) if k.get("ladder") == l["pin"])
+        put(l["pin"], f"key ladder ({keys}; idle {l['idle_v']} V)")
+    for s in w.get("strip", []):
+        put(s["pin"], f"LED strip `{s['id']}` ({s['leds']})")
+    for p in w.get("pull", []):
+        put(p["pin"], f"pulled {p['level']}")
+    for i in w.get("input", []):
+        if i["to"].startswith("gpio"):
+            put(int(i["to"][4:]), f"driven from {line_text(i['from'])}")
+    if "battery" in w:
+        put(w["battery"]["pin"], f"battery / {round(1 / w['battery']['ratio'], 2)}")
+    texts = {n: line_text(l) for n, l in lines.items()}
+    parts = {}
+    for p in w.get("part", []):
+        where = [f"0x{p['address']:02x}"] if "address" in p else []
+        if "cs" in p:
+            where.append(f"CS {line_text(p['cs'])}" if gpio_of(p["cs"]) is None else f"CS GPIO{gpio_of(p['cs'])}")
+        if "after" in p:
+            where.append(f"after {p['after']}")
+        wired = []
+        for key in ("reset", "supply", "enable", "backlight", "pwdn"):
+            if key in p:
+                wired.append(f"{key} `{p[key]}`" if isinstance(p[key], str) and p[key] in lines else f"{key} {line_text(p[key])}")
+        if p.get("echo_of"):
+            wired.append(f"echo reference: inputs {', '.join(map(str, p.get('echo_inputs', [])))} hear {p['echo_of']}")
+        if p.get("measures"):
+            wired.append("measures " + ", ".join(p["measures"]))
+        chip = p.get("chip") or "—"
+        if p.get("part"):
+            chip += f" ({p['part']})"
+        if p.get("hook"):
+            chip = f"hook `{p['hook']}`"
+        parts[p["id"]] = f"{chip} | {p.get('bus') or p.get('i2s') or ''} | {', '.join(where)} | {'; '.join(wired)}"
+    return {pin: "; ".join(t) for pin, t in pins.items()}, texts, parts
+
+
+def wiring_section(devs):
+    """The body of a family README's `## Wiring` section, from its devices' wiring: a table of the
+    SoC's pins and a list of the lines, each marked with the devices it is on when not on all."""
+    wired = [d for d in devs if d.get("wiring")]
+    if not wired:
+        return None
+    ids = [d["id"] for d in wired]
+    def collect(index):
+        rows = {}
+        for d in wired:
+            for key, text in wiring_rows(d["wiring"])[index].items():
+                rows.setdefault(key, {}).setdefault(text, []).append(d["id"])
+        return rows
+    def cell(variants):
+        if len(variants) == 1 and len(next(iter(variants.values()))) == len(ids):
+            return next(iter(variants))
+        return "; ".join(f"{t} ({', '.join(v)})" if len(v) < len(ids) else t for t, v in variants.items())
+    lines = ["", "Generated by `scripts/catalog.py` from the `wiring` of [device.toml](device.toml);",
+             "`m5emu --wiring <device>` prints it as JSON.", "", "| GPIO | wired to |", "| --- | --- |"]
+    pins = collect(0)
+    lines += [f"| {pin} | {cell(pins[pin])} |" for pin in sorted(pins)]
+    parts = collect(2)
+    lines += ["", "| Part | Chip | Bus | Address, select | Lines |", "| --- | --- | --- | --- | --- |"]
+    for part in parts:
+        for text, on in parts[part].items():
+            lines.append(f"| {part}{'' if len(on) == len(ids) else ' (' + ', '.join(on) + ')'} | {text} |")
+    named = collect(1)
+    if named:
+        lines += ["", "Lines (asserted when the source is high, or a rail is on, unless marked):", ""]
+        lines += [f"- `{n}`: {cell(named[n])}" for n in sorted(named)]
+    def tables(w):
+        yield from w.get("part", []) + w.get("key", []) + w.get("bus", []) + w.get("ladder", []) + w.get("input", [])
+        yield from (l for l in w.get("lines", {}).values() if isinstance(l, dict))
+        yield w.get("load", {})
+    guesses = sorted({t["guess"] for d in wired for t in tables(d["wiring"]) if t.get("guess")})
+    if guesses:
+        lines += ["", "Guesses marked in the data:", ""] + [f"- {g}" for g in guesses]
+    return "\n".join(lines) + "\n\n"
 
 
 @functools.cache
@@ -452,8 +622,22 @@ def correctness_sections(fams, chips, socs, coverage=None):
         reached = {k for k, cs in reach.items() if c in cs and k in every}
         up = "../" * len(readme.parent.relative_to(ROOT).parts)
         put(readme, chip_correctness(c, function, dir, model, carriers, reached, kinds, up))
+    def put_wiring(readme, body):
+        """Replace the `## Wiring` section's body, or add the section before `## Correctness`."""
+        text = out.get(readme) or readme.read_text()
+        m = re.search(r"^## Wiring\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if m:
+            new = text[:m.start(1)] + body + text[m.end(1):]
+        else:
+            at = re.search(r"^## Correctness\n", text, re.M)
+            new = text[:at.start()] + "## Wiring\n" + body + text[at.start():] if at else text.rstrip("\n") + "\n\n## Wiring\n" + body
+        if new != readme.read_text():
+            out[readme] = new
     for vendor, family, info, devs, firmware, dir in fams:
         readme = dir / "README.md"
+        wiring = wiring_section(devs)
+        if readme.exists() and wiring:
+            put_wiring(readme, wiring)
         if readme.exists():
             put(readme, family_correctness(dir, devs, every, reach, chips, kinds, "../" * len(dir.relative_to(ROOT).parts)))
     for soc, (dir, modelled) in socs.items():

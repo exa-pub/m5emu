@@ -53,7 +53,7 @@ pub fn board() -> Board {
     b.with_led_chip("ring", &base).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stackchan"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stackchan"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

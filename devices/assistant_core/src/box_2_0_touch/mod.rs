@@ -38,7 +38,7 @@ pub fn board() -> Board {
         .with_touch(&touch, None, 296, 240).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("assistantcore-2.0-touch"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("assistantcore-2.0-touch"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

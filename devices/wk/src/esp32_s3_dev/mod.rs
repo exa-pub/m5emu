@@ -56,7 +56,7 @@ pub fn board() -> Board {
         .with_display(&oled).with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x3c, &oled)).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("wk-esp32-s3-dev"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("wk-esp32-s3-dev"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

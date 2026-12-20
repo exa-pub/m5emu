@@ -71,7 +71,7 @@ pub(crate) fn assemble(info: &'static board_kit::DeviceInfo, panel: PanelSpec, l
 
 pub fn board() -> Board { assemble(family().device("xiaozhi-vietnam-dtd"), ILI9341_DTD, LCD) }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-dtd"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-dtd"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

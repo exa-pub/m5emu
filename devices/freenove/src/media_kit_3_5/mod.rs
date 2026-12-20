@@ -80,7 +80,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_SCCB_SDA, PIN_SCCB_SCL).chip(0x30, &camera)).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("freenove-media-kit-3.5"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("freenove-media-kit-3.5"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

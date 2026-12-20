@@ -52,7 +52,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_SCCB_SDA, PIN_SCCB_SCL).chip(0x3c, &camera)).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("dfrobot-esp32-s3-ai-camera"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("dfrobot-esp32-s3-ai-camera"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

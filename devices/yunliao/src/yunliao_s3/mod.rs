@@ -80,7 +80,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("yunliao-s3"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("yunliao-s3"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

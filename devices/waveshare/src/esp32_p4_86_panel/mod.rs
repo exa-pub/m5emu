@@ -15,7 +15,7 @@ pub fn family() -> &'static Family {
 
 pub fn board() -> Board { crate::esp32_p4_wifi6_touch_lcd::assemble(family().device("esp32-p4-86-panel"), ST7703_720X720, 720, 720, true, false) }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-p4-86-panel"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-p4-86-panel"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

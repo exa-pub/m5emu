@@ -94,7 +94,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(epd).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-epaper-3.97"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-epaper-3.97"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

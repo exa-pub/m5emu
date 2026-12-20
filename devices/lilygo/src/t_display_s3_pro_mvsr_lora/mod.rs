@@ -93,7 +93,7 @@ pub const ST7796U_PRO: PanelSpec = PanelSpec { cols_reversed: true, ..ST7796_222
 
 pub fn board() -> Board { board_with(ST7796U_PRO) }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("t-display-s3-pro-mvsrlora"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("t-display-s3-pro-mvsrlora"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

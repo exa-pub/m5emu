@@ -73,7 +73,7 @@ pub fn board() -> Board {
         .with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("minsi-k08-dual"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("minsi-k08-dual"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

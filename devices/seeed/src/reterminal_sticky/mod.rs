@@ -87,7 +87,7 @@ pub fn board() -> Board {
         .with_i2c(sensors).with_i2c(touch_bus).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("reterminal-sticky"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("reterminal-sticky"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

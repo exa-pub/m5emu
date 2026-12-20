@@ -100,7 +100,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(lcd).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stopwatch"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stopwatch"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

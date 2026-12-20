@@ -68,7 +68,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("movecall-moji"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("movecall-moji"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

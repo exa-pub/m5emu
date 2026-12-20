@@ -88,7 +88,7 @@ pub fn board() -> Board {
         .ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("jc4880p443"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("jc4880p443"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

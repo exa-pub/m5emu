@@ -87,7 +87,7 @@ fn build(mic: Mic) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Mic::I2s.id()), build: || build(Mic::I2s) }, Device { info: family().device(Mic::Pdm.id()), build: || build(Mic::Pdm) }]
+    vec![Device { info: family().device(Mic::I2s.id()), build: Box::new(|| build(Mic::I2s)) }, Device { info: family().device(Mic::Pdm.id()), build: Box::new(|| build(Mic::Pdm)) }]
 }
 
 #[cfg(test)]

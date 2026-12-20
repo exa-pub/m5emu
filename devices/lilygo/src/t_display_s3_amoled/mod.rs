@@ -58,8 +58,8 @@ fn build(touch: bool) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("t-display-s3-amoled"), build: || build(false) },
-         Device { info: family().device("t-display-s3-amoled-touch"), build: || build(true) }]
+    vec![Device { info: family().device("t-display-s3-amoled"), build: Box::new(|| build(false)) },
+         Device { info: family().device("t-display-s3-amoled-touch"), build: Box::new(|| build(true)) }]
 }
 
 #[cfg(test)]

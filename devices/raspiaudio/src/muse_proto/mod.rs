@@ -54,7 +54,7 @@ pub fn board() -> Board {
         .ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("muse-proto"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("muse-proto"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

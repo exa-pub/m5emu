@@ -179,8 +179,8 @@ pub fn board_plain() -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::B.id()), build: board_b }, Device { info: family().device(Model::C.id()), build: board_c },
-         Device { info: family().device("esp32-s3-touch-lcd-1.85"), build: board_plain }]
+    vec![Device { info: family().device(Model::B.id()), build: Box::new(board_b) }, Device { info: family().device(Model::C.id()), build: Box::new(board_c) },
+         Device { info: family().device("esp32-s3-touch-lcd-1.85"), build: Box::new(board_plain) }]
 }
 
 #[cfg(test)]

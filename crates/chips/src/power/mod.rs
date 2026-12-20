@@ -67,8 +67,25 @@ pub struct PowerStatus {
     pub charging: bool, pub charge_ma: f64, pub discharge_ma: f64,
 }
 
+/// What an output of a chip carries, as a board's wiring reads it (`PowerChip::out`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Out {
+    /// a supply rail: its voltage, mV; 0 while it is off
+    Mv(u32),
+    /// a logic output: `Some(level)` while driven, `None` while released (an input, an
+    /// open-drain output let go, a chip that is off)
+    Level(Option<bool>),
+    /// a PWM output that sinks current: the share of the period it pulls the pin low
+    LowShare(f64),
+}
+
 /// The host-facing side of a power-management chip.
 pub trait PowerChip: emu_snap::Snap {
+    /// The output `name` (as the datasheet names its pins and rails, lower case: `ldo2`,
+    /// `dcdc3`, `gpio4`): what a board's wiring reads off it. `None` for a name it does not have.
+    fn out(&self, _name: &str) -> Option<Out> { None }
+    /// The names `out` answers to.
+    fn out_names(&self) -> &'static [&'static str] { &[] }
     /// False after a shutdown, until the key or an adapter starts the chip again.
     fn powered(&self) -> bool;
     /// Advance to `now` (ns of emulated time) with the board drawing `load_ma` from the system rail.

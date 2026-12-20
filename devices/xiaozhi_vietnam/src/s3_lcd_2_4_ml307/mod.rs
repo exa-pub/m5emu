@@ -72,7 +72,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-s3-lcd-2.4-ml307"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-s3-lcd-2.4-ml307"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

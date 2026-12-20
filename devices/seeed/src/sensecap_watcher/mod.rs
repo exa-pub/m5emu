@@ -116,7 +116,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_i2c(touch_bus).with_spi(lcd).with_spi(spi2).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("sensecap-watcher"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("sensecap-watcher"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

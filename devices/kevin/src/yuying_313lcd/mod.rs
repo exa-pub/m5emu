@@ -66,7 +66,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x18, &codec)).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("kevin-yuying-313lcd"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("kevin-yuying-313lcd"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

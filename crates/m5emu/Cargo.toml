@@ -20,6 +20,7 @@ esp32c5.workspace = true
 esp32p4.workspace = true
 esp32s31.workspace = true
 board-kit.workspace = true
+serde_json.workspace = true
 m5stack.workspace = true
 waveshare.workspace = true
 espressif.workspace = true

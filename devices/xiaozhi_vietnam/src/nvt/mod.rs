@@ -26,7 +26,7 @@ pub fn family() -> &'static Family {
 
 pub fn board() -> Board { assemble(family().device("xiaozhi-vietnam-nvt"), ST7789_NVT, LCD) }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-nvt"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("xiaozhi-vietnam-nvt"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

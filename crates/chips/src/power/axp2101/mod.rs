@@ -128,6 +128,17 @@ impl Axp2101 {
 }
 
 impl PowerChip for Axp2101 {
+    /// The LDOs by their datasheet names (`aldo1`..`aldo4`, `bldo1`, `bldo2`, `cpusldo`,
+    /// `dldo1`), in mV.
+    fn out(&self, name: &str) -> Option<super::Out> {
+        let ldo = match name {
+            "aldo1" => Ldo::Aldo1, "aldo2" => Ldo::Aldo2, "aldo3" => Ldo::Aldo3, "aldo4" => Ldo::Aldo4,
+            "bldo1" => Ldo::Bldo1, "bldo2" => Ldo::Bldo2, "cpusldo" => Ldo::Cpusldo, "dldo1" => Ldo::Dldo1,
+            _ => return None,
+        };
+        Some(super::Out::Mv(self.ldo_mv(ldo)))
+    }
+    fn out_names(&self) -> &'static [&'static str] { &["aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;

@@ -400,6 +400,8 @@ impl<T: AudioChip + Send> ChipOut<T> {
     /// enables of their own, which the board's wiring drives through the part (`set_powered`
     /// does not reach them).
     pub fn then<A: AudioChip + Send + 'static>(mut self, part: std::sync::Arc<std::sync::Mutex<A>>) -> Self { self.2.push(part); self }
+    /// `then` for a part held as a trait object.
+    pub fn then_shared(mut self, part: std::sync::Arc<std::sync::Mutex<dyn AudioChip + Send>>) -> Self { self.2.push(part); self }
 }
 impl<T: AudioChip + Send> AudioOut for ChipOut<T> {
     fn play(&mut self, rate: u32, channels: u8, samples: &mut [i16]) { self.play_tapped(rate, channels, samples, &mut Vec::new()) }

@@ -89,7 +89,7 @@ pub(crate) fn assemble(info: &'static DeviceInfo, panel: PanelSpec, up: u8, down
 
 pub fn board() -> Board { assemble(family().device("assistantcore-1.83-2mic"), NV3030B_1_83, PIN_KEY_39, PIN_KEY_40, |b| b).ready() }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("assistantcore-1.83-2mic"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("assistantcore-1.83-2mic"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

@@ -548,6 +548,7 @@ dependencies = [
  "riscv-rv32",
  "rymcu",
  "seeed",
+ "serde_json",
  "spotpear",
  "waveshare",
  "wdmomo",

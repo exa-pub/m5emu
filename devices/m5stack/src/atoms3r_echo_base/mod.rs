@@ -66,7 +66,7 @@ pub fn board() -> Board {
         .with_i2c(sys).with_i2c(base).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atoms3r-echo-base"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atoms3r-echo-base"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

@@ -67,7 +67,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x18, &codec)).with_spi(epd).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("maza-ai-esp32-s31"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("maza-ai-esp32-s31"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

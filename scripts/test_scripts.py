@@ -242,5 +242,28 @@ class DocSize(unittest.TestCase):
             self.assertEqual(catalog.anchors(md), {"top", "determinism-and-the-real-network-boundary", "notes", "notes-1"})
 
 
+class Wiring(unittest.TestCase):
+    COMMON = {"wiring": {"part": [{"id": "pmic", "chip": "axp192", "address": 0x34}, {"id": "rtc", "chip": "bm8563"}],
+                         "lines": {"reset": {"from": "pmic.gpio4", "active": "low"}}}}
+
+    def test_a_device_merges_its_wiring_by_id_as_board_kit_does(self):
+        d = catalog.merge(self.COMMON, {"wiring": {"part": [{"id": "pmic", "chip": "axp2101"}, {"id": "rtc", "omit": True}, {"id": "mon", "chip": "ina3221"}],
+                                                  "lines": {"reset": "pmic.aldo2"}}})
+        self.assertEqual(d["wiring"]["part"], [{"id": "pmic", "chip": "axp2101", "address": 0x34}, {"id": "mon", "chip": "ina3221"}])
+        self.assertEqual(d["wiring"]["lines"], {"reset": "pmic.aldo2"})
+        # outside the wiring a list is replaced
+        self.assertEqual(catalog.merge({"look": {"keys": [{"id": "a"}]}}, {"look": {"keys": [{"id": "b"}]}})["look"]["keys"], [{"id": "b"}])
+
+    def test_the_wiring_section_marks_what_differs_by_device(self):
+        a = {"id": "a", "wiring": {"bus": [{"id": "i2c", "kind": "i2c", "sda": 21, "scl": 22}], "key": [{"id": "boot", "pin": 0}],
+                                   "lines": {"bl": {"from": "gpio5", "active": "low"}}, "part": [{"id": "lcd", "chip": "st7789", "backlight": "bl"}]}}
+        b = catalog.merge(a, {"id": "b", "wiring": {"key": [{"id": "boot", "pin": 9}]}})
+        text = catalog.wiring_section([a, b])
+        self.assertIn("| 0 | key `boot` (a) |", text)
+        self.assertIn("| 9 | key `boot` (b) |", text)
+        self.assertIn("| 5 | lcd (st7789) backlight; line `bl` |", text)
+        self.assertIn("- `bl`: gpio5, active low", text)
+
+
 if __name__ == "__main__":
     unittest.main()

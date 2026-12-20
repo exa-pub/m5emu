@@ -119,7 +119,7 @@ pub fn board() -> Board { build("esp32-s3-box-3", false) }
 pub fn board_tt21100() -> Board { build("esp32-s3-box-3-tt21100", true) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("esp32-s3-box-3"), build: board }, Device { info: family().device("esp32-s3-box-3-tt21100"), build: board_tt21100 }]
+    vec![Device { info: family().device("esp32-s3-box-3"), build: Box::new(board) }, Device { info: family().device("esp32-s3-box-3-tt21100"), build: Box::new(board_tt21100) }]
 }
 
 #[cfg(test)]

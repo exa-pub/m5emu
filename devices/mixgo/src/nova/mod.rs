@@ -61,7 +61,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(es8374::ADDRESS, &codec)).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("mixgo-nova"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("mixgo-nova"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

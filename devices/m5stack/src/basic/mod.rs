@@ -74,7 +74,7 @@ pub fn board(model: Model) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    let dev = |model: Model, build: fn() -> Board| Device { info: family().device(id(model)), build };
+    let dev = |model: Model, build: fn() -> Board| Device { info: family().device(id(model)), build: Box::new(build) };
     vec![dev(Model::Basic, || board(Model::Basic)), dev(Model::Gray, || board(Model::Gray)), dev(Model::M5go, || board(Model::M5go)), dev(Model::Fire, || board(Model::Fire))]
 }
 

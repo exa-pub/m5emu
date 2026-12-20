@@ -101,9 +101,9 @@ pub fn atoms3r() -> Board {
 
 pub fn devices() -> Vec<Device> {
     vec![
-        Device { info: family().device("atoms3"), build: atoms3 },
-        Device { info: family().device("atoms3-lite"), build: atoms3_lite },
-        Device { info: family().device("atoms3r"), build: atoms3r },
+        Device { info: family().device("atoms3"), build: Box::new(atoms3) },
+        Device { info: family().device("atoms3-lite"), build: Box::new(atoms3_lite) },
+        Device { info: family().device("atoms3r"), build: Box::new(atoms3r) },
     ]
 }
 

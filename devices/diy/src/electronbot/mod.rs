@@ -69,7 +69,7 @@ pub fn board() -> Board {
         .with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("electron-bot"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("electron-bot"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

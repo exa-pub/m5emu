@@ -63,7 +63,7 @@ pub fn board() -> Board {
         .with_strip("led", PIN_LED, 4).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp-hi"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp-hi"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

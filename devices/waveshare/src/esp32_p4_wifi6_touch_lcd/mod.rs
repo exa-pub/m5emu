@@ -93,7 +93,7 @@ pub(crate) fn assemble(info: &'static board_kit::DeviceInfo, spec: PanelSpec, w:
 }
 
 pub fn devices() -> Vec<Device> {
-    let d = |id: &str, build: fn() -> Board| Device { info: family().device(id), build };
+    let d = |id: &str, build: fn() -> Board| Device { info: family().device(id), build: Box::new(build) };
     vec![d("esp32-p4-wifi6-touch-lcd-4b", board), d("esp32-p4-wifi6-touch-lcd-3.4c", board_3_4c), d("esp32-p4-wifi6-touch-lcd-4c", board_4c),
          d("esp32-p4-wifi6-touch-lcd-7", board_7), d("esp32-p4-wifi6-touch-lcd-8", board_8), d("esp32-p4-wifi6-touch-lcd-10.1", board_10_1),
          d("esp32-p4-wifi6-touch-lcd-4.3", board_4_3), d("esp32-p4-wifi6-touch-lcd-5", board_5), d("esp32-p4-wifi6-touch-lcd-7b", board_7b)]

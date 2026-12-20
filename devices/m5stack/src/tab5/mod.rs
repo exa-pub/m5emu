@@ -105,8 +105,8 @@ fn build(id: &str, glass: Glass) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("tab5"), build: board }, Device { info: family().device("tab5-p4x"), build: board_p4x },
-         Device { info: family().device("tab5-st7123"), build: board_st7123 }, Device { info: family().device("tab5-st7121"), build: board_st7121 }]
+    vec![Device { info: family().device("tab5"), build: Box::new(board) }, Device { info: family().device("tab5-p4x"), build: Box::new(board_p4x) },
+         Device { info: family().device("tab5-st7123"), build: Box::new(board_st7123) }, Device { info: family().device("tab5-st7121"), build: Box::new(board_st7121) }]
 }
 
 #[cfg(test)]

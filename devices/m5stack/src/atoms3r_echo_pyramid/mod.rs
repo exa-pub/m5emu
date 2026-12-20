@@ -83,7 +83,7 @@ pub fn board() -> Board {
     b.with_i2c(sys).with_i2c(pyramid).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atoms3r-echo-pyramid"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atoms3r-echo-pyramid"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

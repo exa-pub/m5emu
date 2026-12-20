@@ -36,7 +36,7 @@ pub fn board() -> Board {
         .with_audio_chip_out(PIN_I2S_DOUT, &codec).with_audio_chip_in(PIN_I2S_DIN, &codec).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s31-function-coreboard-1"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s31-function-coreboard-1"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

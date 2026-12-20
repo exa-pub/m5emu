@@ -1,0 +1,367 @@
+//! Boards built from data: the `wiring` table of a device's `device.toml` says which chips sit
+//! on which buses and pins and how the outputs of power chips, IO expanders and SoC pins become
+//! the supply, reset, backlight and other lines of the parts. `build` assembles a `Board` from
+//! it with the chips of `registry` and a generic `Wiring` (`wiring::DataWiring`); a family whose
+//! devices are all data needs no Rust beyond one line in its vendor's `lib.rs`
+//! (`board_kit::data_family!`). The schema is described in this crate's README.
+//!
+//! What the data cannot say goes into a hook: a part written in Rust in the family's crate,
+//! registered by name (`Hook`), whose outputs lines read like a chip's.
+pub mod build;
+pub mod registry;
+pub mod wiring;
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+pub use build::build;
+
+/// A level: `high` or `low`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Level { #[serde(alias = "up")] High, #[serde(alias = "down")] Low }
+impl Level { pub fn high(self) -> bool { self == Level::High } }
+
+/// The `wiring` table of a device.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WiringSpec {
+    /// the buses: their kind and pins
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bus: Vec<BusSpec>,
+    /// the chips and other parts, in the order they are put on their buses
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub part: Vec<PartSpec>,
+    /// named lines that parts, outputs and inputs refer to
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lines: BTreeMap<String, Line>,
+    /// lines the page shows by their name (`led`, `vibration`, `speaker`), in this order
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outputs: Vec<String>,
+    /// levels the board puts on SoC pins (`gpioN`) or on IO expander inputs (`part.pN`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub input: Vec<InputSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub key: Vec<KeySpec>,
+    /// resistor ladders of keys on an analog pad
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ladder: Vec<LadderSpec>,
+    /// addressable LED strings on a pin
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strip: Vec<StripSpec>,
+    /// resistors that pull a pin up or down, besides the I2C buses' pull-ups
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pull: Vec<PullSpec>,
+    /// a pad that reads the cell's voltage through a divider
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery: Option<BatterySpec>,
+    /// what the board draws from the system rail, for the power chip's fuel model
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub load: Option<LoadSpec>,
+}
+
+/// A bus: `kind` is `i2c`, `spi`, `i2s`, `uart` or `sdmmc`; the pins its kind has.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusSpec {
+    pub id: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub sda: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub scl: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub sclk: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mosi: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub miso: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mclk: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bclk: Option<u8>,
+    /// word select (LRCK); a PDM microphone's clock
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub ws: Option<u8>,
+    /// data from the SoC (to a codec's DAC or an amplifier)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dout: Option<u8>,
+    /// data into the SoC (from an ADC or a microphone)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub din: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub tx: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub rx: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub clk: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cmd: Option<u8>,
+    /// DAT0..DAT3 of an SD bus
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub data: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+impl BusSpec {
+    /// The bus's pins by name, in a fixed order.
+    pub fn pins(&self) -> Vec<(&'static str, u8)> {
+        let named = [("sda", self.sda), ("scl", self.scl), ("sclk", self.sclk), ("mosi", self.mosi), ("miso", self.miso), ("mclk", self.mclk),
+                     ("bclk", self.bclk), ("ws", self.ws), ("dout", self.dout), ("din", self.din), ("tx", self.tx), ("rx", self.rx), ("clk", self.clk), ("cmd", self.cmd)];
+        let mut v: Vec<(&'static str, u8)> = named.into_iter().filter_map(|(n, p)| p.map(|p| (n, p))).collect();
+        for (i, &p) in self.data.iter().enumerate() { v.push((["dat0", "dat1", "dat2", "dat3"][i.min(3)], p)); }
+        v
+    }
+}
+
+/// A part: a chip of `registry` by its name (its directory in `crates/chips`), on `bus` at
+/// `address` or selected by `cs`, with the lines it has.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PartSpec {
+    pub id: String,
+    /// the model (`registry::CHIPS`); a display controller on an SPI bus takes its panel from
+    /// `panel` or `glass`; empty for a part without a model (an I2S amplifier the SoC's
+    /// output covers), listed for the wiring and built as nothing
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub chip: String,
+    /// the part on the board where `chip` is a generic model of it (`spm1423` for `microphone`)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub part: Option<String>,
+    /// a part written in Rust in the family's crate (`Hook`), instead of `chip`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bus: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub address: Option<u8>,
+    /// chip select, active low: a SoC pin or a line (an IO expander's output)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cs: Option<Line>,
+    /// a display's data/command pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dc: Option<u8>,
+    /// a display's BUSY output, on a SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub busy: Option<u8>,
+    /// the interrupt output (active low), on a SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
+    /// reset: asserted holds the part in reset
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub reset: Option<Line>,
+    /// supply: asserted while the part is supplied
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub supply: Option<Line>,
+    /// an amplifier's enable (CTRL, SD_MODE)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub enable: Option<Line>,
+    /// a display's backlight: its value 0..1 is the luminance
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub backlight: Option<Line>,
+    /// a camera's PWDN: asserted powers it down
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pwdn: Option<Line>,
+    /// the I2S bus whose clocks the part takes (its id)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub i2s: Option<String>,
+    /// the SoC's I2S data input the part drives
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub din: Option<u8>,
+    /// the SoC's I2S data output the part plays
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dout: Option<u8>,
+    /// an analog part on the output of another part (an amplifier after a codec): its id
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub after: Option<String>,
+    /// an echo reference: the inputs of this part (1-based) wired to the output of part `echo_of`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_of: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub echo_inputs: Vec<u8>,
+    /// a display's panel spec by name (`chips::display::spec_named`); default: the first of the
+    /// device's `panels`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub panel: Option<String>,
+    /// a glass of the board's own, cut from a known panel spec
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub glass: Option<GlassSpec>,
+    /// a touch panel's size in its own coordinates; default: the look's `touch`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub size: Option<[u16; 2]>,
+    /// how a touch panel is mounted over the display
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mount: Option<MountSpec>,
+    /// the card in a socket at start, MB (0: empty)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub megabytes: Option<u32>,
+    /// a chip variant, where its model has several (`registry`)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub variant: Option<String>,
+    /// an I2S microphone's or amplifier's channel: `left` or `right`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub channel: Option<String>,
+    /// a current monitor's channels: what each measures (`pmic.battery`, `pmic.input`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub measures: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub shunt_mohm: Option<f64>,
+    /// why a value of this part is a guess (it goes under the README's Known discrepancies)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+/// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
+/// named `name`, mounted as the flags say.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlassSpec {
+    pub base: String,
+    pub name: String,
+    pub width: usize,
+    pub height: usize,
+    #[serde(default)] pub x: usize,
+    #[serde(default)] pub y: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub swap_xy: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub rows_reversed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cols_reversed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub upside_down: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bgr_glass: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub ips: Option<bool>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MountSpec {
+    #[serde(default)] pub swap_xy: bool,
+    #[serde(default)] pub mirror_x: bool,
+    #[serde(default)] pub mirror_y: bool,
+}
+
+/// A line: a SoC pin (a number), a source or a named line (a string), or a table.
+///
+/// Sources: `gpioN`; `high`, `low`; `<part>.<output>` (a power chip's rail or pin as its
+/// `PowerChip::out` names it, an IO expander's `pN`, `int` of a touch panel or expander, `on` of
+/// a power chip, an output of a hook); `key.<id>` (a key the wiring holds).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum Line {
+    Pin(u8),
+    Name(String),
+    Spec(LineSpec),
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LineSpec {
+    /// the source, or a named line
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub from: Option<String>,
+    /// the level that asserts it (default high); a rail is high while on
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub active: Option<Level>,
+    /// the level while nothing drives it (a resistor, an open drain's pull-up)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pull: Option<Level>,
+    /// a rail is on from this voltage (default: any)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub min_mv: Option<u32>,
+    /// the value of a rail, 0..1, by a named curve (`wiring::Curve`)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub curve: Option<CurveSpec>,
+    /// asserted while all of these are / any of these is
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub all: Vec<Line>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub any: Vec<Line>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+/// A named curve and its numbers: `knee` (`from_mv`, `to_mv`, `floor`), `proportional`
+/// (`full_mv`, `min`).
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CurveSpec {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub from_mv: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub to_mv: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub floor: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub full_mv: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub min: Option<f64>,
+}
+
+/// A level the board drives: `to` a SoC pin (`gpioN`) or an expander's input (`part.pN`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InputSpec {
+    pub to: String,
+    pub from: Line,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+/// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
+/// while it is held), on an `expander`'s `input`, on a `ladder` at `volts`, a `touch_key` of
+/// the touch controller, an `encoder` (`[clk, dt]`), or one a `hook` takes.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeySpec {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pin: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub active: Option<Level>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub expander: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub input: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub ladder: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub volts: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub touch_key: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub encoder: Option<[u8; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LadderSpec {
+    pub pin: u8,
+    /// the pad's voltage while no key is held
+    pub idle_v: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StripSpec {
+    pub id: String,
+    pub pin: u8,
+    pub leds: usize,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PullSpec { pub pin: u8, pub level: Level }
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BatterySpec {
+    pub pin: u8,
+    /// the pad's share of the cell's voltage
+    pub ratio: f32,
+}
+
+/// `base_ma` plus each term: `ma` × the value of `of` (`backlight`, an output, a line or a
+/// source), `ceil`ed when asked; with `on_ma`, the term is `on_ma + ma × value` while the value
+/// is above 0, else 0.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LoadSpec {
+    pub base_ma: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terms: Vec<LoadTerm>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LoadTerm {
+    pub of: String,
+    pub ma: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub on_ma: Option<f64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub ceil: bool,
+}
+
+/// A part written in Rust for what data cannot say (a flip-flop a key toggles). Lines read its
+/// outputs as `<part id>.<name>`.
+pub trait Hook: emu_snap::Snap + Send {
+    /// Its output `name`.
+    fn out(&self, name: &str) -> Option<chips::power::Out>;
+    /// The names `out` answers to.
+    fn outs(&self) -> &'static [&'static str];
+    /// A key of the look it takes (`hook` in a key): true when it took it.
+    fn key(&mut self, _id: &str, _down: bool) -> bool { false }
+    /// Time passes (ns).
+    fn advance(&mut self, _now: u64) {}
+}
+emu_snap::snap_dyn!(dyn Hook);
+
+/// A hook by its name in the data, and how to make one.
+pub type HookDef = (&'static str, fn() -> Box<dyn Hook>);
+
+/// The devices of a family described as data, with the hooks its data names.
+pub fn devices(family: &'static crate::Family, hooks: &'static [HookDef]) -> Vec<crate::Device> {
+    family.devices.iter().map(|info| {
+        assert!(info.wiring.is_some(), "{}: no [wiring] in device.toml", info.id);
+        crate::Device { info, build: Box::new(move || build(info, hooks).unwrap_or_else(|e| panic!("{}: {e}", info.id))) }
+    }).collect()
+}
+
+/// The devices of family directory `$dir` of the calling crate (`src/$dir/device.toml`), built
+/// from data, with hooks when they are given.
+#[macro_export]
+macro_rules! data_family {
+    ($dir:literal) => { $crate::data_family!($dir, &[]) };
+    ($dir:literal, $hooks:expr) => {{
+        static FAMILY: std::sync::OnceLock<$crate::Family> = std::sync::OnceLock::new();
+        let family = FAMILY.get_or_init(|| $crate::Family::parse(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/", $dir, "/device.toml")))
+            .unwrap_or_else(|e| panic!("{}/device.toml: {e}", $dir)));
+        $crate::data::devices(family, $hooks)
+    }};
+}
+
+/// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, and its wiring as
+/// the data says it (after `common` was merged), or `null` for a device still built by code.
+pub fn wiring_json(info: &crate::DeviceInfo) -> serde_json::Value {
+    serde_json::json!({
+        "id": info.id, "title": info.title, "chip": info.chip, "panels": info.panels,
+        "touch": info.look.touch, "wiring": info.wiring,
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -20,7 +20,8 @@
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring};
 use chips::audio::es8311::Es8311;
 use chips::audio::ns4150b::Ns4150b;
-use crate::szpi_esp32_s3::ST7789_SZPI;
+use chips::display::st7789::ST7789;
+use chips::display::PanelSpec;
 use std::sync::OnceLock;
 
 pub const PIN_I2C_SDA: u8 = 0;
@@ -53,6 +54,9 @@ impl Wiring for SzpiC3Wiring {
     fn load_ma(&self, r: &Rails) -> f64 { 90.0 + 80.0 * r.backlight }
 }
 
+/// The same 2.0" glass as the S3 board's: the ST7789's 240 × 320, mounted landscape.
+const ST7789_SZPI: PanelSpec = PanelSpec { swap_xy: true, rows_reversed: true, ..ST7789.glass("ST7789-320x240-SZPI", 240, 320, 0, 0) };
+
 pub fn board() -> Board {
     let (codec, amp) = (shared(Es8311::new()), shared(Ns4150b::new()));
     let spi = SpiBus::new(PIN_LCD_SCLK, PIN_LCD_MOSI, None).panel(ST7789_SZPI, PIN_LCD_CS, PIN_LCD_DC);
@@ -62,7 +66,7 @@ pub fn board() -> Board {
         .with_i2c(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x18, &codec)).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("szpi-esp32c3"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("szpi-esp32c3"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

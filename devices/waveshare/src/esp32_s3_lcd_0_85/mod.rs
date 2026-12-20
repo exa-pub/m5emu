@@ -87,7 +87,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(spi).with_sd_card(SD_PINS, Some(SdCard::formatted(64))).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-lcd-0.85"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-s3-lcd-0.85"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

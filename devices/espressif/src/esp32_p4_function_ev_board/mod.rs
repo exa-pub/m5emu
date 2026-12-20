@@ -68,8 +68,8 @@ fn build(id: &str) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("esp32-p4-function-ev-board"), build: board },
-         Device { info: family().device("esp32-p4x-function-ev-board"), build: board_v3 }]
+    vec![Device { info: family().device("esp32-p4-function-ev-board"), build: Box::new(board) },
+         Device { info: family().device("esp32-p4x-function-ev-board"), build: Box::new(board_v3) }]
 }
 
 #[cfg(test)]

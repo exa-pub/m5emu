@@ -80,7 +80,7 @@ pub fn board() -> Board {
         .with_i2c(sccb).with_spi(spi).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("freenove-media-kit-1.14"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("freenove-media-kit-1.14"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

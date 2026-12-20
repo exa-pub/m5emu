@@ -104,8 +104,8 @@ pub fn touch_board() -> Board { build("esp32-s3-touch-lcd-1.54", true) }
 pub fn plain_board() -> Board { build("esp32-s3-lcd-1.54", false) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device("esp32-s3-touch-lcd-1.54"), build: touch_board },
-         Device { info: family().device("esp32-s3-lcd-1.54"), build: plain_board }]
+    vec![Device { info: family().device("esp32-s3-touch-lcd-1.54"), build: Box::new(touch_board) },
+         Device { info: family().device("esp32-s3-lcd-1.54"), build: Box::new(plain_board) }]
 }
 
 #[cfg(test)]

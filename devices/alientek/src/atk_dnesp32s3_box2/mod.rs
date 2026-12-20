@@ -101,7 +101,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).with_spi(lcd).with_uart(PIN_MODEM_TX, PIN_MODEM_RX, &shared(Ml307::new())).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atk-dnesp32s3-box2"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("atk-dnesp32s3-box2"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

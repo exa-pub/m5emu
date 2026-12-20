@@ -128,11 +128,11 @@ fn build(model: Model) -> Board {
 }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::Bare.id()), build: || build(Model::Bare) },
-         Device { info: family().device(Model::Lcd183.id()), build: || build(Model::Lcd183) },
-         Device { info: family().device(Model::Lcd2.id()), build: || build(Model::Lcd2) },
-         Device { info: family().device(Model::Lcd28.id()), build: || build(Model::Lcd28) },
-         Device { info: family().device(Model::Lcd35.id()), build: || build(Model::Lcd35) }]
+    vec![Device { info: family().device(Model::Bare.id()), build: Box::new(|| build(Model::Bare)) },
+         Device { info: family().device(Model::Lcd183.id()), build: Box::new(|| build(Model::Lcd183)) },
+         Device { info: family().device(Model::Lcd2.id()), build: Box::new(|| build(Model::Lcd2)) },
+         Device { info: family().device(Model::Lcd28.id()), build: Box::new(|| build(Model::Lcd28)) },
+         Device { info: family().device(Model::Lcd35.id()), build: Box::new(|| build(Model::Lcd35)) }]
 }
 
 #[cfg(test)]

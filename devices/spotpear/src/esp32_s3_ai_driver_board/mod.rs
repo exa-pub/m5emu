@@ -100,7 +100,7 @@ pub fn board_box() -> Board { build(Model::Box128) }
 pub fn board_muma() -> Board { build(Model::Muma154) }
 
 pub fn devices() -> Vec<Device> {
-    vec![Device { info: family().device(Model::Box128.id()), build: board_box }, Device { info: family().device(Model::Muma154.id()), build: board_muma }]
+    vec![Device { info: family().device(Model::Box128.id()), build: Box::new(board_box) }, Device { info: family().device(Model::Muma154.id()), build: Box::new(board_muma) }]
 }
 
 #[cfg(test)]

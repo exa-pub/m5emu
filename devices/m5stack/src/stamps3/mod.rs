@@ -18,7 +18,7 @@ pub fn board() -> Board {
     Board::new(family().device("stamps3"), AlwaysOn).with_key("G0", PIN_KEY).with_strip("led", PIN_LED, 1).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stamps3"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("stamps3"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {

@@ -68,7 +68,7 @@ pub fn board() -> Board {
         .with_i2c(i2c).ready()
 }
 
-pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-korvo"), build: board }] }
+pub fn devices() -> Vec<Device> { vec![Device { info: family().device("esp32-korvo"), build: Box::new(board) }] }
 
 #[cfg(test)]
 mod tests {
