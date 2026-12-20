@@ -81,9 +81,10 @@ impl Made {
 
 /// The chips `make` knows, for the documentation and the tests.
 pub const CHIPS: &[&str] = &[
-    "aw88298", "aw9523b", "axp192", "axp2101", "bm8563", "bmi270", "bmm150", "es7210", "es8311", "ft5x06", "ft6336u", "gc0308", "ina3221",
-    "inmp441", "ltr553", "max98357a", "microphone", "mpu6886", "msm261s4030h0r", "ns4150b", "ns4168", "ov2640", "ov3660", "pca9557", "pcf85063a",
-    "pi4ioe5v6408", "qmi8658", "sdcard", "sh1106", "shtc3", "ssd1306", "tca9554", "tca9555", "xl9555",
+    "aw88298", "aw9523b", "axp192", "axp2101", "bm8563", "bmi270", "bmm150", "cst816", "es7210", "es8311", "es8388", "ft5x06", "ft6336u", "gc0308",
+    "gc2145", "i2s_amp", "i2s_mic", "ina3221", "inmp441", "ltr553", "max98357a", "microphone", "mpu6886", "msm261s4030h0r", "ns4150b", "ns4168",
+    "ov2640", "ov3660", "pca9557", "pcf85063a", "pcm5102a", "pdm_mic", "pi4ioe5v6408", "qmi8658", "sdcard", "sh1106", "shtc3", "ssd1306", "stm8",
+    "tca9554", "tca9555", "xl9555",
 ];
 
 fn channel(p: &PartSpec) -> Result<bool, String> {
@@ -111,19 +112,32 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>) -> Result<Made, String> {
         "qmi8658" => { let c = shared(chips::motion::qmi8658::Qmi8658::new()); Made::of(&c).i2c(&c).imu(c.clone()) }
         "bmm150" => { let c = shared(chips::motion::bmm150::Bmm150::new()); Made::of(&c).i2c(&c).mag(c.clone()) }
         "ft6336u" => { let c = shared(chips::touch::ft6336u::Ft6336u::new()); Made::of(&c).i2c(&c).touch(c.clone()) }
+        "cst816" => {
+            use chips::touch::cst816::Variant as V;
+            let v = match p.variant.as_deref() { None | Some("cst816s") => V::Cst816s, Some("cst816t") => V::Cst816t, Some("cst816d") => V::Cst816d,
+                                                 Some("cst820") => V::Cst820, Some("cst716") => V::Cst716, Some(o) => return Err(format!("variant {o:?}: cst816s, cst816t, cst816d, cst820, cst716")) };
+            let c = shared(chips::touch::cst816::Cst816::new(v)); Made::of(&c).i2c(&c).touch(c.clone())
+        }
         "ft5x06" => { let c = shared(chips::touch::ft5x06::new()); Made::of(&c).i2c(&c).touch(c.clone()) }
         "aw9523b" => { let c = shared(chips::io_expander::aw9523b::Aw9523b::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
+        // an STM8 as the board's co-processor on I2C, a register file to the SoC
+        "stm8" => { let c = shared(chips::io_expander::stm8::Stm8::new()); Made::of(&c).i2c(&c) }
         "pca9557" => { let c = shared(chips::io_expander::pca9557::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "tca9554" => { let c = shared(chips::io_expander::tca9554::Pca953x::new(chips::io_expander::tca9554::Variant::Tca9554)); Made::of(&c).i2c(&c).expander(c.clone()) }
         "tca9555" => { let c = shared(chips::io_expander::tca9555::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "xl9555" => { let c = shared(chips::io_expander::xl9555::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "pi4ioe5v6408" => { let c = shared(chips::io_expander::pi4ioe5v6408::Pi4ioe5v6408::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "gc0308" => { let c = shared(chips::camera::gc0308::Gc0308::new()); Made::of(&c).i2c(&c).camera(c.clone()) }
+        "gc2145" => { let c = shared(chips::camera::gc2145::Gc2145::new()); Made::of(&c).i2c(&c).camera(c.clone()) }
         "ov2640" => { let c = shared(chips::camera::ov2640::Ov2640::new()); Made::of(&c).i2c(&c).camera(c.clone()) }
         "ov3660" => { let c = shared(chips::camera::ov3660::new()); Made::of(&c).i2c(&c).camera(c.clone()) }
         "ltr553" => { let c = shared(chips::sensor::ltr553::Ltr553::new(chips::sensor::ltr553::Variant::Ltr553)); Made::of(&c).i2c(&c).light(c.clone()) }
         "shtc3" => { let c = shared(chips::sensor::shtc3::Shtc3::new(chips::sensor::shtc3::Variant::Shtc3)); Made::of(&c).i2c(&c).env(c.clone()) }
         "es8311" => { let c = shared(au::es8311::Es8311::new()); Made::of(&c).i2c(&c).audio(&c) }
+        "es8388" => {
+            let out = match p.variant.as_deref() { None | Some("out1") => au::es8388::Output::Out1, Some("out2") => au::es8388::Output::Out2, Some(o) => return Err(format!("variant {o:?}: out1 or out2")) };
+            let c = shared(au::es8388::Es8388::new(out)); Made::of(&c).i2c(&c).audio(&c)
+        }
         "es7210" => { let c = shared(au::es7210::Es7210::new()); Made::of(&c).i2c(&c).audio_in(c.clone()) }
         "aw88298" => { let c = shared(au::aw88298::Aw88298::new()); Made::of(&c).i2c(&c).audio_out(c.clone()) }
         "ns4150b" => {
@@ -136,6 +150,11 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>) -> Result<Made, String> {
         "inmp441" => { let c = shared(au::inmp441::new(channel(p)?)); Made::of(&c).audio(&c) }
         "msm261s4030h0r" => { let c = shared(au::msm261s4030h0r::new(channel(p)?)); Made::of(&c).audio(&c) }
         "max98357a" => { let c = shared(au::max98357a::new(slot()?)); Made::of(&c).audio(&c) }
+        "pcm5102a" => { let c = shared(au::pcm5102a::new()); Made::of(&c).audio(&c) }
+        // a microphone or amplifier the board does not name
+        "i2s_amp" => { let c = shared(au::i2s_amp::I2sAmp::new(au::i2s_amp::Variant::Generic, slot()?)); Made::of(&c).audio(&c) }
+        "i2s_mic" => { let c = shared(au::i2s_mic::I2sMic::new(au::i2s_mic::Variant::Generic, channel(p)?)); Made::of(&c).audio(&c) }
+        "pdm_mic" => { let c = shared(au::pdm_mic::PdmMic::new(au::pdm_mic::Variant::Generic, channel(p)?)); Made::of(&c).audio(&c) }
         "ns4168" => { let c = shared(au::ns4168::new(slot()?)); Made::of(&c).audio(&c) }
         "ssd1306" | "sh1106" => {
             let spec = panel.ok_or("an OLED needs its panel (`panel`, or the device's `panels`)")?;
