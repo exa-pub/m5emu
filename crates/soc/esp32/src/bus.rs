@@ -636,7 +636,7 @@ impl SocBus {
             let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
             let (len, pos) = ((dw0 >> 12) & 0xfff, self.periph.i2s[i].tx_pos);
             let n = bytes.min(len.saturating_sub(pos));
-            if n > 0 { let data = self.guest_read(buf.wrapping_add(pos), n as usize); self.periph.i2s[i].sent(&data); }
+            if n > 0 { let data = self.guest_read(buf.wrapping_add(pos), n as usize); self.i2s_play(i, &data); }
             bytes -= n;
             let dev = &mut self.periph.i2s[i];
             dev.tx_pos += n;
@@ -657,6 +657,20 @@ impl SocBus {
         }
         let dev = &mut self.periph.i2s[i];
         if dev.pcm.len() > self.audio_keep { let excess = dev.pcm.len() - self.audio_keep; dev.pcm.drain(..excess); }
+    }
+    /// Bytes the transmitter `i` sends: the part on the pin the GPIO matrix routes its serial
+    /// data output to (`i2s::SIG_DATA_OUT`) plays them, and what it makes of them is what the
+    /// host hears. When the matrix sends the signal to several pins, the lowest one plays.
+    fn i2s_play(&mut self, i: usize, data: &[u8]) {
+        let mut samples = self.periph.i2s[i].samples_of(data);
+        if self.periph.i2s[i].serial_out() {
+            if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
+                let dev = &mut self.periph.i2s[i];
+                let (rate, channels) = (dev.tx_frame_rate(), dev.channels() as u8);
+                self.board.i2s_output(pin, rate, channels, &mut samples);
+            }
+        }
+        self.periph.i2s[i].sent(&samples);
     }
     /// What the board puts on the receiver's data input for `bytes` of receive data: one sample
     /// a frame, at the receive rate. The data input is I2SnI_DATA_IN15 (soc/esp32/include/soc/
@@ -1234,6 +1248,71 @@ mod tests {
         assert_ne!(b.periph.i2s[0].int_raw & i2s::INT_IN_SUC_EOF, 0);
         assert_eq!(b.read32(I2S0 + 0x3c).unwrap(), d1, "IN_EOF_DES_ADDR: the last descriptor that ended in EOF");
         assert_eq!(b.periph.i2s[0].camera.delivered, 16);
+    }
+
+    /// An I2S amplifier on the data pin, as ESP-IDF sets up standard transmit: `i2s_set_pin`
+    /// routes I2SnO_DATA_OUT23 to the pin through the GPIO matrix (`data_out_sig`), the clocks
+    /// give 44.1 kHz 16-bit stereo, the out-link starts and TX_START is set.
+    #[test]
+    fn i2s_transmit_reaches_the_amplifier_on_the_routed_data_pin() {
+        type Played = std::sync::Arc<std::sync::Mutex<Vec<(u8, u32, u8, Vec<i16>)>>>;
+        #[derive(emu_snap::Snap)]
+        struct Amp(Played);
+        impl esp_soc::board::BoardModel for Amp {
+            fn name(&self) -> &'static str { "amp" }
+            // the amplifier on GPIO25 plays at half volume; nothing listens on other pins
+            fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
+                self.0.lock().unwrap().push((pin, rate, channels, samples.to_vec()));
+                if pin == 25 { for s in samples { *s /= 2; } }
+            }
+        }
+        let played = Played::default();
+        let mut b = bus();
+        b.board = Box::new(Amp(played.clone()));
+        let (desc, buf) = (0x3FFB_3000u32, 0x3FFB_3100u32);
+        let sent: [i16; 8] = [1000, -1000, 2000, -2000, 3000, -3000, 4000, -4000];
+        for (k, v) in sent.iter().enumerate() { b.write16(buf + 2 * k as u32, *v as u16).unwrap(); }
+        b.write32(desc, (1 << 31) | (1 << 30) | (16 << 12) | 16).unwrap();
+        b.write32(desc + 4, buf).unwrap();
+        b.write32(desc + 8, 0).unwrap();
+        let start = |b: &mut SocBus, base: u32| {
+            b.write32(base + 0xac, 14 | (10 << 8) | (58 << 14) | (1 << 20)).unwrap();      // CLKM: 160 MHz / (14 + 10/58)
+            b.write32(base + 0xb0, 8 | (8 << 6) | (16 << 12) | (16 << 18)).unwrap();       // BCK / 8, 16 bits
+            b.write32(base + 0x20, 0x1820).unwrap();                                       // FIFO_CONF: 16-bit dual
+            b.write32(base + 0x30, (1 << 29) | (desc & 0xf_ffff)).unwrap();                // OUT_LINK start
+            b.write32(base + 0x08, 1 << 4).unwrap();                                       // TX_START
+        };
+        const I2S0: u32 = 0x3FF4_F000;
+        const I2S1: u32 = 0x3FF6_D000;
+        b.write32(0x3FF4_4530 + 4 * 25, i2s::SIG_DATA_OUT[0]).unwrap();                    // GPIO_FUNC25_OUT_SEL
+        start(&mut b, I2S0);
+        b.i2s_step(1000);
+        assert_eq!(played.lock().unwrap().as_slice(), [(25, 44_100, 2, sent.to_vec())], "the frames as the buffer holds them, left first");
+        assert_eq!(b.periph.i2s[0].pcm, sent.map(|v| v / 2), "the host hears the amplifier");
+        assert_ne!(b.periph.i2s[0].int_raw & i2s::INT_OUT_EOF, 0);
+        // I2S1 on a pin of its own; I2S0's routing does not carry it
+        played.lock().unwrap().clear();
+        b.write32(0x3FF4_4530 + 4 * 22, i2s::SIG_DATA_OUT[1]).unwrap();
+        b.write32(desc, (1 << 31) | (1 << 30) | (16 << 12) | 16).unwrap();
+        start(&mut b, I2S1);
+        b.i2s_step(1000);
+        assert_eq!(played.lock().unwrap().iter().map(|p| p.0).collect::<Vec<_>>(), [22]);
+        assert_eq!(b.periph.i2s[1].pcm, sent, "nothing on GPIO22 changes the sound");
+        // LCD mode (and with it the built-in DAC) and PDM transmit put no serial frames on the pin
+        for (off, v) in [(0xa8, 1 << 5), (0xb4, 0x0152_0521)] {
+            played.lock().unwrap().clear();
+            let mut b = bus();
+            b.board = Box::new(Amp(played.clone()));
+            for (k, s) in sent.iter().enumerate() { b.write16(buf + 2 * k as u32, *s as u16).unwrap(); }
+            b.write32(desc, (1 << 31) | (1 << 30) | (16 << 12) | 16).unwrap();
+            b.write32(desc + 4, buf).unwrap();
+            b.write32(0x3FF4_4530 + 4 * 25, i2s::SIG_DATA_OUT[0]).unwrap();
+            b.write32(I2S0 + off, v).unwrap();
+            start(&mut b, I2S0);
+            b.i2s_step(1000);
+            assert!(played.lock().unwrap().is_empty(), "register {off:#x}");
+            assert_eq!(b.periph.i2s[0].pcm, sent);
+        }
     }
 
     #[test]

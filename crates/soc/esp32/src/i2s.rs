@@ -4,15 +4,19 @@
 //! descriptors (`size:12 length:12 _:6 eof:1 owner:1`, buffer, next) that the bus walks in
 //! guest memory at the pace of the programmed sample clock.
 //!
-//! Transmitted samples are collected as 16-bit PCM (`pcm`, with `sample_rate` and `channels`);
-//! received ones are what the board puts on the data input, one sample a frame at the receive rate.
+//! Transmitted samples go to whatever the board hangs on the data output, the pin the GPIO matrix
+//! routes I2SnO_DATA_OUT23 to, and what it makes of them is collected as 16-bit PCM (`pcm`,
+//! interleaved, `channels` a frame) for the host; received ones are what the board puts on the
+//! data input, one sample a frame at the receive rate.
 //!
 //! Camera mode (CONF2 LCD_EN and CAMERA_EN, as esp32-camera's `target/esp32/ll_cam.c` sets
 //! them): the receiver takes the bytes of a camera frame instead, one byte a PCLK, packed into
 //! FIFO words by RX_FIFO_MOD as that driver describes its sampling modes (3: `00 s1 00 00`,
 //! 1: `00 s1 00 s2`, 0: `00 s1 00 s2, 00 s2 00 s3`); IN_SUC_EOF follows RXEOF_NUM words. The
 //! frame and its VSYNC come from the bus (`camera` here holds where it is). The LCD output mode
-//! and the built-in DAC / ADC routing are not modelled.
+//! and the built-in DAC / ADC routing are not modelled: with LCD_EN set (which the built-in DAC
+//! needs, `i2s_ll_enable_builtin_adc_dac`) and in PDM transmit the data output carries no serial
+//! frames, so nothing reaches the board's I2S parts, and the host hears the samples as sent.
 use esp_periph::{Device, RegRam, WriteEffect};
 
 pub const INT_IN_DONE: u32 = 1 << 8;
@@ -30,6 +34,12 @@ const LINK_RESTART: u32 = 1 << 30;
 /// CONF2 (0xA8): CAMERA_EN bit 0, LCD_EN bit 5 (soc/i2s_reg.h)
 const CONF2_CAMERA_EN: u32 = 1 << 0;
 const CONF2_LCD_EN: u32 = 1 << 5;
+/// PDM_CONF (0xB4) TX_PDM_EN, bit 0 (soc/i2s_reg.h; `i2s_ll_tx_enable_pdm`)
+const PDM_TX_EN: u32 = 1 << 0;
+/// The serial data output of I2S0 and I2S1, the signal ESP-IDF routes to the data pin
+/// (`data_out_sig` in [i2s_periph.c](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_i2s/esp32/i2s_periph.c#L28-L47)):
+/// I2S0O_DATA_OUT23 and I2S1O_DATA_OUT23 ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32/include/soc/gpio_sig_map.h#L308-L352)).
+pub const SIG_DATA_OUT: [u32; 2] = [163, 189];
 
 /// A camera frame on its way into the receiver.
 #[derive(Default, emu_snap::Snap)]
@@ -231,18 +241,34 @@ impl I2s {
         (n - n % fb) as u32
     }
 
-    /// Bytes that left the transmitter, as the DMA buffers held them: collect them as PCM.
-    pub fn sent(&mut self, data: &[u8]) {
+    /// Bytes that leave the transmitter, as the DMA buffers held them: interleaved 16-bit
+    /// samples, `channels()` a frame. The first in memory is taken as the left channel whatever
+    /// TX_MSB_RIGHT and TX_RIGHT_FIRST say: a guess (ESP-IDF's HAL finds TX_MSB_RIGHT acting
+    /// opposite to the TRM, [i2s_hal.c](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_i2s/i2s_hal.c#L159-L161)).
+    pub fn samples_of(&self, data: &[u8]) -> Vec<i16> {
         let (word, channels) = self.tx_layout();
         let frame = (word * channels) as usize;
+        let mut out = Vec::with_capacity(data.len() / word as usize);
         for f in data.chunks_exact(frame) {
-            for c in 0..channels as usize {
-                let w = &f[c * word as usize..(c + 1) * word as usize];
+            for w in f.chunks_exact(word as usize) {
                 // 32-bit words carry the sample in their upper half
-                let v = if word == 2 { i16::from_le_bytes([w[0], w[1]]) } else { i16::from_le_bytes([w[2], w[3]]) };
-                self.pcm.push(v);
-                if c == 0 { self.tone_sample(v); }
+                out.push(if word == 2 { i16::from_le_bytes([w[0], w[1]]) } else { i16::from_le_bytes([w[2], w[3]]) });
             }
+        }
+        out
+    }
+    /// The data output carries serial frames: neither PDM transmit nor LCD mode (CONF2 LCD_EN,
+    /// on which the built-in DAC also depends) sends them.
+    pub fn serial_out(&self) -> bool { self.pdm_conf() & PDM_TX_EN == 0 && self.ram.read(0xa8) & CONF2_LCD_EN == 0 }
+    /// Frames per second on the transmit side, derived again only when a clock register changed.
+    pub fn tx_frame_rate(&mut self) -> u32 { self.rates().0 }
+    /// Samples that left the transmitter (`samples_of`, after what the board made of them):
+    /// collect them as PCM.
+    pub fn sent(&mut self, samples: &[i16]) {
+        let channels = self.channels() as usize;
+        for f in samples.chunks_exact(channels) {
+            self.pcm.extend_from_slice(f);
+            self.tone_sample(f[0]);
             self.frames_out += 1;
         }
         // whole frames are dropped from the front: PCM_KEPT is a multiple of every frame's samples
@@ -455,7 +481,8 @@ mod tests {
         i.write(0x08, CONF_TX_START);
         assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4 + TX_FIFO_BYTES, "a second of frames and the FIFO filled at the start");
         assert_eq!(i.tx_due(240_000_000, 240_000_000), 44_100 * 4, "then the line's pace");
-        i.sent(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
+        let samples = i.samples_of(&[0x34, 0x12, 0xfe, 0xff, 0x00, 0x80, 0xff, 0x7f]);
+        i.sent(&samples);
         assert_eq!((i.pcm.as_slice(), i.frames_out, i.channels()), (&[0x1234, -2, i16::MIN, i16::MAX][..], 2, 2));
     }
 
@@ -472,8 +499,8 @@ mod tests {
                 [v.to_le_bytes(), 0i16.to_le_bytes()].concat()
             }).collect()
         };
-        i.sent(&frames(1000.0, 16384.0, 3 * TONE_BLOCK, 0));
-        for n in 0..8 { i.sent(&frames(300.0, 1000.0, PCM_KEPT / 2, n * PCM_KEPT / 2)); }
+        i.sent(&i.samples_of(&frames(1000.0, 16384.0, 3 * TONE_BLOCK, 0)));
+        for n in 0..8 { i.sent(&i.samples_of(&frames(300.0, 1000.0, PCM_KEPT / 2, n * PCM_KEPT / 2))); }
         assert!(i.pcm.len() <= 2 * PCM_KEPT && i.pcm.len() >= PCM_KEPT, "{}", i.pcm.len());
         assert_eq!(i.frames_out as usize, 3 * TONE_BLOCK + 4 * PCM_KEPT);
         let (hz, db) = i.loudest_tone().unwrap();

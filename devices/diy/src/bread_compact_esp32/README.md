@@ -51,6 +51,6 @@ touch and ASR keys. Firmware: [firmware.toml](firmware.toml).
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 9 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not max98357a ([coverage](../../../../docs/coverage.json)).
+- E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 9 with console checks, 3 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: 1 unit test.
 - E1: 1 guess marked in the code.
