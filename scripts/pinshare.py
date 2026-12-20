@@ -96,7 +96,8 @@ OCTAL = re.compile(r"ESP32-S3(?:R8|R16|N\d+R8|N\d+R16)|ESP32-S3-PICO-1-N8R8|WROO
 
 # The direction of a bus pin as the SoC sees it: driven by the SoC, by a part, or both.
 BUS_DIR = {"sda": "io", "scl": "io", "sclk": "out", "mosi": "out", "miso": "in", "mclk": "out", "bclk": "out",
-           "ws": "out", "dout": "out", "din": "in", "tx": "out", "rx": "in", "clk": "out", "cmd": "io", "wr": "out"}
+           "ws": "out", "dout": "out", "din": "in", "tx": "out", "rx": "in", "clk": "out", "cmd": "io", "wr": "out",
+           "xclk": "out", "pclk": "in", "vsync": "in", "href": "in"}
 REGISTRY = ROOT / "crates/board-kit/src/data/registry.rs"
 # the PDM microphones, whose clock is their bus's WS pin: the board kit's list
 PDM = set(re.findall(r'"([^"]+)"', re.search(r"PDM_MICROPHONES: &\[&str\] = &\[([^\]]*)\]", REGISTRY.read_text()).group(1)))
@@ -162,10 +163,11 @@ def uses(dev):
         for name, line in b.get("lines", {}).items():
             for pin in gpio_pins(line, lines):
                 put(pin, Use("bus", b["id"], f"{b['kind']}.{name}", BUS_DIR.get(name, "out")))
-        names = {"i80": [f"d{i}" for i in range(8)], "hub75": "r1 g1 b1 r2 g2 b2 a b c d e lat oe clk".split()}.get(b["kind"])
+        names = {"i80": [f"d{i}" for i in range(8)], "dvp": [f"d{i}" for i in range(8)],
+                 "hub75": "r1 g1 b1 r2 g2 b2 a b c d e lat oe clk".split()}.get(b["kind"])
         for i, pin in enumerate(b.get("data", [])):
             put(pin, Use("bus", b["id"], f"{b['kind']}.{names[i] if names and i < len(names) else f'dat{i}'}",
-                         "out" if names else "io"))
+                         {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out")))
     for p in w.get("part", []):
         for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn", "bus_power"):
             if key in p:

@@ -72,7 +72,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok(b)
     };
     for b in &spec.bus {
-        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
+        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75", "dvp"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
+        if b.kind == "dvp" && (b.data.len() != 8 || b.pclk.is_none() || b.vsync.is_none() || b.href.is_none()) { return Err(format!("bus {}: a DVP bus has pclk, vsync, href and 8 data lines", b.id)); }
+    }
+    for p in &spec.part {
+        if let Some(d) = &p.dvp {
+            if !spec.bus.iter().any(|b| &b.id == d && b.kind == "dvp") { return Err(format!("{}: dvp {d:?}: no such dvp bus", p.id)); }
+        }
     }
 
     // ---------------------------------------------------------------- the parts

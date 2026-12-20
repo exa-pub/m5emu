@@ -123,7 +123,8 @@ fn origin() -> Vec<[usize; 2]> { vec![[0, 0]] }
 /// A bus: `kind` is `i2c`, `spi`, `i2s`, `uart`, `sdmmc`, `i80` (an Intel 8080 parallel bus:
 /// `wr`, `data` D0..D7), `rgb` or `dsi` (a display the SoC's LCD or DSI controller drives, no
 /// pins the board follows), `hub75` (`data`: R1 G1 B1 R2 G2 B2, A..E, LAT, OE, CLK; 255 for a
-/// line left open); the pins its kind has.
+/// line left open), `dvp` (a camera's parallel port: `xclk`, `pclk`, `vsync`, `href`, `data`
+/// D0..D7 as esp32-camera numbers them, the sensor's eight upper bits); the pins its kind has.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusSpec {
@@ -148,10 +149,16 @@ pub struct BusSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cmd: Option<u8>,
     /// an i80 bus's write strobe
     #[serde(default, skip_serializing_if = "Option::is_none")] pub wr: Option<u8>,
+    /// a DVP port's clock to the sensor, from the SoC (none where the sensor has an oscillator)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub xclk: Option<u8>,
+    /// a DVP port's pixel clock, frame sync and line valid (from the sensor)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pclk: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub vsync: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub href: Option<u8>,
     /// pins of the bus something besides the SoC drives (an IO expander's outputs as a 3-wire
     /// SPI), by name (`sclk`, `mosi`), in place of a SoC pin
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub lines: BTreeMap<String, Line>,
-    /// DAT0..DAT3 of an SD bus, D0..D7 of an i80 bus, the lines of a HUB75 connector
+    /// DAT0..DAT3 of an SD bus, D0..D7 of an i80 or DVP bus, the lines of a HUB75 connector
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub data: Vec<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
@@ -161,10 +168,10 @@ impl BusSpec {
     pub fn pins(&self) -> Vec<(&'static str, u8)> {
         let named = [("sda", self.sda), ("scl", self.scl), ("sclk", self.sclk), ("mosi", self.mosi), ("miso", self.miso), ("mclk", self.mclk),
                      ("bclk", self.bclk), ("ws", self.ws), ("dout", self.dout), ("din", self.din), ("tx", self.tx), ("rx", self.rx), ("clk", self.clk), ("cmd", self.cmd),
-                     ("wr", self.wr)];
+                     ("wr", self.wr), ("xclk", self.xclk), ("pclk", self.pclk), ("vsync", self.vsync), ("href", self.href)];
         let mut v: Vec<(&'static str, u8)> = named.into_iter().filter_map(|(n, p)| p.map(|p| (n, p))).collect();
         let names: &[&'static str] = match self.kind.as_str() {
-            "i80" => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7"],
+            "i80" | "dvp" => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7"],
             "hub75" => &["r1", "g1", "b1", "r2", "g2", "b2", "a", "b", "c", "d", "e", "lat", "oe", "clk"],
             _ => &["dat0", "dat1", "dat2", "dat3"],
         };
@@ -222,6 +229,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub backlight: Option<Line>,
     /// a camera's PWDN: asserted powers it down
     #[serde(default, skip_serializing_if = "Option::is_none")] pub pwdn: Option<Line>,
+    /// a camera's parallel port: the `dvp` bus it drives (its id)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dvp: Option<String>,
     /// the I2S bus whose clocks the part takes (its id)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub i2s: Option<String>,
     /// the SoC's I2S data input the part drives

@@ -351,14 +351,16 @@ def wiring_rows(w):
     pins = {}
     put = lambda pin, text: pin == 255 or pins.setdefault(pin, []).append(text)  # 255: no pin
     for b in w.get("bus", []):
-        for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd", "wr"):
+        for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd", "wr",
+                     "xclk", "pclk", "vsync", "href"):
             if name in b:
                 put(b[name], f"{b['kind'].upper()} `{b['id']}` {name.upper()}")
         for name, l in b.get("lines", {}).items():
             pin = gpio_of(l)
             if pin is not None:
                 put(pin, f"{b['kind'].upper()} `{b['id']}` {name.upper()}")
-        names = {"i80": [f"D{i}" for i in range(8)], "hub75": "R1 G1 B1 R2 G2 B2 A B C D E LAT OE CLK".split()}.get(b["kind"])
+        names = {"i80": [f"D{i}" for i in range(8)], "dvp": [f"D{i}" for i in range(8)],
+                 "hub75": "R1 G1 B1 R2 G2 B2 A B C D E LAT OE CLK".split()}.get(b["kind"])
         for i, d in enumerate(b.get("data", [])):
             if d != 255:
                 put(d, f"{b['kind'].upper()} `{b['id']}` {names[i] if names and i < len(names) else f'DAT{i}'}")
