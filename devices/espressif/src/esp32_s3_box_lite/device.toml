@@ -52,6 +52,42 @@ holes = [
   { kind = "speaker", at = [65.4, 29.5, 0.8, 23.7], shape = "rect", label = "speaker" },
 ]
 
+# Pins from esp-bsp `bsp/esp-box-lite/include/bsp/esp-box-lite.h` L67-L107 and esp-box-lite.c
+# (pinned in the README). I2C: ES8156 0x08, ES7243E 0x10. The ICM-42607-P footprint of the main
+# board is not fitted (BOM), and the board has no mute key.
+[common.wiring]
+outputs = ["speaker", "power"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 18 },
+  { id = "spi", kind = "spi", sclk = 7, mosi = 6 },
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 17, ws = 47, dout = 15, din = 16 },
+]
+part = [
+  { id = "dac", chip = "es8156", bus = "i2c", address = 0x08, i2s = "i2s", dout = 15 },
+  { id = "adc", chip = "es7243e", bus = "i2c", address = 0x10, i2s = "i2s", din = 16 },
+  { id = "amp", chip = "ns4150b", part = "ns4150", after = "dac", enable = "pa" },
+  # The ST7789V's RAM is portrait; the firmware swaps its axes and mirrors y (esp-bsp
+  # L321-L322), so the glass shows it a quarter turn round. The backlight is lit by a low level:
+  # esp-bsp writes a duty of 100 % - brightness (L262) and xiaozhi inverts its PWM.
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 5, dc = 4, reset = { from = "gpio48", active = "low" }, backlight = { from = "gpio45", active = "low", pull = "up" }, turns = 1, guess = "the quarter turn's direction is what shows the factory demo upright" },
+]
+# The keys pull GPIO1 to 2.41 V (Prev), 1.98 V (Enter) and 0.82 V (Next), the middles of
+# esp-bsp's windows (L48-L78).
+ladder = [{ pin = 1, idle_v = 3.3, guess = "the ladder rests at 3.3 V with no key held" }]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "prev", ladder = 1, volts = 2.41 },
+  { id = "enter", ladder = 1, volts = 1.98 },
+  { id = "next", ladder = 1, volts = 0.82 },
+]
+
+[common.wiring.lines]
+# the NS4150's enable (PA)
+pa = 46
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = ["pa"] }
+power = "high"
+
 [[device]]
 id = "esp32-s3-box-lite"
 aliases = ["esp-box-lite", "box-lite"]

@@ -2,11 +2,8 @@
 //! on pins and the wiring) and its README; most directories here only document a board.
 use board_kit::Device;
 
-pub mod esp32_p4_function_ev_board;
 pub mod esp32_s31_function_coreboard_1;
-pub mod esp32_s31_korvo_1;
 pub mod esp32_s3_box_3;
-pub mod esp32_s3_box_lite;
 pub mod esp32_s3_lcd_ev_board;
 pub mod esp_vocat;
 
@@ -15,7 +12,7 @@ pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(board_kit::data_family!("esp32_s3_box_3", esp32_s3_box_3::HOOKS));
     v.extend(board_kit::data_family!("esp32_s3_box", esp32_s3_box_3::HOOKS));
-    v.extend(esp32_s3_box_lite::devices());
+    v.extend(board_kit::data_family!("esp32_s3_box_lite"));
     v.extend(board_kit::data_family!("esp32_s3_eye"));
     v.extend(board_kit::data_family!("esp32_s3_korvo_2"));
     v.extend(esp32_s3_lcd_ev_board::devices());
@@ -27,9 +24,9 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp_hi"));
     v.extend(board_kit::data_family!("esp_sensairshuttle"));
     v.extend(esp_vocat::devices());
-    v.extend(esp32_p4_function_ev_board::devices());
+    v.extend(board_kit::data_family!("esp32_p4_function_ev_board"));
     v.extend(esp32_s31_function_coreboard_1::devices());
-    v.extend(esp32_s31_korvo_1::devices());
+    v.extend(board_kit::data_family!("esp32_s31_korvo_1"));
     v.extend(board_kit::data_family!("esp_mosaico"));
     v
 }

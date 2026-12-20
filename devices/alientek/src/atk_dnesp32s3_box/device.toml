@@ -25,6 +25,40 @@ psram_mb = 8
 # A box with the 2.4" glass on its face and the keys K2, K1, K0 along the top edge from the left
 # (muse-gadget-sdk's notes). No drawing with dimensions is published: sizes and places are
 # estimates.
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/alientek/atk-dnesp32s3-box/config.h` and
+# `atk_dnesp32s3_box.cc` (port 0 configured 0x1B, P0.5 read to tell the ES8311 version from the
+# NS4168 one, P0.5 and P0.7 then set; the ST7789 in i80 mode, RGB order, inverted, MADCTL 00h,
+# then X and Y swapped and X mirrored); the expander's keys and backlight from muse-gadget-sdk
+# `esp32/devices/atk-dnesp32s3-box.md` (at 71aef5a, found on a V1.1 unit). XL9555: P0.3 K2 and
+# P0.4 K1 (low = pressed), P0.5 the amplifier's enable, P0.7 the backlight (high = lit). The
+# LCD's RD is GPIO 41; it has no reset line.
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 48, scl = 45 },
+  { id = "lcd", kind = "i80", wr = 42, data = [40, 39, 38, 12, 11, 10, 9, 46] },
+  # no MCLK
+  { id = "i2s", kind = "i2s", bclk = 21, ws = 13, dout = 14, din = 47 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 47, dout = 14 },
+  { id = "io", chip = "xl9555", bus = "i2c", address = 0x20 },
+  # the amplifier plays while P0.5 is high
+  { id = "amp", after = "codec", enable = "io.p5", guess = "the amplifier plays while P0.5 is high (P0.5 reads high at reset because the ES8311 version pulls it up)" },
+  # the ST7789V's 240 x 320 mounted landscape (xiaozhi swaps X and Y and mirrors X)
+  { id = "lcd", chip = "st7789", bus = "lcd", cs = 1, dc = 2, backlight = "io.p7", glass = { base = "ST7789", name = "ST7789V-320x240-ATK-BOX", width = 240, height = 320, swap_xy = true, rows_reversed = true }, guess = "the glass's mounting is what xiaozhi's swap and mirror imply" },
+]
+key = [
+  { id = "k0", pin = 0 },
+  { id = "k2", expander = "io", input = 3 },
+  { id = "k1", expander = "io", input = 4 },
+]
+
+# the user LED, lit by a low level
+[device.wiring.lines]
+led = { all = [{ from = "gpio4", active = "low" }] }
+
 [device.look]
 width = 66.0
 height = 54.0
