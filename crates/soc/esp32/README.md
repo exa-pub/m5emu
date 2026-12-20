@@ -27,6 +27,10 @@ its LX6 configuration. The devices built on it are in the [catalog](../../../doc
 - I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
   descriptor's OUT_EOF leads its last frame on the line by that much; when the DMA fetches is not
   documented.
+- I2S transmit: the first sample of a frame in memory is taken as the left channel, whatever
+  TX_MSB_RIGHT and TX_RIGHT_FIRST say (a guess). PDM transmit and LCD mode, on which the built-in
+  DAC depends, put no serial frames on the data pin, so the board's I2S parts get nothing there;
+  the I2S-to-DAC path itself is not modelled.
 - I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a time, the
   earlier in the upper half, right channel first in memory — derived from the ESP32-Korvo's
   firmware, not from the TRM.

@@ -22,9 +22,9 @@ script = """
 6.0 bt play tone 1000 3
 """
 console = ["A2DP audio state: Started", "AVRC conn_state evt: state 1", "Audio packet count 300", "A2DP audio state: Suspended"]
-log = ["inquiry: found 24:0a:c4:4d:35:03 class 0x240414", "name \"M5_SPEAKER_T1\"", "pairing: the device's SRES matches: paired", "(loudest 1000 Hz at -6.2 dBFS)"]
+log = ["inquiry: found 24:0a:c4:4d:35:03 class 0x240414", "name \"M5_SPEAKER_T1\"", "pairing: the device's SRES matches: paired", "(loudest 1000 Hz at -6.2 dBFS)", "audio out on GPIO22: "]
 absent = ["ASSERT", "Guru Meditation"]
-notes = "A Bluetooth speaker on the ESP32's own BR/EDR controller (crates/soc/esp32/src/btdm/bredr.rs): the world's phone finds it by inquiry (its name in the EIR), pages it, pairs with PIN 1234, opens an AVDTP stream and sends three seconds of a 1 kHz sine as SBC; the firmware decodes it and plays it on I2S (the run's report names the loudest tone sent). Its AVRCP controller connects to the phone's target."
+notes = "A Bluetooth speaker on the ESP32's own BR/EDR controller (crates/soc/esp32/src/btdm/bredr.rs): the world's phone finds it by inquiry (its name in the EIR), pages it, pairs with PIN 1234, opens an AVDTP stream and sends three seconds of a 1 kHz sine as SBC; the firmware decodes it and plays it on I2S to the NS4168 on GPIO22 (the run's report names the loudest tone sent and what the amplifier received). Its AVRCP controller connects to the phone's target."
 
 [[firmware]]
 name = "ESPHome voice assistant"
