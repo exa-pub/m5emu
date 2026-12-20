@@ -1,5 +1,5 @@
-# Movecall Moji 2.0 (ESP32-C5). The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# Movecall Moji 2.0 (ESP32-C5). The schema is described at the top of crates/board-kit/src/info.rs and,
+# for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Movecall"
@@ -25,6 +25,33 @@ package = "ESP32-C5"
 flash_mb = 16
 psram_mb = 8
 psram = "quad"
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/movecall/moji2-esp32c5` (config.h;
+# `movecall_moji2_esp32s3.cc`: the ST77916 neither mirrored nor swapped, the LED a `SingleLed`
+# strip, the battery's `AdcBatteryMonitor` on ADC1 channel 3 with 5.1 Mohm over 5.1 Mohm;
+# config.json: quad PSRAM at 80 MHz). The panel on quad SPI: SCLK 0, CS 3, data 9, 8, 7, 6 (the
+# model takes D0). Not modelled: the slide switch and the charger.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 100 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 26, scl = 27 },
+  { id = "qspi", kind = "spi", sclk = 0, mosi = 9 },
+  { id = "i2s", kind = "i2s", mclk = 25, bclk = 11, ws = 24, dout = 23, din = 12 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 12, dout = 23 },
+  # the amplifier has no model: the PA line switches it on, which gates the codec's playback (and,
+  # as in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = "speaker", guess = "the amplifier is unnamed (2828 4 ohm speaker) and taken as switched by the PA line" },
+  { id = "lcd", chip = "st77916", bus = "qspi", cs = 3, reset = { from = "gpio1", active = "low" }, backlight = 2 },
+]
+key = [{ id = "boot", pin = 28 }]
+strip = [{ id = "led", pin = 10, leds = 1 }]
+battery = { pin = 4, ratio = 0.5 }
+
+[device.wiring.lines]
+speaker = { all = [5] }
 
 [device.look]
 width = 52.0

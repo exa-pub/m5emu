@@ -2,11 +2,9 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod yunliao_s3;
-
 /// Every Yunliao device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(yunliao_s3::devices());
+    v.extend(board_kit::data_family!("yunliao_s3"));
     v
 }

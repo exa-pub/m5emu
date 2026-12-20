@@ -22,6 +22,32 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/zhengchen/1.54tft-wifi/config.h` and `-ml307/config.h`
+# (identical in v2.2.6 and v2.6.0), the panel's set-up from the boards' `.cc` (SPI mode 3, RGB
+# order, inverted, no offsets) and the battery from `power_manager.h` (ADC1 channel 7 at 12 dB,
+# GPIO 9 high = charging). The board code holds GPIO 2 high through the RTC GPIO at start, taken
+# to hold the power on; not modelled. One board for both builds; the 4G one has the ML307 fitted,
+# on the SoC's TX 12 and RX 11.
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 50 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 42, mosi = 41 },
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+]
+part = [
+  { id = "amp", chip = "i2s_amp", i2s = "i2s_spk", dout = 7, guess = "the amplifier's part is not named" },
+  { id = "mic", chip = "i2s_mic", i2s = "i2s_mic", din = 6, guess = "the microphone's part is not named" },
+  { id = "4g", chip = "ml307", bus = "modem" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 21, dc = 40, reset = { from = "gpio45", active = "low" }, backlight = 20 },
+]
+input = [{ to = "gpio9", from = "high", guess = "the board sits on USB with the charger charging" }]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 10 }, { id = "vol-", pin = 39 }]
+# the levels of `power_manager.h`, 2030..2606 counts for 0..100 %, fit 3.3..4.2 V through two
+# equal resistors (a guess)
+battery = { pin = 8, ratio = 0.5 }
+
 # Nothing about the case is published (the product page needs a login): drawn as a plain board
 # around the 1.54" glass with the three keys below it and USB-C at the bottom edge. Sizes and
 # places are estimates.
