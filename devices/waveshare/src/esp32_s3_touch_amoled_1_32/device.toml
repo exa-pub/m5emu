@@ -26,6 +26,68 @@ module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-touch-amoled-1.32` (config.h;
+# the `.cc`: the panel through the SH8601 driver with a column gap of 6 and turned half a turn in
+# MADCTL (`SetMIRROR_XY(0xC0)`), the latch driven high at start and low on a long PWR press, the
+# start waiting for the PWR key's line to read high), and Waveshare's wiki pin table and
+# schematic (touch INT 6 and RST 7, CODEC_EN 16 with a 10K pull-up, TE 9, the battery ADC 4).
+# Not modelled: the battery voltage. An AMOLED makes its own light: its brightness is its WRDISBV
+# register.
+[device.wiring]
+outputs = ["speaker", "power latch"]
+load = { base_ma = 130 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "qspi", kind = "spi", sclk = 11, mosi = 12 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 39, ws = 41, dout = 42, din = 40 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "power", pin = 17 }]
+
+[device.wiring.lines]
+# the NS4150B's CTRL (high = on)
+speaker = "gpio46"
+"power latch" = { from = "gpio18", guess = "the latch is shown but does not cut the supply" }
+# CODEC_EN has a pull-up: the codec runs unless the pin is driven low
+codec_en = { from = "gpio16", pull = "up" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 42
+din = 40
+supply = "codec_en"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst820"
+bus = "i2c"
+address = 0x15
+int = 6
+reset = { from = "gpio7", active = "low" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the round glass, mounted half a turn from the CO5300's scan (the firmware rotates with MADCTL
+# C0h). Both images draw 6..471 x 0..465 under that MADCTL and fill the glass on the board, so the
+# controller is taken to scan 478 sources and 466 gates here (its mirrors turn the picture within
+# the glass)
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 10
+te = 9
+reset = { from = "gpio8", active = "low" }
+glass = { base = "CO5300-466x466", name = "CO5300-466x466-1.32", width = 466, height = 466, x = 6, mem_width = 478, mem_height = 466, upside_down = true }
+guess = "the CO5300's resolution setting is not in the sources: it is taken to scan 478 x 466"
+
 [device.look]
 width = 36.5
 height = 36.5

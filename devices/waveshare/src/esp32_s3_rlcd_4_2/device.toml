@@ -53,3 +53,72 @@ aliases = ["waveshare-esp32-s3-rlcd-4.2", "s3-rlcd-4.2"]
 title = "Waveshare ESP32-S3-RLCD-4.2"
 summary = "ESP32-S3-WROOM-1-N16R8, ST7305 400 × 300 reflective LCD on SPI, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, SHTC3, BOOT and KEY"
 components = ["st7305", "es8311", "es7210", "ns4150b", "pcf85063a", "shtc3", "eta6098"]
+
+# From the schematic (`ESP32-S3-RLCD-4.2-schematic.pdf`: the GPIO table, KEYS, RTC BAT, SD-CARD)
+# and xiaozhi-esp32's board (`main/boards/waveshare/esp32-s3-rlcd-4.2/config.h`). The codecs and
+# the panel hang on the 3.3 V rail; a reflective glass has no backlight, the room lights it. The
+# microSD slot's CS (D3) reaches GPIO17 only through R7, which is not fitted: the card is for the
+# SDMMC host in one-bit mode, so the slot is left out. Not modelled: the PWR key on the ECJ23001
+# (it switches the board's supply, and USB keeps the board on) and the cell voltage on GPIO4.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 13, scl = 14 },
+  { id = "spi", kind = "spi", sclk = 11, mosi = 12 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "key", pin = 18 }]
+# the clock's INT is open drain with a pull-up
+input = [{ to = "gpio15", from = { from = "rtc.int", pull = "up" } }]
+
+[device.wiring.lines]
+# the NS4150B's CTRL (held off while the pin floats: a guess)
+speaker = "gpio46"
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-RLCD-4.2 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 10
+echo_of = "codec"
+echo_inputs = [3]
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7305"
+bus = "spi"
+cs = 40
+dc = 5
+te = 6
+reset = { from = "gpio41", active = "low" }

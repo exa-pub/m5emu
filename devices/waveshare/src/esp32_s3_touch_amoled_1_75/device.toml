@@ -22,6 +22,88 @@ touch = [466, 466]
 screen_shape = "round"
 screen_kind = "emissive"
 
+# From the schematics (`ESP32-S3-Touch-AMOLED-1.75.pdf` and
+# `ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf`, page 1: the GPIO tables, KEYS, I/O Extensions),
+# Waveshare's ESP-IDF BSP (`waveshare/esp32_s3_touch_amoled_1_75` 3.0.2, whose touch is mirrored
+# in both axes) and xiaozhi-esp32's board
+# (`main/boards/waveshare/esp32-s3-touch-amoled-1.75/config.h`, `esp32-s3-touch-amoled-1.75.cc`).
+# The PWR key pulls the AXP2101's PWRON low and, through the BSS138 T1, lets SYS_OUT rise to its
+# pull-up. The panel and the codecs hang on the AXP2101's DCDC1 3.3 V rail. Not modelled: the
+# battery's fuel gauge beyond the AXP2101's, the GNSS module, the SD card in SDMMC mode. An AMOLED
+# makes its own light: its brightness is its WRDISBV register.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 150 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "qspi", kind = "spi", sclk = 38, mosi = 4 },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[common.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
+speaker = "gpio46"
+
+# ALDO1 (A3V3, the ES7210's supply, xiaozhi's "MIC") starts at 3.3 V, as on the
+# ESP32-S3-Touch-LCD-1.83 of the same design
+[[common.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on): the factory programming is not documented"
+
+# ES8311 CE low (0x18), ES7210 0x40, QMI8658 SA0 high (0x6B), CST9217 0x5A
+[[common.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-Touch-AMOLED-1.75 and 1.75C schematics, block "AEC"
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 10
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[common.wiring.part]]
+id = "touch"
+chip = "cst9217"
+bus = "i2c"
+address = 0x5a
+int = 11
+mount = { mirror_x = true, mirror_y = true }
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[common.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 12
+te = 13
+
 # The wiki's dimension drawing: a 46 mm round board under a 48.96 mm black cover glass whose
 # active area is 43.76 mm across. Seen from the front, PWR (upper) and BOOT (lower) sit on the
 # right rim and the USB-C port on the left (the back view shows them mirrored); the rim positions
@@ -47,6 +129,46 @@ keys = [
 ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [-0.6, 17.4, 0.8, 9.0] },
 ]
+
+# TCA9554 (I2C 0x20): EXIO3 = PCF85063A INT, EXIO4 = PWR key (high = pressed), EXIO5 = AXP2101
+# IRQ, EXIO6 = QMI8658 INT1, EXIO7 = GNSS reset (GPS version): the key, clock and PMU interrupts
+# reach the SoC only by polling the expander
+[device.wiring]
+bus = [
+  { id = "i2s", kind = "i2s", mclk = 42, bclk = 9, ws = 45, dout = 8, din = 10 },
+  { id = "sd_spi", kind = "spi", sclk = 2, mosi = 1, miso = 3 },
+]
+input = [
+  { to = "io.p4", from = { from = "pmic.pwron", active = "low" } },
+  { to = "io.p3", from = { from = "rtc.int", pull = "up" } },
+  { to = "io.p5", from = "high" },
+]
+
+[[device.wiring.part]]
+id = "touch"
+reset = { from = "gpio40", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+reset = { from = "gpio39", active = "low" }
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "sd_spi"
+cs = 41
 
 # The wiki's dimension drawing: a silver aluminium case 55 mm across, the 48.96 mm cover glass
 # and the 43.76 mm active area in its middle. PWR (upper) and BOOT (lower) sit on the right rim at
@@ -81,3 +203,15 @@ holes = [
   { kind = "mic", at = [13.9, 3.7, 0.7, 0.7], label = "microphone" },
   { kind = "mic", at = [15.5, 51.6, 0.7, 0.7], label = "microphone" },
 ]
+
+[device.wiring]
+bus = [{ id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 }]
+input = [{ to = "gpio3", from = { from = "pmic.pwron", active = "low" } }]
+
+[[device.wiring.part]]
+id = "touch"
+reset = { from = "gpio2", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+reset = { from = "gpio1", active = "low" }

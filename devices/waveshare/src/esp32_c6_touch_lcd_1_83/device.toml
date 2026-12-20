@@ -24,6 +24,100 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from xiaozhi-esp32 (`main/boards/waveshare/esp32-c6-touch-lcd-1.83/config.h`: the AXP2101
+# set up as on the S3 version, CST816S at 0x15 without a reset line) and Waveshare's examples
+# (`examples/ESP-IDF/mp3_play_03/main/hardeware_driver/bsp_board.h`: the SD slot on the LCD's bus
+# with CS 17 and MISO 16, I2C SDA 7 and SCL 8). The addresses are the S3 version's (ES8311 0x18,
+# ES7210 0x40, PCF85063A 0x51, QMI8658 0x6B, AXP2101 0x34).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 2, miso = 16 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [
+  { id = "boot", pin = 9 },
+  { id = "pwr", pin = 18, guess = "the PWR key reads low while held (xiaozhi treats it as an ordinary active-low button)" },
+]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on)
+speaker = "gpio0"
+
+# ALDO1 (the analog audio supply) on at 3.3 V from power-on, as on the S3 version
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101 starts ALDO1 on, as on the S3 version"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816d"
+bus = "i2c"
+address = 0x15
+int = 11
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-Touch-LCD-1.83 Rev1.2 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 21
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 5
+dc = 3
+reset = { from = "gpio4", active = "low" }
+backlight = "gpio6"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 17
+
 [device.look]
 width = 37.2
 height = 44.2

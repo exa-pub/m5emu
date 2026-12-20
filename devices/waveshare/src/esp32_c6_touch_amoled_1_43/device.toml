@@ -24,6 +24,98 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from Waveshare's wiki (docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.43, the pin table), its
+# factory sources (`waveshareteam/ESP32-C6-Touch-AMOLED-1.43` `11_FactoryProgram`:
+# `user_config.h` L28, L45-51 for the addresses, `button_bsp.c` for the PWR key, `user_app.cpp`
+# L244-245 setting EXIO0, EXIO6 and EXIO7 high, `main.cpp` L77-78 the column gap of 6) and
+# xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-c6-touch-amoled-1.43` (config.h; the `.cc`:
+# EXIO6 and EXIO7 high, `set_gap(6, 0)`). TCA9554 (0x20): EXIO0 the touch panel's INT, EXIO1 the
+# clock's INT, EXIO2 the AMOLED's enable, EXIO3 its TE, EXIO4/5 the IMU's INT1/INT2, EXIO6 the
+# battery latch (high = keep running), EXIO7 the NS4150B's CTRL (high = on). Not modelled: the
+# interrupts through the expander, the battery voltage on GPIO0. An AMOLED makes its own light:
+# its brightness is its WRDISBV register.
+[device.wiring]
+outputs = ["speaker", "power latch"]
+load = { base_ma = 120 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 8 },
+  # the AMOLED's QSPI clock and D0, D1, shared with the card's SPI
+  { id = "qspi", kind = "spi", sclk = 11, mosi = 4, miso = 5 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 21, ws = 22, dout = 23, din = 20 },
+]
+key = [{ id = "boot", pin = 9 }, { id = "power", pin = 2 }]
+
+[device.wiring.lines]
+speaker = "io.p7"
+"power latch" = { from = "io.p6", guess = "the latch is shown but does not cut the supply" }
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-Touch-AMOLED-1.43 Rev1.3 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 20
+echo_of = "codec"
+echo_inputs = [3]
+
+# its INT reaches the SoC only through the expander
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6146"
+bus = "i2c"
+address = 0x38
+guess = "the touch panel's INT reaches the SoC only through the expander and is not modelled"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# EXIO2, the AMOLED's enable, is never driven by either image
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 10
+reset = { from = "gpio3", active = "low" }
+supply = { from = "io.p2", pull = "up", guess = "EXIO2 (the AMOLED's enable) is taken to be pulled up" }
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "qspi"
+cs = 15
+
 [device.look]
 width = 48.0
 height = 48.0

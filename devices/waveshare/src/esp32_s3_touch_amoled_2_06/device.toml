@@ -50,3 +50,108 @@ aliases = ["waveshare-esp32-s3-touch-amoled-2.06", "s3-amoled-2.06"]
 title = "Waveshare ESP32-S3-Touch-AMOLED-2.06"
 summary = "ESP32-S3R8 (32 MB flash, 8 MB PSRAM), CO5300 410 × 502 AMOLED on QSPI, FT3168 touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, motor, microSD"
 components = ["axp2101", "co5300", "ft3168", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]
+
+# From the schematic (`ESP32-S3-Touch-AMOLED-2.06.pdf`, page 1: the GPIO table, AXP2101, KEYS,
+# Motor, AMOLED) and xiaozhi-esp32's board
+# (`main/boards/waveshare/esp32-s3-touch-amoled-2.06/config.h`, `esp32-s3-touch-amoled-2.06.cc`).
+# AXP2101: DCDC1 = VCC3V3, ALDO1 = A3V3 (the ES7210's supply), ALDO2 pulls the AMOLED's
+# DSI_PWR_EN high (the panel's own supply), ALDO3 = the motor's supply; xiaozhi switches ALDO1 and
+# ALDO2 on. The PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO10 rise. Not
+# modelled: the SD card in SDMMC mode (it is taken on SPI). An AMOLED makes its own light: its
+# brightness is its WRDISBV register.
+[device.wiring]
+outputs = ["speaker", "vibration"]
+load = { base_ma = 150, terms = [{ of = "vibration", on_ma = 80, ma = 0 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "qspi", kind = "spi", sclk = 11, mosi = 4 },
+  { id = "sd_spi", kind = "spi", sclk = 2, mosi = 1, miso = 3 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 41, ws = 45, dout = 40, din = 42 },
+]
+key = [{ id = "boot", pin = 0 }]
+input = [
+  { to = "gpio10", from = { from = "pmic.pwron", active = "low" } },
+  # the clock's INT is open drain with a pull-up
+  { to = "gpio39", from = { from = "rtc.int", pull = "up" } },
+]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
+speaker = "gpio46"
+# the motor runs on ALDO3 while GPIO18 drives its transistor
+vibration = { all = ["pmic.aldo3", "gpio18"] }
+
+# ALDO1 (audio), ALDO2 (the AMOLED's power enable) and ALDO3 (the motor's supply) start at 3.3 V:
+# the factory image shows its screen and its Vibration app drives the motor on GPIO18
+# (`VibrationTest.cpp`, Waveshare's factory sources) without ever writing the LDO enables or
+# voltages (registers 90h..94h)
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x07], [0x92, 0x1c], [0x93, 0x1c], [0x94, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1..3 on at 3.3 V; ALDO3's voltage is not known)"
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 40
+
+# the echo reference: the ES8311's OUTP into the ES7210's MIC3 through R37 2.2k, C75 0.47 uF, the
+# R38 10k / R39 20k divider and C76 0.22 uF (ESP32-S3-Touch-AMOLED-2.06 schematic, block "AEC")
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 42
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft3168"
+bus = "i2c"
+address = 0x38
+int = 38
+reset = { from = "gpio9", active = "low" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 12
+te = 13
+reset = { from = "gpio8", active = "low" }
+supply = "pmic.aldo2"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "sd_spi"
+cs = 17

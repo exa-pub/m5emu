@@ -27,6 +27,78 @@ package = "ESP32-C6FH8"
 flash_mb = 8
 psram_mb = 0
 
+# From Waveshare's factory example (`Example/ESP-IDF/01_factory/components/esp_bsp`: the pins,
+# the ST7735 with the gap (2, 3), inverted; the ring on GPIO14) and xiaozhi-esp32
+# (`main/boards/waveshare/esp32-c6-lcd-0.85/config.h`: the codec pins, eight LEDs, the battery
+# read as three times the pad's voltage). The schematic has no IMU fitted. The PWR key switches
+# the cell on through a latch the SoC does not see.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 80, terms = [{ of = "backlight", ma = 30 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 2, miso = 16 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [
+  { id = "boot", pin = 9 },
+  { id = "plus", pin = 18 },
+  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+]
+strip = [{ id = "ring", pin = 14, leds = 8 }]
+# the cell (taken as 3.9 V) through the divider to a third: 3.9 / 3 as an f32
+ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
+
+[device.wiring.lines]
+# the NS4150B's CTRL (high = on)
+speaker = "gpio15"
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-LCD-0.85 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 21
+echo_of = "codec"
+echo_inputs = [3]
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the glass is mounted half a turn from the controller's scan (both drivers set MADCTL C8h); the
+# ST7735 strapped for 132 x 132 (with 132 x 162 the pictures of both firmware images leave rows
+# uncovered), the glass at (2, 3)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7735s"
+bus = "spi"
+cs = 5
+dc = 3
+reset = { from = "gpio4", active = "low" }
+backlight = "gpio6"
+glass = { base = "ST7735S-128x128", name = "ST7735-128x128", width = 128, height = 128, x = 2, y = 3 }
+guess = "the ST7735 is strapped for 132 x 132, the glass at (2, 3)"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 17
+
 [device.look]
 width = 46.0
 height = 46.0

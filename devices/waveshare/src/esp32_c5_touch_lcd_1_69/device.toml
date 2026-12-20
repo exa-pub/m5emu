@@ -42,3 +42,80 @@ aliases = ["waveshare-esp32-c5-touch-lcd-1.69", "c5-lcd-1.69"]
 title = "Waveshare ESP32-C5-Touch-LCD-1.69"
 summary = "ESP32-C5HR8 (16 MB flash, 8 MB PSRAM), ST7789V2 240 × 280, CST816S, TCA9554, BQ27220, PCF85063A, QMI8658, ES8311"
 components = ["st7789", "cst816", "tca9554", "bq27220", "pcf85063a", "qmi8658", "es8311", "ns4150b", "eta6098"]
+
+# Pins from xiaozhi-esp32's board configuration
+# (`main/boards/waveshare/esp32-c5-touch-lcd-1.69/config.h`). The TCA9554 (0x20,
+# `ESP_IO_EXPANDER_I2C_TCA9554_ADDRESS_000`) drives the amplifier enable on P0 and the touch reset
+# on P1 (`AUDIO_CODEC_PA_PIN`, `DISPLAY_TOUCH_RST_PIN`); the panel has no reset line of its own.
+# Addresses: CST816S 0x15, ES8311 0x18, PCF85063A 0x51, BQ27220 0x55. USB (or the cell through the
+# ETA6098) powers the board.
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 9 },
+  { id = "spi", kind = "spi", sclk = 23, mosi = 7 },
+  { id = "i2s", kind = "i2s", mclk = 0, bclk = 1, ws = 3, dout = 10, din = 2 },
+]
+key = [{ id = "boot", pin = 28 }]
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+int = 5
+reset = { from = "io.p1", active = "low" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 10
+din = 2
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "gauge"
+chip = "bq27220"
+bus = "i2c"
+address = 0x55
+cell = { mah = 400, level = 0.8 }
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658 at 0x6B (SA0 high), as on Waveshare's other boards"
+
+# the amplifier (not modelled) plays while the expander's P0 enables it
+[[device.wiring.part]]
+id = "amp"
+part = "ns4150b"
+after = "codec"
+enable = "io.p0"
+
+# the ST7789V2 behind a 240 x 280 glass: rows 20..300 of its 240 x 320 RAM (xiaozhi's
+# `DISPLAY_OFFSET_Y` 0x14), IPS, driven with inversion on and RGB order
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 27
+dc = 24
+backlight = "gpio26"
+glass = { base = "ST7789", name = "ST7789V2", width = 240, height = 280, y = 20, bgr_glass = false, ips = true }

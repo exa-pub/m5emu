@@ -47,3 +47,109 @@ aliases = ["waveshare-esp32-s3-touch-lcd-1.83", "s3-lcd-1.83"]
 title = "Waveshare ESP32-S3-Touch-LCD-1.83"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7789P 240 × 284 on SPI, CST816D touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
 components = ["axp2101", "cst816", "st7789", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]
+
+# From the schematic (`ESP32-S3-Touch-LCD-1.83-schematic.pdf`, page 1: the GPIO table, KEYS, PMC,
+# Codec, ADC), Waveshare's ESP-IDF BSP (`waveshare/esp32_s3_touch_lcd_1_83` 2.0.0,
+# `include/bsp/esp32_s3_touch_lcd_1_83.h`) and xiaozhi-esp32's board
+# (`main/boards/waveshare/esp32-s3-touch-lcd-1.83/config.h`, `esp32-s3-touch-lcd-1.83.cc`).
+# The AXP2101's DCDC1 is the 3.3 V rail of the SoC and every chip; ALDO1 is A3V3, the analog
+# supply of the ES7210 (and of the ES8311's AVDD), which xiaozhi switches on as "MIC". The ES8311's
+# ASDOUT is not connected: the microphones reach the SoC only through the ES7210. The SD slot is
+# wired for both SPI and the SDMMC host in one-bit mode; only the SPI side is modelled. Not
+# modelled: the QMI8658's INT1, INT2 (GPIO11, 21).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "spi", kind = "spi", sclk = 6, mosi = 7 },
+  { id = "sd_spi", kind = "spi", sclk = 2, mosi = 1, miso = 3 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+]
+key = [{ id = "boot", pin = 0 }]
+input = [
+  # the PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO41 rise to its 10 k pull-up
+  { to = "gpio41", from = { from = "pmic.pwron", active = "low" } },
+  # the clock's INT is open drain with a pull-up
+  { to = "gpio12", from = { from = "rtc.int", pull = "up" } },
+]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (a pull-down holds it off while the pin floats: a guess)
+speaker = "gpio46"
+
+# the AXP2101 starts ALDO1 (A3V3) at 3.3 V: Waveshare's factory firmware (XPowersLib's `pmu_init`
+# in esp-brookesia's settings) never writes the LDO enables, and its spectrum analyser hears the
+# microphones behind it
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on): the OTP is not documented"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816d"
+bus = "i2c"
+address = 0x15
+int = 13
+reset = { from = "gpio39", active = "low" }
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+# ES8311 CE pulled low (0x18), ES7210 AD0 = AD1 = 0 (0x40), QMI8658 SA0 high (0x6B)
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-Touch-LCD-1.83 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 10
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 5
+dc = 4
+reset = { from = "gpio38", active = "low" }
+backlight = "gpio40"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "sd_spi"
+cs = 42

@@ -24,6 +24,62 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from xiaozhi-esp32 `main/boards/waveshare/esp32-c6-lcd-1.69/config.h` (the panel at
+# `DISPLAY_OFFSET_Y` 20, inverted, RGB order; the battery divider from its `power_manager.h`,
+# which multiplies the pad voltage by 3). Parts from Waveshare's schematic (ES8311 0x18,
+# PCF85063A 0x51, QMI8658). Not modelled: GPIO15, the battery's power hold (the board runs as on
+# USB).
+[device.wiring]
+load = { base_ma = 80, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 2 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [{ id = "boot", pin = 9 }, { id = "pwr", pin = 18 }]
+# the cell (taken as 3.9 V) through the divider to a third: 3.9 / 3 as an f32
+ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+din = 21
+
+# no enable pin in the configuration: always on
+[[device.wiring.part]]
+id = "amp"
+part = "ns4150b"
+after = "codec"
+guess = "the amplifier is always on (no enable pin in the configuration)"
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the address (SA0 high) is as on Waveshare's other boards"
+
+# the 240 x 280 glass: rows 20..300 of the ST7789V2's 240 x 320 RAM, IPS, RGB order
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 5
+dc = 3
+reset = { from = "gpio4", active = "low" }
+backlight = "gpio6"
+glass = { base = "ST7789", name = "ST7789V2", width = 240, height = 280, y = 20, bgr_glass = false, ips = true }
+
 [device.look]
 width = 30.0
 height = 37.12

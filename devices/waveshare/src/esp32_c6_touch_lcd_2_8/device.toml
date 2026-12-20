@@ -26,6 +26,91 @@ module = "ESP32-C6-WROOM-1"
 flash_mb = 16
 psram_mb = 0
 
+# From Waveshare's BSP (`examples/esp-idf/02_sd_card/components/esp32_c6_touch_lcd_2_8/include/
+# bsp/config.h`) and xiaozhi-esp32 (`main/boards/waveshare/esp32-c6-touch-lcd-2.8`: the panel
+# inverted, RGB order; the CST3530 at 0x58, the address of Waveshare's `esp_lcd_touch_cst3530`
+# component). QMI8658 at 0x6B (SA0 high, Waveshare's Arduino example), PCF85063A 0x51, SHTC3 0x70.
+# CH32V003 pins: 0 touch reset, 1 LCD reset, 3 amplifier enable (all low = reset / off); its PWM
+# is the backlight.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 6, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 0, mosi = 1, miso = 8 },
+  # no MCLK
+  { id = "i2s", kind = "i2s", bclk = 15, ws = 3, dout = 2, din = 20 },
+]
+key = [
+  { id = "boot", pin = 9 },
+  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+]
+
+[device.wiring.lines]
+speaker = "io.p3"
+
+[[device.wiring.part]]
+id = "io"
+chip = "ch32v003"
+bus = "i2c"
+address = 0x24
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst3530"
+bus = "i2c"
+address = 0x58
+int = 18
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 2
+din = 20
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 11
+dc = 10
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 23
+
 [device.look]
 width = 50.0
 height = 70.0
