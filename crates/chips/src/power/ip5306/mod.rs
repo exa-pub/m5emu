@@ -50,6 +50,10 @@ impl Ip5306 {
     }
 }
 impl PowerChip for Ip5306 {
+    /// `vout`: the 5 V output, up while the chip is on (from the adapter or its boost). A guess
+    /// (README): VOUT follows `powered`; the LED pins and light-load shut-off are not modelled.
+    fn out(&self, name: &str) -> Option<super::Out> { (name == "vout").then_some(super::Out::Mv(if self.powered { 5000 } else { 0 })) }
+    fn out_names(&self) -> &'static [&'static str] { &["vout"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;
@@ -128,5 +132,14 @@ mod tests {
         assert!(!a.powered);
         a.key(true); a.key(false);
         assert!(a.powered);
+    }
+    #[test]
+    fn vout_follows_the_chip() {
+        use crate::power::Out;
+        let mut a = Ip5306::new();
+        assert_eq!(a.out("vout"), Some(Out::Mv(5000)));
+        a.powered = false;
+        assert_eq!(a.out("vout"), Some(Out::Mv(0)));
+        assert_eq!(a.out("l1"), None);
     }
 }
