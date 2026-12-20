@@ -1,5 +1,5 @@
-# Du ChatX Wi-Fi. The schema is described at the top of crates/board-kit/src/info.rs; the page
-# draws the device from `look`.
+# Du ChatX Wi-Fi. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Du"
@@ -21,6 +21,47 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/du-chatx/config.h` and `du-chatx-wifi.cc` (the panel in
+# SPI mode 0, RGB order, not inverted, mirrored in both axes; `PowerManager` on GPIO 6, the battery
+# on ADC1 channel 5; GPIO 1, the power latch, held high through the RTC domain until shutdown: not
+# modelled).
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 17, mosi = 18 },
+  { id = "i2s_mic", kind = "i2s", bclk = 38, ws = 39, din = 7 },
+  { id = "i2s_spk", kind = "i2s", bclk = 42, ws = 2, dout = 40 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+input = [{ to = "gpio6", from = "high", guess = "the board is taken to be on USB and charging, so the latch does not switch it off" }]
+
+[[device.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 40
+guess = "an unnamed part in the left slot"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 7
+guess = "an unnamed part in the left slot"
+
+# the 128 x 160 glass at (2, 1) of an ST7735S's 132 x 162 RAM, turned half round
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7735s"
+bus = "spi"
+cs = 16
+dc = 8
+reset = { from = "gpio20", active = "low" }
+backlight = 9
+glass = { base = "ST7735S", name = "ST7735S-128x160", width = 128, height = 160, x = 2, y = 1, upside_down = true, bgr_glass = false, ips = false }
+guess = "the controller is taken to be an ST7735S (the offsets are those of its 128 x 160 glasses), mounted half a turn round"
 
 # A small board with the 1.8" 128 x 160 module over it, BOOT and the WS2812 below the glass, USB-C
 # at the bottom. Nothing about the hardware is published but the board code: size, colour and

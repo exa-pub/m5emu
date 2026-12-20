@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catalog  # noqa: E402
 import doclint  # noqa: E402
 import regress  # noqa: E402
+import wiring_probe  # noqa: E402
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
 
@@ -263,6 +264,26 @@ class Wiring(unittest.TestCase):
         self.assertIn("| 9 | key `boot` (b) |", text)
         self.assertIn("| 5 | lcd (st7789) backlight; line `bl` |", text)
         self.assertIn("- `bl`: gpio5, active low", text)
+
+
+class WiringProbe(unittest.TestCase):
+    @staticmethod
+    def fingerprint(log, chips=None):
+        return {"structure": {"i2c": [{"sda": 21, "chips": chips or [["0x34", "axp192"]]}]},
+                "episodes": [{"registers_at_start": {}, "registers_at_end": {}, "log": log}]}
+
+    def test_a_difference_shows_where_it_starts_and_once(self):
+        old = self.fingerprint([{"step": 0, "do": "build", "set": {"a": 1, "b": 0}}, {"step": 5, "do": "gpio4 high", "set": {"b": 1}}])
+        new = self.fingerprint([{"step": 0, "do": "build", "set": {"a": 1, "b": 0}}, {"step": 7, "do": "gpio4 low", "set": {"b": 1}}])
+        lines = wiring_probe.differences(old, new, 5)
+        # from step 7 on both have b = 1 again
+        self.assertEqual(lines, ["  episode 0 step 5 (gpio4 high):", "    b: 1 -> 0"])
+
+    def test_the_same_is_no_difference_and_a_chip_is_structure(self):
+        log = [{"step": 0, "do": "build", "set": {"a": 1}}]
+        self.assertEqual(wiring_probe.differences(self.fingerprint(log), self.fingerprint(log), 5), [])
+        lines = wiring_probe.differences(self.fingerprint(log), self.fingerprint(log, [["0x34", "axp2101"]]), 5)
+        self.assertEqual(lines, ['  structure i2c[0].chips[0]: ["0x34", "axp192"] -> ["0x34", "axp2101"]'])
 
 
 if __name__ == "__main__":

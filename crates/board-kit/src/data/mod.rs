@@ -362,10 +362,47 @@ macro_rules! data_family {
     ($dir:literal) => { $crate::data_family!($dir, &[]) };
     ($dir:literal, $hooks:expr) => {{
         static FAMILY: std::sync::OnceLock<$crate::Family> = std::sync::OnceLock::new();
-        let family = FAMILY.get_or_init(|| $crate::Family::parse(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/", $dir, "/device.toml")))
+        let family = FAMILY.get_or_init(|| $crate::Family::parse(&$crate::data::family_text(
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/", $dir, "/device.toml")), env!("CARGO_MANIFEST_DIR"), $dir))
             .unwrap_or_else(|e| panic!("{}/device.toml: {e}", $dir)));
         $crate::data::devices(family, $hooks)
     }};
+}
+
+/// The environment variable that names a `devices` tree to read `device.toml` files from at run
+/// time instead of the copies compiled in: a family's data can then change without a rebuild.
+pub const DEVICES_DIR: &str = "M5EMU_DEVICES_DIR";
+
+/// The text of family `dir`'s `device.toml` in the vendor crate at `manifest`: `compiled`, or
+/// the file at `$M5EMU_DEVICES_DIR/<vendor>/src/<dir>/device.toml` when that is set.
+pub fn family_text(compiled: &'static str, manifest: &str, dir: &str) -> std::borrow::Cow<'static, str> {
+    let Some(root) = std::env::var_os(DEVICES_DIR) else { return compiled.into() };
+    let vendor = std::path::Path::new(manifest).file_name().unwrap_or_default();
+    let path = std::path::Path::new(&root).join(vendor).join("src").join(dir).join("device.toml");
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).into()
+}
+
+/// With `$M5EMU_DEVICES_DIR` set: each device of `devices` still built by code whose
+/// `device.toml` on disk there has a `wiring` is built from that data instead (without hooks),
+/// so that a family's data can be checked against its code before the code goes. Without it,
+/// `devices` as they are.
+pub fn from_disk(devices: Vec<crate::Device>) -> Vec<crate::Device> {
+    let Some(root) = std::env::var_os(DEVICES_DIR) else { return devices };
+    let mut on_disk: BTreeMap<String, &'static crate::DeviceInfo> = BTreeMap::new();
+    let vendors = std::fs::read_dir(&root).unwrap_or_else(|e| panic!("{DEVICES_DIR}: {e}"));
+    let mut files: Vec<std::path::PathBuf> = vendors.flatten()
+        .flat_map(|v| std::fs::read_dir(v.path().join("src")).into_iter().flatten().flatten())
+        .map(|f| f.path().join("device.toml")).filter(|p| p.is_file()).collect();
+    files.sort();
+    for path in files {
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let family: &'static crate::Family = Box::leak(Box::new(crate::Family::parse(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))));
+        for d in &family.devices { if d.wiring.is_some() { on_disk.insert(d.id.clone(), d); } }
+    }
+    devices.into_iter().map(|d| match on_disk.get(d.id()) {
+        Some(&info) if d.info.wiring.is_none() => crate::Device { info, build: Box::new(move || build(info, &[]).unwrap_or_else(|e| panic!("{}: {e}", info.id))) },
+        _ => d,
+    }).collect()
 }
 
 /// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, and its wiring as

@@ -1,5 +1,6 @@
 # HU-087 (unbranded watch-style xiaozhi kit). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Unbranded"
@@ -20,6 +21,40 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/hu-087/config.h`, `hu_087_board.cc` (the OLED at
+# 0x3C mirrored in both axes, the amplifier control driven high at start, the touch key a xiaozhi
+# `Button`, active low) and its README.
+[device.wiring]
+load = { base_ma = 80 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+key = [{ id = "touch", pin = 18, guess = "the touch key's chip is not named: taken to pull its output low while touched" }]
+
+# GPIO 17 enables the amplifier
+[[device.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 7
+supply = 17
+guess = "an unnamed part taken to play the left slot, as xiaozhi configures it"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 6
+guess = "an unnamed part taken to answer in the left slot"
+
+[[device.wiring.part]]
+id = "oled"
+chip = "ssd1306"
+bus = "i2c"
+address = 0x3c
 
 # A watch case seen from the front: the 0.96" OLED in the middle, the touch key below it. The
 # product page does not render and no other source shows the kit: the size is a guess from the

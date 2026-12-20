@@ -1,5 +1,6 @@
 # Jiuchuan ESP32-S3 xiaozhi speaker. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "Jiuchuan"
@@ -21,6 +22,50 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 (commit 2aadcea) `main/boards/jiuchuan-s3/config.h` and
+# `jiuchuan_dev_board.cc` (the GC9309NA in SPI mode 3, BGR order, not inverted, no reset line; the
+# power key configured with a pull-down and `Button(PWR_BUTTON_GPIO, true)`, active high),
+# `power_controller.h` (GPIO 5 driven high through the RTC domain at start, low to switch off: the
+# power latch, not modelled), `power_manager.h` (GPIO 4 read as the charge status, high =
+# charging, and as ADC1 channel 3). Not modelled: the battery's ADC, the TF card the board's later
+# code reaches over SDMMC in 1-bit mode on GPIO 47, 48, 21 (xiaozhi v2.6.0 does not use it). The
+# amplifier and the microphone are not named.
+[device.wiring]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 12, din = 11 },
+]
+# the power key pulls GPIO 3 up while held
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 6 }, { id = "vol-", pin = 7 }, { id = "power", pin = 3, active = "high" }]
+strip = [{ id = "led", pin = 10, leds = 1 }]
+input = [{ to = "gpio4", from = "high", guess = "the board is taken to be on USB and charging" }]
+
+# GPIO 42 enables the amplifier; as the codec's supply it also holds the codec in reset while low
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 12
+din = 11
+supply = 42
+
+# the GC9309NA's 240 x 296 RAM. The driver writes MADCTL 48h (MX, BGR) and ignores the mirror and
+# swap requests, so the picture is upright only when the glass's source lines run the other way
+# and its filter is BGR
+[[device.wiring.part]]
+id = "lcd"
+chip = "gc9309na"
+bus = "spi"
+cs = 9
+dc = 39
+backlight = 46
+glass = { base = "GC9309NA", name = "GC9309NA-240x296", width = 240, height = 296, cols_reversed = true, bgr_glass = true }
+guess = "the glass's source direction and filter are inferred from the driver, not from a drawing"
 
 # Nothing about the hardware is published but the board code, whose README calls it a smart
 # speaker: drawn as a speaker front with the portrait screen above a grille, the keys along the
