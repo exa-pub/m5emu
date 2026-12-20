@@ -74,7 +74,7 @@ input = [{ to = "gpio15", from = { from = "rtc.int", pull = "up" } }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = { all = ["gpio46"] }
+speaker = "gpio46"
 
 [[device.wiring.part]]
 id = "codec"

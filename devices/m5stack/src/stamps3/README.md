@@ -41,10 +41,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |
 
-Lines (asserted when the source is high, or a rail is on, unless marked):
-
-- `backlight`: high
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):

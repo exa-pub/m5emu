@@ -59,7 +59,7 @@ key = [
 ladder = [{ pin = 35, idle_v = 1.95, guess = "the cell reads 3.9 V (GPIO35 behind the 1:2 divider)" }]
 
 [device.wiring.lines]
-epd_power = { all = ["gpio23"] }
+epd_power = "gpio23"
 
 [device.look]
 width = 66.0

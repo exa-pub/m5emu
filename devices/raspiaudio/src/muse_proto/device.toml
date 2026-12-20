@@ -34,7 +34,7 @@ key = [{ id = "button", pin = 0 }]
 strip = [{ id = "led", pin = 22, leds = 1 }]
 
 [common.wiring.lines]
-speaker = { all = [21] }
+speaker = 21
 
 # A bare prototyping board: the WROVER module, the button, the LED, the microphone port, the
 # speaker terminals and the microSD slot. No display. Sizes and positions estimated; RaspiAudio

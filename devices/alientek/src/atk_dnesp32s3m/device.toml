@@ -75,5 +75,5 @@ part = [
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 48 }, { id = "vol-", pin = 47 }]
 
 [device.wiring.lines]
-amp_on = { all = ["gpio42"] }
-led = { all = ["gpio1"] }
+amp_on = "gpio42"
+led = "gpio1"

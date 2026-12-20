@@ -45,6 +45,23 @@ fn ext_number(taken: &[(u8, CLine)], l: &CLine) -> u8 {
     Compiler::expander_pin(l).map(|p| EXT_PIN + p).filter(|&n| free(n)).unwrap_or_else(|| (EXT_PIN + 32..=u8::MAX - 1).find(|&n| free(n)).unwrap_or(u8::MAX - 1))
 }
 
+/// An analog stage after a codec's output (a speaker amplifier) as the board's lines switch it:
+/// while its supply is off, its reset asserted or its enable released, nothing comes out of it;
+/// otherwise its model's playback path, or without a model its input unchanged. The codec before
+/// it keeps its supply and its registers either way, and its capture side runs on.
+#[derive(emu_snap::Snap)]
+pub(crate) struct Stage { model: Option<Shared<dyn chips::audio::AudioChip + Send>>, supplied: bool, enabled: bool, reset: bool }
+impl chips::audio::AudioChip for Stage {
+    fn playback(&self) -> chips::audio::Path {
+        use chips::audio::{Path, Port, Src};
+        if !self.supplied || !self.enabled || self.reset { return Path::OFF; }
+        match &self.model {
+            Some(m) => m.lock().unwrap().playback(),
+            None => Path { on: true, muted: false, gain_db: [0.0; 2], route: [Src::Left, Src::Right], port: Port::I2S16 },
+        }
+    }
+}
+
 /// The board of `info` from its `wiring`, with `hooks` for the parts the data says are hooks.
 pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, String> {
     let spec: &'static WiringSpec = info.wiring.as_ref().ok_or("no [wiring]")?;
@@ -102,14 +119,27 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut cs_pin: Vec<Option<u8>> = Vec::new();
     let mut display = None;
     let mut hook_inputs = Vec::new();
+    // the analog stages after a codec (`after`) whose own lines switch them, by part
+    let mut stages: Vec<Option<Shared<dyn chips::audio::AudioChip + Send>>> = vec![None; spec.part.len()];
+    // a stage's supply, enable and reset reach only what comes out of it
+    let mut stage = |i: usize, model: Option<Shared<dyn chips::audio::AudioChip + Send>>, supply: Option<CLine>, enable: Option<CLine>, reset: Option<CLine>, enables: &mut Vec<(Box<dyn Fn(bool) + Send>, CLine)>| {
+        let st = crate::shared(Stage { model, supplied: true, enabled: true, reset: false });
+        let set = |f: fn(&mut Stage, bool)| { let st = st.clone(); Box::new(move |on: bool| f(&mut st.lock().unwrap(), on)) as Box<dyn Fn(bool) + Send> };
+        if let Some(l) = supply { enables.push((set(|s, on| s.supplied = on), l)); }
+        if let Some(l) = enable { enables.push((set(|s, on| s.enabled = on), l)); }
+        if let Some(l) = reset { enables.push((set(|s, on| s.reset = on), l)); }
+        stages[i] = Some(st);
+    };
     for (i, p) in spec.part.iter().enumerate() {
         if p.chip.is_empty() && p.hook.is_none() {
-            // a part without a model: its lines are checked; an amplifier's supply, reset and
-            // enable decide whether the I2S output it plays is heard
+            // a part without a model: its lines are checked; an I2S amplifier's supply, reset and
+            // enable decide whether the I2S output it plays is heard, an analog stage's whether
+            // what reaches it goes on
             for l in [&p.backlight, &p.pwdn, &p.cs] { opt(l, "line", p)?; }
             let (reset, supply, enable) = (opt(&p.reset, "reset", p)?, opt(&p.supply, "supply", p)?, opt(&p.enable, "enable", p)?);
             if p.din.is_some() { rails.audio_in.extend(supply.clone()); rails.audio_in_reset.extend(reset.clone()); }
-            if p.dout.is_some() || p.after.is_some() { rails.audio_out.extend(supply.into_iter().chain(enable)); rails.audio_out_reset.extend(reset); }
+            if p.after.is_some() { stage(i, None, supply, enable, reset, &mut enables); }
+            else if p.dout.is_some() { rails.audio_out.extend(supply.into_iter().chain(enable)); rails.audio_out_reset.extend(reset); }
             cs_pin.push(None);
             continue;
         }
@@ -136,7 +166,12 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if p.chip == "sdcard" { rails.card_power.extend(supply.clone()); }
         if is_touch { rails.touch_reset.extend(reset.clone()); }
         if p.din.is_some() { rails.audio_in.extend(supply.clone()); rails.audio_in_reset.extend(reset.clone()); }
-        if p.dout.is_some() || p.after.is_some() { rails.audio_out.extend(supply.clone()); rails.audio_out_reset.extend(reset.clone()); }
+        if p.after.is_some() {
+            if supply.is_some() || reset.is_some() {
+                let model = made[i].as_ref().and_then(|m| m.analog.clone()).ok_or_else(|| format!("{}: {} is no analog stage", p.id, p.chip))?;
+                stage(i, Some(model), supply.clone(), None, reset.clone(), &mut enables);
+            }
+        } else if p.dout.is_some() { rails.audio_out.extend(supply.clone()); rails.audio_out_reset.extend(reset.clone()); }
         if let Some(h) = hook_of[i] {
             for (name, l) in &p.chip_inputs {
                 let n = hook_parts[h].ins().iter().find(|n| *n == name).ok_or_else(|| format!("{}: the hook has no input {name:?}", p.id))?;
@@ -361,8 +396,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             board = board.with_audio_clock(din, true, port_clock(spec, p)?);
         }
         if let Some(dout) = p.dout {
-            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && !q.chip.is_empty())
-                .map(|(j, q)| made[j].as_ref().and_then(|m| m.analog.clone()).ok_or_else(|| format!("{}: {} is no analog stage", q.id, q.chip))).collect::<Result<_, _>>()?;
+            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && q.hook.is_none())
+                .map(|(j, q)| stages[j].clone().or_else(|| made[j].as_ref().and_then(|m| m.analog.clone())).ok_or_else(|| format!("{}: {} is no analog stage", q.id, q.chip))).collect::<Result<_, _>>()?;
             board = match &made[i] {
                 Some(m) if m.audio_out.is_some() && after.is_empty() => board.with_audio_out_shared(dout, m.audio_out.clone().unwrap(), m.type_name),
                 Some(Made { chip_out: Some(f), ptr, .. }) => {

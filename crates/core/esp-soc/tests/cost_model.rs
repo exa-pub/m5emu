@@ -312,7 +312,7 @@ impl SocBus for TestBus {
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { (&[], 44_100) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { None }
     fn irq_sources_of(&self, _core: usize, _line: u32) -> Vec<usize> { Vec::new() }
     fn set_debug(&mut self, _flags: &DebugFlags) {}
     fn set_flash_size(&mut self, _bytes: usize) {}

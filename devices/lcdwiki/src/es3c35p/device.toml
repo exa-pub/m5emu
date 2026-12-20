@@ -50,12 +50,14 @@ i2s = "i2s"
 dout = 15
 din = 16
 
-# the SC8002B has no model: GPIO 1 low takes it out of shutdown, which gates the codec's playback
-# (and, as in the Rust wiring, holds the codec in reset while off)
+# the SC8002B has no model: GPIO 1 low takes it out of shutdown; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
 enable = { from = "gpio1", active = "low" }
+part = "sc8002b"
+guess = "the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown"
 
 [[device.wiring.part]]
 id = "touch"

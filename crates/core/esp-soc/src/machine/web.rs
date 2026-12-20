@@ -131,25 +131,7 @@ impl<S: Soc> Machine<S> {
             }
         }
         // audio
-        match self.bus.take_audio() {
-            Some((pcm, rate, channels)) => {
-                if !pcm.is_empty() && w.clients() > 0 {
-                    let mut b = Vec::with_capacity(6 + pcm.len() * 2);
-                    b.push(2u8); b.extend_from_slice(&rate.to_le_bytes()); b.push(channels);
-                    for s in &pcm { b.extend_from_slice(&s.to_le_bytes()); }
-                    w.send_binary(&b);
-                }
-            }
-            None => {
-                let (pcm, rate) = self.bus.audio();
-                if pcm.len() > self.ws.audio_sent {
-                    let mut b = vec![2u8]; b.extend_from_slice(&rate.to_le_bytes()); b.push(1);
-                    for s in &pcm[self.ws.audio_sent..] { b.extend_from_slice(&s.to_le_bytes()); }
-                    w.send_binary(&b);
-                    self.ws.audio_sent = pcm.len();
-                }
-            }
-        }
+        self.pump_audio();
         for msg in std::mem::take(&mut self.host.log) { w.send_text(&format!("{{\"t\":\"log\",\"msg\":\"{}\",\"at\":{}}}", json_escape(&msg), crate::host::unix_time_ms())); }
         // state, on the wall clock
         let tick = (crate::host::unix_time_ms() * STATE_HZ) / 1000;

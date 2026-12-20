@@ -70,7 +70,7 @@ ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
 
 [common.wiring.lines]
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = { all = ["gpio15"] }
+speaker = "gpio15"
 
 [[common.wiring.part]]
 id = "codec"

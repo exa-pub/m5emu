@@ -1052,7 +1052,6 @@ impl Peripherals {
     pub fn source_status(&self) -> [u32; 4] { Dispatch::source_status(self) }
 
     /// The I2S controller carrying the board's audio output (whichever has played samples).
-    pub fn audio(&self) -> &I2s { if self.i2s1.frames_out > self.i2s0.frames_out { &self.i2s1 } else { &self.i2s0 } }
 
     /// Cycles until the next systimer or timer-group alarm can fire — the only device events
     /// firmware times precisely. Slightly conservative (one device tick early), never late.

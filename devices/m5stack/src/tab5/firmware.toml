@@ -100,13 +100,13 @@ notes = "M5Stack esphome-yaml 2026.11.0"
 
 [[firmware.proof]]
 name = "esphome"
-seconds = 10
+seconds = 11
 script = """
-8.0 touch 220 1215 1
-8.2 touch 220 1215 0
+9.0 touch 220 1215 1
+9.2 touch 220 1215 0
 """
 console = ["setup() finished successfully!"]
-notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page. A tap at 8 s (or 7 s) lights the tab but opens no page: the firmware reads the touch then and takes no release (with its audio stack on I2S at the configured 48 kHz; at the wrong rates the model used before, it did)."
 
 [[firmware]]
 name = "ESPHome HMI (ST7121 panel)"

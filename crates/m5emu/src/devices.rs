@@ -136,7 +136,10 @@ mod tests {
                         ("reset", _) if b.touch.is_some() && p.id == "touch" => r.touch_reset,
                         (_, _) if p.dc.is_some() || p.chip == "ssd1306" => if asserted { r.panel_reset } else { !r.panel_power },
                         (_, _) if p.din.is_some() => !r.audio_in_power,
-                        (_, _) if p.dout.is_some() || p.after.is_some() => !r.audio_out_power,
+                        (_, _) if p.dout.is_some() => !r.audio_out_power,
+                        // an analog stage's lines silence only what comes out of it (board-kit's
+                        // `an_amplifier_s_lines_never_reset_the_codec`)
+                        (_, _) if p.after.is_some() => r.audio_out_power,
                         _ => true,
                     };
                     assert!(gone, "{id}: {} {what} {name} held {} but its part still gets it: {r:?}", p.id, if asserted { "asserted" } else { "off" });

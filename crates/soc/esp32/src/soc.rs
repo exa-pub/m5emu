@@ -302,11 +302,6 @@ impl esp_soc::SocBus for SocBus {
     }
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    /// Audio captured so far on the controller that has played (interleaved when stereo) and its rate.
-    fn audio(&self) -> (&[i16], u32) {
-        let a = if self.periph.i2s[1].frames_out > self.periph.i2s[0].frames_out { &self.periph.i2s[1] } else { &self.periph.i2s[0] };
-        (&a.pcm, a.tx_rate())
-    }
     /// Sound for the host: what the I2S transmitters sent, or, on a board with a speaker on a
     /// pin, what that pin carried.
     fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
@@ -314,10 +309,11 @@ impl esp_soc::SocBus for SocBus {
         let dev = &mut self.periph.i2s[i];
         if !dev.pcm.is_empty() || self.speaker_pin.is_none() {
             let (rate, channels) = (dev.tx_rate(), dev.channels() as u8);
-            return Some((std::mem::take(&mut dev.pcm), rate, channels));
+            return (!dev.pcm.is_empty()).then(|| (std::mem::take(&mut dev.pcm), rate, channels));
         }
         let now = self.cycles;
-        Some((self.pin_audio.take(now), crate::pinaudio::RATE, 1))
+        let pcm = self.pin_audio.take(now);
+        (!pcm.is_empty()).then_some((pcm, crate::pinaudio::RATE, 1))
     }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }

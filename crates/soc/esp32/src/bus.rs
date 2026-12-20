@@ -1298,7 +1298,8 @@ mod tests {
         start(&mut b, I2S0);
         b.i2s_step(1000);
         assert_eq!(played.lock().unwrap().as_slice(), [(25, 44_100, 2, sent.to_vec())], "the frames as the buffer holds them, left first");
-        assert_eq!(b.periph.i2s[0].pcm, sent.map(|v| v / 2), "the host hears the amplifier");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut b), Some((sent.map(|v| v / 2).to_vec(), 44_100, 2)), "the host hears the amplifier");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut b), None, "once");
         assert_ne!(b.periph.i2s[0].int_raw & i2s::INT_OUT_EOF, 0);
         // I2S1 on a pin of its own; I2S0's routing does not carry it
         played.lock().unwrap().clear();

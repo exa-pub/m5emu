@@ -60,7 +60,7 @@ input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" }, guess =
 [common.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = { all = ["gpio46"] }
+speaker = "gpio46"
 lcd_reset = { from = "io.p1", active = "low", guess = "which of EXIO0..2 resets what (EXIO1 the AMOLED, EXIO2 the touch panel)" }
 touch_reset = { from = "io.p2", active = "low" }
 

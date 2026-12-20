@@ -45,7 +45,7 @@ key = [
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on)
-speaker = { all = ["gpio0"] }
+speaker = "gpio0"
 
 # ALDO1 (the analog audio supply) on at 3.3 V from power-on, as on the S3 version
 [[device.wiring.part]]

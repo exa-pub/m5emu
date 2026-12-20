@@ -41,8 +41,8 @@ bus = [
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 12, dout = 23 },
-  # the amplifier has no model: the PA line switches it on, which gates the codec's playback (and,
-  # as in the Rust wiring, holds the codec in reset while off)
+  # the amplifier has no model: the PA line switches it on; off, it silences the
+  # speaker while the codec keeps its registers and its microphone input
   { id = "amp", after = "codec", enable = "speaker", guess = "the amplifier is unnamed (2828 4 ohm speaker) and taken as switched by the PA line" },
   { id = "lcd", chip = "st77916", bus = "qspi", cs = 3, reset = { from = "gpio1", active = "low" }, backlight = 2 },
 ]
@@ -51,7 +51,7 @@ strip = [{ id = "led", pin = 10, leds = 1 }]
 battery = { pin = 4, ratio = 0.5 }
 
 [device.wiring.lines]
-speaker = { all = [5] }
+speaker = 5
 
 [device.look]
 width = 52.0

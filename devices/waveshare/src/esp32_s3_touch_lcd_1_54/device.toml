@@ -73,7 +73,7 @@ input = [{ to = "gpio3", from = { from = "charger.stat", pull = "up" } }]
 
 [common.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = { all = ["gpio7"] }
+speaker = "gpio7"
 
 [[common.wiring.part]]
 id = "codec"

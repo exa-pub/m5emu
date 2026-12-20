@@ -37,10 +37,6 @@ bus = [
 ]
 key = [{ id = "boot", pin = 38 }]
 
-# the board reports a full backlight, as its Rust wiring did, and draws 70 + 85 mA for it
-[device.wiring.lines]
-backlight = "high"
-
 [[device.wiring.part]]
 id = "amp"
 chip = "max98357a"

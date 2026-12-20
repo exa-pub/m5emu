@@ -46,7 +46,7 @@ key = [{ id = "boot", pin = 0 }, { id = "key", pin = 18 }]
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on)
-speaker = { all = ["gpio46"] }
+speaker = "gpio46"
 
 # ALDO1 (the ES7210's supply, as on the AMOLED-1.75) on at 3.3 V from power-on
 [[device.wiring.part]]

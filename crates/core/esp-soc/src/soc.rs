@@ -204,11 +204,12 @@ pub trait SocBus: Bus {
         for (pin, volts) in self.board_ref().analog_levels() { self.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
     }
     fn board_ref(&self) -> &dyn BoardModel;
-    /// Captured audio so far (left channel) and its sample rate.
-    fn audio(&self) -> (&[i16], u32);
-    /// Hand over the audio captured since the last call: interleaved samples, sample rate,
-    /// channels. `None` on chips that only keep the cumulative capture of `audio`.
-    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { None }
+    /// The sound for the host's speaker since the last call: interleaved samples, sample rate,
+    /// channels; `None` when nothing played. It is what the SoC's audio outputs (I2S, and a
+    /// speaker on a pin where the chip models it) sent, after the parts on their lines made of
+    /// it what reaches the speaker (`BoardModel::i2s_output`). The machine takes it
+    /// (`audio::Speaker`).
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)>;
     /// Mono samples from the host's microphone at `rate`, for whatever the board has listening.
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.board().mic_input(rate, samples) }
     /// The flash array, for the host to save.

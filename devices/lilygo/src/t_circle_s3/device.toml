@@ -40,8 +40,8 @@ part = [
 key = [{ id = "boot", pin = 0 }]
 
 [common.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = ["gpio45"] }
+# the amplifier's enable (high = on)
+speaker = "gpio45"
 
 # The round black housing seen from the front (vendor photo `image/12.jpg`): the 0.75" round
 # glass under the CST816D in the middle of a wide bezel; the header (IO1-3, IO40-42) is on the

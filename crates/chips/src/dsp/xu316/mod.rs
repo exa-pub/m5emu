@@ -14,9 +14,19 @@
 //!   formatBCE's `mute_speaker`) mutes the playback, 0x01 (microphone mute, read 0x81) reports
 //!   the mute state the board sets, 0x00 the VNR (a guess: 0).
 //! - Playback: the ESP32's I2S output goes through to the codec behind the XMOS unchanged,
-//!   unless muted. Capture: what the microphones hear comes back on the ESP32's I2S input in both
-//!   slots (the ASR channel and the comms channel of FFVA) at a fixed gain of 0 dB — a guess
-//!   standing in for the processing.
+//!   unless muted. The XMOS takes that signal, decimated to 16 kHz, as its echo canceller's
+//!   reference ([voice-kit-xmos-firmware v1.3.1 `main.c` L122-L143][vk];
+//!   [Satellite1-XMOS v1.1.0 `main.c` L54-L112][s1]).
+//! - Capture: both slots carry the microphones after that echo canceller, slot 0 after AGC and
+//!   slot 1 after noise suppression ([vk] L147-L217, ESPHome `voice_kit` sets the stages AGC and
+//!   NS; [s1] L186-L244). Neither slot ever carries the reference or the speaker signal, so the
+//!   board feeds no playback back into the capture (`loopback = false`): with no acoustic path
+//!   from the page's speaker to its microphone, the cancelled echo is none and what the
+//!   microphones hear comes back at a fixed gain of 0 dB in both slots — a guess standing in for
+//!   the noise suppression and AGC.
+//!
+//! [vk]: https://github.com/esphome/voice-kit-xmos-firmware/blob/1a1df7c2b3e578431b1550a8defe8ae2c8b54d93/src/ffva/src/main.c
+//! [s1]: https://github.com/FutureProofHomes/Satellite1-XMOS/blob/758ebcc14380ce9b51e0edf817ea7a983771f5ea/satellite-xmos-firmware/src/main.c
 //! - The XMOS drives the I2S clocks (the ESP32 is the I2S slave on these boards); the model
 //!   takes the rate the ESP32's controller is set up for.
 //! - Held in reset (its reset line high, as ESPHome pulses it), it answers nothing and passes

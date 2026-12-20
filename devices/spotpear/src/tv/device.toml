@@ -67,9 +67,9 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
 ]
 part = [
-  # GPIO 43 is the NS4150B's CTRL (shares U0TXD through a 0R option), taken as the playback
-  # side's supply
-  { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8, supply = 43, guess = "the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults" },
+  { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8, guess = "the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults" },
+  # GPIO 43 (PA_CTRL, shared with U0TXD through a 0R option) is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "dac", enable = 43 },
   # echo reference: the ES8311's OUTP through R44 (2.2k) and the AEC divider, C106 (0.22 µF) into
   # ADC3_MICP, the ES7210's MIC3P
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "dac", echo_inputs = [3] },

@@ -47,7 +47,7 @@ key = [{ id = "volume", encoder = [19, 32] }, { id = "press", pin = 0 }]
 strip = [{ id = "led", pin = 22, leds = 1 }]
 
 [device.wiring.lines]
-speaker = { all = [21] }
+speaker = 21
 
 [device.look]
 width = 90.0

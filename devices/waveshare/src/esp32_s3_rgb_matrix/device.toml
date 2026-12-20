@@ -65,7 +65,7 @@ part = [
 key = [{ id = "boot", pin = 0 }]
 
 [common.wiring.lines]
-speaker = { all = ["gpio11"] }
+speaker = "gpio11"
 
 [[device]]
 id = "esp32-s3-rgb-matrix"

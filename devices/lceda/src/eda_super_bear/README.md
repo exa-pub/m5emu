@@ -69,10 +69,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | max98357a | i2s_spk |  |  |
 | mic | inmp441 | i2s_mic |  |  |
 
-Lines (asserted when the source is high, or a rail is on, unless marked):
-
-- `backlight`: high
-
 Guesses marked in the data:
 
 - the module answers in the left slot, as xiaozhi configures it

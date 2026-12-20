@@ -43,7 +43,7 @@ Other parts: status LED (GPIO 21, xiaozhi's SingleLed; the vendor page says one 
 ## Known discrepancies
 
 - The glass is taken to have its source lines reversed (xiaozhi mirrors X).
-- The AW8010 has no model (its enable is taken as the speaker's supply).
+- The AW8010 has no model: it passes the codec's output unchanged while GPIO 17 is high.
 - Where the BOOT key sits is a guess.
 - The code drives one panel; how the second is wired (a shared bus, say) is not verified.
 - The microphone's maker and the charger part are unknown.
@@ -87,7 +87,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- the AW8010 has no model and is taken as the speaker's supply
+- the AW8010 has no model: taken to pass the codec's output unchanged while GPIO 17 is high
 - the glass has its source lines reversed: what xiaozhi's mirror in X implies
 
 ## Correctness
