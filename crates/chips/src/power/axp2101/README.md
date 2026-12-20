@@ -8,7 +8,16 @@ AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a5860503428
 - Chip ID: reg 0x03 reads 0x4A ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L5), [M5Unified AXP2101_Class.inl](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/power/AXP2101_Class.inl#L37)).
 - 5 DC-DC (voltage regs 0x82-0x86, enables 0x80) and 9 LDOs ALDO1-4, BLDO1-2, CPUSLDO, DLDO1-2
   (voltage regs 0x92-0x9A, enables 0x90-0x91) ([XPowersLib AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/REG/AXP2101Constants.h#L108)).
+  The LDOs step 100 mV from 0.5 V; CPUSLDO steps 50 mV from 0.5 V to 1.4 V (REG 98,
+  [datasheet V1.4](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/datasheet/AXP2101_Datasheet_V1.4_en.pdf)
+  §6.13.2.83, p. 55). DLDO2 (REG 9A) steps 100 mV as XPowersLib and the datasheet's electrical
+  characteristics say; the datasheet's register table says 50 mV (unresolved).
 - Modelled in m5emu (the host-facing PowerChip trait).
+
+## Known discrepancies
+
+- CPUSLDO's codes above 10010 (1.40 V) are taken as 1.4 V: the datasheet's table ends at 10011
+  for 1.40 V, which does not fit its 50 mV step.
 
 ## Correctness
 
