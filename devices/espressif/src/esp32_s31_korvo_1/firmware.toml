@@ -15,4 +15,5 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 a283786e165c17e2..., m
 name = "xiaozhi"
 seconds = 6
 console = ["GT1151 touch initialized", "Access Point started with SSID Xiaozhi-", "Alert [gear] Wi-Fi Configuration Mode"]
-notes = "The 4.3\" RGB panel through LCD_CAM's RGB mode (bounce buffers refilled on the AXI DMA's EOF interrupts, frames at VSYNC) shows Wi-Fi configuration mode; the configuration prompt plays through the ES8389. The camera is not detected (not modelled)."
+log = ["audio out on GPIO5: ", "[emu] host speaker: ", " at 16000 Hz, peak -"]
+notes = "The 4.3\" RGB panel through LCD_CAM's RGB mode (bounce buffers refilled on the AXI DMA's EOF interrupts, frames at VSYNC) shows Wi-Fi configuration mode; the configuration prompt plays through the ES8389 at the board's 16 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`), and the host hears it. The camera is not detected (not modelled)."

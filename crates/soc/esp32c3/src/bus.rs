@@ -62,7 +62,7 @@ pub struct SocBus {
     pub gpio_events: Option<Vec<(u64, u8, bool)>>,
     pub debug: esp_soc::DebugFlags,
     /// the PWM signal on each pin as the board last heard of it
-    pwm: esp_soc::board::PwmPins,
+    pub(crate) pwm: esp_soc::board::PwmPins,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
@@ -82,7 +82,7 @@ impl SocBus {
             flash: vec![0xff; flash_size],
             mmu: [MMU_INVALID; MMU_ENTRIES],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false, board_edges: false, pins_active: false,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(22),
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(22, crate::periph::CPU_HZ),
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -290,8 +290,10 @@ impl SocBus {
 
     /// Attach controller 0 devices and reconnect board inputs after a reset.
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.uart_pins = self.board.uses_uart_pins();
         self.board_edges = self.board.uses_gpio_edges();
+        self.pwm.speaker.attach(&*self.board);
         self.pins_active = self.board_edges || self.uart_pins || self.periph.rmt.rmt.is_running();
         for (bus, address, device) in self.board.i2c_devices() {
             if bus == 0 { self.periph.i2c.attach(address, device); }
@@ -308,6 +310,7 @@ impl SocBus {
         if let Some(events) = &mut self.gpio_events {
             events.extend(changes.iter().map(|&(pin, level)| (self.cycles, pin, level)));
         }
+        self.pwm.speaker.gpio(self.cycles, changes);
         self.board.gpio_output_at(self.cycles, changes, self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.gpio.changes.clear();
     }
@@ -507,7 +510,7 @@ impl SocBus {
     /// Tell the board which pins carry which PWM signal, where that changed.
     pub(crate) fn deliver_pwm(&mut self) {
         let p = &self.periph;
-        self.pwm.deliver(&mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
+        self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
     }
 
     fn devices(&mut self, cycles: u32) {
@@ -516,7 +519,7 @@ impl SocBus {
         self.i2s_step(cycles as u64);
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
-        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
+        self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.ledc.output(&p.gpio, pin));
     }
 
     #[inline(never)]

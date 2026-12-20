@@ -64,14 +64,19 @@ holes = [
 # (not used by the firmware here), P1 LCD_CTRL (backlight, high = on), P2 LCD_RST (active low),
 # P3 LCD_CS (active low: the SPI controller drives no select, esp-bsp `BSP_LCD_CS` is NC and
 # xiaozhi pulls P3 low), P4 TP_INT (the TT21100's interrupt, an input), P5 PERI_PWR_ON, P6 and P7
-# the two LEDs (esp-bsp: red and blue, active high). Not modelled: the camera connector (no
-# sensor is part of the kit), the microSD slot (SDMMC), the battery's ADC.
+# the two LEDs (esp-bsp: red and blue, active high). The camera connector (no sensor is part of the
+# kit) and the microSD slot (1-bit SDMMC) are listed for their pins, not modelled; nor is the
+# battery's ADC.
 [common.wiring]
 outputs = ["speaker", "led1", "led2"]
 bus = [
   { id = "i2c", kind = "i2c", sda = 17, scl = 18 },
   { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
   { id = "spi", kind = "spi", sclk = 1, mosi = 0 },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_s3_korvo_2/include/bsp/esp32_s3_korvo_2.h#L111-L123
+  { id = "dvp", kind = "dvp", xclk = 40, pclk = 11, vsync = 21, href = 38, data = [13, 47, 14, 3, 12, 42, 41, 39] },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_s3_korvo_2/include/bsp/esp32_s3_korvo_2.h#L144-L150
+  { id = "sd", kind = "sdmmc", clk = 15, cmd = 7, data = [4, 255, 255, 255] },
 ]
 part = [
   { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
@@ -90,6 +95,8 @@ part = [
   # (Reserve)"); xiaozhi's RNDIS build uses them as a USB host port for a 4G dongle (78/xiaozhi-esp32
   # PR #1655). A dongle in RNDIS mode sits there, supplied with the board.
   { id = "dongle", chip = "rndis_4g", guess = "the dongle's VBUS comes with the board's supply" },
+  { id = "camera", part = "camera connector", dvp = "dvp" },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 input = [{ to = "io.p4", from = "touch.int" }]
 # the keys pull GPIO5 to the middles of esp-bsp's windows (`bsp_button.c`)
@@ -106,9 +113,9 @@ key = [
 
 [common.wiring.lines]
 lcd_reset = { from = "io.p2", active = "low" }
-speaker = { all = ["gpio48"] }
-led1 = { all = ["io.p6"] }
-led2 = { all = ["io.p7"] }
+speaker = "gpio48"
+led1 = "io.p6"
+led2 = "io.p7"
 
 [[device]]
 id = "esp32-s3-korvo-2"

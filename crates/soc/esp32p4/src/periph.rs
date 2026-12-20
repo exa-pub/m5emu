@@ -14,12 +14,27 @@
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
+use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
 /// The model counts in cycles of the 360 MHz CPU clock of silicon before v3 (`Kconfig.cpu`).
 pub const CPU_HZ: u64 = 360_000_000;
+
+/// Where HP_SYS_CLKRST keeps each I2S port's clocks, receive then transmit: (register offset,
+/// low bit, width) of the clock enable, source select, integer divider DIV_N and the fractional
+/// DIV_X, DIV_Y, DIV_Z, DIV_YN1 (PERI_CLK_CTRL11..19, ESP-IDF 2ef4b3a9
+/// `components/soc/esp32p4/register/hw_ver3/soc/hp_sys_clkrst_struct.h`, the same in hw_ver1;
+/// written by `i2s_ll_tx_set_raw_clk_div` and its kin in
+/// [esp_hal_i2s/esp32p4/include/hal/i2s_ll.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_i2s/esp32p4/include/hal/i2s_ll.h)).
+const I2S_CLOCKS: [[[(u32, u32, u32); 7]; 2]; 3] = [
+    [[(0x44, 24, 1), (0x44, 25, 2), (0x48, 0, 8), (0x48, 8, 9), (0x48, 17, 9), (0x4c, 0, 9), (0x4c, 9, 1)],
+     [(0x4c, 10, 1), (0x4c, 11, 2), (0x4c, 13, 8), (0x4c, 21, 9), (0x50, 0, 9), (0x50, 9, 9), (0x50, 18, 1)]],
+    [[(0x50, 20, 1), (0x50, 21, 2), (0x50, 23, 8), (0x54, 0, 9), (0x54, 9, 9), (0x54, 18, 9), (0x54, 27, 1)],
+     [(0x54, 28, 1), (0x54, 29, 2), (0x58, 0, 8), (0x58, 8, 9), (0x58, 17, 9), (0x5c, 0, 9), (0x5c, 9, 1)]],
+    [[(0x5c, 11, 1), (0x5c, 12, 2), (0x5c, 14, 8), (0x5c, 22, 9), (0x60, 0, 9), (0x60, 9, 9), (0x60, 18, 1)],
+     [(0x60, 19, 1), (0x60, 20, 2), (0x60, 22, 8), (0x64, 0, 9), (0x64, 9, 9), (0x64, 18, 9), (0x64, 27, 1)]],
+];
 pub const PERIPH_BASE: u32 = 0x5000_0000;
 pub const PERIPH_END: u32 = 0x5013_0000;
 /// The CLIC of the core making the access (`soc/clic_reg.h`: 0x2080_0000 and the per-interrupt
@@ -49,6 +64,8 @@ pub mod src {
     pub const GPIO: usize = 74;
     /// `INTERRUPT_CORE0_LEDC_INT_MAP_REG` at 0xD0 (`interrupt_core0_reg.h`)
     pub const LEDC: usize = 52;
+    /// `INTERRUPT_CORE0_PWM0_INT_MAP_REG` at 0x98, PWM1 at 0x9C
+    pub const PWM0: usize = 38;
     /// `HP_SYSTEM_CPU_INT_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 79;
     /// sources 128..132 do not exist; v3's 133..135 have their map registers after the status words
@@ -124,14 +141,17 @@ impl Device for HpSys {
 #[derive(emu_snap::Snap)]
 pub struct ClkRst { pub ram: RegRam }
 impl Default for ClkRst { fn default() -> Self { Self::new() } }
-impl ClkRst { pub fn new() -> Self { ClkRst { ram: RegRam::new() } } }
+impl ClkRst {
+    /// PERI_CLK_CTRL20 (0x94, the MCPWMs' clocks) leaves reset at 0xC900_0000 (`hp_sys_clkrst_reg.h`).
+    pub fn new() -> Self { let mut ram = RegRam::new(); ram.write(0x94, 0xc900_0000); ClkRst { ram } }
+}
 impl Device for ClkRst {
     fn read(&mut self, off: u32) -> u32 {
         let v = self.ram.read(off);
-        match off { 0x04 => v & !(1 << 4), 0x38 => v & !(1 << 8), 0xbc => v | 0x155, 0x50..=0x5c | 0x68..=0x70 | 0x9c | 0xc4 => v, _ => self.ram.fallback_read(off) }
+        match off { 0x04 => v & !(1 << 4), 0x38 => v & !(1 << 8), 0xbc => v | 0x155, 0x50..=0x5c | 0x68..=0x70 | 0x94 | 0x9c | 0xc4 => v, _ => self.ram.fallback_read(off) }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match off { 0x04 | 0x38 | 0xbc | 0x50..=0x5c | 0x68..=0x70 | 0x9c | 0xc4 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        match off { 0x04 | 0x38 | 0xbc | 0x50..=0x5c | 0x68..=0x70 | 0x94 | 0x9c | 0xc4 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -394,6 +414,10 @@ pub struct Peripherals {
     pub clkrst: ClkRst,
     /// LEDC (0x500D_3000) with its gamma RAM at 0x400; its clock is HP_SYS_CLKRST's
     pub ledc: Ledc,
+    /// MCPWM0 and MCPWM1 (0x500C_0000, 0x500C_1000, `DR_REG_MCPWMn_BASE`): the C6's register
+    /// layout up to 0x124 (`mcpwm_reg.h`), outputs from matrix signals 89 and 95
+    /// (`PWMn_CH0_A_PAD_OUT_IDX`); their clocks are HP_SYS_CLKRST's (`mcpwm_clocks`)
+    pub mcpwm: [Mcpwm; 2],
     pub lp: LpAon,
     pub rng: Rng,
     /// the analog I2C master (`LP_I2C_ANA_MST`, 0x5012_4000): the C6's register layout
@@ -463,6 +487,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xa2 "RMT" (rmt) => [src::RMT];
     0xd2 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0xd3 "LEDC" (ledc) => [src::LEDC];
+    0xc0 "MCPWM0" (mcpwm[0]) => [src::PWM0];
+    0xc1 "MCPWM1" (mcpwm[1]) => [src::PWM0 + 1];
     0xd6 "INTMTX" (intmtx) => [];
     0xde "ADC" (adc) => [];
     0xe0 "GPIO" (gpio) => [src::GPIO];
@@ -502,11 +528,11 @@ impl Peripherals {
             timg: [TimerGroup::with_wdt(2, (40, 90)), TimerGroup::with_wdt(2, (40, 90))], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             // RTC_FAST, LP I2C's default source (`LP_I2C_SCLK_DEFAULT`, `clk_tree_defs.h`), is
             // RC_FAST, about 17.5 MHz (`SOC_CLK_RC_FAST_FREQ_APPROX`)
-            lp_i2c: esp_periph::i2c::I2c::new().with_bus_time(17_500_000), lp_gpio: lp_gpio_at_reset(), lp_iomux: RegRam::new(), i2s: [esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ), esp_periph::I2s::new(CPU_HZ)], ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
+            lp_i2c: esp_periph::i2c::I2c::new().with_bus_time(17_500_000), lp_gpio: lp_gpio_at_reset(), lp_iomux: RegRam::new(), i2s: [0; 3].map(|_| esp_periph::I2s::moved(CPU_HZ, 0x40, Some(0x48))), ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -574,12 +600,10 @@ impl Peripherals {
             if self.lp_i2c.has_pinned_devices() { self.lp_i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
-        // HP_SYS_CLKRST_PERI_CLK_CTRL14..17 (0x50..0x5C) hold I2S1's clocks (`hp_sys_clkrst_reg.h`):
-        // RX enable 14[20], source 14[22:21], divider 14[30:23], x/y/z/yn1 in 15[27:0]; TX enable
-        // 15[28], source 15[30:29], divider 16[7:0], x 16[16:8], y 16[25:17], z 17[8:0], yn1 17[9].
+        // HP_SYS_CLKRST_PERI_CLK_CTRL11..19 (0x44..0x64) hold the clocks of I2S0..2 (`I2S_CLOCKS`).
         // The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
         // PLL_F160M) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at 0x38/0x3C.
-        // The P4's source 0 is XTAL, 1 APLL (not modelled), 3 PLL_F160M (`i2s_ll_get_clk_src`).
+        // The P4's source 0 is XTAL, 1 APLL (not modelled), 2 external, 3 PLL_F160M (`i2s_ll_get_clk_src`).
         // HP_SYS_CLKRST_PERI_CLK_CTRL22 (0x9C): LEDC_CLK_SRC_SEL [1:0] (0 XTAL, 1 RC_FAST, 2
         // PLL_F80M, `ledc_ll_set_slow_clk_sel`), LEDC_CLK_EN 2; HP_RST_EN1 (0xC4) bit 29 resets it
         if addr == 0x500E_609C {
@@ -591,19 +615,26 @@ impl Peripherals {
             self.ledc = Self::ledc();
             self.ledc.external_clock_hz = hz;
         }
+        // HP_RST_EN1 bits 24 and 25 reset MCPWM0 and MCPWM1 (`HP_SYS_CLKRST_REG_RST_EN_PWMn`)
+        if addr == 0x500E_60C4 {
+            for n in 0..2 { if v & (1 << (24 + n)) != 0 { self.mcpwm[n] = Self::mcpwm(n); } }
+        }
+        if addr == 0x500E_6094 || addr == 0x500E_60C4 { self.mcpwm_clocks(); }
         // HP_SYS_CLKRST_PERI_CLK_CTRL110..112 (0x68..0x70): UART0's and UART1's source and divider
         if (0x500E_6068..=0x500E_6070).contains(&addr) {
             for n in 0..2 { let hz = uart_sclk_hz(&self.clkrst, n); self.uart[n].set_tx_clock(hz, CPU_HZ / 22); }
         }
-        if (0x500E_6050..=0x500E_605C).contains(&addr) {
-            let r = |p: &mut Self, o: u32| p.clkrst.read(o);
-            let (c14, c15, c16, c17) = (r(self, 0x50), r(self, 0x54), r(self, 0x58), r(self, 0x5c));
+        if (0x500E_6044..=0x500E_6064).contains(&addr) {
             let sel = |s: u32| match s { 0 => 0, 3 => 2, _ => 3 };
-            let rx_clkm = ((c14 >> 23) & 0xff) | ((c14 >> 20) & 1) << 26 | sel((c14 >> 21) & 3) << 27;
-            let tx_clkm = (c16 & 0xff) | ((c15 >> 28) & 1) << 26 | sel((c15 >> 29) & 3) << 27;
-            let rx_div = ((c15 >> 18) & 0x1ff) | ((c15 >> 9) & 0x1ff) << 9 | (c15 & 0x1ff) << 18 | ((c15 >> 27) & 1) << 27;
-            let tx_div = (c17 & 0x1ff) | ((c16 >> 17) & 0x1ff) << 9 | ((c16 >> 8) & 0x1ff) << 18 | ((c17 >> 9) & 1) << 27;
-            for (o, w) in [(0x30, rx_clkm), (0x34, tx_clkm), (0x38, rx_div), (0x3c, tx_div)] { Device::write(&mut self.i2s[1], o, w); }
+            for (port, dirs) in I2S_CLOCKS.iter().enumerate() {
+                let mut words = [0u32; 4];
+                for (d, f) in dirs.iter().enumerate() {
+                    let mut get = |k: usize| { let (o, lo, w) = f[k]; (self.clkrst.read(o) >> lo) & ((1 << w) - 1) };
+                    words[d] = get(2) | get(0) << 26 | sel(get(1)) << 27;                       // CLKM_CONF
+                    words[2 + d] = get(5) | get(4) << 9 | get(3) << 18 | get(6) << 27;            // CLKM_DIV_CONF
+                }
+                for (o, w) in [(0x30, words[0]), (0x34, words[1]), (0x38, words[2]), (0x3c, words[3])] { Device::write(&mut self.i2s[port], o, w); }
+            }
         }
     }
 
@@ -619,6 +650,26 @@ impl Peripherals {
 
     /// The LEDC at reset: it counts in the bus's APB ticks (a quarter of the CPU clock).
     fn ledc() -> Ledc { let mut l = Ledc::new(LedcLayout::P4); l.tick_hz = CPU_HZ / 4; l }
+    /// The PWM signal on `pin`: the LEDC's or an MCPWM generator's (`Soc::pwm_output`).
+    pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> {
+        self.ledc.output(&self.gpio, pin).or_else(|| self.mcpwm.iter().find_map(|m| m.output(&self.gpio, pin)))
+    }
+    /// MCPWM `n` at reset, counting in the bus's APB ticks like the LEDC; its clock is applied
+    /// by `mcpwm_clocks`.
+    fn mcpwm(n: usize) -> Mcpwm { let mut m = Mcpwm::new([89, 95][n], 9); m.tick_hz = CPU_HZ / 4; m }
+    /// The MCPWM groups' clocks from HP_SYS_CLKRST_PERI_CLK_CTRL20 (0x94): MCPWM0's source [1:0],
+    /// enable 2 and divider [10:3], MCPWM1's at [12:11], 13 and [21:14]; source 0 XTAL, 1 RC_FAST,
+    /// 2 PLL_F160M, the group clock the source over divider + 1 (`mcpwm_ll.h`
+    /// `mcpwm_ll_group_set_clock_source`, `mcpwm_ll_group_set_clock_prescale`).
+    fn mcpwm_clocks(&mut self) {
+        let c = Device::read(&mut self.clkrst, 0x94);
+        for (n, at) in [(0usize, 0u32), (1, 11)] {
+            let source = match (c >> at) & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 160_000_000, _ => 0 };
+            let m = &mut self.mcpwm[n];
+            m.source_hz = source / (((c >> (at + 3)) & 0xff) + 1) as u64;
+            m.clock_enabled = c & (1 << (at + 2)) != 0 && source != 0;
+        }
+    }
     pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
 
     /// Re-derive both CLICs' external lines from the sources.

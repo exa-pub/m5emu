@@ -7,8 +7,10 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   `i2s` `mclk`, `bclk`, `ws`, `dout` (data from the SoC), `din` (into it); `uart` `tx`, `rx`
   (the SoC's); `sdmmc` `clk`, `cmd`, `data` (DAT0..3, 255 for one not wired); `i80` (an Intel
   8080 parallel display bus) `wr`, `data` (D0..D7); `hub75` `data` (R1 G1 B1 R2 G2 B2, A..E,
-  LAT, OE, CLK; 255 for one left open); `rgb`, `dsi` (a display the SoC's LCD or DSI
-  controller drives) none. An `spi` bus's `lines` names pins something else drives
+  LAT, OE, CLK; 255 for one left open); `dvp` (a camera's parallel port) `xclk` (none where the
+  sensor has an oscillator), `pclk`, `vsync`, `href`, `data` (D0..D7, esp32-camera's numbers);
+  `csi` (a MIPI-CSI camera) `xclk` where a SoC pin clocks the sensor; `rgb`, `dsi` (a display the
+  SoC's LCD or DSI controller drives) none. An `spi` bus's `lines` names pins something else drives
   (`sclk = "io.p2"`: an expander's outputs as a 3-wire SPI), set after the selects, data before
   clock.
 - `part`, in the order the chips go on their buses: `id`; `chip`, the model by its directory in
@@ -16,7 +18,10 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   own, `sdcard` for a card socket; any other chip on an SPI or i80 bus but the SPI slaves below is
   a display controller, with `dc` unless it is a QSPI one); `part`, the part on the board where
   `chip` is a generic model; no `chip` for a part the SoC covers (an I2S amplifier), built as
-  nothing, whose `supply`, `reset` and `enable` decide whether its output is heard; `hook`
+  nothing, whose `supply`, `reset` and `enable` decide whether its output is heard, for an
+  analog stage without a model (`after`), which passes what reaches it unchanged, or for a part
+  listed for its pins only (a card socket or camera the board does not model, with `part`; a bus
+  only such parts are on is built as nothing too); `hook`
   instead of `chip` for a part in Rust.
 - Where a part's bus puts it: on `i2c` at `address`; on `spi` a display controller (its panel
   from `panel` or `glass`; `te` its tearing-effect output), a `sdcard`, or a slave (a radio, a
@@ -29,8 +34,10 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   (`rndis_4g`) has no bus.
 - On a part: `bus` with `address` (I2C) or `cs` (SPI, a pin or a line); `dc`, `busy`, `te`, `int`
   (SoC pins); the lines `reset`, `supply`, `enable` (an amplifier's), `backlight` (a display's),
-  `pwdn` (a camera's); for audio `i2s`, `din` (the SoC input it drives), `dout` (the SoC output it
-  plays), `after` (an analog stage after another part), `echo_of` with `echo_inputs` (the inputs,
+  `pwdn` (a camera's); `dvp`, a camera's `dvp` bus (its SCCB is its I2C `bus`); for audio `i2s`, `din` (the SoC input it drives), `dout` (the SoC output it
+  plays: an I2S data output, a PDM one, whose PCM an analog amplifier after its filter hears, or
+  the `speaker` pin), `after` (an analog stage after another part: its `supply`, `reset` and `enable`
+  silence what comes out of it, never the part before it), `echo_of` with `echo_inputs` (the inputs,
   from 1, that hear that part's output); for a display `panel` (a spec name, default the first of
   the device's `panels`) or `glass` (`base`, `name`, `width`, `height`, `x`, `y`, `mem_width`,
   `mem_height` and mounting flags); for a touch panel `size` (default the look's `touch`) and

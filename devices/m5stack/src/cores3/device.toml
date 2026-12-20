@@ -30,7 +30,8 @@ psram_mb = 8
 # (BUS_OUT_EN), P0_2 = amplifier reset, P1_1 = LCD reset, P1_2 = touch interrupt in, P1_7 = boost
 # enable; all low = asserted. The touch controller's interrupt reaches the SoC through the
 # expander. The GC0308 answers on SCCB at 0x21 on the internal bus (M5GFX takes a board without
-# it for a CoreS3 SE); its PWDN and RESET are not on SoC pins. The BMM150 is reached through the
+# it for a CoreS3 SE); its PWDN and RESET are not on SoC pins, its XCLK comes from a 20 MHz
+# oscillator. The BMM150 is reached through the
 # BMI270's auxiliary interface only.
 [common.wiring]
 outputs = ["speaker"]
@@ -39,6 +40,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 12, scl = 11 },
   { id = "spi", kind = "spi", sclk = 36, mosi = 37, miso = 35 },
   { id = "i2s", kind = "i2s", mclk = 0, bclk = 34, ws = 33, dout = 13, din = 14 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/core-s3/config.h#L45-L60
+  { id = "dvp", kind = "dvp", pclk = 45, vsync = 46, href = 38, data = [39, 40, 41, 42, 15, 16, 48, 47] },
 ]
 part = [
   { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34 },
@@ -51,7 +54,7 @@ part = [
   # supplied by ALDO1 and held in reset by the expander's P0_2 unless it drives it high
   { id = "amp", chip = "aw88298", bus = "i2c", address = 0x36, i2s = "i2s", dout = 13, supply = "pmic.aldo1", reset = { from = "io.p2", active = "low", pull = "down" } },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
-  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },
   { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
   { id = "lcd", chip = "ili9342c", bus = "spi", cs = 3, dc = 35, reset = { from = "io.p9", active = "low" }, backlight = "backlight" },
@@ -114,3 +117,4 @@ look.holes = [
 look.label = "M5STACK · CORES3 SE"
 # the SE leaves out the camera, the IMU with its magnetometer and the light sensor
 wiring.part = [{ id = "imu", omit = true }, { id = "camera", omit = true }, { id = "light", omit = true }, { id = "mag", omit = true }]
+wiring.bus = [{ id = "dvp", omit = true }]

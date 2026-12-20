@@ -111,8 +111,7 @@ pub struct SocBus {
     /// the PWM signal each pin carries, as last told to the board
     pwm: [Option<(f64, f64)>; 40],
     /// the board's speaker pin, and the sound made on it
-    pub speaker_pin: Option<u8>,
-    pub pin_audio: crate::pinaudio::PinAudio,
+    pub speaker: esp_soc::pinaudio::PinSpeaker,
     /// audio the host has not collected yet is bounded to this many samples
     pub audio_keep: usize,
     /// the phone's GATT client (`ble connect|discover|read ...`): the world's central connects to
@@ -127,7 +126,7 @@ impl SocBus {
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
-            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker_pin: None, pin_audio: crate::pinaudio::PinAudio::new(),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
             audio_keep: 48_000 * 2 * 60, air_host: Default::default(),
         };
         b.set_flash_jedec();
@@ -149,8 +148,9 @@ impl SocBus {
         self.attach_board_devices();
     }
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
-        self.speaker_pin = self.board.speaker_pin();
+        self.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() {
             if let Some(i2c) = self.periph.i2c.get_mut(bus as usize) { i2c.attach(address, device); }
         }
@@ -381,7 +381,8 @@ impl SocBus {
             if signal != self.pwm[pin as usize] {
                 self.pwm[pin as usize] = signal;
                 self.board.pwm_changed(pin, signal);
-                if self.speaker_pin == Some(pin) { let now = self.cycles; self.pin_audio.pwm(now, signal); }
+                let now = self.cycles;
+                self.speaker.pwm(now, pin, signal);
             }
         }
     }
@@ -412,6 +413,8 @@ impl SocBus {
         self.gpio_drive = drive;
         let changes = std::mem::take(&mut self.periph.gpio.g.changes);
         if let Some(events) = &mut self.gpio_events { for &(pin, level) in &changes { events.push((self.cycles, pin, level)); } }
+        // the speaker hears a pin software drives, not one a peripheral signal has
+        if self.speaker.pin.is_some_and(|p| plain & (1 << p) != 0) { self.speaker.gpio(self.cycles, &changes); }
         self.board.gpio_output_at(self.cycles, &changes, drive.0, drive.1);
         // what the board answers at once (a slave's data line following the clock) is visible to the next read
         if self.board_edges { self.deliver_board_inputs(); }
@@ -472,10 +475,10 @@ impl SocBus {
         match ((a - PERIPH_BASE) >> 12, (a - PERIPH_BASE) & 0xfff) {
             (0x59 | 0x5e, _) | (0x44, 0x530..=0x5cc) => self.deliver_pwm(),
             // RTC_IO_PAD_DAC1 / PAD_DAC2: the DACs on GPIO 25 and 26 (XPD_DAC bit 18, the value in 19..26)
-            (0x48, off @ (0x484 | 0x488)) if self.speaker_pin == Some(if off == 0x484 { 25 } else { 26 }) => {
+            (0x48, off @ (0x484 | 0x488)) if self.speaker.pin == Some(if off == 0x484 { 25 } else { 26 }) => {
                 let v = self.periph.read32(a);
                 let now = self.cycles;
-                self.pin_audio.dac(now, (v & (1 << 18) != 0).then_some((v >> 19) as u8));
+                self.speaker.audio.dac(now, (v & (1 << 18) != 0).then_some((v >> 19) as u8));
             }
             _ => {}
         }
@@ -660,11 +663,23 @@ impl SocBus {
     }
     /// Bytes the transmitter `i` sends: the part on the pin the GPIO matrix routes its serial
     /// data output to (`i2s::SIG_DATA_OUT`) plays them, and what it makes of them is what the
-    /// host hears. When the matrix sends the signal to several pins, the lowest one plays.
+    /// host hears. When the matrix sends the signal to several pins, the lowest one plays. A
+    /// buzzer straight on the line (the board's speaker pin) hears the line's mean level.
     fn i2s_play(&mut self, i: usize, data: &[u8]) {
+        let line = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]);
+        if line.is_some() && line == self.speaker.pin {
+            let dev = &mut self.periph.i2s[i];
+            let levels = dev.line_levels(data);
+            dev.frames_out += levels.len() as u64;
+            let rate = dev.tx_frame_rate();
+            let now = self.cycles;
+            self.speaker.line(now, rate, &levels);
+            return;
+        }
         let mut samples = self.periph.i2s[i].samples_of(data);
         if self.periph.i2s[i].serial_out() {
             if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
+                self.i2s_pins(i, true);
                 let dev = &mut self.periph.i2s[i];
                 let (rate, channels) = (dev.tx_frame_rate(), dev.channels() as u8);
                 self.board.i2s_output(pin, rate, channels, &mut samples);
@@ -682,7 +697,15 @@ impl SocBus {
         let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 40);
         let rate = dev.rx_rate();
+        if pin.is_some() { self.i2s_pins(i, false); }
         pin.and_then(|pin| self.board.i2s_input(pin, rate, 1, frames)).unwrap_or_default()
+    }
+    /// Tell the board which side of unit `i` moves data and which I2S clocks the GPIO matrix
+    /// puts on the pins (`esp_soc::board::I2sPins`).
+    fn i2s_pins(&mut self, i: usize, tx: bool) {
+        let (sel, i2s) = (&self.periph.gpio.g.func_out_sel, &self.periph.i2s);
+        let pins = esp_soc::board::I2sPins::of(i as u8, tx, 40, |p| sel[p as usize] & 0x1ff, &i2s::SIG_CLOCKS, |u, t| i2s[u as usize].side(t));
+        self.board.i2s_pins(&pins);
     }
     /// A TDM source on the receiver's data input: the slots of `bytes` of receive data as the
     /// source sends them (`tdm_slots` a frame), when the source sends a TDM frame the receiver's
@@ -698,6 +721,7 @@ impl SocBus {
         let slots = channels as usize * per_word;
         let frames = (bytes / (word * channels)) as usize;
         let rate = dev.rx_rate();
+        self.i2s_pins(i, false);
         let wire = self.board.i2s_input(pin, rate, slots as u8, frames)?;
         Some((wire, per_word))
     }
@@ -1288,7 +1312,8 @@ mod tests {
         start(&mut b, I2S0);
         b.i2s_step(1000);
         assert_eq!(played.lock().unwrap().as_slice(), [(25, 44_100, 2, sent.to_vec())], "the frames as the buffer holds them, left first");
-        assert_eq!(b.periph.i2s[0].pcm, sent.map(|v| v / 2), "the host hears the amplifier");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut b), Some((sent.map(|v| v / 2).to_vec(), 44_100, 2)), "the host hears the amplifier");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut b), None, "once");
         assert_ne!(b.periph.i2s[0].int_raw & i2s::INT_OUT_EOF, 0);
         // I2S1 on a pin of its own; I2S0's routing does not carry it
         played.lock().unwrap().clear();

@@ -41,7 +41,7 @@ ports = [
 # a short tap toggling the chat; config.json: the `-pdm` build for the PDM microphone). The panel
 # is on quad SPI: D0..D3 on GPIO 11..14, no D/C line. No schematic is published: the
 # amplifier and microphone parts are unnamed (a generic I2S amplifier and microphone stand in).
-# The microSD slot is not modelled.
+# The microSD card is not modelled (its pins are listed).
 [common.wiring]
 outputs = ["speaker"]
 load = { base_ma = 110, terms = [{ of = "backlight", ma = 120 }] }
@@ -50,6 +50,9 @@ bus = [
   { id = "spi", kind = "spi", sclk = 9, mosi = 11 },
   { id = "amp", kind = "i2s", mclk = 21, bclk = 18, ws = 16, dout = 17 },
   { id = "mic", kind = "i2s", bclk = 42, ws = 45, din = 46 },
+  # the TF socket's four data lines, from Guition's board support for the JC3636W518:
+  # https://github.com/Guition-JC/Guition/blob/df479feaa903231bcdd60217b66647a6c8fce183/components/board/guition_boards/jc3636w518/board_devices.yaml#L107-L126
+  { id = "sd", kind = "sdmmc", clk = 3, cmd = 4, data = [2, 1, 6, 5] },
 ]
 part = [
   { id = "touch", chip = "cst816", variant = "cst816s", bus = "i2c", address = 0x15, int = 41, reset = { from = "gpio40", active = "low" } },
@@ -58,12 +61,13 @@ part = [
   # the round glass, mounted half a turn (xiaozhi mirrors both axes)
   { id = "lcd", chip = "st77916", bus = "spi", cs = 10, reset = { from = "gpio47", active = "low" }, backlight = 15, glass = { base = "ST77916", name = "ST77916-taiji", width = 360, height = 360, upside_down = true }, guess = "the glass is taken as mounted half a turn because xiaozhi mirrors both axes" },
   { id = "mic", chip = "i2s_mic", i2s = "mic", din = 46, guess = "the microphone is unnamed: a generic I2S or PDM microphone stands in" },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 0 }]
 
 [common.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [48] }
+# the amplifier's enable (high = on)
+speaker = 48
 
 [[device]]
 id = "taiji-pi-s3"

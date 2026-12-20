@@ -78,7 +78,7 @@ input = [
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = { all = ["gpio46"] }
+speaker = "gpio46"
 # the motor runs on ALDO3 while GPIO18 drives its transistor
 vibration = { all = ["pmic.aldo3", "gpio18"] }
 
@@ -150,6 +150,7 @@ te = 13
 reset = { from = "gpio8", active = "low" }
 supply = "pmic.aldo2"
 
+# https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06/blob/3de8684cc3b27a8b6aa920157ecf399287528181/examples/arduino/libraries/board_config/pin_config.h#L21-L25
 [[device.wiring.part]]
 id = "sd"
 chip = "sdcard"

@@ -45,7 +45,8 @@ ports = [
 # four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
 # f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
 # its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
-# modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26) is taken as on.
+# modelled: the NS4150B amplifier's enable (GPIO 53). The backlight is the LEDC's PWM on GPIO 26,
+# low = lit: Waveshare's BSP sets `output_invert` and xiaozhi `DISPLAY_BACKLIGHT_OUTPUT_INVERT true`.
 [common.wiring]
 load = { base_ma = 250 }
 bus = [
@@ -55,7 +56,9 @@ bus = [
   { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
 ]
 part = [
-  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703" },
+  # the backlight: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_4b/esp32_p4_wifi6_touch_lcd_4b.c#L547-L556,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-p4-wifi6-touch-lcd/config.h#L25-L88 (each board's pin and polarity)
+  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703", backlight = { from = "gpio26", active = "low" } },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9 },
   # the echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P
@@ -87,6 +90,7 @@ components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
 look = { pixels = [800, 800], touch = [800, 800], screen = [8.0, 8.0, 70.0, 70.0], screen_shape = "round" }
 
 [device.wiring]
+# the XC boards' backlight as the 4B's: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_xc/esp32_p4_wifi6_touch_lcd_xc.c#L759-L768
 part = [{ id = "lcd", chip = "jd9365", glass = { base = "JD9365", name = "JD9365", width = 800, height = 800 } }]
 
 [[device]]
@@ -111,7 +115,8 @@ components = ["ili9881c", "gt911", "es8311", "es7210", "sdcard"]
 look = { width = 170.0, height = 100.0, pixels = [720, 1280], touch = [720, 1280], screen = [6.0, 6.0, 156.0, 88.0], screen_rotation = 90, label_at = [85.0, 97.0] }
 
 [device.wiring]
-part = [{ id = "lcd", chip = "ili9881c", panel = "ILI9881C" }]
+# the X boards' backlight is high = lit (no `output_invert`): https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_x/esp32_p4_wifi6_touch_lcd_x.c#L979-L987
+part = [{ id = "lcd", chip = "ili9881c", panel = "ILI9881C", backlight = 26 }]
 
 [[device]]
 id = "esp32-p4-wifi6-touch-lcd-8"
@@ -123,7 +128,7 @@ components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
 look = { width = 190.0, height = 120.0, pixels = [800, 1280], touch = [800, 1280], screen = [8.0, 8.0, 172.0, 104.0], screen_rotation = 90, label_at = [95.0, 117.0] }
 
 [device.wiring]
-part = [{ id = "lcd", chip = "jd9365", panel = "JD9365" }]
+part = [{ id = "lcd", chip = "jd9365", panel = "JD9365", backlight = 26 }]
 
 [[device]]
 id = "esp32-p4-wifi6-touch-lcd-10.1"
@@ -140,7 +145,7 @@ look = { width = 235.0, height = 145.0, pixels = [800, 1280], touch = [800, 1280
 # both silicon revisions; m5emu runs the v3 builds. Sizes approximate.
 
 [device.wiring]
-part = [{ id = "lcd", chip = "jd9365", panel = "JD9365" }]
+part = [{ id = "lcd", chip = "jd9365", panel = "JD9365", backlight = 26 }]
 
 [[device]]
 id = "esp32-p4-wifi6-touch-lcd-4.3"
@@ -164,7 +169,8 @@ components = ["hx8394", "gt911", "es8311", "es7210", "sdcard"]
 look = { width = 78.0, height = 132.0, pixels = [720, 1280], touch = [720, 1280], screen = [7.0, 8.0, 63.0, 112.0], label_at = [39.0, 128.0] }
 
 [device.wiring]
-part = [{ id = "lcd", chip = "hx8394", panel = "HX8394" }]
+# high = lit (no `output_invert`): https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_5/esp32_p4_wifi6_touch_lcd_5.c#L329-L337
+part = [{ id = "lcd", chip = "hx8394", panel = "HX8394", backlight = 26 }]
 
 [[device]]
 id = "esp32-p4-wifi6-touch-lcd-7b"
@@ -176,4 +182,5 @@ components = ["ek79007", "gt911", "es8311", "es7210", "sdcard"]
 look = { width = 170.0, height = 108.0, pixels = [1024, 600], touch = [1024, 600], screen = [7.0, 9.0, 155.0, 90.0], label_at = [85.0, 105.0] }
 
 [device.wiring]
-part = [{ id = "lcd", chip = "ek79007", panel = "EK79007" }]
+# GPIO 32, low = lit: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_7b/esp32_p4_wifi6_touch_lcd_7b.c#L337-L344
+part = [{ id = "lcd", chip = "ek79007", panel = "EK79007", backlight = { from = "gpio32", active = "low" } }]

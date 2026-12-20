@@ -25,14 +25,16 @@ psram_mb = 8
 # Pins and parts from xiaozhi-esp32 (commit 2aadcea) `main/boards/chd/chd-esp32s3-eye/config.h`
 # and `chd_esp32s3_eye_board.cc` (ST7789 in SPI mode 0, RGB order, inverted, no reset line; the
 # camera's SCCB on the codec's I2C port, `pin_sscb_sda = -1`; `Es8311AudioCodec` with the PA pin),
-# the module from the board's README. The camera's DVP: XCLK 15, PCLK 13, VSYNC 6, HREF 7, D0..D7
-# 11, 9, 8, 10, 12, 18, 17, 16. The amplifier and the microphone are not named.
+# the module from the board's README. The camera has no PWDN or reset pin. The amplifier and the
+# microphone are not named.
 [device.wiring]
 load = { base_ma = 140, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
   { id = "spi", kind = "spi", sclk = 21, mosi = 47 },
   { id = "i2s", kind = "i2s", mclk = 2, bclk = 42, ws = 45, dout = 46, din = 41 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/chd/chd-esp32s3-eye/config.h#L44-L58
+  { id = "dvp", kind = "dvp", xclk = 15, pclk = 13, vsync = 6, href = 7, data = [11, 9, 8, 10, 12, 18, 17, 16] },
 ]
 key = [{ id = "boot", pin = 0 }]
 
@@ -45,18 +47,20 @@ i2s = "i2s"
 dout = 46
 din = 41
 
-# the amplifier has no model: GPIO 40 switches it on, which gates the codec's playback (and, as
-# in the Rust wiring, holds the codec in reset while off)
+# the amplifier has no model: GPIO 40 switches it on; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
 enable = 40
+guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 [[device.wiring.part]]
 id = "camera"
 chip = "ov2640"
 bus = "i2c"
 address = 0x30
+dvp = "dvp"
 guess = "the sensor is not named: the OV2640 of the ESP32-S3-EYE, whose camera and display pins this board repeats one for one"
 
 [[device.wiring.part]]

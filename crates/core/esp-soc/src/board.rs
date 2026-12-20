@@ -86,9 +86,15 @@ pub struct I80Transfer<'a> {
     pub phases: &'a [I80Phase<'a>],
 }
 
+pub use esp_periph::i2s::{I2sClock, I2sClockKind, I2sPins, I2sSide};
+
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
+    /// The rate the SoC's time (every `VirtualCycle` it passes) counts at, cycles a second: its
+    /// `Soc::CPU_HZ`, whatever clock the firmware gives its CPU. The SoC says so when it takes
+    /// the board (`attach_board_devices`), before any time passes.
+    fn set_time_base(&mut self, _cycles_per_second: u64) {}
     /// GPIO output level changes, in order.
     fn gpio_changes(&mut self, _changes: &[(u8, bool)]) {}
     /// Output changes at the SoC bus cycle. The drive masks also expose output-enable
@@ -149,6 +155,10 @@ pub trait BoardModel: emu_snap::Snap {
     fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
     /// Sound from the host's microphone: mono samples at `rate`, for whatever on the board listens.
     fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    /// Before an I2S transfer (`i2s_input`, `i2s_output`): the mode of the side that moves the
+    /// data and the I2S clocks on the pins, so that each part hears only what its clock pins
+    /// let it. A SoC that never calls it leaves every part taken as clocked.
+    fn i2s_pins(&mut self, _pins: &I2sPins) {}
     /// What drives the SoC's I2S data input `pin`: `frames` frames of `slots` interleaved
     /// samples at `rate`, the SoC's clocks. `None` when nothing drives the pin (it reads zeros).
     fn i2s_input(&mut self, _pin: u8, _rate: u32, _slots: u8, _frames: usize) -> Option<Vec<i16>> { None }
@@ -156,13 +166,14 @@ pub trait BoardModel: emu_snap::Snap {
     /// (several slots in each word-select period): a SoC without a TDM receiver takes such a frame
     /// as wider words. `None` for a standard frame or nothing on the pin.
     fn i2s_input_tdm_bits(&self, _pin: u8) -> Option<u8> { None }
-    /// Samples the SoC sends on its I2S data output `pin` (interleaved, `channels` a frame):
-    /// whatever is on the pin turns them into what reaches the speaker, in place. Untouched when
-    /// nothing modelled is there.
+    /// Samples the SoC sends on its audio output `pin` (interleaved, `channels` a frame): an I2S
+    /// data output's slots, the PCM a PDM output carries, or the sound the SoC makes on the
+    /// board's speaker pin (`speaker_pin`). Whatever is on the pin turns them into what reaches
+    /// the speaker, in place. Untouched when nothing modelled is there.
     fn i2s_output(&mut self, _pin: u8, _rate: u32, _channels: u8, _samples: &mut [i16]) {}
-    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM or the
-    /// DAC) rather than from a digital audio interface. The chip model turns what it drives
-    /// there into audio samples.
+    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM, the
+    /// level software drives, or the ESP32's DAC) rather than from a digital audio interface.
+    /// The SoC turns what it drives there into audio samples (`pinaudio::PinSpeaker`).
     fn speaker_pin(&self) -> Option<u8> { None }
     /// Board state for the host: the members of a JSON object, without the braces.
     fn host_state(&self) -> String { String::new() }
@@ -188,6 +199,9 @@ pub trait BoardModel: emu_snap::Snap {
     fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> { None }
     /// Small RGB preview of what the camera is looking at (for the UI), if a picture is loaded.
     fn camera_preview(&self, _w: u32, _h: u32) -> Option<Vec<u8>> { None }
+    /// The SoC pins the camera drives its DVP port on, where the board says (None: the frames
+    /// reach the SoC's camera interface however its pins are routed).
+    fn camera_dvp(&self) -> Option<DvpPins> { None }
     /// A complete frame from the LCD_CAM RGB interface (RGB565 little-endian, `w`x`h`).
     fn lcd_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
     /// A packet from the SoC's MIPI-DSI host: its data type and payload (the two parameter bytes
@@ -269,25 +283,29 @@ emu_snap::snap_dyn!(dyn BoardModel, dyn BoardModel + Send);
 
 /// The PWM signals a SoC's pins carry, as last told to the board: each SoC asks its LEDC and
 /// MCPWM models (`Soc::pwm_output`) after something that can change them, and the board hears
-/// of every pin whose signal changed through `BoardModel::pwm_changed`.
+/// of every pin whose signal changed through `BoardModel::pwm_changed`; so does the board's
+/// speaker on a pin (`speaker`, which the SoC also tells of software's levels on the pin).
 #[derive(emu_snap::Snap)]
-pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64 }
+pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64, pub speaker: crate::pinaudio::PinSpeaker }
 impl PwmPins {
-    pub fn new(pins: u8) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0 } }
+    /// `pins` pins, on a SoC whose cycles count `cpu_hz` a second.
+    pub fn new(pins: u8, cpu_hz: u64) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0, speaker: crate::pinaudio::PinSpeaker::new(cpu_hz) } }
     /// Ask `output` (frequency, high time scaled to 0..65535) for every pin and tell the board
-    /// of the changes, the high time as a fraction.
-    pub fn deliver(&mut self, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+    /// of the changes at cycle `now`, the high time as a fraction.
+    pub fn deliver(&mut self, now: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
         for (pin, last) in self.last.iter_mut().enumerate() {
             let signal = output(pin as u8);
             if signal != *last {
                 *last = signal;
-                board.pwm_changed(pin as u8, signal.map(|(hz, duty)| (hz, duty as f64 / 65535.0)));
+                let signal = signal.map(|(hz, duty)| (hz, duty as f64 / 65535.0));
+                self.speaker.pwm(now, pin as u8, signal);
+                board.pwm_changed(pin as u8, signal);
             }
         }
     }
     /// `deliver` when a PWM unit's counter of latched duty updates moved since the last call.
-    pub fn deliver_if_latched(&mut self, latched: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
-        if latched != self.latched { self.latched = latched; self.deliver(board, output); }
+    pub fn deliver_if_latched(&mut self, latched: u64, now: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+        if latched != self.latched { self.latched = latched; self.deliver(now, board, output); }
     }
 }
 
@@ -300,3 +318,8 @@ impl BoardModel for NoBoard {
     fn name(&self) -> &'static str { "none" }
     fn uses_gpio_edges(&self) -> bool { false }
 }
+
+/// A camera's DVP port on the SoC's pins: the pixel clock, frame sync, line valid and D0..D7 (the
+/// sensor's eight upper bits, as esp32-camera numbers them).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DvpPins { pub pclk: u8, pub vsync: u8, pub href: u8, pub data: [u8; 8] }

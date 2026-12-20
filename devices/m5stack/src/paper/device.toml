@@ -49,6 +49,8 @@ part = [
   { id = "env", chip = "sht30", bus = "i2c", address = 0x44 },
   { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], int = 36 },
   { id = "epd", chip = "it8951", bus = "spi", cs = 15, busy = 27, supply = "epd_power", backlight = "low", turns = 1 },
+  # the card's CLK, MOSI (CMD), MISO (D0), CS (D3) in M5Unified's SD pin table:
+  # https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L247
   { id = "card", chip = "sdcard", bus = "spi", cs = 4 },
 ]
 key = [
@@ -59,7 +61,7 @@ key = [
 ladder = [{ pin = 35, idle_v = 1.95, guess = "the cell reads 3.9 V (GPIO35 behind the 1:2 divider)" }]
 
 [device.wiring.lines]
-epd_power = { all = ["gpio23"] }
+epd_power = "gpio23"
 
 [device.look]
 width = 66.0

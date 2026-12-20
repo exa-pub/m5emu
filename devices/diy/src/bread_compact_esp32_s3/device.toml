@@ -196,12 +196,14 @@ bus = [
   { id = "i2s_spk", kind = "i2s", bclk = 40, ws = 41, dout = 39 },
   { id = "spi", kind = "spi", sclk = 19, mosi = 20 },
   { id = "sccb", kind = "i2c", sda = 4, scl = 5 },
+  # no PWDN or reset: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/bread-compact-wifi-s3cam/config.h#L38-L53
+  { id = "dvp", kind = "dvp", xclk = 15, pclk = 13, vsync = 6, href = 7, data = [11, 9, 8, 10, 12, 18, 17, 16] },
 ]
 part = [
   { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 39 },
   { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 42 },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 45, dc = 47, reset = { from = "gpio21", active = "low" }, backlight = "gpio38", glass = { base = "ST7789", name = "ST7789-240x320", width = 240, height = 320 } },
-  { id = "camera", chip = "ov2640", bus = "sccb", address = 0x30, guess = "the camera is taken to be an OV2640 (the board README's; the kit is sold with others)" },
+  { id = "camera", chip = "ov2640", bus = "sccb", address = 0x30, dvp = "dvp", guess = "the camera is taken to be an OV2640 (the board README's; the kit is sold with others)" },
 ]
 
 [[device]]

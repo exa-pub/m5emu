@@ -47,8 +47,9 @@ ports = [
 # (config.h, the `_1` and `_2` pins; `esp_vocat.cc`: `DetectPcbVersion` drives GPIO 48 low and
 # probes the ES8311: it answers on V1.0, whose codec is not switched, and not on V1.2 until GPIO
 # 48 is high; the panel's reset is active high on V1.2; the fuel gauge at 0x55) and the V1.2 user
-# guide and schematic (as the README summarises them). The head touch pads (the S3's touch
-# sensor), the microSD slot and the SAM8108 power switch are not modelled.
+# guide and schematic (as the README summarises them). The microSD slot runs 1-bit SDMMC on the
+# same pins on both revisions (xiaozhi's `SD_*`). The head touch pads (the S3's touch sensor), the
+# microSD card (its pins are listed) and the SAM8108 power switch are not modelled.
 [common.wiring]
 outputs = ["speaker", "led"]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
@@ -58,6 +59,8 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 42, bclk = 40, ws = 39, dout = 41 },
   # quad SPI: SCLK 18, D0..D3 46, 13, 11, 12
   { id = "lcd", kind = "spi", sclk = 18, mosi = 46 },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp_vocat/include/bsp/esp_vocat.h#L127-L132
+  { id = "sd", kind = "sdmmc", clk = 16, cmd = 38, data = [17, 255, 255, 255] },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 41, bus_power = "codecs", supply = "codecs" },
@@ -68,6 +71,7 @@ part = [
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68, guess = "the BMI270's address is the driver's default" },
   { id = "lcd", chip = "st77916", bus = "lcd", cs = 14, reset = "lcd_reset", backlight = "gpio44" },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 0 }]
 

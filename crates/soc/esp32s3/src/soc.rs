@@ -199,7 +199,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.ram.write(0x38, cause | (cause << 6));
         // the watchdog (`p.rtc.wdt`) is the new one: disarmed by the reset; the ROM re-arms it
         p.route_usb_phy();                              // RTC_CNTL_USB_CONF survives the reset
-        p.i2s0.pcm = old.i2s0.pcm; p.i2s0.frames_out = old.i2s0.frames_out; p.i2s1.pcm = old.i2s1.pcm; p.i2s1.frames_out = old.i2s1.frames_out;   // keep the captured audio continuous
+        p.i2s0.pcm = old.i2s0.pcm; p.i2s0.pcm_channels = old.i2s0.pcm_channels; p.i2s0.frames_out = old.i2s0.frames_out; p.i2s1.pcm = old.i2s1.pcm; p.i2s1.pcm_channels = old.i2s1.pcm_channels; p.i2s1.frames_out = old.i2s1.frames_out;   // keep the captured audio continuous
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.invalidate_tlb();
         self.reset_approximate_cache();
@@ -265,6 +265,7 @@ impl esp_soc::SocBus for SocBus {
         let p = &self.periph;
         let mut s = format!("[emu] i2s frames out: {} (i2s0 @ {} Hz) {} (i2s1 @ {} Hz)\n", p.i2s0.frames_out, p.i2s0.sample_rate, p.i2s1.frames_out, p.i2s1.sample_rate);
         { let r = self.board.report(); if !r.is_empty() { s += &r; s += "\n"; } }
+        if let Some(r) = self.pwm.speaker.report() { s += &r; s += "\n"; }
         { let w = p.wifi.air.report(); if !w.is_empty() { s += &w; s += "\n"; } }
         { let u = p.usb_otg.host.report(); if !u.is_empty() { s += &u; s += "\n"; } }
         { let (a, sh, r) = (&p.aes, &p.sha, &p.rsa);
@@ -305,10 +306,9 @@ impl esp_soc::SocBus for SocBus {
 
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { let a = self.periph.audio(); (&a.pcm, a.sample_rate) }
     fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
-        let a = if self.periph.i2s1.frames_out > self.periph.i2s0.frames_out { &mut self.periph.i2s1 } else { &mut self.periph.i2s0 };
-        Some((std::mem::take(&mut a.pcm), a.sample_rate, 1))
+        let i2s = esp_periph::i2s::take_host_audio([&mut self.periph.i2s0, &mut self.periph.i2s1]);
+        self.pwm.speaker.host_audio(self.cycles, i2s, &mut *self.board)
     }
     fn camera_frames(&self) -> u64 { self.periph.lcd_cam.frames }
     fn flash_image(&self) -> &[u8] { &self.flash }

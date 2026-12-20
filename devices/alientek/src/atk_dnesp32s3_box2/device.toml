@@ -36,7 +36,7 @@ psram_mb = 8
 # P1.2 SYS_POW (the supply latch), P1.4 the modem's enable, P1.5 the 3.3 V A rail, P1.0 USB_SEL,
 # P1.3 VBUS_EN, P1.6 CHG_CTRL (outputs), P1.7 CHRG (low = on USB). The LCD's RD is GPIO 10 (held
 # high). The SC7A20 the unit carries is not used by the image and not modelled; the battery is
-# not modelled.
+# not modelled, nor is the microSD card (its pins, on an SPI bus of its own, are listed).
 [device.wiring]
 outputs = ["speaker", "power latch"]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 80 }] }
@@ -45,6 +45,9 @@ bus = [
   { id = "lcd", kind = "i80", wr = 11, data = [13, 9, 8, 7, 6, 5, 4, 3] },
   { id = "i2s", kind = "i2s", mclk = 38, bclk = 40, ws = 42, dout = 41, din = 39 },
   { id = "modem", kind = "uart", tx = 43, rx = 44 },
+  # the card's SPI and select (`SPISD_PIN_TS`):
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/alientek/atk-dnesp32s3-box2-4g/config.h#L26-L29
+  { id = "sd_spi", kind = "spi", sclk = 17, mosi = 16, miso = 18 },
 ]
 part = [
   { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", din = 39, dout = 41 },
@@ -54,6 +57,7 @@ part = [
   # the backlight: GPIO 21's PWM, high = lit
   { id = "lcd", chip = "st7789", bus = "lcd", cs = 14, dc = 12, backlight = 21 },
   { id = "4g", chip = "ml307", bus = "modem", supply = "io.p12", guess = "the modem is fitted (the 4G edition), and the Wi-Fi build leaves it switched off" },
+  { id = "sd", part = "microSD", bus = "sd_spi", cs = 15 },
 ]
 key = [
   { id = "r", pin = 0 },

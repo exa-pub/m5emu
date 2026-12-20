@@ -221,7 +221,10 @@ impl esp_soc::SocBus for SocBus {
 
     fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let i2s = esp_periph::i2s::take_host_audio([&mut self.periph.i2s]);
+        self.pwm.speaker.host_audio(self.cycles, i2s, &mut *self.board)
+    }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi_mac.air.host_state() }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[s] == line).collect() }
@@ -233,6 +236,7 @@ impl esp_soc::SocBus for SocBus {
         if self.periph.rmt.rmt.tx_count > 0 { r.push(format!("[emu] rmt: {} transmissions", self.periph.rmt.rmt.tx_count)); }
         if self.periph.radio.scans > 0 { r.push(format!("[emu] 802.15.4: {} energy scans, last channel {} = {} dBm", self.periph.radio.scans, self.periph.radio.channel(), self.periph.radio.ed_rss)); }
         let b = self.board.report(); if !b.is_empty() { r.push(b); }
+        r.extend(self.pwm.speaker.report());
         let wifi = self.periph.wifi_mac.air.report();
         if !wifi.is_empty() { r.push(wifi); }
         if let Some(h) = &self.pc_hist {

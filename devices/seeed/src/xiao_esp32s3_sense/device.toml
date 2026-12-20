@@ -17,9 +17,8 @@ package = "ESP32-S3R8"
 flash_mb = 8
 psram_mb = 8
 
-# Pins from the Seeed wiki's pin map and esp32-camera's `CAMERA_MODEL_XIAO_ESP32S3` (the wiki's
-# camera examples): XCLK 10, SIOD 40, SIOC 39, D7..D0 on 48, 11, 12, 14, 16, 18, 17, 15, VSYNC
-# 38, HREF 47, PCLK 13, no PWDN or reset line; the microphone's clock on 42 and data on 41; the
+# Pins from the Seeed wiki's pin map and arduino-esp32's `CAMERA_MODEL_XIAO_ESP32S3` (the wiki's
+# camera examples): SIOD 40, SIOC 39, no PWDN or reset line; the microphone's clock on 42 and data on 41; the
 # microSD's SCK 7, MISO 8, MOSI 9, CS 21 — the same pin as the LED, which therefore lights
 # while the card is selected. The boot key on G0, the user LED on G21 (lit while low).
 [common.wiring]
@@ -28,11 +27,13 @@ bus = [
   { id = "spi", kind = "spi", sclk = 7, mosi = 9, miso = 8 },
   { id = "sccb", kind = "i2c", sda = 40, scl = 39 },
   { id = "pdm", kind = "i2s", ws = 42, din = 41 },
+  # D0..D7 the sensor's Y2..Y9: https://github.com/espressif/arduino-esp32/blob/77306fc929daf6b2af3a97d7067833d360b2005b/libraries/ESP32/examples/Camera/CameraWebServer/camera_pins.h#L201-L218
+  { id = "dvp", kind = "dvp", xclk = 10, pclk = 13, vsync = 38, href = 47, data = [15, 17, 18, 16, 14, 12, 11, 48] },
 ]
 part = [
   { id = "sd", chip = "sdcard", bus = "spi", cs = 21 },
   { id = "mic", chip = "msm261d4030h1cpm", i2s = "pdm", din = 41 },
-  { id = "camera", chip = "ov5640", bus = "sccb", address = 0x3c },
+  { id = "camera", chip = "ov5640", bus = "sccb", address = 0x3c, dvp = "dvp" },
 ]
 key = [{ id = "boot", pin = 0 }]
 
@@ -95,7 +96,7 @@ title = "Seeed Studio XIAO ESP32-S3"
 summary = "ESP32-S3R8, the user LED on G21"
 parts = ["wifi"]
 passive = []
-wiring.bus = [{ id = "spi", omit = true }, { id = "sccb", omit = true }, { id = "pdm", omit = true }]
+wiring.bus = [{ id = "spi", omit = true }, { id = "sccb", omit = true }, { id = "pdm", omit = true }, { id = "dvp", omit = true }]
 wiring.part = [{ id = "sd", omit = true }, { id = "mic", omit = true }, { id = "camera", omit = true }]
 [device.look]
 height = 21.0

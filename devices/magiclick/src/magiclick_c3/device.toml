@@ -30,8 +30,8 @@ bus = [
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 7, dout = 10 },
-  # the amplifier has no model: the PA line switches it on, which gates the codec's playback (and,
-  # as in the Rust wiring, holds the codec in reset while off)
+  # the amplifier has no model: the PA line switches it on; off, it silences the
+  # speaker while the codec keeps its registers and its microphone input
   { id = "amp", after = "codec", enable = "speaker", guess = "no schematic or vendor page of a C3 MagiClick exists: the amplifier is taken as switched by the PA line" },
   # no reset line; GPIO 9 lights the panel while low
   { id = "lcd", bus = "spi", cs = 20, dc = 21, backlight = { from = "gpio9", active = "low", pull = "up" } },
@@ -40,7 +40,7 @@ key = [{ id = "key", pin = 2 }]
 strip = [{ id = "led", pin = 0, leds = 1 }]
 
 [common.wiring.lines]
-speaker = { all = [11] }
+speaker = 11
 
 # No drawing of a C3 MagiClick exists: drawn as the S3 MagiClick 2.5's keycap shell (38 mm,
 # the glass under the cap, which is the key), USB-C at the bottom, the LED at a corner. An

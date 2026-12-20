@@ -15,6 +15,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catalog  # noqa: E402
 import doclint  # noqa: E402
+import pinshare  # noqa: E402
 import regress  # noqa: E402
 import wiring_probe  # noqa: E402
 
@@ -264,6 +265,71 @@ class Wiring(unittest.TestCase):
         self.assertIn("| 9 | key `boot` (b) |", text)
         self.assertIn("| 5 | lcd (st7789) backlight; line `bl` |", text)
         self.assertIn("- `bl`: gpio5, active low", text)
+
+
+class SharedPins(unittest.TestCase):
+    """scripts/pinshare.py: the classes of shared pins on made-up boards."""
+    CORE2 = {"chip": {"soc": "esp32"}, "expansion": [[32, "Port A SDA"]], "wiring": {
+        "bus": [{"id": "i2c", "kind": "i2c", "sda": 32, "scl": 33},
+                {"id": "i2s", "kind": "i2s", "bclk": 12, "ws": 0, "dout": 2, "din": 34}],
+        "part": [{"id": "mic", "chip": "microphone", "i2s": "i2s", "din": 34},
+                 {"id": "amp", "chip": "ns4168", "i2s": "i2s", "dout": 2, "enable": "speaker"},
+                 {"id": "rtc", "chip": "bm8563", "bus": "i2c", "address": 0x51}],
+        "lines": {"speaker": 25}}}
+
+    def classes(self, dev):
+        return {pin: cls for pin, cls, _ in pinshare.shared(dev)}
+
+    def test_a_pdm_clock_on_a_word_clock_and_the_other_uses_of_a_pin(self):
+        got = self.classes(self.CORE2)
+        self.assertEqual(got[0], ["strap-output", "pdm-on-ws"])
+        self.assertEqual(got[12], ["strap-output"])
+        self.assertEqual(got[32], ["header-bus"])
+        self.assertNotIn(34, got, "a data line of one part is no sharing")
+        self.assertNotIn(25, got, "a line one part reads")
+
+    def test_two_parts_on_one_clock_and_what_no_class_explains(self):
+        dev = {"chip": {"soc": "esp32s3"}, "wiring": {
+            "bus": [{"id": "i2s", "kind": "i2s", "mclk": 2, "bclk": 17, "ws": 47, "dout": 15, "din": 16},
+                    {"id": "spi", "kind": "spi", "sclk": 7, "mosi": 6, "miso": 8}],
+            "part": [{"id": "dac", "chip": "es8311", "i2s": "i2s", "dout": 15},
+                     {"id": "adc", "chip": "es7210", "i2s": "i2s", "din": 16},
+                     {"id": "lcd", "chip": "st7789", "bus": "spi", "cs": 5, "dc": 8},
+                     {"id": "touch", "chip": "ft6336u", "int": 7}]}}
+        got = self.classes(dev)
+        self.assertEqual((got[2], got[17], got[47]), (["shared-mclk"], ["i2s-duplex"], ["i2s-duplex"]))
+        self.assertEqual(got[8], ["dc-on-miso"])
+        self.assertEqual(got[7], ["unclassified"], "an interrupt on a bus clock")
+
+    def test_flash_pins_and_the_board_kits_pdm_list(self):
+        dev = {"chip": {"soc": "esp32s3", "package": "ESP32-S3R8"}, "wiring": {"key": [{"id": "a", "pin": 35}, {"id": "b", "pin": 28}]}}
+        self.assertEqual(self.classes(dev), {28: ["flash-dual"], 35: ["flash-pin"]})
+        dev["chip"]["psram"] = "quad"
+        self.assertEqual(self.classes(dev), {28: ["flash-dual"]})
+        self.assertIn("spm1423", pinshare.PDM)
+        self.assertTrue(all(c in pinshare.CLASSES for c in ("unclassified", "pdm-on-ws")))
+
+    def test_a_cameras_outputs_on_strapping_pins(self):
+        dev = {"chip": {"soc": "esp32s3"}, "wiring": {
+            "bus": [{"id": "dvp", "kind": "dvp", "xclk": 46, "pclk": 45, "vsync": 3, "href": 7, "data": [11, 9, 8, 10, 12, 18, 17, 16]}],
+            "part": [{"id": "camera", "chip": "ov2640", "dvp": "dvp"}]}}
+        got = self.classes(dev)
+        self.assertEqual((got[45], got[3], got[46]), (["strap-camera"], ["strap-jtag"], ["strap-output"]))
+        self.assertNotIn(7, got)
+
+    def test_an_sd_cards_lines_on_strapping_pins(self):
+        dev = {"chip": {"soc": "esp32s3"}, "wiring": {
+            "bus": [{"id": "sd", "kind": "sdmmc", "clk": 48, "cmd": 45, "data": [47, 255, 255, 255]},
+                    {"id": "spi", "kind": "spi", "sclk": 12, "mosi": 11, "miso": 13}],
+            "part": [{"id": "sd", "part": "microSD", "bus": "sd"},
+                     {"id": "card", "chip": "sdcard", "bus": "spi", "cs": 46},
+                     {"id": "lcd", "chip": "st7789", "bus": "spi", "cs": 10, "dc": 0}]}}
+        got = self.classes(dev)
+        self.assertEqual((got[45], got[46]), (["strap-sd"], ["strap-sd"]))
+        self.assertEqual(got[0], ["strap-output"], "a display's D/C is no card line")
+
+    def test_the_tree_has_no_unexplained_shared_pin(self):
+        self.assertEqual(pinshare.check(), [])
 
 
 class WiringProbe(unittest.TestCase):

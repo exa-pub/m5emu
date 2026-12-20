@@ -77,6 +77,9 @@ pub struct SocBus {
     coproc_board_enable: bool,
     /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
     board_edges: bool,
+    /// the PWM signals the pins carry as the board last heard of them, and the board's speaker on
+    /// a pin (`pwm.speaker`), which also hears the levels software drives there
+    pub(crate) pwm: esp_soc::board::PwmPins,
     /// when the board's parts last caught up
     board_at: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
@@ -130,7 +133,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, board_at: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(),
         }.with_pages()
     }
@@ -190,7 +193,9 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
+        self.pwm.speaker.attach(&*self.board);
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         // the LP I2C controller reaches the same chips, where its pads are theirs: a third
@@ -346,6 +351,8 @@ impl SocBus {
             0x5008_E380 => self.psram_mmu_index = v & 0x3ff,
             _ => {
                 self.periph.write32(a, v);
+                // LEDC, MCPWM, the GPIO matrix, HP_SYS_CLKRST (their clocks): what the pins' PWM signals are
+                if matches!(a >> 12, 0x500D3 | 0x500C0 | 0x500C1 | 0x500E0 | 0x500E6) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
                 if self.periph.sdmmc.pending() { self.run_sdmmc(); }
                 if self.periph.sha.dma_pending { self.sha_dma_step(); }
@@ -368,9 +375,16 @@ impl SocBus {
         }
     }
 
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
+    }
+
     fn deliver_gpio_output(&mut self) {
         let g = &mut self.periph.gpio;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        self.pwm.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
         // the co-processor's enable: pulled up on the board, so high unless driven low
         if let Some((cp, pin)) = &mut self.coproc {
@@ -533,6 +547,9 @@ impl SocBus {
         self.advance_coprocessor();
         self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow, a fade's steps at theirs
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         self.deliver_rmt_frames();
         self.periph.gpio.input_changes.clear();
         // the board's parts act when one of them is due and at least every BOARD_STEP (what a

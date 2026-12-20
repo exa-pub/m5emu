@@ -141,6 +141,7 @@ impl esp_soc::SocBus for SocBus {
         self.psram_mmu_ctrl = 0;
         self.mmu_changed();
         self.attach_board_devices();
+        self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.lp.sw_reset }
@@ -187,10 +188,14 @@ impl esp_soc::SocBus for SocBus {
     fn observe_gpio(&mut self, on: bool) { self.gpio_events = if on { Some(Vec::new()) } else { None }; }
     fn take_gpio_events(&mut self) -> Vec<(u64, u8, bool)> { self.gpio_events.as_mut().map(std::mem::take).unwrap_or_default() }
     fn gpio_input(&self) -> u64 { self.periph.gpio_s31.g.input }
+    fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.pwm_output(pin) }
     fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let i2s = esp_periph::i2s::take_host_audio(self.periph.i2s.iter_mut().map(|p| &mut p.i2s));
+        self.pwm.speaker.host_audio(self.cycles, i2s, &mut *self.board)
+    }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
-    fn report(&self) -> String { [self.board.report(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+    fn report(&self) -> String { [self.board.report(), self.pwm.speaker.report().unwrap_or_default(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
 }

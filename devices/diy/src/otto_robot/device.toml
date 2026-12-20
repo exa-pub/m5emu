@@ -93,14 +93,15 @@ parts = ["speaker", "mic", "camera", "wifi"]
 components = ["st7789", "gc2145", "i2s_mic", "i2s_amp"]
 look = { holes = [{ kind = "camera", at = [21.5, 0.5, 3.0, 3.0], label = "camera" }] }
 
-# The CAM board: the LCD without CS; the camera's DVP (XCLK 3, PCLK 10, VSYNC 17, HREF 18, D0..D7
-# 12, 14, 21, 13, 11, 9, 46, 8) and its SCCB, whose pull-ups hold GPIO 15 and 16 high; servos on
-# GPIO 43, 44, 5, 6, 4, 7.
+# The CAM board: the LCD without CS; the camera's SCCB, whose pull-ups hold GPIO 15 and 16 high;
+# servos on GPIO 43, 44, 5, 6, 4, 7.
 [device.wiring]
 bus = [
   { id = "spi", kind = "spi", sclk = 48, mosi = 45 },
   { id = "i2s", kind = "i2s", bclk = 42, ws = 40, dout = 39, din = 41 },
   { id = "sccb", kind = "i2c", sda = 15, scl = 16 },
+  # no PWDN or reset: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/otto-robot/config.h#L146-L159
+  { id = "dvp", kind = "dvp", xclk = 3, pclk = 10, vsync = 17, href = 18, data = [12, 14, 21, 13, 11, 9, 46, 8] },
 ]
 pull = [{ pin = 15, level = "high" }, { pin = 16, level = "high" }]
 
@@ -123,6 +124,7 @@ id = "camera"
 chip = "gc2145"
 bus = "sccb"
 address = 0x3c
+dvp = "dvp"
 guess = "one of the three sensors the board is sold with, the one xiaozhi probes by its own method"
 
 [[device.wiring.part]]

@@ -44,8 +44,9 @@ ports = [
 # (`bsp/esp32_s3_touch_amoled_1_8`, commit f496865: the pins, no reset lines on SoC pins, the
 # touch controller probed at 0x15 then 0x38). TCA9554 (0x20): EXIO0..EXIO2 outputs that xiaozhi
 # pulses together (high, low for 300 ms, high) as the resets of the AMOLED and the touch panel;
-# EXIO4 an input (the PWR key). Not modelled: EXIO0, the microSD card in SDMMC mode. An AMOLED
-# makes its own light: its brightness is its WRDISBV register.
+# EXIO4 an input (the PWR key). The microSD slot runs 1-bit SDMMC. Not modelled: EXIO0, the
+# microSD card (its pins are listed). An AMOLED makes its own light: its brightness is its WRDISBV
+# register.
 [common.wiring]
 outputs = ["speaker"]
 load = { base_ma = 150 }
@@ -53,6 +54,10 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "qspi", kind = "spi", sclk = 11, mosi = 4 },
   { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+  # CLK, CMD, D0 on GPIO 2, 1, 3; the card's D3 (SDCS) is the TCA9554's EXIO7 (the schematic,
+  # https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf)
+  # https://github.com/waveshareteam/Waveshare-ESP32-components/blob/c98841fb730c1b9e50f86391d149c872541d0919/bsp/esp32_s3_touch_amoled_1_8/include/bsp/esp32_s3_touch_amoled_1_8.h#L60-L62
+  { id = "sd", kind = "sdmmc", clk = 2, cmd = 1, data = [3, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }]
 input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" }, guess = "EXIO4 is the PWR key (high = pressed), as on the AMOLED-1.75" }]
@@ -60,7 +65,7 @@ input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" }, guess =
 [common.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = { all = ["gpio46"] }
+speaker = "gpio46"
 lcd_reset = { from = "io.p1", active = "low", guess = "which of EXIO0..2 resets what (EXIO1 the AMOLED, EXIO2 the touch panel)" }
 touch_reset = { from = "io.p2", active = "low" }
 
@@ -106,6 +111,11 @@ id = "amp"
 chip = "ns4150b"
 after = "codec"
 enable = "speaker"
+
+[[common.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device]]
 id = "esp32-s3-touch-amoled-1.8-v2"

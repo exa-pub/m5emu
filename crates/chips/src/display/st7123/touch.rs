@@ -12,7 +12,10 @@
 //!   5:0, X low, Y high, Y low, area, intensity, reserved;
 //! - INT goes low when the table holds new data; with "with coord." set it returns high once the
 //!   host has read the last byte of the last supported point (§6.6), otherwise on a read of
-//!   0010h..0013h.
+//!   0010h..0013h. Only then does the controller "update next data if they're ready": a table the
+//!   host has not finished reading is never overwritten, so a scan that falls while INT is low
+//!   (a finger lifting while the host reads) is reported once the host has read the table, with
+//!   INT falling again.
 //!
 //! The firmware versions are those xiaozhi's Tab5 code tells the panels apart by (3 the ST7123,
 //! 1 the ST7121: `m5stack_tab5.cc` `DetectSt712xPanel`). Guesses (listed in the README): the
@@ -48,6 +51,8 @@ pub struct St7123 {
     irq: Irq,
     next_scan: u64,
     lifted: bool,
+    /// a scan has new data for the table, which the host has not yet let the chip put there
+    ready: bool,
     pub in_reset: bool,
     pub powered_down: bool,
 }
@@ -55,7 +60,7 @@ pub struct St7123 {
 impl St7123 {
     pub fn new(variant: Variant, width: u16, height: u16) -> Self {
         St7123 { variant, width, height, fingers: Fingers::default(), report: [0; (POINTS - TABLE) as usize + MAX_TOUCHES * STRIDE as usize],
-                 reg: Reg16::default(), irq: Irq::default(), next_scan: 0, lifted: false, in_reset: false, powered_down: false }
+                 reg: Reg16::default(), irq: Irq::default(), next_scan: 0, lifted: false, ready: false, in_reset: false, powered_down: false }
     }
     /// The table of the fingers down now; INT falls.
     fn scan(&mut self) {
@@ -92,15 +97,19 @@ impl St7123 {
         if !down { self.lifted = true; }
     }
     pub fn set_reset(&mut self, asserted: bool) {
-        if asserted { self.irq.clear(); self.powered_down = false; self.report = [0; (POINTS - TABLE) as usize + MAX_TOUCHES * STRIDE as usize]; }
+        if asserted { self.irq.clear(); self.powered_down = false; self.ready = false; self.report = [0; (POINTS - TABLE) as usize + MAX_TOUCHES * STRIDE as usize]; }
         self.in_reset = asserted;
     }
     pub fn int_low(&self) -> bool { !self.in_reset && self.irq.low() }
     pub fn advance(&mut self, now: u64) {
         self.irq.now = now;
-        if now < self.next_scan || self.in_reset || self.powered_down { return; }
-        self.next_scan = now + SCAN_NS;
-        if self.fingers.any() || self.lifted { self.lifted = false; self.scan(); }
+        if self.in_reset || self.powered_down { return; }
+        if now >= self.next_scan {
+            self.next_scan = now + SCAN_NS;
+            if self.fingers.any() || self.lifted { self.ready = true; }
+        }
+        // the table changes only once the host has read the last one (INT high again)
+        if self.ready && !self.irq.hold { self.ready = false; self.lifted = false; self.scan();}
     }
 }
 
@@ -150,5 +159,26 @@ mod tests {
         assert!(t.int_low());
         assert_eq!(read(&mut t, &[0x00, 0x14], 70).unwrap()[0] & 0x80, 0);
         assert_eq!(St7123::new(Variant::St7121, 720, 1280).get(0), 1);
+    }
+
+    /// The finger lifts while the host is still reading the last table (INT low): the chip keeps
+    /// that table whole, and reports the lift once the host has read it, INT falling again.
+    #[test]
+    fn a_lift_during_a_read_is_reported_after_it() {
+        let mut t = St7123::new(Variant::St7123, 720, 1280);
+        t.touch(0, 300, 1000, true);
+        t.advance(1);
+        assert!(t.int_low());
+        assert_eq!(read(&mut t, &[0x00, 0x10], 8).unwrap()[4] & 0x80, 0x80, "the host reads the first point");
+        t.touch(0, 0, 0, false);
+        t.advance(SCAN_NS + 1);
+        assert_eq!(read(&mut t, &[0x00, 0x18], 66).unwrap()[0], 8, "the rest of the same table");
+        assert!(!t.int_low(), "read to the end: INT high");
+        t.advance(SCAN_NS + 2);
+        assert!(t.int_low(), "the lift, reported now");
+        assert_eq!(read(&mut t, &[0x00, 0x10], 74).unwrap()[4] & 0x80, 0);
+        assert!(!t.int_low());
+        t.advance(3 * SCAN_NS);
+        assert!(!t.int_low(), "no finger, nothing more");
     }
 }

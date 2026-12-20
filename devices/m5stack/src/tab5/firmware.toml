@@ -106,7 +106,7 @@ script = """
 8.2 touch 220 1215 0
 """
 console = ["setup() finished successfully!"]
-notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page. INT rises as the firmware reads a report and falls at the next one within the same millisecond: both edges must reach the GPIO, or the firmware, which takes the falling edge, never reads the lift."
 
 [[firmware]]
 name = "ESPHome HMI (ST7121 panel)"

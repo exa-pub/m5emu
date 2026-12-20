@@ -31,8 +31,8 @@ psram_mb = 8
 # PCM5100A on its own I2S bus with GPIO 46 "DAC unmute" high; the PDM microphone at 16 kHz; 13
 # WS2812 on GPIO 0; the knob's two lines inverted with pull-ups) and M0LTE's hardware notes,
 # checked against Guition's schematics. The panel is on quad SPI: D0..D3 on GPIO 13..16, no D/C
-# line. GPIO 0 is also BOOT. Not modelled: the DRV2605L (no model), the microSD slot, the
-# charger; the NS4150B after the DAC is taken as always on.
+# line. GPIO 0 is also BOOT. Not modelled: the DRV2605L (no model), the microSD card (its pins are
+# listed), the charger; the NS4150B after the DAC is taken as always on.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 120 }] }
@@ -41,6 +41,9 @@ bus = [
   { id = "spi", kind = "spi", sclk = 11, mosi = 13 },
   { id = "dac", kind = "i2s", bclk = 3, ws = 45, dout = 42 },
   { id = "mic", kind = "i2s", ws = 5, din = 4 },
+  # the TF socket's four data lines, from Guition's schematic (page 3):
+  # https://github.com/M0LTE/esp32-knob/blob/98cc80001b8ba4bccae8dab65a0bf4f0abaaccf8/docs/hardware.md#L50-L60
+  { id = "sd", kind = "sdmmc", clk = 39, cmd = 38, data = [40, 41, 48, 47] },
 ]
 part = [
   { id = "touch", chip = "cst816", variant = "cst816s", bus = "i2c", address = 0x15, int = 7, reset = { from = "gpio8", active = "low" } },
@@ -48,6 +51,7 @@ part = [
   { id = "dac", chip = "i2s_amp", variant = "pcm5100a", i2s = "dac", dout = 42, enable = "speaker" },
   { id = "mic", chip = "msm261d4030h1cpm", i2s = "mic", din = 4 },
   { id = "lcd", chip = "st77916", bus = "spi", cs = 12, reset = { from = "gpio17", active = "low" }, backlight = 21 },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 # the knob's detents: each pulls one of its lines low
 key = [
@@ -59,8 +63,8 @@ strip = [{ id = "ring", pin = 0, leds = 13 }]
 battery = { pin = 6, ratio = 0.5 }
 
 [device.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [46] }
+# the amplifier's enable (high = on)
+speaker = 46
 
 [device.look]
 width = 60.0

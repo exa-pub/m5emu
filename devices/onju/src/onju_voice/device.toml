@@ -43,7 +43,7 @@ key = [{ id = "boot", pin = 0 }, { id = "mute", hook = "switch" }]
 strip = [{ id = "leds", pin = 11, leds = 6 }]
 
 [device.wiring.lines]
-speaker = { all = [21] }
+speaker = 21
 
 # The Nest Mini seen from above: a 98 mm disc (Google's dimensions), the LEDs shining through the
 # fabric in a row, the mute switch at the back edge. No display. Places are estimates.

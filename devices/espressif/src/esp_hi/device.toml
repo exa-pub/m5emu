@@ -14,7 +14,7 @@ id = "esp-hi"
 aliases = ["espressif-esp-hi", "esphi"]
 title = "Espressif ESP-HI"
 summary = "ESP32-C3-MINI-1-N4, ST7735 160 x 80, ADC microphone, PDM speaker with NS4150B, four WS2812, three keys, four leg servos"
-parts = ["leds", "wifi"]
+parts = ["leds", "speaker", "wifi"]
 panels = ["ST7735-ESP-HI"]
 components = ["st7735s", "ns4150b", "tp5000", "LMV321IDBVR"]
 passive = ["GMI4015P-2C-42DB microphone", "WS2812B-4020 x4", "SG92R servo x4"]
@@ -29,9 +29,11 @@ psram_mb = 0
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/espressif/esp-hi` (config.h; `esp_hi.cc`: the ST7735
 # through the ILI9341 driver with its own init table, swapped and mirrored in Y with a gap of 24,
 # the LED string of four on GPIO 8, `adc_pdm_audio_codec.cc`: the ADC continuous mode for the
-# microphone, I2S0 in PDM TX mode for the speaker). The panel's CS is tied low and it has no reset
-# line. Not modelled: the microphone (GPIO 2, ADC1 channel 2, the C3's ADC in continuous mode) and
-# the PDM speaker (GPIO 6 and 7, P and N); the servos are shown as their PWM duty.
+# microphone, I2S0 in PDM TX mode for the speaker: 24 kHz mono with `up_sample_fs` 441, on GPIO 6
+# (P) and inverted on GPIO 7 (N), the NS4150B's inputs, CTRL on GPIO 3). The panel's CS is tied
+# low and it has no reset line. The amplifier hears the PCM of the PDM stream on GPIO 6, as its
+# input filter makes it. Not modelled: the microphone (GPIO 2, ADC1 channel 2, the C3's ADC in
+# continuous mode); the servos are shown as their PWM duty.
 [device.wiring]
 outputs = ["speaker", "leg FL", "leg FR", "leg BL", "leg BR"]
 bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 4 }]
@@ -39,6 +41,7 @@ bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 4 }]
 # RAM's columns once it swaps the axes), BGR, not inverted (xiaozhi sends no INVON and the face is
 # drawn light on dark)
 part = [
+  { id = "amp", chip = "ns4150b", dout = 6, enable = "speaker" },
   { id = "lcd", chip = "st7735s", bus = "spi", dc = 10, glass = { base = "ST7735S", name = "ST7735-ESP-HI", width = 80, height = 160, x = 24, ips = false }, guess = "the glass's place in the ST7735's RAM is xiaozhi's gap, not a datasheet's" },
 ]
 key = [
@@ -50,8 +53,8 @@ strip = [{ id = "led", pin = 8, leds = 4 }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL, high = on
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [3] }
+# the amplifier's enable (high = on)
+speaker = 3
 "leg FL" = 21
 "leg FR" = 19
 "leg BL" = 20

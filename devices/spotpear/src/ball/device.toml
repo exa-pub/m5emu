@@ -85,6 +85,11 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "i2s", kind = "i2s", dout = 8, din = 10 },
   { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
+  # the schematic's Y2..Y9 / XCLK / PCLK / VSYNC / HREF nets (PCLK and VSYNC on the UART0 pads,
+  # through 0R options that can move them to the SD lines instead); it also shows GPIO 12 to PWDN
+  # through R80 beside the XCLK's R82, which cannot both be fitted: PWDN is taken as not on a pin.
+  # RealDeco's hardware file agrees: https://github.com/RealDeco/xiaozhi-esphome/blob/82c8514f2ccfa36e314bcd3747532137bfe9bc34/devices/Under_Development/Modular/HW/ball_v3-sendspin_hw.yaml#L93-L103
+  { id = "dvp", kind = "dvp", xclk = 12, pclk = 44, vsync = 43, href = 46, data = [3, 6, 7, 11, 40, 39, 38, 48] },
 ]
 key = [{ id = "boot", pin = 0 }]
 battery = { pin = 1, ratio = 0.5 }
@@ -94,7 +99,7 @@ part = [
   # echo reference: the ES8311's OUTP/OUTN into the ES7210's MIC3 through R36 / R74 (0 ohm,
   # schematic); the firmware sets AUDIO_INPUT_REFERENCE
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
-  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c },
+  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, dvp = "dvp" },
   { id = "amp", chip = "ns4150b", after = "codec" },
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
   { id = "card", chip = "sdcard", bus = "sd" },
@@ -125,6 +130,11 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "i2s", kind = "i2s", dout = 8, din = 10 },
   { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
+  # the schematic's Y2..Y9 / XCLK / PCLK / VSYNC / HREF nets (PCLK and VSYNC on the UART0 pads,
+  # through 0R options that can move them to the SD lines instead); it also shows GPIO 12 to PWDN
+  # through R80 beside the XCLK's R82, which cannot both be fitted: PWDN is taken as not on a pin.
+  # RealDeco's hardware file agrees: https://github.com/RealDeco/xiaozhi-esphome/blob/82c8514f2ccfa36e314bcd3747532137bfe9bc34/devices/Under_Development/Modular/HW/ball_v3-sendspin_hw.yaml#L93-L103
+  { id = "dvp", kind = "dvp", xclk = 12, pclk = 44, vsync = 43, href = 46, data = [3, 6, 7, 11, 40, 39, 38, 48] },
 ]
 key = [{ id = "boot", pin = 0 }]
 battery = { pin = 1, ratio = 0.5 }
@@ -132,7 +142,7 @@ input = [{ to = "gpio41", from = "high", guess = "on USB, so the USB sense divid
 # the 0.3 MP SKU's build uses the ES8311 alone, both ways
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
-  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "amp", chip = "ns4150b", after = "codec" },
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
   { id = "card", chip = "sdcard", bus = "sd" },

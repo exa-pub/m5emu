@@ -7,6 +7,7 @@
 //!
 //! Adding a device: make a crate under `devices/`, build a `Board` in a function, describe it,
 //! and list it in the emulator's registry. See `devices/README.md`.
+pub mod audio_clock;
 pub mod battery;
 pub mod camera;
 pub mod data;
@@ -63,11 +64,11 @@ impl esp_periph::sdmmc::SdCard for SdHostCard {
     }
 }
 
-/// CPU cycles per second of the clock board time is counted in.
-pub const CYCLES_PER_SECOND: u64 = 240_000_000;
+/// The rate a board counts the SoC's cycles at until the SoC that takes it says its own
+/// (`BoardModel::set_time_base`): only a board no SoC runs, as in a board's tests, keeps it.
+pub const UNTOLD_CYCLES_PER_SECOND: u64 = 240_000_000;
 /// How often the parts that keep time are advanced.
 const SLOW_PARTS_STEP_NS: u64 = 1_000_000;
-fn ns(cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / CYCLES_PER_SECOND as u128) as u64 }
 
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
 /// which carry a PWM signal.
@@ -77,6 +78,13 @@ impl Default for Lines { fn default() -> Self { Lines { out_enable: 0, out_level
 impl Lines {
     /// The level the SoC drives `pin` to; `None` while it does not drive it.
     pub fn driven(&self, pin: u8) -> Option<bool> { (self.out_enable & (1u64 << pin) != 0).then_some(self.out_level & (1u64 << pin) != 0) }
+    /// The level a logic input on `pin` sees: the level the SoC drives it to, or, while it carries
+    /// a PWM signal, the level the signal has most of the period (high while the duty is above
+    /// one half, as `chips::power::Out::Duty` reads); `None` while it is not driven. An enable,
+    /// reset or latch reads this; a lamp's brightness, a dimmer, a load reads `average`.
+    pub fn level(&self, pin: u8) -> Option<bool> {
+        match self.pwm.get(pin as usize).copied().flatten() { Some((_, duty)) => Some(duty > 0.5), None => self.driven(pin) }
+    }
     /// The average level of a pin, 0..1: the duty of its PWM signal, or its static level;
     /// `idle` while nothing drives it.
     pub fn average(&self, pin: u8, idle: f64) -> f64 {
@@ -198,7 +206,12 @@ pub struct EncoderPort { pub id: &'static str, pub clk: u8, pub dt: u8, levels: 
 pub const ENCODER_PHASE_NS: u64 = 2_000_000;
 /// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
 #[derive(emu_snap::Snap)]
-pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
+pub struct AudioPort<T: ?Sized> {
+    pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16,
+    /// the pins it takes its clocks from (`with_audio_clock`): configuration, not state
+    #[snap(skip)]
+    pub clock: audio_clock::PortClock,
+}
 fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0) }
 fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
 
@@ -258,6 +271,10 @@ pub struct Board {
     chip_sides: Vec<(usize, bool, u8)>,
     /// the sound the host's microphone hears
     pub air: Air,
+    /// the I2S clocks on the pins as the SoC last reported them before a transfer
+    /// (`BoardModel::i2s_pins`); none: every part is taken as clocked
+    #[snap(skip)]
+    i2s_pins: Option<esp_soc::board::I2sPins>,
     pub camera: Option<CameraPort>,
     /// lines of the board's buses that IO expander outputs drive (`with_expander_lines`): the
     /// expander, and (its pin, the line's number on the bus, the level last seen)
@@ -272,6 +289,8 @@ pub struct Board {
     released: Vec<u8>,
     extra_inputs: Vec<(u8, bool)>,
     cycle: u64,
+    /// the SoC's cycles a second: what turns its cycles into board time (ns)
+    cycles_per_second: u64,
     /// bumped when something the UI shows besides the pixels changed
     state_version: u64,
     gpio_events: u64,
@@ -373,12 +392,18 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 }
 
 impl Board {
+    /// The SoC's cycles a second, which board time counts in.
+    pub fn cycles_per_second(&self) -> u64 { self.cycles_per_second }
+    /// Board time (ns) at the SoC's `cycle`.
+    fn ns(&self, cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / self.cycles_per_second as u128) as u64 }
+    /// The first SoC cycle at or after board time `ns`.
+    fn cycle_at_ns(&self, ns: u64) -> u64 { (ns as u128 * self.cycles_per_second as u128).div_ceil(1_000_000_000) as u64 }
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
+                cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
     }
     /// Remember the model type of a part the board holds as a trait object.
@@ -497,7 +522,7 @@ impl Board {
     /// Turn encoder `id` by `steps` detents, clockwise when positive: its transitions are played
     /// as time passes.
     pub fn turn_encoder(&mut self, id: &str, steps: i64) -> bool {
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         let Some(e) = self.encoders.iter_mut().find(|e| e.id.eq_ignore_ascii_case(id)) else { return false };
         if e.pending.is_empty() { e.next_ns = now.max(e.next_ns); }
         for _ in 0..steps.unsigned_abs().min(1000) {
@@ -559,7 +584,7 @@ impl Board {
             if !u.lines.iter().any(|l| l.2) { continue; }
             for (name, level, at) in u.part.lock().unwrap().lines_out(now_us) {
                 if let Some(&(pin, _, _)) = u.lines.iter().find(|l| l.2 && l.1 == name) {
-                    edges.push(BoardEdge { cycle: (at as u128 * CYCLES_PER_SECOND as u128 / 1_000_000) as u64, pin, level });
+                    edges.push(BoardEdge { cycle: self.cycle_at_ns(at * 1000), pin, level });
                 }
             }
         }
@@ -568,11 +593,11 @@ impl Board {
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
     pub fn with_audio_in<T: AudioIn + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.with_audio_in_shared(pin, c, std::any::type_name::<T>()) }
     /// `with_audio_in` for a part held as a trait object, with its model's type name.
-    pub fn with_audio_in_shared(mut self, pin: u8, chip: Shared<dyn AudioIn>, type_name: &'static str) -> Self { self.audio_in.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
+    pub fn with_audio_in_shared(mut self, pin: u8, chip: Shared<dyn AudioIn>, type_name: &'static str) -> Self { self.audio_in.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0, clock: Default::default() }); self.typed(&chip, type_name) }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
     pub fn with_audio_out<T: AudioOut + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.with_audio_out_shared(pin, c, std::any::type_name::<T>()) }
     /// `with_audio_out` for a part held as a trait object, with its model's type name.
-    pub fn with_audio_out_shared(mut self, pin: u8, chip: Shared<dyn AudioOut>, type_name: &'static str) -> Self { self.audio_out.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
+    pub fn with_audio_out_shared(mut self, pin: u8, chip: Shared<dyn AudioOut>, type_name: &'static str) -> Self { self.audio_out.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0, clock: Default::default() }); self.typed(&chip, type_name) }
     /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
     /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
     pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
@@ -622,6 +647,13 @@ impl Board {
     pub fn audio_references(&self) -> Vec<(u8, u8, u8)> {
         self.references.iter().map(|r| (r.0, r.1, self.audio_in.iter().find(|p| p.pin == r.0).map_or(0, |p| p.chip.lock().unwrap().reference_inputs()))).collect()
     }
+    /// The clock pins of the part last put on I2S data input (`input`) or output `pin`: it hears
+    /// only what the clocks on them let it (`audio_clock`).
+    pub fn with_audio_clock(mut self, pin: u8, input: bool, clock: audio_clock::PortClock) -> Self {
+        let port = if input { self.audio_in.iter_mut().rev().find(|p| p.pin == pin).map(|p| &mut p.clock) } else { self.audio_out.iter_mut().rev().find(|p| p.pin == pin).map(|p| &mut p.clock) };
+        *port.expect("with_audio_clock: no part on that line yet") = clock;
+        self
+    }
     /// A microphone without a control interface on I2S data input `pin`.
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with
@@ -629,6 +661,12 @@ impl Board {
     pub fn with_camera<T: CameraSensor + 'static>(self, chip: &Shared<T>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
         let c: Shared<dyn CameraSensor> = chip.clone();
         self.with_camera_shared(c, std::any::type_name::<T>(), pwdn_pin, reset_pin)
+    }
+    /// The SoC pins the camera last put on drives its DVP port on: the SoC's camera interface
+    /// sees its frames only through the pins its GPIO matrix routes from them.
+    pub fn camera_on_dvp(mut self, pins: esp_soc::board::DvpPins) -> Self {
+        self.camera.as_mut().expect("camera_on_dvp: no camera yet").dvp = Some(pins);
+        self
     }
     /// `with_camera` for a sensor held as a trait object, with its model's type name.
     pub fn with_camera_shared(mut self, chip: Shared<dyn CameraSensor>, type_name: &'static str, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
@@ -722,7 +760,7 @@ impl Board {
         let uart = self.rails.powered && self.wiring.uart_power(&self.rails);
         if uart != self.uart_powered {
             self.uart_powered = uart;
-            let now = ns(self.cycle) / 1000;
+            let now = self.ns(self.cycle) / 1000;
             for u in &self.uarts { u.part.lock().unwrap().set_powered(uart, now); }
         }
         self.follow_expander_lines();
@@ -804,6 +842,7 @@ pub const BOARD_COMMANDS: &[&str] = &["power", "battery", "key", "encoder", "imu
 
 impl BoardModel for Board {
     fn name(&self) -> &'static str { &self.info.id }
+    fn set_time_base(&mut self, cycles_per_second: u64) { if cycles_per_second != 0 { self.cycles_per_second = cycles_per_second; } }
 
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
@@ -816,7 +855,7 @@ impl BoardModel for Board {
             }
         }
         if self.uarts.iter().any(|u| !u.lines.is_empty()) {
-            let now = ns(self.cycle) / 1000;
+            let now = self.ns(self.cycle) / 1000;
             for &(pin, level) in changes {
                 for u in &self.uarts {
                     for &(p, name, part_drives) in &u.lines { if p == pin && !part_drives { u.part.lock().unwrap().line_in(name, level, now); } }
@@ -858,8 +897,14 @@ impl BoardModel for Board {
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
+    fn i2s_pins(&mut self, pins: &esp_soc::board::I2sPins) { self.i2s_pins = Some(pins.clone()); }
     fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+        use audio_clock::Heard;
         let port = self.audio_in.iter_mut().find(|p| p.pin == pin)?;
+        let heard = self.i2s_pins.as_ref().map_or(Heard::Clocked, |pins| port.clock.input(pins));
+        if heard == Heard::Silent { return None; }
+        // words the PDM filter reads: four a sample, taken from the part at four times the rate
+        let (rate, frames) = if heard == Heard::Garbled && !port.clock.pdm { (rate * 4, frames * 4) } else { (rate, frames) };
         let out = match self.references.iter_mut().find(|r| r.0 == pin) {
             Some((_, _, played)) => {
                 let reference: Vec<i16> = (0..frames).map(|_| played.pop_front().unwrap_or(0)).collect();
@@ -867,13 +912,25 @@ impl BoardModel for Board {
             }
             None => port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames),
         };
-        if let Some(samples) = &out { port.frames += frames as u64; port.peak = port.peak.max(peak(samples)); }
+        let out = match heard {
+            Heard::Garbled if port.clock.pdm => out.map(|s| audio_clock::pdm_as_words(&s)),
+            Heard::Garbled => out.map(|s| audio_clock::words_as_pdm(&s)),
+            _ => out,
+        };
+        if let Some(samples) = &out { port.frames += samples.len() as u64 / slots.max(1) as u64; port.peak = port.peak.max(peak(samples)); }
         out
     }
     fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
         let referenced = self.references.iter().any(|r| r.1 == pin);
         let mut tap = Vec::new();
+        let pins = self.i2s_pins.as_ref();
         for (n, p) in self.audio_out.iter_mut().filter(|p| p.pin == pin).enumerate() {
+            // a part without a clock it can play on plays nothing
+            if pins.is_some_and(|pins| p.clock.output(pins) != audio_clock::Heard::Clocked) {
+                samples.fill(0);
+                if referenced && n == 0 { tap.extend(std::iter::repeat_n(0, samples.len() / channels.max(1) as usize)); }
+                continue;
+            }
             let mut chip = p.chip.lock().unwrap();
             if referenced && n == 0 { chip.play_tapped(rate, channels, samples, &mut tap); } else { chip.play(rate, channels, samples); }
             drop(chip);
@@ -898,6 +955,7 @@ impl BoardModel for Board {
         Ok(())
     }
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
+    fn camera_dvp(&self) -> Option<esp_soc::board::DvpPins> { self.camera.as_ref()?.dvp }
     fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
     /// An I2C bus's lines have their pull-up resistors on the board; `with_pull` adds others.
     fn board_pulls(&self) -> (u64, u64) {
@@ -945,10 +1003,10 @@ impl BoardModel for Board {
         // a line no data signal reaches keeps the level its pin has as a GPIO
         let rest = port.levels & !from.iter().fold(0, |m, &(_, bit)| m | bit);
         let lines: Vec<u16> = words.iter().map(|&w| from.iter().fold(rest, |v, &(k, bit)| if w >> k & 1 != 0 { v | bit } else { v })).collect();
-        port.panel.lock().unwrap().stream(ns(cycle), &lines);
+        port.panel.lock().unwrap().stream(self.ns(cycle), &lines);
     }
     fn lcd_stream_wanted(&mut self, cycle: VirtualCycle) -> bool {
-        self.alive().panel && self.hub75.as_ref().is_some_and(|p| p.panel.lock().unwrap().wants_stream(ns(cycle)))
+        self.alive().panel && self.hub75.as_ref().is_some_and(|p| p.panel.lock().unwrap().wants_stream(self.ns(cycle)))
     }
 
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
@@ -1037,7 +1095,7 @@ impl BoardModel for Board {
 
     fn advance_to(&mut self, cycle: u64) {
         self.cycle = self.cycle.max(cycle);
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         // batteries, clocks and sensors do not need more than a millisecond of resolution, and this
         // is called every time the SoC model catches its devices up
         // ... but what a chip drives after firmware talked to it (a rail, a reset line, an interrupt) follows at once
@@ -1050,7 +1108,11 @@ impl BoardModel for Board {
         for bus in &mut self.spi { bus.advance(now, &mut edges); bus.update_te(now, alive, &mut edges); }
         for (pin, level) in edges { self.edge(pin, level); }
         if let Some(d) = &self.display_chip { d.lock().unwrap().advance(now); }
-        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
+        // first what the chips drive since the firmware talked to them (a touch panel's INT
+        // released by reading its report), then what they do as time passes (its next report
+        // pulls INT down again): both edges reach the SoC, in that order
+        if talked { self.refresh(); }
+        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { return; }
         self.advanced_ns = now.max(1);
         if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
         if let Some(t) = &self.touch { t.chip.lock().unwrap().advance(now); }
@@ -1065,11 +1127,11 @@ impl BoardModel for Board {
     fn powered(&self) -> bool { self.pmic.as_ref().is_none_or(|p| p.lock().unwrap().powered()) }
     /// The next edge of a panel's TE line, so that the SoC sees every pulse.
     fn next_deadline(&self) -> Option<u64> {
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         let alive = self.alive();
         let turning = self.encoders.iter().filter(|e| !e.pending.is_empty()).map(|e| e.next_ns.max(now + 1));
         let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).chain(turning).min()?;
-        Some((next as u128 * CYCLES_PER_SECOND as u128).div_ceil(1_000_000_000) as u64)
+        Some(self.cycle_at_ns(next))
     }
 
     fn host_info(&self) -> String { self.info.to_json() }
@@ -1341,14 +1403,14 @@ impl BoardModel for Board {
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
     fn uart_tx(&mut self, cycle: VirtualCycle, route: esp_soc::uart::UartRoute, byte: u8) {
         self.cycle = self.cycle.max(cycle);
-        let now = ns(cycle) / 1000;
+        let now = self.ns(cycle) / 1000;
         for u in &mut self.uarts {
             if route.transmits_on(u.soc_tx) { u.heard += 1; u.part.lock().unwrap().receive(byte, route.baud, now); }
         }
         self.follow_uart_lines(now);
     }
     fn uart_rx(&mut self, cycle: VirtualCycle) -> Vec<esp_soc::uart::UartInput> {
-        let now = ns(cycle) / 1000;
+        let now = self.ns(cycle) / 1000;
         let mut out = Vec::new();
         for u in &mut self.uarts {
             if let Some((baud, data)) = u.part.lock().unwrap().transmit(now) {
@@ -1391,6 +1453,21 @@ mod tests {
         for (x, y) in [(0, 0), (319, 239), (10, 200)] { let (px, py) = t.panel_point(x, y); assert!(px < 240 && py < 320); assert_eq!(t.display_point(px, py), (x as u16, y as u16)); }
     }
 
+
+    /// Board time counts in the cycles of the SoC that runs the board: an encoder's next
+    /// transition is the same nanoseconds away on a 160, 240 and 360 MHz SoC.
+    #[test]
+    fn board_time_counts_in_the_socs_cycles() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        for hz in [160_000_000u64, 240_000_000, 360_000_000] {
+            let mut b = Board::new(&family.devices[0], AlwaysOn).with_encoder("knob", 1, 2).ready();
+            b.set_time_base(hz);
+            assert_eq!(b.cycles_per_second(), hz);
+            assert!(b.turn_encoder("knob", 1));
+            b.advance_to(0);
+            assert_eq!(b.next_deadline(), Some(ENCODER_PHASE_NS * hz / 1_000_000_000), "{hz}");
+        }
+    }
 
     /// Every listed board command reaches its handler: a board without the part says so, none
     /// is refused as unknown or unhandled.
@@ -1482,6 +1559,28 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         let mut silent = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).ready();
         assert!(silent.audio_references().is_empty());
         assert_eq!(silent.i2s_input(10, 16_000, 2, 1).unwrap(), [0, 0]);
+    }
+
+    /// A touch panel's INT released by the read of its report and pulled down by its next report
+    /// within the same catch-up of the board: the SoC sees both edges, rise first.
+    #[test]
+    fn an_interrupt_released_and_raised_again_in_one_step_reaches_the_soc_as_two_edges() {
+        use chips::touch::st7123::{St7123, Variant};
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let chip = shared(St7123::new(Variant::St7123, 720, 1280));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_i2c(I2cBus::new(1, 2).chip(0x55, &chip)).with_touch(&chip, Some(23), 720, 1280).ready();
+        let mut devices = b.i2c_devices();
+        let (_, _, dev) = devices.iter_mut().find(|d| d.1 == 0x55).unwrap();
+        let ms = b.cycles_per_second() / 1000;
+        b.touch(100, 100, true);
+        b.advance_to(2 * ms);
+        assert_eq!(b.take_edges().into_iter().filter(|e| e.pin == 23).map(|e| e.level).collect::<Vec<_>>(), [false], "the first report");
+        // the firmware reads the report to its end, and the chip's next scan is due before the board looks again
+        dev.start(false); dev.write(0x00); dev.write(0x10); dev.start(true);
+        for _ in 0..74 { dev.read(); }
+        dev.stop();
+        b.advance_to(14 * ms);
+        assert_eq!(b.take_edges().into_iter().filter(|e| e.pin == 23).map(|e| e.level).collect::<Vec<_>>(), [true, false]);
     }
 
     #[test]

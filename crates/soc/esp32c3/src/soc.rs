@@ -87,7 +87,7 @@ impl esp_soc::SocBus for SocBus {
     fn report(&self) -> String {
         let i2s = &self.periph.i2s;
         let i2s = if i2s.frames_out + i2s.frames_in > 0 { format!("[emu] i2s: {} frames out at {} Hz, {} frames in", i2s.frames_out, i2s.sample_rate, i2s.frames_in) } else { String::new() };
-        [i2s, self.board.report(), self.periph.wifi.air.report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
+        [i2s, self.board.report(), self.pwm.speaker.report().unwrap_or_default(), self.periph.wifi.air.report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
     }
     fn next_deadline(&self) -> Option<u64> {
         if self.pins_active { return self.pin_deadline(); }
@@ -233,7 +233,10 @@ impl esp_soc::SocBus for SocBus {
 
     fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let i2s = esp_periph::i2s::take_host_audio([&mut self.periph.i2s]);
+        self.pwm.speaker.host_audio(self.cycles, i2s, &mut *self.board)
+    }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intc.map[s] == line).collect() }

@@ -29,7 +29,8 @@ psram_mb = 8
 # the simplex audio with the microphone in the right slot) and Waveshare's Arduino examples
 # (`LVGL_Arduino`: the touch at 0x53, the PWR key and latch, the battery divider). TCA9554 (0x20):
 # P0 the touch panel's reset, P1 the LCD's (low = reset), P2 the microSD card's D3, P3/P4 the
-# IMU's INT2/INT1. Not modelled: the volume potentiometer and the microSD card (SDMMC).
+# IMU's INT2/INT1; the card's D1, D2 reach no SoC pin. Not modelled: the volume potentiometer and
+# the microSD card (its pins are listed).
 [device.wiring]
 outputs = ["power latch"]
 load = { base_ma = 100, terms = [{ of = "backlight", ma = 80 }] }
@@ -38,19 +39,29 @@ bus = [
   { id = "qspi", kind = "spi", sclk = 40, mosi = 46 },
   { id = "i2s_mic", kind = "i2s", bclk = 15, ws = 2, din = 39 },
   { id = "i2s_spk", kind = "i2s", bclk = 48, ws = 38, dout = 47 },
+  # the schematic's nets SDIO_SCK, SDIO_CMD, SDIO_D0 on IO14, IO17, IO16, SDIO_D3 on the TCA9554's
+  # P2 (https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.46/ESP32-S3-Touch-LCD-1.46.pdf);
+  # Waveshare's example mounts it in 1-bit mode:
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.46/blob/119d787ed8361a0d4764fce58e34b74e658adc66/examples/arduino/examples/LVGL_Arduino/SD_Card.h#L9-L11
+  { id = "sd", kind = "sdmmc", clk = 14, cmd = 17, data = [16, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "power", pin = 6 }]
 battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
 # high keeps the board running on the cell
-"power latch" = { all = ["gpio7"], guess = "the latch is shown but does not cut the supply" }
+"power latch" = { from = "gpio7", guess = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "io"
 chip = "tca9554"
 bus = "i2c"
 address = 0x20
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "touch"

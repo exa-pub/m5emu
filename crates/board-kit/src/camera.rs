@@ -15,6 +15,8 @@ pub struct CameraPort {
     pub pwdn_pin: Option<u8>,
     /// RESETB, active low
     pub reset_pin: Option<u8>,
+    /// the SoC pins of its DVP port, where the device names them
+    #[snap(skip)] pub dvp: Option<esp_soc::board::DvpPins>,
     /// frames put on the bus (one per VSYNC the SoC asked for)
     pub frames: u64,
     /// the last frame, with what it was made of: re-encoding is skipped while neither changed
@@ -27,7 +29,7 @@ pub struct CameraPort {
 
 impl CameraPort {
     pub fn new(chip: Shared<dyn CameraSensor>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
-        CameraPort { chip, source: Box::new(TestCard::new()), pwdn_pin, reset_pin, frames: 0, cache: None, epoch: 0, last: None, pins: (false, false) }
+        CameraPort { chip, source: Box::new(TestCard::new()), pwdn_pin, reset_pin, dvp: None, frames: 0, cache: None, epoch: 0, last: None, pins: (false, false) }
     }
     /// PWDN and reset as the sensor last got them (`crate::probe`).
     pub(crate) fn lines(&self) -> (bool, bool) { self.pins }

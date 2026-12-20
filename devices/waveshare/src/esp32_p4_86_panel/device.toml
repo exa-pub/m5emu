@@ -45,7 +45,8 @@ ports = [
 # four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
 # f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
 # its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
-# modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26) is taken as on.
+# modelled: the NS4150B amplifier's enable (GPIO 53). The backlight is the LEDC's PWM on GPIO 26,
+# low = lit: Waveshare's BSP sets `output_invert` and xiaozhi `DISPLAY_BACKLIGHT_OUTPUT_INVERT true`.
 # The ESP32-P4-86-Panel is the ESP32-P4-WIFI6-Touch-LCD-4B's board in an 86 box (its family).
 [common.wiring]
 load = { base_ma = 250 }
@@ -56,7 +57,8 @@ bus = [
   { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
 ]
 part = [
-  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703" },
+  # the 4B's backlight: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_4b/esp32_p4_wifi6_touch_lcd_4b.c#L547-L556
+  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703", backlight = { from = "gpio26", active = "low" } },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9 },
   # the echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P

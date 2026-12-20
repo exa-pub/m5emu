@@ -30,17 +30,26 @@ psram_mb = 8
 # configuration; the ES8311 driver told the PA pin is inverted), which the vendor's schematic
 # matches (see the README). The battery reaches GPIO 9 through a 200 kOhm / 200 kOhm divider (the
 # values xiaozhi's `AdcBatteryMonitor` is given): a charged cell at 4.1 V reads 2.05 V there. Not
-# modelled: the microSD slot (SDIO) and the battery's charge (the cell stays at 4.1 V).
+# modelled: the microSD card (4-bit SDMMC, its pins are listed) and the battery's charge (the cell
+# stays at 4.1 V).
 [device.wiring]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 90 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 16, scl = 15 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
   { id = "i2s", kind = "i2s", mclk = 4, bclk = 5, ws = 7, dout = 8, din = 6 },
+  # Freenove's SDMMC sketch for the 2.8" (FNK0104AB) board:
+  # https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/90004f874ed567b3c09d534d021172cb716e61a1/Tutorial_With_Touch/Sketches/Sketch_06.1_SDMMC_Test/Sketch_06.1_SDMMC_Test.ino#L20-L26
+  { id = "sd", kind = "sdmmc", clk = 38, cmd = 40, data = [39, 41, 48, 47] },
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 42, leds = 1 }]
 ladder = [{ pin = 9, idle_v = 2.05 }]
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "codec"
@@ -51,12 +60,14 @@ i2s = "i2s"
 dout = 8
 din = 6
 
-# the amplifier has no model: GPIO 1 low switches it on, which gates the codec's playback (and, as
-# in the Rust wiring, holds the codec in reset while off)
+# the SC8002B has no model: GPIO 1 low switches it on; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
-enable = { from = "gpio1", active = "low", guess = "the SC8002B's shutdown line is taken as the speaker's supply" }
+enable = { from = "gpio1", active = "low" }
+part = "sc8002b"
+guess = "the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown"
 
 [[device.wiring.part]]
 id = "touch"

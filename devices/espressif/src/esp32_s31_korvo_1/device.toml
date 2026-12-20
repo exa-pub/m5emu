@@ -29,7 +29,8 @@ psram_mb = 16
 # RGB stream as LCD_CAM sends it (the SoC hands frames to the board, not pins). The GT1151 has no
 # reset or interrupt line here, and the backlight is always on (the board code says so). The
 # panel's DISP is GPIO 38. Not modelled: the ADC keys on GPIO 42 (SET, MODE, VOL-, VOL+: the S31's
-# ADC converts but no pad voltage is modelled), the camera.
+# ADC converts but no pad voltage is modelled), the camera (OV3660 or SC101IOT on the codec's I2C
+# bus; its pins are listed).
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 250, terms = [{ of = "backlight", ma = 200 }] }
@@ -38,6 +39,8 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 2, bclk = 3, ws = 4, dout = 5, din = 6 },
   # PCLK 40, DE 43, HSYNC 44, VSYNC 45, data 0-15 on 8-19, 33-36
   { id = "rgb", kind = "rgb" },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-s31-korvo-1/config.h#L76-L93
+  { id = "dvp", kind = "dvp", xclk = 55, pclk = 54, vsync = 56, href = 57, data = [46, 47, 48, 49, 50, 51, 52, 53] },
 ]
 part = [
   { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", din = 6, dout = 5 },
@@ -47,13 +50,14 @@ part = [
   # GPIO 7 enables both amplifiers
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "st7262", bus = "rgb" },
+  { id = "camera", part = "ov3660", bus = "i2c", dvp = "dvp" },
 ]
 key = [{ id = "boot", pin = 61 }]
 strip = [{ id = "led", pin = 37, leds = 1 }]
 
 [device.wiring.lines]
-# the level the pin is driven to, as the amplifiers see it (not a PWM duty)
-speaker = { all = [7] }
+# the amplifiers' enable (high = on)
+speaker = 7
 
 [device.look]
 width = 120.0

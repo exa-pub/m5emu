@@ -114,6 +114,10 @@ impl Made {
 pub const SPI_SLAVES: &[&str] = &["hx6538", "sx1262", "xpt2046", "xu316"];
 
 /// The chips `make` knows, for the documentation and the tests.
+/// The PDM microphones of `CHIPS`: their clock is the WS pin of their bus
+/// (`crate::audio_clock`); `microphone` is one without a model of its own.
+pub const PDM_MICROPHONES: &[&str] = &["microphone", "pdm_mic", "spm1423", "mp34dt05_a", "msm261d4030h1cpm", "msm261dhp006"];
+
 pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
     "ch32v006", "cst226se", "waveshare_dsi_mcu", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",

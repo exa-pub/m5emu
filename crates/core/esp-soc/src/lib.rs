@@ -6,6 +6,7 @@
 // m5emu: the rewritten web layer leaves some upstream bookkeeping fields unused
 #![allow(dead_code)]
 pub mod ble;
+pub mod audio;
 pub mod board;
 pub mod coproc;
 pub mod cpu_clock;
@@ -23,6 +24,7 @@ pub mod machine;
 pub mod observe;
 pub mod observers;
 pub mod picture;
+pub mod pinaudio;
 pub mod pins;
 pub mod png;
 pub mod protocol;

@@ -15,7 +15,7 @@
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
+use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
@@ -42,6 +42,8 @@ pub mod src {
     /// the AXI DMA's IN channels 0..2 and OUT channels 0..2 (`ETS_AXI_PDMA_IN_CH0_INTR_SOURCE`..)
     pub const AXI_DMA_IN0: usize = 48; pub const AXI_DMA_OUT0: usize = 51;
     pub const LCD_CAM: usize = 13;
+    /// `ETS_LEDC0_INTR_SOURCE`, LEDC1 the next
+    pub const LEDC0: usize = 31;
     pub const RMT: usize = 22;
     pub const GPIO: usize = 61;
     /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
@@ -126,12 +128,12 @@ impl Device for ClkRst {
         match off {
             0x14 | 0xc4 => v & !1,      // ROOT_CLK_CTRL0.SOC_CLK_UPDATE, SDIO_HOST_FUNC_CTRL0's edge update
             0x174 => v | 0x555,         // ANA_PLL_CTRL0: PLLA, CPU, SDIO, BB, MSPI and the PLL calibrations end
-            0x20 | 0xe8..=0x108 | 0x150 => v,
+            0x20 | 0xe8..=0x108 | 0x148 | 0x150 => v,
             _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match off { 0x14 | 0xc4 | 0x174 | 0x20 | 0xe8..=0x108 | 0x150 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        match off { 0x14 | 0xc4 | 0x174 | 0x20 | 0xe8..=0x108 | 0x148 | 0x150 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -272,11 +274,12 @@ impl Device for S31Gpio {
 /// configuration, FIFO-reset and update bits sit at the same offsets (RX_CONF 0x20, TX_CONF 0x24,
 /// `TX_UPDATE`/`RX_UPDATE` bit 8, ...). The S31 has its RX recombination registers at 0x30..0x40,
 /// where the S3 keeps its clock dividers: those read back as written and do not reach the model.
-/// The clocks themselves live in HP_SYS_CLKRST and are not mirrored in yet, and no DMA moves the
-/// frames: the driver's register handshakes complete, audio does not flow.
+/// The clocks live in HP_SYS_CLKRST and are mirrored in (`Peripherals::write32`); the frames move
+/// through the AHB DMA (`i2s.rs`). The frame geometry is in the moved layout (`I2sLayout::Moved`,
+/// RX_PDM2PCM_CONF at 0x4C).
 #[derive(emu_snap::Snap)]
 pub struct S31I2s { pub i2s: esp_periph::I2s, recomb: RegRam }
-impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::new(CPU_HZ), recomb: RegRam::new() } } }
+impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, 0x44, Some(0x4c)), recomb: RegRam::new() } } }
 impl Default for S31I2s { fn default() -> Self { Self::new() } }
 impl Device for S31I2s {
     fn read(&mut self, off: u32) -> u32 { if (0x30..=0x40).contains(&off) { self.recomb.fallback_read(off) } else { Device::read(&mut self.i2s, off) } }
@@ -576,6 +579,11 @@ pub struct Peripherals {
     /// at 0x50, the interrupt words at 0x70, TX_LIM at 0xA0, the symbol memory `RMTMEM` at +0x800,
     /// 48 words per channel), so the S3's model (`esp_periph::Rmt`, four TX channels) as it is
     pub rmt: esp_periph::Rmt,
+    /// LEDC0 and LEDC1 (0x2039_2000, 0x2039_C000): each the P4's LEDC (`ledc_reg.h`: the same
+    /// registers to LEDC_CONF at 0x170, 8 channels, 4 timers of 20 bits), channel 0's output
+    /// matrix signal 126 and 230 (`LEDCn_LS_SIG_OUT_PAD_OUT0_IDX`); their clocks are
+    /// HP_SYS_CLKRST's (`ledc_clocks`)
+    pub ledc: [Ledc; 2],
     pub aes: Aes,
     pub sha: Sha,
     pub rsa: Rsa,
@@ -613,6 +621,8 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x348 "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x396 "LCD_CAM" (lcd_cam) => [src::LCD_CAM];
     0x355 "RMT" (rmt) => [src::RMT];
+    0x392 "LEDC0" (ledc[0]) => [src::LEDC0];
+    0x39c "LEDC1" (ledc[1]) => [src::LEDC0 + 1];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0x399 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x500 "FLASH_SPI0" (flash0) => [];
@@ -657,7 +667,7 @@ impl Peripherals {
             i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
@@ -699,6 +709,7 @@ impl Peripherals {
             if i2c.has_pinned_devices() { i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
+        if addr == 0x2058_7148 { self.ledc_clocks(v); }
         // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
         // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
         // external, `esp32s31/include/hal/i2s_ll.h`), divider N [10:3]; X [8:0], Y [17:9], Z [26:18],
@@ -718,6 +729,21 @@ impl Peripherals {
     }
 
     pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    /// LEDC `n` at reset: it counts in the bus's APB ticks (a quarter of the CPU clock).
+    fn ledc(n: usize) -> Ledc { let mut l = Ledc::new(LedcLayout::P4).with_signal_base([126, 230][n]); l.tick_hz = CPU_HZ / 4; l }
+    /// The LEDCs' clocks from HP_SYS_CLKRST_LEDC_CTRL0 (0x148): LEDC0's reset 1, source [4:3]
+    /// and enable 5, LEDC1's at 7, [10:9] and 11; source 0 XTAL, 1 RC_FAST, 2 the PLL's 80 MHz
+    /// (`hp_sys_clkrst_reg.h`; `ledc_ll_set_slow_clk_sel`). A reset bit written set resets the
+    /// block.
+    fn ledc_clocks(&mut self, written: u32) {
+        let c = Device::read(&mut self.clkrst, 0x148);
+        for (n, at) in [(0usize, 0u32), (1, 6)] {
+            if written & (1 << (at + 1)) != 0 { self.ledc[n] = Self::ledc(n); }
+            self.ledc[n].external_clock_hz = if c & (1 << (at + 5)) == 0 { 0 } else { match (c >> (at + 3)) & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+        }
+    }
+    /// The PWM signal on `pin`: an LEDC channel's (`Soc::pwm_output`).
+    pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.ledc.iter().find_map(|l| l.output(&self.gpio_s31.g, pin)) }
     /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
     fn take_wdt_resets(&mut self) {
         for g in 0..2 {

@@ -28,15 +28,17 @@ psram_mb = 8
 # power key configured with a pull-down and `Button(PWR_BUTTON_GPIO, true)`, active high),
 # `power_controller.h` (GPIO 5 driven high through the RTC domain at start, low to switch off: the
 # power latch, not modelled), `power_manager.h` (GPIO 4 read as the charge status, high =
-# charging, and as ADC1 channel 3). Not modelled: the battery's ADC, the TF card the board's later
-# code reaches over SDMMC in 1-bit mode on GPIO 47, 48, 21 (xiaozhi v2.6.0 does not use it). The
-# amplifier and the microphone are not named.
+# charging, and as ADC1 channel 3), `sd_card.cc` (the TF card over SDMMC in 1-bit mode). Not
+# modelled: the battery's ADC, the TF card (its pins are listed). The amplifier and the
+# microphone are not named.
 [device.wiring]
 load = { base_ma = 110, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
   { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
   { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 12, din = 11 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/jiuchuan-s3/sd_card.cc#L19-L21
+  { id = "sd", kind = "sdmmc", clk = 47, cmd = 48, data = [21, 255, 255, 255] },
 ]
 # the power key pulls GPIO 3 up while held
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 6 }, { id = "vol-", pin = 7 }, { id = "power", pin = 3, active = "high" }]
@@ -52,12 +54,13 @@ i2s = "i2s"
 dout = 12
 din = 11
 
-# the amplifier has no model: GPIO 42 switches it on, which gates the codec's playback (and, as
-# in the Rust wiring, holds the codec in reset while off)
+# the amplifier has no model: GPIO 42 switches it on; off, it silences the
+# speaker while the codec keeps its registers and its microphone input
 [[device.wiring.part]]
 id = "amp"
 after = "codec"
 enable = 42
+guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 # the GC9309NA's 240 x 296 RAM. The driver writes MADCTL 48h (MX, BGR) and ignores the mirror and
 # swap requests, so the picture is upright only when the glass's source lines run the other way
@@ -71,6 +74,11 @@ dc = 39
 backlight = 46
 glass = { base = "GC9309NA", name = "GC9309NA-240x296", width = 240, height = 296, cols_reversed = true, bgr_glass = true }
 guess = "the glass's source direction and filter are inferred from the driver, not from a drawing"
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 # Nothing about the hardware is published but the board code, whose README calls it a smart
 # speaker: drawn as a speaker front with the portrait screen above a grille, the keys along the

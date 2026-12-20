@@ -36,6 +36,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
   { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
   { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/zhengchen/cam/config.h#L48-L64
+  { id = "dvp", kind = "dvp", xclk = 17, pclk = 16, vsync = 21, href = 18, data = [7, 4, 5, 6, 8, 9, 11, 15] },
 ]
 input = [{ to = "gpio47", from = "high", guess = "on USB the charger's status output says charging" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 3 }, { id = "vol-", pin = 46 }]
@@ -74,6 +76,7 @@ id = "camera"
 chip = "gc0308"
 bus = "i2c"
 address = 0x21
+dvp = "dvp"
 pwdn = { from = "io.p2", pull = "up" }
 guess = "the sensor is not named: the GC0308 of the SZPI board whose design this one repeats"
 

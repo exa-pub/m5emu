@@ -13,7 +13,7 @@ id = "esp-sensairshuttle"
 aliases = ["espressif-esp-sensairshuttle", "sensairshuttle"]
 title = "Espressif ESP-SensairShuttle"
 summary = "ESP32-C5-WROOM-1-N16R8, ST7789P3 240 x 284 with CST816D touch, ADC microphone, PDM speaker with NS4150B, BMI270, BMM350"
-parts = ["touch", "wifi"]
+parts = ["touch", "speaker", "wifi"]
 panels = ["ST7789P3-240x284"]
 components = ["st7789", "cst816", "ns4150b", "tp4057", "bmi270", "bmm350", "LMV321IDBVR", "SAM8108"]
 passive = ["electret microphone", "WS2812B"]
@@ -29,10 +29,12 @@ psram = "quad"
 # Pins from xiaozhi-esp32 v2.6.0 `main/boards/espressif/esp-sensairshuttle` (config.h;
 # `esp-sensairshuttle.cc`: the ST7789 through the ILI9341 driver with its own init table, the axes
 # swapped and Y mirrored with an X gap of 36, inverted; the CST816D polled, a touch released
-# toggling the chat; `adc_pdm_audio_codec.cc`: the ADC continuous mode and I2S PDM TX). The panel
-# has no reset line and its backlight is always lit (no pin in xiaozhi's config). Not modelled:
-# the microphone (GPIO 6, ADC1 channel 5) and the PDM speaker (GPIO 7 and 8, P and N); the
-# BMI270 and the BMM350 (addresses not in the sources at hand) and the WS2812 are left out.
+# toggling the chat; `adc_pdm_audio_codec.cc`: the ADC continuous mode and I2S PDM TX, 24 kHz mono
+# with `up_sample_fs` 480, on GPIO 7 (P) and inverted on GPIO 8 (N), the NS4150B's inputs, CTRL on
+# GPIO 1). The panel has no reset line and its backlight is always lit (no pin in xiaozhi's
+# config). The amplifier hears the PCM of the PDM stream on GPIO 7, as its input filter makes it.
+# Not modelled: the microphone (GPIO 6, ADC1 channel 5); the BMI270 and the BMM350 (addresses not
+# in the sources at hand) and the WS2812 are left out.
 [device.wiring]
 outputs = ["speaker"]
 bus = [
@@ -42,14 +44,15 @@ bus = [
 part = [
   { id = "touch", chip = "cst816", variant = "cst816d", bus = "i2c", address = 0x15 },
   # the 1.83" glass: 284 rows of the RAM from row 36
+  { id = "amp", chip = "ns4150b", dout = 7, enable = "speaker" },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 25, dc = 26, glass = { base = "ST7789", name = "ST7789P3-240x284", width = 240, height = 284, y = 36 }, guess = "the glass is the 284 rows of the RAM from row 36 (xiaozhi's gap, on the RAM's rows once it swaps the axes)" },
 ]
 key = [{ id = "boot", pin = 28 }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL, high = on
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [1] }
+# the amplifier's enable (high = on)
+speaker = 1
 
 [device.look]
 width = 48.0

@@ -44,7 +44,9 @@ flowchart LR
 - The strapping register reads 0x08 (SPI boot) and the eFuse `PSRAM_CAP` codes are guesses.
 - The cache controller completes everything at once and keeps no contents.
 - LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
-  from there; when the hardware loads it is not documented. Its PWM does not reach the board.
+  from there; when the hardware loads it is not documented.
+- MCPWM: the C6's model, which leaves out carriers, dead time, faults and capture; its registers
+  past 0x124 read back as written.
 - The LP ADC turns a voltage into a code by the C6's calibration curve, as none for the P4 is at
   hand; the SAR ADC's conversions are not modelled.
 - The ISP takes a new gamma curve or camera configuration (`GAMMA_UPDATE`, `CAM_UPDATE_REG`) at

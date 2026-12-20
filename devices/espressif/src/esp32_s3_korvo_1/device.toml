@@ -29,9 +29,10 @@ psram_mb = 8
 # esp32_s3_korvo_1_v4_board.h` and `esp32s3-korvo-1/bsp_board.c`, commit 97885d4: two I2S ports,
 # the ES8311's PA pin GPIO 38, the card in SDMMC mode) and the user guide
 # (`docs/en/hw-reference/esp32s3/user-guide-korvo-1.md`). The LED string's pin is the one the
-# default firmware routes RMT channel 0 to. The microSD's CLK, CMD, D0, D3 are GPIO 18, 17, 16, 15.
+# default firmware routes RMT channel 0 to. The microSD has D0 and D3 (its SPI select) only.
 # Not modelled: the function keys' two ADC ladders (pins and voltages not in the sources at hand),
-# the microSD card (SDMMC), the headphone jack's detection, the battery and its charger.
+# the microSD card (its pins are listed), the headphone jack's detection, the battery and its
+# charger.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 180 }
@@ -39,6 +40,8 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
   { id = "i2s0", kind = "i2s", mclk = 42, bclk = 40, ws = 41, dout = 39, din = 4 },
   { id = "i2s1", kind = "i2s", mclk = 20, bclk = 10, ws = 9, din = 11 },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_s3_korvo_1/include/bsp/esp32_s3_korvo_1.h#L105-L109
+  { id = "sd", kind = "sdmmc", clk = 18, cmd = 17, data = [16, 255, 255, 15] },
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s0", dout = 39 },
@@ -47,12 +50,13 @@ part = [
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s1", din = 11, echo_of = "codec", echo_inputs = [3] },
   # NS4150 CTRL: high = on
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 strip = [{ id = "ring", pin = 19, leds = 12 }]
 
 [device.wiring.lines]
-# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
-speaker = { all = [38] }
+# the amplifier's enable (high = on)
+speaker = 38
 
 [device.look]
 width = 70.0

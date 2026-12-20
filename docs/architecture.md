@@ -55,6 +55,8 @@ their turn. `--fast` drops only the pacing.
 - **One time base.** Emulated time counts at `Soc::CPU_HZ`, the fastest the chip's CPU runs
   (240 MHz on the ESP32 and S3, 360 MHz on the P4). The cores count cycles at the clock the
   firmware selects; `esp_soc::cpu_clock` converts between the two without losing remainders.
+  The bus tells its board the rate (`BoardModel::set_time_base`), and the board's parts count
+  nanoseconds from it.
 - **Lazy device time.** A bus collects the cycles and hands them to its devices only when one
   could act: at the next deadline they named, before a register access, after a host edit
   (`esp_soc::devtime`). This is exact as long as every device's time is additive and no deadline

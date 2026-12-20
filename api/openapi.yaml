@@ -97,6 +97,31 @@ paths:
             text/plain:
               schema: { type: string }
 
+  /api/speaker.wav:
+    get:
+      tags: [read]
+      operationId: getSpeakerSound
+      summary: What the speaker played lately
+      description: >
+        The last ten seconds of what the device's speaker played, as a listener hears it: after
+        the parts on the audio line (an amplifier switched off is silence), with silence for the
+        time nothing played, as 16-bit PCM WAV at the rate and channels of the first sound (later
+        sound at another rate resampled to it). `m5emu --speaker-wav FILE` writes the same
+        stream from the run's start.
+      responses:
+        "200":
+          description: The sound
+          content:
+            audio/wav:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "503":
+          description: Nothing has played since the emulator started
+          content:
+            text/plain:
+              schema: { type: string }
+
   /api/openapi.yaml:
     get:
       tags: [read]

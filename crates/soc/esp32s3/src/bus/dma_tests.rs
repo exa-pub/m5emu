@@ -57,7 +57,7 @@ fn finite_i2s_work_can_read_a_nonempty_ring() {
     bus.dma_i2s_step(2);
     assert!(bus.periph.gdma.out[0].running);
     assert_eq!(bus.periph.gdma.out[0].int_raw & (1 << 2), 0);
-    assert_eq!(bus.periph.i2s0.pcm, [0x1234; 2]);
+    assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0, 0x1234, 0], "both slots of two frames");
 }
 
 #[test]
@@ -163,10 +163,10 @@ fn i2s_32_bit_stereo_consumes_eight_bytes_and_keeps_the_high_sample_bits() {
     bus.periph.i2s0.sample_rate = crate::periph::CPU_HZ as u32;
     bus.dma_i2s_step(1);
     assert_eq!(bus.periph.gdma.out[0].buf_pos, 8);
-    assert_eq!(bus.periph.i2s0.pcm, [0x1234]);
+    assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0xaaaau16 as i16]);
     bus.dma_i2s_step(1);
     assert_eq!(bus.periph.gdma.out[0].buf_pos, 16);
-    assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0xfedcu16 as i16]);
+    assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0xaaaau16 as i16, 0xfedcu16 as i16, 0xccccu16 as i16]);
 }
 
 #[test]
@@ -623,4 +623,43 @@ fn an_always_out_phase_on_a_descriptor_ring_streams_until_lcd_start_is_cleared()
     bus.periph_write(lcd + 0x14, user);
     assert!(!bus.periph.lcd_cam.i80_busy());
     assert_eq!(bus.periph.lcd_cam.read(0x6c), 1 << 1);
+}
+
+/// Frames through GDMA reach the part on the pin the matrix routes I2S1's data output
+/// (I2S1O_SD_OUT, signal 30) to, and the host hears what that part made of them.
+#[test]
+fn transmitted_frames_reach_the_amplifier_and_the_host() {
+    use esp_soc::audio::testing::{frame_bytes, start_16k_stereo, FRAMES, HalfVolume, Played};
+    let played = Played::default();
+    let mut bus = bus_with_out(4, 16, 0);
+    bus.board = Box::new(HalfVolume { pin: 13, played: played.clone() });
+    for (k, b) in frame_bytes().chunks(4).enumerate() { bus.write32(INPUT + 4 * k as u32, u32::from_le_bytes(b.try_into().unwrap())).unwrap(); }
+    bus.periph.gpio.func_out_sel[13] = 30;
+    start_16k_stereo(&mut bus.periph.i2s1);
+    bus.dma_i2s_step(crate::periph::CPU_HZ * 4 / 16_000);
+    assert_eq!(played.lock().unwrap().as_slice(), [(13, 16_000, 2, FRAMES.to_vec())], "every slot of each frame");
+    assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((FRAMES.map(|v| v / 2).to_vec(), 16_000, 2)), "the host hears the amplifier");
+    assert_eq!(esp_soc::SocBus::take_audio(&mut bus), None, "once");
+}
+
+#[test]
+fn camera_sees_its_frames_only_through_the_pins_the_matrix_routes() {
+    use super::dma::{dvp_seen, DvpSeen};
+    let dvp = esp_soc::board::DvpPins { pclk: 13, vsync: 6, href: 7, data: [11, 9, 8, 10, 12, 18, 17, 16] };
+    let mut gpio = esp_periph::Gpio::new();
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::NoVsync, "nothing routed");
+    gpio.func_in_sel[152] = 0x80 | 6;
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::NoData, "VSYNC alone");
+    gpio.func_in_sel[149] = 0x80 | 13;
+    gpio.func_in_sel[150] = 0x80 | 7;
+    for (i, &p) in dvp.data.iter().enumerate() { gpio.func_in_sel[133 + i] = 0x80 | p as u32; }
+    assert_eq!(dvp_seen(&gpio, &dvp), DvpSeen::Data(None), "every line as the sensor drives it");
+    // D0 and D1 exchanged, D7 inverted, D6 tied to the constant high
+    gpio.func_in_sel[133] = 0x80 | 9;
+    gpio.func_in_sel[134] = 0x80 | 11;
+    gpio.func_in_sel[140] = 0xc0 | 16;
+    gpio.func_in_sel[139] = 0x80 | 0x38;
+    let DvpSeen::Data(Some(lut)) = dvp_seen(&gpio, &dvp) else { panic!("a table") };
+    assert_eq!(lut[0b0000_0001], 0b1100_0010);
+    assert_eq!(lut[0b1000_0000], 0b0100_0000);
 }

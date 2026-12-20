@@ -26,19 +26,21 @@ psram = "quad"
 # xiaozhi-esp32 `main/boards/lilygo/t-cameraplus-s3/pin_config.h`); each device's wiring below
 # says what differs. Common: LCD D/C 45, backlight 46 (PWM, high = lit), touch interrupt 47 (also
 # the SY6970's interrupt on V1.0-V1.1), microSD CS 21, MAX98357A BCLK 41 and LRCLK 42, KEY1 17,
-# BOOT 0, the AP1511B IR-cut driver on GPIO 16, camera XCLK 7, SCCB 1 / 2, HREF 5, PCLK 10,
-# D0..D7 = 12, 14, 15, 13, 11, 9, 8, 6. The SY6970's system output supplies the board.
+# BOOT 0, the AP1511B IR-cut driver on GPIO 16, camera SCCB 1 / 2. The SY6970's system output
+# supplies the board.
 [common.wiring]
 load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c" },
   { id = "spi", kind = "spi" },
   { id = "i2s", kind = "i2s", bclk = 41, ws = 42 },
+  # VSYNC is each revision's; D0..D7 the sensor's D2..D9: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lilygo/t-cameraplus-s3/pin_config.h#L108-L122
+  { id = "dvp", kind = "dvp", xclk = 7, pclk = 10, href = 5, data = [12, 14, 15, 13, 11, 9, 8, 6] },
 ]
 part = [
   { id = "pmic", chip = "sy6970", bus = "i2c", address = 0x6a },
   { id = "touch", chip = "cst816", variant = "cst816s", bus = "i2c", address = 0x15, int = 47 },
-  { id = "camera", chip = "ov2640", address = 0x30 },
+  { id = "camera", chip = "ov2640", address = 0x30, dvp = "dvp" },
   # the FP-133H01D module's ST7789V: 240 x 240 at the start of its RAM, IPS (xiaozhi inverts the
   # colours and sends RGB)
   { id = "lcd", chip = "st7789", bus = "spi", dc = 45, backlight = "gpio46", glass = { base = "ST7789", name = "ST7789V", width = 240, height = 240 } },
@@ -92,6 +94,8 @@ bus = [
   { id = "spi", sclk = 36, mosi = 35, miso = 37 },
   { id = "i2s", dout = 38 },
   { id = "mic", kind = "i2s", bclk = 18, ws = 39, din = 40 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lilygo/t-cameraplus-s3/pin_config.h#L40-L42
+  { id = "dvp", vsync = 4 },
 ]
 part = [
   { id = "touch", reset = { from = "gpio48", active = "low" } },
@@ -119,6 +123,8 @@ bus = [
   { id = "i2s", dout = 39 },
   { id = "pdm", kind = "i2s", ws = 40, din = 38 },
   { id = "sccb", kind = "i2c", sda = 1, scl = 2 },
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lilygo/t-cameraplus-s3/pin_config.h#L77-L79
+  { id = "dvp", vsync = 3 },
 ]
 part = [
   { id = "camera", bus = "sccb", pwdn = 4 },

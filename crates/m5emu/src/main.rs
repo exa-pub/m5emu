@@ -78,6 +78,11 @@ options:
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
   --no-jit              interpret instead of compiling the firmware to native code (same results, slower)
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
+  --speaker-wav FILE    write what the speaker plays to FILE (16-bit PCM WAV), as a listener hears it: after
+                        the parts on the line (an amplifier switched off is silence), at the rate and channels
+                        of the first sound (later sound at another rate resampled to it), with silence for the
+                        time nothing plays, from the run's start to its end; the microphones' counterpart is
+                        the script's `micwav`; GET /api/speaker.wav serves the last seconds of the same stream
   --branches FILE       boot once, then fork a run for every branch FILE lists (one JSON object per line:
                         seconds, stdout, stderr, and optionally script, screenshot, at, name; - reads stdin);
                         each repeats the uninterrupted run with its script (docs/snapshots.md)
@@ -120,7 +125,8 @@ script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
   press GPIO [MS], release GPIO, gpio GPIO 0|1   drive a pin; knob cw|ccw [N]   turn the encoder
   adc GPIO VOLTS, adcwave GPIO FILE RATE_HZ      a voltage on an analog pad
   mic HZ SECONDS [AMPLITUDE]                     a tone for the microphones
-  micwav FILE.wav [GAIN]                         a recording (16-bit PCM WAV) for the microphones
+  micwav FILE.wav [GAIN]                         a recording (16-bit PCM WAV) for the microphones;
+                                                 what the speaker plays goes to --speaker-wav FILE
   poke ADDR VALUE                                a word into memory
   world COMMAND                                  the world around the device: positions, walls,
                                                  interference, access points, BLE peers
@@ -175,6 +181,7 @@ struct Options {
     profile_jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
+    speaker_wav: Option<String>,
     branches: Option<String>,
     branch_jobs: usize,
     save_snapshot: Option<(Option<f64>, String)>,
@@ -282,6 +289,7 @@ fn parse_args() -> Result<Options, String> {
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
+            "--speaker-wav" => o.speaker_wav = Some(value("--speaker-wav")?),
             "--branches" => o.branches = Some(value("--branches")?),
             "--branch-jobs" => o.branch_jobs = value("--branch-jobs")?.parse().ok().filter(|&n| n > 0).ok_or("--branch-jobs needs a positive number")?,
             "--save-snapshot" => o.save_snapshot = Some(snapshot::parse_save(&value("--save-snapshot")?)?),
@@ -491,6 +499,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     };
     #[cfg(not(unix))]
     if o.branches.is_some() { return Err("--branches needs fork(), which this system does not have".into()); }
+    if o.branches.is_some() && o.speaker_wav.is_some() { return Err("--speaker-wav and --branches exclude each other: every branch would write the one file".into()); }
     let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
     // a snapshot to start from: its seed and epoch are the run's unless the options name them
     let mut loaded = match &o.load_snapshot {
@@ -694,6 +703,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         }
     }
     let limit = o.seconds.map_or(u64::MAX, |s| (s * C::CPU_HZ as f64) as u64);
+    if let Some(path) = &o.speaker_wav { m.set_speaker_wav(path).map_err(|e| format!("--speaker-wav {path}: {e}"))?; }
     if let Some((at, path)) = o.save_snapshot.clone() {
         // the run pauses at the first round boundary from that time on (a round is not cut
         // short, as `--seconds` would): the run that loads it goes on as this one would
@@ -740,6 +750,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         }
     }
     m.drain_console();   // nothing new: the partial lines still held back
+    let speaker = m.finish_speaker();
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
     if !o.no_jit && m.cores[0].jit_active() {
@@ -747,6 +758,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         eprintln!("[emu] jit: {blocks} blocks compiled, {} KiB of code, {flushes} flushes", code / 1024);
     }
     if !report.is_empty() { eprintln!("{report}"); }
+    if let Some(line) = speaker { eprintln!("{line}"); }
     if let Some(path) = &o.coverage { write_coverage(path, device.id(), C::NAME, m.bus.board_ref().coverage()).map_err(|e| format!("{path}: {e}"))?; }
     // a headless run that stopped before its end (an unimplemented instruction, a fault, no
     // firmware to run) did not do what it was asked: whoever runs it must not take it for a pass

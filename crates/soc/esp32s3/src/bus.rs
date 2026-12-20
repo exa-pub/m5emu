@@ -114,7 +114,7 @@ pub struct SocBus {
     /// The flash / PSRAM caches as the registers configure them, when memory timing is on.
     pub cache_model: Option<CacheModel>,
     /// the PWM signal on each pin as the board last heard of it
-    pwm: esp_soc::board::PwmPins,
+    pub(crate) pwm: esp_soc::board::PwmPins,
     board_edges: bool,
 }
 
@@ -183,7 +183,7 @@ impl SocBus {
             cache_resource: CacheResource::default(),
             fetch_cache: xtensa_lx7::state::SharedFetchCache::default(),
             cache_model: None,
-            pwm: esp_soc::board::PwmPins::new(49),
+            pwm: esp_soc::board::PwmPins::new(49, crate::periph::CPU_HZ),
         };
         let mut b = bus_uninit;
         b.rebuild_page_table();
@@ -308,6 +308,7 @@ impl SocBus {
         if changes.is_empty() && self.reported_enable == self.periph.gpio.enable { return; }
         self.reported_enable = self.periph.gpio.enable;
         if let Some(events) = &mut self.gpio_events { for &(pin, level) in &changes { events.push((self.cycles, pin, level)); } }
+        self.pwm.speaker.gpio(self.cycles, &changes);
         self.board.gpio_output_at(self.cycles, &changes, self.periph.gpio.enable, out);
     }
 
@@ -404,10 +405,12 @@ impl SocBus {
 
     /// Attach fresh peripheral-side devices and restore the levels driven by the persistent board.
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.uart_pins = self.board.uses_uart_pins();
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         self.periph.usb_otg.device = self.board.usb_device();
         self.board_edges = self.board.uses_gpio_edges();
+        self.pwm.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() {
             self.periph.i2c[bus as usize].attach(address, device);
         }
@@ -1034,7 +1037,7 @@ impl SocBus {
     /// Tell the board which pins carry which PWM signal, where that changed.
     pub(crate) fn deliver_pwm(&mut self) {
         let p = &self.periph;
-        self.pwm.deliver(&mut *self.board, |pin| p.pwm_output(pin));
+        self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
     }
 
     fn tick_impl(&mut self, cycles: u32) -> u32 {
@@ -1043,7 +1046,7 @@ impl SocBus {
         self.irq_dirty |= self.periph.tick(cycles as u64);
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
-        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));
+        self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         if self.uart_pins {
             for input in self.board.uart_rx(self.cycles) {
                 self.periph.uart_pin_input(&input);

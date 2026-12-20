@@ -278,7 +278,7 @@ impl esp_soc::SocBus for SocBus {
             s += &format!("[emu] flash / PSRAM cache: {} hits, {} flash misses, {} PSRAM misses, {} write-backs; the CPUs stalled {:.3} s on it\n",
                           st.hits, st.flash_misses, st.psram_misses, st.writebacks, st.cycles as f64 / 240e6);
         }
-        if let Some(pin) = self.speaker_pin { s += &format!("[emu] speaker on GPIO{pin}: {} samples of pin audio ({:.2} s)\n", self.pin_audio.samples, self.pin_audio.samples as f64 / crate::pinaudio::RATE as f64); }
+        if let Some(r) = self.speaker.report() { s += &r; s += "\n"; }
         { let w = p.wifi.air.report(); if !w.is_empty() { s += &w; s += "\n"; } }
         if p.btcore.adv_sent() + p.btcore.received() > 0 { s += &format!("[emu] bluetooth: {} advertising PDUs sent, {} received\n", p.btcore.adv_sent(), p.btcore.received()); }
         if p.aes.blocks + p.sha.blocks + p.rsa.ops > 0 { s += &format!("[emu] crypto: {} AES blocks, {} SHA blocks, {} RSA/MPI operations\n", p.aes.blocks, p.sha.blocks, p.rsa.ops); }
@@ -302,22 +302,16 @@ impl esp_soc::SocBus for SocBus {
     }
     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    /// Audio captured so far on the controller that has played (interleaved when stereo) and its rate.
-    fn audio(&self) -> (&[i16], u32) {
-        let a = if self.periph.i2s[1].frames_out > self.periph.i2s[0].frames_out { &self.periph.i2s[1] } else { &self.periph.i2s[0] };
-        (&a.pcm, a.tx_rate())
-    }
     /// Sound for the host: what the I2S transmitters sent, or, on a board with a speaker on a
-    /// pin, what that pin carried.
+    /// pin, what that pin carried (`PinSpeaker::host_audio`).
     fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
         let i = usize::from(self.periph.i2s[1].frames_out > self.periph.i2s[0].frames_out);
         let dev = &mut self.periph.i2s[i];
-        if !dev.pcm.is_empty() || self.speaker_pin.is_none() {
-            let (rate, channels) = (dev.tx_rate(), dev.channels() as u8);
-            return Some((std::mem::take(&mut dev.pcm), rate, channels));
-        }
+        let (rate, channels) = (dev.tx_rate(), dev.channels() as u8);
+        let i2s = (!dev.pcm.is_empty()).then(|| (std::mem::take(&mut dev.pcm), rate, channels));
+        if self.speaker.pin.is_none() { return i2s; }
         let now = self.cycles;
-        Some((self.pin_audio.take(now), crate::pinaudio::RATE, 1))
+        self.speaker.host_audio(now, i2s, &mut *self.board)
     }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn wifi_state(&self) -> String { self.periph.wifi.air.host_state() }

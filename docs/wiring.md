@@ -36,10 +36,16 @@ it), `min_mv` (a rail is on from it), `curve` (a rail's value 0..1). Curves: `kn
 
 A line's value is a pin's PWM average (inverted when active low), a rail through its curve, a
 sink's low share, a PWM output's duty, else 1 while asserted; `gate` (a line) holds it at 0 while
-that line is not asserted (a dimmer behind an enable). The board reads: the display's `supply`,
+that line is not asserted (a dimmer behind an enable). The board reads the value where a part
+responds to the average (a backlight, a lamp, the outputs the page shows, `load`) and the level
+everywhere else (supplies, resets, enables, latches, `all` / `any`, `gate`, inputs): a pin or
+output carrying PWM is at the level it has most of the period, high while its duty is above one
+half. A lamp on a PWM pin is the pin itself (`led = 1`), not `{ all = [1] }`. The board reads: the display's `supply`,
 `reset` and `backlight` (no line: full with a display, none without), the card's `supply`, the
-touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable`, a camera's
-`pwdn` and `reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus
+touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable` (those of
+an analog stage, `after`, switch only what comes out of it), a camera's
+`pwdn` and `reset` (plain SoC pins go to the camera port) and its `dvp` bus (the SoC's camera
+interface takes its frames through the pins its GPIO matrix routes from these), a `cs` that is not a SoC pin (a bus
 line from 64 up: 64 plus the pin of an expander's), the `supply` of a part on a UART, the
 co-processor's `enable` where it is no SoC pin, a line named `powered`, and on a board without a
 display a line named `backlight`. Inputs, selects, camera lines, `load`

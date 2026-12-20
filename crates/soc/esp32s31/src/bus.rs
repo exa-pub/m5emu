@@ -72,6 +72,9 @@ pub struct SocBus {
     pub board: esp_soc::Board,
     /// the board's chips run in emulated time and drive GPIO edges (an e-paper's BUSY): as on the C6
     board_edges: bool,
+    /// the PWM signals the pins carry as the board last heard of them, and the board's speaker on
+    /// a pin (`pwm.speaker`), which also hears the levels software drives there
+    pub(crate) pwm: esp_soc::board::PwmPins,
     /// the pads carrying a GP-SPI chip select, as last reported to the board
     reported_cs: u64,
     /// the core whose access this is (`Bus::note_core`): the CLIC is core-local
@@ -113,7 +116,7 @@ impl SocBus {
             lp_ram: vec![0; (LP_RAM_HIGH - LP_RAM_LOW) as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_ctrl: FLASH_MMU_CTRL_RESET, psram_mmu_ctrl: 0, flash_mmu_index: 0, psram_mmu_index: 0,
-            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, reported_cs: 0, core: 0,
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::S31Gpio::PINS, crate::periph::CPU_HZ), reported_cs: 0, core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
@@ -184,7 +187,9 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
+        self.pwm.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
@@ -309,6 +314,8 @@ impl SocBus {
             PSRAM_MMU_POWER_CTRL => { if self.psram_mmu_ctrl != v { self.psram_mmu_ctrl = v; self.mmu_changed(); } }
             _ => {
                 self.periph.write32(a, v);
+                // LEDC0, LEDC1, the GPIO matrix, HP_SYS_CLKRST (their clocks): what the pins' PWM signals are
+                if matches!(a >> 12, 0x20392 | 0x2039C | 0x20583 | 0x20587) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
                 // a matrix write may route a pad to a chip select or away from one
                 if !self.periph.gpio_s31.g.changes.is_empty() || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
@@ -329,6 +336,12 @@ impl SocBus {
             .fold(0u64, |m, (pin, &sel)| if matches!(sel & 0x1ff, 45 | 46 | 52 | 62..=67) { m | 1 << pin } else { m }) & g.enable
     }
 
+    /// Tell the board which pins carry which PWM signal, where that changed.
+    pub(crate) fn deliver_pwm(&mut self) {
+        let p = &self.periph;
+        self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
+    }
+
     fn deliver_gpio_output(&mut self) {
         let cs = self.spi_cs_pads();
         let g = &mut self.periph.gpio_s31.g;
@@ -339,6 +352,7 @@ impl SocBus {
         while moved != 0 { let pin = moved.trailing_zeros() as u8; g.changes.push((pin, out & (1u64 << pin) != 0)); moved &= moved - 1; }
         self.reported_cs = cs;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        self.pwm.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
         g.changes.clear();
     }
@@ -396,6 +410,9 @@ impl SocBus {
         self.lcd_step(cycles as u64);
         self.wifi_step();
         self.periph.tick(cycles as u64);
+        // a duty written earlier takes effect at the timer's overflow, a fade's steps at theirs
+        let p = &self.periph;
+        self.pwm.deliver_if_latched(p.ledc[0].latched + p.ledc[1].latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         self.periph.gpio_s31.g.input_changes.clear();
         if !self.periph.gpio_s31.g.changes.is_empty() { self.deliver_gpio_output(); }
         self.gpspi_step();

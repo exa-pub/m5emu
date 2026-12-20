@@ -87,7 +87,7 @@ input = [{ to = "gpio6", from = { from = "rtc.int", pull = "up" } }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = { all = ["gpio9"] }
+speaker = "gpio9"
 
 [[device.wiring.part]]
 id = "lcd"
@@ -181,19 +181,32 @@ holes = [
 ]
 
 # The 1.85C's TCA9554 (0x20): EXIO1 (P0) = touch reset, EXIO2 (P1) = LCD reset, EXIO3 (P2) =
-# microSD D3, EXIO4 (P3) = PCF85063A INT. Not modelled: the cell voltage on GPIO8, the SDMMC card.
+# microSD D3, EXIO4 (P3) = PCF85063A INT. Not modelled: the cell voltage on GPIO8, the microSD
+# card (its pins are listed).
 [device.wiring]
 outputs = ["speaker"]
-bus = [{ id = "i2s", kind = "i2s", mclk = 2, bclk = 48, ws = 38, dout = 47, din = 39 }]
+bus = [
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 48, ws = 38, dout = 47, din = 39 },
+  # the schematic's SDIO_SCK, SDIO_CMD, SDIO_D0 on IO14, IO17, IO16, SDIO_D3 on EXIO3, D1 and D2
+  # on no SoC pin (https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85C/ESP32-S3-Touch-LCD-1.85C_V2.pdf);
+  # 1-bit mode in Waveshare's example:
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85C/blob/eb7b13a699fe3a1b1a23b49efc459e8caca3bd81/ESP-IDF/ESP32-S3-Touch-LCD-1.85C-Test/main/SD_Card/SD_MMC.h#L16-L21
+  { id = "sd", kind = "sdmmc", clk = 14, cmd = 17, data = [16, 255, 255, 255] },
+]
 input = [{ to = "io.p3", from = { from = "rtc.int", pull = "up" } }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = { all = ["gpio15"] }
+speaker = "gpio15"
 
 [[device.wiring.part]]
 id = "lcd"
 reset = { from = "io.p1", active = "low" }
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "codec"
@@ -271,24 +284,34 @@ holes = [
 
 # The plain 1.85 has no codecs: a PCM5101A DAC into an APA2068 amplifier on I2S and an I2S
 # microphone on a port of its own, the right slot; its CST816 on a second I2C bus (no reset pin of
-# its own: the expander's). TCA9554 (0x20): EXIO1 = P0 the touch reset, EXIO2 = P1 the LCD's. Not
-# modelled: the microSD slot (SDMMC, CLK 14, CMD 17, D0 16).
+# its own: the expander's). TCA9554 (0x20): EXIO1 = P0 the touch reset, EXIO2 = P1 the LCD's,
+# EXIO3 = P2 the microSD's D3. Not modelled: the microSD card (its pins are listed).
 [device.wiring]
 outputs = ["power latch"]
 bus = [
   { id = "i2c_touch", kind = "i2c", sda = 1, scl = 3 },
   { id = "i2s_mic", kind = "i2s", bclk = 15, ws = 2, din = 39 },
   { id = "i2s_spk", kind = "i2s", bclk = 48, ws = 38, dout = 47 },
+  # the schematic's SDIO_SCK, SDIO_CMD, SDIO_D0 on IO14, IO17, IO16, D1 and D2 on no SoC pin
+  # (https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85_V2.1.pdf);
+  # 1-bit mode in Waveshare's example:
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85/blob/de5f0ac66b850a23e52ec59fd404289e35be8efb/examples/esp-idf/ESP32-S3-Touch-LCD-1.85-Test/main/SD_Card/SD_MMC.h#L16-L21
+  { id = "sd", kind = "sdmmc", clk = 14, cmd = 17, data = [16, 255, 255, 255] },
 ]
 key = [{ id = "power", pin = 6 }]
 battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
-"power latch" = { all = ["gpio7"], guess = "the latch does not cut the supply" }
+"power latch" = { from = "gpio7", guess = "the latch does not cut the supply" }
 
 [[device.wiring.part]]
 id = "lcd"
 reset = { from = "io.p1", active = "low" }
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "io"

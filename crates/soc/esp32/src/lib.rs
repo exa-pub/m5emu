@@ -14,7 +14,6 @@ pub mod i2c;
 pub mod i2s;
 pub mod ledc;
 pub mod periph;
-pub mod pinaudio;
 pub mod rmt;
 pub mod soc;
 pub mod spi;
