@@ -213,7 +213,10 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             use au::i2s_amp::Variant as V;
             let v = variant(p, &[("generic", V::Generic), ("max98357a", V::Max98357a), ("ns4168", V::Ns4168), ("pcm5100a", V::Pcm5100a), ("pcm5101a", V::Pcm5101a), ("pcm5102a", V::Pcm5102a)])?;
             let c = shared(au::i2s_amp::I2sAmp::new(v, slot()?));
-            Made::of(&c).audio(&c)
+            let h = c.clone();
+            let mut m = Made::of(&c).audio(&c);
+            m.enable = Some(Box::new(move |on| h.lock().unwrap().set_enable(on)));
+            m
         }
         "pcm5100a" => { let c = shared(au::pcm5100a::new()); Made::of(&c).audio(&c) }
         "pcm5101a" => { let c = shared(au::pcm5101a::new()); Made::of(&c).audio(&c) }

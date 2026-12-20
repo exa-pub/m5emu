@@ -347,7 +347,7 @@ def gpio_of(line):
 def wiring_rows(w):
     """{GPIO: [what it is wired to]} and {line: text} of one device's wiring."""
     pins = {}
-    put = lambda pin, text: pins.setdefault(pin, []).append(text)
+    put = lambda pin, text: pin == 255 or pins.setdefault(pin, []).append(text)  # 255: no pin
     for b in w.get("bus", []):
         for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd"):
             if name in b:
