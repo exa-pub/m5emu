@@ -7,6 +7,7 @@
 //!
 //! Adding a device: make a crate under `devices/`, build a `Board` in a function, describe it,
 //! and list it in the emulator's registry. See `devices/README.md`.
+pub mod audio_clock;
 pub mod battery;
 pub mod camera;
 pub mod data;
@@ -198,7 +199,12 @@ pub struct EncoderPort { pub id: &'static str, pub clk: u8, pub dt: u8, levels: 
 pub const ENCODER_PHASE_NS: u64 = 2_000_000;
 /// A part on an I2S data line of the SoC, and the frames (samples on an output) it handled.
 #[derive(emu_snap::Snap)]
-pub struct AudioPort<T: ?Sized> { pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16 }
+pub struct AudioPort<T: ?Sized> {
+    pub pin: u8, pub chip: Shared<T>, pub frames: u64, pub peak: u16,
+    /// the pins it takes its clocks from (`with_audio_clock`): configuration, not state
+    #[snap(skip)]
+    pub clock: audio_clock::PortClock,
+}
 fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0) }
 fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
 
@@ -258,6 +264,10 @@ pub struct Board {
     chip_sides: Vec<(usize, bool, u8)>,
     /// the sound the host's microphone hears
     pub air: Air,
+    /// the I2S clocks on the pins as the SoC last reported them before a transfer
+    /// (`BoardModel::i2s_pins`); none: every part is taken as clocked
+    #[snap(skip)]
+    i2s_pins: Option<esp_soc::board::I2sPins>,
     pub camera: Option<CameraPort>,
     /// lines of the board's buses that IO expander outputs drive (`with_expander_lines`): the
     /// expander, and (its pin, the line's number on the bus, the level last seen)
@@ -376,7 +386,7 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
@@ -568,11 +578,11 @@ impl Board {
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
     pub fn with_audio_in<T: AudioIn + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.with_audio_in_shared(pin, c, std::any::type_name::<T>()) }
     /// `with_audio_in` for a part held as a trait object, with its model's type name.
-    pub fn with_audio_in_shared(mut self, pin: u8, chip: Shared<dyn AudioIn>, type_name: &'static str) -> Self { self.audio_in.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
+    pub fn with_audio_in_shared(mut self, pin: u8, chip: Shared<dyn AudioIn>, type_name: &'static str) -> Self { self.audio_in.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0, clock: Default::default() }); self.typed(&chip, type_name) }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
     pub fn with_audio_out<T: AudioOut + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.with_audio_out_shared(pin, c, std::any::type_name::<T>()) }
     /// `with_audio_out` for a part held as a trait object, with its model's type name.
-    pub fn with_audio_out_shared(mut self, pin: u8, chip: Shared<dyn AudioOut>, type_name: &'static str) -> Self { self.audio_out.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
+    pub fn with_audio_out_shared(mut self, pin: u8, chip: Shared<dyn AudioOut>, type_name: &'static str) -> Self { self.audio_out.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0, clock: Default::default() }); self.typed(&chip, type_name) }
     /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
     /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
     pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
@@ -621,6 +631,13 @@ impl Board {
     /// reference and each chip's internal loopback (inputs 0).
     pub fn audio_references(&self) -> Vec<(u8, u8, u8)> {
         self.references.iter().map(|r| (r.0, r.1, self.audio_in.iter().find(|p| p.pin == r.0).map_or(0, |p| p.chip.lock().unwrap().reference_inputs()))).collect()
+    }
+    /// The clock pins of the part last put on I2S data input (`input`) or output `pin`: it hears
+    /// only what the clocks on them let it (`audio_clock`).
+    pub fn with_audio_clock(mut self, pin: u8, input: bool, clock: audio_clock::PortClock) -> Self {
+        let port = if input { self.audio_in.iter_mut().rev().find(|p| p.pin == pin).map(|p| &mut p.clock) } else { self.audio_out.iter_mut().rev().find(|p| p.pin == pin).map(|p| &mut p.clock) };
+        *port.expect("with_audio_clock: no part on that line yet") = clock;
+        self
     }
     /// A microphone without a control interface on I2S data input `pin`.
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
@@ -858,8 +875,14 @@ impl BoardModel for Board {
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
+    fn i2s_pins(&mut self, pins: &esp_soc::board::I2sPins) { self.i2s_pins = Some(pins.clone()); }
     fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
+        use audio_clock::Heard;
         let port = self.audio_in.iter_mut().find(|p| p.pin == pin)?;
+        let heard = self.i2s_pins.as_ref().map_or(Heard::Clocked, |pins| port.clock.input(pins));
+        if heard == Heard::Silent { return None; }
+        // words the PDM filter reads: four a sample, taken from the part at four times the rate
+        let (rate, frames) = if heard == Heard::Garbled && !port.clock.pdm { (rate * 4, frames * 4) } else { (rate, frames) };
         let out = match self.references.iter_mut().find(|r| r.0 == pin) {
             Some((_, _, played)) => {
                 let reference: Vec<i16> = (0..frames).map(|_| played.pop_front().unwrap_or(0)).collect();
@@ -867,13 +890,25 @@ impl BoardModel for Board {
             }
             None => port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames),
         };
-        if let Some(samples) = &out { port.frames += frames as u64; port.peak = port.peak.max(peak(samples)); }
+        let out = match heard {
+            Heard::Garbled if port.clock.pdm => out.map(|s| audio_clock::pdm_as_words(&s)),
+            Heard::Garbled => out.map(|s| audio_clock::words_as_pdm(&s)),
+            _ => out,
+        };
+        if let Some(samples) = &out { port.frames += samples.len() as u64 / slots.max(1) as u64; port.peak = port.peak.max(peak(samples)); }
         out
     }
     fn i2s_output(&mut self, pin: u8, rate: u32, channels: u8, samples: &mut [i16]) {
         let referenced = self.references.iter().any(|r| r.1 == pin);
         let mut tap = Vec::new();
+        let pins = self.i2s_pins.as_ref();
         for (n, p) in self.audio_out.iter_mut().filter(|p| p.pin == pin).enumerate() {
+            // a part without a clock it can play on plays nothing
+            if pins.is_some_and(|pins| p.clock.output(pins) != audio_clock::Heard::Clocked) {
+                samples.fill(0);
+                if referenced && n == 0 { tap.extend(std::iter::repeat_n(0, samples.len() / channels.max(1) as usize)); }
+                continue;
+            }
             let mut chip = p.chip.lock().unwrap();
             if referenced && n == 0 { chip.play_tapped(rate, channels, samples, &mut tap); } else { chip.play(rate, channels, samples); }
             drop(chip);

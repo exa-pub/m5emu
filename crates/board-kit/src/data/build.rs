@@ -358,6 +358,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 Some(Made { chip_in: Some(f), ptr, .. }) => { let (s, name) = f(); board.with_audio_in_shared(din, s, name).chip_side_at(*ptr, true, din) }
                 _ => return Err(format!("{}: {} has no capture side for din", p.id, p.chip)),
             };
+            board = board.with_audio_clock(din, true, port_clock(spec, p)?);
         }
         if let Some(dout) = p.dout {
             let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && !q.chip.is_empty())
@@ -371,6 +372,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 }
                 _ => return Err(format!("{}: {} has no playback side for dout", p.id, p.chip)),
             };
+            board = board.with_audio_clock(dout, false, port_clock(spec, p)?);
         }
         if let Some(a) = &p.after {
             let q = spec.part.iter().find(|q| &q.id == a).ok_or_else(|| format!("{}: after {a:?}: no such part", p.id))?;
@@ -420,4 +422,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     for (_, b) in i2c { board = board.with_i2c(b); }
     for (_, b) in spi { board = board.with_spi(b); }
     Ok(board.ready())
+}
+
+/// The clock pins a part on an I2S line takes from its bus (`i2s`): a PDM microphone
+/// (`registry::PDM_MICROPHONES`) its clock from the WS pin, any other part BCLK and WS.
+fn port_clock(spec: &WiringSpec, p: &PartSpec) -> Result<crate::audio_clock::PortClock, String> {
+    let Some(id) = &p.i2s else { return Ok(Default::default()) };
+    let b = spec.bus.iter().find(|b| &b.id == id && b.kind == "i2s").ok_or_else(|| format!("{}: i2s {id:?}: no such I2S bus", p.id))?;
+    let pdm = registry::PDM_MICROPHONES.contains(&p.chip.as_str());
+    Ok(crate::audio_clock::PortClock { ws: b.ws, bclk: if pdm { None } else { b.bclk }, pdm })
 }

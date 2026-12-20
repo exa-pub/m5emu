@@ -89,3 +89,35 @@ fn the_speaker_plays_gpio2_through_the_ns4168_while_the_pmic_enables_it() {
     i2c_write(&mut b, 0x34, 0x94, 0x04);                  // high: the right slot plays
     assert_eq!(play(&mut b), [-1000, 0]);
 }
+
+/// GPIO0 is both the NS4168's LRCK and the SPM1423's PDM clock. M5Unified plays on I2S1 and
+/// records on I2S0 and leaves it to the sketch to end one before it begins the other (its
+/// Microphone example calls `Speaker.end()` before `Mic.begin()`): whichever began last has its
+/// clock on GPIO0, and only its part runs.
+#[test]
+fn gpio0_carries_the_speakers_word_clock_or_the_microphones_pdm_clock() {
+    use esp_soc::board::{I2sClockKind::{Bck, Ws}, I2sPins, I2sSide};
+    let mut b = board("core2-v1.3");
+    i2c_write(&mut b, 0x34, 0x93, 0x00);                  // AXP192 GPIO2: open-drain output, high
+    i2c_write(&mut b, 0x34, 0x94, 0x04);
+    b.mic_input(16_000, &[3000; 64]);
+    let speaker = I2sSide { pdm: false, slave: false, loopback: false, rate: 48_000, bck_hz: 1_536_000 };
+    let mic = I2sSide { pdm: true, slave: false, loopback: false, rate: 16_000, bck_hz: 1_024_000 };
+    let side = |u: u8, _| if u == 1 { speaker } else { mic };
+    // the I2S1 speaker's BCLK on 12, and on GPIO0 its LRCK (I2S1O_WS_OUT, 26) or the I2S0 PDM
+    // clock (I2S0I_WS_OUT, 28)
+    let sel = |ws: u32| move |p: u8| match p { 0 => ws, 12 => 24, _ => 256 };
+    let signals = [(24, 1, true, Bck), (26, 1, true, Ws), (28, 0, false, Ws)];
+    let play = |b: &mut Board| { let mut s = [1000i16, -1000]; b.i2s_output(2, 48_000, 2, &mut s); s };
+
+    b.i2s_pins(&I2sPins::of(1, true, 40, sel(26), &signals, side));
+    assert_eq!(play(&mut b), [-1000, 0], "the speaker's turn");
+    b.i2s_pins(&I2sPins::of(0, false, 40, sel(26), &signals, side));
+    let garbled = b.i2s_input(34, 16_000, 1, 4).unwrap();
+    b.i2s_pins(&I2sPins::of(0, false, 40, sel(28), &signals, side));
+    let heard = b.i2s_input(34, 16_000, 1, 4).unwrap();
+    assert!(heard.iter().all(|&v| v > 0), "the microphone's turn: {heard:?}");
+    assert!(garbled.iter().any(|&v| v < 0), "on a 48 kHz word clock, out of its range, the microphone's bits do not follow the sound: {garbled:?}");
+    b.i2s_pins(&I2sPins::of(1, true, 40, sel(28), &signals, side));
+    assert_eq!(play(&mut b), [0, 0], "the amplifier has no word clock");
+}

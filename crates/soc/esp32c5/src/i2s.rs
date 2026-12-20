@@ -9,6 +9,17 @@ const GDMA_I2S0: u32 = 3;
 const SIG_I2S_SD: u32 = 15;
 
 impl SocBus {
+    /// Tell the board which side moves data and which I2S clocks the GPIO matrix puts on the pins
+    /// (`esp_soc::board::I2sPins`): I2SO_BCK_OUT 13, I2SO_WS_OUT 14, I2SI_BCK_OUT 16, I2SI_WS_OUT 17
+    /// ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32c5/include/soc/gpio_sig_map.h)).
+    fn i2s_pins(&mut self, tx: bool) {
+        use esp_soc::board::I2sClockKind::{Bck, Ws};
+        const SIGNALS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 4] = [(13, 0, true, Bck), (14, 0, true, Ws), (16, 0, false, Bck), (17, 0, false, Ws)];
+        let (sel, i2s) = (&self.periph.gpio.0.func_out_sel, &self.periph.i2s);
+        let pins = esp_soc::board::I2sPins::of(0, tx, sel.len() as u8, |p| sel[p as usize] & 0x1ff, &SIGNALS, |_, t| i2s.side(t));
+        self.board.i2s_pins(&pins);
+    }
+
     pub(crate) fn i2s_step(&mut self, cycles: u64) {
         self.i2s_tx(cycles);
         self.i2s_rx(cycles);
@@ -28,6 +39,7 @@ impl SocBus {
         if !samples.is_empty() {
             if let Some(pin) = self.periph.gpio.0.pin_for_signal(SIG_I2S_SD) {
                 let rate = self.periph.i2s.sample_rate;
+                self.i2s_pins(true);
                 self.board.i2s_output(pin, rate, 1, &mut samples);
             }
             let i2s = &mut self.periph.i2s;
@@ -44,6 +56,7 @@ impl SocBus {
         let Some(ch) = self.periph.gdma.inner.gdma.in_channel_for(GDMA_I2S0) else { return };
         let sel = self.periph.gpio.0.func_in_sel[SIG_I2S_SD as usize];
         let pin = (sel & 0x100 != 0).then_some((sel & 0x7f) as u8).filter(|&p| p < 29);
+        if pin.is_some() { self.i2s_pins(false); }
         let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
         let data = self.periph.i2s.rx_pack(&wire);
         self.scatter_in(ch, &data, eof);

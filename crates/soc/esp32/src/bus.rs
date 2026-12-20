@@ -665,6 +665,7 @@ impl SocBus {
         let mut samples = self.periph.i2s[i].samples_of(data);
         if self.periph.i2s[i].serial_out() {
             if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
+                self.i2s_pins(i, true);
                 let dev = &mut self.periph.i2s[i];
                 let (rate, channels) = (dev.tx_frame_rate(), dev.channels() as u8);
                 self.board.i2s_output(pin, rate, channels, &mut samples);
@@ -682,7 +683,15 @@ impl SocBus {
         let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 40);
         let rate = dev.rx_rate();
+        if pin.is_some() { self.i2s_pins(i, false); }
         pin.and_then(|pin| self.board.i2s_input(pin, rate, 1, frames)).unwrap_or_default()
+    }
+    /// Tell the board which side of unit `i` moves data and which I2S clocks the GPIO matrix
+    /// puts on the pins (`esp_soc::board::I2sPins`).
+    fn i2s_pins(&mut self, i: usize, tx: bool) {
+        let (sel, i2s) = (&self.periph.gpio.g.func_out_sel, &self.periph.i2s);
+        let pins = esp_soc::board::I2sPins::of(i as u8, tx, 40, |p| sel[p as usize] & 0x1ff, &i2s::SIG_CLOCKS, |u, t| i2s[u as usize].side(t));
+        self.board.i2s_pins(&pins);
     }
     /// A TDM source on the receiver's data input: the slots of `bytes` of receive data as the
     /// source sends them (`tdm_slots` a frame), when the source sends a TDM frame the receiver's
@@ -698,6 +707,7 @@ impl SocBus {
         let slots = channels as usize * per_word;
         let frames = (bytes / (word * channels)) as usize;
         let rate = dev.rx_rate();
+        self.i2s_pins(i, false);
         let wire = self.board.i2s_input(pin, rate, slots as u8, frames)?;
         Some((wire, per_word))
     }

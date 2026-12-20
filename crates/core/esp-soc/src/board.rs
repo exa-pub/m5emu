@@ -86,6 +86,8 @@ pub struct I80Transfer<'a> {
     pub phases: &'a [I80Phase<'a>],
 }
 
+pub use esp_periph::i2s::{I2sClock, I2sClockKind, I2sPins, I2sSide};
+
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
@@ -149,6 +151,10 @@ pub trait BoardModel: emu_snap::Snap {
     fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
     /// Sound from the host's microphone: mono samples at `rate`, for whatever on the board listens.
     fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    /// Before an I2S transfer (`i2s_input`, `i2s_output`): the mode of the side that moves the
+    /// data and the I2S clocks on the pins, so that each part hears only what its clock pins
+    /// let it. A SoC that never calls it leaves every part taken as clocked.
+    fn i2s_pins(&mut self, _pins: &I2sPins) {}
     /// What drives the SoC's I2S data input `pin`: `frames` frames of `slots` interleaved
     /// samples at `rate`, the SoC's clocks. `None` when nothing drives the pin (it reads zeros).
     fn i2s_input(&mut self, _pin: u8, _rate: u32, _slots: u8, _frames: usize) -> Option<Vec<i16>> { None }

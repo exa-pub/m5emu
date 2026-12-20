@@ -370,6 +370,7 @@ impl SocBus {
         let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { return };
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
+        if pin.is_some() { self.i2s_pins(which, false); }
         let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
@@ -379,6 +380,19 @@ impl SocBus {
             r.running = false;
         }
         self.irq_dirty = true;
+    }
+
+    /// Tell the board which side of controller `which` moves data and which I2S clocks the GPIO
+    /// matrix puts on the pins (`esp_soc::board::I2sPins`): I2S0O_BCK_OUT 22, I2S0O_WS_OUT 24,
+    /// I2S0I_BCK_OUT 26, I2S0I_WS_OUT 27, I2S1O_BCK_OUT 28, I2S1O_WS_OUT 29, I2S1I_BCK_OUT 31,
+    /// I2S1I_WS_OUT 32 ([gpio_sig_map.h](https://github.com/espressif/esp-idf/blob/67c1de1eebe095d554d281952fde63c16ee2dca0/components/soc/esp32s3/include/soc/gpio_sig_map.h#L50-L71)).
+    fn i2s_pins(&mut self, which: usize, tx: bool) {
+        use esp_soc::board::I2sClockKind::{Bck, Ws};
+        const SIGNALS: [(u32, u8, bool, esp_soc::board::I2sClockKind); 8] =
+            [(22, 0, true, Bck), (24, 0, true, Ws), (26, 0, false, Bck), (27, 0, false, Ws), (28, 1, true, Bck), (29, 1, true, Ws), (31, 1, false, Bck), (32, 1, false, Ws)];
+        let (sel, units) = (&self.periph.gpio.func_out_sel, [&self.periph.i2s0, &self.periph.i2s1]);
+        let pins = esp_soc::board::I2sPins::of(which as u8, tx, 49, |p| sel[p as usize] & 0x1ff, &SIGNALS, |u, t| units[u as usize].side(t));
+        self.board.i2s_pins(&pins);
     }
 
     /// Move I2S TX data for controller `which` (0 = I2S0 on GDMA trigger 3, 1 = I2S1 on trigger 4).
@@ -428,6 +442,7 @@ impl SocBus {
             // what is on the data output (I2SnO_SD_OUT, 25 and 30) makes the sound of it
             if let Some(pin) = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 }) {
                 let rate = if which == 0 { self.periph.i2s0.sample_rate } else { self.periph.i2s1.sample_rate };
+                self.i2s_pins(which, true);
                 self.board.i2s_output(pin, rate, 1, &mut samples);
             }
             let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
