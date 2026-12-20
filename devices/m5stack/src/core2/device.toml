@@ -12,7 +12,7 @@ parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wif
 panels = ["ILI9342C", "ILI9342E"]
 expansion = [[32, "Port A SDA"], [33, "Port A SCL"], [19, "M-Bus GPIO"], [27, "M-Bus GPIO"], [13, "M-Bus RXD2"], [14, "M-Bus TXD2"],
              [25, "M-Bus DAC"], [26, "M-Bus DAC"], [35, "M-Bus ADC"], [36, "M-Bus ADC"]]
-passive = ["ns4168", "spm1423"]
+passive = ["spm1423"]
 
 [common.chip]
 soc = "esp32"
@@ -40,6 +40,13 @@ part = [
   { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 15, supply = "lcd_supply", reset = "lcd_reset", backlight = "backlight" },
   { id = "sd", chip = "sdcard", bus = "spi", cs = 4, supply = "lcd_supply" },
   { id = "mic", chip = "microphone", part = "spm1423", i2s = "i2s", din = 34 },
+  # The NS4168 on the speaker's data line, its CTRL the `speaker` line: M5Unified switches the
+  # speaker with the AXP192's GPIO2 or the AXP2101's ALDO3 at 3.3 V
+  # (https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/M5Unified.inl#L605-L625,
+  # BCK 12, WS 0, data out 2 at L2681-L2689). CTRL from 1.5 V to VDD selects the right channel,
+  # below 0.4 V shuts it down (NS4168 datasheet, 9.3.1 and table 5, page 10:
+  # https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/NS4168_CN_datasheet.pdf).
+  { id = "amp", chip = "ns4168", channel = "right", i2s = "i2s", dout = 2, enable = "speaker" },
 ]
 
 [common.wiring.lines]
@@ -92,14 +99,14 @@ id = "core2-v1.3"
 aliases = ["core2", "core2v13", "m5stack-core2"]
 title = "M5Stack Core2 v1.3"
 summary = "AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
-components = ["axp192", "bmi270", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+components = ["axp192", "bmi270", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
 
 [[device]]
 id = "core2-v1.1"
 aliases = ["core2v11"]
 title = "M5Stack Core2 v1.1"
 summary = "AXP2101 + INA3221, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
-components = ["axp2101", "ina3221", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+components = ["axp2101", "ina3221", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
 look.lamps = [{ source = "led", at = [2.2, 50.0, 1.4, 1.4], color = "#3b82f6" }]
 
 # The AXP2101: BLDO1 = backlight, ALDO4 = LCD and SD supply, DLDO1 = vibration motor, ALDO3 =
@@ -126,5 +133,5 @@ id = "core2-v1.0"
 aliases = ["core2v10", "core2-v1"]
 title = "M5Stack Core2 v1.0"
 summary = "AXP192, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
-components = ["axp192", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+components = ["axp192", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
 wiring.part = [{ id = "imu", chip = "mpu6886" }]

@@ -124,9 +124,9 @@ Do not edit by hand.
 | `cardputer` M5Stack Cardputer | [m5stack/cardputer](../devices/m5stack/src/cardputer) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | st7789, ns4168, spm1423, sdcard, sk6812, 74HC138*, TP4057* | 3 |
 | `cardputer-adv` M5Stack Cardputer-Adv | [m5stack/cardputer](../devices/m5stack/src/cardputer) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | st7789, tca8418, es8311, ns4150b, bmi270, sdcard, sk6812 | 3 |
 | `chain-captain` M5Stack Chain Captain | [m5stack/chain_captain](../devices/m5stack/src/chain_captain) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | jd9853, es8311, aw8737a, bmi270, rx8130ce, m5pm1*, m5ioe1, lgs4056*, TPS2116DRLR*, AW35112FDR*, MT9700-N* | 1 |
-| `core2-v1.3` M5Stack Core2 v1.3 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, bmi270, ft6336u, bm8563, ili9342c, sdcard | 3 |
-| `core2-v1.1` M5Stack Core2 v1.1 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp2101, ina3221, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
-| `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard | 4 |
+| `core2-v1.3` M5Stack Core2 v1.3 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, bmi270, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 3 |
+| `core2-v1.1` M5Stack Core2 v1.1 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp2101, ina3221, mpu6886, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 4 |
+| `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 4 |
 | `core-ink` M5Stack Core Ink | [m5stack/core_ink](../devices/m5stack/src/core_ink) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | jd79653a, bm8563 | 3 |
 | `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c, sdcard | 2 |
 | `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 8 |
