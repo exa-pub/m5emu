@@ -3,8 +3,8 @@
 An ESP32-S3R8 board with a 1.9" 170 × 320 ST7789 on an 8-bit parallel (Intel 8080) bus, two keys
 and a battery connector; the touch version adds a CST816 over the glass.
 
-Emulated as `--device t-display-s3` and `t-display-s3-touch` ([mod.rs](mod.rs), with the pins
-from the factory example's `pin_config.h`; [device.toml](device.toml)): the panel on the S3's
+Emulated as `--device t-display-s3` and `t-display-s3-touch` ([device.toml](device.toml), with the
+[Wiring](#wiring) from the factory example's `pin_config.h`): the panel on the S3's
 LCD_CAM in i80 mode, the keys, the battery's divider, the touch panel. Firmware:
 [firmware.toml](firmware.toml).
 
@@ -36,6 +36,8 @@ About 62 × 26 mm (the T-Display layout), the glass over most of the face, held 
 - The backlight is taken to be on at full brightness while IO38 is high (the AW9364's
   pulse-counted brightness is not modelled).
 - The panel's supply is taken not to follow POWER_ON (IO15).
+
+## Wiring
 
 ## Correctness
 
