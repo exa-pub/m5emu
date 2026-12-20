@@ -16,6 +16,44 @@ package = "ESP32-P4NRW32"
 flash_mb = 16
 psram_mb = 32
 
+# The ESP32-C6 for Wi-Fi on SDIO slot 1 (CLK 12, CMD 13, D0..D3 11..8: xiaozhi's `config.json`);
+# no GPIO switches it on (expander 0x44's P0, `WLAN_PWR_EN`, does): its enable is a pin the board
+# leaves alone, and it runs from power-on. The internal I2C bus (SDA 31, SCL 32,
+# M5Tab5-UserDemo `bsp/m5stack_tab5.h`) carries two PI4IOE5V6408 expanders (0x43, 0x44: LCD and
+# touch resets, speaker enable, Wi-Fi power), the ES8388 (0x10) that plays I2S DOUT 26, the
+# ES7210 (0x40) that records onto DIN 28, the BMI270 (0x68), the RX8130CE (0x32) and the INA226
+# (0x41), and the touch panel (INT on GPIO 23). Expander 0x43's P4 and P5 are the panel's and the
+# touch's resets (active low; xiaozhi's `ResetLcdAndTouch`). The microSD socket on SD slot 0's IO
+# MUX pins: CLK 43, CMD 44, D0..D3 39..42 (ESP-BSP `m5stack_tab5.h` `BSP_SD_*`). The backlight
+# (LEDC on GPIO 22, not modelled on the P4) is taken as on.
+[common.wiring]
+load = { base_ma = 400 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 31, scl = 32 },
+  { id = "dsi", kind = "dsi" },
+  { id = "i2s", kind = "i2s", dout = 26, din = 28 },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  { id = "io1", chip = "pi4ioe5v6408", bus = "i2c", address = 0x43 },
+  { id = "io2", chip = "pi4ioe5v6408", bus = "i2c", address = 0x44 },
+  { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", dout = 26 },
+  # echo reference: the ES8388's HPOUT_L through R41 (0 Ω) into AEC_P, C83, the ES7210's MIC3P
+  # (Tab5_Schematics_PDF sheet 4); the model takes the codec's first output for it
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 28, echo_of = "codec", echo_inputs = [3] },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32 },
+  { id = "monitor", chip = "ina226", bus = "i2c", address = 0x41 },
+  # the touch answers at 0x14 from power-on: the firmware probes that address before it resets
+  # the GT911 (M5Tab5-UserDemo `bsp_detect_display_type`), so the board straps INT high
+  { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], latched = 0x14, int = 23, reset = { from = "io1.p5", active = "low" }, guess = "the board straps the GT911's INT high (from the firmware's behaviour; the schematic's pull is not read)" },
+  { id = "lcd", chip = "ili9881c", bus = "dsi", panel = "ILI9881C", reset = { from = "io1.p4", active = "low" } },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+# the same strap when the firmware resets the touch without driving INT
+pull = [{ pin = 23, level = "high" }]
+coprocessor = { soc = "esp32c6", enable = 49, sdio_slot = 1, flash_mb = 4 }
+
 # 128 x 80 mm, the 5" panel upright in landscape: the page shows it as the device holds it
 # (720 x 1280 portrait pixels). Sizes approximate.
 [common.look]
@@ -53,6 +91,12 @@ aliases = ["m5stack-tab5-st7123"]
 title = "M5Stack Tab5 (v1.x chip, ST7123 panel)"
 summary = "The Tab5 with the ST7123 TDDI panel (units from 2025-10): its touch half on I2C 0x55 in place of the GT911"
 components = ["st7123", "es8388", "es7210", "bmi270", "rx8130ce", "ina226", "pi4ioe5v6408"]
+# the TDDI's touch half on the same bus (xiaozhi `m5stack_tab5.cc`: probed at 0x55 first)
+wiring.part = [
+  { id = "touch", omit = true },
+  { id = "lcd", chip = "st7123", panel = "ST7123" },
+  { id = "tddi", chip = "st7123", variant = "st7123", bus = "i2c", address = 0x55, int = 23, reset = { from = "io1.p5", active = "low" } },
+]
 
 [[device]]
 id = "tab5-st7121"
@@ -60,3 +104,9 @@ aliases = ["m5stack-tab5-st7121"]
 title = "M5Stack Tab5 (v1.x chip, ST7121 panel)"
 summary = "The Tab5 with the ST7121 TDDI panel (units from 2026-04-28): its touch half on I2C 0x55 in place of the GT911"
 components = ["st7121", "es8388", "es7210", "bmi270", "rx8130ce", "ina226", "pi4ioe5v6408"]
+# the TDDI's touch half on the same bus (xiaozhi `m5stack_tab5.cc`: probed at 0x55 first)
+wiring.part = [
+  { id = "touch", omit = true },
+  { id = "lcd", chip = "st7121", panel = "ST7121" },
+  { id = "tddi", chip = "st7123", variant = "st7121", bus = "i2c", address = 0x55, int = 23, reset = { from = "io1.p5", active = "low" } },
+]

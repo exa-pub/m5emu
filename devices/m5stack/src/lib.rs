@@ -3,7 +3,6 @@
 use board_kit::Device;
 
 pub mod cardputer;
-pub mod tab5;
 
 /// Every M5Stack device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -25,7 +24,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("core_ink"));
     v.extend(board_kit::data_family!("paper"));
     v.extend(board_kit::data_family!("corep4x"));
-    v.extend(tab5::devices());
+    v.extend(board_kit::data_family!("tab5"));
     v.extend(board_kit::data_family!("atoms3r_cam_m12_echo_base"));
     v.extend(board_kit::data_family!("atommatrix_echo_base"));
     v.extend(board_kit::data_family!("stopwatch"));
