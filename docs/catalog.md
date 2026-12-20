@@ -670,6 +670,29 @@ amplifier plays what I2S sends, a PDM microphone is the browser's).
 | vibration motor | passive | `stopwatch` |
 | [zts6216](../crates/chips/src/audio/zts6216/README.md) | needs a model | `szpi-esp32s3`, `magiclick-2p4`, `maza-ai-esp32-s3`, `maza-ai-esp32-s31`, `xmini-c3-v3`, `xmini-c3-4g` |
 
+## Shared pins
+
+SoC pins a device's wiring gives more than one use, by the class `scripts/pinshare.py` gives
+them: `benign` (built so), `modelled` (each part hears what the clocks on its pins let it,
+`crates/board-kit/src/audio_clock.rs`), `error` (fails `catalog.py --check`).
+
+| Class | Verdict | Pins | Devices | Why | For example |
+| --- | --- | --- | --- | --- | --- |
+| header-bus | benign | 127 | 61 | a bus brought out to a connector: what is plugged in joins the bus | `atoms3`, `core-basic`, `core-gray` |
+| header-line | benign | 13 | 12 | the connector brings out a pin the board also uses: the vendor documents it as shared | `esp32-c6-lcd-1.54`, `esp32-c6-touch-lcd-1.54`, `esp32-s3-epaper-1.54-v1` |
+| pull-up | benign | 6 | 5 | a resistor on an open-drain line (I2C, an interrupt) or a key | `otto-robot-cam`, `tab5`, `tab5-p4x` |
+| one-net | benign | 21 | 20 | one SoC output drives the same control line of several parts (a common reset or enable) | `atoms3r-cam-echo-base`, `atoms3r-m12-echo-base`, `cyber-vocat-v2.0` |
+| line-sense | benign | 5 | 5 | a level on a line the SoC also drives, which firmware reads back to tell the board (a panel's pull-up on its reset, an LED driver's pull-down) | `cardputer`, `core-basic`, `core-gray` |
+| shared-mclk | benign | 72 | 72 | one master clock feeds several converters: they run from the same SoC output | `assistantcore-1.83-2mic`, `assistantcore-2.0-touch`, `atk-dnesp32s3-box3` |
+| i2s-duplex | modelled | 150 | 75 | one BCLK and WS clock a part that plays and one that records: each hears the frames of the unit whose clocks the GPIO matrix puts on the pins | `assistantcore-1.83-2mic`, `assistantcore-2.0-touch`, `atk-dnesp32s3-box3` |
+| pdm-on-ws | modelled | 5 | 5 | a PDM microphone's clock is the I2S LRCK of a part that plays: the microphone runs only while the pin carries a PDM clock, the amplifier only while it carries a word clock | `atom-echo`, `cardputer`, `core2-v1.0` |
+| dc-on-miso | benign | 3 | 3 | a write-only display's D/C is the SPI MISO of another part: the SoC drives it while the display is selected and reads it while the other part is | `cores3`, `cores3-se`, `stackchan` |
+| strap-key | benign | 215 | 204 | a key on a strapping pin: holding it at reset selects the boot mode, as on the real board | `aicoders3`, `assistantcore-1.83-2mic`, `assistantcore-2.0-touch` |
+| strap-output | benign | 297 | 155 | a strapping pin the SoC drives once it runs: nothing on the board holds it at reset | `ai-passport`, `aipi-lite`, `atk-dnesp32s3` |
+| strap-released | benign | 17 | 16 | a part's output on a strapping pin that drives nothing at reset: an open-drain interrupt, a data output that is high impedance until clocked or selected | `cardputer`, `cardputer-adv`, `esp32-c5-touch-lcd-1.69` |
+| strap-jtag | benign | 97 | 97 | a strap that selects the JTAG source, which the chip ignores while its eFuses are at their default | `aipi-lite`, `atk-dnesp32s3`, `atk-dnesp32s3-box0` |
+| flash-dual | benign | 15 | 9 | the flash's WP or HD line, free while the flash runs in dual mode, as the board's firmware sets it | `core-ink`, `kevin-c3`, `magiclick-c3` |
+
 ## Firmware
 
 `sh scripts/fetch-firmware.sh [WHAT]` downloads these into `firmware/`; it fetches the firmware of

@@ -455,6 +455,18 @@ def wiring_section(devs):
              "`m5emu --wiring <device>` prints it as JSON.", "", "| GPIO | wired to |", "| --- | --- |"]
     pins = collect(0)
     lines += [f"| {pin} | {cell(pins[pin])} |" for pin in sorted(pins)]
+    import pinshare
+    share = {}
+    for d in wired:
+        for pin, cls, us in pinshare.shared(d):
+            text = f"{', '.join(cls)} | {'; '.join(pinshare.describe(u) for u in pinshare.functions(us))}"
+            share.setdefault(pin, {}).setdefault(text, []).append(d["id"])
+    if share:
+        lines += ["", "Pins with more than one use, by the class of `scripts/pinshare.py` that explains each "
+                  "(its `CLASSES` say why):", "", "| GPIO | class | uses |", "| --- | --- | --- |"]
+        for pin in sorted(share):
+            for text, on in share[pin].items():
+                lines.append(f"| {pin}{'' if len(on) == len(ids) else ' (' + ', '.join(on) + ')'} | {text} |")
     parts = collect(2)
     lines += ["", "| Part | Chip | Bus | Address, select | Lines |", "| --- | --- | --- | --- | --- |"]
     for part in parts:
@@ -1177,6 +1189,18 @@ def main():
     for c in missing:
         name = f"[{c}]({link(chips[c][1] / 'README.md')})" if c in chips else c
         lines.append(f"| {name} | {'passive' if c in passive else 'needs a model'} | {', '.join(f'`{u}`' for u in used[c])} |")
+    import pinshare
+    hits = pinshare.summary()
+    lines += ["", "## Shared pins", "",
+              "SoC pins a device's wiring gives more than one use, by the class `scripts/pinshare.py` gives",
+              "them: `benign` (built so), `modelled` (each part hears what the clocks on its pins let it,",
+              "`crates/board-kit/src/audio_clock.rs`), `error` (fails `catalog.py --check`).", "",
+              "| Class | Verdict | Pins | Devices | Why | For example |", "| --- | --- | --- | --- | --- | --- |"]
+    for c, (verdict, why) in pinshare.CLASSES.items():
+        devs = sorted({d for d, _ in hits.get(c, [])})
+        if devs:
+            lines.append(f"| {c} | {verdict} | {len(hits[c])} | {len(devs)} | {why} | {', '.join(f'`{d}`' for d in devs[:3])} |")
+    errors.extend(pinshare.check())
     lines += ["", "## Firmware", "",
               "`sh scripts/fetch-firmware.sh [WHAT]` downloads these into `firmware/`; it fetches the firmware of",
               "the documented boards (counted in their table) the same way.", "",

@@ -22,3 +22,17 @@ The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md]
   (`io.pN`: an expander's output, high while it is an input), as `Board::with_expander_lines`.
 - `coprocessor`: a second chip with firmware of its own, `soc` (`esp32c6`), `enable` (a SoC pin
   or a line), `sdio_slot` (the main chip's SD host slot of its SDIO slave), `flash_mb`.
+
+## Shared pins
+
+`scripts/pinshare.py` lists every SoC pin a device gives more than one use (bus lines, part
+pins, lines, keys, headers, the SoC's strapping and flash pins) and names the class that explains
+it; `catalog.py` writes each family's into its README and the totals into
+[catalog.md](catalog.md#shared-pins), and `catalog.py --check` fails on a pin no class explains or
+on a class that marks a probable error. A new kind of sharing gets a class in the script's
+`CLASSES`, with its reason, not an exception for one device.
+
+Parts that take their clocks from shared pins hear what is on them: before each I2S transfer the
+SoC tells the board which clocks the GPIO matrix routes to which pins, and the board kit's
+`audio_clock` decides whether each part runs, stays silent or sends what does not follow the
+sound (a PDM microphone whose pin carries a word clock).
