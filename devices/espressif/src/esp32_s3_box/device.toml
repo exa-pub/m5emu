@@ -63,3 +63,45 @@ title = "Espressif ESP32-S3-BOX"
 summary = "ESP32-S3, ILI9342C on SPI, TT21100 touch, ES8311 + NS4150 speaker, ES7210 microphones, ICM-42607-P"
 components = ["ili9342c", "tt21100", "es8311", "es7210", "ns4150b", "icm_42607_p"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+# Pins from esp-bsp `bsp/esp-box/include/bsp/esp-box.h` L67-L110 (pinned in the README) and the
+# xiaozhi board `esp32-s3-box/config.h`: as on the BOX-3 but for the backlight on GPIO45 and
+# LRCK on GPIO47; the LCD reset on GPIO48 is active low here (esp-bsp's panel config has no
+# `reset_active_high`, esp-box.c L298-L302; xiaozhi sets it 0), shared with the touch panel. The
+# ICM-42607-P is on the V2.5 BOM. The mute flip-flop is the BOX-3's (its hook `mute`, in
+# esp32_s3_box_3/mod.rs).
+[device.wiring]
+outputs = ["speaker", "power", "mute"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 18 },
+  { id = "spi", kind = "spi", sclk = 7, mosi = 6 },
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 17, ws = 47, dout = 15, din = 16 },
+]
+part = [
+  { id = "imu", chip = "icm_42607_p", bus = "i2c", address = 0x68 },
+  # the TT21100's x axis runs against the picture's (esp-bsp `mirror_x = 1`, esp-box.c L380)
+  { id = "touch", chip = "tt21100", bus = "i2c", address = 0x24, int = 3, reset = "lcd_reset", mount = { mirror_x = true } },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 15 },
+  # the echo reference: DAC_AOUTLP into MIC3P through R52 (0 ohm), SCH_ESP32-S3-BOX_V2.5 sheet
+  # "AEC"
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 16, echo_of = "codec", echo_inputs = [3], supply = "mic_power" },
+  { id = "mute", hook = "mute" },
+  { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+  # mounted half a turn, as on the BOX-3
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = 45, glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "home", touch_key = 0 },
+  { id = "mute", hook = "mute" },
+]
+input = [{ to = "gpio1", from = "mute.status_l" }]
+
+[device.wiring.lines]
+lcd_reset = { from = "gpio48", active = "low" }
+# the NS4150's enable (PA)
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [46] }
+power = "high"
+mute = "mute.muted"
+mic_power = { from = "mute.muted", active = "low", guess = "the flip-flop starts unmuted at power-on" }

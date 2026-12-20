@@ -47,3 +47,39 @@ aliases = ["esp32s3-max35-tv", "spotpear-esp32-s3-3.5-lcd-tv"]
 title = "Spotpear ESP32-S3 3.5\" LCD TV"
 summary = "ESP32-S3, ST7796S 480x320, GT911, ES8311, ES7210, NS4150B, OV5640, microSD on SDMMC (empty)"
 components = ["st7796", "gt911", "es8311", "es7210", "ov5640"]
+
+# Sources: Spotpear's schematic `ESP32S3-3.5inch-AI-1.pdf` (its net names: LCD_CS GP5, LCD_DC
+# GP47, WR/SCL GP46, SPI/SDA GP48, PWM_BL GP42 into an APM2307, PA_CTRL GP43, SD_CS GP13, SD_MISO
+# GP21, VBAT_ADC GP6, IIS_* GP16/9/45/8/10, the camera's D0..D7) and RealDeco's ESPHome
+# `spotpear-tv_hw.yaml`, which matches it. The panel's and the camera's reset lines are RC /
+# pull-ups, not SoC pins; the touch panel's INT and RST reach only its connector (INT with the
+# pull-up R25), so nothing on the SoC side selects the GT911's address; the camera's PWDN is
+# pulled low. The camera's DVP port: XCLK 41, VSYNC 39, HREF 40, PCLK 38, D0..D7 12, 4, 11, 17, 18,
+# 3, 1, 2. The power key goes to a SAM8108 load switch, not to the SoC. The factory firmware drives
+# the microSD through the SDMMC host (the SoC's SD host is a stub with an empty slot), so no card
+# is modelled; its SPI-mode wiring (SD_CS GP13, SD_MISO GP21, SCLK and MOSI through 0R options) is
+# not put on the bus either. The WS2812B's data pin is not known and the LED is not modelled.
+[device.wiring]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 120 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "spi", kind = "spi", sclk = 46, mosi = 48 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+]
+part = [
+  # GPIO 43 is the NS4150B's CTRL (shares U0TXD through a 0R option), taken as the playback
+  # side's supply
+  { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8, supply = 43, guess = "the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults" },
+  # echo reference: the ES8311's OUTP through R44 (2.2k) and the AEC divider, C106 (0.22 µF) into
+  # ADC3_MICP, the ES7210's MIC3P
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "dac", echo_inputs = [3] },
+  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, guess = "the camera fitted is the OV5640 of the 5 MP SKU: the factory firmware probes only a 16-bit-register sensor and resets the board without one" },
+  # the factory firmware probes 0x5D and 0x14 but then drives the default address
+  { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], size = [480, 320], guess = "the GT911 answers at 0x5D, although INT is pulled up while its RC reset ends" },
+  # The 3.5" IPS glass, landscape in the case, in front of the portrait ST7796S: the factory
+  # firmware (MADCTL E8h, MX | MY | MV, colours inverted as for IPS; ESPHome's mipi_spi with
+  # swap_xy, mirror_x, mirror_y and invert_colors) draws upright on it when the glass shows RAM row
+  # 479 at its left and column 319 at its top. The backlight's P-MOSFET lights it with GPIO 42 low.
+  { id = "lcd", chip = "st7796", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "ST7796", name = "ST7796", width = 320, height = 480, ips = true, swap_xy = true, upside_down = true } },
+]
+key = [{ id = "boot", pin = 0 }]

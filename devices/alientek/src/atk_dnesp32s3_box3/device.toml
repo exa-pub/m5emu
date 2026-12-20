@@ -24,6 +24,48 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/alientek/atk-dnesp32s3-box3` (config.h L16-91; the
+# `.cc` L172-437: the expander driven through the TCA9555 driver, whose direction writes land in
+# the AW9523B's interrupt masks, so every pin stays an output; the panel inverted in RGB order with
+# X and Y exchanged and X mirrored; the camera without XCLK, the backlight written 0 only).
+# AW9523B (0x59; P1.n is pN with N = 8 + n): P0.0 K1 (low = pressed), P0.1 K2, P0.5 the
+# amplifier's enable (high = on), P1.0 the backlight (low = lit), P1.1/P1.2 red and blue LEDs (low
+# = lit), P1.3 VDD3V3, P1.4 VBAT, P1.5 VDDA, P1.6 the 2.8 V rail, P1.7 the touch panel's and
+# camera's reset; its INT is GPIO 42. The camera's DVP port: D0..D7 7, 8, 9, 10, 11, 12, 4, 5,
+# VSYNC 6, HREF 46, PCLK 45; its XCLK is not connected (the module's own oscillator, a guess). The
+# CHSC5432 touch panel and the SC7A20 the image does not use are not modelled.
+[device.wiring]
+outputs = ["speaker", "red", "blue"]
+load = { base_ma = 150, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 3, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 15, mosi = 16, miso = 17 },
+  { id = "i2s", kind = "i2s", mclk = 21, bclk = 38, ws = 39, dout = 40, din = 41 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 40 },
+  # xiaozhi's config.h sets AUDIO_INPUT_REFERENCE (BoxAudioCodec takes the reference from TDM slot
+  # 1, the ES7210's MIC3)
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 41, echo_of = "codec", echo_inputs = [3], guess = "the echo reference: no schematic is published" },
+  { id = "io", chip = "aw9523b", bus = "i2c", address = 0x59 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+  # the ST7789's 240 x 320 mounted landscape (xiaozhi exchanges X and Y and mirrors X), as on
+  # Alientek's first box
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 47, dc = 48, backlight = "backlight", glass = { base = "ST7789", name = "ST7789-320x240-ATK-BOX3", width = 240, height = 320, swap_xy = true, rows_reversed = true } },
+]
+key = [
+  { id = "k0", pin = 0 },
+  { id = "k1", expander = "io", input = 0 },
+  { id = "k2", expander = "io", input = 1 },
+]
+
+[device.wiring.lines]
+speaker = "io.p5"
+backlight = { from = "io.p8", active = "low", guess = "the backlight lights while P1.0 is low: the image only ever writes 0 there" }
+red = { from = "io.p9", active = "low" }
+blue = { from = "io.p10", active = "low" }
+
 [device.look]
 width = 72.0
 height = 60.0

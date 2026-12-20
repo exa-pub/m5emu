@@ -26,6 +26,33 @@ module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/kevin/yuying-313lcd` (config.h L9-32, `pin_config.h`,
+# the `.cc` L25-104: the GC9503 set up over 3-wire SPI on pins shared with R3 and R4, whose IO is
+# deleted afterwards, the 16 MHz RGB565 stream; `esp_lcd_gc9503.h` L82-139). The RGB port: HSYNC
+# 6, VSYNC 5, DE 15, PCLK 7, B0..B4 47, 21, 14, 13, 12, G0..G5 11, 10, 9, 46, 3, 20, R0..R4 19, 8,
+# 18, 17, 16. The battery is not modelled.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 150, terms = [{ of = "backlight", ma = 150 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  # the panel's set-up: CS 48, SCL 17, SDA 16 (3-wire)
+  { id = "spi", kind = "spi", sclk = 17, mosi = 16 },
+  { id = "i2s", kind = "i2s", mclk = 42, bclk = 41, ws = 39, dout = 38, din = 40 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 40, dout = 38 },
+  # GPIO 45 enables the amplifier (high = on)
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker", guess = "the amplifier is taken as an NS4150B-like enable" },
+  # the 376 x 960 bar glass behind the GC9503, drawn by the RGB stream; the backlight high = lit
+  { id = "lcd", chip = "gc9503", bus = "spi", cs = 48, backlight = 4, glass = { base = "GC9503", name = "GC9503-376x960", width = 376, height = 960, mem_width = 376, mem_height = 960 }, guess = "the controller is the GC9503 model with a 376 x 960 picture (the GC9503CV the OSPTEK docs name is specified to 480 x 864)" },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+# the level the pin is driven to, as the amplifier sees it (not a PWM duty)
+speaker = { all = [45] }
+
 [device.look]
 width = 36.0
 height = 88.0
