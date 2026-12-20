@@ -208,10 +208,17 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let t = made[i].as_ref().and_then(|m| m.touch.clone()).ok_or_else(|| format!("{}: int_from on a part that is no touch panel", p.id))?;
         Ok((t, line(l, "int_from", p)?))
     }).collect::<Result<Vec<_>, String>>()?;
+    // chips behind a supply switch: a gate each, set while their line is asserted
+    let mut gates: Vec<(usize, crate::PowerGate, CLine)> = Vec::new();
+    for (i, p) in spec.part.iter().enumerate() {
+        let Some(l) = &p.bus_power else { continue };
+        if made[i].as_ref().is_none_or(|m| m.i2c_powered.is_none()) { return Err(format!("{}: bus_power on a part that is no I2C chip", p.id)); }
+        gates.push((i, crate::power_gate(false), line(l, "bus_power", p)?));
+    }
     let ints = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.int.take())).collect();
     let outs = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.outs.take().map(|o| o.0))).collect();
     let latch = spec.key.iter().filter(|k| k.latch).map(|k| k.id.as_str()).collect();
-    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int);
+    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone())).collect());
     let mut wiring = wiring;
     wiring.toggles = toggles;
     drop(c);
@@ -248,7 +255,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 let b = bus_of(p, "i2c")?;
                 let addr = p.address.or(p.addresses.first().copied()).ok_or_else(|| format!("{}: no address", p.id))?;
                 let slot = i2c.iter_mut().find(|x| x.0 == b).unwrap();
-                slot.1 = put(std::mem::replace(&mut slot.1, I2cBus::new(0, 0)), addr);
+                let bus = std::mem::replace(&mut slot.1, I2cBus::new(0, 0));
+                slot.1 = match (gates.iter().find(|g| g.0 == i), &m.i2c_powered) { (Some(g), Some(gated)) => gated(bus, addr, &g.1), _ => put(bus, addr) };
             }
             if let Some(put) = &m.spi {
                 let b = match &p.spi {

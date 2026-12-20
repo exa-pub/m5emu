@@ -200,6 +200,9 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
+    /// a supply switch an I2C chip sits behind: it answers on its bus only while this line is
+    /// asserted (codecs a SoC pin powers)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bus_power: Option<Line>,
     /// `false` for a chip that plays and records whose playback the board does not loop into
     /// its capture (no echo reference between its two sides)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub loopback: Option<bool>,

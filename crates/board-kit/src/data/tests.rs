@@ -96,7 +96,7 @@ fn mistakes_in_the_data_are_named() {
     assert!(bad("wiring.lines = { amp = \"io.q1\" }").contains("no output \"q1\""), "{}", bad("wiring.lines = { amp = \"io.q1\" }"));
     assert!(bad("wiring.lines = { amp = \"nobody.p1\" }").contains("no part \"nobody\""));
     assert!(bad("wiring.part = [{ id = \"x\", chip = \"unobtainium\", bus = \"i2c\", address = 1 }]").contains("not in board_kit::data::registry"));
-    assert!(bad("wiring.load = { base_ma = 1, terms = [{ of = \"gpio4\", ma = 1 }] }").contains("reads a SoC pin"));
+    assert!(bad("wiring.part = [{ id = \"x\", chip = \"max98357a\", bus_power = \"gpio4\" }]").contains("no I2C chip"));
     let pmic = "wiring.part = [{ id = \"pmic\", chip = \"axp192\", bus = \"i2c\", address = 0x34 }]\nwiring.lines = { amp = \"pmic.ldo9\" }";
     assert!(bad(pmic).contains("it has: dcdc1"));
 }

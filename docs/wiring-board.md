@@ -1,0 +1,22 @@
+# Wiring: the board's own tables
+
+The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md](wiring-parts.md));
+[wiring.md](wiring.md) says how they are merged and how lines are read.
+
+- `lines`: named lines. `outputs` lists the lines the page shows, by name, in order.
+- `key`: `id` of the look's key with `pin` (to ground; `active = "high"` drives it high while held),
+  `expander` and `input`, `ladder` (its pad) and `volts`, `touch_key`, `encoder` (`[clk, dt]`),
+  `hook`, `latch` (a key that works the cell's latch only: on USB the SoC sees nothing) or
+  `toggle` (a switch each press moves: `key.<id>` reads it, a `pin` takes it).
+  `ladder`: `pin`, `idle_v`. `strip`: `id`, `pin`, `leds`. `pull`: `pin`, `level`. `battery`: `pin`,
+  `ratio` of the divider.
+- `input`: a level the board drives, `to` a SoC pin (`gpio21`) or an expander's input
+  (`io.p10`), high while `from` (a line) is asserted, floating while it floats.
+- `load`: `base_ma` and `terms`, each `ma` × the value of `of` (`backlight`, an output, a line or
+  a source, SoC pins included), `ceil`ed if asked; with `on_ma` the term is `on_ma + ma × value`
+  while the value is above 0. Without it, 70 + 85 × backlight mA.
+- `speaker`: a SoC pin that drives a buzzer or speaker directly.
+- `expander_line`: `line` (64 or more), a number a bus pin or a select names, that follows `from`
+  (`io.pN`: an expander's output, high while it is an input), as `Board::with_expander_lines`.
+- `coprocessor`: a second chip with firmware of its own, `soc` (`esp32c6`), `enable` (a SoC pin
+  or a line), `sdio_slot` (the main chip's SD host slot of its SDIO slave), `flash_mb`.

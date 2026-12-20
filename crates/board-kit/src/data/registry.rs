@@ -26,6 +26,8 @@ pub struct Made {
     /// the address of its handle (a chip on two I2S lines is found by it)
     pub ptr: usize,
     pub i2c: Option<Box<dyn Fn(I2cBus, u8) -> I2cBus>>,
+    /// the same behind a supply switch: it answers only while the gate is on
+    pub i2c_powered: Option<Box<dyn Fn(I2cBus, u8, &crate::PowerGate) -> I2cBus>>,
     pub power: Option<Shared<dyn PowerChip>>,
     pub rtc: Option<Shared<dyn RealTimeClock>>,
     pub imu: Option<Shared<dyn MotionSensor>>,
@@ -71,8 +73,9 @@ pub struct Made {
 impl Made {
     fn of<T: 'static>(c: &Shared<T>) -> Made { Made { type_name: std::any::type_name::<T>(), ptr: std::sync::Arc::as_ptr(c) as *const () as usize, ..Default::default() } }
     fn i2c<T: I2cDevice + 'static>(mut self, c: &Shared<T>) -> Self {
-        let (a, b) = (c.clone(), c.clone());
+        let (a, b, g) = (c.clone(), c.clone(), c.clone());
         self.i2c = Some(Box::new(move |bus, addr| bus.chip(addr, &a)));
+        self.i2c_powered = Some(Box::new(move |bus, addr, gate| bus.chip_powered(addr, &g, gate)));
         self.on_aux = Some(Box::new(move || Box::new(chips::OnBus { chip: b.clone(), pins: None })));
         self
     }

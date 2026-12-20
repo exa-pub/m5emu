@@ -14,8 +14,8 @@ replaces the common line of its name whole. The M5Stack Core2 is the full exampl
 
 ## Tables
 
-The tables, `bus`, `part` and the board's own (`key`, `input`, `load`, ...), are listed in
-[wiring-parts.md](wiring-parts.md).
+The tables are listed in [wiring-parts.md](wiring-parts.md) (`bus`, `part`) and
+[wiring-board.md](wiring-board.md) (the board's own: `key`, `input`, `load`, ...).
 
 ## Lines
 
@@ -41,8 +41,8 @@ touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `en
 `pwdn` and `reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus
 line from 64 up: 64 plus the pin of an expander's), the `supply` of a part on a UART, the
 co-processor's `enable` where it is no SoC pin, a line named `powered`, and on a board without a
-display a line named `backlight`. Inputs, selects, camera lines and these may read SoC pins too:
-they follow the pins as the board last saw them change; a `load` term may not.
+display a line named `backlight`. Inputs, selects, camera lines, `load`
+terms and these may read SoC pins too: they follow the pins as the board last saw them change.
 
 ## Guesses and hooks
 
