@@ -43,3 +43,29 @@ title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5"
 summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), ST7796 320 × 480 on SPI, FT6336, ES8311, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor)"
 components = ["st7796", "ft6336u", "es8311", "sdcard"]
 passive = ["NS4150B", "AXP2101"]
+
+# The wiring (docs/wiring.md): the ES8311 (0x18) and FT6336U (0x38) on I2C (SDA 7, SCL 8), I2S
+# out on GPIO 9 and in on 11 (MCLK 13, BCLK 12, WS 10), the ST7796 on SPI (SCLK 21, MOSI 20, CS
+# 23, D/C 26), the touch interrupt on GPIO 50, the ESP32-C6 on SDIO slot 1 with its enable on
+# GPIO 54; the microSD socket on slot 0's IO MUX pins (Waveshare-ESP32-components f4968653,
+# `bsp/esp32_p4_wifi6_touch_lcd_3_5/include/bsp/esp32_p4_wifi6_touch_lcd_3_5.h` L60-65), its
+# supply switch on by default as on the 4B (the board's schematic: Q1, R27 to GND). The backlight
+# is taken as on.
+[device.wiring]
+load = { base_ma = 220 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "i2s", kind = "i2s", mclk = 13, bclk = 12, ws = 10, dout = 9, din = 11 },
+  { id = "spi", kind = "spi", sclk = 21, mosi = 20 },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9, din = 11 },
+  { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, int = 50 },
+  # the IPS glass in front of the ST7796: the firmware inverts it, sets BGR and mirrors X for an
+  # upright, true-coloured picture
+  { id = "lcd", chip = "st7796", bus = "spi", cs = 23, dc = 26, glass = { base = "ST7796", name = "ST7796-P4-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true } },
+  { id = "sd", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 35 }]
+coprocessor = { soc = "esp32c6", enable = 54, sdio_slot = 1, flash_mb = 8 }

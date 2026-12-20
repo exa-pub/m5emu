@@ -87,7 +87,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         int: made.iter().map(|m| m.as_ref().is_some_and(|m| m.int.is_some())).collect(),
         outs: made.iter().map(|m| m.as_ref().and_then(|m| m.outs.as_ref().map(|o| o.1))).collect(),
     };
-    let held_keys: Vec<&'static super::KeySpec> = spec.key.iter().filter(|k| k.active == Some(Level::High)).collect();
+    let held_keys: Vec<&'static super::KeySpec> = spec.key.iter().filter(|k| k.active == Some(Level::High) || k.toggle).collect();
     let c = Compiler::new(spec, &parts, held_keys.iter().map(|k| k.id.as_str()).collect());
     let line = |l: &'static Line, what: &str, p: &PartSpec| c.line(l).map_err(|e| format!("{} {what}: {e}", p.id));
     let opt = |l: &'static Option<Line>, what: &str, p: &PartSpec| l.as_ref().map(|l| line(l, what, p)).transpose();
@@ -135,6 +135,11 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if is_touch { rails.touch_reset.extend(reset.clone()); }
         if p.din.is_some() { rails.audio_in.extend(supply.clone()); rails.audio_in_reset.extend(reset.clone()); }
         if p.dout.is_some() || p.after.is_some() { rails.audio_out.extend(supply.clone()); rails.audio_out_reset.extend(reset.clone()); }
+        for (name, l) in &p.chip_inputs {
+            let k = made[i].as_ref().and_then(|m| m.inputs.iter().position(|x| x.0 == name)).ok_or_else(|| format!("{}: {} has no input {name:?}", p.id, p.chip))?;
+            let set = made[i].as_mut().unwrap().inputs.remove(k).1;
+            enables.push((set, line(l, name, p)?));
+        }
         if let Some(l) = opt(&p.enable, "enable", p)? {
             let set = made[i].as_mut().and_then(|m| m.enable.take()).ok_or_else(|| format!("{}: {} has no enable input", p.id, p.chip))?;
             enables.push((set, l));
@@ -183,7 +188,11 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok((to, l))
     }).collect::<Result<Vec<_>, String>>()?;
     let mut held = Vec::new();
-    for k in &held_keys { held.push((k.pin.ok_or_else(|| format!("key {}: active high needs a pin", k.id))?, false)); }
+    for k in &held_keys {
+        let pin = if k.toggle { k.pin.unwrap_or(NO_PIN) } else { k.pin.ok_or_else(|| format!("key {}: active high needs a pin", k.id))? };
+        held.push((pin, false));
+    }
+    let toggles: Vec<bool> = held_keys.iter().map(|k| k.toggle).collect();
     let hook_keys = spec.key.iter().filter_map(|k| k.hook.as_ref().map(|h| (k, h))).map(|(k, h)| {
         let j = spec.part.iter().position(|p| p.id == *h).and_then(|j| hook_of[j]).ok_or_else(|| format!("key {}: no hook part {h:?}", k.id))?;
         Ok((k.id.as_str(), j))
@@ -195,10 +204,16 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let l = c.line(&cp.enable).map_err(|e| format!("coprocessor enable: {e}"))?;
         match Compiler::plain_pin(&l, true) { Some(pin) => enable_pin = Some(pin), None => coprocessor = Some(l) }
     }
+    let touch_int = spec.part.iter().enumerate().filter_map(|(i, p)| p.int_from.as_ref().map(|l| (i, p, l))).map(|(i, p, l)| {
+        let t = made[i].as_ref().and_then(|m| m.touch.clone()).ok_or_else(|| format!("{}: int_from on a part that is no touch panel", p.id))?;
+        Ok((t, line(l, "int_from", p)?))
+    }).collect::<Result<Vec<_>, String>>()?;
     let ints = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.int.take())).collect();
     let outs = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.outs.take().map(|o| o.0))).collect();
     let latch = spec.key.iter().filter(|k| k.latch).map(|k| k.id.as_str()).collect();
-    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor);
+    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int);
+    let mut wiring = wiring;
+    wiring.toggles = toggles;
     drop(c);
 
     // ---------------------------------------------------------------- the board
@@ -325,7 +340,11 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 .map(|(j, q)| made[j].as_ref().and_then(|m| m.analog.clone()).ok_or_else(|| format!("{}: {} is no analog stage", q.id, q.chip))).collect::<Result<_, _>>()?;
             board = match &made[i] {
                 Some(m) if m.audio_out.is_some() && after.is_empty() => board.with_audio_out_shared(dout, m.audio_out.clone().unwrap(), m.type_name),
-                Some(Made { chip_out: Some(f), ptr, .. }) => { let (s, name) = f(after); board.with_audio_out_shared(dout, s, name).chip_side_at(*ptr, false, dout) }
+                Some(Made { chip_out: Some(f), ptr, .. }) => {
+                    let (s, name) = f(after);
+                    let b = board.with_audio_out_shared(dout, s, name);
+                    if p.loopback == Some(false) { b } else { b.chip_side_at(*ptr, false, dout) }
+                }
                 _ => return Err(format!("{}: {} has no playback side for dout", p.id, p.chip)),
             };
         }
@@ -345,7 +364,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     if let Some(pin) = spec.speaker { board = board.with_speaker(pin); }
     for l in &spec.ladder { board = board.with_ladder(l.pin, l.idle_v); }
     for k in &spec.key {
-        if k.active == Some(Level::High) || k.hook.is_some() || k.latch { continue; }
+        if k.active == Some(Level::High) || k.toggle || k.hook.is_some() || k.latch { continue; }
         board = if let Some(e) = &k.expander {
             let j = spec.part.iter().position(|p| &p.id == e).and_then(|j| made[j].as_ref()?.expander.clone()).ok_or_else(|| format!("key {}: no expander {e:?}", k.id))?;
             let n = k.input.ok_or_else(|| format!("key {}: no input", k.id))?;
@@ -358,6 +377,15 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         else if let Some([clk, dt]) = k.encoder { board.with_encoder(&k.id, clk, dt) }
         else { board.with_key(&k.id, k.pin.ok_or_else(|| format!("key {}: no pin", k.id))?) };
     }
+    // bus lines expander outputs drive, grouped by expander in the order the data first names it
+    let mut by_expander: Vec<(usize, Vec<(u8, u8)>)> = Vec::new();
+    for e in &spec.expander_line {
+        let (part, pin) = e.from.split_once('.').and_then(|(p, n)| Some((p, n.strip_prefix('p')?.parse::<u8>().ok()?))).ok_or_else(|| format!("expander_line {}: from {:?}: part.pN", e.line, e.from))?;
+        let j = spec.part.iter().position(|p| p.id == part).filter(|&j| made[j].as_ref().is_some_and(|m| m.expander.is_some())).ok_or_else(|| format!("expander_line {}: no expander {part:?}", e.line))?;
+        if e.line < EXT_PIN { return Err(format!("expander_line {}: a line's number is 64 or more", e.line)); }
+        match by_expander.iter_mut().find(|x| x.0 == j) { Some(x) => x.1.push((pin, e.line)), None => by_expander.push((j, vec![(pin, e.line)])) }
+    }
+    for (j, lines) in by_expander { board = board.with_expander_lines_shared(made[j].as_ref().unwrap().expander.clone().unwrap(), &lines); }
     for s in &spec.strip { board = board.with_strip(&s.id, s.pin, s.leds); }
     for (i, p) in spec.part.iter().enumerate() {
         let Some(c) = made[i].as_ref().and_then(|m| m.leds.clone()) else { continue };

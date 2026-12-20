@@ -61,6 +61,10 @@ pub struct WiringSpec {
     /// a buzzer or speaker driven straight from this SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speaker: Option<u8>,
+    /// lines of the board's buses that IO expander outputs drive, by the number the buses know
+    /// them by (from 64 up): a bus pin or a select names that number
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expander_line: Vec<ExpanderLineSpec>,
     /// a second chip with firmware of its own (a Wi-Fi co-processor on SDIO)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coprocessor: Option<CoprocessorSpec>,
@@ -76,6 +80,15 @@ pub struct CoprocessorSpec {
     pub sdio_slot: u8,
     pub flash_mb: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+/// A bus line an IO expander's output drives (`Board::with_expander_lines`): `line`, its number
+/// on the buses, follows `from` (`part.pN`; high while the pin is an input).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExpanderLineSpec {
+    pub line: u8,
+    pub from: String,
 }
 
 /// A control line between a UART part and a SoC pin, by the part's name for it; `by = "part"`
@@ -187,6 +200,15 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
+    /// `false` for a chip that plays and records whose playback the board does not loop into
+    /// its capture (no echo reference between its two sides)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub loopback: Option<bool>,
+    /// a chip's own inputs (`registry::make` names them: an XU316's `reset`, `mic_mute`), each
+    /// following a line (asserted: the input is high)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub chip_inputs: BTreeMap<String, Line>,
+    /// a touch panel's INT where a line, not a SoC pin, drives it while the chip lets it go (an
+    /// expander's output: what a GT911 latches its address from)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub int_from: Option<Line>,
     /// reset: asserted holds the part in reset
     #[serde(default, skip_serializing_if = "Option::is_none")] pub reset: Option<Line>,
     /// supply: asserted while the part is supplied
@@ -370,6 +392,9 @@ pub struct KeySpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
     /// the key works the cell's power latch only: on USB power the SoC sees nothing of it
     #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub latch: bool,
+    /// a switch each press moves (a slide switch the page works as a key): the wiring holds its
+    /// position, `key.<id>` reads it, high once moved; a `pin` takes that level
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub toggle: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 

@@ -37,20 +37,20 @@ are read).
   microphone or amplifier; `leds` of a chip that drives LEDs and `strip`, the look's strip that
   shows them; `turns` of a display whose glass is mounted turned (quarter turns clockwise);
   `behind` of a chip on another chip's auxiliary I2C interface (a BMM150 behind a BMI270) at
-  `address`; `measures` (`pmic.battery`, `pmic.input`) and `shunt_mohm` of a current monitor.
-- What a chip's constructor takes, on its part: `variant` (`registry::make` lists each model's,
-  the first being the default: `es8388` `out1`/`out2`, `gt911` `gt911`/`gt1151`, ...); `channel`
-  `mix` of an amplifier that plays both slots; `cell_mah` of a fuel gauge's cell (or an AXP192's, 80 % charged); `otp` of an
-  AXP2101 (`[register, value]` pairs its factory programming sets); `key_points` of a CST816
-  (`[x, y]` it reports for its key areas); `factory_size` of a GT911 (the resolution its factory
-  configuration reports); `addresses` of a chip that latches one of several at reset (a GT911,
-  put on the bus at each) with `latched`, the one it has at power-on when not its default;
-  `calibration` of an XPT2046 (`x_min`, `x_max`, `y_min`, `y_max`, `swap_xy`); `version` of an
-  XU316 (3 bytes, or 5 for the one with SPI control).
+  `address`; `chip_inputs` (a chip's own inputs by the registry's names, each from a line: an
+  XU316's `reset`, `mic_mute`); `loopback = false` of a chip that plays and records whose
+  playback the board does not feed back into its capture; `int_from` of a touch panel whose INT
+  an expander drives while the chip lets it go (the GT911 latches its address from it);
+  `measures` (`pmic.battery`, `pmic.input`) and `shunt_mohm` of a current monitor.
+- What a chip's constructor takes is on its part too: `variant` (`registry::make` lists each
+  model's, the first the default), `channel` `mix`, `cell_mah`, `otp`, `key_points`,
+  `factory_size`, `addresses` with `latched`, `calibration`, `version`: `PartSpec` in
+  `crates/board-kit/src/data/mod.rs` says what each is.
 - `lines`: named lines. `outputs` lists the lines the page shows, by name, in order.
 - `key`: `id` of the look's key with `pin` (to ground; `active = "high"` drives it high while held),
   `expander` and `input`, `ladder` (its pad) and `volts`, `touch_key`, `encoder` (`[clk, dt]`),
-  `hook`, or `latch` (a key that works the cell's latch only: on USB the SoC sees nothing).
+  `hook`, `latch` (a key that works the cell's latch only: on USB the SoC sees nothing) or
+  `toggle` (a switch each press moves: `key.<id>` reads it, a `pin` takes it).
   `ladder`: `pin`, `idle_v`. `strip`: `id`, `pin`, `leds`. `pull`: `pin`, `level`. `battery`: `pin`,
   `ratio` of the divider.
 - `input`: a level the board drives, `to` a SoC pin (`gpio21`) or an expander's input
@@ -59,5 +59,7 @@ are read).
   a source), `ceil`ed if asked; with `on_ma` the term is `on_ma + ma × value` while the value is
   above 0. Without it, 70 + 85 × backlight mA.
 - `speaker`: a SoC pin that drives a buzzer or speaker directly.
+- `expander_line`: `line` (64 or more), a number a bus pin or a select names, that follows `from`
+  (`io.pN`: an expander's output, high while it is an input), as `Board::with_expander_lines`.
 - `coprocessor`: a second chip with firmware of its own, `soc` (`esp32c6`), `enable` (a SoC pin
   or a line), `sdio_slot` (the main chip's SD host slot of its SDIO slave), `flash_mb`.

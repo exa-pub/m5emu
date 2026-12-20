@@ -640,9 +640,13 @@ impl Board {
     /// buses, numbers no SoC pin uses (64 and up). A pin that is an input reads high (pulled up).
     /// When firmware changes several at once, they move in the order given here: list the
     /// select first and the clock last.
-    pub fn with_expander_lines<T: chips::io_expander::IoExpander + Send + 'static>(mut self, chip: &Shared<T>, lines: &[(u8, u8)]) -> Self {
+    pub fn with_expander_lines<T: chips::io_expander::IoExpander + Send + 'static>(self, chip: &Shared<T>, lines: &[(u8, u8)]) -> Self {
         let c: Shared<dyn chips::io_expander::IoExpander + Send> = chip.clone();
-        self.expander_lines.push((c, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
+        self.with_expander_lines_shared(c, lines)
+    }
+    /// `with_expander_lines` for an expander held as a trait object.
+    pub fn with_expander_lines_shared(mut self, chip: Shared<dyn chips::io_expander::IoExpander + Send>, lines: &[(u8, u8)]) -> Self {
+        self.expander_lines.push((chip, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
         self
     }
     /// Assembled: bring the parts in line with the wiring's power-on state.

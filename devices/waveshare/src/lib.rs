@@ -2,12 +2,6 @@
 //! on pins and the wiring) and its README; most directories here only document a board.
 use board_kit::Device;
 
-pub mod esp32_p4_86_panel;
-pub mod esp32_p4_nano;
-pub mod esp32_p4_wifi6_touch_lcd;
-pub mod esp32_p4_wifi6_touch_lcd_3_5;
-pub mod esp32_s3_touch_lcd_4b;
-pub mod esp32_s3_touch_lcd_7c;
 
 /// Every Waveshare device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -26,10 +20,10 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp32_c6_touch_lcd_1_54"));
     v.extend(board_kit::data_family!("esp32_c6_touch_lcd_1_83"));
     v.extend(board_kit::data_family!("esp32_c6_touch_lcd_2_8"));
-    v.extend(esp32_p4_86_panel::devices());
-    v.extend(esp32_p4_nano::devices());
-    v.extend(esp32_p4_wifi6_touch_lcd::devices());
-    v.extend(esp32_p4_wifi6_touch_lcd_3_5::devices());
+    v.extend(board_kit::data_family!("esp32_p4_86_panel"));
+    v.extend(board_kit::data_family!("esp32_p4_nano"));
+    v.extend(board_kit::data_family!("esp32_p4_wifi6_touch_lcd"));
+    v.extend(board_kit::data_family!("esp32_p4_wifi6_touch_lcd_3_5"));
     v.extend(board_kit::data_family!("esp32_s3_audio_board"));
     v.extend(board_kit::data_family!("esp32_s3_cam"));
     v.extend(board_kit::data_family!("esp32_s3_epaper_1_54"));
@@ -50,8 +44,8 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp32_s3_touch_lcd_3_49"));
     v.extend(board_kit::data_family!("esp32_s3_touch_lcd_3_5"));
     v.extend(board_kit::data_family!("esp32_s3_touch_lcd_4_3c"));
-    v.extend(esp32_s3_touch_lcd_4b::devices());
-    v.extend(esp32_s3_touch_lcd_7c::devices());
+    v.extend(board_kit::data_family!("esp32_s3_touch_lcd_4b"));
+    v.extend(board_kit::data_family!("esp32_s3_touch_lcd_7c"));
     v.extend(board_kit::data_family!("esp32_touch_lcd_3_5"));
     v
 }
