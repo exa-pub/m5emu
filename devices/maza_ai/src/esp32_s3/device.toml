@@ -23,6 +23,30 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 (commit 2aadcea) `main/boards/maza-ai/esp32-s3/config.h` and
+# `maza_ai_esp32_s3.cc` (GPIO 12 driven high before the e-paper is set up; the panel through the
+# shared `EpdDisplay`, which draws a 296 x 128 landscape surface into the portrait RAM, its X
+# running up the RAM's rows: `display/epd_display/epd_display.cc` L20-35, L82), the parts from the
+# research README (the vendor's README, PR #2185). The glass is therefore mounted a quarter turn
+# clockwise from the controller's scan. Not modelled: the battery, the supply GPIO 12 switches
+# (what it switches is not published: the board is taken to be on whatever it drives).
+[device.wiring]
+load = { base_ma = 70 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 48, scl = 47 },
+  { id = "spi", kind = "spi", sclk = 14, mosi = 13 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 5, ws = 3, dout = 2, din = 4 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 4, dout = 2 },
+  # GPIO 1 is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 1 },
+  # an e-paper: no backlight
+  { id = "epd", chip = "ssd16xx", bus = "spi", cs = 46, dc = 17, busy = 21, reset = { from = "gpio18", active = "low" }, backlight = "low", turns = 1, guess = "which SSD16xx the panel carries is not published: the SSD16xx command set at 128 x 296" },
+]
+key = [{ id = "key", pin = 9 }, { id = "touch", pin = 10 }, { id = "vol+", pin = 8 }, { id = "vol-", pin = 0 }]
+strip = [{ id = "led", pin = 45, leds = 1 }]
+
 # The vendor's page shows the board but gives no sizes: drawn as a white body around the 2.9"
 # panel (66.9 x 29.1 mm active), landscape as xiaozhi draws on it, the keys along the top edge.
 # Sizes and places are estimates; memory sizes are xiaozhi's defaults.

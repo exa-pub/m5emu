@@ -2,7 +2,6 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod xingzhi_cube;
 pub mod xingzhi_abs_2_0;
 pub mod xingzhi_metal_1_54;
 
@@ -11,6 +10,6 @@ pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(xingzhi_metal_1_54::devices());
     v.extend(xingzhi_abs_2_0::devices());
-    v.extend(xingzhi_cube::devices());
+    v.extend(board_kit::data_family!("xingzhi_cube"));
     v
 }

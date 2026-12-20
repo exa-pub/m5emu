@@ -18,6 +18,31 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/nologo/xingzhi-cube-{1.54tft,0.85tft,0.96oled}-wifi/
+# config.h`, which the vendor's schematic of the base board (2025-02-08) and pinout table match
+# (see the README); the panels' set-up from the boards' `.cc`: the ST7789 in RGB order and
+# inverted; the NV3023 in BGR order, not inverted, mirrored in Y; the SSD1306 at 0x3C mirrored in
+# both axes. Every build reads the charger on GPIO 38 (`power_manager.h`) and holds GPIO 21 (the
+# power latch) high. The ML307R sits on GPIO 12 (the SoC's TX) and 11 (its RX):
+# `xingzhi-cube-*-ml307/config.h` (`ML307_TX_PIN`, `ML307_RX_PIN`, passed as
+# `Ml307Board(ML307_TX_PIN, ML307_RX_PIN)`); the Wi-Fi builds leave those pins alone. Not
+# modelled: the battery's ADC (GPIO 17). GPIO 13 lights a TFT, GPIO 18 resets it.
+[common.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 50 }] }
+bus = [
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+]
+part = [
+  { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 7 },
+  { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 6 },
+  { id = "4g", chip = "ml307", bus = "modem" },
+]
+input = [{ to = "gpio38", from = "high", guess = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
 # The cube seen from the front, as xiaozhi's renders of the 1.54" and 0.96" builds show it
 # (docs/v1/wmnologo_xingzhi_1.54.jpg, _0.96.jpg): a black box a little taller than wide, four
 # screws in the corners of the face, three keys on the top right of centre (volume -, BOOT,
@@ -55,6 +80,10 @@ summary = "ESP32-S3R8, ST7789 240x240, INMP441 microphone, MAX98357A speaker, WS
 panels = ["ST7789-240x240"]
 components = ["st7789", "max98357a", "inmp441", "ml307"]
 
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 9, mosi = 10 }]
+part = [{ id = "lcd", chip = "st7789", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13 }]
+
 [device.look]
 screen = [8.0, 10.0, 28.0, 28.0]
 cover = [6.0, 7.0, 32.0, 36.0]
@@ -68,6 +97,13 @@ title = "Nologo Xingzhi Cube 0.85\" TFT"
 summary = "ESP32-S3R8, NV3023 128x128, INMP441 microphone, MAX98357A speaker, WS2812, BOOT key, ML307R 4G option (not modelled)"
 panels = ["NV3023-0.85"]
 components = ["nv3023", "max98357a", "inmp441", "ml307"]
+
+# no volume keys; the 0.85" glass: its gate lines run bottom to top and its colour filter is BGR,
+# which is why xiaozhi sets MADCTL.MY and the BGR order for it with zero offsets
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 9, mosi = 10 }]
+part = [{ id = "lcd", chip = "nv3023", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13, glass = { base = "NV3023", name = "NV3023-0.85", width = 128, height = 128, rows_reversed = true, bgr_glass = true }, guess = "the glass's gate lines and colour filter run as xiaozhi's MY and BGR settings imply" }]
+key = [{ id = "vol+", omit = true }, { id = "vol-", omit = true }]
 
 [device.look]
 screen = [14.2, 16.0, 15.6, 15.6]
@@ -85,6 +121,11 @@ title = "Nologo Xingzhi Cube 0.96\" OLED"
 summary = "ESP32-S3R8, SSD1306 128x64 OLED, INMP441 microphone, MAX98357A speaker, WS2812, BOOT and volume keys, ML307R 4G option (not modelled)"
 panels = ["SSD1306"]
 components = ["ssd1306", "max98357a", "inmp441", "ml307"]
+
+# the board's TFT lines stay wired: GPIO 13 and 18 still reach the display's rails
+[device.wiring]
+bus = [{ id = "i2c", kind = "i2c", sda = 41, scl = 42 }]
+part = [{ id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c, reset = { from = "gpio18", active = "low" }, backlight = 13 }]
 
 [device.look]
 screen = [10.0, 24.0, 24.0, 12.0]
