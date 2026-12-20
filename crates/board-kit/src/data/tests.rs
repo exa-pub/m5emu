@@ -113,3 +113,34 @@ fn watched_pins_are_the_pins_its_lines_read() {
     assert_eq!(w.watched_pins(), 1 << 21);
     assert_eq!(w.load_ma(&crate::Rails { backlight: 0.5, ..Default::default() }), 70.0 + 85.0 * 0.5);
 }
+
+/// Every chip the registry lists is made from a part that names it, with the roles it plays.
+#[test]
+fn every_registered_chip_is_made() {
+    use super::registry::{make, CHIPS};
+    for &name in CHIPS {
+        if ["microphone", "sdcard"].contains(&name) { continue; }
+        let p = PartSpec { id: "x".into(), chip: name.into(), address: Some(0x38), cell_mah: Some(500.0), ..Default::default() };
+        let panel = ["ssd1306", "sh1106"].contains(&name).then(|| chips::display::spec_named("SSD1306").unwrap());
+        let m = make(&p, panel, Some([240, 320])).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(!m.type_name.is_empty());
+        let roles = [m.i2c.is_some(), m.power.is_some(), m.touch.is_some(), m.expander.is_some(), m.audio_in.is_some(), m.audio_out.is_some(), m.analog.is_some(), m.camera.is_some()];
+        assert!(roles.iter().any(|r| *r), "{name} plays no role");
+        if let Some(put) = &m.i2c { put(crate::I2cBus::new(1, 2), 0x38); }
+    }
+    let p = |variant: &str| PartSpec { id: "x".into(), chip: "es8388".into(), variant: Some(variant.into()), ..Default::default() };
+    assert!(make(&p("out2"), None, None).is_ok());
+    assert!(make(&p("out3"), None, None).err().unwrap().contains("one of out1, out2"));
+    let gauge = PartSpec { id: "x".into(), chip: "bq27220".into(), ..Default::default() };
+    assert!(make(&gauge, None, None).err().unwrap().contains("cell_mah"));
+}
+
+/// A GT911 on two addresses answers at the one it latched.
+#[test]
+fn a_chip_on_several_addresses_answers_at_the_one_it_latched() {
+    use super::registry::make;
+    let p = PartSpec { id: "tp".into(), chip: "gt911".into(), addresses: vec![0x5d, 0x14], latched: Some(0x14), ..Default::default() };
+    let m = make(&p, None, Some([320, 240])).unwrap();
+    let bus = (m.i2c.as_ref().unwrap())(crate::I2cBus::new(1, 2), 0);
+    assert_eq!(bus.addresses(), [0x5d, 0x14]);
+}
