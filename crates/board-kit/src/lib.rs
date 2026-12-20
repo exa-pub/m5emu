@@ -654,6 +654,12 @@ impl Board {
         let c: Shared<dyn CameraSensor> = chip.clone();
         self.with_camera_shared(c, std::any::type_name::<T>(), pwdn_pin, reset_pin)
     }
+    /// The SoC pins the camera last put on drives its DVP port on: the SoC's camera interface
+    /// sees its frames only through the pins its GPIO matrix routes from them.
+    pub fn camera_on_dvp(mut self, pins: esp_soc::board::DvpPins) -> Self {
+        self.camera.as_mut().expect("camera_on_dvp: no camera yet").dvp = Some(pins);
+        self
+    }
     /// `with_camera` for a sensor held as a trait object, with its model's type name.
     pub fn with_camera_shared(mut self, chip: Shared<dyn CameraSensor>, type_name: &'static str, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
         self.camera = Some(CameraPort::new(chip.clone(), pwdn_pin, reset_pin));
@@ -940,6 +946,7 @@ impl BoardModel for Board {
         Ok(())
     }
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
+    fn camera_dvp(&self) -> Option<esp_soc::board::DvpPins> { self.camera.as_ref()?.dvp }
     fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
     /// An I2C bus's lines have their pull-up resistors on the board; `with_pull` adds others.
     fn board_pulls(&self) -> (u64, u64) {

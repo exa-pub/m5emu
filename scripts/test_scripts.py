@@ -309,6 +309,14 @@ class SharedPins(unittest.TestCase):
         self.assertIn("spm1423", pinshare.PDM)
         self.assertTrue(all(c in pinshare.CLASSES for c in ("unclassified", "pdm-on-ws")))
 
+    def test_a_cameras_outputs_on_strapping_pins(self):
+        dev = {"chip": {"soc": "esp32s3"}, "wiring": {
+            "bus": [{"id": "dvp", "kind": "dvp", "xclk": 46, "pclk": 45, "vsync": 3, "href": 7, "data": [11, 9, 8, 10, 12, 18, 17, 16]}],
+            "part": [{"id": "camera", "chip": "ov2640", "dvp": "dvp"}]}}
+        got = self.classes(dev)
+        self.assertEqual((got[45], got[3], got[46]), (["strap-camera"], ["strap-jtag"], ["strap-output"]))
+        self.assertNotIn(7, got)
+
     def test_the_tree_has_no_unexplained_shared_pin(self):
         self.assertEqual(pinshare.check(), [])
 

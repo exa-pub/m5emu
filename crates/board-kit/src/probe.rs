@@ -98,7 +98,7 @@ fn structure(b: &Board) -> Value {
         "speaker_pin": b.speaker_pin, "audio_in": audio_in, "audio_out": audio_out,
         "references": sorted(b.references.iter().map(|r| json!([r.0, r.1])).collect()),
         "audio_reference_inputs": b.audio_references(),
-        "camera": b.camera.as_ref().map(|c| json!({"chip": c.chip.lock().unwrap().chip(), "pwdn": c.pwdn_pin, "reset": c.reset_pin})),
+        "camera": b.camera.as_ref().map(|c| json!({"chip": c.chip.lock().unwrap().chip(), "pwdn": c.pwdn_pin, "reset": c.reset_pin, "dvp": c.dvp.map(|d| format!("{d:?}"))})),
         "expander_lines": expander_lines,
         "uarts": sorted(b.uarts.iter().map(|u| json!({"tx": u.soc_tx, "rx": u.soc_rx, "part": u.part.lock().unwrap().summary(), "lines": u.lines})).collect()),
         "usb": b.usb.as_ref().map(|u| u.lock().unwrap().summary()),

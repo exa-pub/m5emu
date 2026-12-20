@@ -51,6 +51,9 @@ CLASSES = {
     "strap-output": ("benign", "a strapping pin the SoC drives once it runs: nothing on the board holds it at reset"),
     "strap-released": ("benign", "a part's output on a strapping pin that drives nothing at reset: an open-drain "
                        "interrupt, a data output that is high impedance until clocked or selected"),
+    "strap-camera": ("benign", "a camera's output (pixel clock, syncs, data) on a strapping pin: a DVP sensor drives "
+                     "its port only while it runs, clocked, powered up and out of reset, which firmware "
+                     "starts after the straps are latched"),
     "strap-jtag": ("benign", "a strap that selects the JTAG source, which the chip ignores while its eFuses are at "
                    "their default"),
     "strap-held": ("error", "something on the board holds a strapping pin at a level at reset (a resistor, a "
@@ -295,6 +298,8 @@ def classify(us):
             classes.append("strap-key")
         elif any(u.drive == "pull" or u.kind in ("input", "battery") or (u.kind == "key" and u.role != "key") for u in others):
             classes.append("strap-held")
+        elif others and all(u.kind == "bus" and u.role.startswith("dvp.") and u.drive == "in" for u in others):
+            classes.append("strap-camera")
         elif any(u.drive == "in" for u in others):
             classes.append("strap-released")
         else:

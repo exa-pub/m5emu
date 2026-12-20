@@ -285,6 +285,10 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut spi: Vec<(usize, SpiBus)> = Vec::new();
     for (j, b) in spec.bus.iter().enumerate() {
         let need = |v: Option<u8>, n: &str| v.ok_or_else(|| format!("bus {}: no {n}", b.id));
+        // a bus only parts listed for their pins sit on (a socket or camera not modelled) is built
+        // as nothing, as they are
+        let on: Vec<&PartSpec> = spec.part.iter().filter(|p| p.bus.as_deref() == Some(&b.id) || p.spi.as_deref() == Some(&b.id)).collect();
+        if !on.is_empty() && on.iter().all(|p| p.chip.is_empty() && p.hook.is_none()) { continue; }
         match b.kind.as_str() {
             "i2c" => i2c.push((j, I2cBus::new(need(b.sda, "sda")?, need(b.scl, "scl")?))),
             "spi" => {
@@ -374,7 +378,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             board = board.with_touch_shared(c.clone(), p.int, w, h);
             if let Some(mt) = p.mount { board = board.touch_mounted(TouchMount { swap_xy: mt.swap_xy, mirror_x: mt.mirror_x, mirror_y: mt.mirror_y }); }
         }
-        if let Some(c) = &m.camera { board = board.with_camera_shared(c.clone(), m.type_name, camera_pins.0, camera_pins.1); }
+        if let Some(c) = &m.camera {
+            board = board.with_camera_shared(c.clone(), m.type_name, camera_pins.0, camera_pins.1);
+            if let Some(b) = p.dvp.as_ref().and_then(|id| spec.bus.iter().find(|b| &b.id == id)) {
+                let data: [u8; 8] = b.data.clone().try_into().map_err(|_| format!("bus {}: a DVP bus has 8 data lines", b.id))?;
+                board = board.camera_on_dvp(esp_soc::board::DvpPins { pclk: b.pclk.unwrap_or(NO_PIN), vsync: b.vsync.unwrap_or(NO_PIN), href: b.href.unwrap_or(NO_PIN), data });
+            }
+        }
         if let Some(u) = &m.uart {
             let b = &spec.bus[bus_of(p, "uart")?];
             let need = |v: Option<u8>, n: &str| v.ok_or_else(|| format!("bus {}: no {n}", b.id));

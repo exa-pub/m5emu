@@ -49,7 +49,8 @@ part = [
   # 1, the ES7210's MIC3)
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 41, echo_of = "codec", echo_inputs = [3], guess = "the echo reference: no schematic is published" },
   { id = "io", chip = "aw9523b", bus = "i2c", address = 0x59 },
-  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
+  # the camera's reset is P1.7 (`XIO_TP_CAM_RESET`, config.h L68), which the image pulses low
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp", reset = { from = "io.p15", active = "low" } },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   # the ST7789's 240 x 320 mounted landscape (xiaozhi exchanges X and Y and mirrors X), as on
   # Alientek's first box

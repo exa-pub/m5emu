@@ -20,7 +20,8 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   `chip` is a generic model; no `chip` for a part the SoC covers (an I2S amplifier), built as
   nothing, whose `supply`, `reset` and `enable` decide whether its output is heard, for an
   analog stage without a model (`after`), which passes what reaches it unchanged, or for a part
-  listed for its pins only (a card socket or camera the board does not model, with `part`); `hook`
+  listed for its pins only (a card socket or camera the board does not model, with `part`; a bus
+  only such parts are on is built as nothing too); `hook`
   instead of `chip` for a part in Rust.
 - Where a part's bus puts it: on `i2c` at `address`; on `spi` a display controller (its panel
   from `panel` or `glass`; `te` its tearing-effect output), a `sdcard`, or a slave (a radio, a

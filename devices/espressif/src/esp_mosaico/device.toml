@@ -41,12 +41,12 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 56, scl = 3 },
   { id = "spi", kind = "spi", sclk = 42, mosi = 36 },
   { id = "i2s", kind = "i2s", mclk = 54, bclk = 37, ws = 49, dout = 52, din = 40 },
-  # the camera board's DVP port (D2 is GPIO 33, also USB Serial/JTAG; its SCCB on GPIO 0 and 1, not
-  # listed: the board's pull-ups are on the camera board): https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp-mosaico/config.h#L74-L97
+  # the camera board's SCCB and DVP port (D2 is GPIO 33, also USB Serial/JTAG): https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp-mosaico/config.h#L74-L97
+  { id = "sccb", kind = "i2c", sda = 0, scl = 1 },
   { id = "dvp", kind = "dvp", pclk = 17, vsync = 55, href = 19, data = [16, 15, 33, 4, 14, 12, 18, 13] },
 ]
 part = [
-  { id = "camera", part = "ov3640", dvp = "dvp", pwdn = 48, reset = { from = "gpio53", active = "low" } },
+  { id = "camera", part = "ov3640", bus = "sccb", dvp = "dvp", pwdn = 48, reset = { from = "gpio53", active = "low" } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x19, i2s = "i2s", din = 40, dout = 52 },
   { id = "touch", chip = "cst9220", bus = "i2c", address = 0x5a, int = 6, guess = "the CO5300 and the touch panel are powered whatever VCC_PW does" },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },

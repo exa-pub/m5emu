@@ -194,6 +194,9 @@ pub trait BoardModel: emu_snap::Snap {
     fn camera_frame(&mut self) -> Option<(u32, u32, std::sync::Arc<Vec<u8>>)> { None }
     /// Small RGB preview of what the camera is looking at (for the UI), if a picture is loaded.
     fn camera_preview(&self, _w: u32, _h: u32) -> Option<Vec<u8>> { None }
+    /// The SoC pins the camera drives its DVP port on, where the board says (None: the frames
+    /// reach the SoC's camera interface however its pins are routed).
+    fn camera_dvp(&self) -> Option<DvpPins> { None }
     /// A complete frame from the LCD_CAM RGB interface (RGB565 little-endian, `w`x`h`).
     fn lcd_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
     /// A packet from the SoC's MIPI-DSI host: its data type and payload (the two parameter bytes
@@ -306,3 +309,8 @@ impl BoardModel for NoBoard {
     fn name(&self) -> &'static str { "none" }
     fn uses_gpio_edges(&self) -> bool { false }
 }
+
+/// A camera's DVP port on the SoC's pins: the pixel clock, frame sync, line valid and D0..D7 (the
+/// sensor's eight upper bits, as esp32-camera numbers them).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DvpPins { pub pclk: u8, pub vsync: u8, pub href: u8, pub data: [u8; 8] }
