@@ -40,7 +40,6 @@ part = [
   { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 15, supply = "lcd_supply", reset = "lcd_reset", backlight = "backlight" },
   { id = "sd", chip = "sdcard", bus = "spi", cs = 4, supply = "lcd_supply" },
   { id = "mic", chip = "microphone", part = "spm1423", i2s = "i2s", din = 34 },
-  { id = "amp", part = "ns4168", i2s = "i2s", dout = 2, enable = "speaker" },
 ]
 
 [common.wiring.lines]
