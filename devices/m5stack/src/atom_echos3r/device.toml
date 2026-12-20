@@ -1,5 +1,5 @@
 # M5Stack Atom EchoS3R / Atom VoiceS3R. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -16,6 +16,27 @@ package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from the two schematics (`Sch_M5_AtomS3R_v0.4.1`, `Sch_M5_AtomEchoS3R_Audio_v1.0`) as the
+# README summarises them, equal to xiaozhi's `atom-echos3r/config.h` and M5Unified's
+# `_speaker_enabled_cb_atom_echos3r`: I2C SDA 45, SCL 0 with the ES8311 at 0x18; I2S MCLK 11,
+# BCLK 17, LRCK 3, data out 48 to the ES8311, in 4 from it; the NS4150B's CTRL on GPIO18
+# (high = on); the key on GPIO41 (low = pressed); the IR LED on GPIO47 (an output only).
+[common.wiring]
+outputs = ["speaker", "ir"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 45, scl = 0 },
+  { id = "i2s", kind = "i2s", mclk = 11, bclk = 17, ws = 3, dout = 48, din = 4 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 4, dout = 48 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+]
+key = [{ id = "key", pin = 41 }]
+
+[common.wiring.lines]
+speaker = "gpio18"
+ir = "gpio47"
 
 # Seen from the top (24 x 24 mm, docs): the speaker grille over most of the face, the key in its
 # middle (the whole top presses, as on the Atom Echo), the microphone hole, the IR LED at the

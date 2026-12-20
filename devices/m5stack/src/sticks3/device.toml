@@ -1,4 +1,4 @@
-# M5Stack StickS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5Stack StickS3. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -16,6 +16,38 @@ package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi `m5stack/stick-s3/config.h` and `m5stack_stick_s3.cc` and the schematic
+# (`K150_Stick_S3_PRJ_V0.6`, as the README summarises it): I2C SDA 47, SCL 48 with the ES8311
+# (0x18), the BMI270 (0x68) and the M5PM1 (0x6E); I2S MCLK 18, BCLK 17, LRCK 15, data out 14 to
+# the ES8311, in 16 from it; LCD MOSI 39, SCLK 40, CS 41, D/C 45, reset 21 (active low),
+# backlight 38 (PWM, high = on); KEY1 on GPIO11, KEY2 on GPIO12; IR out 46, in 42.
+# The M5PM1's G2 switches the LCD and audio supply, its G3 enables the AW8737A ("PA controlled
+# by PM1_G3"), its G0 reads the charger (low = charging).
+[common.wiring]
+outputs = ["speaker", "ir"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "spi", kind = "spi", sclk = 40, mosi = 39 },
+  { id = "i2s", kind = "i2s", mclk = 18, bclk = 17, ws = 15, dout = 14, din = 16 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 16, dout = 14, supply = "supply" },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
+  { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "st7789v2", bus = "spi", cs = 41, dc = 45, supply = "supply", reset = { from = "gpio21", active = "low" }, backlight = "gpio38" },
+]
+key = [{ id = "key1", pin = 11 }, { id = "key2", pin = 12 }]
+# the charger reports "not charging" on the PM1's G0
+input = [{ to = "pm.p0", from = "high" }]
+
+[common.wiring.lines]
+# the LCD and audio supply, switched by G2: on while G2 is not driven low (the LCD comes up
+# before firmware touches the PM1 in M5GFX's detection)
+supply = { from = "pm.p2", pull = "up", guess = "the LCD and audio supply is on while the M5PM1's G2 is not driven low" }
+speaker = { all = ["supply", "pm.p3"] }
+ir = "gpio46"
 
 # 24 x 48 mm (docs), drawn as the StickC Plus is: the glass in the upper half, KEY1 under it on
 # the face, KEY2 on the right side, the IR window and microphone at the top, USB-C at the bottom.
