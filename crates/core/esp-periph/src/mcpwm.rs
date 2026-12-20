@@ -15,6 +15,8 @@ pub struct Mcpwm {
     pub source_hz: u64,
     signal_base: u32,
     matrix_bits: u32,
+    /// the rate of the ticks `tick` is given (the bus's APB domain)
+    pub tick_hz: u64,
 }
 impl Mcpwm {
     pub fn new(signal_base: u32, matrix_bits: u32) -> Self {
@@ -26,7 +28,7 @@ impl Mcpwm {
             regs.write(0x58 + i * 0x38, 3 << 15);
         }
         Self { regs, timers: [255 << 8; 3], compare: [[0; 2]; 3], pending: [[false; 2]; 3],
-            phase: [0; 3], clock_remainder: [0; 3], raw: 0, clock_enabled: false, source_hz: 160_000_000, signal_base, matrix_bits }
+            phase: [0; 3], clock_remainder: [0; 3], raw: 0, clock_enabled: false, source_hz: 160_000_000, signal_base, matrix_bits, tick_hz: APB_HZ }
     }
     fn timer_for(&self, operator: usize) -> usize { ((self.regs.read(0x38) >> (operator * 2)) & 3) as usize }
     fn settings(&self, timer: usize) -> Option<(u64, u64)> {
@@ -148,9 +150,9 @@ impl Device for Mcpwm {
         for timer in 0..3 {
             let Some((divider, period)) = self.settings(timer) else { continue; };
             let scaled = self.clock_remainder[timer] as u128 + ticks as u128 * self.source_hz as u128;
-            self.clock_remainder[timer] = (scaled % APB_HZ as u128) as u64;
+            self.clock_remainder[timer] = (scaled % self.tick_hz as u128) as u64;
             let old = self.phase[timer] as u128;
-            let total = old + scaled / APB_HZ as u128;
+            let total = old + scaled / self.tick_hz as u128;
             let wrap = (divider * period) as u128;
             let full = total >= wrap;
             for operator in 0..3 {

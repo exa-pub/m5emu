@@ -37,7 +37,11 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
   the channel the station's probe requests name.
 - The flash MMU leaves reset at 64 KB pages (code 2), what the ROM and the direct app entry map
   with; the register header's reset value 0 (256 KB) is not what boots (a guess).
-- Not modelled: BLE and 802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode.
+- The two LEDCs are the P4's; their clock sources and signals are taken from ESP-IDF's driver
+  for the S31 ([ledc_ll.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_ledc/esp32s31/include/hal/ledc_ll.h#L351-L375)),
+  newer than the register headers.
+- Not modelled: BLE and 802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode, the
+  four MCPWMs (their registers moved and their output signals are not contiguous).
 
 ## Correctness
 

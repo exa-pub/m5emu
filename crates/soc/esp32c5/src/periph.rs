@@ -8,7 +8,7 @@
 
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
+use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Mcpwm, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
 use esp32c6::periph::{AssistDebug, GdmaC6, LpSys};
 
 /// The CPU clock the model counts in. The C5 runs at up to 240 MHz (`Kconfig.cpu`); ESP-IDF's
@@ -37,6 +37,8 @@ pub mod src {
     pub const SLC0: usize = 69;
     pub const GPIO: usize = 31; pub const MSPI: usize = 44; pub const I2S: usize = 45;
     pub const UART0: usize = 47; pub const UART1: usize = 48; pub const LEDC: usize = 49;
+    /// `ETS_MCPWM0_INTR_SOURCE` (`soc/interrupts.h`)
+    pub const MCPWM0: usize = 65;
     pub const USB_SERIAL_JTAG: usize = 54; pub const RMT: usize = 55; pub const I2C_EXT0: usize = 56;
     pub const TG0_T0: usize = 57; pub const TG0_WDT: usize = 58; pub const TG1_T0: usize = 59; pub const TG1_WDT: usize = 60;
     pub const SYSTIMER_T0: usize = 61; pub const SYSTIMER_T1: usize = 62; pub const SYSTIMER_T2: usize = 63;
@@ -242,7 +244,8 @@ const PCR_READY: &[(u32, u32)] = &[
 pub struct Pcr { ram: RegRam }
 impl Default for Pcr { fn default() -> Self { Self::new() } }
 impl Pcr {
-    pub fn new() -> Self { Pcr { ram: RegRam::new() } }
+    /// PCR_PWM_CLK_CONF's DIV_NUM leaves reset at 4 (`pcr_reg.h`).
+    pub fn new() -> Self { let mut ram = RegRam::new(); ram.write(0xa8, 4 << 12); Pcr { ram } }
     pub fn read(&self, off: u32) -> u32 {
         let v = self.ram.read(off);
         match off {
@@ -251,7 +254,7 @@ impl Pcr {
             0x144 => v & !1,                                           // BUS_CLK_UPDATE
             0xffc => 0x0240_0720,
             // LEDC_SCLK_CONF, I2S_{TX,RX}_CLKM_CONF / _DIV_CONF: `Peripherals::write32` carries them into the models
-            0x04c | 0x078..=0x084 => v,
+            0x04c | 0x078..=0x084 | 0x0a8 => v,
             _ => match PCR_READY.iter().find(|&&(o, _)| o == off) {
                 Some(&(_, ready)) => if v & 2 == 0 { v | ready } else { v & !ready },
                 None => self.ram.fallback_read(off),
@@ -524,6 +527,9 @@ pub struct Peripherals {
     pub sha: Sha,
     /// LEDC (0x60007000): the C6's channel and timer registers; its clock from PCR (below)
     pub ledc: Ledc,
+    /// MCPWM (0x60014000): the C6's registers up to 0x124 (`mcpwm_reg.h`), outputs from matrix
+    /// signal 80 (`PWM0_OUT0A_IDX`); its clock from PCR (below)
+    pub mcpwm: Mcpwm,
     /// I2S0 (0x6000C000): the S3's model; its clock dividers are mirrored in from PCR
     pub i2s: I2s,
     /// the SDIO slave (the C6's IP at the same addresses, `reg_base.h`): a host's co-processor
@@ -571,6 +577,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x06 "RMT" (rmt) => [src::RMT];
     0x0e "APB_SARADC" (adc) => [];
     0x07 "LEDC" optional (ledc) => [src::LEDC];
+    0x14 "MCPWM" optional (mcpwm) => [src::MCPWM0];
     0x0c "I2S0" (i2s) => [src::I2S];
     0x08 "TIMG0" (timg[0]) => [src::TG0_T0, NO_SOURCE, src::TG0_WDT];
     0x09 "TIMG1" (timg[1]) => [src::TG1_T0, NO_SOURCE, src::TG1_WDT];
@@ -631,7 +638,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), mcpwm: Mcpwm::new(80, 9), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
@@ -667,6 +674,8 @@ impl Peripherals {
         }
         // PCR_LEDC_CONF (0x48): RST_EN bit 1 resets the block
         if addr == PERIPH_BASE + 0x96048 && v & 2 != 0 { self.ledc = Ledc::new(LedcLayout::C6); }
+        // PCR_PWM_CONF (0xa4): RST_EN bit 1 resets the MCPWM
+        if addr == PERIPH_BASE + 0x960a4 && v & 2 != 0 { self.mcpwm = Mcpwm::new(80, 9); }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         // PCR_I2S_{TX,RX}_CLKM_CONF (0x78, 0x80): DIV_NUM [19:12], SEL [21:20], EN [22]; the
         // *_DIV_CONF (0x7c, 0x84) have the S3's x/y/z/yn1 layout. The model reads them in its
@@ -684,13 +693,24 @@ impl Peripherals {
             };
             self.refresh_optional(0x07);
         }
+        if addr == PERIPH_BASE + 0x960a4 || addr == PERIPH_BASE + 0x960a8 {
+            // PCR_PWM_CONF (0xa4): CLK_EN bit 0, RST_EN 1; PCR_PWM_CLK_CONF (0xa8): DIV_NUM
+            // [19:12], CLKM_SEL [21:20] 0 XTAL (48 MHz), 1 RC_FAST, 2 PLL_F160M, CLKM_EN 22
+            // (esp_hal_mcpwm esp32c5 `mcpwm_ll_group_set_clock_source`)
+            let (conf, clock) = (self.pcr.read(0xa4), self.pcr.read(0xa8));
+            let source = match (clock >> 20) & 3 { 0 => 48_000_000, 1 => 17_500_000, 2 => 160_000_000, _ => 0 };
+            self.mcpwm.source_hz = source / (((clock >> 12) & 0xff) + 1) as u64;
+            self.mcpwm.clock_enabled = conf & 3 == 1 && clock & (1 << 22) != 0 && source != 0;
+            self.refresh_optional(0x14);
+        }
     }
 
     /// The PWM signal on `pin`: an LEDC channel the matrix routes there (signals 0..5,
-    /// `LEDC_LS_SIG_OUT0_IDX`; out_sel is 9 bits on the C5, so plain GPIO 256 is not one).
+    /// `LEDC_LS_SIG_OUT0_IDX`; out_sel is 9 bits on the C5, so plain GPIO 256 is not one) or an
+    /// MCPWM generator's (80..85).
     pub fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> {
         let sel = *self.gpio.0.func_out_sel.get(pin as usize)?;
-        if sel & 0x1ff >= 6 { return None; }
+        if sel & 0x1ff >= 6 { return self.mcpwm.output(&self.gpio.0, pin); }
         self.ledc.output(&self.gpio.0, pin)
     }
 

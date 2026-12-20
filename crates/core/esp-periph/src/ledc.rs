@@ -42,13 +42,20 @@ pub struct Ledc {
     pub tick_hz: u64,
     /// duty updates latched at a timer's overflow so far, for whoever follows the outputs
     pub latched: u64,
+    /// the GPIO matrix's signal of channel 0's output (`LEDC_LS_SIG_OUT_PAD_OUT0_IDX`)
+    signal_base: u32,
 }
 
 impl Ledc {
     pub fn new(layout: LedcLayout) -> Self {
         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
-            unsupported_fade: [false; 8], fade: [None; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0 }
+            unsupported_fade: [false; 8], fade: [None; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0,
+            // LEDC_LS_SIG_OUT_PAD_OUT0_IDX (`gpio_sig_map.h`): 126 on the P4
+            signal_base: match layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 => 0, LedcLayout::P4 => 126 } }
     }
+    /// The same block whose channel 0 is matrix signal `base`: a chip with another signal map or
+    /// a second instance.
+    pub fn with_signal_base(mut self, base: u32) -> Self { self.signal_base = base; self }
     /// APB ticks until `tick` could change what the CPU or a pin sees without a register access:
     /// the next overflow of a running timer while an interrupt is enabled or a duty waits for
     /// its overflow (`raw` bits are sticky and read through the registers otherwise).
@@ -127,10 +134,9 @@ impl Ledc {
     pub fn output(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
         let matrix = *gpio.func_out_sel.get(pin as usize)?;
         if gpio.enable & (1u64 << pin) == 0 { return None; }
-        // LEDC_LS_SIG_OUT_PAD_OUT0_IDX: 126 on the P4 (`gpio_sig_map.h`), whose OUT_SEL has 9 bits
-        let base = match self.layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 => 0, LedcLayout::P4 => 126 };
+        // the S3's and the P4's OUT_SEL have 9 bits, the inversion above them
         let bits = if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4) { 9 } else { 8 };
-        let channel = (matrix & ((1 << bits) - 1)).checked_sub(base)? as usize;
+        let channel = (matrix & ((1 << bits) - 1)).checked_sub(self.signal_base)? as usize;
         if channel >= self.channels() || self.unsupported_fade[channel] { return None; }
         let conf = self.regs.read(channel as u32 * 0x14);
         if conf & 4 == 0 { return None; }

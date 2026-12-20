@@ -25,7 +25,7 @@ psram_mb = 32
 # (0x41), and the touch panel (INT on GPIO 23). Expander 0x43's P4 and P5 are the panel's and the
 # touch's resets (active low; xiaozhi's `ResetLcdAndTouch`). The microSD socket on SD slot 0's IO
 # MUX pins: CLK 43, CMD 44, D0..D3 39..42 (ESP-BSP `m5stack_tab5.h` `BSP_SD_*`). The backlight
-# (LEDC on GPIO 22, not modelled on the P4) is taken as on.
+# (LEDC on GPIO 22) is not wired here: it is taken as on.
 [common.wiring]
 load = { base_ma = 400 }
 bus = [

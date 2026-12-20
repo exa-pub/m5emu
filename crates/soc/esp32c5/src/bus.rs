@@ -346,8 +346,9 @@ impl SocBus {
         for pin in (0..64u8).filter(|p| started & (1 << p) != 0) { if !g.changes.iter().any(|&(q, _)| q == pin) { g.changes.push((pin, false)); } }
         // a matrix write may route a pad to a chip select or away from one
         if old_drive != (g.enable, g.out) || ((0x6009_1000..0x6009_2000).contains(&a) && self.spi_cs_pads() != self.reported_cs) { self.deliver_gpio_output(); }
-        // a LEDC or matrix write may have changed what PWM a pin carries
-        if (0x6000_7000..0x6000_8000).contains(&a) || (0x6009_1000..0x6009_2000).contains(&a) || a == 0x6009_604c {
+        // a LEDC, MCPWM or matrix write may have changed what PWM a pin carries, and so may their clocks
+        if (0x6000_7000..0x6000_8000).contains(&a) || (0x6001_4000..0x6001_5000).contains(&a) || (0x6009_1000..0x6009_2000).contains(&a)
+            || matches!(a, 0x6009_6048 | 0x6009_604c | 0x6009_60a4 | 0x6009_60a8) {
             let p = &self.periph;
             self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         }

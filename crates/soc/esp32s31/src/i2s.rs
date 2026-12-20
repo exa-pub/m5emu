@@ -48,7 +48,7 @@ impl SocBus {
         if c.int_raw != int_before { self.irq_dirty = true; }
         let pin = self.pad_for_output(SIG_SD[port]);
         if pin.is_some() { self.i2s_pins(port, true); }
-        esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port].i2s, &bytes, pin, &mut *self.board, &mut self.speaker, self.cycles);
+        esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port].i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
     fn i2s_rx(&mut self, port: usize, cycles: u64) {
