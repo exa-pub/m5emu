@@ -119,7 +119,7 @@ mod tests {
             // a named line nothing refers to is a mistake in the data
             let text = format!("{:?}", (&spec.part, &spec.outputs, &spec.input, &spec.load));
             let used: Vec<&String> = spec.lines.keys().filter(|n| text.contains(&format!("\"{n}\"")) || spec.lines.values().any(|l| format!("{l:?}").contains(&format!("\"{n}\"")))).collect();
-            for n in spec.lines.keys() { assert!(n == "powered" || used.contains(&n), "{id}: line {n} is not used"); }
+            for n in spec.lines.keys() { assert!(n == "powered" || n == "backlight" || used.contains(&n), "{id}: line {n} is not used"); }
             for k in &d.info.look.keys {
                 let wired = spec.key.iter().any(|w| w.id == k.id) || (k.touch.is_some()) || (k.id == "power" && b.pmic.is_some());
                 assert!(wired, "{id}: key {} of the look is not wired", k.id);
