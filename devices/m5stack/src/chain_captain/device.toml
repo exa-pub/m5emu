@@ -26,6 +26,47 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# From M5Stack's Chain Captain User Demo (`main/hal/hal_display.cpp`, `hal_audio.cpp`,
+# `hal_button.cpp`, `hal_power.cpp`, `hal_rgb.cpp`, `hal_ir.cpp`, `hal_chain.cpp`, `hal_imu.cpp`,
+# `hal_rtc.cpp`; commit 50260e6) and the README's parts list from the schematic: I2C SDA 3, SCL
+# 2 (M5IOE1 0x4F, M5PM1 0x6E, BMI270 0x68, RX8130CE 0x32, ES8311 0x18); LCD SCLK 15, MOSI 16, CS
+# 45, D/C 46; I2S MCLK 40, BCLK 38, LRCK 41, data to the ES8311 42, from it 39; the AW8737A's
+# enable on 21 (pulses); keys OK 1, PREV 4, NEXT 5 (low = pressed); IR LED 48, receiver 47;
+# Chain port A RX 6, TX 7 (UART1), port B RX 17, TX 18 (UART2). The panel is driven with
+# LovyanGFX's JD9853 list, `offset_rotation` 2 and `memory_height` 320.
+#
+# M5IOE1 (0x4F; IO1 is p0, CH1 is pwm1): IO1 LCD reset (low = asserted), IO2 IR power, IO3
+# charger status, IO4 boost, IO5 codec power, IO12 LCD power; PWM CH3 (IO11) the backlight,
+# CH4/CH2/CH1 (IO10/IO8/IO9) the RGB LED's red, green and blue. M5PM1 (0x6E): G0 Grove power, G3
+# Chain power. Not modelled: the Chain bus and its modules, the IR parts, the battery and its
+# charger status, the M5PM1's power key.
+[device.wiring]
+outputs = ["speaker", "red", "green", "blue", "ir"]
+load = { base_ma = 80, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 3, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 15, mosi = 16 },
+  { id = "i2s", kind = "i2s", mclk = 40, bclk = 38, ws = 41, dout = 42, din = 39 },
+]
+part = [
+  { id = "ioe", chip = "m5ioe1", bus = "i2c", address = 0x4f },
+  { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 39, dout = 42, supply = "codec_power" },
+  { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "jd9853", bus = "spi", cs = 45, dc = 46, supply = "ioe.p11", reset = { from = "ioe.p0", active = "low" }, backlight = "ioe.pwm3" },
+]
+key = [{ id = "ok", pin = 1 }, { id = "prev", pin = 4 }, { id = "next", pin = 5 }]
+
+[device.wiring.lines]
+codec_power = "ioe.p4"
+speaker = { all = ["codec_power", "gpio21"] }
+red = "ioe.pwm4"
+green = "ioe.pwm2"
+blue = "ioe.pwm1"
+ir = "gpio48"
+
 [device.look]
 width = 56.0
 height = 40.0

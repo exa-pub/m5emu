@@ -1,5 +1,5 @@
 # M5StickC and M5StickC Plus. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -16,6 +16,34 @@ soc = "esp32"
 package = "ESP32-PICO-D4"
 flash_mb = 4
 psram_mb = 0
+
+# Pins from M5Stack's pin tables and M5Unified as the README summarises them: the microphone's
+# clock 0 and data 34; the buzzer 2 (Plus); LCD CS 5, SCK 13, data 15 (3-wire), reset 18 (low =
+# reset), D/C 23; the infrared LED 9; the red LED 10 (low = lit); I2C SDA 21, SCL 22 with the
+# AXP192 (0x34), the MPU6886 (0x68) and the BM8563 (0x51); key A (the large one) 37, key B (on
+# the side) 39 (low = pressed). AXP192: LDO2 = backlight, LDO3 = display supply, GPIO0 =
+# microphone supply, EXTEN = 5 V out.
+[common.wiring]
+outputs = ["led"]
+load = { base_ma = 45, terms = [{ of = "backlight", ma = 25 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 13, mosi = 15 },
+  { id = "pdm", kind = "i2s", ws = 0, din = 34 },
+]
+part = [
+  { id = "pmic", chip = "axp192", bus = "i2c", address = 0x34 },
+  { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 5, dc = 23, supply = { from = "pmic.ldo3", min_mv = 2500 }, reset = { from = "gpio18", active = "low" }, backlight = "backlight" },
+  { id = "mic", chip = "microphone", part = "spm1423", i2s = "pdm", din = 34 },
+]
+key = [{ id = "A", pin = 37 }, { id = "B", pin = 39 }]
+
+[common.wiring.lines]
+# the backlight LED starts to glow a little under 2.5 V on LDO2 and is full on at 3.0 V
+backlight = { from = "pmic.ldo2", curve = { name = "knee", from_mv = 2400, to_mv = 3000, floor = 0.08 } }
+led = { from = "gpio10", active = "low", pull = "up" }
 
 [common.look]
 width = 25.5
@@ -46,6 +74,8 @@ parts = ["power", "battery", "imu", "rtc", "mic", "wifi", "speaker"]
 panels = ["ST7789V2"]
 components = ["axp192", "mpu6886", "bm8563", "st7789"]
 passive = ["spm1423", "buzzer"]
+wiring.speaker = 2
+wiring.part = [{ id = "pmic", cell_mah = 120 }, { id = "lcd", chip = "st7789v2" }]
 look.screen = [5.3, 5.0, 14.9, 26.5]
 look.pixels = [135, 240]
 
@@ -56,3 +86,4 @@ title = "M5StickC"
 summary = "ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7735S 80 × 160, PDM microphone"
 panels = ["ST7735S"]
 components = ["axp192", "mpu6886", "bm8563", "st7735s"]
+wiring.part = [{ id = "pmic", cell_mah = 95 }]
