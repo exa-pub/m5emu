@@ -17,14 +17,16 @@
 //! inverts) and their `.cc` (the NV3023 through `esp_lcd_nv3023`, the GC9107 through the GC9A01
 //! driver with a GC9107 init table; the codec probed at 0x18).
 //!
-//! The C3's NV3023 is the 0.85" glass of the MagiClick 2.4 (`magiclick_2p4::NV3023_MAGICLICK`:
-//! xiaozhi mirrors Y and sets BGR on both).
+//! The C3's NV3023 is the 0.85" glass of the MagiClick 2.4 (xiaozhi mirrors Y and sets BGR on
+//! both), the V2's GC9107 the 2.5A's.
 //!
 //! Guesses (README, known discrepancies): no schematic or vendor page of a C3 MagiClick exists, so
 //! the amplifier is taken as switched by the PA line with no part of its own, the battery's divider
 //! is not modelled, and the flash size is xiaozhi's 16 MB partition table's.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
 use chips::audio::es8311::{self, Es8311};
+use chips::display::gc9107::GC9107;
+use chips::display::nv3023::NV3023;
 use chips::display::PanelSpec;
 use std::sync::OnceLock;
 
@@ -39,11 +41,16 @@ pub const PIN_PA: u8 = 11;
 pub const PIN_LCD_CS: u8 = 20;
 pub const PIN_LCD_DC: u8 = 21;
 
+/// The 0.85" glass: gate lines bottom to top, a BGR filter (xiaozhi sets MY and BGR).
+pub const NV3023_MAGICLICK: PanelSpec = PanelSpec { name: "NV3023-0.85", rows_reversed: true, bgr_glass: true, ..NV3023 };
+/// The 2.5A's glass: 128 × 128 at the top of the GC9107's 128 × 160 RAM (xiaozhi's zero offsets).
+pub const GC9107_MAGICLICK: PanelSpec = GC9107.glass("GC9107-128x128-0.85", 128, 128, 0, 0);
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Rev { C3, V2 }
 impl Rev {
     fn id(self) -> &'static str { match self { Rev::C3 => "magiclick-c3", Rev::V2 => "magiclick-c3-v2" } }
-    fn panel(self) -> PanelSpec { match self { Rev::C3 => crate::magiclick_2p4::NV3023_MAGICLICK, Rev::V2 => crate::magiclick_2p5::GC9107_MAGICLICK } }
+    fn panel(self) -> PanelSpec { match self { Rev::C3 => NV3023_MAGICLICK, Rev::V2 => GC9107_MAGICLICK } }
     /// (SCLK, MOSI)
     fn lcd_pins(self) -> (u8, u8) { match self { Rev::C3 => (13, 12), Rev::V2 => (12, 13) } }
 }

@@ -170,7 +170,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         }
         "inmp441" => { let c = shared(au::inmp441::new(channel(p)?)); Made::of(&c).audio(&c) }
         "msm261s4030h0r" => { let c = shared(au::msm261s4030h0r::new(channel(p)?)); Made::of(&c).audio(&c) }
-        "max98357a" => { let c = shared(au::max98357a::new(slot()?)); Made::of(&c).audio(&c) }
+        "max98357a" => {
+            // SD_MODE: low shuts it down
+            let c = shared(au::max98357a::new(slot()?));
+            let h = c.clone();
+            let mut m = Made::of(&c).audio(&c);
+            m.enable = Some(Box::new(move |on| h.lock().unwrap().set_enable(on)));
+            m
+        }
         // ------------------------------------------------ audio
         "aw8737a" => {
             let c = shared(au::aw8737a::new());

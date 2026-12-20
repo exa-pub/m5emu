@@ -23,6 +23,32 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/magiclick/2p4/config.h` ("the PA pin does nothing on PCB
+# v2.4, it is for 2.4A") and `magiclick_2p4_board.cc` (the NV3023 in BGR order, not inverted,
+# mirrored in Y; the LEDs' supply, GPIO 39, driven low at start; `PowerManager` on GPIO 48); the
+# parts from the research README (MakerM0's repository and Elecrow's listing). MakerM0's TinyUF2
+# bootloader reads GPIO 3 at start ("detect double reset using RC on GPIO 3"): high enters the UF2
+# loader. Not modelled: the battery's ADC, the reset key and the RC's charge (no double reset).
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "spi", kind = "spi", sclk = 16, mosi = 15 },
+  { id = "i2s", kind = "i2s", mclk = 8, bclk = 9, ws = 11, dout = 12, din = 10 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 12, guess = "the NS4150B is taken as always on (the v2.4 board leaves it unswitched)" },
+  # the 0.85" glass: gate lines bottom to top, a BGR filter (xiaozhi sets MY and BGR)
+  { id = "lcd", chip = "nv3023", bus = "spi", cs = 17, dc = 18, reset = { from = "gpio14", active = "low" }, backlight = 13, glass = { base = "NV3023", name = "NV3023-0.85", width = 128, height = 128, rows_reversed = true, bgr_glass = true }, guess = "the glass's row direction and colour order are what xiaozhi's MY and BGR settings imply" },
+]
+input = [
+  { to = "gpio48", from = "high", guess = "on USB the charger's status output says charging" },
+  # the RC is held discharged: a reset is always a first one
+  { to = "gpio3", from = "low" },
+]
+key = [{ id = "main", pin = 21 }, { id = "left", pin = 0 }, { id = "right", pin = 47 }]
+strip = [{ id = "led", pin = 38, leds = 2 }]
+
 # Seen from above, as xiaozhi's photo shows it (docs/v1/magiclick.jpg): a printed square body, the
 # keycap in its middle with the 0.85" glass in the cap; pressing the cap is the main key. The side
 # keys on the left and right faces, USB-C at the back. The shell is printed in any colour (90 g,

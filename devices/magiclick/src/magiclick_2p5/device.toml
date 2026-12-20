@@ -1,5 +1,6 @@
 # MagiClick 2.5, PCB 2.5A (GC9107) and 2.5A1 (ST7735). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "MagiClick"
@@ -17,6 +18,32 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 (commit 2aadcea) `main/boards/magiclick/2p5/config.h` and
+# `magiclick_2p5_board.cc`: `CheckPCBVersion` averages ten ADC readings of GPIO 3 and takes below
+# 100 mV for 2.5A, above 3200 mV for 2.5A1; 2.5A drives the GC9107 through the GC9A01 driver with
+# its own init table, RGB order, not inverted or mirrored, zero offsets; 2.5A1 drives the ST7735
+# through the ST7789 driver, BGR order, inverted, mirrored in X and Y, offsets 2 and 3; the
+# backlight PWM inverted; `power_manager.h` (GPIO 48 high = charging, the battery on ADC1
+# channel 6 with its level table). The parts from the research README (the 2.5A schematic,
+# `SCH_2.5A.png`). Not modelled: the ML307 (RX 42, TX 44, power 40), the LIS2DH12 accelerometer
+# (the firmware does not use it), the battery's charge, the LEDs' supply (GPIO 39, low = on).
+[common.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "spi", kind = "spi", sclk = 15, mosi = 16 },
+  { id = "i2s", kind = "i2s", mclk = 8, bclk = 9, ws = 11, dout = 12, din = 10 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 12 },
+  # GPIO 4 is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 4 },
+  { id = "lcd", bus = "spi", cs = 14, dc = 18, reset = { from = "gpio17", active = "low" }, backlight = { from = "gpio13", active = "low", pull = "up" } },
+]
+input = [{ to = "gpio48", from = "high", guess = "on USB the charger's status output says charging" }]
+key = [{ id = "main", pin = 21 }, { id = "left", pin = 0 }, { id = "right", pin = 47 }]
+strip = [{ id = "led", pin = 38, leds = 2 }]
 
 # Drawn as the 2.4, whose layout the research README takes the 2.5 to keep: a printed square body,
 # the keycap in its middle with the 0.85" glass in the cap (pressing the cap is the main key), the
@@ -51,6 +78,14 @@ summary = "ESP32-S3R8, 16 MB flash, GC9107 128x128 in the keycap, ES8311 + NS415
 panels = ["GC9107-128x128-0.85"]
 components = ["gc9107", "es8311", "ns4150b", "ml307"]
 
+# the strap on GPIO 3 tied to ground; a charged cell (4.1 V) halved on GPIO 7: xiaozhi's level
+# table runs from ADC 1985 (0 %) to 2606 (100 %), 3.2 V to 4.2 V of cell halved at the ADC's 12 dB
+# scale (the divider is inferred from that table)
+[device.wiring]
+ladder = [{ pin = 3, idle_v = 0.0 }, { pin = 7, idle_v = 2.05 }]
+# the glass: 128 x 128 at the top of the GC9107's 128 x 160 RAM (xiaozhi's zero offsets)
+part = [{ id = "lcd", chip = "gc9107", glass = { base = "GC9107", name = "GC9107-128x128-0.85", width = 128, height = 128 }, guess = "the glass starts at the first row of its RAM, as xiaozhi's zero offsets imply (the AtomS3's starts at row 32)" }]
+
 [[device]]
 id = "magiclick-2p5a1"
 aliases = ["magiclick-2.5a1"]
@@ -58,3 +93,8 @@ title = "MagiClick 2.5 (PCB 2.5A1)"
 summary = "ESP32-S3R8, 16 MB flash, ST7735 128x128 in the keycap, ES8311 + NS4150B, two WS2812, main and side keys, ML307 connector"
 panels = ["ST7735S-128x128"]
 components = ["st7735s", "es8311", "ns4150b", "ml307"]
+
+# the strap on GPIO 3 tied to 3.3 V; the cell as on the 2.5A
+[device.wiring]
+ladder = [{ pin = 3, idle_v = 3.3 }, { pin = 7, idle_v = 2.05 }]
+part = [{ id = "lcd", chip = "st7735s" }]

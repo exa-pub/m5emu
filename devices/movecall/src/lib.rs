@@ -3,13 +3,12 @@
 use board_kit::Device;
 
 pub mod cuican;
-pub mod moji;
 pub mod moji2;
 
 /// Every Movecall device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(moji::devices());
+    v.extend(board_kit::data_family!("moji"));
     v.extend(moji2::devices());
     v.extend(cuican::devices());
     v

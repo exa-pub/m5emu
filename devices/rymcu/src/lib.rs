@@ -2,11 +2,9 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod bigsmart;
-
 /// Every RYMCU device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(bigsmart::devices());
+    v.extend(board_kit::data_family!("bigsmart"));
     v
 }

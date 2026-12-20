@@ -1,5 +1,5 @@
-# LILYGO T-CameraPlus-S3. The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# LILYGO T-CameraPlus-S3. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "LILYGO"
@@ -21,6 +21,31 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 psram = "quad"
+
+# Two board revisions with different pins (LilyGO's pin tables in the T-CameraPlus-S3 README and
+# xiaozhi-esp32 `main/boards/lilygo/t-cameraplus-s3/pin_config.h`); each device's wiring below
+# says what differs. Common: LCD D/C 45, backlight 46 (PWM, high = lit), touch interrupt 47 (also
+# the SY6970's interrupt on V1.0-V1.1), microSD CS 21, MAX98357A BCLK 41 and LRCLK 42, KEY1 17,
+# BOOT 0, the AP1511B IR-cut driver on GPIO 16, camera XCLK 7, SCCB 1 / 2, HREF 5, PCLK 10,
+# D0..D7 = 12, 14, 15, 13, 11, 9, 8, 6. The SY6970's system output supplies the board.
+[common.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c" },
+  { id = "spi", kind = "spi" },
+  { id = "i2s", kind = "i2s", bclk = 41, ws = 42 },
+]
+part = [
+  { id = "pmic", chip = "sy6970", bus = "i2c", address = 0x6a },
+  { id = "touch", chip = "cst816", variant = "cst816s", bus = "i2c", address = 0x15, int = 47 },
+  { id = "camera", chip = "ov2640", address = 0x30 },
+  # the FP-133H01D module's ST7789V: 240 x 240 at the start of its RAM, IPS (xiaozhi inverts the
+  # colours and sends RGB)
+  { id = "lcd", chip = "st7789", bus = "spi", dc = 45, backlight = "gpio46", glass = { base = "ST7789", name = "ST7789V", width = 240, height = 240 } },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 21 },
+  { id = "amp", chip = "max98357a", channel = "mix", i2s = "i2s", guess = "the MAX98357A's SD_MODE strap: taken as playing the mix of both slots" },
+]
+key = [{ id = "boot", pin = 0 }, { id = "key1", pin = 17 }]
 
 # The bare board as in LilyGO's product photos: black PCB, the display module on the front with
 # KEY1 below it, the camera with its IR-cut filter on the back. Sizes estimated from the photos
@@ -58,9 +83,49 @@ title = "LILYGO T-CameraPlus-S3 V1.0-V1.1"
 summary = "ESP32-S3, ST7789V 240x240, CST816, SY6970, OV2640, MAX98357A, MSM261 microphone, microSD"
 components = ["st7789", "cst816", "sy6970", "ov2640", "msm261s4030h0r", "sdcard"]
 
+# V1.0-V1.1: SPI SCLK 36, MOSI 35, MISO 37; LCD CS 34, reset 33; I2C SDA 1, SCL 2, shared with
+# the camera's SCCB; touch reset 48; camera RESET 3, VSYNC 4; the MSM261S4030H0R on I2S BCLK 18,
+# WS 39, data 40; the amplifier's data 38.
+[device.wiring]
+bus = [
+  { id = "i2c", sda = 1, scl = 2 },
+  { id = "spi", sclk = 36, mosi = 35, miso = 37 },
+  { id = "i2s", dout = 38 },
+  { id = "mic", kind = "i2s", bclk = 18, ws = 39, din = 40 },
+]
+part = [
+  { id = "touch", reset = { from = "gpio48", active = "low" } },
+  { id = "camera", bus = "i2c", reset = { from = "gpio3", active = "low" } },
+  { id = "lcd", cs = 34, reset = { from = "gpio33", active = "low" } },
+  { id = "amp", dout = 38 },
+  { id = "mic", chip = "msm261s4030h0r", i2s = "mic", din = 40, guess = "the MSM261S4030H0R answers in the left slot (xiaozhi reads a mono left slot)" },
+]
+
 [[device]]
 id = "t-cameraplus-s3-v1.2"
 aliases = ["lilygo-t-cameraplus-s3-v1.2"]
 title = "LILYGO T-CameraPlus-S3 V1.2"
 summary = "ESP32-S3, ST7789V 240x240, CST816, SY6970, OV2640, MAX98357A, MP34DT05-A PDM microphone, microSD"
 components = ["st7789", "cst816", "sy6970", "ov2640", "mp34dt05_a", "sdcard"]
+
+# V1.2: SPI SCLK 35, MOSI 34, MISO 48; LCD CS 36, no reset line; I2C SDA 33, SCL 37; the
+# camera's SCCB on pins of its own; no touch reset; camera PWDN 4, VSYNC 3; the MP34DT05-A on
+# PDM CLK 40, data 38; the amplifier's data 39; GPIO 18 low enables the microphone and the
+# amplifier.
+[device.wiring]
+bus = [
+  { id = "i2c", sda = 33, scl = 37 },
+  { id = "spi", sclk = 35, mosi = 34, miso = 48 },
+  { id = "i2s", dout = 39 },
+  { id = "pdm", kind = "i2s", ws = 40, din = 38 },
+  { id = "sccb", kind = "i2c", sda = 1, scl = 2 },
+]
+part = [
+  { id = "camera", bus = "sccb", pwdn = 4 },
+  { id = "lcd", cs = 36 },
+  { id = "amp", dout = 39, supply = "audio" },
+  { id = "mic", chip = "mp34dt05_a", i2s = "pdm", din = 38, supply = "audio" },
+]
+
+[device.wiring.lines]
+audio = { from = "gpio18", active = "low", guess = "GPIO 18 switches both the microphone and the amplifier off unless driven low (xiaozhi drives it low and leaves it there)" }

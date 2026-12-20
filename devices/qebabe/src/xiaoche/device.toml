@@ -1,5 +1,5 @@
-# qebabe Xiaoche robot car. The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# qebabe Xiaoche robot car. The schema is described at the top of crates/board-kit/src/info.rs and,
+# for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "qebabe"
@@ -22,6 +22,40 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from qebabe's fork, `main/boards/qebabe-xiaoche/config.h` (simplex I2S;
+# `CONFIG_OLED_SSD1306_128X64` for the `qebabe-xiaoche-128x64` build: an SSD1306, X and Y
+# mirrored) and `motor_controller.h` (the TC1508's four inputs driven by LEDC PWM, or as levels).
+# Not modelled: the motors (their four inputs are shown as outputs).
+[device.wiring]
+outputs = ["lamp", "left-fwd", "left-back", "right-fwd", "right-back"]
+load = { base_ma = 100, terms = [{ of = "left-fwd", ma = 150 }, { of = "left-back", ma = 150 }, { of = "right-fwd", ma = 150 }, { of = "right-back", ma = 150 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+part = [
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+  { id = "amp", chip = "i2s_amp", i2s = "i2s_spk", dout = 7, guess = "the kit's usual amplifier: a generic I2S part, left slot" },
+  { id = "mic", chip = "i2s_mic", i2s = "i2s_mic", din = 6, guess = "the kit's usual microphone: a generic I2S part, left slot" },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "touch", pin = 47, guess = "the touch key's chip pulls its output low while touched, as on the breadboard kit" },
+  { id = "vol+", pin = 40 },
+  { id = "vol-", pin = 39 },
+]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
+# the lamp is on while GPIO 18 is high; the TC1508's inputs (left forward, left backward, right
+# forward, right backward) are PWM
+[device.wiring.lines]
+lamp = { all = [18] }
+left-fwd = 12
+left-back = 13
+right-fwd = 14
+right-back = 21
 
 # The car seen from above: the dev board and breadboard on a chassis between the two wheels, the
 # OLED at the front. No photo or drawing: sizes and places are estimates; the module is taken to
