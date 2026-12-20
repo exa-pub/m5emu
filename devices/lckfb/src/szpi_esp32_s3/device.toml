@@ -1,5 +1,6 @@
 # LCKFB SZPI ESP32-S3 (立创·实战派). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in crates/board-kit/README.md; the page draws
+# the device from `look`.
 
 [family]
 vendor = "LCKFB"
@@ -23,6 +24,92 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/lckfb/szpi-esp32s3/config.h` and
+# `lichuang_dev_board.cc` (the expander set to P0..P2 outputs, P0 and P1 high; P0 driven low after
+# the panel's reset, P1 following the codec's output, P2 low to power the camera; the ST7789 in SPI
+# mode 2, RGB order, inverted, drawn landscape with X and Y swapped and X mirrored; the touch read
+# through esp_lcd_touch_ft5x06 with X and Y swapped and X mirrored; the ES7210 at 0x82 >> 1), and
+# the vendor's wiki. Not modelled: the microSD slot (1-bit SDMMC), the USB hub and UART bridge.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 130, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+speaker = "io.p1"
+
+[[device.wiring.part]]
+id = "io"
+chip = "pca9557"
+bus = "i2c"
+address = 0x19
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+
+# xiaozhi sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM slot 1, MIC3
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x41
+i2s = "i2s"
+din = 12
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: the schematic is on oshwhub only, not read"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft5x06"
+bus = "i2c"
+address = 0x38
+size = [240, 320]
+mount = { swap_xy = true, mirror_x = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6a
+guess = "the address (SA0 low) is not in the board code"
+
+# PWDN is the expander's P2, high while it is an input (its pull-up)
+[[device.wiring.part]]
+id = "camera"
+chip = "gc0308"
+bus = "i2c"
+address = 0x21
+pwdn = { from = "io.p2", pull = "up" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 2.0" glass: the ST7789's 240 x 320, mounted landscape (xiaozhi swaps X and Y, mirrors X);
+# the select is the expander's P0, the backlight lit by a low level
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = { from = "io.p0", pull = "up" }
+dc = 39
+backlight = { from = "gpio42", active = "low", pull = "up" }
+glass = { base = "ST7789", name = "ST7789-320x240-SZPI", width = 240, height = 320, swap_xy = true, rows_reversed = true }
 
 # The board in its shell seen from the front, as xiaozhi's photo of it shows it
 # (docs/v1/lichuang-s3.jpg): a cream body wider than tall, the 2.0" landscape glass under a black

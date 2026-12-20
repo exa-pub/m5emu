@@ -7,13 +7,11 @@ pub mod atom_echos3r;
 pub mod atommatrix_echo_base;
 pub mod atoms3;
 pub mod atoms3_echo_base;
-pub mod atoms3r_cam_m12_echo_base;
 pub mod atoms3r_echo_base;
 pub mod atoms3r_echo_pyramid;
 pub mod basic;
 pub mod cardputer;
 pub mod chain_captain;
-pub mod core2;
 pub mod core_ink;
 pub mod dial;
 pub mod paper;
@@ -30,7 +28,7 @@ pub mod stopwatch;
 /// Every M5Stack device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(core2::devices());
+    v.extend(board_kit::data_family!("core2"));
     v.extend(cores3::devices());
     v.extend(basic::devices());
     v.extend(stickc::devices());
@@ -48,7 +46,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(paper::devices());
     v.extend(corep4x::devices());
     v.extend(tab5::devices());
-    v.extend(atoms3r_cam_m12_echo_base::devices());
+    v.extend(board_kit::data_family!("atoms3r_cam_m12_echo_base"));
     v.extend(atommatrix_echo_base::devices());
     v.extend(stopwatch::devices());
     v.extend(atoms3r_echo_pyramid::devices());

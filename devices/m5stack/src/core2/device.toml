@@ -1,5 +1,6 @@
-# M5Stack Core2: what each revision is built around and what it looks like. The schema is
-# described at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# M5Stack Core2: what each revision is built around, how it is wired and what it looks like. The
+# schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in
+# crates/board-kit/README.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -18,6 +19,49 @@ soc = "esp32"
 package = "ESP32-D0WDQ6-V3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and power-chip outputs from M5Stack's Core2 schematics, M5Unified and M5GFX (the README
+# links them). The AXP192 (v1.0, v1.3): DCDC3 = backlight, LDO2 = LCD and SD supply, LDO3 =
+# vibration motor, GPIO1 = green LED (low = lit), GPIO2 = amplifier enable, GPIO4 = LCD and touch
+# reset, EXTEN = 5 V boost.
+[common.wiring]
+outputs = ["led", "vibration", "speaker"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 23, miso = 38 },
+  # G0 is both the NS4168's LRCK and the SPM1423's PDM clock
+  { id = "i2s", kind = "i2s", bclk = 12, ws = 0, dout = 2, din = 34 },
+]
+part = [
+  { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, int = 39, reset = "lcd_reset" },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "pmic", chip = "axp192", bus = "i2c", address = 0x34 },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 15, supply = "lcd_supply", reset = "lcd_reset", backlight = "backlight" },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 4, supply = "lcd_supply" },
+  { id = "mic", chip = "microphone", part = "spm1423", i2s = "i2s", din = 34 },
+  { id = "amp", part = "ns4168", i2s = "i2s", dout = 2, enable = "speaker" },
+]
+
+[common.wiring.lines]
+lcd_supply = { from = "pmic.ldo2", min_mv = 2500 }
+lcd_reset = { from = "pmic.gpio4", active = "low" }
+# the LED driver starts conducting a little under 2.5 V and is full on at 3.3 V
+backlight = { from = "pmic.dcdc3", curve = { name = "knee", from_mv = 2400, to_mv = 3300, floor = 0.08 } }
+vibration = { from = "pmic.ldo3", curve = { name = "proportional", full_mv = 3300, min = 0.3 } }
+# open drain with a pull-up to a rail the chip supplies
+speaker = { all = ["pmic.on", { from = "pmic.gpio2", pull = "up" }] }
+led = { from = "pmic.pwm1", active = "low" }
+
+# what the board draws: the backlight's driver, the motor, the amplifier, the 5 V boost
+[common.wiring.load]
+base_ma = 75
+terms = [
+  { of = "backlight", on_ma = 15, ma = 70 },
+  { of = "vibration", ma = 80, ceil = true },
+  { of = "speaker", ma = 8 },
+  { of = "pmic.exten", ma = 10 },
+]
 
 [common.look]
 width = 54.0
@@ -59,9 +103,29 @@ summary = "AXP2101 + INA3221, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S s
 components = ["axp2101", "ina3221", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]
 look.lamps = [{ source = "led", at = [2.2, 50.0, 1.4, 1.4], color = "#3b82f6" }]
 
+# The AXP2101: BLDO1 = backlight, ALDO4 = LCD and SD supply, DLDO1 = vibration motor, ALDO3 =
+# amplifier enable, ALDO2 = LCD and touch reset (off = in reset), BLDO2 = 5 V boost. The INA3221
+# watches the cell on its first channel and the 5 V input on its second.
+[device.wiring]
+load = { base_ma = 75, terms = [{ of = "backlight", on_ma = 15, ma = 70 }, { of = "vibration", ma = 80, ceil = true }, { of = "speaker", ma = 8 }] }
+part = [
+  { id = "pmic", chip = "axp2101" },
+  { id = "imu", chip = "mpu6886" },
+  { id = "monitor", chip = "ina3221", bus = "i2c", address = 0x40, measures = ["pmic.battery", "pmic.input"], shunt_mohm = 10 },
+]
+
+[device.wiring.lines]
+lcd_supply = { from = "pmic.aldo4", min_mv = 2500 }
+lcd_reset = { from = "pmic.aldo2", active = "low" }
+backlight = { from = "pmic.bldo1", curve = { name = "knee", from_mv = 2400, to_mv = 3300, floor = 0.08 } }
+vibration = { from = "pmic.dldo1", curve = { name = "proportional", full_mv = 3300, min = 0.3 } }
+speaker = "pmic.aldo3"
+led = "pmic.on"
+
 [[device]]
 id = "core2-v1.0"
 aliases = ["core2v10", "core2-v1"]
 title = "M5Stack Core2 v1.0"
 summary = "AXP192, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
 components = ["axp192", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard"]
+wiring.part = [{ id = "imu", chip = "mpu6886" }]

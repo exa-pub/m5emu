@@ -8,23 +8,24 @@ parts, described by data. [docs/catalog.md](../docs/catalog.md) lists every devi
 
 ```
 src/<family>/
-  mod.rs          the parts on pins and the wiring
-  device.toml     the description: ids, SoC with flash and PSRAM, the looks
+  device.toml     the description: ids, SoC with flash and PSRAM, the looks, the wiring
   firmware.toml   the official firmware for it, and the proofs
   README.md       what the board is and where it is documented
+  mod.rs          only for a family still built by code, or for its hooks
 ```
 
-- **mod.rs** puts chips from `crates/chips` on buses (`I2cBus::new(sda, scl).chip(0x34, &pmic)`,
-  `SpiBus::new(sclk, mosi, miso).panel(spec, cs, dc)`), keys on pins, LED strips, a camera on
-  the DVP port. Its `Wiring` is the one piece of logic that is the device's own: how the outputs
-  of its power chip, its IO expanders and the SoC's pins become the supply, reset and backlight
-  of the parts (`Rails`). It ends with `devices()` and tests. No protocol or interface code.
-- **device.toml** is compiled in and is also the JSON of `/api/device`, from which the page draws
-  the device. `[common]` is merged into every `[[device]]`. The schema is documented in
-  `crates/board-kit/src/info.rs`.
+- **device.toml** is compiled in. Its `wiring` puts chips on buses and pins and says how the
+  outputs of power chips, IO expanders and SoC pins become the supply, reset and backlight of
+  the parts ([docs/wiring.md](../docs/wiring.md)); the rest is the JSON of `/api/device`, from
+  which the page draws the device (schema in `crates/board-kit/src/info.rs`). `[common]` is
+  merged into every `[[device]]`. No protocol or interface code.
+- **mod.rs** of a family not yet moved to data builds its boards in Rust: chips on buses
+  (`I2cBus`, `SpiBus`), a hand-written `Wiring`, `devices()` and tests.
+  [docs/wiring-recipe.md](../docs/wiring-recipe.md) moves it to data.
 - **README.md** links the board's documentation and sources, lists its parts linked to their
   chip and SoC directories (the catalog reads those links), the guesses of its wiring under
-  *Known discrepancies*, and `## Correctness`, which `scripts/catalog.py` writes. It says "wired
+  *Known discrepancies*, and `## Wiring` (the GPIO map, from the data) and `## Correctness`,
+  which `scripts/catalog.py` writes. It says "wired
   in the model" exactly when the board wires an echo reference (a test checks it).
 
 A directory with only `README.md` and `firmware.toml` documents a board that is not emulated
@@ -69,14 +70,16 @@ describes the verdict.
 
 ## Adding a device
 
-1. A variant of a family: a `[[device]]` in its `device.toml` and a case in its `mod.rs` (see
-   `Revision` in `core2`, `Model` in `basic`).
-2. A new family: a directory with the four files (copy `cores3` or `stickc`), and `pub mod` plus
-   a line in `devices()` of the vendor's `lib.rs`.
+1. A variant of a family: a `[[device]]` in its `device.toml` with what differs in its `wiring`
+   (see the revisions of `m5stack/core2`).
+2. A new family: a directory with the three files (copy `m5stack/core2` or
+   `lckfb/szpi_esp32_s3`), and `board_kit::data_family!("<dir>")` in `devices()` of the vendor's
+   `lib.rs`. A chip the data names must be in `board_kit::data::registry`.
 3. A new vendor: `cargo new --lib devices/<vendor>`, added to the workspace's `members` and
    `[workspace.dependencies]`, to `crates/m5emu/Cargo.toml` and to `crates/m5emu/src/devices.rs`.
-4. Run its tests (`board_kit::check_family` checks that `device.toml` and the code agree), run
-   real firmware, write the proof and its golden, and regenerate the catalog.
+4. Run the tests (`crates/m5emu/src/devices.rs` builds every device and checks its wiring), look
+   at `m5emu --wiring <id>`, run real firmware, write the proof and its golden, and regenerate
+   the catalog.
 
 Modules and directories are snake_case, device ids kebab-case.
 

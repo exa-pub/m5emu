@@ -1,5 +1,6 @@
 # Bread Compact (xiaozhi's breadboard kit) on a classic ESP32 dev board. The schema is described at
-# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# the top of crates/board-kit/src/info.rs and, for `wiring`, in crates/board-kit/README.md; the
+# page draws the device from `look`.
 
 [family]
 vendor = "DIY"
@@ -16,6 +17,27 @@ soc = "esp32"
 package = "ESP32-D0WD-V3"
 flash_mb = 4
 psram_mb = 0
+
+# Pins from xiaozhi-esp32 `main/boards/bread-compact-esp32/config.h` (its `config.json` builds the
+# 128 x 64 and the 128 x 32 SSD1306) and `bread-compact-esp32-lcd/config.h`
+# (`CONFIG_LCD_ST7789_240X240_7PIN`: the backlight on GPIO 22, no CS). Not modelled: the lamp
+# output (GPIO 18 on the OLED builds) and the 4G module's UART (GPIO 16, 17).
+[common.wiring]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 50 }] }
+bus = [
+  { id = "i2s_mic", kind = "i2s", bclk = 26, ws = 25, din = 32 },
+  { id = "i2s_spk", kind = "i2s", bclk = 14, ws = 27, dout = 33 },
+]
+part = [
+  { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 33 },
+  { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 32 },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "touch", pin = 5, guess = "the touch key's chip pulls its output low while touched" },
+  { id = "asr", pin = 19 },
+]
+strip = [{ id = "led", pin = 2, leds = 1 }]
 
 # A half-size breadboard (82 x 55 mm) seen from above: the dev board along its lower edge, the
 # display module above it, the microphone and amplifier modules at the sides, the keys between.
@@ -56,6 +78,10 @@ pixels = [128, 64]
 screen_kind = "emissive"
 palette = ["#000000", "#e8f4ff"]
 
+[device.wiring]
+bus = [{ id = "i2c", kind = "i2c", sda = 4, scl = 15 }]
+part = [{ id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c }]
+
 [[device]]
 id = "bread-compact-esp32-128x32"
 title = "Bread Compact ESP32 (0.91\" OLED)"
@@ -70,6 +96,10 @@ pixels = [128, 32]
 screen_kind = "emissive"
 palette = ["#000000", "#e8f4ff"]
 
+[device.wiring]
+bus = [{ id = "i2c", kind = "i2c", sda = 4, scl = 15 }]
+part = [{ id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c }]
+
 [[device]]
 id = "bread-compact-esp32-lcd"
 title = "Bread Compact ESP32 (1.3\" LCD)"
@@ -82,3 +112,8 @@ height = 62.0
 screen = [27.0, 4.0, 23.4, 23.4]
 cover = [24.0, 1.0, 29.4, 33.4]
 pixels = [240, 240]
+
+# the seven-pin module has no chip select; SPI mode 2, RGB order, inverted
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 15, mosi = 4 }]
+part = [{ id = "lcd", chip = "st7789", bus = "spi", dc = 21, reset = { from = "gpio18", active = "low" }, backlight = "gpio22" }]
