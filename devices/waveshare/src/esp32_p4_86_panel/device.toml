@@ -36,6 +36,37 @@ ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [86.5, 50.0, 1.0, 9.0] },
 ]
 
+# The wiring (docs/wiring.md): the GT911 on I2C (SDA 7, SCL 8) without its INT routed (the
+# firmware polls it; waveshare_boards ea1460dd, `boards/esp32_p4_wifi6_touch_lcd_4b/board_devices.yaml`);
+# the ES8311 (0x18) plays what I2S1 sends on GPIO 9 and the ES7210 (0x40) records onto GPIO 11
+# (`board_peripherals.yaml`: I2S port 1, MCLK 13, BCLK 12, WS 10, DOUT 9, DIN 11); the ESP32-C6 on
+# SDIO slot 1 with its enable on GPIO 54 (ESP-Hosted's `ESP_HOSTED_SDIO_RESET_SLAVE_GPIO` for
+# `ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD` with a C6). The microSD socket on SD slot 0's IO MUX pins,
+# four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
+# f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
+# its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
+# modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26) is taken as on.
+# The ESP32-P4-86-Panel is the ESP32-P4-WIFI6-Touch-LCD-4B's board in an 86 box (its family).
+[common.wiring]
+load = { base_ma = 250 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "i2s", kind = "i2s", mclk = 13, bclk = 12, ws = 10, dout = 9, din = 11 },
+  { id = "dsi", kind = "dsi" },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703" },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9 },
+  # the echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P
+  # (ESP32-P4-WIFI6-Touch-LCD-4B schematic, block "AEC")
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 11, echo_of = "codec", echo_inputs = [3] },
+  { id = "sd", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 35 }]
+coprocessor = { soc = "esp32c6", enable = 54, sdio_slot = 1, flash_mb = 4 }
+
 [[device]]
 id = "esp32-p4-86-panel"
 aliases = ["waveshare-esp32-p4-86-panel", "esp32-p4-86-panel-eth-2ro"]
